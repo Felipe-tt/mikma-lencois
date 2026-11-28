@@ -14,7 +14,9 @@ name: Atualizações · merge automático
 #   acordam outro workflow quando terminam: regra do GitHub. Sem a varredura,
 #   esses PRs ficavam verdes e parados.
 # Não faz checkout nem roda o código do PR: só lê os checks e faz o merge
-# pela API. PR de pessoa (ou de outro bot) nunca entra por aqui.
+# pela API. PR de pessoa (ou de outro bot) nunca entra por aqui. Correção
+# escrita por bot que a regra da main segura para uma pessoa aprovar ganha um
+# pedido de revisão do dono, uma vez só.
 
 on:
   workflow_run:
@@ -118,12 +120,29 @@ jobs:
             [ "${#subject}" -le 72 ] || subject="$(sed -E 's/ from [^ ]+ to / to /; s/ across [0-9]+ director(y|ies)//' <<<"$title") (#$num)"
             [ "${#subject}" -le 72 ] || subject="build(deps): atualização automática (#$num)"
             if gh pr merge "$num" --squash --delete-branch --match-head-commit "$sha" \
-                --subject "$subject" --body "Merge automático: todos os checks passaram."; then
+                --subject "$subject" --body "Merge automático: todos os checks passaram." 2>"$RUNNER_TEMP/merge-erro"; then
               echo "PR #$num: merge feito."
               merged=1
             else
-              echo "::warning::PR #$num: o merge não foi aceito agora (conflito ou regra da branch). Fica para a próxima rodada."
+              echo "::warning::PR #$num: o merge não foi aceito agora: $(tr '\n' ' ' < "$RUNNER_TEMP/merge-erro" | cut -c1-300)"
+              case "$branch" in seguranca/codeql-*|deps/auditoria) ask_owner "$num" ;; esac
             fi
+          }
+
+          # Correção escrita por bot (Copilot Autofix, npm audit fix) que passou
+          # em tudo e mesmo assim não entrou: a regra da main pede a aprovação
+          # de uma pessoa para código que nenhuma pessoa escreveu. Sem conflito,
+          # pede a revisão do dono uma vez (o GitHub avisa por e-mail). Aprovado,
+          # o PR entra na varredura seguinte.
+          ask_owner() {
+            local num="$1" owner="${GH_REPO%%/*}"
+            [ "$(gh pr view "$num" --json mergeable --jq .mergeable)" = MERGEABLE ] || return 0
+            [ "$(gh api "repos/$GH_REPO/issues/$num/comments?per_page=100" --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- pede-aprovacao -->")))] | length')" = 0 ] || return 0
+            gh api -X POST "repos/$GH_REPO/pulls/$num/requested_reviewers" -f "reviewers[]=$owner" >/dev/null \
+              || echo "::warning::PR #$num: não deu para pedir a revisão de $owner."
+            gh pr comment "$num" --body "$(printf '<!-- pede-aprovacao -->\nTodos os checks passaram, mas a regra da main pede a aprovação de uma pessoa para código escrito por bot. Aprovado este PR, o merge automático faz o resto em até 15 minutos.\n')" >/dev/null \
+              || echo "::warning::PR #$num: não deu para comentar."
+            echo "PR #$num: pedida a aprovação de $owner."
           }
 
           if [ "$EVENT" = workflow_run ]; then

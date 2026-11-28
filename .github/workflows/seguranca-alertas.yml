@@ -8,11 +8,13 @@ name: Segurança · correção automática dos alertas do código
 #   2. grava a correção numa branch seguranca/codeql-<número>, abre o PR e
 #      dispara os testes, o build, o e2e e o CodeQL nela;
 #   3. passando tudo, e com o alerta fechado na branch, o PR entra sozinho
-#      (atualizacoes-merge.yml), e o CodeQL da main fecha o alerta.
+#      (atualizacoes-merge.yml), e o CodeQL da main fecha o alerta. Se a
+#      regra da main pedir a aprovação de uma pessoa, o merge automático pede
+#      a revisão do dono (uma vez) e entra logo depois da aprovação.
 # O que não der para corrigir sozinho (o Autofix não trouxe correção, a
-# correção não passou nos testes ou não fechou o alerta) fica na issue
-# "Alertas de segurança do código" (etiqueta seguranca-codigo), que fecha
-# sozinha quando não sobra nenhum alerta.
+# correção não passou nos testes ou não fechou o alerta, e os alertas do
+# Scorecard) fica na issue "Alertas de segurança do código" (etiqueta
+# seguranca-codigo), que fecha sozinha quando não sobra nenhum alerta.
 
 on:
   workflow_run:
@@ -69,16 +71,25 @@ jobs:
           if [ "$EVENT" = workflow_run ] || [ "$waited" = 1 ]; then sleep 90; fi
           main_sha="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)"
           gh api --paginate "repos/$GH_REPO/code-scanning/alerts?state=open&ref=refs/heads/main&per_page=100" \
-            --jq '.[] | [.number, (.rule.security_severity_level // .rule.severity), .rule.id, .rule.description, .most_recent_instance.location.path, (.most_recent_instance.location.start_line | tostring), .html_url] | @tsv' \
+            --jq '.[] | [.number, .tool.name, (.rule.security_severity_level // .rule.severity), .rule.id, .rule.description, .most_recent_instance.location.path, (.most_recent_instance.location.start_line | tostring), .html_url] | @tsv' \
             > "$RUNNER_TEMP/alertas.tsv"
+          # Comentário do merge automático (atualizacoes-merge.yml) que pediu a
+          # aprovação do dono. Só vale o do próprio bot.
+          asked_approval() {
+            [ "$(gh api "repos/$GH_REPO/issues/$1/comments?per_page=100" --jq '[.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- pede-aprovacao -->")))] | length' || echo 0)" != 0 ]
+          }
 
           report=""
           fixes=0
           # As crases são do Markdown: as aspas simples são de propósito.
           # shellcheck disable=SC2016
           note() { report+="$(printf -- '- [#%s](%s) **%s**: %s (`%s`), em `%s:%s`: %s' "$n" "$url" "$sev" "$desc" "$rule" "$path" "$line" "$1")"$'\n'; }
-          while IFS=$'\t' read -r n sev rule desc path line url; do
+          while IFS=$'\t' read -r n tool sev rule desc path line url; do
             [ -n "$n" ] || continue
+            # O Copilot Autofix só corrige alerta do CodeQL. O do Scorecard
+            # (permissões e versões dos workflows) vai direto para a issue, sem
+            # gastar a vez de um alerta do CodeQL.
+            if [ "$tool" != CodeQL ]; then note "alerta do $tool, que o Copilot Autofix não corrige. Precisa de uma pessoa."; continue; fi
             branch="seguranca/codeql-$n"
             open_pr="$(gh pr list --state open --head "$branch" --json number --jq '.[0].number // empty')"
             if [ -n "$open_pr" ]; then
@@ -95,6 +106,8 @@ jobs:
                 note "correção automática no PR #$open_pr, com os testes rodando."
               elif [ "$analyzed" != 0 ] && [ -n "$still_open" ]; then
                 note "a correção do PR #$open_pr não fechou o alerta. Precisa de uma pessoa."
+              elif asked_approval "$open_pr"; then
+                note "a correção do PR #$open_pr passou em tudo e espera a aprovação de uma pessoa (a regra da main pede para código escrito por bot)."
               else
                 # Tudo verde e o PR não entrou: o CodeQL da branch não tinha
                 # terminado quando o merge automático olhou. Confere de novo.
@@ -159,15 +172,15 @@ jobs:
           # Issue com a situação de cada alerta; fecha quando não sobra nenhum.
           issue="$(gh issue list --state open --label "$LABEL" --json number --jq '.[0].number // empty')"
           if [ -z "$report" ]; then
-            echo "Nenhum alerta do CodeQL aberto na main."
-            if [ -n "$issue" ]; then gh issue close "$issue" --comment "Nenhum alerta do CodeQL aberto na main."; fi
+            echo "Nenhum alerta de segurança do código aberto na main."
+            if [ -n "$issue" ]; then gh issue close "$issue" --comment "Nenhum alerta de segurança do código aberto na main."; fi
             exit 0
           fi
-          body="$(printf 'Alertas do CodeQL abertos na main e o que a correção automática fez com cada um:\n\n%s\nEsta issue é atualizada sozinha (seguranca-alertas.yml) e fecha quando não sobrar nenhum alerta.\n' "$report")"
+          body="$(printf 'Alertas de segurança do código (CodeQL e Scorecard) abertos na main e o que a correção automática fez com cada um:\n\n%s\nEsta issue é atualizada sozinha (seguranca-alertas.yml) e fecha quando não sobrar nenhum alerta.\n' "$report")"
           if [ -n "$issue" ]; then
             gh issue edit "$issue" --body "$body"
           else
-            gh label create "$LABEL" --color B60205 --description "Alerta do CodeQL aberto na main (automático)" 2>/dev/null || true
+            gh label create "$LABEL" --color B60205 --description "Alerta de segurança do código aberto na main (automático)" 2>/dev/null || true
             gh issue create --title "$TITLE" --label "$LABEL" --body "$body"
           fi
           printf '%s' "$report" | tee -a "$GITHUB_STEP_SUMMARY"
