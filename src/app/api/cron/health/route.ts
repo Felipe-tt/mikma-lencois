@@ -28,6 +28,13 @@ import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
  * de novo. Só informa, não conta para o `ok`. Fora do cron de minutos:
  * tantas tentativas do mesmo servidor fariam o Firebase limitá-lo.
  *
+ * `cookie`: só com ?cookie=1 (monitor pós-deploy). O monitor manda o cookie
+ * mikma_probe=1 e o servidor diz se ele chegou. A hospedagem clássica do
+ * Firebase cortava todo cookie que não fosse __session; se o App Hosting (ou
+ * a Cloudflare) passar a fazer isso, o cookie do aparelho (lib/userDevices.ts)
+ * some e o aviso de acesso novo dispara em todo login. Só informa, não conta
+ * para o `ok`.
+ *
  * `correios`: só com ?correios=1 (monitor correios-cws.yml). O servidor gera
  * um token e cota PAC e SEDEX pelo contrato, da loja até São Paulo, com um
  * pacote de 1,5 kg. Só informa, não conta para o `ok`: Correios fora do ar
@@ -87,6 +94,7 @@ export async function GET(req: NextRequest) {
       correios = { configured: true, token: false, pacCents: 0, sedexCents: 0 };
     }
   }
+  const cookie = req.nextUrl.searchParams.get('cookie') === '1' ? req.cookies.get('mikma_probe')?.value === '1' : null;
   let login: boolean | null = null;
   if (req.nextUrl.searchParams.get('login') === '1') {
     login = (await checkPasswordServerSide('checagem-saude@example.invalid', `saude-${started}`)) === 'wrong';
@@ -95,7 +103,7 @@ export async function GET(req: NextRequest) {
   const env = Object.fromEntries(REQUIRED_ENV.map(k => [k, !!process.env[k]]));
   const ok = firestore && Object.values(env).every(Boolean) && (signing !== false || !!envPrivateKey());
   return NextResponse.json(
-    { ok, firestore, signing, appCheck, ...(login === null ? {} : { login }), env, ...(correios ? { correios } : {}), version: process.env.NEXT_PUBLIC_BUILD_VERSION ?? '', ms: Date.now() - started },
+    { ok, firestore, signing, appCheck, ...(login === null ? {} : { login }), ...(cookie === null ? {} : { cookie }), env, ...(correios ? { correios } : {}), version: process.env.NEXT_PUBLIC_BUILD_VERSION ?? '', ms: Date.now() - started },
     { status: ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } },
   );
 }

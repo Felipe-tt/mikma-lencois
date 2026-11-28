@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp } from '@/lib/security';
+import { sameSecret } from '@/lib/sameSecret';
 
 const schema = z.object({
   email: z.string().email().max(256).toLowerCase(),
@@ -62,8 +63,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Token errado
-  if (data.token !== token) {
+  // Token errado (comparação em tempo constante: ver lib/sameSecret.ts)
+  if (!sameSecret(data.token, token)) {
     await ref.update({ attempts: (data.attempts ?? 0) + 1 });
     return NextResponse.json({ error: 'Link inválido ou já utilizado.' }, { status: 400 });
   }
