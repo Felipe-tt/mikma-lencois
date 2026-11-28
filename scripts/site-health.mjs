@@ -65,7 +65,8 @@ async function round() {
 
   if (SECRET) {
     // login=1: o servidor também confere senha no Firebase (ver a rota).
-    const h = await get('/api/cron/health?login=1', { 'x-cron-secret': SECRET });
+    // cookie=1: o servidor diz se o cookie de teste chegou até ele (ver a rota).
+    const h = await get('/api/cron/health?login=1&cookie=1', { 'x-cron-secret': SECRET, cookie: 'mikma_probe=1' });
     let data = {};
     try { data = JSON.parse(h.body); } catch { /* corpo não-JSON */ }
     // 401/404: segredo ou rota fora de sincronia (configuração), não site quebrado.
@@ -77,6 +78,11 @@ async function round() {
     // Só aviso (nunca derruba o veredito): Firebase Auth fora não é culpa do deploy.
     if (typeof data.login === 'boolean') {
       add('login', data.login ? 'ok' : 'aviso', data.login ? 'senha conferida pelo servidor' : 'o servidor não conseguiu conferir senha no Firebase: logins ficam sem ticket');
+    }
+    // Só aviso: cookie cortado no caminho não derruba o site, mas o aviso de
+    // aparelho novo passaria a disparar em todo login.
+    if (typeof data.cookie === 'boolean') {
+      add('cookie', data.cookie ? 'ok' : 'aviso', data.cookie ? 'cookie comum chega ao servidor' : 'a hospedagem cortou o cookie de teste: o cookie do aparelho não chega e o aviso de acesso novo dispara em todo login');
     }
   }
 
@@ -101,7 +107,7 @@ console.log(`resultado: ${final}`);
 const esc = s => String(s).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
 for (const c of results.at(-1).checks) {
   if (c.verdict === 'fail') console.log(`::error title=Saúde do site::${esc(`${c.name}: ${c.detail}`)}`);
-  if (c.name === 'login') console.log(`::${c.verdict === 'ok' ? 'notice' : 'warning'} title=Saúde do site::${esc(`login: ${c.detail}`)}`);
+  if (c.name === 'login' || c.name === 'cookie') console.log(`::${c.verdict === 'ok' ? 'notice' : 'warning'} title=Saúde do site::${esc(`${c.name}: ${c.detail}`)}`);
 }
 if (process.env.GITHUB_OUTPUT) {
   const { appendFileSync } = await import('node:fs');

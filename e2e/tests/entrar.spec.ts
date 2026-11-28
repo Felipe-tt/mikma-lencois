@@ -120,6 +120,25 @@ test('sair de todos os aparelhos corta na hora quem lia o endereço direto no ba
   expect((await request.get('/api/user/pii', { headers: bearer(outro) })).status()).toBe(401);
 });
 
+test('link de confirmação do cadastro: token errado conta tentativa e não confirma; o certo confirma', async ({ request }) => {
+  const CONTA = 'cadastro-link@e2e.mikma';
+  const ref = db().collection('email_verifications').doc(CONTA);
+  const token = 'v'.repeat(43);
+  await ref.set({ email: CONTA, name: 'Nina Prado', token, expiresAt: Date.now() + 15 * 60_000, attempts: 0, verified: false, createdAt: new Date().toISOString() });
+  try {
+    // Mesmo tamanho, só a última letra diferente.
+    const wrong = await request.post('/api/auth/verify-code', { headers: visitor(), data: { email: CONTA, token: 'v'.repeat(42) + 'w' } });
+    expect(wrong.status()).toBe(400);
+    expect((await ref.get()).get('attempts')).toBe(1);
+    expect((await ref.get()).get('verified')).toBe(false);
+    const ok = await request.post('/api/auth/verify-code', { headers: visitor(), data: { email: CONTA, token } });
+    expect(await ok.json()).toEqual({ ok: true, name: 'Nina Prado' });
+    expect((await ref.get()).get('verified')).toBe(true);
+  } finally {
+    await ref.delete();
+  }
+});
+
 test('entrando pela tela, o perfil mostra o CPF', async ({ page }) => {
   await prepare(page.context());
   await login(page, EMAIL, SENHA);
