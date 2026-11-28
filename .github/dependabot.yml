@@ -35,3 +35,9 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 3
+    groups:
+      # O CodeQL exige o init, o analyze e o upload-sarif na mesma versão.
+      # Em PRs separados, cada um quebrava a análise (como no #531 e no #534).
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
