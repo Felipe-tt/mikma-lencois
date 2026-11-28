@@ -1,0 +1,186 @@
+name: Domínio · vigia do DNS
+
+# Sequestro de domínio derruba tudo de uma vez: quem troca o DNS (na
+# Cloudflare ou no registro.br) recebe o tráfego da loja, emite certificado
+# e recebe os e-mails mandados para @mikma.com.br. De hora em hora, só por
+# fontes públicas (DNS sobre HTTPS e o RDAP do registro.br, sem segredo):
+# - confere o que não pode mudar: o domínio no DNS da Cloudflare, o DNSSEC
+#   assinado no registro.br, o CAA só com as autoridades de sempre, o DMARC
+#   que barra e-mail falso e o MX da caixa da loja;
+# - compara os registros importantes com a conferência anterior, guardada
+#   na issue "DNS do domínio" (etiqueta dns-vigia), que fica fechada quando
+#   está tudo certo.
+# Mudou alguma coisa ou quebrou uma das regras: a issue reabre com o que
+# mudou e o job falha (o GitHub avisa por e-mail). Mudança feita por você
+# também aparece: é só conferir e fechar a issue. Trocou de propósito o
+# provedor de e-mail ou de DNS? Atualize as regras abaixo.
+
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dns-vigia
+  cancel-in-progress: false
+
+jobs:
+  vigiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write  # issue com o estado e o que mudou
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DOMAIN: mikma.com.br
+      TITLE: DNS do domínio
+      LABEL: dns-vigia
+      # Regras: o que não pode mudar sem você saber.
+      NS_SUFFIX: .ns.cloudflare.com
+      MX_HOST: inbound-smtp.sa-east-1.amazonaws.com
+      CAS: letsencrypt.org pki.goog digicert.com sectigo.com comodoca.com ssl.com
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            cloudflare-dns.com:443
+            rdap.registro.br:443
+
+      - name: Conferir o DNS
+        run: |
+          set -uo pipefail
+          # O runner não alcança servidor de DNS na porta 53: DNS sobre HTTPS.
+          # Consulta que não respondeu vira a linha ERRO, para não parecer
+          # registro apagado. SERVFAIL é resposta: o resolvedor (que valida o
+          # DNSSEC) não conseguiu resolver o domínio.
+          q() {
+            local r st
+            r=$(curl -sS --max-time 15 -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=$2&type=$1") || { echo ERRO; return; }
+            st=$(jq -r '.Status' <<<"$r" 2>/dev/null)
+            case "$st" in
+              0|3) jq -r '.Answer[]?.data' <<<"$r" | sed 's/\.$//' | sort | sed "s/^/$1 $2: /" ;;
+              2) echo "$1 $2: SERVFAIL" ;;
+              *) echo ERRO ;;
+            esac
+          }
+          rdap=$(curl -sS --max-time 20 "https://rdap.registro.br/domain/$DOMAIN" || true)
+          {
+            if jq -e '.ldhName' <<<"$rdap" >/dev/null 2>&1; then
+              jq -r '.nameservers[]?.ldhName | ascii_downcase | sub("\\.$"; "") | "registro.br NS: \(.)"' <<<"$rdap" | sort
+              jq -r '.secureDNS.dsData[]? | "registro.br DS: \(.keyTag) \(.algorithm) \(.digestType) \(.digest | ascii_upcase)"' <<<"$rdap" | sort
+              jq -r '"registro.br assinado: \(.secureDNS.delegationSigned // false)"' <<<"$rdap"
+            else
+              echo ERRO
+            fi
+            for rr in "NS $DOMAIN" "MX $DOMAIN" "CAA $DOMAIN" "TXT $DOMAIN" "TXT _dmarc.$DOMAIN" \
+                "TXT _mta-sts.$DOMAIN" "TXT _smtp._tls.$DOMAIN" "TXT resend._domainkey.$DOMAIN" "MX send.$DOMAIN" "TXT send.$DOMAIN"; do
+              read -r tipo nome <<<"$rr"
+              q "$tipo" "$nome"
+            done
+          } > atual.txt
+          if grep -qx ERRO atual.txt; then
+            echo "::warning::Não deu para consultar o DNS ou o registro.br agora: confere na próxima hora."
+            exit 0
+          fi
+
+          # As regras.
+          problemas=""
+          falha() { problemas+="- $1"$'\n'; }
+          while read -r rr; do
+            falha "O DNS não resolve \`${rr%: SERVFAIL}\` (SERVFAIL): com o DNSSEC quebrado, quem valida (1.1.1.1, 8.8.8.8) não acha o site."
+          done < <(grep ': SERVFAIL$' atual.txt)
+          grep -q "^registro.br NS: " atual.txt || falha "O registro.br não mostra os servidores de DNS do domínio."
+          while read -r ns; do
+            case "$ns" in *"$NS_SUFFIX"|SERVFAIL) ;; *) falha "O domínio aponta para um DNS fora da Cloudflare: \`$ns\`." ;; esac
+          done < <(sed -n -e 's/^registro.br NS: //p' -e "s/^NS $DOMAIN: //p" atual.txt)
+          if ! grep -qx "registro.br assinado: true" atual.txt || ! grep -q "^registro.br DS: " atual.txt; then
+            falha "O DNSSEC caiu: a delegação no registro.br não está assinada."
+          fi
+          sf() { grep -qx "$1: SERVFAIL" atual.txt; }  # sem resposta: já avisado acima
+          sf "CAA $DOMAIN" || grep -q "^CAA $DOMAIN: [0-9]* issue " atual.txt || falha "O CAA sumiu: qualquer autoridade emitiria certificado para o domínio."
+          while read -r _ tag valor; do
+            case "$tag" in issue|issuewild) ;; *) continue ;; esac  # iodef é contato, não autoridade
+            ca=$(tr -d '"' <<<"$valor" | cut -d';' -f1 | tr -d ' ')
+            [ -z "$ca" ] || [[ " $CAS " == *" $ca "* ]] || falha "O CAA libera uma autoridade nova: \`$tag $ca\`."
+          done < <(sed -n "s/^CAA $DOMAIN: //p" atual.txt)
+          sf "TXT _dmarc.$DOMAIN" || grep -Eq "^TXT _dmarc\.$DOMAIN: .*p=(quarantine|reject)" atual.txt \
+            || falha "O DMARC não barra mais e-mail falso em nome do domínio (sem p=quarantine ou p=reject)."
+          sf "MX $DOMAIN" || grep -Eq "^MX $DOMAIN: [0-9]+ $MX_HOST$" atual.txt \
+            || falha "O MX mudou: os e-mails para @$DOMAIN iriam para outro servidor."
+
+          # A conferência anterior, guardada na issue.
+          # GitHub fora: sem saber se a issue existe, não cria outra.
+          if ! lista=$(gh issue list --state all --label "$LABEL" --limit 1 --json number,state); then
+            echo "::warning::Não deu para ler as issues agora: confere na próxima hora."
+            exit 0
+          fi
+          read -r num estado < <(jq -r '.[0] // empty | "\(.number) \(.state)"' <<<"$lista")
+          corpo() {
+            # As crases são do Markdown: as aspas simples são de propósito.
+            # shellcheck disable=SC2016
+            printf 'Estado do DNS de %s na última conferência. O vigia (`dns-vigia.yml`) compara de hora em hora e reabre esta issue quando algo muda.\n\n```text\n%s\n```\n' "$DOMAIN" "$(cat atual.txt)"
+          }
+          if [ -z "${num:-}" ]; then
+            gh label create "$LABEL" --color B60205 --description "DNS do domínio mudou (automático)" 2>/dev/null || true
+            url=$(gh issue create --title "$TITLE" --label "$LABEL" --body "$(corpo)")
+            num="${url##*/}"
+            if [ -z "$problemas" ]; then
+              gh issue close "$num" --comment "Vigia ligado: o estado de hoje fica de referência."
+              echo "Primeira conferência: estado guardado na issue #$num."
+              exit 0
+            fi
+            mudou=""
+          else
+            if ! body=$(gh issue view "$num" --json body --jq .body); then
+              echo "::warning::Não deu para ler a issue #$num agora: confere na próxima hora."
+              exit 0
+            fi
+            awk '{sub(/\r$/, "")} /^```text$/{f=1; next} /^```$/{f=0} f' <<<"$body" > anterior.txt
+            if [ -s anterior.txt ]; then
+              mudou=$(diff anterior.txt atual.txt || true)
+            else
+              # Issue sem o estado (editada à mão): o de agora vira a referência.
+              gh issue edit "$num" --body "$(corpo)"
+              mudou=""
+            fi
+          fi
+
+          if [ -z "$mudou" ] && [ -z "$problemas" ]; then
+            echo "DNS igual à conferência anterior e dentro das regras."
+            exit 0
+          fi
+          # Problema que já foi avisado e continua igual: só falha, sem repetir o comentário.
+          if [ -z "$mudou" ] && [ "${estado:-}" = OPEN ]; then
+            printf '%s' "$problemas"
+            echo "::error::DNS fora das regras (já avisado na issue #$num)."
+            exit 1
+          fi
+          # As crases são do Markdown: as aspas simples são de propósito.
+          # shellcheck disable=SC2016
+          {
+            if [ -n "$mudou" ]; then
+              echo "## Mudou desde a última conferência"
+              echo
+              entrou=$(sed -n 's/^> //p' <<<"$mudou"); saiu=$(sed -n 's/^< //p' <<<"$mudou")
+              if [ -n "$entrou" ]; then printf 'Entrou:\n```text\n%s\n```\n' "$entrou"; fi
+              if [ -n "$saiu" ]; then printf 'Saiu:\n```text\n%s\n```\n' "$saiu"; fi
+              echo
+            fi
+            if [ -n "$problemas" ]; then
+              echo "## Fora das regras"
+              echo
+              printf '%s\n' "$problemas"
+            fi
+            echo "Se foi você, confira e feche a issue. Se não foi: troque a senha e confira a verificação em duas etapas da Cloudflare e do registro.br, e desfaça a mudança lá."
+          } > comentario.md
+          [ -z "$mudou" ] || gh issue edit "$num" --body "$(corpo)"
+          [ "${estado:-}" != CLOSED ] || gh issue reopen "$num"
+          gh issue comment "$num" --body-file comentario.md
+          cat comentario.md >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::O DNS do domínio mudou ou saiu das regras: veja a issue #$num."
+          exit 1
