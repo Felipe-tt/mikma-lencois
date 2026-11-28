@@ -43,13 +43,13 @@ jobs:
       MX_HOST: inbound-smtp.sa-east-1.amazonaws.com
       CAS: letsencrypt.org pki.goog digicert.com sectigo.com comodoca.com ssl.com
     steps:
+      # Só registra a saída de rede. No modo block o harden-runner recusou na
+      # hora toda conexão ao DNS sobre HTTPS (cloudflare-dns.com), mesmo com
+      # ele na lista liberada. Este job não tem segredo (o token só mexe em
+      # issues) nem roda código de fora: só curl, jq e gh.
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
-          egress-policy: block
-          allowed-endpoints: >
-            api.github.com:443
-            cloudflare-dns.com:443
-            rdap.registro.br:443
+          egress-policy: audit
 
       - name: Conferir o DNS
         run: |
@@ -61,7 +61,7 @@ jobs:
           q() {
             local r st
             r=$(curl -sS --max-time 15 -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=$2&type=$1") || { echo ERRO; return; }
-            st=$(jq -r '.Status' <<<"$r" 2>/dev/null)
+            st=$(jq -r '.Status' <<<"$r" 2>/dev/null) || st=""
             case "$st" in
               0|3) jq -r '.Answer[]?.data' <<<"$r" | sed 's/\.$//' | sort | sed "s/^/$1 $2: /" ;;
               2) echo "$1 $2: SERVFAIL" ;;
@@ -119,7 +119,8 @@ jobs:
             echo "::warning::Não deu para ler as issues agora: confere na próxima hora."
             exit 0
           fi
-          read -r num estado < <(jq -r '.[0] // empty | "\(.number) \(.state)"' <<<"$lista")
+          # O GitHub roda o passo com bash -e: read sem linha (nenhuma issue) não pode encerrar.
+          read -r num estado < <(jq -r '.[0] // empty | "\(.number) \(.state)"' <<<"$lista") || true
           corpo() {
             # As crases são do Markdown: as aspas simples são de propósito.
             # shellcheck disable=SC2016
