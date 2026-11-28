@@ -42,7 +42,14 @@ jobs:
   correios:
     name: Correios
     # Deploy que falhou não troca a versão do site: nada novo para conferir.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # E só o deploy da main deste repositório: o filtro de branch do
+    # workflow_run também deixa passar o PR de um fork feito numa branch
+    # chamada main, que rodaria isto com os secrets.
+    if: >-
+      github.event_name != 'workflow_run'
+      || (github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.event != 'pull_request'
+          && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
