@@ -390,10 +390,11 @@ jobs:
             }]
           }' | jq -c '{cache_html:.success,errors}'
 
-          echo "## DNS publicados pelo registro.br (servidor oficial do .br)"
-          dig +norec NS mikma.com.br @a.dns.br | grep -E "IN\s+NS" || true
-          echo "## DNS vistos pela internet (Google)"
-          dig +short NS mikma.com.br @8.8.8.8 || true
+          # Por HTTPS: o runner não alcança servidor de DNS na porta 53.
+          echo "## DNS publicados pelo registro.br (RDAP, a fonte oficial do .br)"
+          curl -sS --max-time 15 "https://rdap.registro.br/domain/mikma.com.br" | jq -r '.nameservers[]?.ldhName' || true
+          echo "## DNS vistos pela internet (Google, DNS sobre HTTPS)"
+          curl -sS --max-time 15 "https://dns.google/resolve?name=mikma.com.br&type=NS" | jq -r '.Answer[]?.data' || true
           echo "## O domínio já passa pela Cloudflare?"
           curl -sI https://mikma.com.br/ | grep -iE '^(server|cf-ray)' || true
 

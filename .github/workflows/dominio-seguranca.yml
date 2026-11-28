@@ -34,14 +34,18 @@ jobs:
 
       - name: Estado atual (DNS público)
         run: |
+          # O runner do GitHub não alcança servidor de DNS na porta 53 (o dig no
+          # 1.1.1.1 e no a.dns.br só dava timeout, e tudo saía vazio): consulta
+          # pelo DNS sobre HTTPS, e a delegação pelo RDAP do registro.br.
+          doh() { curl -sS --max-time 15 -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=$2&type=$1" | jq -r '.Answer[]?.data' || true; }
           for q in "TXT $DOMAIN" "MX $DOMAIN" "CAA $DOMAIN" "TXT _dmarc.$DOMAIN" "TXT resend._domainkey.$DOMAIN" "TXT send.$DOMAIN" "MX send.$DOMAIN"; do
-            set -- $q; echo "## $1 $2"; dig +short "$1" "$2" @1.1.1.1 || true
+            set -- $q; echo "## $1 $2"; doh "$1" "$2"
           done
           echo "## DS no registro.br (DNSSEC ativo de ponta a ponta se aparecer algo)"
-          dig +short DS "$DOMAIN" @a.dns.br || true
+          curl -sS --max-time 15 "https://rdap.registro.br/domain/$DOMAIN" | jq -c '{assinado: .secureDNS.delegationSigned, ds: [.secureDNS.dsData[]? | "\(.keyTag) \(.algorithm) \(.digestType) \(.digest)"]}' || true
           echo "## HSTS preload"
-          curl -s "https://hstspreload.org/api/v2/status?domain=$DOMAIN"; echo
-          curl -s "https://hstspreload.org/api/v2/preloadable?domain=$DOMAIN"; echo
+          curl -s --max-time 20 "https://hstspreload.org/api/v2/status?domain=$DOMAIN"; echo
+          curl -s --max-time 20 "https://hstspreload.org/api/v2/preloadable?domain=$DOMAIN"; echo
 
       - name: Cloudflare
         run: |
@@ -75,7 +79,8 @@ jobs:
           echo "## DMARC"
           # Com a assinatura DKIM da Resend (d=mikma.com.br) o e-mail da loja passa
           # no DMARC; quem falsificar o domínio vai para o spam.
-          if [ -n "$(dig +short TXT "resend._domainkey.$DOMAIN" @1.1.1.1)" ]; then pol="p=quarantine"; else pol="p=none"; fi
+          # O DKIM é conferido na própria zona: o DNS público não responde no runner.
+          if [ "$(has TXT "resend._domainkey.$DOMAIN")" != "0" ]; then pol="p=quarantine"; else pol="p=none"; fi
           dmarc="v=DMARC1; $pol; adkim=r; aspf=r; pct=100"
           rec=$(api "$B/dns_records?type=TXT&name=_dmarc.$DOMAIN&per_page=100" | jq -c '[.result[]? | select(.content | contains("v=DMARC1"))][0] // empty')
           if [ -z "$rec" ]; then
