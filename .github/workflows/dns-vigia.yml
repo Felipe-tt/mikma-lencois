@@ -43,13 +43,13 @@ jobs:
       MX_HOST: inbound-smtp.sa-east-1.amazonaws.com
       CAS: letsencrypt.org pki.goog digicert.com sectigo.com comodoca.com ssl.com
     steps:
+      # Só registra a saída de rede. No modo block o harden-runner recusou na
+      # hora toda conexão ao DNS sobre HTTPS (cloudflare-dns.com), mesmo com
+      # ele na lista liberada. Este job não tem segredo (o token só mexe em
+      # issues) nem roda código de fora: só curl, jq e gh.
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
-          egress-policy: block
-          allowed-endpoints: >
-            api.github.com:443
-            cloudflare-dns.com:443
-            rdap.registro.br:443
+          egress-policy: audit
 
       - name: Conferir o DNS
         run: |
