@@ -30,6 +30,13 @@ concurrency:
 
 jobs:
   corrigir:
+    # Depois do CodeQL: só o da main deste repositório. O filtro de branch do
+    # workflow_run também deixa passar o PR de um fork feito numa branch
+    # chamada main.
+    if: >-
+      github.event_name != 'workflow_run'
+      || (github.event.workflow_run.event != 'pull_request'
+          && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
