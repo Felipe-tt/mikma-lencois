@@ -3,8 +3,11 @@ name: Site · desempenho (Lighthouse)
 # Mede, como um celular em 4G, a home, a lista de produtos e a página de um
 # produto do site no ar: nota de desempenho, LCP (quando a foto principal
 # aparece), CLS (página pulando) e TBT (travadas do JavaScript). Três medidas
-# por página, fica a do meio. O resultado vai para o resumo do job; fora do
-# limite do Google para "ruim", o job falha (o GitHub avisa por e-mail).
+# por página, fica a do meio. O resultado vai para o resumo do job. Fora do
+# limite do Google para "ruim", abre a issue "Site lento" (etiqueta
+# desempenho), um e-mail só; enquanto continuar ruim, não avisa de novo, e a
+# issue fecha sozinha quando a medida volta ao normal. O job em si não falha
+# por isso (antes falhava e mandava um e-mail a cada medida).
 # Os relatórios completos ficam 14 dias no artefato "lighthouse" do job.
 # Não usa segredo nem roda código do repositório.
 
@@ -13,8 +16,7 @@ on:
     - cron: '17 9 * * 3'
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: desempenho
@@ -23,7 +25,11 @@ jobs:
   medir:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      issues: write  # issue "Site lento"
     env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       SITE: https://mikma.com.br
       LIGHTHOUSE: lighthouse@13.6.0
     steps:
@@ -80,9 +86,28 @@ jobs:
             awk -v l="$lcp" -v c="$cls" -v t="$tbt" 'BEGIN { exit !(l > 4 || c > 0.25 || t > 600) }' \
               && ruim+="$url "
           done
+          # Aviso por issue, uma vez só: abre quando fica ruim, fecha quando melhora.
+          if ! num=$(gh issue list --state open --label desempenho --limit 1 --json number --jq '.[0].number // empty'); then
+            echo "::warning::Não deu para ler as issues agora."
+            exit 0
+          fi
           if [ -n "$ruim" ]; then
-            echo "::error::Desempenho ruim (LCP > 4 s, CLS > 0,25 ou TBT > 600 ms) em: $ruim"
-            exit 1
+            echo "::warning::Desempenho ruim (LCP > 4 s, CLS > 0,25 ou TBT > 600 ms) em: $ruim"
+            if [ -z "$num" ]; then
+              gh label create desempenho --color FBCA04 --description "Site lento na medida do Lighthouse (automático)" 2>/dev/null || true
+              {
+                echo "A medida semanal do Lighthouse (\`desempenho.yml\`, celular em 4G) passou do limite do Google para \"ruim\" (LCP acima de 4 s, CLS acima de 0,25 ou TBT acima de 600 ms) em:"
+                echo
+                for u in $ruim; do echo "- $u"; done
+                echo
+                echo "Os números e o que mais pesa estão no job: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+                echo
+                echo "Esta issue fecha sozinha quando a medida voltar ao normal."
+              } > aviso.md
+              gh issue create --title "Site lento" --label desempenho --body-file aviso.md >/dev/null
+            fi
+          elif [ -n "$num" ]; then
+            gh issue close "$num" --comment "A medida voltou ao normal: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
           fi
 
       - name: Guardar os relatórios
