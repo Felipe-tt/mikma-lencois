@@ -229,8 +229,16 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, pathname }: Pr
               </NavLink>
             )}
 
-            {/* Cart */}
-            <NavLink href="/carrinho" className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:text-ink hover:bg-warm'}`} aria-label={count > 0 ? `Carrinho, ${count} ${count === 1 ? 'item' : 'itens'}` : 'Carrinho'}>
+            {/* Cart. A página do carrinho leva o SDK do Firestore (~170 KB
+                comprimidos): pré-carregada em toda página pelo link, entrava
+                no carregamento de quem nem abre o carrinho. Com item no
+                carrinho, pré-carrega como antes; sem, só quando a pessoa
+                aponta, foca ou toca no ícone. */}
+            <NavLink href="/carrinho" prefetch={count > 0 ? null : false}
+              onMouseEnter={() => router.prefetch('/carrinho')}
+              onFocus={() => router.prefetch('/carrinho')}
+              onTouchStart={() => router.prefetch('/carrinho')}
+              className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-colors ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:text-ink hover:bg-warm'}`} aria-label={count > 0 ? `Carrinho, ${count} ${count === 1 ? 'item' : 'itens'}` : 'Carrinho'}>
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
                 <line x1="3" y1="6" x2="21" y2="6"/>
