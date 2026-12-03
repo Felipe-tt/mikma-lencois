@@ -29,6 +29,7 @@ import { createCardCharge } from '@/lib/abacatepayApi';
 import { cardFeeFor } from '@/lib/gatewayFees';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { returnOrigin } from './returnOrigin';
 
 const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 // Ver nota equivalente em create-pix/route.ts.
@@ -500,7 +501,9 @@ export async function POST(req: NextRequest) {
     }).catch(networkError);
 
     const productText = await productRes.text();
-    console.log('AbacatePay product status:', productRes.status, 'body:', productText);
+    // A resposta inteira só no erro: no sucesso ela traz o pedido descrito e
+    // ia para o log a cada compra.
+    if (!productRes.ok) console.error('AbacatePay product status:', productRes.status, 'body:', productText.slice(0, 1000));
 
     if (!productRes.ok) {
       await rollbackUnpaidOrder(orderId);
@@ -537,7 +540,10 @@ export async function POST(req: NextRequest) {
     }
 
     // ── Create AbacatePay checkout (hosted page) ──────────────────────────────
-    const origin = req.headers.get('origin') ?? 'https://mikma.com.br';
+    // Para onde a AbacatePay manda o cliente de volta: o Origin da chamada só
+    // vale se for o próprio site (ou teste local); qualquer outro vira o
+    // endereço oficial, nunca um link de pagamento que volta para fora.
+    const origin = returnOrigin(req.headers.get('origin'));
     const checkoutPayload: Record<string, unknown> = {
       items: [{ id: abacateProduct.id, quantity: 1 }],
       methods: ['CARD'],
@@ -563,7 +569,8 @@ export async function POST(req: NextRequest) {
     }).catch(networkError);
 
     const checkText = await checkRes.text();
-    console.log('AbacatePay checkout status:', checkRes.status, 'body:', checkText);
+    // Idem: no sucesso a resposta pode trazer os dados do cliente.
+    if (!checkRes.ok) console.error('AbacatePay checkout status:', checkRes.status, 'body:', checkText.slice(0, 1000));
 
     if (!checkRes.ok) {
       Sentry.captureMessage('AbacatePay recusou create checkout', {
