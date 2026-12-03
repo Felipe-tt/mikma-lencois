@@ -13,6 +13,7 @@ import { setReturnTo } from '@/lib/auth/returnTo';
 import type { Address, Order, OrderStatus } from '@/types';
 import { toAddress, streetLine, cityLine } from '@/lib/address';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { Thumb } from '@/components/ui/Thumb';
 
 const ICON = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
@@ -217,7 +218,7 @@ function CurrentOrderCard({ order }: { order: Order }) {
       <div className="flex items-start gap-4 sm:gap-5">
         {first?.image && (
           <span className="relative w-14 h-[70px] sm:w-16 sm:h-20 shrink-0 rounded-xl overflow-hidden bg-warm">
-            <img src={first.image} alt="" className="w-full h-full object-cover" />
+            <Thumb src={first.image} />
             {order.items.length > 1 && (
               <span className="absolute bottom-1 right-1 min-w-[20px] h-5 px-1 rounded-full bg-ink/85 text-paper text-[10px] font-bold flex items-center justify-center">+{order.items.length - 1}</span>
             )}
