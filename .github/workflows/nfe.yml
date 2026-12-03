@@ -26,10 +26,23 @@ jobs:
             mikma.com.br:443
 
       - name: Chamar API de notas fiscais
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          STATUS=$(curl -s -o /tmp/response.json -w "%{http_code}" \
-            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
-            https://mikma.com.br/api/cron/nfe)
+          # Falha de rede antes de o pedido chegar (DNS, conexão, TLS) tenta de
+          # novo: a loja não recebeu nada. Tempo esgotado ou erro do servidor
+          # não repete, para não processar duas vezes.
+          for tentativa in 1 2 3; do
+            rc=0
+            STATUS=$(curl -sS --connect-timeout 15 --max-time 120 -o /tmp/response.json -w "%{http_code}" \
+              -H "x-cron-secret: $CRON_SECRET" \
+              https://mikma.com.br/api/cron/nfe) || rc=$?
+            case "$rc" in 6|7|35) echo "Sem conexão (curl $rc), tentativa $tentativa"; sleep 20 ;; *) break ;; esac
+          done
+          if [ "$rc" != 0 ]; then
+            echo "Erro: curl $rc"
+            exit 1
+          fi
 
           echo "HTTP status: $STATUS"
           echo "Resposta:"
