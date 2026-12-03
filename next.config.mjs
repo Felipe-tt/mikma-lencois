@@ -41,6 +41,16 @@ const nextConfig = {
   },
 
   images: {
+    // O adaptador do App Hosting desliga a otimização (unoptimized: true) a
+    // não ser que esteja dito false aqui: o site servia as fotos originais
+    // (a foto da home em JPEG de 254 KB, fotos de produto de até 176 KB) em
+    // vez do WebP no tamanho da tela. O Lighthouse via ~1 s a mais no LCP.
+    unoptimized: false,
+    // O disco do Cloud Run é memória (512 MB): o cache das versões geradas
+    // fica em até 64 MB (o CDN guarda cada uma por 7 dias, abaixo), e uma
+    // foto de origem acima de 10 MB é recusada.
+    maximumDiskCacheSize: 64 * 1024 * 1024,
+    maximumResponseBody: 10 * 1024 * 1024,
     // Só as fotos do bucket da loja: antes qualquer bucket do Firebase (e
     // qualquer imagem do Google) podia ser otimizada aqui, queimando CPU e
     // banda do servidor com imagens de terceiros.
