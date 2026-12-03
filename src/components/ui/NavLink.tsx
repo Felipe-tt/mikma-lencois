@@ -12,6 +12,8 @@ type NavLinkProps = LinkProps & {
   onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
   onMouseEnter?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
   onMouseLeave?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  onFocus?: (e: React.FocusEvent<HTMLAnchorElement>) => void;
+  onTouchStart?: (e: React.TouchEvent<HTMLAnchorElement>) => void;
 };
 
 export function NavLink({ children, onClick, ...props }: NavLinkProps) {
