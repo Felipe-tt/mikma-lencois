@@ -1,0 +1,79 @@
+name: Site · desempenho (Lighthouse)
+
+# Mede, como um celular em 4G, a home, a lista de produtos e a página de um
+# produto do site no ar: nota de desempenho, LCP (quando a foto principal
+# aparece), CLS (página pulando) e TBT (travadas do JavaScript). Três medidas
+# por página, fica a do meio. O resultado vai para o resumo do job; fora do
+# limite do Google para "ruim", o job falha (o GitHub avisa por e-mail).
+# Não usa segredo nem roda código do repositório.
+
+on:
+  schedule:
+    - cron: '17 9 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desempenho
+
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE: https://mikma.com.br
+      LIGHTHOUSE: lighthouse@13.6.0
+    steps:
+      # Só registra a saída de rede: o Chrome abre o que a página pedir.
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Medir
+        run: |
+          set -uo pipefail
+          produto=$(curl -sS --max-time 30 "$SITE/sitemap.xml" | grep -o "<loc>$SITE/produtos/[^<]*" | head -1 | sed 's/<loc>//' || true)
+          paginas="$SITE/ $SITE/produtos ${produto:-}"
+          ruim=""
+          {
+            echo "| Página | Nota | LCP | CLS | TBT | FCP |"
+            echo "|---|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for url in $paginas; do
+            rm -f r1.json r2.json r3.json  # nada da página anterior
+            for i in 1 2 3; do
+              npx -y "$LIGHTHOUSE" "$url" --quiet --only-categories=performance \
+                --chrome-flags="--headless=new --no-sandbox" \
+                --output=json --output-path="r$i.json" >/dev/null 2>&1 || true
+            done
+            # A medida do meio pela nota (as que falharam ficam de fora).
+            meio=$(for f in r1.json r2.json r3.json; do
+                s=$(jq -r '.categories.performance.score // empty' "$f" 2>/dev/null) && [ -n "$s" ] && echo "$s $f"
+              done | sort -n | awk '{a[NR]=$2} END {if (NR) print a[int((NR+1)/2)]}')
+            if [ -z "$meio" ]; then
+              echo "| $url | erro | | | | |" >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::Lighthouse não conseguiu medir $url"
+              continue
+            fi
+            linha=$(jq -r '[ (.categories.performance.score * 100 | round),
+                (.audits["largest-contentful-paint"].numericValue / 1000 * 10 | round / 10),
+                (.audits["cumulative-layout-shift"].numericValue * 1000 | round / 1000),
+                (.audits["total-blocking-time"].numericValue | round),
+                (.audits["first-contentful-paint"].numericValue / 1000 * 10 | round / 10) ] | @tsv' "$meio")
+            read -r nota lcp cls tbt fcp <<<"$linha" || true
+            echo "| $url | $nota | ${lcp} s | $cls | ${tbt} ms | ${fcp} s |" >> "$GITHUB_STEP_SUMMARY"
+            echo "$url: nota $nota, LCP ${lcp} s, CLS $cls, TBT ${tbt} ms, FCP ${fcp} s"
+            # O que mais pesa, para saber por onde começar.
+            jq -r '.audits | to_entries[]
+              | select(.value.details.type == "opportunity" and (.value.details.overallSavingsMs // 0) >= 300)
+              | "  - \(.value.title): ~\(.value.details.overallSavingsMs | round) ms"' "$meio"
+            # Limites do Google para "ruim" (Core Web Vitals).
+            awk -v l="$lcp" -v c="$cls" -v t="$tbt" 'BEGIN { exit !(l > 4 || c > 0.25 || t > 600) }' \
+              && ruim+="$url "
+          done
+          if [ -n "$ruim" ]; then
+            echo "::error::Desempenho ruim (LCP > 4 s, CLS > 0,25 ou TBT > 600 ms) em: $ruim"
+            exit 1
+          fi
