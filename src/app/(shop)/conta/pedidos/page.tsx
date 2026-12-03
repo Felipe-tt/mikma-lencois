@@ -18,6 +18,7 @@ import { setReturnTo } from '@/lib/auth/returnTo';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert } from '@/components/ui/Icon';
+import { Thumb } from '@/components/ui/Thumb';
 
 const BADGES: Record<string, string> = {
   pending_payment: 'badge-pending',
@@ -158,7 +159,7 @@ export default function PedidosPage() {
                     {/* Thumbnail do primeiro item */}
                     {order.items[0]?.image && (
                       <div className="relative w-12 h-[60px] shrink-0 overflow-hidden rounded-lg bg-warm border border-mist/60">
-                        <img src={order.items[0].image} alt={order.items[0].productName} className="w-full h-full object-cover" />
+                        <Thumb src={order.items[0].image} alt={order.items[0].productName} />
                         {order.items.length > 1 && (
                           <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-ink/80 text-paper text-[9px] font-bold flex items-center justify-center rounded-full">
                             +{order.items.length - 1}

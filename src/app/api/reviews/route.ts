@@ -18,21 +18,6 @@ const schema = z.object({
   comment: z.string().trim().max(1000).optional().default(''),
 });
 
-// ── GET /api/reviews?productId=xxx, lista pública de avaliações de um produto ──
-export async function GET(req: NextRequest) {
-  const productId = req.nextUrl.searchParams.get('productId');
-  if (!productId) return NextResponse.json({ error: 'productId obrigatório' }, { status: 400 });
-
-  const snap = await adminDb.collection('reviews')
-    .where('productId', '==', productId)
-    .orderBy('createdAt', 'desc')
-    .limit(100)
-    .get();
-
-  const reviews = snap.docs.map(d => toPublicReview(serialize<Review>({ id: d.id, ...d.data() })));
-  return NextResponse.json({ reviews });
-}
-
 // ── POST /api/reviews, cria avaliação (só compra entregue, 1x por pedido+produto) ──
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);

@@ -34,6 +34,7 @@ import { GoogleReviewsOptIn } from '@/components/order/GoogleReviewsOptIn';
 import { GuestOrderAccess } from '@/components/order/GuestOrderAccess';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccessClient';
 import { storeWhatsapp } from '@/lib/whatsapp';
+import { Thumb } from '@/components/ui/Thumb';
 
 // ─── Status steps ─────────────────────────────────────────────────────────────
 
@@ -570,8 +571,8 @@ export default function OrderDetailPage() {
               <div className="flex flex-col divide-y divide-mist rounded-2xl border border-mist overflow-hidden">
                 {order.items.map(item => (
                   <div key={item.note ? `${item.sku}::${item.note}` : item.sku} className="flex items-center px-5 py-4 gap-4">
-                    <span className="w-12 h-[60px] shrink-0 rounded-lg overflow-hidden bg-warm">
-                      {item.image && <img src={item.image} alt="" className="w-full h-full object-cover" />}
+                    <span className="relative w-12 h-[60px] shrink-0 rounded-lg overflow-hidden bg-warm">
+                      {item.image && <Thumb src={item.image} />}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-ink">{item.productName}</p>
