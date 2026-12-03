@@ -577,6 +577,7 @@ export async function POST(req: NextRequest) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ABACATEPAY_KEY}` },
         body: JSON.stringify({ id: abacateProduct.id }),
+        signal: AbortSignal.timeout(10_000),
       }).catch(() => {});
       return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });
     }

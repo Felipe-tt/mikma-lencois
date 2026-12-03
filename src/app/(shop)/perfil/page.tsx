@@ -444,7 +444,7 @@ function AddressForm({ initial, onSave, onCancel }: { initial: Address; onSave: 
     lastCep.current = c;
     setCepLoading(true); setCepMsg('');
     try {
-      const d = await (await fetch(`https://viacep.com.br/ws/${c}/json/`)).json();
+      const d = await (await fetch(`https://viacep.com.br/ws/${c}/json/`, { signal: AbortSignal.timeout(6_000) })).json();
       if (lastCep.current !== c) return;
       if (d.erro) { setCepMsg('CEP não encontrado. Confira ou preencha o endereço à mão.'); return; }
       // CEP de cidade inteira vem sem rua e bairro: limpa os antigos em vez

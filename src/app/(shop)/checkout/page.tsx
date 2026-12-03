@@ -324,7 +324,7 @@ export default function CheckoutPage() {
       const typed = norm ? '' : readTypedCep();
       if (typed) {
         setAddr(a => (a.cep ? a : { ...a, cep: maskCep(typed) }));
-        fetch(`https://viacep.com.br/ws/${typed}/json/`).then(r => r.json()).then(v => {
+        fetch(`https://viacep.com.br/ws/${typed}/json/`, { signal: AbortSignal.timeout(6_000) }).then(r => r.json()).then(v => {
           if (!v.erro) setAddr(a => (onlyDigits(a.cep) !== typed ? a : { ...a, street: a.street || v.logradouro || '', neighborhood: a.neighborhood || v.bairro || '', city: a.city || v.localidade || '', state: a.state || v.uf || '' }));
         }).catch(() => { /* ViaCEP fora: a pessoa completa à mão */ });
       }
@@ -408,7 +408,7 @@ export default function CheckoutPage() {
     if (c.length !== 8) return;
     setCepL(true);
     try {
-      const d = await (await fetch(`https://viacep.com.br/ws/${c}/json/`)).json();
+      const d = await (await fetch(`https://viacep.com.br/ws/${c}/json/`, { signal: AbortSignal.timeout(6_000) })).json();
       if (!d.erro) setAddr(a => ({ ...a, street: d.logradouro ?? a.street, neighborhood: d.bairro ?? a.neighborhood, city: d.localidade ?? a.city, state: d.uf ?? a.state }));
     } catch {
       // ViaCEP fora do ar ou sem internet: a pessoa preenche o endereço à mão.
