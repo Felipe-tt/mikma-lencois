@@ -5,6 +5,7 @@ name: Site · desempenho (Lighthouse)
 # aparece), CLS (página pulando) e TBT (travadas do JavaScript). Três medidas
 # por página, fica a do meio. O resultado vai para o resumo do job; fora do
 # limite do Google para "ruim", o job falha (o GitHub avisa por e-mail).
+# Os relatórios completos ficam 14 dias no artefato "lighthouse" do job.
 # Não usa segredo nem roda código do repositório.
 
 on:
@@ -65,10 +66,14 @@ jobs:
             read -r nota lcp cls tbt fcp <<<"$linha" || true
             echo "| $url | $nota | ${lcp} s | $cls | ${tbt} ms | ${fcp} s |" >> "$GITHUB_STEP_SUMMARY"
             echo "$url: nota $nota, LCP ${lcp} s, CLS $cls, TBT ${tbt} ms, FCP ${fcp} s"
-            # O que mais pesa, para saber por onde começar.
+            # O que mais pesa, para saber por onde começar: o que o Lighthouse
+            # diz que encurta o LCP ou o FCP.
             jq -r '.audits | to_entries[]
-              | select(.value.details.type == "opportunity" and (.value.details.overallSavingsMs // 0) >= 300)
-              | "  - \(.value.title): ~\(.value.details.overallSavingsMs | round) ms"' "$meio"
+              | select(((.value.metricSavings.LCP // 0) + (.value.metricSavings.FCP // 0)) >= 150)
+              | "  - \(.value.title): LCP -\(.value.metricSavings.LCP // 0 | round) ms, FCP -\(.value.metricSavings.FCP // 0 | round) ms"' "$meio"
+            # O relatório completo vai no artefato do job.
+            nome=$(sed -E 's|https?://||; s|[^A-Za-z0-9]+|-|g; s|-$||' <<<"$url")
+            mkdir -p relatorios && cp "$meio" "relatorios/$nome.json"
             # Limites do Google para "ruim" (Core Web Vitals).
             awk -v l="$lcp" -v c="$cls" -v t="$tbt" 'BEGIN { exit !(l > 4 || c > 0.25 || t > 600) }' \
               && ruim+="$url "
@@ -77,3 +82,12 @@ jobs:
             echo "::error::Desempenho ruim (LCP > 4 s, CLS > 0,25 ou TBT > 600 ms) em: $ruim"
             exit 1
           fi
+
+      - name: Guardar os relatórios
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse
+          path: relatorios/
+          retention-days: 14
+          if-no-files-found: ignore
