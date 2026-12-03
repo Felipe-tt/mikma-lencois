@@ -7,6 +7,7 @@ import { getClientIp } from '@/lib/security';
 import { issueChallengeTicket } from '@/lib/auth/loginTicket';
 import { checkChallengeLink } from '@/lib/auth/loginChallenge';
 import { saveAuthStamp } from '@/lib/auth/authStamp';
+import { readJson } from '@/lib/body';
 
 const schema = z.object({
   email: z.string().email().max(256).toLowerCase(),
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
   }
 
   let body: unknown;
-  try { body = await req.json(); } catch { return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 }); }
+  try { body = await readJson(req); } catch { return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 }); }
 
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'Link inválido' }, { status: 400 });

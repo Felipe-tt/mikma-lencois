@@ -12,6 +12,7 @@ import { piiPatch } from '@/lib/piiCrypto';
 import { checkPassword, PASSWORD_MAX } from '@/lib/validation/password';
 import { issueLoginTicket } from '@/lib/auth/loginTicket';
 import { saveAuthStamp } from '@/lib/auth/authStamp';
+import { readJson } from '@/lib/body';
 
 const schema = z
   .object({
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
   }
 
   let body: unknown;
-  try { body = await req.json(); } catch {
+  try { body = await readJson(req); } catch {
     return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
   }
 

@@ -4,6 +4,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { getClientIp } from '@/lib/security';
 import { rateLimit } from '@/lib/rateLimit';
 import { maintenanceDocId, safeReferer, clip, isBotUserAgent } from '@/lib/maintenanceQueue';
+import { readJson } from '@/lib/body';
 
 /**
  * POST /api/maintenance/queue
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
   }
 
   let body: { waitedMs?: unknown; path?: unknown } = {};
-  try { body = await req.json(); } catch { /* corpo vazio */ }
+  try { body = await readJson<typeof body>(req); } catch { /* corpo vazio */ }
   // A página só chama depois de ficar alguns segundos aberta e visível.
   if (typeof body.waitedMs !== 'number' || body.waitedMs < 2500) {
     return new NextResponse(null, { status: 204 });

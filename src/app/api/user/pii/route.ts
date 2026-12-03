@@ -6,6 +6,7 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { piiPatch, readPii } from '@/lib/piiCrypto';
 import { validateCpf, validatePhone } from '@/lib/validation/signup';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { readJson } from '@/lib/body';
 
 /**
  * CPF e telefone do próprio perfil. Ficam criptografados no banco (ver
@@ -41,7 +42,7 @@ export async function PUT(req: NextRequest) {
   if (!await rateLimit(`user-pii:${auth.decoded.uid}`, 30, 10 * 60 * 1000)) {
     return NextResponse.json({ error: 'Muitas alterações. Aguarde alguns minutos.' }, { status: 429 });
   }
-  const parsed = schema.safeParse(await req.json().catch(() => null));
+  const parsed = schema.safeParse(await readJson(req).catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
 
   const values: { cpf?: string; phone?: string } = {};

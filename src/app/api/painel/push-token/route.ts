@@ -4,6 +4,7 @@ import { verifyAuth, getClientIp } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
+import { readJson } from '@/lib/body';
 
 const saveSchema = z.object({
   token: z.string().min(20).max(4096),
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
+    body = await readJson(req);
   } catch {
     return NextResponse.json({ error: 'JSON inválido' }, { status: 400 });
   }
@@ -93,7 +94,7 @@ export async function DELETE(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
+    body = await readJson(req);
   } catch {
     return NextResponse.json({ error: 'JSON inválido' }, { status: 400 });
   }

@@ -18,6 +18,7 @@ import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
 import { DEVICE_COOKIE } from '@/lib/staffDevices';
 import { unusualLoginPlace } from '@/lib/userDevices';
 import { requestCountry, requestPlace } from '@/lib/requestPlace';
+import { readJson } from '@/lib/body';
 
 const schema = z.object({
   email: z.string().email().max(256),
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json().catch(() => null);
+    const body = await readJson(req).catch(() => null);
     const parsed = schema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
 

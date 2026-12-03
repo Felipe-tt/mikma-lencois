@@ -9,6 +9,7 @@ import { getClientIp } from '@/lib/security';
 import { forgetTrustedLogins, issueLoginTicket } from '@/lib/auth/loginTicket';
 import { checkAuthStamp, restampAccount } from '@/lib/auth/authStamp';
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
+import { readJson } from '@/lib/body';
 
 const verifySchema = z.object({
   email: z.string().email().max(256).toLowerCase(),
@@ -71,7 +72,7 @@ export async function POST(req: NextRequest) {
   }
 
   let body: unknown;
-  try { body = await req.json(); } catch { return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 }); }
+  try { body = await readJson(req); } catch { return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 }); }
 
   const parsed = resetSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });

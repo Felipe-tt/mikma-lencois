@@ -6,6 +6,7 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { signerEmail } from '@/lib/firebase/signer';
 import { generateV4SignedUploadUrl } from '@/lib/gcsSignedUrl';
 import crypto from 'node:crypto';
+import { readJson } from '@/lib/body';
 
 // Só webp, as imagens de rascunho já chegam convertidas pelo navegador
 // (ver compressToWebp no client) antes de pedir a URL assinada.
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
 
   let body: unknown;
   try {
-    body = await req.json();
+    body = await readJson(req);
   } catch {
     return NextResponse.json({ error: 'JSON inválido' }, { status: 400 });
   }

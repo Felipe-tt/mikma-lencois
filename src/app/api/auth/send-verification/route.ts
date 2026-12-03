@@ -12,6 +12,7 @@ import { verifyRecaptcha } from '@/lib/recaptcha';
 import { validateName, validateEmail } from '@/lib/validation/signup';
 import { checkEmailDeliverability } from '@/lib/validation/emailDeliverability';
 import { authErrorCode } from '@/lib/firebase/authErrors';
+import { readJson } from '@/lib/body';
 
 const schema = z.object({
   name: z.string().max(200).transform((v, ctx) => {
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
   }
 
   let body: unknown;
-  try { body = await req.json(); } catch {
+  try { body = await readJson(req); } catch {
     return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
   }
 

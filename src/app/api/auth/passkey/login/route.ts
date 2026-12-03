@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getClientIp } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { authenticate, authenticationOptions, PasskeyError } from '@/lib/passkeys';
+import { readJson } from '@/lib/body';
 
 /**
  * Entrar com passkey, em dois passos: { step: 'options' } devolve o
@@ -20,7 +21,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const body = await req.json().catch(() => null) as { step?: string; challengeId?: unknown; response?: unknown } | null;
+  const body = await readJson(req, 65_536).catch(() => null) as { step?: string; challengeId?: unknown; response?: unknown } | null;
   try {
     if (body?.step === 'options') {
       return NextResponse.json(await authenticationOptions(), { headers: { 'Cache-Control': 'no-store' } });
