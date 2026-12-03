@@ -6,6 +6,7 @@ import { rateLimit } from '@/lib/rateLimit';
 import { validateCoupon } from '@/lib/orderPricing';
 import { getClientIp } from '@/lib/security';
 import { couponCustomerUsage } from '@/lib/orders/couponUsage';
+import { readJson } from '@/lib/body';
 
 const schema = z.object({
   code: z.string().min(1).max(32).regex(/^[A-Z0-9_-]+$/i),
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const body = await readJson(req);
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: 'Requisição inválida' }, { status: 400 });

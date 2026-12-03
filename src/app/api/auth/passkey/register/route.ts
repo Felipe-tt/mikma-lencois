@@ -7,6 +7,7 @@ import { notifyPasskeyAdded } from '@/lib/staffDevices';
 import { adminDb } from '@/lib/firebase/admin';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { requestPlace } from '@/lib/requestPlace';
+import { readJson } from '@/lib/body';
 
 /**
  * Cadastro de passkey pela conta logada, em dois passos no mesmo endereço:
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
   const untrusted = await requireTrustedLogin(adminDb, auth.decoded);
   if (untrusted) return untrusted;
 
-  const body = await req.json().catch(() => null) as { step?: string; challengeId?: unknown; response?: unknown } | null;
+  const body = await readJson(req, 65_536).catch(() => null) as { step?: string; challengeId?: unknown; response?: unknown } | null;
   try {
     // Equipe que já tem passkey só cria outra entrando com uma delas (ou
     // com o app autenticador): quem tiver só a senha não cadastra a própria

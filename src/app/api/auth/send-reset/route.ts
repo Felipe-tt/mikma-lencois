@@ -10,6 +10,7 @@ import { actionButtonEmailHtml } from '@/lib/email-templates';
 import { verifyRecaptcha } from '@/lib/recaptcha';
 import { checkAuthStamp } from '@/lib/auth/authStamp';
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
+import { readJson } from '@/lib/body';
 
 const schema = z.object({
   email: z.string().email().max(256).toLowerCase(),
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
   }
 
   let body: unknown;
-  try { body = await req.json(); } catch { return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 }); }
+  try { body = await readJson(req); } catch { return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 }); }
 
   const parsed = schema.safeParse(body);
   if (!parsed.success) return OK; // não revela erro

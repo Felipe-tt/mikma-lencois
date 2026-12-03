@@ -3,6 +3,7 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { verifyAuth, getClientIp } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { revalidateProduct } from '@/lib/revalidateProduct';
+import { readJson } from '@/lib/body';
 
 /**
  * Revalida as páginas públicas da loja (ISR) depois de uma mudança de
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
 
   // Com { productId }: só as páginas que mostram aquele produto (o
   // formulário de produto do painel grava direto no Firestore).
-  const body = await req.json().catch(() => null) as { productId?: unknown } | null;
+  const body = await readJson(req).catch(() => null) as { productId?: unknown } | null;
   if (typeof body?.productId === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(body.productId)) {
     revalidateProduct(body.productId);
     return NextResponse.json({ ok: true });

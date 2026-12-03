@@ -9,6 +9,7 @@ import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, newDeviceId } from '@/lib/staffDe
 import { customerLoginVia, isDeviceId, noteCustomerLogin } from '@/lib/userDevices';
 import { requestCountry, requestPlace } from '@/lib/requestPlace';
 import { emailEnabled, sendEmail } from '@/lib/email';
+import { readJson } from '@/lib/body';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://mikma.com.br';
 
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
   if (!await rateLimit(key, 30, 15 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key));
   const auth = await verifyAuth(req, { allowWithoutSecondFactor: true });
   if (!auth.ok) return auth.response;
-  const body = await req.json().catch(() => null) as { ticket?: unknown } | null;
+  const body = await readJson(req).catch(() => null) as { ticket?: unknown } | null;
   const ticket = isTicketShape(body?.ticket) ? body.ticket : undefined;
   const trusted = await trustLogin(adminDb, auth.decoded, ticket, Date.now(), { getUser: uid => adminAuth.getUser(uid) });
   // Google que não confere com a conta: alguém vinculou o próprio Google à

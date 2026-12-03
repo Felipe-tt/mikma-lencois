@@ -5,6 +5,7 @@ import { adminAuth } from '@/lib/firebase/admin';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { z, type ZodType, type ZodError } from 'zod';
 import { hasSecondFactor } from '@/lib/staffMfa';
+import { BodyTooLargeError, readBodyText } from '@/lib/body';
 
 /** Extrai o IP real do cliente.
  *
@@ -41,21 +42,16 @@ export async function safeJson<T = unknown>(
   req: NextRequest,
   maxBytes = 8192
 ): Promise<SafeJsonResult<T>> {
-  const contentLength = req.headers.get('content-length');
-  if (contentLength && parseInt(contentLength, 10) > maxBytes) {
-    return {
-      ok: false,
-      response: NextResponse.json({ error: 'Payload muito grande' }, { status: 413 }),
-    };
+  let text: string;
+  try {
+    text = await readBodyText(req, maxBytes);
+  } catch (e) {
+    if (e instanceof BodyTooLargeError) {
+      return { ok: false, response: NextResponse.json({ error: 'Payload muito grande' }, { status: 413 }) };
+    }
+    return { ok: false, response: NextResponse.json({ error: 'JSON inválido' }, { status: 400 }) };
   }
   try {
-    const text = await req.text();
-    if (text.length > maxBytes) {
-      return {
-        ok: false,
-        response: NextResponse.json({ error: 'Payload muito grande' }, { status: 413 }),
-      };
-    }
     return { ok: true, data: JSON.parse(text) as T };
   } catch {
     return {

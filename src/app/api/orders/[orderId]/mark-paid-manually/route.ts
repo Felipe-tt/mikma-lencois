@@ -5,6 +5,7 @@ import { extractBearer, getClientIp } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { confirmOrderPaid, InsufficientStockError } from '@/lib/orders/confirmPayment';
 import { effectiveRole } from '@/lib/staffMfa';
+import { readJson } from '@/lib/body';
 
 const bodySchema = z.object({
   // Como o cliente pagou de fato: obrigatório, fica registrado no pedido e
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     );
   }
 
-  const parsedBody = bodySchema.safeParse(await req.json().catch(() => ({})));
+  const parsedBody = bodySchema.safeParse(await readJson(req).catch(() => ({})));
   if (!parsedBody.success) {
     return NextResponse.json(
       { error: 'Descreva como o pagamento foi feito (mínimo 3 caracteres).' },

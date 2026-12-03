@@ -11,6 +11,7 @@ import { expirePixOrder } from '@/lib/orders/expirePixOrder';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { verifyChargePaid } from '@/lib/orders/verifyCharge';
 import { webhookSchema } from './schema';
+import { readBodyText } from '@/lib/body';
 
 function formatCurrency(cents: number): string {
   return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -24,10 +25,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
-  const rawBody = await req.text();
-  // Limite antes da verificação (barato). 64 KB: eventos de checkout trazem
-  // itens e cliente; os 8 KB de antes podiam recusar um webhook legítimo.
-  if (rawBody.length > 65_536) {
+  // Limite antes da verificação (barato), já na leitura. 64 KB: eventos de
+  // checkout trazem itens e cliente; os 8 KB de antes podiam recusar um
+  // webhook legítimo.
+  let rawBody: string;
+  try {
+    rawBody = await readBodyText(req, 65_536);
+  } catch {
     return NextResponse.json({ error: 'Payload muito grande' }, { status: 413 });
   }
 

@@ -5,6 +5,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp } from '@/lib/security';
 import { sameSecret } from '@/lib/sameSecret';
+import { readJson } from '@/lib/body';
 
 const schema = z.object({
   email: z.string().email().max(256).toLowerCase(),
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
   }
 
   let body: unknown;
-  try { body = await req.json(); } catch {
+  try { body = await readJson(req); } catch {
     return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
   }
 

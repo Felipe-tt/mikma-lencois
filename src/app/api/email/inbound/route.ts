@@ -13,6 +13,7 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/security';
 import { z } from 'zod';
 import { resendEventSchema } from './schema';
+import { readBodyText } from '@/lib/body';
 
 let _resend: Resend | null = null;
 function getResend(): Resend {
@@ -83,8 +84,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Webhook não configurado' }, { status: 500 });
   }
 
-  // Assinatura exige body BRUTO, não pode usar req.json() antes disso
-  const rawBody = await req.text();
+  // Assinatura exige body BRUTO, não pode usar req.json() antes disso. O
+  // webhook só traz os metadados (o conteúdo é buscado depois): 256 KB sobra.
+  let rawBody: string;
+  try {
+    rawBody = await readBodyText(req, 262_144);
+  } catch {
+    return NextResponse.json({ error: 'Payload muito grande' }, { status: 413 });
+  }
   const svixHeaders = {
     'svix-id': req.headers.get('svix-id') ?? '',
     'svix-timestamp': req.headers.get('svix-timestamp') ?? '',
