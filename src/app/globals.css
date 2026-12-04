@@ -224,20 +224,6 @@ html.dark {
            hover:bg-clay-d hover:border-clay-d
            active:scale-[0.98];
   }
-  .btn-clay-lg {
-    @apply btn h-14 px-8 text-[14px] font-semibold
-           bg-clay text-paper border-clay
-           hover:bg-clay-d hover:border-clay-d
-           active:scale-[0.98];
-  }
-  .btn-icon {
-    @apply inline-flex items-center justify-center rounded-full
-           w-9 h-9 border border-mist bg-paper text-mid
-           hover:border-clay hover:text-clay hover:bg-warm
-           active:scale-[0.94]
-           disabled:opacity-40 disabled:pointer-events-none
-           transition-[background-color,border-color,color,transform] duration-150 ease-out;
-  }
 
   /* ─── Inputs ──────────────────────────────────────────────────── */
   .input {
@@ -270,19 +256,6 @@ html.dark {
     border-radius: 12px;
   }
 
-  /* ─── Product card ────────────────────────────────────────────── */
-  .product-card {
-    @apply flex flex-col bg-paper relative overflow-hidden;
-  }
-  /* Image zoom on card hover, only the image, not the whole card */
-  .product-card:hover .product-card-image {
-    transform: scale(1.05);
-  }
-  .product-card-image {
-    @apply transition-transform duration-700 ease-out;
-    will-change: transform;
-  }
-
   /* ─── Typography ──────────────────────────────────────────────── */
   .eyebrow {
     @apply block text-[10px] font-semibold tracking-[0.2em] uppercase text-clay;
@@ -295,15 +268,8 @@ html.dark {
     content: '';
     @apply block w-5 h-px bg-mist flex-shrink-0;
   }
-  .section-title {
-    @apply font-display font-normal text-ink leading-tight;
-  }
   .lead {
     @apply text-[17px] text-mid leading-relaxed;
-  }
-  /* Price in product detail */
-  .price-display {
-    @apply font-display font-normal text-clay;
   }
 
   /* ─── Badges ──────────────────────────────────────────────────── */
@@ -314,40 +280,15 @@ html.dark {
   .badge-delivered { @apply badge bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30; }
   .badge-cancelled { @apply badge text-faint; }
 
-  .chip-active { @apply chip bg-ink text-paper border-ink; }
-  .chip-idle   { @apply chip bg-paper text-mid border-mist hover:border-ink/40 hover:text-ink hover:bg-warm; }
-
   /* ─── Layout ──────────────────────────────────────────────────── */
   /* Largura da coluna da loja numa variável só (o hero da home usa ela
      pra alinhar a foto). Em telas grandes a coluna cresce um pouco. */
   .container-shop  { @apply mx-auto max-w-[var(--shop-max)] px-5 sm:px-8 lg:px-12; }
-  .container-wide  { @apply mx-auto max-w-8xl px-5 sm:px-8 lg:px-12; }
-
-  /* page-header: two variants */
-  .page-header     { @apply border-b border-mist py-10 md:py-14; }
-  .page-header-clean { @apply py-10 md:py-14; }
 
   .divider         { @apply border-0 border-t border-mist; }
 
-  /* Section spacing scale, use these, nothing else */
-  .section-xs  { @apply py-8; }
-  .section-sm  { @apply py-12 sm:py-16; }
+  /* Espaçamento vertical padrão de seção */
   .section-md  { @apply py-16 sm:py-24; }
-  .section-lg  { @apply py-24 sm:py-32; }
-
-  /* ─── Trust signals ────────────────────────────────────────────── */
-  /* Inline trust item, no box, no border, just icon + text */
-  .trust-item {
-    @apply inline-flex items-center gap-2 text-[12px] font-medium text-mid;
-  }
-
-  /* ─── Free shipping bar ───────────────────────────────────────── */
-  .shipping-bar-track {
-    @apply h-1 w-full rounded-full bg-mist overflow-hidden;
-  }
-  .shipping-bar-fill {
-    @apply h-full rounded-full bg-clay transition-all duration-500 ease-out;
-  }
 
   /* ─── Spinners ────────────────────────────────────────────────── */
   .spinner      { @apply inline-block w-4 h-4 rounded-full border-2 border-paper/30 border-t-paper animate-spin; }
@@ -385,24 +326,6 @@ html.dark {
     );
     background-size: 200% 100%;
   }
-
-  /* ─── Divider with text ───────────────────────────────────────── */
-  .divider-text {
-    @apply flex items-center gap-3 text-[10px] text-faint uppercase tracking-[0.14em];
-  }
-  .divider-text::before,
-  .divider-text::after {
-    content: '';
-    @apply flex-1 border-t border-mist;
-  }
-
-  /* ─── Form section header ─────────────────────────────────────── */
-  .form-section-title {
-    @apply text-[11px] font-bold tracking-[0.18em] uppercase text-mid pb-4 border-b border-mist mb-5;
-  }
-
-  /* ─── Section rule ────────────────────────────────────────────── */
-  .section-rule { @apply border-t border-mist; }
 }
 
 @layer utilities {
@@ -415,12 +338,6 @@ html.dark {
   .line-clamp-2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .line-clamp-3 {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
@@ -555,7 +472,6 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
 .painel-scope .btn-primary,
 .painel-scope .btn-outline,
 .painel-scope .btn-clay,
-.painel-scope .btn-icon,
 .painel-scope .btn-ghost,
 .painel-scope .input,
 .painel-scope .input-sm,
@@ -563,8 +479,7 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
   border-radius: var(--panel-radius-sm);
 }
 .painel-scope .btn-primary-lg,
-.painel-scope .btn-outline-lg,
-.painel-scope .btn-clay-lg {
+.painel-scope .btn-outline-lg {
   border-radius: var(--panel-radius);
 }
 .painel-scope .badge {
@@ -589,10 +504,6 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
    em vez de contorno duro. */
 .panel-card {
   @apply relative bg-paper border border-mist/80 rounded-2xl shadow-card;
-}
-.panel-card-hover {
-  @apply relative bg-paper border border-mist/80 rounded-2xl shadow-card
-         transition-all duration-200 hover:shadow-card-hover hover:border-clay-l/30;
 }
 
 /* Cabeçalho de card: mesma função do antigo "px-5 py-3.5 border-b
