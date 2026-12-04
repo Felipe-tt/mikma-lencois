@@ -15,6 +15,7 @@ import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 import { staffActor } from '@/lib/staffActor';
 import { foldText } from '@/lib/text';
 import { Thumb } from '@/components/ui/Thumb';
+import { vibrate } from '@/lib/haptics';
 
 type InventoryItem = {
   id: string; productId: string; productName?: string; sku: string;
@@ -84,10 +85,6 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
   function changeCols(n: number) {
     setCols(n);
     window.localStorage.setItem(COLS_KEY, String(n));
-  }
-
-  function vibrate(pattern: number | number[]) {
-    if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(pattern);
   }
 
   async function tap(item: InventoryItem) {

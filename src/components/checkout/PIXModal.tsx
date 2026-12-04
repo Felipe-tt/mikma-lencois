@@ -11,6 +11,7 @@ import { copyText } from '@/lib/clipboard';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
 import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
 import { formatCurrency } from '@/lib/utils/format';
+import { vibrate } from '@/lib/haptics';
 
 interface Props {
   qrCode: string;
@@ -291,7 +292,7 @@ function usePixStatusPolling(orderId: string | undefined) {
 /** Check animado de pagamento confirmado (também usado na página do pedido). */
 export function PaidCheck({ size = 80 }: { size?: number }) {
   // Toque curto no celular quando confirma (ignorado onde não existe).
-  useEffect(() => { try { navigator.vibrate?.(40); } catch { /* sem vibração */ } }, []);
+  useEffect(() => { vibrate(40); }, []);
   return (
     <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
       <span aria-hidden="true" className="paid-ring absolute inset-0 rounded-full bg-emerald-400/40" />

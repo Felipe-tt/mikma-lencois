@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
+import { vibrate } from '@/lib/haptics';
 
 interface Props {
   onDone: (photos: { dataUrl: string; blob: Blob }[]) => void;
@@ -115,7 +116,7 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
       // útil segurando o celular na mão apontado pro produto. Só existe
       // no Android (iOS Safari não implementa Vibration API), sem problema
       // já que é só um toque extra, não uma dependência funcional.
-      navigator.vibrate?.(15);
+      vibrate(15);
     } catch {
       setError('Não foi possível processar essa foto. Tente outra.');
     } finally {
