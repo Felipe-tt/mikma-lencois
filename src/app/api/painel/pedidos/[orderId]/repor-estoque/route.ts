@@ -3,7 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { requireStaff, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { orderStockLines } from '@/lib/orderStockLines';
 import { orderStockLog } from '@/lib/stockHistory';
 import { staffName } from '@/lib/staffName';
 
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       if (!snap.exists) throw new Error('NOT_FOUND');
       const order = snap.data()!;
       if (order.status !== 'cancelled' || order.restockPending !== true) throw new Error('NOTHING_PENDING');
-      const lines = expandStockLines((order.items ?? []) as Array<{ productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number }>);
+      const lines = orderStockLines(order.items);
       const invRefs = lines.map(l => adminDb.collection('inventory').doc(l.sku));
       const invSnaps = invRefs.length ? await tx.getAll(...invRefs) : [];
       tx.update(ref, {

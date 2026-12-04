@@ -3,7 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { extractBearer, getClientIp, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { orderStockLines } from '@/lib/orderStockLines';
 import { orderCode } from '@/lib/stockHistory';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { uberCancelDelivery } from '@/lib/uber-direct';
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
       // Quantidade do pedido por SKU (com a fronha trocada, se houver).
       const qtyBySku = new Map<string, number>();
-      for (const l of expandStockLines((order.items ?? []) as Array<{ productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number }>)) {
+      for (const l of orderStockLines(order.items)) {
         qtyBySku.set(l.sku, (qtyBySku.get(l.sku) ?? 0) + l.quantity);
       }
       const skus = [...qtyBySku.keys()];
