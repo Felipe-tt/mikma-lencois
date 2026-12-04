@@ -16,48 +16,48 @@ export default async function NotFound() {
   const s = await getStoreSettings();
 
   return (
-    <div className="relative min-h-screen bg-paper flex flex-col overflow-hidden">
+    <div className="bg-paper relative flex min-h-screen flex-col overflow-hidden">
       <Image
         src="/logo-moon-transparent.png"
         alt=""
         width={400}
         height={400}
         aria-hidden="true"
-        className="pointer-events-none select-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[86vw] max-w-[560px] h-auto object-contain opacity-[0.06] dark:opacity-[0.05]"
+        className="pointer-events-none absolute top-1/2 left-1/2 h-auto w-[86vw] max-w-[560px] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.06] select-none dark:opacity-[0.05]"
       />
 
-      <header className="relative z-10 container-shop pt-8 sm:pt-10">
+      <header className="container-shop relative z-10 pt-8 sm:pt-10">
         <Link href="/" aria-label="Página inicial" className="inline-block">
           <BrandLogo alt="Mikma" className="h-8 w-auto object-contain" />
         </Link>
       </header>
 
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-16 text-center animate-fade-up">
-        <p className="flex items-center gap-3 font-semibold text-[10px] tracking-[0.26em] uppercase text-faint mb-7">
+      <main className="relative z-10 flex flex-1 animate-fade-up flex-col items-center justify-center px-6 py-16 text-center">
+        <p className="mb-7 flex items-center gap-3 text-[10px] font-semibold tracking-[0.26em] text-faint uppercase">
           <span className="h-px w-8 bg-clay/60" aria-hidden="true" />
           Erro 404
           <span className="h-px w-8 bg-clay/60" aria-hidden="true" />
         </p>
-        <h1 className="font-display font-normal text-ink leading-[0.95] tracking-[-0.02em] text-[clamp(3.4rem,10vw,7.5rem)]">
+        <h1 className="font-display text-[clamp(3.4rem,10vw,7.5rem)] leading-[0.95] font-normal tracking-[-0.02em] text-ink">
           Ops, <em className="text-clay">sumiu.</em>
         </h1>
-        <p className="text-[15px] text-mid max-w-[34ch] leading-relaxed text-balance mt-6 mb-10">
+        <p className="mt-6 mb-10 max-w-[34ch] text-[15px] leading-relaxed text-balance text-mid">
           A página que você procura não existe ou foi movida.
         </p>
-        <div className="flex flex-col sm:flex-row items-center gap-5">
+        <div className="flex flex-col items-center gap-5 sm:flex-row">
           <Link href="/produtos" className="btn-primary px-8 py-3.5 text-[13px]">
             Ver produtos
           </Link>
           <Link
             href="/"
-            className="text-[13px] text-mid hover:text-ink transition-colors border-b border-mist-d hover:border-ink pb-px"
+            className="border-b border-mist-d pb-px text-[13px] text-mid transition-colors hover:border-ink hover:text-ink"
           >
             Voltar ao início
           </Link>
         </div>
       </main>
 
-      <footer className="relative z-10 pb-8 text-center font-semibold text-[10px] tracking-[0.2em] uppercase text-faint">
+      <footer className="relative z-10 pb-8 text-center text-[10px] font-semibold tracking-[0.2em] text-faint uppercase">
         {s.storeName || 'Mikma Lençóis'} · {s.storeCity || 'Blumenau, SC'}
       </footer>
     </div>

@@ -82,61 +82,61 @@ export default function PainelProdutosPage() {
   );
 
   if (loadError) return (
-    <div className="max-w-6xl mx-auto"><PanelErrorState onRetry={() => window.location.reload()} /></div>
+    <div className="mx-auto max-w-6xl"><PanelErrorState onRetry={() => window.location.reload()} /></div>
   );
 
   if (loading) return (
     <div className="flex flex-col gap-2">
-      {[1,2,3,4].map(i => <div key={i} className="h-[72px] skeleton border border-mist rounded-xl" />)}
+      {[1,2,3,4].map(i => <div key={i} className="skeleton border border-mist h-[72px] rounded-xl" />)}
     </div>
   );
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="mx-auto max-w-6xl">
       <div className="mb-6">
-        <h1 className="sr-only lg:not-sr-only font-display font-normal text-ink text-2xl">Produtos</h1>
-        <p className="text-[13px] text-faint mt-1">Gerencie os produtos da sua loja. Produtos visíveis aparecem no site para os clientes.</p>
+        <h1 className="font-display sr-only text-2xl font-normal text-ink lg:not-sr-only">Produtos</h1>
+        <p className="mt-1 text-[13px] text-faint">Gerencie os produtos da sua loja. Produtos visíveis aparecem no site para os clientes.</p>
       </div>
 
       {draftName !== null && (
         <Link
           href="/painel/produtos/novo?continuar=1"
-          className="mb-4 flex items-center justify-between gap-3 border border-clay/30 bg-clay/5 px-4 py-3 rounded-xl hover:bg-clay/10 transition-colors"
+          className="border mb-4 flex items-center justify-between gap-3 rounded-xl border-clay/30 bg-clay/5 px-4 py-3 transition-colors hover:bg-clay/10"
         >
-          <span className="text-[13px] text-ink min-w-0">
+          <span className="min-w-0 text-[13px] text-ink">
             Você tem um cadastro pela metade{draftName ? <>: <strong className="font-semibold">{draftName}</strong></> : ''}
           </span>
-          <span className="text-[13px] font-semibold text-clay shrink-0">Continuar</span>
+          <span className="shrink-0 text-[13px] font-semibold text-clay">Continuar</span>
         </Link>
       )}
 
       {errorMsg && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 text-[12px] px-4 py-3 font-semibold flex items-center gap-2 rounded-lg">
+        <div className="border mb-4 flex items-center gap-2 rounded-lg border-red-200 bg-red-50 px-4 py-3 text-[12px] font-semibold text-red-700">
           <IconAlert size={12} className="shrink-0" /> {errorMsg}
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row gap-3 mb-5">
-        <div className="relative flex-1 min-w-0">
-          <svg aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row">
+        <div className="relative min-w-0 flex-1">
+          <svg aria-hidden="true" className="absolute top-1/2 left-3 -translate-y-1/2 text-faint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input
             value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Digite o nome do produto..."
             aria-label="Buscar produto"
             type="search"
-            className="w-full border border-mist bg-paper pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-clay-l/20 focus:border-clay-l/40 rounded-xl"
+            className="border border-mist bg-paper w-full rounded-xl py-2.5 pr-3 pl-9 text-sm focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none"
           />
         </div>
-        <div className="grid grid-cols-[1fr_auto] sm:flex gap-3">
+        <div className="grid grid-cols-[1fr_auto] gap-3 sm:flex">
           <Link
             href="/painel/produtos/novo"
-            className="inline-flex items-center justify-center min-h-11 bg-ink text-paper text-[14px] font-semibold normal-case tracking-normal px-5 py-2.5 hover:bg-ink/80 active:scale-[0.97] transition-[background-color,transform] duration-150 rounded-xl whitespace-nowrap"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-5 py-2.5 text-[14px] font-semibold tracking-normal whitespace-nowrap text-paper normal-case transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97]"
           >
             + Novo produto
           </Link>
           <Link
             href="/painel/produtos/importar-csv"
-            className="inline-flex items-center justify-center min-h-11 border border-mist text-ink text-[14px] font-semibold normal-case tracking-normal px-4 py-2.5 hover:bg-warm active:scale-[0.97] transition-[background-color,transform] duration-150 rounded-xl whitespace-nowrap"
+            className="border border-mist inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-[14px] font-semibold tracking-normal whitespace-nowrap text-ink normal-case transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97]"
           >
             Importar planilha
           </Link>
@@ -144,31 +144,31 @@ export default function PainelProdutosPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="border border-mist py-16 text-center bg-paper rounded-xl">
-          {search ? <IconSearch size={36} className="text-mist mx-auto mb-3" /> : <IconProducts size={36} className="text-mist mx-auto mb-3" />}
+        <div className="border border-mist bg-paper rounded-xl py-16 text-center">
+          {search ? <IconSearch size={36} className="mx-auto mb-3 text-mist" /> : <IconProducts size={36} className="mx-auto mb-3 text-mist" />}
           <p className="text-sm text-faint">{search ? 'Nenhum produto encontrado com esse nome.' : 'Você ainda não cadastrou nenhum produto.'}</p>
-          {!search && <p className="text-[12px] text-clay mt-2 font-semibold">Clique em &quot;+ Novo produto&quot; para começar!</p>}
+          {!search && <p className="mt-2 text-[12px] font-semibold text-clay">Clique em &quot;+ Novo produto&quot; para começar!</p>}
         </div>
       ) : (
         <div className="bg-paper border border-mist overflow-x-auto rounded-xl">
           {/* Header */}
-          <div className="hidden sm:grid grid-cols-[56px_minmax(160px,1fr)_100px_90px_90px_120px] gap-4 px-4 py-3 border-b border-mist bg-warm min-w-[700px]">
-            <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-faint"></span>
-            <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-faint">Produto</span>
-            <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-faint">Categoria</span>
-            <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-faint text-right">Preço</span>
-            <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-faint text-center">Visível</span>
-            <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-faint text-right">Ações</span>
+          <div className="border-mist hidden min-w-[700px] grid-cols-[56px_minmax(160px,1fr)_100px_90px_90px_120px] gap-4 border-b bg-warm px-4 py-3 sm:grid">
+            <span className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase"></span>
+            <span className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Produto</span>
+            <span className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Categoria</span>
+            <span className="text-right text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Preço</span>
+            <span className="text-center text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Visível</span>
+            <span className="text-right text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Ações</span>
           </div>
           {filtered.map((p, idx) => {
             const isBusy = busyId === p.id;
             return (
               <div
                 key={p.id}
-                className={`grid grid-cols-[40px_1fr] gap-x-3 gap-y-2.5 sm:gap-4 sm:grid-cols-[56px_minmax(160px,1fr)_100px_90px_90px_120px] px-4 py-3 items-center hover:bg-warm transition-colors sm:min-w-[700px] ${idx < filtered.length - 1 ? 'border-b border-mist' : ''}`}
+                className={`grid grid-cols-[40px_1fr] items-center gap-x-3 gap-y-2.5 px-4 py-3 transition-colors hover:bg-warm sm:min-w-[700px] sm:grid-cols-[56px_minmax(160px,1fr)_100px_90px_90px_120px] sm:gap-4 ${idx < filtered.length - 1 ? 'border-mist border-b' : ''}`}
               >
                 {/* Thumb */}
-                <div className="relative w-10 h-10 bg-warm border border-mist shrink-0 overflow-hidden rounded-xl">
+                <div className="border border-mist relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-warm">
                   {p.images?.[0] ? (
                     <Image src={p.images[0]} alt={p.name} fill className="object-cover" sizes="40px" />
                   ) : (
@@ -180,22 +180,22 @@ export default function PainelProdutosPage() {
 
                 {/* Name */}
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-ink leading-snug line-clamp-1">{p.name}</p>
+                  <p className="line-clamp-1 text-sm leading-snug font-medium text-ink">{p.name}</p>
                   <p className="text-[13px] text-faint sm:hidden">{p.category} · <span className="font-semibold text-ink">{formatCurrency(p.price)}</span></p>
                 </div>
 
                 {/* Category, desktop */}
-                <span className="hidden sm:block text-[12px] text-mid truncate">{p.category}</span>
+                <span className="hidden truncate text-[12px] text-mid sm:block">{p.category}</span>
 
                 {/* Price, desktop */}
-                <span className="hidden sm:block font-display text-sm text-ink text-right">{formatCurrency(p.price)}</span>
+                <span className="font-display hidden text-right text-sm text-ink sm:block">{formatCurrency(p.price)}</span>
 
                 {/* Status */}
-                <div className="hidden sm:flex justify-center">
+                <div className="hidden justify-center sm:flex">
                   <button
                     onClick={() => toggleActive(p.id, p.active)}
                     disabled={isBusy}
-                    className={`text-[10px] font-bold tracking-[0.1em] uppercase px-2.5 py-1 border transition-colors disabled:opacity-50 disabled:cursor-wait ${ p.active ? 'border-clay-l text-clay hover:bg-clay-l hover:text-paper' : 'border-mist text-faint hover:bg-warm' } rounded-full`}
+                    className={`border px-2.5 py-1 text-[10px] font-bold tracking-[0.1em] uppercase transition-colors disabled:cursor-wait disabled:opacity-50 ${ p.active ? 'border-clay-l text-clay hover:bg-clay-l hover:text-paper' : 'border-mist text-faint hover:bg-warm' } rounded-full`}
                   >
                     {isBusy ? '…' : p.active ? 'Visível' : 'Oculto'}
                   </button>
@@ -203,12 +203,12 @@ export default function PainelProdutosPage() {
 
                 {/* Actions: no celular vão numa segunda linha, senão espremiam
                     o nome do produto até "Len…". */}
-                <div className="col-span-2 sm:col-span-1 flex items-center gap-3 justify-between sm:justify-end pl-[52px] sm:pl-0">
+                <div className="col-span-2 flex items-center justify-between gap-3 pl-[52px] sm:col-span-1 sm:justify-end sm:pl-0">
                   <button
                     onClick={() => toggleActive(p.id, p.active)}
                     disabled={isBusy}
                     aria-pressed={p.active}
-                    className={`sm:hidden min-h-10 whitespace-nowrap text-[13px] font-semibold normal-case tracking-normal px-3.5 border transition-colors disabled:opacity-50 ${ p.active ? 'border-clay-l text-clay' : 'border-mist text-faint' } rounded-full`}
+                    className={`border min-h-10 px-3.5 text-[13px] font-semibold tracking-normal whitespace-nowrap normal-case transition-colors disabled:opacity-50 sm:hidden ${ p.active ? 'border-clay-l text-clay' : 'border-mist text-faint' } rounded-full`}
                   >
                     {isBusy ? '…' : p.active ? 'Aparece no site' : 'Escondido'}
                   </button>
@@ -216,7 +216,7 @@ export default function PainelProdutosPage() {
                   <div className="flex items-center gap-1">
                     <Link
                       href={`/painel/produtos/${p.id}`}
-                      className="inline-flex items-center min-h-10 px-3 rounded-xl text-[12.5px] font-semibold text-clay hover:text-clay-d hover:bg-warm transition-colors"
+                      className="inline-flex min-h-10 items-center rounded-xl px-3 text-[12.5px] font-semibold text-clay transition-colors hover:bg-warm hover:text-clay-d"
                     >
                       Editar
                     </Link>
@@ -224,7 +224,7 @@ export default function PainelProdutosPage() {
                       onClick={() => deleteProduct(p.id, p.name)}
                       disabled={isBusy}
                       aria-label={`Apagar ${p.name}`}
-                      className="inline-flex items-center min-h-10 px-3 rounded-xl text-[12.5px] font-semibold text-faint hover:text-red-700 hover:bg-red-50 disabled:opacity-50 transition-colors"
+                      className="inline-flex min-h-10 items-center rounded-xl px-3 text-[12.5px] font-semibold text-faint transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
                     >
                       {isBusy ? 'Apagando…' : 'Apagar'}
                     </button>

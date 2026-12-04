@@ -19,54 +19,54 @@ export function HeroPreview({ s }: { s: StoreSettings }) {
     <div>
       {/* Topbar */}
       {s.topbarText && (
-        <div className="bg-ink text-paper/55 text-[10px] text-center py-2 tracking-[0.22em] uppercase font-medium">
+        <div className="bg-ink py-2 text-center text-[10px] font-medium tracking-[0.22em] text-paper/55 uppercase">
           {s.topbarText}
         </div>
       )}
 
       {/* Mini header fake, só pra dar contexto visual, sem navegação real */}
-      <div className="h-[60px] border-b border-[#E4DED5] flex items-center px-6 bg-white dark:bg-warm">
-        <div className="h-6 w-28 bg-ink/10 rounded-sm" />
+      <div className="bg-white flex h-[60px] items-center border-b border-[#E4DED5] px-6 dark:bg-warm">
+        <div className="h-6 w-28 rounded-sm bg-ink/10" />
         <div className="flex-1" />
         <div className="flex items-center gap-4">
-          <div className="h-3 w-14 bg-ink/10 rounded-sm" />
-          <div className="h-3 w-10 bg-ink/10 rounded-sm" />
+          <div className="h-3 w-14 rounded-sm bg-ink/10" />
+          <div className="h-3 w-10 rounded-sm bg-ink/10" />
         </div>
       </div>
 
       {/* Hero */}
-      <section className="border-b border-mist relative overflow-hidden bg-paper">
-        <div className="px-6 sm:px-10 pt-12 sm:pt-16 pb-10 sm:pb-14 relative">
-          <p className="font-mono text-[10px] sm:text-[11px] tracking-[0.22em] uppercase text-faint mb-8 sm:mb-10">
+      <section className="border-mist bg-paper relative overflow-hidden border-b">
+        <div className="relative px-6 pt-12 pb-10 sm:px-10 sm:pt-16 sm:pb-14">
+          <p className="mb-8 font-mono text-[10px] tracking-[0.22em] text-faint uppercase sm:mb-10 sm:text-[11px]">
             {city}, SC · Fábrica própria · {new Date().getFullYear()}
           </p>
 
           <h1
-            className="font-display font-normal text-ink leading-[0.96] tracking-[-0.025em] text-[clamp(2.2rem,7vw,4.5rem)]"
+            className="font-display text-[clamp(2.2rem,7vw,4.5rem)] leading-[0.96] font-normal tracking-[-0.025em] text-ink"
           >
             <span className="block">{heroLine1}</span>
-            <span className="block italic text-mid">{heroLine2}</span>
+            <span className="block text-mid italic">{heroLine2}</span>
             <span className="block">{heroLine3}</span>
           </h1>
 
-          <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-            <p className="text-[14px] text-mid leading-relaxed max-w-[38ch] font-light">
+          <div className="mt-8 flex flex-col justify-between gap-6 sm:mt-10 sm:flex-row sm:items-end">
+            <p className="max-w-[38ch] text-[14px] leading-relaxed font-light text-mid">
               {heroSubtitle}
             </p>
-            <div className="flex items-center gap-4 shrink-0">
-              <span className="inline-flex items-center justify-center h-10 px-5 bg-ink text-paper text-[12px] font-medium tracking-[0.05em]">
+            <div className="flex shrink-0 items-center gap-4">
+              <span className="inline-flex h-10 items-center justify-center bg-ink px-5 text-[12px] font-medium tracking-[0.05em] text-paper">
                 Ver produtos
               </span>
-              <span className="text-[12px] text-faint border-b border-faint-l pb-px">
+              <span className="border-b border-faint-l pb-px text-[12px] text-faint">
                 Sobre nós
               </span>
             </div>
           </div>
 
           {trustItems.length > 0 && (
-            <div className="mt-8 pt-6 border-t border-mist flex flex-wrap gap-x-6 gap-y-1.5">
+            <div className="border-mist mt-8 flex flex-wrap gap-x-6 gap-y-1.5 border-t pt-6">
               {trustItems.map((t, i) => (
-                <span key={i} className="font-mono text-[10px] text-faint tracking-[0.08em]">
+                <span key={i} className="font-mono text-[10px] tracking-[0.08em] text-faint">
                   {t}
                 </span>
               ))}
@@ -82,19 +82,19 @@ export function HeroPreview({ s }: { s: StoreSettings }) {
 export function FeaturedPreview({ s }: { s: StoreSettings }) {
   return (
     <section className="bg-paper">
-      <div className="px-6 sm:px-10 pt-10 sm:pt-14 pb-6 flex items-baseline justify-between gap-6">
-        <h2 className="font-display font-normal text-ink text-xl sm:text-2xl">
+      <div className="flex items-baseline justify-between gap-6 px-6 pt-10 pb-6 sm:px-10 sm:pt-14">
+        <h2 className="font-display text-xl font-normal text-ink sm:text-2xl">
           {s.featuredTitle || 'Destaques'}
         </h2>
-        <span className="font-mono text-[10px] tracking-[0.14em] uppercase text-faint border-b border-transparent pb-px">
+        <span className="border-b border-transparent pb-px font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
           Ver todos
         </span>
       </div>
-      <div className="px-6 sm:px-10 pb-14">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-mist border border-mist">
+      <div className="px-6 pb-14 sm:px-10">
+        <div className="border border-mist grid grid-cols-2 gap-px bg-mist sm:grid-cols-4">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="bg-white dark:bg-warm aspect-[3/4] flex items-center justify-center">
-              <span className="font-display text-mist text-3xl">M</span>
+            <div key={i} className="bg-white flex aspect-[3/4] items-center justify-center dark:bg-warm">
+              <span className="font-display text-3xl text-mist">M</span>
             </div>
           ))}
         </div>
@@ -113,20 +113,20 @@ export function CtaPreview({ s }: { s: StoreSettings }) {
 
   return (
     <section className="bg-ink">
-      <div className="px-6 sm:px-10 py-12 sm:py-16">
-        <p className="font-mono text-[9px] tracking-[0.28em] uppercase text-mid mb-6">
+      <div className="px-6 py-12 sm:px-10 sm:py-16">
+        <p className="mb-6 font-mono text-[9px] tracking-[0.28em] text-mid uppercase">
           {city} · Est. {s.foundedYear || ''}
         </p>
         <h2
-          className="font-display font-normal text-paper leading-[1.04] tracking-[-0.02em] mb-7 max-w-2xl text-[clamp(1.6rem,4.5vw,3rem)]"
+          className="font-display mb-7 max-w-2xl text-[clamp(1.6rem,4.5vw,3rem)] leading-[1.04] font-normal tracking-[-0.02em] text-paper"
         >
           {ctaLine1}<br /><em className="text-clay-d not-italic">{ctaLine2}</em>
         </h2>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <span className="inline-flex items-center justify-center h-10 px-5 bg-mid text-paper text-[12px] font-medium tracking-[0.05em]">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <span className="inline-flex h-10 items-center justify-center bg-mid px-5 text-[12px] font-medium tracking-[0.05em] text-paper">
             {ctaBtn1}
           </span>
-          <span className="inline-flex items-center justify-center h-10 px-5 border border-paper/15 text-paper/50 text-[12px] font-medium">
+          <span className="border inline-flex h-10 items-center justify-center border-paper/15 px-5 text-[12px] font-medium text-paper/50">
             {ctaBtn2}
           </span>
         </div>

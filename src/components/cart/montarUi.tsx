@@ -81,7 +81,7 @@ export function ChatBox({ messages, now, me, onSend, id }: {
   return (
     <div id={id} className="scroll-mt-24">
       {messages.length === 0
-        ? <p className="text-[12px] text-faint mb-3">Mande um recado pra quem está montando, tipo &quot;essa cor combina com o quarto?&quot;.</p>
+        ? <p className="mb-3 text-[12px] text-faint">Mande um recado pra quem está montando, tipo &quot;essa cor combina com o quarto?&quot;.</p>
         : (
           <ol ref={listRef} className="mb-3 flex max-h-[min(60dvh,32rem)] flex-col gap-2.5 overflow-y-auto pr-1" aria-label="Recados">
             {messages.map((m, i) => {
@@ -93,9 +93,9 @@ export function ChatBox({ messages, now, me, onSend, id }: {
                 <li key={m.at + m.by} className={`flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${first ? '' : '-mt-1.5'}`}>
                   {!mine && (last ? <Avatar name={m.by} size={22} ring={false} /> : <span className="w-[22px] shrink-0" aria-hidden="true" />)}
                   <span className={`max-w-[80%] rounded-2xl px-3 py-2 text-[13px] leading-snug break-words ${mine ? 'bg-ink text-paper' : 'bg-warm text-ink'} ${last ? (mine ? 'rounded-br-md' : 'rounded-bl-md') : ''}`}>
-                    {!mine && first && <span className="block text-[11px] font-semibold text-mid mb-0.5">{m.by}</span>}
+                    {!mine && first && <span className="mb-0.5 block text-[11px] font-semibold text-mid">{m.by}</span>}
                     {m.text}
-                    <span className={`block text-[10px] mt-1 ${mine ? 'text-paper/60' : 'text-faint'}`}>{timeAgo(m.at, now)}</span>
+                    <span className={`mt-1 block text-[10px] ${mine ? 'text-paper/60' : 'text-faint'}`}>{timeAgo(m.at, now)}</span>
                   </span>
                 </li>
               );
@@ -105,9 +105,9 @@ export function ChatBox({ messages, now, me, onSend, id }: {
       <form onSubmit={submit} className="flex gap-2">
         <label className="sr-only" htmlFor={`${id ?? 'chat'}-input`}>Recado</label>
         <input id={`${id ?? 'chat'}-input`} value={text} onChange={e => setText(e.target.value)} maxLength={200} placeholder="Escreva um recado" autoComplete="off" enterKeyHint="send"
-          className="flex-1 min-w-0 h-11 rounded-full border border-mist bg-paper px-4 text-[14px] text-ink" />
+          className="border border-mist bg-paper h-11 min-w-0 flex-1 rounded-full px-4 text-[14px] text-ink" />
         <button type="submit" disabled={!text.trim() || sending} aria-label="Enviar recado"
-          className="w-11 h-11 shrink-0 rounded-full bg-ink text-paper flex items-center justify-center disabled:opacity-40">
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-paper disabled:opacity-40">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 5l7 7-7 7" /></svg>
         </button>
       </form>
@@ -137,7 +137,7 @@ export function LikeButton({ names, me, onToggle }: { names: string[]; me: strin
   }
   return (
     <button type="button" onClick={onToggle} aria-pressed={liked}
-      className={`inline-flex items-center gap-1.5 min-h-9 rounded-full px-3 text-[12px] font-semibold transition-colors ${liked ? 'bg-clay/10 text-clay' : 'text-mid hover:text-clay'}`}>
+      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-colors ${liked ? 'bg-clay/10 text-clay' : 'text-mid hover:text-clay'}`}>
       <span key={String(liked)} className={liked ? 'animate-heart-pop' : ''}>{heart}</span>
       {names.length > 0 ? likeText(names) : 'Curtir'}
     </button>

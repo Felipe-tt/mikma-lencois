@@ -24,15 +24,15 @@ export function LoginCheckBanner() {
   }
 
   return (
-    <div role="status" className="bg-warm border-b border-mist">
-      <div className="container-shop py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <div role="status" className="border-mist border-b bg-warm">
+      <div className="container-shop flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5">
         <p className="text-[13px] text-ink">
           Por segurança, entre de novo na sua conta para ver seus pedidos e dados.
         </p>
         <button
           onClick={relogin}
           disabled={busy}
-          className="h-9 px-4 inline-flex items-center rounded-full bg-ink text-paper text-[12.5px] font-medium hover:bg-clay transition-colors disabled:opacity-60"
+          className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[12.5px] font-medium text-paper transition-colors hover:bg-clay disabled:opacity-60"
         >
           Entrar de novo
         </button>

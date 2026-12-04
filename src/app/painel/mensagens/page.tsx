@@ -118,29 +118,29 @@ export default function PainelMensagens() {
   if (loading) return <DashboardSkeleton />;
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="mx-auto max-w-6xl">
       <div className="mb-6">
-        <h1 className="font-display font-normal text-ink text-2xl">Mensagens</h1>
-        <p className="text-[13px] text-faint mt-1">
+        <h1 className="font-display text-2xl font-normal text-ink">Mensagens</h1>
+        <p className="mt-1 text-[13px] text-faint">
           Responda e-mails de clientes direto pelo painel. As respostas chegam com o visual da loja.
         </p>
       </div>
 
       {/* No celular desconta a barra de baixo (antes a caixa passava por trás dela). */}
-      <div className="bg-paper border border-mist flex h-[calc(100dvh-var(--panel-tabbar-h)-env(safe-area-inset-bottom)-200px)] min-h-[380px] lg:h-[calc(100vh-220px)] lg:min-h-[500px] overflow-hidden rounded-xl">
+      <div className="bg-paper border border-mist flex h-[calc(100dvh-var(--panel-tabbar-h)-env(safe-area-inset-bottom)-200px)] min-h-[380px] overflow-hidden rounded-xl lg:h-[calc(100vh-220px)] lg:min-h-[500px]">
         {/* ── Lista de conversas ── */}
-        <div className={`w-full sm:w-[300px] shrink-0 border-r border-mist flex flex-col overflow-hidden ${selected ? 'hidden sm:flex' : ''}`}>
-          <div className="px-4 py-3 border-b border-mist bg-warm shrink-0">
-            <p className="text-[10px] font-bold tracking-[0.18em] uppercase text-faint">
+        <div className={`border-mist flex w-full shrink-0 flex-col overflow-hidden border-r sm:w-[300px] ${selected ? 'hidden sm:flex' : ''}`}>
+          <div className="border-mist shrink-0 border-b bg-warm px-4 py-3">
+            <p className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase">
               {hasMore ? 'Conversas mais recentes' : `${conversations.length} conversa${conversations.length !== 1 ? 's' : ''}`}
             </p>
           </div>
 
-          <div className="overflow-y-auto flex-1">
+          <div className="flex-1 overflow-y-auto">
             {conversations.length === 0 ? (
-              <div className="py-16 text-center px-6">
-                <IconMail size={40} className="text-mist mx-auto mb-3" />
-                <p className="text-[13px] font-semibold text-ink mb-1">Nenhuma mensagem ainda</p>
+              <div className="px-6 py-16 text-center">
+                <IconMail size={40} className="mx-auto mb-3 text-mist" />
+                <p className="mb-1 text-[13px] font-semibold text-ink">Nenhuma mensagem ainda</p>
                 <p className="text-[12px] text-faint">
                   Quando alguém escrever para contato@mikma.com.br, a conversa aparece aqui.
                 </p>
@@ -149,34 +149,34 @@ export default function PainelMensagens() {
               <div key={conv.id} className="group relative">
                 <button
                   onClick={() => openConversation(conv)}
-                  className={`w-full text-left px-4 py-3.5 pr-10 border-b border-mist transition-colors ${
+                  className={`border-mist w-full border-b px-4 py-3.5 pr-10 text-left transition-colors ${
                     selectedId === conv.id
                       ? 'bg-ink text-paper'
                       : 'hover:bg-warm'
                   }`}
                 >
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="mb-1 flex items-center gap-2">
                     {/* Avatar inicial */}
-                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                    <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
                       selectedId === conv.id ? 'bg-paper/20 text-paper' : 'bg-mist text-mid'
                     }`}>
                       {(conv.customerName || conv.customerEmail)[0].toUpperCase()}
                     </div>
-                    <span className={`text-[13px] font-semibold truncate flex-1 ${
+                    <span className={`flex-1 truncate text-[13px] font-semibold ${
                       selectedId === conv.id ? 'text-paper' : 'text-ink'
                     }`}>
                       {conv.customerName || conv.customerEmail}
                     </span>
                     {conv.unread && (
-                      <span className="shrink-0 w-2 h-2 rounded-full bg-clay-l" />
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-clay-l" />
                     )}
                   </div>
-                  <p className={`text-[11px] truncate pl-8 ${
+                  <p className={`truncate pl-8 text-[11px] ${
                     selectedId === conv.id ? 'text-paper/60' : 'text-faint'
                   }`}>
                     {conv.lastMessagePreview || '-'}
                   </p>
-                  <p className={`text-[10px] mt-1 pl-8 ${
+                  <p className={`mt-1 pl-8 text-[10px] ${
                     selectedId === conv.id ? 'text-paper/40' : 'text-faint/60'
                   }`}>
                     {formatTsDateTime(conv.lastMessageAt)}
@@ -187,14 +187,14 @@ export default function PainelMensagens() {
                   onClick={e => deleteConversation(conv, e)}
                   disabled={deletingId === conv.id}
                   title="Excluir conversa"
-                  className={`absolute right-2.5 top-3.5 w-7 h-7 flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity disabled:opacity-60 ${
+                  className={`absolute top-3.5 right-2.5 flex h-7 w-7 items-center justify-center opacity-100 transition-opacity focus:opacity-100 disabled:opacity-60 sm:opacity-0 sm:group-hover:opacity-100 ${
                     selectedId === conv.id
                       ? 'text-paper/50 hover:text-paper'
                       : 'text-faint hover:text-red-500'
                   }`}
                 >
                   {deletingId === conv.id ? (
-                    <span className="w-3.5 h-3.5 border border-current border-t-transparent rounded-full animate-spin" />
+                    <span className="border h-3.5 w-3.5 animate-spin rounded-full border-current border-t-transparent" />
                   ) : (
                     <IconTrash size={14} />
                   )}
@@ -204,7 +204,7 @@ export default function PainelMensagens() {
             {hasMore && (
               <div className="p-3">
                 <button onClick={() => setPageSize(n => n + PAGE)}
-                  className="w-full border border-mist text-mid text-[12px] font-semibold py-2.5 hover:bg-warm transition-colors rounded-full">
+                  className="border border-mist w-full rounded-full py-2.5 text-[12px] font-semibold text-mid transition-colors hover:bg-warm">
                   Carregar conversas mais antigas
                 </button>
               </div>
@@ -213,7 +213,7 @@ export default function PainelMensagens() {
         </div>
 
         {/* ── Thread ── */}
-        <div className={`flex-1 flex flex-col overflow-hidden ${selected ? '' : 'hidden sm:flex'}`}>
+        <div className={`flex flex-1 flex-col overflow-hidden ${selected ? '' : 'hidden sm:flex'}`}>
           {selected ? (
             <ConversationThread
               key={selected.id}
@@ -223,8 +223,8 @@ export default function PainelMensagens() {
               deleting={deletingId === selected.id}
             />
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-center px-6 gap-3">
-              <IconMessages size={32} className="text-mist mx-auto mb-3" />
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+              <IconMessages size={32} className="mx-auto mb-3 text-mist" />
               <p className="text-[14px] font-semibold text-ink">Selecione uma conversa</p>
               <p className="text-[12px] text-faint">As mensagens aparecem aqui.</p>
             </div>
@@ -361,13 +361,13 @@ function ConversationThread({
   }
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden">
       {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-mist bg-paper shrink-0">
+      <div className="border-mist bg-paper flex shrink-0 items-center gap-3 border-b px-4 py-3">
         <button
           onClick={onBack}
           aria-label="Voltar para a lista de conversas"
-          className="sm:hidden w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-mid hover:text-ink hover:bg-warm transition-colors shrink-0"
+          className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-mid transition-colors hover:bg-warm hover:text-ink sm:hidden"
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5M12 19l-7-7 7-7" />
@@ -375,30 +375,30 @@ function ConversationThread({
         </button>
 
         {/* Avatar */}
-        <div className="w-8 h-8 rounded-full bg-mist flex items-center justify-center text-[13px] font-bold text-mid shrink-0">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-[13px] font-bold text-mid">
           {(conversation.customerName || conversation.customerEmail)[0].toUpperCase()}
         </div>
 
-        <div className="flex-1 min-w-0">
-          <p className="text-[14px] font-semibold text-ink leading-tight truncate">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[14px] leading-tight font-semibold text-ink">
             {conversation.customerName || conversation.customerEmail}
           </p>
           {conversation.customerName && (
-            <p className="text-[11px] text-faint truncate">{conversation.customerEmail}</p>
+            <p className="truncate text-[11px] text-faint">{conversation.customerEmail}</p>
           )}
         </div>
 
         {/* Ações em ícones de 40px: no celular o texto "Abrir no e-mail"
             espremia o nome do cliente em ~100px. */}
-        <div className="flex items-center gap-1 shrink-0 -mr-2">
-          <span className="hidden sm:inline text-[11px] text-faint mr-1">
+        <div className="-mr-2 flex shrink-0 items-center gap-1">
+          <span className="mr-1 hidden text-[11px] text-faint sm:inline">
             {messages.length} msg{messages.length !== 1 ? 's' : ''}
           </span>
           <a
             href={`mailto:${conversation.customerEmail}`}
             aria-label="Abrir no e-mail"
             title="Abrir no e-mail"
-            className="w-10 h-10 rounded-full flex items-center justify-center text-mid hover:text-ink hover:bg-warm transition-colors"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-mid transition-colors hover:bg-warm hover:text-ink"
           >
             <IconMail size={16} />
           </a>
@@ -407,10 +407,10 @@ function ConversationThread({
             disabled={deleting}
             aria-label="Excluir conversa"
             title="Excluir conversa"
-            className="w-10 h-10 rounded-full flex items-center justify-center text-faint hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors disabled:opacity-60"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-faint transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-60 dark:hover:bg-red-500/10"
           >
             {deleting ? (
-              <span className="w-3.5 h-3.5 border border-current border-t-transparent rounded-full animate-spin" />
+              <span className="border h-3.5 w-3.5 animate-spin rounded-full border-current border-t-transparent" />
             ) : (
               <IconTrash size={14} />
             )}
@@ -421,7 +421,7 @@ function ConversationThread({
       {/* Mensagens */}
       <div
         ref={scrollerRef}
-        className="flex-1 overflow-y-auto px-4 py-5 flex flex-col gap-4"
+        className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-5"
         onScroll={e => {
           const el = e.currentTarget;
           if (el.scrollHeight - el.scrollTop - el.clientHeight < 48) atBottomRef.current = true;
@@ -430,9 +430,9 @@ function ConversationThread({
         }}
       >
         {loading ? (
-          <p className="text-[12px] text-faint text-center mt-8">Carregando mensagens…</p>
+          <p className="mt-8 text-center text-[12px] text-faint">Carregando mensagens…</p>
         ) : messages.length === 0 ? (
-          <p className="text-[12px] text-faint text-center mt-8">Nenhuma mensagem nesta conversa.</p>
+          <p className="mt-8 text-center text-[12px] text-faint">Nenhuma mensagem nesta conversa.</p>
         ) : (
           messages.map(msg => <MessageBubble key={msg.id} msg={msg} onLayout={keepAtBottom} />)
         )}
@@ -440,13 +440,13 @@ function ConversationThread({
       </div>
 
       {/* Área de resposta */}
-      <div className="border-t border-mist bg-paper shrink-0">
+      <div className="border-mist bg-paper shrink-0 border-t">
 
         {/* Preview do e-mail */}
         {showPreview && reply.trim() && (
-          <div className="border-b border-mist max-h-[280px] overflow-y-auto">
-            <div className="flex items-center justify-between px-4 py-2 bg-warm">
-              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-faint">
+          <div className="border-mist max-h-[280px] overflow-y-auto border-b">
+            <div className="flex items-center justify-between bg-warm px-4 py-2">
+              <p className="text-[10px] font-bold tracking-[0.15em] text-faint uppercase">
                 Preview, como o cliente vai receber
               </p>
               <button onClick={() => setShowPreview(false)} className="text-[11px] text-faint hover:text-ink">
@@ -460,21 +460,21 @@ function ConversationThread({
           </div>
         )}
 
-        <div className="p-3 flex flex-col gap-2">
+        <div className="flex flex-col gap-2 p-3">
           {error && (
-            <p className="text-[12px] text-red-700 font-medium flex items-center gap-1"><IconAlert size={11} />{error}</p>
+            <p className="flex items-center gap-1 text-[12px] font-medium text-red-700"><IconAlert size={11} />{error}</p>
           )}
 
           {/* Assunto (opcional, expansível) */}
           {showSubject ? (
             <div className="flex items-center gap-2">
-              <label htmlFor="msg-assunto" className="text-[10px] font-bold uppercase tracking-wide text-faint shrink-0">Assunto</label>
+              <label htmlFor="msg-assunto" className="shrink-0 text-[10px] font-bold tracking-wide text-faint uppercase">Assunto</label>
               <input
                 id="msg-assunto"
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
                 placeholder="Re: contato Mikma Lençóis"
-                className="flex-1 border border-mist bg-white dark:bg-warm px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:ring-2 focus:ring-clay-l/20 focus:border-clay-l/60 rounded-xl"
+                className="border border-mist bg-white flex-1 rounded-xl px-2.5 py-1.5 text-[12px] text-ink focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
               />
               <button onClick={() => { setShowSubject(false); setSubject(''); }} className="text-[10px] text-faint hover:text-ink">
                 Remover
@@ -490,7 +490,7 @@ function ConversationThread({
             placeholder={finePointer ? 'Escreva sua resposta… (Ctrl+Enter para enviar)' : 'Escreva sua resposta…'}
             aria-label="Sua resposta"
             rows={3}
-            className="w-full resize-none border border-mist bg-white dark:bg-warm px-3 py-2.5 text-[13px] text-ink focus:outline-none focus:ring-2 focus:ring-clay-l/20 focus:border-clay-l/60 placeholder:text-faint rounded-xl"
+            className="border border-mist bg-white w-full resize-none rounded-xl px-3 py-2.5 text-[13px] text-ink placeholder:text-faint focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
           />
 
           {/* Barra de ações */}
@@ -499,7 +499,7 @@ function ConversationThread({
               {!showSubject && (
                 <button
                   onClick={() => setShowSubject(true)}
-                  className="text-[11px] text-faint hover:text-mid transition-colors"
+                  className="text-[11px] text-faint transition-colors hover:text-mid"
                 >
                   + Assunto
                 </button>
@@ -507,7 +507,7 @@ function ConversationThread({
               {reply.trim() && (
                 <button
                   onClick={() => setShowPreview(v => !v)}
-                  className="text-[11px] text-faint hover:text-mid transition-colors"
+                  className="text-[11px] text-faint transition-colors hover:text-mid"
                 >
                   {showPreview ? 'Ocultar preview' : 'Ver como vai ficar'}
                 </button>
@@ -517,11 +517,11 @@ function ConversationThread({
             <button
               onClick={handleSend}
               disabled={!reply.trim() || sending}
-              className="flex items-center gap-2 px-5 py-2.5 text-[12px] font-bold uppercase tracking-wide bg-clay-l text-paper hover:bg-clay-d transition-colors disabled:opacity-40 rounded-full"
+              className="flex items-center gap-2 rounded-full bg-clay-l px-5 py-2.5 text-[12px] font-bold tracking-wide text-paper uppercase transition-colors hover:bg-clay-d disabled:opacity-40"
             >
               {sending ? (
                 <>
-                  <span className="w-3 h-3 border border-white/40 border-t-white rounded-full animate-spin" />
+                  <span className="border h-3 w-3 animate-spin rounded-full border-white/40 border-t-white" />
                   Enviando…
                 </>
               ) : 'Enviar'}
@@ -576,11 +576,11 @@ function MessageBubble({ msg, onLayout }: { msg: EmailMessage; onLayout: () => v
   const showHtml = !isOut && !htmlIsEmpty && !!htmlContent;
 
   return (
-    <div className={`flex flex-col gap-1.5 max-w-[88%] ${isOut ? 'self-end items-end' : 'self-start items-start'} ${showHtml ? 'w-full' : ''}`}>
+    <div className={`flex max-w-[88%] flex-col gap-1.5 ${isOut ? 'items-end self-end' : 'items-start self-start'} ${showHtml ? 'w-full' : ''}`}>
 
       {/* Assunto (só inbound) */}
       {!isOut && (msg as { subject?: string }).subject && (
-        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-faint px-1">
+        <p className="px-1 text-[10px] font-semibold tracking-[0.1em] text-faint uppercase">
           {(msg as { subject?: string }).subject}
         </p>
       )}
@@ -590,10 +590,10 @@ function MessageBubble({ msg, onLayout }: { msg: EmailMessage; onLayout: () => v
       {showHtml ? (
         <EmailHtmlFrame html={htmlContent!} onResize={onLayout} />
       ) : (
-        <div className={`text-[13px] leading-relaxed rounded-2xl ${
+        <div className={`rounded-2xl text-[13px] leading-relaxed ${
           isOut
-            ? 'bg-ink text-paper px-4 py-3 rounded-tl-2xl rounded-bl-md'
-            : 'bg-white dark:bg-warm border border-mist text-ink px-4 py-3 rounded-tr-2xl rounded-br-md'
+            ? 'rounded-tl-2xl rounded-bl-md bg-ink px-4 py-3 text-paper'
+            : 'bg-white border border-mist rounded-tr-2xl rounded-br-md px-4 py-3 text-ink dark:bg-warm'
         }`}>
           <p className="whitespace-pre-wrap">{textContent || '(mensagem vazia)'}</p>
         </div>
@@ -607,18 +607,18 @@ function MessageBubble({ msg, onLayout }: { msg: EmailMessage; onLayout: () => v
               <img
                 src={url}
                 alt={attachmentLabel(att.filename)}
-                className="max-w-[200px] max-h-[160px] object-cover border border-mist hover:opacity-90 transition-opacity rounded-xl"
+                className="border border-mist max-h-[160px] max-w-[200px] rounded-xl object-cover transition-opacity hover:opacity-90"
               />
             </a>
           ) : (
-            <span key={i} aria-label={`Carregando ${attachmentLabel(att.filename)}`} className="block w-[120px] h-[90px] rounded-xl border border-mist bg-warm" />
+            <span key={i} aria-label={`Carregando ${attachmentLabel(att.filename)}`} className="border border-mist block h-[90px] w-[120px] rounded-xl bg-warm" />
           ))}
         </div>
       )}
 
       {/* Outros arquivos */}
       {files.length > 0 && (
-        <div className="flex flex-col gap-1 w-full">
+        <div className="flex w-full flex-col gap-1">
           {files.map(({ att, url }, i) => (
             <a
               key={i}
@@ -626,7 +626,7 @@ function MessageBubble({ msg, onLayout }: { msg: EmailMessage; onLayout: () => v
               aria-disabled={!url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 px-3 py-2 border border-mist bg-white dark:bg-warm hover:bg-warm transition-colors text-[12px] text-mid font-medium rounded-xl"
+              className="border border-mist bg-white flex items-center gap-2 rounded-xl px-3 py-2 text-[12px] font-medium text-mid transition-colors hover:bg-warm dark:bg-warm"
             >
               <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>

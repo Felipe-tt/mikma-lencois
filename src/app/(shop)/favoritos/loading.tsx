@@ -4,13 +4,13 @@ import { Skeleton, ProductGridSkeleton } from '@/components/ui/Skeleton';
 export default function FavoritosLoading() {
   return (
     <div aria-busy="true" aria-label="Carregando favoritos">
-      <div className="border-b border-mist bg-warm/60">
+      <div className="border-mist border-b bg-warm/60">
         <div className="container-shop py-6 sm:py-8">
-          <Skeleton className="h-3 w-28 mb-5" />
+          <Skeleton className="mb-5 h-3 w-28" />
           <Skeleton className="h-10 w-48" />
         </div>
       </div>
-      <div className="container-shop py-6 sm:py-8 pb-20">
+      <div className="container-shop py-6 pb-20 sm:py-8">
         <ProductGridSkeleton count={4} />
       </div>
     </div>

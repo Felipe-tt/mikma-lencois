@@ -92,13 +92,13 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
   const eyebrow = 'font-sans text-xs font-bold tracking-[0.2em] uppercase text-faint';
 
   if (active) return (
-    <section aria-labelledby="montar-junto-titulo" className="mt-6 rounded-2xl overflow-hidden border border-mist bg-warm/30 text-left">
-      <div className="px-5 py-4 border-b border-mist flex items-center justify-between gap-3">
+    <section aria-labelledby="montar-junto-titulo" className="border border-mist mt-6 overflow-hidden rounded-2xl bg-warm/30 text-left">
+      <div className="border-mist flex items-center justify-between gap-3 border-b px-5 py-4">
         <h2 id="montar-junto-titulo" className={eyebrow}>Montar junto</h2>
         <OnlineStack people={online} />
       </div>
       <div className="px-5 py-4">
-        <p className="text-[13px] text-mid leading-relaxed">
+        <p className="text-[13px] leading-relaxed text-mid">
           {!joined
             ? 'Link ligado. Mande para quem vai escolher com você.'
             : online.length === 0
@@ -108,11 +108,11 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
         <p role="status" className="text-[12px] text-clay empty:hidden">{notice}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <a href={`https://wa.me/?text=${encodeURIComponent(`Me ajuda a montar meu pedido na Mikma? ${url}`)}`} target="_blank" rel="noopener noreferrer"
-                  className="h-10 px-4 rounded-full bg-[#1f7a4d] text-white text-[13px] font-semibold inline-flex items-center gap-2 hover:opacity-90 transition-opacity">
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#1f7a4d] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-90">
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-2-1.2 7.4 7.4 0 01-1.4-1.7c-.1-.2 0-.4.1-.5l.4-.4.2-.4v-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.4-.3z" /></svg>
                   WhatsApp
                 </a>
-          <button type="button" onClick={shareLink} className="h-10 px-4 rounded-full border border-mist bg-paper text-ink text-[13px] font-semibold hover:border-ink transition-colors">
+          <button type="button" onClick={shareLink} className="border border-mist bg-paper h-10 rounded-full px-4 text-[13px] font-semibold text-ink transition-colors hover:border-ink">
             {copied ? 'Link copiado' : 'Copiar link'}
           </button>
         </div>
@@ -127,7 +127,7 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
       </div>
 
       {joined && (
-        <div className="px-5 py-4 border-t border-mist">
+        <div className="border-mist border-t px-5 py-4">
           <h3 className={`${eyebrow} mb-3`}>Recados</h3>
           <ChatBox id="carrinho-recados" messages={chat} now={now} me={me} onSend={sendMsg} />
         </div>
@@ -138,17 +138,17 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
   return (
     <div className="mt-6 text-center">
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} className="inline-block py-3 -my-3 text-xs text-faint hover:text-clay transition-colors">
+        <button type="button" onClick={() => setOpen(true)} className="-my-3 inline-block py-3 text-xs text-faint transition-colors hover:text-clay">
           Montar junto com alguém
         </button>
       ) : (
-        <div className="mt-2 rounded-2xl border border-mist bg-warm/30 p-5 text-left">
-          <h2 className="font-sans text-xs font-bold tracking-[0.2em] uppercase text-faint">Montar junto</h2>
-          <p className="mt-2 text-[13px] text-mid leading-relaxed">
+        <div className="border border-mist mt-2 rounded-2xl bg-warm/30 p-5 text-left">
+          <h2 className="font-sans text-xs font-bold tracking-[0.2em] text-faint uppercase">Montar junto</h2>
+          <p className="mt-2 text-[13px] leading-relaxed text-mid">
             Gere um link e mande pra quem vai escolher com você: a pessoa vê este carrinho e pode adicionar, tirar, trocar fronhas e mandar recados em tempo real. Só você finaliza a compra.
           </p>
           {error && <p role="alert" className="mt-2 text-[12px] text-red-700">{error}</p>}
-          <button type="button" disabled={busy} onClick={() => call('POST')} className="mt-3 h-11 px-5 rounded-full bg-ink text-paper text-[13px] font-semibold hover:bg-clay transition-colors disabled:opacity-40">
+          <button type="button" disabled={busy} onClick={() => call('POST')} className="mt-3 h-11 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-colors hover:bg-clay disabled:opacity-40">
             {busy ? 'Criando…' : 'Criar link'}
           </button>
         </div>

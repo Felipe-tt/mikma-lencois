@@ -47,9 +47,9 @@ export function DinheiroDevolvido({ order }: {
   const total = linhas.filter(l => l.tom === 'ok').reduce((s, l) => s + l.cents, 0);
 
   return (
-    <section aria-label="Dinheiro devolvido ao cliente" className="border border-mist bg-paper px-5 py-4 rounded-2xl flex flex-col gap-3">
+    <section aria-label="Dinheiro devolvido ao cliente" className="border border-mist bg-paper flex flex-col gap-3 rounded-2xl px-5 py-4">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-faint">Dinheiro devolvido ao cliente</p>
+        <p className="text-[10.5px] font-bold tracking-[0.14em] text-faint uppercase">Dinheiro devolvido ao cliente</p>
         <Link href="/painel/trocas" className="text-[12px] text-clay hover:text-clay-d">Trocas</Link>
       </div>
       <ul className="flex flex-col divide-y divide-mist">
@@ -62,13 +62,13 @@ export function DinheiroDevolvido({ order }: {
                 {l.comprovante && <> · <a href={l.comprovante} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">comprovante</a></>}
               </p>
             </div>
-            <span className={`text-[14px] font-bold tabular-nums shrink-0 ${l.tom === 'ok' ? 'text-ink' : 'text-faint'}`}>{formatCurrency(l.cents)}</span>
+            <span className={`tabular-nums shrink-0 text-[14px] font-bold ${l.tom === 'ok' ? 'text-ink' : 'text-faint'}`}>{formatCurrency(l.cents)}</span>
           </li>
         ))}
       </ul>
-      <div className="flex items-baseline justify-between border-t border-mist pt-2">
+      <div className="border-mist flex items-baseline justify-between border-t pt-2">
         <span className="text-[12.5px] text-mid">Total devolvido</span>
-        <span className="text-[16px] font-bold text-ink tabular-nums">{formatCurrency(total)}</span>
+        <span className="tabular-nums text-[16px] font-bold text-ink">{formatCurrency(total)}</span>
       </div>
     </section>
   );

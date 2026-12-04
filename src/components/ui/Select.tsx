@@ -159,11 +159,11 @@ export function Select({
           role="listbox"
           tabIndex={-1}
           onKeyDown={handleListKeyDown}
-          className={`absolute z-50 mt-1 ${fitContentEnd ? 'right-0 min-w-full w-max max-w-[calc(100vw-2rem)]' : 'w-full'} max-h-64 overflow-auto bg-white dark:bg-warm
-            border border-mist rounded-xl shadow-lg p-1 focus:outline-none`}
+          className={`absolute z-50 mt-1 ${fitContentEnd ? 'right-0 w-max max-w-[calc(100vw-2rem)] min-w-full' : 'w-full'} bg-white border border-mist max-h-64
+            overflow-auto rounded-xl p-1 shadow-lg focus:outline-none dark:bg-warm`}
         >
           {options.length === 0 && (
-            <li className="px-3 py-2 rounded-lg text-sm text-faint italic select-none">Nenhuma opção</li>
+            <li className="rounded-lg px-3 py-2 text-sm text-faint italic select-none">Nenhuma opção</li>
           )}
           {options.map((opt, i) => {
             const isSelected = opt.value === value;
@@ -179,14 +179,14 @@ export function Select({
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                className={`px-3 py-2 rounded-lg text-sm cursor-pointer select-none flex items-center justify-between gap-2
-                  ${opt.disabled ? 'opacity-40 cursor-not-allowed' : ''}
+                className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm select-none
+                  ${opt.disabled ? 'cursor-not-allowed opacity-40' : ''}
                   ${isActive ? 'bg-clay/10 text-ink' : 'text-ink'}
                   ${isSelected ? 'font-semibold' : ''}`}
               >
                 <span className={fitContentEnd ? 'whitespace-nowrap' : undefined}>{opt.label}</span>
                 {isSelected && (
-                  <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-clay shrink-0">
+                  <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="shrink-0 text-clay">
                     <path d="M20 6L9 17l-5-5" />
                   </svg>
                 )}

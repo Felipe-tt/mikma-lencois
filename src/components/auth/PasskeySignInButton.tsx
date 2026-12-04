@@ -57,12 +57,12 @@ export function PasskeySignInButton({ onError }: { onError: (msg: string) => voi
       type="button"
       onClick={handleClick}
       disabled={loading}
-      className="w-full flex items-center justify-center gap-3 rounded-full border border-mist bg-paper hover:bg-warm transition-colors py-3 px-4 text-sm font-medium text-ink disabled:opacity-60"
+      className="border border-mist bg-paper flex w-full items-center justify-center gap-3 rounded-full px-4 py-3 text-sm font-medium text-ink transition-colors hover:bg-warm disabled:opacity-60"
     >
       {loading ? (
-        <span className="spinner-dark w-5 h-5" />
+        <span className="spinner-dark h-5 w-5" />
       ) : (
-        <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="9" cy="8" r="4" />
           <path d="M2 21v-1a6 6 0 0 1 9.2-5.1" />
           <circle cx="17.5" cy="14.5" r="2.5" />

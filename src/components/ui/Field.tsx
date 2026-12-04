@@ -43,9 +43,9 @@ export function Field({
 
   return (
     <div>
-      <label htmlFor={id} className="block text-[11px] font-semibold text-mid mb-1.5">
+      <label htmlFor={id} className="mb-1.5 block text-[11px] font-semibold text-mid">
         {label}
-        {required && <span className="text-clay-l ml-0.5" aria-hidden="true">*</span>}
+        {required && <span className="ml-0.5 text-clay-l" aria-hidden="true">*</span>}
       </label>
       {children({
         id,
@@ -54,10 +54,10 @@ export function Field({
         required,
       })}
       {hint && !error && (
-        <p id={hintId} className="text-[11px] text-faint mt-1 leading-relaxed">{hint}</p>
+        <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-faint">{hint}</p>
       )}
       {error && (
-        <p id={errorId} className="text-[11px] text-red-600 mt-1 leading-relaxed">{error}</p>
+        <p id={errorId} className="mt-1 text-[11px] leading-relaxed text-red-600">{error}</p>
       )}
     </div>
   );

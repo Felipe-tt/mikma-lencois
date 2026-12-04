@@ -99,11 +99,11 @@ export function InventoryAuditPanel() {
   const mismatchCount = result?.summary.skuMismatchCount ?? 0;
 
   return (
-    <div className="border border-mist bg-paper rounded-xl p-4 mb-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="border border-mist bg-paper mb-5 rounded-xl p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex-1">
           <p className="text-[13px] font-semibold text-ink">Peças presas em pedidos não pagos</p>
-          <p className="text-[12px] text-faint mt-0.5 leading-relaxed">
+          <p className="mt-0.5 text-[12px] leading-relaxed text-faint">
             Peças separadas para pedidos que nunca foram pagos podem ficar presas e sumir da venda.
             Aqui você confere e libera.
           </p>
@@ -111,7 +111,7 @@ export function InventoryAuditPanel() {
         <button
           onClick={run}
           disabled={running || fixing}
-          className="shrink-0 flex items-center justify-center gap-1.5 border border-mist bg-white dark:bg-warm text-[12.5px] font-semibold text-mid px-4 py-2.5 hover:bg-warm hover:text-ink disabled:opacity-50 transition-colors rounded-lg"
+          className="border border-mist bg-white flex shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-[12.5px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink disabled:opacity-50 dark:bg-warm"
         >
           <IconListCheck size={13} />
           {running ? 'Verificando…' : 'Verificar agora'}
@@ -119,21 +119,21 @@ export function InventoryAuditPanel() {
       </div>
 
       {error && (
-        <p className="text-[12px] text-red-600 mt-3 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">{error}</p>
+        <p className="border mt-3 rounded-lg border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{error}</p>
       )}
 
       {fixed && (
-        <p className="text-[12px] text-emerald-700 mt-3 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg">
+        <p className="border mt-3 rounded-lg border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-700">
           {plural(fixed.corrected, 'reserva corrigida', 'reservas corrigidas')}.
           {fixed.skipped > 0 && ` ${plural(fixed.skipped, 'pulada porque mudou', 'puladas porque mudaram')} durante a correção, rode de novo para conferir.`}
         </p>
       )}
 
       {result && (
-        <div className="mt-4 pt-4 border-t border-mist">
+        <div className="border-mist mt-4 border-t pt-4">
           {mismatchCount === 0 ? (
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
                 <IconCheck size={12} />
               </span>
               <p className="text-[13px] text-mid">
@@ -143,8 +143,8 @@ export function InventoryAuditPanel() {
             </div>
           ) : (
             <>
-              <div className="flex items-center gap-2 mb-3">
-                <span className="w-6 h-6 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-700">
                   <IconAlert size={12} />
                 </span>
                 <p className="text-[13px] font-semibold text-ink">
@@ -152,27 +152,27 @@ export function InventoryAuditPanel() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-1.5 mb-3">
+              <div className="mb-3 flex flex-col gap-1.5">
                 {result.skuMismatches.slice(0, 8).map(m => (
-                  <div key={m.sku} className="flex items-center justify-between gap-3 text-[12px] bg-warm px-3 py-2 rounded-lg">
-                    <span className="font-mono text-faint truncate">{m.sku}</span>
-                    <span className="shrink-0 tabular-nums text-mid">
+                  <div key={m.sku} className="flex items-center justify-between gap-3 rounded-lg bg-warm px-3 py-2 text-[12px]">
+                    <span className="truncate font-mono text-faint">{m.sku}</span>
+                    <span className="tabular-nums shrink-0 text-mid">
                       de {m.currentReserved} para <strong className="text-ink">{m.expectedReserved}</strong>
-                      <span className={m.diff > 0 ? 'text-amber-700 ml-1.5' : 'text-blue-700 ml-1.5'}>
+                      <span className={m.diff > 0 ? 'ml-1.5 text-amber-700' : 'ml-1.5 text-blue-700'}>
                         ({m.diff > 0 ? `libera ${m.diff}` : `reserva ${Math.abs(m.diff)}`})
                       </span>
                     </span>
                   </div>
                 ))}
                 {result.skuMismatches.length > 8 && (
-                  <p className="text-[11px] text-faint px-1">e mais {result.skuMismatches.length - 8}…</p>
+                  <p className="px-1 text-[11px] text-faint">e mais {result.skuMismatches.length - 8}…</p>
                 )}
               </div>
 
               <button
                 onClick={fix}
                 disabled={fixing || running}
-                className="w-full sm:w-auto bg-ink text-paper text-[12.5px] font-bold px-5 py-2.5 hover:bg-ink/80 disabled:opacity-50 transition-colors rounded-lg"
+                className="w-full rounded-lg bg-ink px-5 py-2.5 text-[12.5px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50 sm:w-auto"
               >
                 {fixing ? 'Corrigindo…' : 'Corrigir reservas'}
               </button>
@@ -180,8 +180,8 @@ export function InventoryAuditPanel() {
           )}
 
           {result.summary.suspiciousCancellationCount > 0 && (
-            <div className="mt-4 pt-3 border-t border-mist">
-              <p className="text-[12px] text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg leading-relaxed">
+            <div className="border-mist mt-4 border-t pt-3">
+              <p className="border rounded-lg border-amber-200 bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-800">
                 <strong>{result.summary.suspiciousCancellationCount === 1 ? '1 pedido cancelado que consta como pago.' : `${result.summary.suspiciousCancellationCount} pedidos cancelados que constam como pagos.`}</strong>{' '}
                 Isso não é corrigido automaticamente porque envolve dinheiro recebido, confira um a um no painel de pedidos.
               </p>

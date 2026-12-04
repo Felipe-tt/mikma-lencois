@@ -73,11 +73,11 @@ export function EstornoCard({ returnId, orderId, items, estorno, diferencaCents 
   if (atual?.status === 'feito') {
     const como = atual.via === 'abacatepay' ? 'Estorno pela AbacatePay, no mesmo meio do pagamento' : atual.via === 'pix' ? 'PIX no CPF do cliente, pela AbacatePay' : 'Devolvido por fora (registrado pela equipe)';
     return (
-      <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex flex-col gap-0.5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-800">Dinheiro devolvido ao cliente</p>
-        <p className="text-[20px] font-bold text-emerald-900 tabular-nums leading-tight">{formatCurrency(atual.cents)}</p>
+      <div className="border mt-3 flex flex-col gap-0.5 rounded-xl border-emerald-200 bg-emerald-50 px-4 py-3">
+        <p className="text-[10px] font-bold tracking-[0.12em] text-emerald-800 uppercase">Dinheiro devolvido ao cliente</p>
+        <p className="tabular-nums text-[20px] leading-tight font-bold text-emerald-900">{formatCurrency(atual.cents)}</p>
         <p className="text-[12px] text-emerald-800">{como}{atual.at ? ` · ${new Date(atual.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` : ''}</p>
-        {atual.receiptUrl && <a href={atual.receiptUrl} target="_blank" rel="noopener noreferrer" className="self-start mt-1 text-[12px] font-semibold text-emerald-800 underline underline-offset-2">Ver comprovante</a>}
+        {atual.receiptUrl && <a href={atual.receiptUrl} target="_blank" rel="noopener noreferrer" className="mt-1 self-start text-[12px] font-semibold text-emerald-800 underline underline-offset-2">Ver comprovante</a>}
       </div>
     );
   }
@@ -102,8 +102,8 @@ export function EstornoCard({ returnId, orderId, items, estorno, diferencaCents 
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-col gap-2">
-      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-amber-800">Dinheiro a devolver</p>
+    <div className="border mt-3 flex flex-col gap-2 rounded-xl border-amber-200 bg-amber-50 px-4 py-3">
+      <p className="text-[10px] font-bold tracking-[0.12em] text-amber-800 uppercase">Dinheiro a devolver</p>
       <p className="text-[13px] text-ink">
         {atual?.status === 'processando'
           ? `Devolução de ${formatCurrency(valor.cents)} em andamento na AbacatePay.`
@@ -116,7 +116,7 @@ export function EstornoCard({ returnId, orderId, items, estorno, diferencaCents 
       <div className="flex flex-wrap items-center gap-3">
         {atual?.status !== 'processando' && atual?.status !== 'falhou' && (
           <button type="button" onClick={() => devolver('abacatepay')} disabled={busy}
-            className="bg-ink text-paper text-[11px] font-bold uppercase tracking-wide px-3.5 py-2 hover:bg-ink/80 transition-colors disabled:opacity-50 rounded-full">
+            className="rounded-full bg-ink px-3.5 py-2 text-[11px] font-bold tracking-wide text-paper uppercase transition-colors hover:bg-ink/80 disabled:opacity-50">
             {busy ? 'Devolvendo…' : `Devolver ${formatCurrency(valor.cents)}`}
           </button>
         )}

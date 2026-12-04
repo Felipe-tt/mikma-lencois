@@ -42,7 +42,7 @@ export function PainelGuard({ children }: { children: React.ReactNode }) {
   if (loading || !user || (user.role !== 'seller' && user.role !== 'admin') || secondFactor === null) {
     return (
       <div className="min-h-screen bg-warm p-5 sm:p-8">
-        <div className="max-w-4xl mx-auto">
+        <div className="mx-auto max-w-4xl">
           <PainelDashboardSkeleton />
         </div>
       </div>

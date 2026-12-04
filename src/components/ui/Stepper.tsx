@@ -15,7 +15,7 @@ export function Stepper({ id, labelledBy, value, min = 0, max = 9999, onChange }
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
   const btn = 'w-12 h-12 flex items-center justify-center text-[22px] leading-none text-ink disabled:text-faint/50 active:bg-warm transition-colors';
   return (
-    <div className="inline-flex items-stretch border border-mist rounded-xl bg-paper overflow-hidden" role="group" aria-labelledby={labelledBy}>
+    <div className="border border-mist bg-paper inline-flex items-stretch overflow-hidden rounded-xl" role="group" aria-labelledby={labelledBy}>
       <button type="button" className={btn} onClick={() => onChange(clamp(value - 1))} disabled={value <= min} aria-label="Diminuir">−</button>
       <input
         id={id}
@@ -27,7 +27,7 @@ export function Stepper({ id, labelledBy, value, min = 0, max = 9999, onChange }
           const digits = e.target.value.replace(/\D/g, '');
           onChange(clamp(digits === '' ? min : parseInt(digits, 10)));
         }}
-        className="w-16 text-center text-[17px] font-semibold text-ink border-x border-mist bg-transparent focus:outline-none focus:bg-warm/40"
+        className="border-mist w-16 border-x bg-transparent text-center text-[17px] font-semibold text-ink focus:bg-warm/40 focus:outline-none"
       />
       <button type="button" className={btn} onClick={() => onChange(clamp(value + 1))} disabled={value >= max} aria-label="Aumentar">+</button>
     </div>

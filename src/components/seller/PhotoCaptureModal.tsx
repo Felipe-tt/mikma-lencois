@@ -141,11 +141,11 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
 
   return createPortal(
     <div
-      className="overlay-enter fixed inset-0 z-[70] h-[100dvh] flex flex-col bg-black"
+      className="overlay-enter fixed inset-0 z-[70] flex h-[100dvh] flex-col bg-black"
       style={viewportHeight ? { height: viewportHeight } : undefined}
       onClick={finish}
     >
-      <div className="flex items-center justify-between px-4 py-3 text-white shrink-0">
+      <div className="flex shrink-0 items-center justify-between px-4 py-3 text-white">
         <span className="text-sm font-semibold">
           Foto do produto {captured.length > 0 && `· ${captured.length}`}
         </span>
@@ -159,17 +159,17 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
       </div>
 
       {captured.length > 0 && (
-        <div className="flex gap-2.5 overflow-x-auto px-4 pt-3 pb-3 shrink-0" onClick={e => e.stopPropagation()}>
+        <div className="flex shrink-0 gap-2.5 overflow-x-auto px-4 pt-3 pb-3" onClick={e => e.stopPropagation()}>
           {captured.map((c, i) => (
             <div key={i} className="relative shrink-0 first:ml-0">
               <img
                 src={c.dataUrl}
                 alt=""
-                className="w-[68px] h-[68px] object-cover rounded-xl border border-white/15 shadow-lg shadow-black/40"
+                className="border h-[68px] w-[68px] rounded-xl border-white/15 object-cover shadow-lg shadow-black/40"
               />
               <button
                 onClick={() => removeCaptured(i)}
-                className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center ring-2 ring-black shadow-md active:scale-90 transition-transform"
+                className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow-md ring-2 ring-black transition-transform active:scale-90"
                 aria-label="Remover foto"
               >
                 <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -179,16 +179,16 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
         </div>
       )}
 
-      <div className="flex-1 flex flex-col items-center justify-center px-4 gap-4">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4">
         {busy ? (
           <div className="flex flex-col items-center gap-3 text-white/70">
             <span className="spinner" />
             <span className="text-sm">Processando foto…</span>
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-4 w-full max-w-xs" onClick={e => e.stopPropagation()}>
+          <div className="flex w-full max-w-xs flex-col items-center gap-4" onClick={e => e.stopPropagation()}>
             {error && (
-              <p className="text-xs text-red-300 bg-red-950/40 border border-red-800/50 rounded-lg px-3 py-2 text-center w-full">
+              <p className="border w-full rounded-lg border-red-800/50 bg-red-950/40 px-3 py-2 text-center text-xs text-red-300">
                 {error}
               </p>
             )}
@@ -201,14 +201,14 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
                 className="hidden"
                 onChange={e => e.target.files && e.target.files.length > 0 && handleFiles(e.target.files)}
               />
-              <div className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-white/30 rounded-2xl py-14 px-6 text-white/80 active:border-white/60">
+              <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-white/30 px-6 py-14 text-white/80 active:border-white/60">
                 <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                <span className="text-base font-semibold text-center">{captured.length > 0 ? 'Tirar mais uma' : 'Tirar foto'}</span>
-                <span className="text-xs text-white/50 text-center">Aponte para o produto</span>
+                <span className="text-center text-base font-semibold">{captured.length > 0 ? 'Tirar mais uma' : 'Tirar foto'}</span>
+                <span className="text-center text-xs text-white/50">Aponte para o produto</span>
               </div>
             </label>
 
-            <label className="cursor-pointer text-xs text-white/40 hover:text-white/70 underline underline-offset-2">
+            <label className="cursor-pointer text-xs text-white/40 underline underline-offset-2 hover:text-white/70">
               <input
                 ref={galleryRef}
                 type="file"
@@ -224,8 +224,8 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
       </div>
 
       {captured.length > 0 && !busy && (
-        <div className="p-4 shrink-0" onClick={e => e.stopPropagation()}>
-          <button onClick={finish} className="w-full bg-white text-black rounded-full py-3.5 text-sm font-bold">
+        <div className="shrink-0 p-4" onClick={e => e.stopPropagation()}>
+          <button onClick={finish} className="bg-white w-full rounded-full py-3.5 text-sm font-bold text-black">
             Concluir · {captured.length} foto{captured.length > 1 ? 's' : ''}
           </button>
         </div>

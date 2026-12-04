@@ -197,35 +197,35 @@ export default function ConfiguracoesPage() {
   };
 
   if (loadError) return (
-    <div className="max-w-5xl mx-auto">
+    <div className="mx-auto max-w-5xl">
       <PanelErrorState onRetry={() => window.location.reload()} />
     </div>
   );
 
   if (loading) return (
-    <div className="flex flex-col gap-3 max-w-5xl mx-auto">
-      {[1,2,3].map(i => <div key={i} className="h-24 skeleton border border-mist rounded-xl" />)}
+    <div className="mx-auto flex max-w-5xl flex-col gap-3">
+      {[1,2,3].map(i => <div key={i} className="skeleton border border-mist h-24 rounded-xl" />)}
     </div>
   );
 
   return (
-    <div className="max-w-5xl mx-auto pb-20">
+    <div className="mx-auto max-w-5xl pb-20">
 
       {/* Título */}
       <div className="mb-6">
-        <h1 className="sr-only lg:not-sr-only font-display font-normal text-ink text-2xl">Configurações</h1>
-        <p className="text-[13px] text-faint mt-1">Personalize sua loja. As mudanças aparecem no site logo depois de salvar.</p>
+        <h1 className="font-display sr-only text-2xl font-normal text-ink lg:not-sr-only">Configurações</h1>
+        <p className="mt-1 text-[13px] text-faint">Personalize sua loja. As mudanças aparecem no site logo depois de salvar.</p>
       </div>
 
       {/* Tabs */}
       {/* No celular vira uma fila de chips que rola; no desktop, grade. */}
-      <div className="flex sm:grid gap-1.5 mb-8 p-1 bg-warm rounded-2xl overflow-x-auto scrollbar-none sm:[grid-template-columns:var(--tab-cols)]"
+      <div className="mb-8 scrollbar-none flex gap-1.5 overflow-x-auto rounded-2xl bg-warm p-1 sm:grid sm:[grid-template-columns:var(--tab-cols)]"
         style={{ '--tab-cols': `repeat(${visibleTabs.length}, minmax(0, 1fr))` } as React.CSSProperties}>
         {visibleTabs.map(t => {
           const TabIcon = CARD_ICON_MAP[t.icon];
           return (
             <button key={t.id} onClick={() => setTab(t.id)}
-              className={`shrink-0 flex sm:flex-col items-center gap-2 sm:gap-1 py-2.5 sm:py-3 px-4 sm:px-1 text-center rounded-xl transition-colors ${
+              className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-center transition-colors sm:flex-col sm:gap-1 sm:px-1 sm:py-3 ${
                 tab === t.id
                   ? 'bg-ink text-paper shadow-sm'
                   : 'text-mid hover:bg-mist'
@@ -234,8 +234,8 @@ export default function ConfiguracoesPage() {
               {TabIcon && (
                 <TabIcon size={18} className={tab === t.id ? 'text-paper' : 'text-faint'} />
               )}
-              <span className="text-[12px] font-bold leading-tight">{t.label}</span>
-              <span className={`hidden sm:block text-[10px] leading-tight ${tab === t.id ? 'text-paper/50' : 'text-faint'}`}>{t.sub}</span>
+              <span className="text-[12px] leading-tight font-bold">{t.label}</span>
+              <span className={`hidden text-[10px] leading-tight sm:block ${tab === t.id ? 'text-paper/50' : 'text-faint'}`}>{t.sub}</span>
             </button>
           );
         })}
@@ -286,7 +286,7 @@ export default function ConfiguracoesPage() {
               placeholder="Brasil"
               hint="Aparece na ficha de cada produto (o Código de Defesa do Consumidor pede a origem)." />
             {(!(settings.storeCnpj || settings.nfeCnpj) || !settings.nfeRazaoSocial?.trim() || !settings.storeAddress?.trim() || !settings.storeCity?.trim()) && (
-              <p role="status" className="text-[12px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl px-3.5 py-2.5 leading-snug">
+              <p role="status" className="border rounded-xl border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] leading-snug text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
                 A lei do comércio eletrônico (Decreto 7.962/2013) pede que o site mostre CNPJ, razão social e endereço completo. Preencha aqui e em <strong>Onde você fica</strong>.
               </p>
             )}
@@ -340,7 +340,7 @@ export default function ConfiguracoesPage() {
               onChange={next => set('businessHours', serializeBusinessHours(next))}
             />
             <div>
-              <label htmlFor="config-fuso" className="block text-[13px] font-semibold text-mid mb-1.5">Fuso horário</label>
+              <label htmlFor="config-fuso" className="mb-1.5 block text-[13px] font-semibold text-mid">Fuso horário</label>
               <Select
                 value={settings.businessHoursTimezone || 'America/Sao_Paulo'}
                 onChange={v => set('businessHoursTimezone', v)}
@@ -442,7 +442,7 @@ export default function ConfiguracoesPage() {
               max={100}
               hint={(settings.sitePriceMarkupPct ?? 0) === 0 ? 'Sem acréscimo: o site cobra o mesmo preço da loja.' : 'Vale para todos os produtos. No cadastro você digita o preço da loja.'} />
             <div className="mt-4">
-              <p className="text-[12px] font-semibold text-mid mb-2">Como fica o preço</p>
+              <p className="mb-2 text-[12px] font-semibold text-mid">Como fica o preço</p>
               <div role="radiogroup" aria-label="Como fica o preço" className="grid grid-cols-2 gap-2">
                 {([['exato', 'Valor exato'], ['90', 'Terminar em ,90']] as const).map(([value, label]) => {
                   const on = (settings.sitePriceRounding ?? 'exato') === value;
@@ -450,14 +450,14 @@ export default function ConfiguracoesPage() {
                   return (
                     <button key={value} type="button" role="radio" aria-checked={on}
                       onClick={() => set('sitePriceRounding', value)}
-                      className={`rounded-xl border px-3.5 py-3 text-left transition-colors ${on ? 'border-ink bg-warm' : 'border-mist hover:border-mist-d'}`}>
+                      className={`border rounded-xl px-3.5 py-3 text-left transition-colors ${on ? 'border-ink bg-warm' : 'border-mist hover:border-mist-d'}`}>
                       <span className="block text-[13px] font-semibold text-ink">{label}</span>
-                      <span className="block text-[12px] text-mid mt-0.5 tabular-nums">R$ 99,00 na loja vira {formatCurrency(example)}</span>
+                      <span className="tabular-nums mt-0.5 block text-[12px] text-mid">R$ 99,00 na loja vira {formatCurrency(example)}</span>
                     </button>
                   );
                 })}
               </div>
-              {priceMsg && <p role="status" className="text-[12px] text-emerald-700 dark:text-emerald-400 mt-3">{priceMsg}</p>}
+              {priceMsg && <p role="status" className="mt-3 text-[12px] text-emerald-700 dark:text-emerald-400">{priceMsg}</p>}
             </div>
           </Card>
 
@@ -484,7 +484,7 @@ export default function ConfiguracoesPage() {
               altura (ex.: 88 × 188 × 40) e a <strong>fronha</strong> em largura × comprimento (ex.: 50 × 70). O site
               monta sozinho “01 Lençol (88 × 188 × 40 cm) / 01 fronha (50 × 70 cm)”: Solteiro com 1 fronha, os outros com 2.
               Como o lençol é box, a medida dele é a do colchão, então a calculadora do{' '}
-              <code className="text-[11px] bg-warm px-1 rounded">/guia-de-tamanhos</code> usa esses mesmos números.
+              <code className="rounded-sm bg-warm px-1 text-[11px]">/guia-de-tamanhos</code> usa esses mesmos números.
               Para a fronha avulsa, crie uma linha “Par de fronhas” e preencha só a fronha.
             </Info>
             <TableEditor
@@ -526,10 +526,10 @@ export default function ConfiguracoesPage() {
               hint="Dias úteis, somados ao prazo dos Correios e da Jadlog que o cliente vê. Use 0 se você posta no mesmo dia do pagamento."
               min={0} max={10} />
             <details className="border border-mist rounded-xl">
-              <summary className="px-3 py-2.5 text-[12px] text-faint cursor-pointer select-none">
+              <summary className="cursor-pointer px-3 py-2.5 text-[12px] text-faint select-none">
                 Coordenadas GPS (avançado, só mexa se souber)
               </summary>
-              <div className="px-3 pb-3 pt-2 flex flex-col gap-3">
+              <div className="flex flex-col gap-3 px-3 pt-2 pb-3">
                 <Row>
                   <Num label="Latitude" value={settings.originLat} onChange={v => set('originLat', v)} step={0.0001} />
                   <Num label="Longitude" value={settings.originLng} onChange={v => set('originLng', v)} step={0.0001} />
@@ -550,7 +550,7 @@ export default function ConfiguracoesPage() {
 
           <Card icon="produto" title="AbacatePay, ambiente" desc="Alterna entre a chave de Dev Mode e a de produção da AbacatePay, sem novo deploy">
             {abacateTestKey === false && (
-              <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5 mb-2.5 dark:text-amber-200 dark:bg-amber-950/40 dark:border-amber-800">
+              <p className="border mb-2.5 rounded-md border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                 A chave de Dev Mode ainda não chegou ao servidor, então o teste fica desligado. Rode o workflow &ldquo;Infra · manutenção do Google Cloud&rdquo; com &ldquo;Copiar a chave de teste da AbacatePay&rdquo; marcado.
               </p>
             )}
@@ -577,7 +577,7 @@ export default function ConfiguracoesPage() {
                 hint="Diferença em % do frete cobrado, tolerada sem confirmação"
                 min={0} max={100} step={1} />
             </Row>
-            <p className="text-[11px] text-faint mt-2">
+            <p className="mt-2 text-[11px] text-faint">
               Usa-se o que for MAIOR entre os dois. Ex: frete cobrado R$13, margem fixa R$5 e margem 20% (R$2,60): tolera até R$18 sem pedir confirmação, porque R$5 é maior que R$2,60.
             </p>
           </Card>
@@ -603,8 +603,8 @@ export default function ConfiguracoesPage() {
             {shippingLedger && (
               <div className="mt-3 flex items-center justify-between rounded-lg bg-[#F0EBE1] px-4 py-3">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#B09C8C]">Saldo atual do caixa de frete</p>
-                  <p className="text-[10px] text-[#B09C8C] mt-0.5">
+                  <p className="text-[11px] font-semibold tracking-wide text-[#B09C8C] uppercase">Saldo atual do caixa de frete</p>
+                  <p className="mt-0.5 text-[10px] text-[#B09C8C]">
                     Cobrado dos clientes: R$ {(shippingLedger.collectedCents/100).toFixed(2)} · Gasto real: R$ {(shippingLedger.spentCents/100).toFixed(2)}
                   </p>
                 </div>
@@ -614,7 +614,7 @@ export default function ConfiguracoesPage() {
               </div>
             )}
             {shippingLedger && settings.freeShippingThresholdCents > 0 && settings.freeShippingMaxLossCents > 0 && shippingLedger.balanceCents <= -settings.freeShippingMaxLossCents && (
-              <p role="status" className="mt-2 text-[12px] text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5 leading-snug">
+              <p role="status" className="border mt-2 rounded-xl border-red-200 bg-red-50 px-3.5 py-2.5 text-[12px] leading-snug text-red-700">
                 Frete grátis desligado agora: o prejuízo do caixa chegou no teto. O site já não anuncia frete grátis. Para voltar, aumente o teto ou espere o saldo se recuperar.
               </p>
             )}
@@ -742,11 +742,11 @@ export default function ConfiguracoesPage() {
           (antes "Nenhuma alteração" ocupava ~76px o tempo todo); no tablet
           ficava no fim de uma página de 2600px, agora fica fixa até o lg. */}
       {tab !== 'equipe' && (
-      <div className={`${dirty || saved || saving || saveError ? 'fixed' : 'hidden'} above-panel-tabbar left-0 right-0 z-30 lg:block lg:relative lg:bottom-auto lg:mt-8 animate-fade-up lg:animate-none`}>
-        <div className="bg-paper/95 backdrop-blur-md border-t border-mist lg:border-0 lg:bg-transparent lg:backdrop-blur-none px-4 py-3 lg:px-0 lg:py-0">
-          {saveError && <p className="text-center text-[12px] text-red-600 mb-2">{saveError}</p>}
+      <div className={`${dirty || saved || saving || saveError ? 'fixed' : 'hidden'} above-panel-tabbar right-0 left-0 z-30 animate-fade-up lg:relative lg:bottom-auto lg:mt-8 lg:block lg:animate-none`}>
+        <div className="border-mist border-t bg-paper/95 px-4 py-3 backdrop-blur-md lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
+          {saveError && <p className="mb-2 text-center text-[12px] text-red-600">{saveError}</p>}
           <button onClick={handleSave} disabled={saving || (!dirty && !saved)}
-            className="w-full bg-ink text-paper text-sm font-semibold h-12 lg:h-14 disabled:opacity-50 hover:bg-ink/85 transition-colors flex items-center justify-center gap-2 rounded-full"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-sm font-semibold text-paper transition-colors hover:bg-ink/85 disabled:opacity-50 lg:h-14"
           >
             {saving
               ? <><span className="spinner" />Salvando…</>
@@ -756,7 +756,7 @@ export default function ConfiguracoesPage() {
               ? 'Salvar alterações'
               : 'Nenhuma alteração'}
           </button>
-          {dirty && !saving && <p className="text-center text-[11px] text-clay mt-2">Você tem mudanças não salvas.</p>}
+          {dirty && !saving && <p className="mt-2 text-center text-[11px] text-clay">Você tem mudanças não salvas.</p>}
         </div>
       </div>
       )}
@@ -790,38 +790,38 @@ function Card({ icon, title, desc, children, onPreview }: {
 }) {
   const IconComp = CARD_ICON_MAP[icon];
   return (
-    <div className="border border-mist bg-white dark:bg-warm overflow-hidden rounded-xl">
-      <div className="flex items-start justify-between gap-3 px-5 py-4 bg-paper border-b border-mist">
+    <div className="border border-mist bg-white overflow-hidden rounded-xl dark:bg-warm">
+      <div className="bg-paper border-mist flex items-start justify-between gap-3 border-b px-5 py-4">
         <div className="flex items-start gap-3">
-          {IconComp ? <IconComp size={16} className="text-mid mt-0.5 shrink-0" /> : null}
+          {IconComp ? <IconComp size={16} className="mt-0.5 shrink-0 text-mid" /> : null}
           <div>
             <p className="text-[13px] font-bold text-ink">{title}</p>
-            <p className="text-[11px] text-faint mt-0.5 leading-relaxed">{desc}</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-faint">{desc}</p>
           </div>
         </div>
         {onPreview && <div className="shrink-0 pt-0.5"><PreviewButton onClick={onPreview} /></div>}
       </div>
-      <div className="px-5 py-5 flex flex-col gap-4">{children}</div>
+      <div className="flex flex-col gap-4 px-5 py-5">{children}</div>
     </div>
   );
 }
 
 /* ── Campos ────────────────────────────────────────────────────────────── */
 function Row({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{children}</div>;
+  return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div>;
 }
 function Divider({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-3 -mx-5 px-5 pt-2 pb-1 border-t border-warm">
-      <span className="text-[10px] font-bold tracking-[0.16em] uppercase text-faint whitespace-nowrap">{label}</span>
+    <div className="-mx-5 flex items-center gap-3 border-t border-warm px-5 pt-2 pb-1">
+      <span className="text-[10px] font-bold tracking-[0.16em] whitespace-nowrap text-faint uppercase">{label}</span>
     </div>
   );
 }
 function Info({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex gap-2 bg-blue-50 border border-blue-100 px-3 py-2.5 rounded-sm -mt-1">
-      <IconInfo size={13} className="text-blue-400 mt-0.5 shrink-0" />
-      <p className="text-[11px] text-blue-700 leading-relaxed">{children}</p>
+    <div className="border -mt-1 flex gap-2 rounded-sm border-blue-100 bg-blue-50 px-3 py-2.5">
+      <IconInfo size={13} className="mt-0.5 shrink-0 text-blue-400" />
+      <p className="text-[11px] leading-relaxed text-blue-700">{children}</p>
     </div>
   );
 }
@@ -844,12 +844,12 @@ function F({ label, value, onChange, hint, placeholder, maxLength, type='text', 
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="block text-[13px] font-semibold text-mid mb-1.5">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-mid">{label}</label>
       <input id={id} type={type} inputMode={inputMode} value={value} onChange={e=>onChange(e.target.value)}
         placeholder={examplePlaceholder(placeholder)} maxLength={maxLength}
         {...(type === 'url' || type === 'email' ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
         className="panel-input placeholder:text-faint/60 placeholder:italic" />
-      {hint && <p className="mt-1.5 text-[11px] text-faint leading-relaxed">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[11px] leading-relaxed text-faint">{hint}</p>}
     </div>
   );
 }
@@ -859,7 +859,7 @@ function TA({ label, value, onChange, rows=3, placeholder, hint }: {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="block text-[13px] font-semibold text-mid mb-1.5">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-mid">{label}</label>
       <textarea id={id} value={value} onChange={e=>onChange(e.target.value)} rows={rows} placeholder={examplePlaceholder(placeholder)}
         className="panel-input resize-y placeholder:text-faint/60 placeholder:italic" />
       {hint && <p className="mt-1.5 text-[11px] text-faint">{hint}</p>}
@@ -878,14 +878,14 @@ function Toggle({ label, checked, onChange, hint, warn, disabled }: {
           aria-checked={checked}
           disabled={disabled}
           onClick={() => onChange(!checked)}
-          className={`relative w-10 h-6 rounded-full shrink-0 transition-colors duration-150 ${checked ? 'bg-clay-l' : 'bg-mist'}`}
+          className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 ${checked ? 'bg-clay-l' : 'bg-mist'}`}
         >
-          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white dark:bg-warm shadow transition-transform duration-150 ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
+          <span className={`bg-white absolute top-0.5 left-0.5 h-5 w-5 rounded-full shadow-sm transition-transform duration-150 dark:bg-warm ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
         </button>
         <span className="text-[13px] font-semibold text-mid">{label}</span>
       </label>
-      {hint && <p className="mt-1.5 text-[11px] text-faint leading-relaxed">{hint}</p>}
-      {checked && warn && <p className="mt-1.5 text-[11px] text-clay font-semibold leading-relaxed">{warn}</p>}
+      {hint && <p className="mt-1.5 text-[11px] leading-relaxed text-faint">{hint}</p>}
+      {checked && warn && <p className="mt-1.5 text-[11px] leading-relaxed font-semibold text-clay">{warn}</p>}
     </div>
   );
 }
@@ -900,7 +900,7 @@ function Num({ label, value, onChange, hint, min, max, money }: {
   const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
   return (
     <div>
-      <label htmlFor={id} className="block text-[13px] font-semibold text-mid mb-1.5">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-mid">{label}</label>
       {/* Texto livre enquanto edita: antes apagar o campo pra digitar outro
           número fazia ele voltar pra 0 na hora. Campo vazio ao sair volta
           pro último valor válido. */}
@@ -913,7 +913,7 @@ function Num({ label, value, onChange, hint, min, max, money }: {
         }}
         onBlur={() => setDraft(null)}
         className="panel-input" />
-      {hint && <p className="mt-1.5 text-[11px] text-faint leading-relaxed">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[11px] leading-relaxed text-faint">{hint}</p>}
     </div>
   );
 }
@@ -957,9 +957,9 @@ function MeasureInput({ value, label, onChange }: { value: string; label: string
   return (
     <div className="flex items-center gap-1" role="group" aria-label={`${label} (cm)`}>
       <input inputMode="decimal" value={parts.l} onChange={e => update('l', e.target.value)} placeholder="Larg." aria-label="Largura (cm)" className={box} />
-      <span className="text-faint text-[11px]">×</span>
+      <span className="text-[11px] text-faint">×</span>
       <input inputMode="decimal" value={parts.c} onChange={e => update('c', e.target.value)} placeholder="Compr." aria-label="Comprimento (cm)" className={box} />
-      <span className="text-faint text-[11px]">×</span>
+      <span className="text-[11px] text-faint">×</span>
       <input inputMode="decimal" value={parts.a} onChange={e => update('a', e.target.value)} placeholder="Alt." aria-label="Altura (cm), opcional" className={box} />
     </div>
   );
@@ -979,9 +979,9 @@ function TableEditor({ colsJson, rowsJson, onRowsChange, measures = false }: {
   return (
     <div className="flex flex-col gap-2">
       {/* Header */}
-      <div className={`${measures ? 'hidden sm:grid' : 'grid'} gap-2 pr-8 [grid-template-columns:repeat(var(--cols),1fr)]`} style={{ '--cols': cols.length } as React.CSSProperties}>
+      <div className={`${measures ? 'hidden sm:grid' : 'grid'} [grid-template-columns:repeat(var(--cols),1fr)] gap-2 pr-8`} style={{ '--cols': cols.length } as React.CSSProperties}>
         {cols.map(c => (
-          <p key={c} className="text-[9px] font-bold tracking-[0.14em] uppercase text-faint">{c}</p>
+          <p key={c} className="text-[9px] font-bold tracking-[0.14em] text-faint uppercase">{c}</p>
         ))}
       </div>
       {/* Rows */}
@@ -989,9 +989,9 @@ function TableEditor({ colsJson, rowsJson, onRowsChange, measures = false }: {
         // No celular, a tabela de medidas vira um cartão por linha: as três
         // caixas (L × C × A) de cada peça não cabem lado a lado na tela.
         <div key={i} className={measures
-          ? 'relative flex flex-col sm:flex-row gap-2 sm:items-center rounded-xl border border-mist p-3 pr-10 sm:p-0 sm:pr-0 sm:border-0'
-          : 'flex gap-2 items-center'}>
-          <div className={`grid gap-2 flex-1 ${measures ? 'sm:[grid-template-columns:repeat(var(--cols),1fr)]' : '[grid-template-columns:repeat(var(--cols),1fr)]'}`} style={{ '--cols': cols.length } as React.CSSProperties}>
+          ? 'border border-mist relative flex flex-col gap-2 rounded-xl p-3 pr-10 sm:flex-row sm:items-center sm:border-0 sm:p-0 sm:pr-0'
+          : 'flex items-center gap-2'}>
+          <div className={`grid flex-1 gap-2 ${measures ? 'sm:[grid-template-columns:repeat(var(--cols),1fr)]' : '[grid-template-columns:repeat(var(--cols),1fr)]'}`} style={{ '--cols': cols.length } as React.CSSProperties}>
             {cols.map((col, j) => {
               const setCell = (v: string) => {
                 const next = [...rows]; next[i] = { ...next[i], [col]: v };
@@ -1001,10 +1001,10 @@ function TableEditor({ colsJson, rowsJson, onRowsChange, measures = false }: {
               return j === 0 || !measures ? (
                 <input key={col} type="text" value={row[col]??''} placeholder={col} aria-label={`${col}, linha ${i + 1}`}
                   onChange={e => setCell(e.target.value)}
-                  className="w-full border border-mist bg-white dark:bg-warm px-2.5 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-clay-l/30 rounded-xl" />
+                  className="border border-mist bg-white w-full rounded-xl px-2.5 py-2 text-sm focus:ring-1 focus:ring-clay-l/30 focus:outline-none dark:bg-warm" />
               ) : (
                 <div key={col} className="min-w-0">
-                  <p className="sm:hidden text-[9px] font-bold tracking-[0.14em] uppercase text-faint mb-1">{col}</p>
+                  <p className="mb-1 text-[9px] font-bold tracking-[0.14em] text-faint uppercase sm:hidden">{col}</p>
                   <MeasureInput value={row[col] ?? ''} label={`${col}, linha ${i + 1}`} onChange={setCell} />
                 </div>
               );
@@ -1012,13 +1012,13 @@ function TableEditor({ colsJson, rowsJson, onRowsChange, measures = false }: {
           </div>
           <button onClick={() => onRowsChange(JSON.stringify(rows.filter((_,idx)=>idx!==i)))}
             aria-label={`Remover linha ${i + 1}`}
-            className={`w-7 h-7 flex items-center justify-center text-faint hover:text-red-400 transition-colors shrink-0 text-sm ${measures ? 'absolute top-3.5 right-2 sm:static' : ''}`}>
+            className={`flex h-7 w-7 shrink-0 items-center justify-center text-sm text-faint transition-colors hover:text-red-400 ${measures ? 'absolute top-3.5 right-2 sm:static' : ''}`}>
             <IconX size={14} />
           </button>
         </div>
       ))}
       <button onClick={() => onRowsChange(JSON.stringify([...rows, Object.fromEntries(cols.map(c=>[c,'']))]))}
-        className="mt-1 border-2 border-dashed border-clay-l/25 text-clay text-[12px] font-semibold py-2.5 hover:bg-clay-l/5 hover:border-clay-l/50 transition-all">
+        className="mt-1 border-2 border-dashed border-clay-l/25 py-2.5 text-[12px] font-semibold text-clay transition-all hover:border-clay-l/50 hover:bg-clay-l/5">
         + Adicionar linha
       </button>
     </div>
@@ -1035,16 +1035,16 @@ function TimelineEditor({ value, onChange }: { value:string; onChange:(v:string)
   return (
     <div className="flex flex-col gap-3">
       {items.length===0 && (
-        <p className="text-[12px] text-faint text-center py-4 border border-dashed border-mist rounded-xl">
+        <p className="border border-mist rounded-xl border-dashed py-4 text-center text-[12px] text-faint">
           Nenhum marco ainda, clique abaixo para adicionar
         </p>
       )}
       {items.map((item,i) => (
-        <div key={i} className="border border-mist p-4 flex flex-col gap-3 rounded-xl">
+        <div key={i} className="border border-mist flex flex-col gap-3 rounded-xl p-4">
           <div className="flex items-center justify-between">
             <p className="text-[12px] font-bold text-ink">Marco {i+1}</p>
             <button onClick={()=>upd(items.filter((_,idx)=>idx!==i))}
-              className="text-[11px] text-faint hover:text-red-500 transition-colors">Remover</button>
+              className="text-[11px] text-faint transition-colors hover:text-red-500">Remover</button>
           </div>
           <Row>
             <F label="Ano" value={item.year} onChange={v=>upd(items.map((it,idx)=>idx===i?{...it,year:v}:it))} placeholder="2018" />
@@ -1056,7 +1056,7 @@ function TimelineEditor({ value, onChange }: { value:string; onChange:(v:string)
         </div>
       ))}
       <button onClick={()=>upd([...items,{year:'',label:'',desc:''}])}
-        className="border-2 border-dashed border-clay-l/30 text-clay text-[13px] font-semibold py-3 hover:bg-clay-l/5 transition-all">
+        className="border-2 border-dashed border-clay-l/30 py-3 text-[13px] font-semibold text-clay transition-all hover:bg-clay-l/5">
         + Adicionar marco
       </button>
     </div>
@@ -1179,31 +1179,31 @@ function TeamPanel() {
         <Info>Só admins conseguem gerenciar a equipe. Sellers têm acesso ao painel, mas não podem adicionar ou remover outras pessoas, assim uma conta de seller comprometida não vira uma porta pra criar acessos ilimitados.</Info>
         <form onSubmit={handleAdd} className="flex flex-col gap-3">
           <div className="relative flex flex-col gap-1.5">
-            <label htmlFor="config-buscar-pessoa" className="text-[13px] font-bold text-mid uppercase tracking-wide">Buscar pessoa</label>
+            <label htmlFor="config-buscar-pessoa" className="text-[13px] font-bold tracking-wide text-mid uppercase">Buscar pessoa</label>
             <input
               id="config-buscar-pessoa"
               value={selected ? (selected.displayName || selected.email || '') : query}
               onChange={e => { setQuery(e.target.value); setSelected(null); }}
               placeholder="Nome ou e-mail…"
-              className="border border-mist px-3 py-2.5 text-[13px] outline-none focus:border-clay-l bg-white dark:bg-warm rounded-xl"
+              className="border border-mist bg-white rounded-xl px-3 py-2.5 text-[13px] outline-none focus:border-clay-l dark:bg-warm"
             />
             {!selected && query.trim().length >= 2 && (
-              <div className="border border-mist bg-white dark:bg-warm max-h-64 overflow-y-auto shadow-sm rounded-xl">
+              <div className="border border-mist bg-white max-h-64 overflow-y-auto rounded-xl shadow-sm dark:bg-warm">
                 {searching ? (
                   <p className="px-3 py-2.5 text-[12px] text-faint">Buscando…</p>
                 ) : results.length === 0 ? (
                   <p className="px-3 py-2.5 text-[12px] text-faint">Ninguém encontrado com esse nome/e-mail.</p>
                 ) : results.map(u => (
                   <button type="button" key={u.uid} onClick={() => setSelected(u)}
-                    className="w-full text-left px-3 py-2.5 hover:bg-warm transition-colors border-b border-warm last:border-0 flex items-center justify-between gap-2">
+                    className="flex w-full items-center justify-between gap-2 border-b border-warm px-3 py-2.5 text-left transition-colors last:border-0 hover:bg-warm">
                     <span>
                       <span className="block text-[13px] font-semibold text-ink">{u.displayName || u.email}</span>
                       <span className="block text-[11px] text-faint">{u.email}</span>
                     </span>
                     {memberUids.has(u.uid) ? (
-                      <span className="text-[10px] font-bold text-clay uppercase shrink-0">já é {u.role === 'admin' ? 'admin' : 'seller'}</span>
+                      <span className="shrink-0 text-[10px] font-bold text-clay uppercase">já é {u.role === 'admin' ? 'admin' : 'seller'}</span>
                     ) : (
-                      <span className="text-[10px] text-faint uppercase shrink-0">{u.role === 'buyer' ? 'cliente' : u.role}</span>
+                      <span className="shrink-0 text-[10px] text-faint uppercase">{u.role === 'buyer' ? 'cliente' : u.role}</span>
                     )}
                   </button>
                 ))}
@@ -1211,11 +1211,11 @@ function TeamPanel() {
             )}
           </div>
           <div className="flex flex-col gap-1.5">
-            <label id="config-nivel-label" className="text-[13px] font-bold text-mid uppercase tracking-wide">Nível de acesso</label>
+            <label id="config-nivel-label" className="text-[13px] font-bold tracking-wide text-mid uppercase">Nível de acesso</label>
             <div role="group" aria-labelledby="config-nivel-label" className="flex gap-2">
               {(['seller', 'admin'] as const).map(r => (
                 <button type="button" key={r} aria-pressed={role === r} onClick={() => setRole(r)}
-                  className={`flex-1 py-2.5 text-[12px] font-semibold border transition-colors ${ role === r ? 'bg-ink text-paper border-ink' : 'border-mist text-mid hover:bg-warm' } rounded-xl`}>
+                  className={`border flex-1 py-2.5 text-[12px] font-semibold transition-colors ${ role === r ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm' } rounded-xl`}>
                   {r === 'seller' ? 'Seller (gerencia loja)' : 'Admin (gerencia loja + equipe)'}
                 </button>
               ))}
@@ -1223,7 +1223,7 @@ function TeamPanel() {
           </div>
           {error && <p className="text-[12px] text-red-600">{error}</p>}
           <button type="submit" disabled={busy || !selected}
-            className="bg-clay-l text-paper text-[13px] font-semibold py-3 disabled:opacity-50 hover:bg-clay transition-colors">
+            className="bg-clay-l py-3 text-[13px] font-semibold text-paper transition-colors hover:bg-clay disabled:opacity-50">
             {busy ? 'Adicionando…' : selected ? `Adicionar ${selected.displayName || selected.email}` : 'Escolha alguém acima'}
           </button>
         </form>
@@ -1237,14 +1237,14 @@ function TeamPanel() {
         ) : (
           <div className="flex flex-col gap-2">
             {members.map(m => (
-              <div key={m.uid} className="flex items-center justify-between border border-mist px-3 py-2.5 rounded-xl">
+              <div key={m.uid} className="border border-mist flex items-center justify-between rounded-xl px-3 py-2.5">
                 <div>
                   <p className="text-[13px] font-semibold text-ink">{m.displayName || m.email}</p>
                   <p className="text-[11px] text-faint">{m.email} · {m.role === 'admin' ? 'Admin' : 'Seller'}</p>
                 </div>
                 {m.uid !== user?.uid && (
                   <button onClick={() => handleRemove(m.uid)} disabled={busy}
-                    className="text-[11px] text-faint hover:text-red-500 transition-colors disabled:opacity-50">
+                    className="text-[11px] text-faint transition-colors hover:text-red-500 disabled:opacity-50">
                     Remover
                   </button>
                 )}
@@ -1279,13 +1279,13 @@ function GatewayFeesCard({ settings, set, isAdmin, onReprice }: {
   return (
     <Card icon="card" title="Taxas da AbacatePay" desc="O que a AbacatePay desconta de cada venda. Repassando, a loja recebe o valor cheio">
       {settings.abacateFeeNotice && (
-        <div role="status" className="flex items-start justify-between gap-3 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-3">
+        <div role="status" className="border flex items-start justify-between gap-3 rounded-xl border-amber-200 bg-amber-50 px-3.5 py-3 dark:border-amber-900 dark:bg-amber-950/40">
           <p className="text-[12px] leading-relaxed text-amber-900 dark:text-amber-100">{settings.abacateFeeNotice}</p>
-          <button type="button" onClick={() => set('abacateFeeNotice', '')} className="shrink-0 text-[11.5px] font-semibold text-amber-900 dark:text-amber-100 underline underline-offset-2">Entendi</button>
+          <button type="button" onClick={() => set('abacateFeeNotice', '')} className="shrink-0 text-[11.5px] font-semibold text-amber-900 underline underline-offset-2 dark:text-amber-100">Entendi</button>
         </div>
       )}
 
-      <p className="text-[10px] font-bold tracking-[0.16em] uppercase text-faint -mb-1">PIX</p>
+      <p className="-mb-1 text-[10px] font-bold tracking-[0.16em] text-faint uppercase">PIX</p>
       <Row>
         <Num label="Taxa por PIX (R$)" money value={f.abacateFeePixCents / 100}
           onChange={v => isAdmin && set('abacateFeePixCents', Math.round(Math.min(10, Math.max(0, v)) * 100))} min={0} max={10}
@@ -1299,12 +1299,12 @@ function GatewayFeesCard({ settings, set, isAdmin, onReprice }: {
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" disabled={repricing}
           onClick={async () => { setRepricing(true); setRepriceMsg(''); try { setRepriceMsg(await onReprice()); } finally { setRepricing(false); } }}
-          className="rounded-full border border-mist px-4 py-2 text-[12.5px] font-semibold text-ink hover:bg-warm disabled:opacity-50">
+          className="border border-mist rounded-full px-4 py-2 text-[12.5px] font-semibold text-ink hover:bg-warm disabled:opacity-50">
           {repricing ? 'Atualizando os preços…' : 'Aplicar nos preços agora'}
         </button>
         {repriceMsg && <p role="status" className="text-[12px] text-emerald-700 dark:text-emerald-400">{repriceMsg}</p>}
       </div>
-      <p className="-mt-2 text-[11px] text-faint leading-relaxed">Refaz o preço de todos os produtos com o acréscimo e a taxa salvos. Mudando a taxa ou o interruptor, isso acontece sozinho ao salvar.</p>
+      <p className="-mt-2 text-[11px] leading-relaxed text-faint">Refaz o preço de todos os produtos com o acréscimo e a taxa salvos. Mudando a taxa ou o interruptor, isso acontece sozinho ao salvar.</p>
 
       <Divider label="Cartão" />
       <div className="grid grid-cols-3 gap-2">

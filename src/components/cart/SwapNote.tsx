@@ -12,7 +12,7 @@ export function SwapNote({ note, image, small = false }: { note?: string; image?
   return (
     <p className={`mt-1 inline-flex items-center gap-1.5 font-medium text-clay ${small ? 'text-[11px]' : 'text-xs'}`}>
       {image && (
-        <span className="relative block w-5 h-5 shrink-0 overflow-hidden rounded-md border border-mist bg-warm">
+        <span className="border border-mist relative block h-5 w-5 shrink-0 overflow-hidden rounded-md bg-warm">
           <Image src={image} alt="" fill sizes="20px" className="object-cover" />
         </span>
       )}

@@ -101,7 +101,7 @@ export default async function PoliticaDeCookiesPage() {
               clause(
                 <>
                   Mudou de ideia? É só abrir as{' '}
-                  <CookiePreferencesButton className="text-clay underline underline-offset-2 hover:text-clay-d font-medium">
+                  <CookiePreferencesButton className="font-medium text-clay underline underline-offset-2 hover:text-clay-d">
                     Preferências de cookies
                   </CookiePreferencesButton>
                   , que também ficam no rodapé do site. Se recusar depois de ter aceitado, apagamos

@@ -164,26 +164,26 @@ export default function ManutencaoPage() {
 
   if (loading) return (
     <div className="flex flex-col gap-3">
-      {[1, 2, 3].map(i => <div key={i} className="h-12 skeleton border border-mist rounded-xl" />)}
+      {[1, 2, 3].map(i => <div key={i} className="skeleton border border-mist h-12 rounded-xl" />)}
     </div>
   );
 
   const currentList = tab === 'ips' ? ipEntries : userEntries;
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="mx-auto max-w-6xl">
       {actionError && (
-        <div role="alert" className="mb-4 bg-red-50 border border-red-200 text-red-700 text-[12px] px-4 py-3 font-semibold rounded-lg">{actionError}</div>
+        <div role="alert" className="border mb-4 rounded-lg border-red-200 bg-red-50 px-4 py-3 text-[12px] font-semibold text-red-700">{actionError}</div>
       )}
       <div className="mb-7">
-        <h1 className="font-display font-normal text-ink text-2xl">Manutenção</h1>
+        <h1 className="font-display text-2xl font-normal text-ink">Manutenção</h1>
       </div>
 
       {/* Toggle */}
-      <div className={`border p-6 mb-6 rounded-2xl ${status.active ? 'border-amber-300 bg-amber-50' : 'border-mist bg-white dark:bg-warm'}`}>
+      <div className={`border mb-6 rounded-2xl p-6 ${status.active ? 'border-amber-300 bg-amber-50' : 'border-mist bg-white dark:bg-warm'}`}>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-[14px] font-bold text-ink mb-0.5">
+            <p className="mb-0.5 text-[14px] font-bold text-ink">
               {status.active ? 'Site em manutenção' : 'Site online'}
             </p>
             <p className="text-[12px] text-faint">
@@ -192,7 +192,7 @@ export default function ManutencaoPage() {
                 : 'O site está acessível normalmente para todos.'}
             </p>
             {status.updatedBy && (
-              <p className="text-[11px] text-faint mt-1">
+              <p className="mt-1 text-[11px] text-faint">
                 Alterado por {status.updatedBy}
                 {status.updatedAt ? ` · ${new Date(status.updatedAt).toLocaleString('pt-BR')}` : ''}
               </p>
@@ -201,7 +201,7 @@ export default function ManutencaoPage() {
           <button
             onClick={toggle}
             disabled={toggling}
-            className={`shrink-0 px-5 py-2.5 text-[13px] font-semibold transition-colors disabled:opacity-50 rounded-xl ${
+            className={`shrink-0 rounded-xl px-5 py-2.5 text-[13px] font-semibold transition-colors disabled:opacity-50 ${
               status.active
                 ? 'bg-green-600 text-white hover:bg-green-700'
                 : 'bg-amber-700 text-white hover:bg-amber-800'
@@ -213,25 +213,25 @@ export default function ManutencaoPage() {
       </div>
 
       {/* Queue */}
-      <div className="border border-mist bg-white dark:bg-warm rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-mist bg-paper">
-          <div className="flex items-center justify-between mb-3">
+      <div className="border border-mist bg-white overflow-hidden rounded-xl dark:bg-warm">
+        <div className="border-mist bg-paper border-b px-5 py-4">
+          <div className="mb-3 flex items-center justify-between">
             <div>
               <p className="text-[13px] font-bold text-ink">Fila de visitantes</p>
-              <p className="text-[11px] text-faint mt-0.5">
+              <p className="mt-0.5 text-[11px] text-faint">
                 {waiting.length} aguardando · {queue.length - waiting.length} liberados
               </p>
             </div>
             <div className="flex gap-2">
               {waiting.length > 0 && (
                 <button onClick={releaseAll}
-                  className="px-3 py-1.5 text-[11px] font-semibold bg-ink text-paper hover:bg-ink/80 transition-colors rounded-lg">
+                  className="rounded-lg bg-ink px-3 py-1.5 text-[11px] font-semibold text-paper transition-colors hover:bg-ink/80">
                   Liberar todos
                 </button>
               )}
               {queue.length > 0 && (
                 <button onClick={clearQueue}
-                  className="px-3 py-1.5 text-[11px] font-semibold border border-mist text-mid hover:bg-warm transition-colors rounded-xl">
+                  className="border border-mist rounded-xl px-3 py-1.5 text-[11px] font-semibold text-mid transition-colors hover:bg-warm">
                   Limpar fila
                 </button>
               )}
@@ -254,7 +254,7 @@ export default function ManutencaoPage() {
             <p className="text-[13px] text-faint">
               {tab === 'ips' ? 'Nenhum IP na fila.' : 'Nenhum usuário logado na fila.'}
             </p>
-            <p className="text-[11px] text-faint mt-1">
+            <p className="mt-1 text-[11px] text-faint">
               Quando o site estiver em manutenção, os visitantes aparecerão aqui.
             </p>
           </div>
@@ -263,24 +263,24 @@ export default function ManutencaoPage() {
             {currentList.map(entry => {
               const device = entry.isMobile === '?1' ? 'Celular' : entry.isMobile === '?0' ? 'Computador' : '';
               return (
-                <div key={entry.id} className="px-5 py-3 flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3 min-w-0 flex-1">
-                    <span className={`shrink-0 mt-1.5 w-2 h-2 rounded-full ${entry.released ? 'bg-green-400' : 'bg-amber-400'}`} />
+                <div key={entry.id} className="flex items-start justify-between gap-4 px-5 py-3">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${entry.released ? 'bg-green-400' : 'bg-amber-400'}`} />
                     <div className="min-w-0 flex-1">
                       {entry.uid ? (
                         <>
-                          <p className="text-[13px] font-semibold text-ink truncate">
+                          <p className="truncate text-[13px] font-semibold text-ink">
                             {entry.displayName || 'Usuário sem nome'}
                           </p>
-                          <p className="text-[11px] text-faint truncate">{entry.email}</p>
+                          <p className="truncate text-[11px] text-faint">{entry.email}</p>
                         </>
                       ) : (
-                        <p className="text-[13px] font-mono text-ink truncate">{entry.ip}</p>
+                        <p className="truncate font-mono text-[13px] text-ink">{entry.ip}</p>
                       )}
 
-                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1">
+                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
                         {entry.uid && (
-                          <span className="text-[10px] text-faint font-mono">{entry.ip}</span>
+                          <span className="font-mono text-[10px] text-faint">{entry.ip}</span>
                         )}
                         {device && (
                           <span className="text-[10px] text-faint">{device}</span>
@@ -291,12 +291,12 @@ export default function ManutencaoPage() {
                       </div>
 
                       {entry.requestedPath && (
-                        <p className="text-[10px] text-faint mt-0.5 truncate">
+                        <p className="mt-0.5 truncate text-[10px] text-faint">
                           Tentou acessar: <span className="font-mono">{entry.requestedPath}</span>
                         </p>
                       )}
 
-                      <p className="text-[10px] text-faint mt-0.5">
+                      <p className="mt-0.5 text-[10px] text-faint">
                         Entrou: {new Date(entry.enteredAt).toLocaleString('pt-BR')}
                         {entry.released && entry.releasedAt && (
                           <span> · Liberado: {new Date(entry.releasedAt).toLocaleString('pt-BR')}</span>
@@ -305,8 +305,8 @@ export default function ManutencaoPage() {
 
                       {entry.userAgent && (
                         <details className="mt-1">
-                          <summary className="text-[10px] text-faint cursor-pointer select-none">Mais detalhes</summary>
-                          <div className="mt-1 text-[10px] text-faint space-y-0.5 pl-2 border-l border-mist">
+                          <summary className="cursor-pointer text-[10px] text-faint select-none">Mais detalhes</summary>
+                          <div className="border-mist mt-1 space-y-0.5 border-l pl-2 text-[10px] text-faint">
                             <p className="break-all"><strong>User-Agent:</strong> {entry.userAgent}</p>
                             {entry.referer && <p className="break-all"><strong>Veio de:</strong> {entry.referer}</p>}
                             {entry.acceptLanguage && <p><strong>Idioma:</strong> {entry.acceptLanguage}</p>}
@@ -319,11 +319,11 @@ export default function ManutencaoPage() {
                     <button
                       onClick={() => releaseEntry(entry)}
                       disabled={releasing === (entry.uid ?? entry.ip)}
-                      className="shrink-0 px-3 py-1 text-[11px] font-semibold bg-ink text-paper hover:bg-ink/80 transition-colors disabled:opacity-50 rounded-lg">
+                      className="shrink-0 rounded-lg bg-ink px-3 py-1 text-[11px] font-semibold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50">
                       {releasing === (entry.uid ?? entry.ip) ? '…' : 'Liberar'}
                     </button>
                   ) : (
-                    <span className="shrink-0 text-[11px] text-green-600 font-semibold flex items-center gap-0.5"><IconCheck size={10} />Liberado</span>
+                    <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-green-600"><IconCheck size={10} />Liberado</span>
                   )}
                 </div>
               );

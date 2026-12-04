@@ -85,25 +85,25 @@ export function CorreiosLabelCard({ orderId, user, prePostagem, onCode }: {
     return (
       <div className="flex flex-col gap-2">
         <button type="button" onClick={() => generate(true)} disabled={!!busy}
-          className="w-full bg-ink text-paper text-[13px] font-bold py-3 hover:bg-ink/80 disabled:opacity-50 transition-colors rounded-xl">
+          className="w-full rounded-xl bg-ink py-3 text-[13px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50">
           {busy === 'gerar' ? 'Falando com os Correios…' : 'Gerar etiqueta e pedir coleta'}
         </button>
         <button type="button" onClick={() => generate(false)} disabled={!!busy}
-          className="self-center text-[12px] text-mid underline underline-offset-2 hover:text-ink disabled:opacity-50 py-1">
+          className="self-center py-1 text-[12px] text-mid underline underline-offset-2 hover:text-ink disabled:opacity-50">
           Só gerar a etiqueta (eu levo à agência)
         </button>
-        {error && <p role="alert" className="text-[12px] text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-xl">{error}</p>}
+        {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{error}</p>}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-xl border border-mist bg-white dark:bg-warm px-4 py-3">
+    <div className="border border-mist bg-white flex flex-col gap-2.5 rounded-xl px-4 py-3 dark:bg-warm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-faint">Etiqueta dos Correios</p>
-          <p className="font-mono text-[14px] font-bold text-ink tracking-wide">{prePostagem.codigoObjeto}</p>
-          <p className="text-[11px] text-mid mt-0.5">
+          <p className="text-[10px] font-bold tracking-[0.12em] text-faint uppercase">Etiqueta dos Correios</p>
+          <p className="font-mono text-[14px] font-bold tracking-wide text-ink">{prePostagem.codigoObjeto}</p>
+          <p className="mt-0.5 text-[11px] text-mid">
             {prePostagem.coleta ? 'Coleta pedida: os Correios passam na loja para buscar.' : 'Sem coleta: leve o pacote a uma agência.'}
           </p>
         </div>
@@ -113,10 +113,10 @@ export function CorreiosLabelCard({ orderId, user, prePostagem, onCode }: {
         </button>
       </div>
       <button type="button" onClick={print} disabled={!!busy}
-        className="w-full border border-ink text-ink text-[13px] font-bold py-2.5 hover:bg-warm disabled:opacity-50 transition-colors rounded-xl">
+        className="border w-full rounded-xl border-ink py-2.5 text-[13px] font-bold text-ink transition-colors hover:bg-warm disabled:opacity-50">
         {busy === 'imprimir' ? 'Baixando a etiqueta…' : 'Imprimir etiqueta'}
       </button>
-      {error && <p role="alert" className="text-[12px] text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-xl">{error}</p>}
+      {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{error}</p>}
     </div>
   );
 }

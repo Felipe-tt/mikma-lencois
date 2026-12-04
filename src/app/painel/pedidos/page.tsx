@@ -290,13 +290,13 @@ export default function PainelPedidos() {
   if (loadError) return <PanelErrorState message="Não foi possível carregar os pedidos." />;
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="mx-auto max-w-6xl">
 
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="sr-only lg:not-sr-only font-display font-normal text-ink text-2xl">Pedidos</h1>
-          <p className="text-[13px] text-faint mt-1">
+          <h1 className="font-display sr-only text-2xl font-normal text-ink lg:not-sr-only">Pedidos</h1>
+          <p className="mt-1 text-[13px] text-faint">
             {todayCount} pedido{todayCount === 1 ? '' : 's'} pago{todayCount === 1 ? '' : 's'} hoje
           </p>
         </div>
@@ -304,13 +304,13 @@ export default function PainelPedidos() {
 
       {/* Alerta de ação necessária */}
       {needActionCount > 0 && (
-        <div className="bg-clay-l/10 border border-clay-l/30 px-4 py-3.5 mb-5 flex items-center gap-3 rounded-xl">
+        <div className="border mb-5 flex items-center gap-3 rounded-xl border-clay-l/30 bg-clay-l/10 px-4 py-3.5">
           <IconAlert size={18} className="shrink-0 text-clay" />
-          <p className="text-[13px] text-ink flex-1">
+          <p className="flex-1 text-[13px] text-ink">
             <strong>{needActionCount} pedido{needActionCount > 1 ? 's' : ''} pago{needActionCount > 1 ? 's' : ''}</strong> esperando você separar.
           </p>
           <button onClick={() => setFilter('paid')}
-            className="shrink-0 text-[11px] font-bold uppercase tracking-wide px-3 py-1.5 bg-clay-l text-paper hover:bg-clay-d transition-colors rounded-full">
+            className="shrink-0 rounded-full bg-clay-l px-3 py-1.5 text-[11px] font-bold tracking-wide text-paper uppercase transition-colors hover:bg-clay-d">
             Ver agora
           </button>
         </div>
@@ -319,8 +319,8 @@ export default function PainelPedidos() {
       <CorreiosBatchBar orders={active} />
 
       {/* Filtros + Busca */}
-      <div className="flex flex-col gap-3 mb-5">
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+      <div className="mb-5 flex flex-col gap-3">
+        <div className="scrollbar-none flex gap-2 overflow-x-auto pb-1">
           {FILTERS.map(f => {
             // Contagem exata só dos que pedem ação (carregados inteiros);
             // o histórico é paginado, então ali não mostra número.
@@ -328,7 +328,7 @@ export default function PainelPedidos() {
             if (count === 0 && filter !== f.id) return null;
             return (
               <button key={f.id} onClick={() => setFilter(f.id)}
-                className={`shrink-0 flex items-center gap-1.5 px-3 py-2 text-[13px] font-semibold border transition-colors ${ filter === f.id ? 'bg-ink text-paper border-ink' : 'bg-paper text-mid border-mist hover:bg-warm' } rounded-full`}>
+                className={`border flex shrink-0 items-center gap-1.5 px-3 py-2 text-[13px] font-semibold transition-colors ${ filter === f.id ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm' } rounded-full`}>
                 {f.Icon && <f.Icon size={11} className="shrink-0" />}
                 {f.label}
                 {count !== null && <span className="text-[11px] font-bold">{count}</span>}
@@ -339,7 +339,7 @@ export default function PainelPedidos() {
 
         {/* Busca */}
         <div className="relative">
-          <svg aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-faint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg aria-hidden="true" className="absolute top-1/2 left-3 -translate-y-1/2 text-faint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
           </svg>
           <input
@@ -348,16 +348,16 @@ export default function PainelPedidos() {
             onChange={e => setSearch(e.target.value)}
             placeholder="Buscar nome, e-mail ou nº do pedido"
             aria-label="Buscar pedidos"
-            className="w-full pl-9 pr-4 py-2.5 text-sm border border-mist bg-white dark:bg-warm focus:outline-none focus:ring-2 focus:ring-clay-l/20 focus:border-clay-l/60 rounded-xl"
+            className="border border-mist bg-white w-full rounded-xl py-2.5 pr-4 pl-9 text-sm focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
           />
         </div>
       </div>
 
       {/* Lista */}
-      <div className="border border-mist overflow-hidden divide-y divide-mist rounded-xl">
+      <div className="border border-mist divide-y divide-mist overflow-hidden rounded-xl">
         {filtered.length === 0 ? (
           <div className="py-16 text-center">
-            <IconSearch size={32} className="text-mist mx-auto mb-3" />
+            <IconSearch size={32} className="mx-auto mb-3 text-mist" />
             <p className="text-sm text-faint">
               {search ? `Nenhum pedido encontrado para "${search}"` : 'Nenhum pedido nessa categoria.'}
             </p>
@@ -365,41 +365,41 @@ export default function PainelPedidos() {
         ) : filtered.map(order => (
           // Linha inteira clicável (link "esticado" por cima); botões de ação
           // ficam acima dele com z-index.
-          <div key={order.id} className="relative px-5 py-4 hover:bg-paper active:bg-warm transition-colors bg-white dark:bg-warm [&_button]:relative [&_button]:z-[1]">
+          <div key={order.id} className="bg-white relative px-5 py-4 transition-colors hover:bg-paper active:bg-warm dark:bg-warm [&_button]:relative [&_button]:z-[1]">
 
             {/* Linha principal */}
             <div className="flex items-start justify-between gap-3">
-              <div className="flex flex-col gap-1.5 min-w-0 flex-1">
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 {/* Cliente + valor (valor fixo no canto, fora da linha que quebra) */}
                 <div className="flex items-start gap-3">
                   {(() => {
                     const name = (order as Order & { customerName?: string }).customerName || customers[order.userId]?.name;
-                    return name ? <p className="text-[15px] font-semibold text-ink min-w-0 break-words">{name}</p> : null;
+                    return name ? <p className="min-w-0 text-[15px] font-semibold break-words text-ink">{name}</p> : null;
                   })()}
                   <span className="ml-auto shrink-0 text-[15px] font-bold text-ink">
                     {formatCurrency(order.totalCents)}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className={BADGE[order.status] ?? 'badge'}>
                     {STATUS_LABEL[order.status] ?? order.status}
                   </span>
                   {order.cancelRequest && order.status !== 'cancelled' && (
                     <span className="badge-cancelled">Quer desistir</span>
                   )}
-                  <span className="text-[12px] font-mono text-faint bg-warm px-1.5 py-0.5 rounded-md">
+                  <span className="rounded-md bg-warm px-1.5 py-0.5 font-mono text-[12px] text-faint">
                     #{order.id.slice(-8).toUpperCase()}
                   </span>
                 </div>
                 {/* Detalhes */}
-                <div className="flex items-center gap-3 flex-wrap">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="text-[13px] text-faint">{formatTsDateTime(order.createdAt)}</span>
                   <span className="text-[13px] text-faint">{paymentLabel(order)}</span>
                   {order.delivery?.carrier && (
                     <span className="text-[13px] text-faint">{carrierLabel(order.delivery.carrier)}</span>
                   )}
                   {order.address?.city && (
-                    <span className="text-[13px] text-faint flex items-center gap-1"><IconPin size={10} />{order.address.city}, {order.address.state}</span>
+                    <span className="flex items-center gap-1 text-[13px] text-faint"><IconPin size={10} />{order.address.city}, {order.address.state}</span>
                   )}
                 </div>
                 {/* Itens */}
@@ -412,21 +412,21 @@ export default function PainelPedidos() {
 
               <Link href={`/painel/pedidos/${order.id}`}
                 aria-label={`Ver pedido #${order.id.slice(-8).toUpperCase()}`}
-                className="shrink-0 self-center w-9 h-9 flex items-center justify-center rounded-full text-faint hover:text-ink hover:bg-warm transition-colors after:absolute after:inset-0 after:content-['']">
+                className="flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full text-faint transition-colors after:absolute after:inset-0 after:content-[''] hover:bg-warm hover:text-ink">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
               </Link>
             </div>
 
             {/* CTA pago */}
             {order.status === 'paid' && (
-              <div className="mt-3 flex items-center gap-3 p-3 bg-clay-l/5 border border-clay-l/20 rounded-xl">
+              <div className="border mt-3 flex items-center gap-3 rounded-xl border-clay-l/20 bg-clay-l/5 p-3">
                 <IconArrowRight size={16} className="shrink-0 text-clay" />
                 <div className="flex-1">
                   <p className="text-[12px] font-semibold text-ink">Pagamento confirmado, separe o pedido!</p>
                   <p className="text-[11px] text-faint">Clique quando começar a preparar.</p>
                 </div>
                 <button onClick={() => markPreparing(order.id)} disabled={updating === order.id}
-                  className="shrink-0 text-[11px] font-bold uppercase tracking-wide px-4 py-2 bg-clay text-paper hover:bg-clay-d active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50 rounded-full">
+                  className="shrink-0 rounded-full bg-clay px-4 py-2 text-[11px] font-bold tracking-wide text-paper uppercase transition-[background-color,transform] hover:bg-clay-d active:scale-[0.97] disabled:opacity-50">
                   {updating === order.id ? 'Atualizando…' : 'Comecei a separar'}
                 </button>
               </div>
@@ -437,7 +437,7 @@ export default function PainelPedidos() {
               const correios = order.delivery?.carrier === 'correios_pac' || order.delivery?.carrier === 'correios_sedex';
               const etiqueta = (order.delivery as { prePostagem?: { codigoObjeto: string; coleta: boolean } } | undefined)?.prePostagem;
               return (
-              <div className="mt-3 flex items-center gap-3 p-3 bg-ink/5 border border-ink/10 rounded-xl">
+              <div className="border mt-3 flex items-center gap-3 rounded-xl border-ink/10 bg-ink/5 p-3">
                 <IconBox size={16} className="shrink-0" />
                 <div className="flex-1">
                   <p className="text-[12px] font-semibold text-ink">Separando o pedido</p>
@@ -449,12 +449,12 @@ export default function PainelPedidos() {
                 </div>
                 {order.delivery?.carrier === 'uber_direct' || order.delivery?.carrier === 'pickup' ? (
                   <button onClick={() => dispatch(order.id)} disabled={dispatching === order.id}
-                    className="shrink-0 text-[11px] font-bold uppercase tracking-wide px-4 py-2 bg-ink text-paper hover:bg-ink/80 active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50 rounded-full">
+                    className="shrink-0 rounded-full bg-ink px-4 py-2 text-[11px] font-bold tracking-wide text-paper uppercase transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
                     {dispatching === order.id ? 'Enviando…' : 'Despachar agora'}
                   </button>
                 ) : (
                   <Link href={`/painel/pedidos/${order.id}`}
-                    className="shrink-0 text-[11px] font-bold uppercase tracking-wide px-4 py-2 bg-ink text-paper hover:bg-ink/80 active:scale-[0.97] transition-[background-color,transform] rounded-full">
+                    className="shrink-0 rounded-full bg-ink px-4 py-2 text-[11px] font-bold tracking-wide text-paper uppercase transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97]">
                     {etiqueta ? 'Ver pedido' : correios ? 'Gerar etiqueta' : 'Informar rastreio'}
                   </Link>
                 )}
@@ -470,13 +470,13 @@ export default function PainelPedidos() {
           type="button"
           onClick={() => { setLoadingMore(true); setPageSize(n => n + PAGE); }}
           disabled={loadingMore}
-          className="mt-4 w-full min-h-11 border border-mist bg-paper text-[12px] font-semibold text-mid hover:bg-warm hover:text-ink active:scale-[0.99] transition-[background-color,color,transform] duration-150 disabled:opacity-60 rounded-xl inline-flex items-center justify-center gap-2"
+          className="border border-mist bg-paper mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-[12px] font-semibold text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.99] disabled:opacity-60"
         >
           {loadingMore ? <><span className="spinner-dark" />Carregando…</> : 'Carregar mais pedidos'}
         </button>
       )}
       {hasMore && search.trim() && (
-        <p className="mt-3 text-[11px] text-faint text-center">
+        <p className="mt-3 text-center text-[11px] text-faint">
           A busca olha os pedidos já carregados.{' '}
           <button type="button" onClick={() => { setLoadingMore(true); setPageSize(n => n + PAGE); }} className="font-semibold text-clay underline underline-offset-2">
             Carregar mais
@@ -486,12 +486,12 @@ export default function PainelPedidos() {
 
       {/* Limpar cancelados */}
       {cancelledCount > 0 && (
-        <div className="mt-4 flex items-center justify-between bg-paper border border-mist px-4 py-3 rounded-xl">
+        <div className="bg-paper border border-mist mt-4 flex items-center justify-between rounded-xl px-4 py-3">
           <p className="text-[12px] text-faint">
             {cancelledCount} pedido{cancelledCount > 1 ? 's' : ''} cancelado{cancelledCount > 1 ? 's' : ''} na lista.
           </p>
           <button onClick={handleDeleteCancelled}
-            className="text-[11px] font-semibold text-red-400 hover:text-red-600 transition-colors">
+            className="text-[11px] font-semibold text-red-400 transition-colors hover:text-red-600">
             Limpar cancelados
           </button>
         </div>

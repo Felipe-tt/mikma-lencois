@@ -279,16 +279,16 @@ export default function CartPage() {
   if (loading || cartLoading || (items.length > 0 && !stockReady)) return <CartSkeleton />;
 
   const undoBar = lastRemoved && (
-    <div role="status" className="fixed z-40 left-1/2 -translate-x-1/2 top-[72px] sm:top-auto sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))] w-[calc(100%-2rem)] max-w-sm animate-fade-up">
+    <div role="status" className="fixed top-[72px] left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 animate-fade-up sm:top-auto sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]">
       {/* Arrastar para o lado dispensa o aviso (antes ele não saía). */}
       <SwipeToDismiss onDismiss={() => setLastRemoved(null)}
-        className="flex items-center gap-3 rounded-full bg-ink text-paper pl-5 pr-1.5 py-1.5 shadow-lg">
-        <span className="flex-1 min-w-0 text-[13px] truncate">
+        className="flex items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-5 text-paper shadow-lg">
+        <span className="min-w-0 flex-1 truncate text-[13px]">
           <span className="font-semibold">Item removido</span>
           <span className="text-paper/60"> · {lastRemoved.item.productName}</span>
         </span>
         <button type="button" onClick={undoRemove}
-          className="shrink-0 h-10 px-4 rounded-full text-[13px] font-semibold text-paper bg-paper/10 hover:bg-paper/20 transition-colors">
+          className="h-10 shrink-0 rounded-full bg-paper/10 px-4 text-[13px] font-semibold text-paper transition-colors hover:bg-paper/20">
           Desfazer
         </button>
       </SwipeToDismiss>
@@ -296,29 +296,29 @@ export default function CartPage() {
   );
 
   if (cartError) return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 text-center">
-      <p className="font-display text-2xl text-ink mb-2">Não conseguimos abrir seu carrinho</p>
-      <p className="text-[14px] text-mid max-w-[36ch] leading-relaxed mb-6">Verifique sua conexão e tente de novo. Seus itens continuam salvos.</p>
+    <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
+      <p className="font-display mb-2 text-2xl text-ink">Não conseguimos abrir seu carrinho</p>
+      <p className="mb-6 max-w-[36ch] text-[14px] leading-relaxed text-mid">Verifique sua conexão e tente de novo. Seus itens continuam salvos.</p>
       <button onClick={() => window.location.reload()} className="btn-primary">Tentar de novo</button>
     </div>
   );
 
   if (items.length === 0) return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 text-center">
-      <div className="w-16 h-16 border border-mist rounded-full flex items-center justify-center mb-6">
+    <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
+      <div className="border border-mist mb-6 flex h-16 w-16 items-center justify-center rounded-full">
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="text-faint">
           <path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/>
           <path d="M16 10a4 4 0 01-8 0"/>
         </svg>
       </div>
-      <h1 id="cart-empty-title" tabIndex={-1} className="font-display font-normal text-ink text-3xl mb-3 focus:outline-none">Carrinho vazio</h1>
-      <p className="text-sm text-mid mb-8 max-w-[28ch] leading-relaxed">Explore nossos produtos e escolha os seus lençóis.</p>
+      <h1 id="cart-empty-title" tabIndex={-1} className="font-display mb-3 text-3xl font-normal text-ink focus:outline-none">Carrinho vazio</h1>
+      <p className="mb-8 max-w-[28ch] text-sm leading-relaxed text-mid">Explore nossos produtos e escolha os seus lençóis.</p>
       <Link href="/produtos" className="btn-primary px-8 py-3.5 text-sm font-semibold tracking-wide">Ver produtos</Link>
       {!user && (
         <p className="mt-6 text-[13px] text-mid">
           Já tem conta?{' '}
           <button type="button" onClick={() => { setReturnTo('/carrinho'); startNavigation('/entrar'); router.push('/entrar'); }}
-            className="font-semibold text-clay hover:text-clay-d underline-offset-4 hover:underline">
+            className="font-semibold text-clay underline-offset-4 hover:text-clay-d hover:underline">
             Entre para ver o carrinho salvo
           </button>
         </p>
@@ -329,22 +329,22 @@ export default function CartPage() {
   );
 
   return (
-    <div className="min-h-screen bg-paper">
+    <div className="bg-paper min-h-screen">
       {/* Header */}
-      <div className="border-b border-mist">
+      <div className="border-mist border-b">
         {/* Mesmo cabeçalho do catálogo: rótulo, título e contagem embaixo */}
         <div className="container-shop py-6 sm:py-8">
-          <p className="font-semibold text-[10px] tracking-[0.24em] uppercase text-faint mb-2">Seu carrinho</p>
-          <h1 ref={headingRef} tabIndex={-1} className="font-display font-normal text-ink text-3xl sm:text-4xl leading-tight focus:outline-none">Carrinho</h1>
-          <p className="text-[12px] text-faint mt-2 font-semibold tabular-nums">{totalItems} {totalItems === 1 ? 'item' : 'itens'}</p>
+          <p className="mb-2 text-[10px] font-semibold tracking-[0.24em] text-faint uppercase">Seu carrinho</p>
+          <h1 ref={headingRef} tabIndex={-1} className="font-display text-3xl leading-tight font-normal text-ink focus:outline-none sm:text-4xl">Carrinho</h1>
+          <p className="tabular-nums mt-2 text-[12px] font-semibold text-faint">{totalItems} {totalItems === 1 ? 'item' : 'itens'}</p>
         </div>
       </div>
 
       {/* Barra frete grátis */}
       {threshold > 0 && (
-        <div className="border-b border-mist bg-warm/60">
+        <div className="border-mist border-b bg-warm/60">
           <div className="container-shop py-3">
-            <div className="flex items-center justify-between mb-2">
+            <div className="mb-2 flex items-center justify-between">
               <span className={`text-xs font-semibold ${freeShip ? 'text-ink' : 'text-mid'}`}>
                 {freeShip
                   ? <span className="flex items-center gap-1">
@@ -354,11 +354,11 @@ export default function CartPage() {
                   : <><strong className="text-ink">{formatCurrency(remaining)}</strong> para frete grátis</>
                 }
               </span>
-              <span className="text-xs text-faint tabular-nums font-medium">{Math.round(progress)}%</span>
+              <span className="tabular-nums text-xs font-medium text-faint">{Math.round(progress)}%</span>
             </div>
-            <div className="h-[3px] bg-mist/60 rounded-full overflow-hidden">
+            <div className="h-[3px] overflow-hidden rounded-full bg-mist/60">
               <div
-                className={`h-full rounded-full transition-[width,background-color] duration-700 ease-out w-[var(--w)] ${freeShip ? 'bg-clay' : 'bg-ink'}`}
+                className={`h-full w-[var(--w)] rounded-full transition-[width,background-color] duration-700 ease-out ${freeShip ? 'bg-clay' : 'bg-ink'}`}
                 style={{ '--w': `${progress}%` } as React.CSSProperties}
               />
             </div>
@@ -369,15 +369,15 @@ export default function CartPage() {
       <div className="container-shop py-8 pb-24">
         {/* Duas colunas a partir do tablet (antes a lista encolhia e o resumo
             ocupava a largura toda entre 768 e 1023px). */}
-        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_360px] gap-10 md:gap-8 lg:gap-16 items-start">
+        <div className="grid grid-cols-1 items-start gap-10 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
 
           {/* ── Itens ── */}
           <div>
             {itemError && (
-              <p role="alert" className="mb-2 rounded-2xl border border-red-200 bg-red-50 text-red-700 text-sm px-4 py-3">{itemError}</p>
+              <p role="alert" className="border mb-2 rounded-2xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{itemError}</p>
             )}
             {priceChanges.length > 0 && (
-              <p role="status" className="mb-2 rounded-2xl border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30 text-sm px-4 py-3">
+              <p role="status" className="border mb-2 rounded-2xl border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
                 {priceChanges.length === 1
                   ? <>O preço de <strong>{priceChanges[0].productName}</strong> mudou de {formatCurrency(priceChanges[0].from)} para {formatCurrency(priceChanges[0].to)}.</>
                   : <>Alguns preços mudaram desde que você adicionou: {priceChanges.map(c => `${c.productName} (agora ${formatCurrency(c.to)})`).join(', ')}.</>}
@@ -387,19 +387,19 @@ export default function CartPage() {
               {items.map((item, index) => {
                 const lineKey = item.note ? `${item.sku}::${item.note}` : item.sku;
                 const stepper = (
-                    <div className="flex items-center rounded-full border border-mist overflow-hidden">
+                    <div className="border border-mist flex items-center overflow-hidden rounded-full">
                     <button
                       onClick={() => updateQty(item.sku, item.quantity - 1, item.note)}
-                      className="w-11 h-11 flex items-center justify-center text-mid hover:text-ink hover:bg-warm transition-colors"
+                      className="flex h-11 w-11 items-center justify-center text-mid transition-colors hover:bg-warm hover:text-ink"
                       aria-label="Diminuir"
                     >
                       <svg aria-hidden="true" width="12" height="2" viewBox="0 0 12 2" fill="currentColor"><rect width="12" height="2" rx="1"/></svg>
                     </button>
-                    <span className="w-9 text-center text-sm font-semibold text-ink tabular-nums">{item.quantity}</span>
+                    <span className="tabular-nums w-9 text-center text-sm font-semibold text-ink">{item.quantity}</span>
                     <button
                       onClick={() => { const avail = stockMap[item.sku] ?? 99; if (item.quantity < avail) updateQty(item.sku, item.quantity + 1, item.note); }}
                       disabled={(stockMap[item.sku] ?? 99) <= item.quantity}
-                      className="w-11 h-11 flex items-center justify-center text-mid hover:text-ink hover:bg-warm transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="flex h-11 w-11 items-center justify-center text-mid transition-colors hover:bg-warm hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                       aria-label="Aumentar"
                     >
                       <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M6 0a1 1 0 011 1v4h4a1 1 0 110 2H7v4a1 1 0 11-2 0V7H1a1 1 0 010-2h4V1a1 1 0 011-1z"/></svg>
@@ -409,20 +409,20 @@ export default function CartPage() {
                 return (
                 <div
                   key={lineKey}
-                  className={`relative flex gap-4 sm:gap-5 py-6 transition-opacity ${removing === lineKey ? 'opacity-40 pointer-events-none' : ''}`}
+                  className={`relative flex gap-4 py-6 transition-opacity sm:gap-5 ${removing === lineKey ? 'pointer-events-none opacity-40' : ''}`}
                 >
                   {/* Imagem. Mesmo destino do nome ao lado: fora do Tab e do
                       leitor de tela, senão cada item era anunciado duas vezes. */}
-                  <Link href={`/produtos/${item.productId}`} tabIndex={-1} aria-hidden="true" className="relative shrink-0 w-20 h-24 sm:w-24 sm:h-28 rounded-xl bg-warm overflow-hidden border border-mist/60 block">
+                  <Link href={`/produtos/${item.productId}`} tabIndex={-1} aria-hidden="true" className="border relative block h-24 w-20 shrink-0 overflow-hidden rounded-xl border-mist/60 bg-warm sm:h-28 sm:w-24">
                     {item.image
-                      ? <Image src={item.image} alt="" fill sizes="96px" className="object-cover hover:scale-105 transition-transform duration-300" />
-                      : <div className="h-full flex items-center justify-center"><span className="font-display text-2xl text-faint/30">M</span></div>
+                      ? <Image src={item.image} alt="" fill sizes="96px" className="object-cover transition-transform duration-300 hover:scale-105" />
+                      : <div className="flex h-full items-center justify-center"><span className="font-display text-2xl text-faint/30">M</span></div>
                     }
                   </Link>
 
                   {/* Info */}
-                  <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-                    <Link href={`/produtos/${item.productId}`} className="text-sm font-semibold text-ink leading-snug hover:text-clay transition-colors line-clamp-2 pr-10 sm:pr-0">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <Link href={`/produtos/${item.productId}`} className="line-clamp-2 pr-10 text-sm leading-snug font-semibold text-ink transition-colors hover:text-clay sm:pr-0">
                       {item.productName}
                     </Link>
                     {(item.variant?.size || item.variant?.colorName || item.variant?.color) && (
@@ -437,20 +437,20 @@ export default function CartPage() {
                     {cart?.share && !cart.share.paidAt && <LikeButton names={cart.share.likes?.[item.sku] ?? []} me="" />}
                     {(() => {
                       if (activeMap[item.productId] === false) {
-                        return <p className="text-xs text-red-600 font-semibold">Produto não está mais disponível, remova do carrinho</p>;
+                        return <p className="text-xs font-semibold text-red-600">Produto não está mais disponível, remova do carrinho</p>;
                       }
                       // Meio par de fronha (sobra da troca no solteiro) não se vende sozinho:
                       // para o cliente conta só o que dá para levar inteiro.
                       const avail = stockMap[item.sku] !== undefined ? Math.floor(stockMap[item.sku]) : undefined;
-                      if (avail === 0) return <p className="text-xs text-red-600 font-semibold">Fora de estoque, remova do carrinho</p>;
+                      if (avail === 0) return <p className="text-xs font-semibold text-red-600">Fora de estoque, remova do carrinho</p>;
                       if (avail !== undefined && avail < item.quantity) {
-                        return <p className="text-xs text-red-600 font-semibold">Só {avail} disponíve{avail === 1 ? 'l' : 'is'}, diminua a quantidade</p>;
+                        return <p className="text-xs font-semibold text-red-600">Só {avail} disponíve{avail === 1 ? 'l' : 'is'}, diminua a quantidade</p>;
                       }
                       const urgency = avail !== undefined ? getStockUrgency(avail) : null;
                       if (urgency) {
                         return (
                           <p className={`flex items-center gap-1.5 text-[12px] font-medium ${urgency.level === 'critical' ? 'text-clay' : 'text-mid'}`}>
-                            <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full shrink-0 ${urgency.level === 'critical' ? 'bg-clay' : 'bg-amber-400'}`} />
+                            <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${urgency.level === 'critical' ? 'bg-clay' : 'bg-amber-400'}`} />
                             {urgency.text}
                           </p>
                         );
@@ -460,11 +460,11 @@ export default function CartPage() {
                     {/* Total da linha em destaque; preço unitário embaixo quando
                         há mais de uma peça (antes só o unitário, e com 2 peças
                         a conta não fechava com o subtotal). */}
-                    <div className="mt-auto pt-1 flex items-end justify-between gap-3">
+                    <div className="mt-auto flex items-end justify-between gap-3 pt-1">
                       <div>
-                        <p className="font-display text-[1.15rem] text-ink leading-none tabular-nums">{formatCurrency(item.unitPrice * item.quantity)}</p>
+                        <p className="font-display tabular-nums text-[1.15rem] leading-none text-ink">{formatCurrency(item.unitPrice * item.quantity)}</p>
                         {item.quantity > 1 && (
-                          <p className="text-[11px] text-faint mt-1 tabular-nums">{item.quantity} × {formatCurrency(item.unitPrice)}</p>
+                          <p className="tabular-nums mt-1 text-[11px] text-faint">{item.quantity} × {formatCurrency(item.unitPrice)}</p>
                         )}
                       </div>
                       {/* Celular: quantidade ao lado do preço, liberando a largura do nome */}
@@ -477,16 +477,16 @@ export default function CartPage() {
                     onClick={() => removeItem(item.sku, item.note)}
                     aria-label={`Remover ${item.productName}`}
                     data-remove-index={index}
-                    className="sm:hidden absolute top-4 -right-1.5 w-10 h-10 rounded-full flex items-center justify-center text-faint hover:text-red-600 hover:bg-warm transition-colors"
+                    className="absolute top-4 -right-1.5 flex h-10 w-10 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-red-600 sm:hidden"
                   >
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
                   </button>
-                  <div className="hidden sm:flex flex-col items-end justify-between shrink-0">
+                  <div className="hidden shrink-0 flex-col items-end justify-between sm:flex">
                     <button
                       onClick={() => removeItem(item.sku, item.note)}
                       aria-label={`Remover ${item.productName}`}
                       data-remove-index={index}
-                      className="text-xs text-faint hover:text-red-600 hover:bg-warm transition-colors font-medium py-3 -my-3 px-3 -mx-3 rounded-full"
+                      className="-mx-3 -my-3 rounded-full px-3 py-3 text-xs font-medium text-faint transition-colors hover:bg-warm hover:text-red-600"
                     >
                       Remover
                     </button>
@@ -497,11 +497,11 @@ export default function CartPage() {
             </div>
 
             {/* Cupom */}
-            <div className="mt-4 pt-4 border-t border-mist/70">
+            <div className="mt-4 border-t border-mist/70 pt-4">
               {!couponOpen && !couponApplied ? (
                 <button
                   onClick={() => setCouponOpen(true)}
-                  className="flex items-center gap-2 text-xs text-mid hover:text-clay transition-colors font-medium py-3 -my-3 pr-3 rounded-full"
+                  className="-my-3 flex items-center gap-2 rounded-full py-3 pr-3 text-xs font-medium text-mid transition-colors hover:text-clay"
                 >
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                     <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/>
@@ -510,15 +510,15 @@ export default function CartPage() {
                   Adicionar cupom de desconto
                 </button>
               ) : couponApplied ? (
-                <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 px-4 py-3 rounded-2xl">
+                <div className="border flex items-center justify-between rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3">
                   <div className="flex items-center gap-2.5">
-                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-emerald-700 shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="shrink-0 text-emerald-700"><polyline points="20 6 9 17 4 12"/></svg>
                     <div>
                       <span className="text-xs font-bold tracking-[0.1em] text-emerald-800">{couponApplied.code}</span>
-                      <span className="text-xs text-emerald-700 ml-2">{formatCurrency(couponApplied.discount)} de desconto</span>
+                      <span className="ml-2 text-xs text-emerald-700">{formatCurrency(couponApplied.discount)} de desconto</span>
                     </div>
                   </div>
-                  <button onClick={() => { removeCoupon(); setCouponOpen(false); }} className="text-xs text-mid hover:text-red-600 font-medium py-2 -my-2 px-2 -mx-2 rounded-full transition-colors">Remover</button>
+                  <button onClick={() => { removeCoupon(); setCouponOpen(false); }} className="-mx-2 -my-2 rounded-full px-2 py-2 text-xs font-medium text-mid transition-colors hover:text-red-600">Remover</button>
                 </div>
               ) : (
                 <div className="flex flex-col gap-1.5">
@@ -528,39 +528,39 @@ export default function CartPage() {
                       onChange={e => setCouponCode(e.target.value)}
                       placeholder="Código do cupom"
                       aria-label="Código do cupom"
-                      className="input flex-1 text-sm uppercase placeholder:normal-case placeholder:text-faint"
+                      className="input flex-1 text-sm uppercase placeholder:text-faint placeholder:normal-case"
                       onKeyDown={e => e.key === 'Enter' && applyCoupon()}
                       autoFocus
                     />
                     <button
                       onClick={applyCoupon}
                       disabled={couponLoading || !couponCode.trim()}
-                      className="min-w-[84px] inline-flex items-center justify-center px-4 py-2.5 rounded-full bg-ink text-paper text-[13px] font-semibold disabled:opacity-50 disabled:pointer-events-none hover:bg-clay active:scale-[0.97] transition-[background-color,transform] duration-150"
+                      className="inline-flex min-w-[84px] items-center justify-center rounded-full bg-ink px-4 py-2.5 text-[13px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
                     >
                       {couponLoading ? <span className="spinner-sm" /> : 'Aplicar'}
                     </button>
-                    <button type="button" aria-label="Fechar cupom" onClick={() => { setCouponOpen(false); setCouponError(''); }} className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-faint hover:text-ink hover:bg-warm transition-colors">
+                    <button type="button" aria-label="Fechar cupom" onClick={() => { setCouponOpen(false); setCouponError(''); }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-ink">
                       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                     </button>
                   </div>
                   {couponError && <p role="alert" className="text-xs text-red-600">{couponError}</p>}
                 </div>
               )}
-              {!couponOpen && couponError && <p role="alert" className="text-xs text-red-600 mt-2">{couponError}</p>}
+              {!couponOpen && couponError && <p role="alert" className="mt-2 text-xs text-red-600">{couponError}</p>}
             </div>
           </div>
 
           {/* ── Resumo, sticky ── */}
           <div className="w-full lg:sticky lg:top-6">
-            <div className="rounded-2xl overflow-hidden border border-mist bg-warm/30">
-              <div className="px-5 py-4 border-b border-mist">
-                <h2 className="font-sans text-xs font-bold tracking-[0.2em] uppercase text-faint">Resumo do pedido</h2>
+            <div className="border border-mist overflow-hidden rounded-2xl bg-warm/30">
+              <div className="border-mist border-b px-5 py-4">
+                <h2 className="font-sans text-xs font-bold tracking-[0.2em] text-faint uppercase">Resumo do pedido</h2>
               </div>
 
-              <div className="px-5 py-4 flex flex-col gap-3">
+              <div className="flex flex-col gap-3 px-5 py-4">
                 <div className="flex justify-between text-sm text-mid">
                   <span>Subtotal ({totalItems} {totalItems === 1 ? 'item' : 'itens'})</span>
-                  <span className="text-ink font-medium">{formatCurrency(subtotal)}</span>
+                  <span className="font-medium text-ink">{formatCurrency(subtotal)}</span>
                 </div>
 
                 {couponApplied && (
@@ -573,7 +573,7 @@ export default function CartPage() {
                 {user && <CartShipping uid={user.uid} signature={shipSignature} freeShip={freeShip} onPrice={setShipCents} />}
               </div>
 
-              <div className="px-5 pb-4 border-t border-mist pt-4 flex justify-between items-baseline">
+              <div className="border-mist flex items-baseline justify-between border-t px-5 pt-4 pb-4">
                 <span className="text-sm font-semibold text-ink">Total estimado</span>
                 <span className="font-display text-2xl text-ink">{formatCurrency(totalWithShipping)}</span>
               </div>
@@ -582,20 +582,20 @@ export default function CartPage() {
               <div className="px-5 pb-5">
                 {hasUnavailableItem ? (
                   <div
-                    className="flex items-center justify-center w-full h-14 bg-mist text-faint text-sm font-semibold cursor-not-allowed"
+                    className="flex h-14 w-full cursor-not-allowed items-center justify-center bg-mist text-sm font-semibold text-faint"
                     title="Remova os itens indisponíveis pra continuar"
                   >
                     Remova os itens indisponíveis
                   </div>
                 ) : pausedNotice ? (
-                  <div role="status" className="rounded-2xl border border-mist bg-warm/60 px-4 py-3.5 text-center">
+                  <div role="status" className="border border-mist rounded-2xl bg-warm/60 px-4 py-3.5 text-center">
                     <p className="text-[13px] font-semibold text-ink">Compras pausadas no momento</p>
-                    <p className="text-[12.5px] text-mid mt-1 leading-relaxed">{pausedNotice}</p>
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-mid">{pausedNotice}</p>
                   </div>
                 ) : (
                   <Link
                     href="/checkout"
-                    className="flex items-center justify-center w-full h-14 rounded-full bg-ink text-paper text-sm font-semibold hover:bg-clay transition-colors duration-200 active:scale-[0.99]"
+                    className="flex h-14 w-full items-center justify-center rounded-full bg-ink text-sm font-semibold text-paper transition-colors duration-200 hover:bg-clay active:scale-[0.99]"
                   >
                     Finalizar compra
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="ml-2 opacity-60">
@@ -608,7 +608,7 @@ export default function CartPage() {
 
 
             <div className="mt-5 text-center">
-              <Link href="/produtos" className="inline-block py-3 -my-3 text-xs text-faint hover:text-clay transition-colors">
+              <Link href="/produtos" className="-my-3 inline-block py-3 text-xs text-faint transition-colors hover:text-clay">
                 Continuar comprando
               </Link>
             </div>
@@ -632,11 +632,11 @@ function PaymentHint({ total, subtotal, pixRule, cardFees }: { total: number; su
   const { n: noFee, perCents, totalCents: cardTotal } = interestFreeHint(total, cardFees);
   if (!pixPrice && noFee < 2) return null;
   return (
-    <ul className="px-5 pb-4 -mt-1 flex flex-col gap-1.5 text-[12.5px]">
+    <ul className="-mt-1 flex flex-col gap-1.5 px-5 pb-4 text-[12.5px]">
       {pixPrice != null && (
         <li className="flex justify-between gap-3 text-emerald-700 dark:text-emerald-400">
           <span>No PIX ({pixRule!.pct}% off)</span>
-          <span className="font-semibold tabular-nums">{formatCurrency(pixPrice)}</span>
+          <span className="tabular-nums font-semibold">{formatCurrency(pixPrice)}</span>
         </li>
       )}
       {noFee >= 2 && (

@@ -28,35 +28,35 @@ export function ErrorScreen({
   }, [error, isChunk]);
 
   return (
-    <div className={`${className} flex flex-col items-center justify-center px-6 py-16 text-center bg-paper`}>
+    <div className={`${className} bg-paper flex flex-col items-center justify-center px-6 py-16 text-center`}>
       {isChunk ? (
         <>
-          <p className="font-semibold text-[11px] tracking-[0.25em] uppercase text-faint mb-6">
+          <p className="mb-6 text-[11px] font-semibold tracking-[0.25em] text-faint uppercase">
             Atualizando
           </p>
-          <h1 className="font-display font-normal text-ink leading-none tracking-[-0.02em] mb-6 text-[clamp(3rem,10vw,6rem)]">
+          <h1 className="font-display mb-6 text-[clamp(3rem,10vw,6rem)] leading-none font-normal tracking-[-0.02em] text-ink">
             Só um instante
           </h1>
-          <p className="text-[15px] text-mid max-w-[36ch] leading-relaxed">
+          <p className="max-w-[36ch] text-[15px] leading-relaxed text-mid">
             O site foi atualizado. Recarregando a página automaticamente…
           </p>
         </>
       ) : (
         <>
-          <p className="font-semibold text-[11px] tracking-[0.25em] uppercase text-faint mb-6">
+          <p className="mb-6 text-[11px] font-semibold tracking-[0.25em] text-faint uppercase">
             Erro inesperado
           </p>
-          <h1 className="font-display font-normal text-ink leading-none tracking-[-0.02em] mb-6 text-[clamp(3rem,10vw,6rem)]">
+          <h1 className="font-display mb-6 text-[clamp(3rem,10vw,6rem)] leading-none font-normal tracking-[-0.02em] text-ink">
             Algo deu errado
           </h1>
-          <p className="text-[15px] text-mid max-w-[36ch] leading-relaxed mb-10">
+          <p className="mb-10 max-w-[36ch] text-[15px] leading-relaxed text-mid">
             Nossa equipe já foi avisada. Tenta recarregar a página, se continuar acontecendo, entra em contato com a loja.
           </p>
-          <div className="flex flex-col sm:flex-row items-center gap-5">
+          <div className="flex flex-col items-center gap-5 sm:flex-row">
             <button onClick={() => reset()} className="btn-primary px-8 py-3.5 text-[13px]">
               Tentar de novo
             </button>
-            <Link href="/" className="text-[13px] text-mid hover:text-ink transition-colors border-b border-mist-d hover:border-ink pb-px">
+            <Link href="/" className="border-b border-mist-d pb-px text-[13px] text-mid transition-colors hover:border-ink hover:text-ink">
               Voltar ao início
             </Link>
           </div>

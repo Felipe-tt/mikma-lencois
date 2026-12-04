@@ -26,14 +26,14 @@ export default async function GuiaDeTamanhosPage() {
   const widths = parseMattressWidthsFromSizeGuide(settings.sizeGuideRows);
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10 sm:py-14">
-      <p className="font-semibold text-[11px] tracking-[0.25em] uppercase text-faint mb-4 text-center">
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
+      <p className="mb-4 text-center text-[11px] font-semibold tracking-[0.25em] text-faint uppercase">
         Guia de tamanhos
       </p>
-      <h1 className="font-display font-normal text-ink leading-[1.05] tracking-[-0.02em] mb-4 text-[clamp(2rem,6vw,3.2rem)] text-center">
+      <h1 className="font-display mb-4 text-center text-[clamp(2rem,6vw,3.2rem)] leading-[1.05] font-normal tracking-[-0.02em] text-ink">
         Qual lençol é o certo pro seu colchão?
       </h1>
-      <p className="text-[15px] text-mid max-w-[52ch] mx-auto text-center leading-relaxed mb-10">
+      <p className="mx-auto mb-10 max-w-[52ch] text-center text-[15px] leading-relaxed text-mid">
         Meça a largura do colchão (não da cama) e a gente te diz exatamente qual tamanho comprar, sem chute.
       </p>
 

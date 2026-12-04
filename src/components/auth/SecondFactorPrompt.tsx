@@ -32,11 +32,11 @@ export function SecondFactorPromptHost() {
   return createPortal(
     <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-ink/50 p-4" role="dialog" aria-modal="true" aria-labelledby="mfa-title">
       <form
-        className="w-full max-w-sm rounded-2xl bg-paper p-6 shadow-xl"
+        className="bg-paper w-full max-w-sm rounded-2xl p-6 shadow-xl"
         onSubmit={e => { e.preventDefault(); if (digits.length === 6) finish(digits); }}
       >
         <h2 id="mfa-title" className="text-[17px] font-semibold text-ink">Verificação em duas etapas</h2>
-        <p className="mt-1.5 text-[13px] text-mid leading-relaxed">
+        <p className="mt-1.5 text-[13px] leading-relaxed text-mid">
           Digite o código de 6 dígitos do <strong className="text-ink">{pending.factor}</strong>.
         </p>
         <input
@@ -46,7 +46,7 @@ export function SecondFactorPromptHost() {
           inputMode="numeric"
           autoComplete="one-time-code"
           aria-label="Código de 6 dígitos"
-          className="mt-4 w-full rounded-xl border border-mist bg-paper px-4 py-3 text-center text-[22px] tracking-[0.4em] text-ink outline-none focus:border-ink"
+          className="border border-mist bg-paper mt-4 w-full rounded-xl px-4 py-3 text-center text-[22px] tracking-[0.4em] text-ink outline-none focus:border-ink"
           placeholder="000000"
         />
         {pending.retry && <p role="alert" className="mt-2 text-[12.5px] font-medium text-red-700">Código incorreto. Confira no app e tente de novo.</p>}

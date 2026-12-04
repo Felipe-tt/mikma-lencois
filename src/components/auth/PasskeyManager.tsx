@@ -60,18 +60,18 @@ export function PasskeyManager() {
   }
 
   return (
-    <div className="mt-6 pt-5 border-t border-mist">
+    <div className="border-mist mt-6 border-t pt-5">
       <p className="text-[13.5px] font-semibold text-ink">Passkeys</p>
-      <p className="text-[12.5px] text-mid mt-1 mb-4 leading-relaxed">
+      <p className="mt-1 mb-4 text-[12.5px] leading-relaxed text-mid">
         Entre com o Face ID, a digital ou o PIN do aparelho, sem digitar senha. Mais rápido e não cai em site falso.
       </p>
 
       {list.length > 0 && (
-        <ul className="flex flex-col gap-2.5 mb-4">
+        <ul className="mb-4 flex flex-col gap-2.5">
           {list.map(p => (
-            <li key={p.id} className="flex items-center justify-between gap-3 rounded-xl border border-mist px-4 py-3">
+            <li key={p.id} className="border border-mist flex items-center justify-between gap-3 rounded-xl px-4 py-3">
               <span className="min-w-0">
-                <span className="block text-[13.5px] text-ink truncate">{p.name}</span>
+                <span className="block truncate text-[13.5px] text-ink">{p.name}</span>
                 <span className="block text-[11.5px] text-faint">
                   Criada em {fmtDate(p.createdAt)}
                   {p.lastUsedAt ? ` · usada em ${fmtDate(p.lastUsedAt)}` : ''}
@@ -82,7 +82,7 @@ export function PasskeyManager() {
                 onClick={() => handleRemove(p.id)}
                 disabled={busy !== null}
                 aria-label={`Remover passkey ${p.name}`}
-                className="py-3 -my-3 text-[13px] font-medium text-mid hover:text-red-600 transition-colors disabled:opacity-50 shrink-0"
+                className="-my-3 shrink-0 py-3 text-[13px] font-medium text-mid transition-colors hover:text-red-600 disabled:opacity-50"
               >
                 {busy === p.id ? 'Removendo…' : 'Remover'}
               </button>
@@ -93,14 +93,14 @@ export function PasskeyManager() {
 
       {supported ? (
         <button onClick={handleCreate} disabled={busy !== null} className="btn-outline">
-          {busy === 'new' ? <><span className="spinner-dark w-3.5 h-3.5" /> Aguardando o aparelho…</> : list.length ? 'Criar outra passkey' : 'Criar passkey'}
+          {busy === 'new' ? <><span className="spinner-dark h-3.5 w-3.5" /> Aguardando o aparelho…</> : list.length ? 'Criar outra passkey' : 'Criar passkey'}
         </button>
       ) : (
         <p className="text-[12.5px] text-mid">Este navegador não suporta passkeys.</p>
       )}
 
       {msg && (
-        <p role="status" className={`mt-3 text-[12.5px] font-medium animate-fade-in ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>
+        <p role="status" className={`mt-3 animate-fade-in text-[12.5px] font-medium ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>
           {msg.text}
         </p>
       )}

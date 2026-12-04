@@ -112,9 +112,9 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
   const groupedKey = secret?.secretKey.replace(/(.{4})/g, '$1 ').trim();
 
   return (
-    <section className={bare ? '' : 'rounded-2xl border border-mist bg-paper p-5 sm:p-6'}>
+    <section className={bare ? '' : 'border border-mist bg-paper rounded-2xl p-5 sm:p-6'}>
       <p className="text-[14px] font-semibold text-ink">App autenticador</p>
-      <p className="text-[12.5px] text-mid mt-1 leading-relaxed">
+      <p className="mt-1 text-[12.5px] leading-relaxed text-mid">
         Google Authenticator, Microsoft Authenticator, Authy ou o app de senhas do iPhone. A cada login com senha
         ou Google, o site pede o código de 6 dígitos que aparece no app.
       </p>
@@ -122,12 +122,12 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
       {totp.length > 0 && (
         <ul className="mt-4 flex flex-col gap-2.5">
           {totp.map(f => (
-            <li key={f.uid} className="flex items-center justify-between gap-3 rounded-xl border border-mist px-4 py-3">
+            <li key={f.uid} className="border border-mist flex items-center justify-between gap-3 rounded-xl px-4 py-3">
               <span className="text-[13.5px] text-ink">
                 {f.displayName || 'App autenticador'}
                 <span className="block text-[11.5px] text-faint">Ligado em {new Date(f.enrollmentTime).toLocaleDateString('pt-BR')}</span>
               </span>
-              <button onClick={() => remove(f)} disabled={busy} className="py-3 -my-3 text-[13px] font-medium text-mid hover:text-red-600 disabled:opacity-50">
+              <button onClick={() => remove(f)} disabled={busy} className="-my-3 py-3 text-[13px] font-medium text-mid hover:text-red-600 disabled:opacity-50">
                 Desligar
               </button>
             </li>
@@ -136,20 +136,20 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
       )}
 
       {totp.length === 0 && !secret && (
-        <button onClick={start} disabled={busy} className={bare ? 'btn-primary w-full h-12 mt-5 text-[14px] font-semibold' : 'btn-outline mt-4'}>
+        <button onClick={start} disabled={busy} className={bare ? 'btn-primary mt-5 h-12 w-full text-[14px] font-semibold' : 'btn-outline mt-4'}>
           {busy ? 'Preparando…' : 'Ligar app autenticador'}
         </button>
       )}
 
       {secret && (
         <form onSubmit={confirm} className="mt-5 flex flex-col gap-4">
-          <ol className="list-decimal pl-5 text-[13px] text-mid space-y-1.5">
+          <ol className="list-decimal space-y-1.5 pl-5 text-[13px] text-mid">
             <li>No app autenticador, toque em adicionar e leia o QR code.</li>
-            <li>Ou, no mesmo celular, <a href={uri} className="underline text-ink">abra direto no app</a>, ou digite a chave abaixo.</li>
+            <li>Ou, no mesmo celular, <a href={uri} className="text-ink underline">abra direto no app</a>, ou digite a chave abaixo.</li>
             <li>Digite o código de 6 dígitos que o app mostrar.</li>
           </ol>
-          {qr && <img src={qr} alt="QR code para o app autenticador" width={220} height={220} className="rounded-xl border border-mist self-start" />}
-          <code className="self-start rounded-lg bg-warm px-3 py-2 text-[13px] tracking-wider text-ink break-all">{groupedKey}</code>
+          {qr && <img src={qr} alt="QR code para o app autenticador" width={220} height={220} className="border border-mist self-start rounded-xl" />}
+          <code className="self-start rounded-lg bg-warm px-3 py-2 text-[13px] tracking-wider break-all text-ink">{groupedKey}</code>
           <input
             value={code}
             onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -157,7 +157,7 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
             autoComplete="one-time-code"
             aria-label="Código de 6 dígitos"
             placeholder="000000"
-            className="w-40 rounded-xl border border-mist px-4 py-3 text-center text-[18px] tracking-[0.3em] outline-none focus:border-ink"
+            className="border border-mist w-40 rounded-xl px-4 py-3 text-center text-[18px] tracking-[0.3em] outline-none focus:border-ink"
           />
           <div className="flex gap-2">
             <button type="button" onClick={() => { setSecret(null); setQr(''); }} className="btn-outline">Cancelar</button>

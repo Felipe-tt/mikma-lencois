@@ -82,7 +82,7 @@ export default function TrocaPage() {
   const t = trocas[0];
   const short = orderId.slice(-8).toUpperCase();
   const voltar = (
-    <Link href={`/pedidos/${orderId}`} className="inline-flex items-center gap-1.5 text-[13px] text-mid hover:text-ink transition-colors">
+    <Link href={`/pedidos/${orderId}`} className="inline-flex items-center gap-1.5 text-[13px] text-mid transition-colors hover:text-ink">
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 18l-6-6 6-6" /></svg>
       Pedido #{short}
     </Link>
@@ -90,7 +90,7 @@ export default function TrocaPage() {
 
   if (!t) {
     return (
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 flex flex-col gap-6">
+      <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
         {voltar}
         <EmptyState
           title="Nenhuma troca neste pedido"
@@ -134,15 +134,15 @@ export default function TrocaPage() {
   const mostraLoja = por === 'loja' && t.status === 'aprovada' && !t.recebidaEm && !!loja;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col gap-8">
+    <div className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
       {voltar}
 
       <header className="flex flex-col gap-2">
-        <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-clay">{tipo} · pedido #{short}</p>
-        <h1 className="font-display text-ink text-[2rem] sm:text-[2.4rem] leading-tight text-balance">{h1}</h1>
-        <p className="text-[15px] text-mid leading-relaxed max-w-[56ch]">{sub}</p>
+        <p className="text-[10.5px] font-bold tracking-[0.14em] text-clay uppercase">{tipo} · pedido #{short}</p>
+        <h1 className="font-display text-[2rem] leading-tight text-balance text-ink sm:text-[2.4rem]">{h1}</h1>
+        <p className="max-w-[56ch] text-[15px] leading-relaxed text-mid">{sub}</p>
         {podeNovo && (
-          <Link href={`/pedidos/${orderId}`} className="self-start mt-2 btn-outline">Fazer um novo pedido</Link>
+          <Link href={`/pedidos/${orderId}`} className="btn-outline mt-2 self-start">Fazer um novo pedido</Link>
         )}
       </header>
 
@@ -151,18 +151,18 @@ export default function TrocaPage() {
           {etapas.map((e, i) => {
             const isAtual = e.id === atual;
             return (
-              <li key={e.id} className="flex flex-col items-center text-center gap-2 relative">
-                {i > 0 && <span aria-hidden="true" className={`absolute top-[13px] right-1/2 w-full h-0.5 -z-0 ${e.feita ? 'bg-clay-l' : 'bg-mist'}`} />}
-                <span className={`relative z-10 w-7 h-7 rounded-full grid place-items-center border-2 ${
-                  e.feita && !isAtual ? 'bg-clay-l border-clay-l text-paper' : isAtual ? 'bg-paper border-clay-l text-clay-l' : 'bg-paper border-mist text-faint'
+              <li key={e.id} className="relative flex flex-col items-center gap-2 text-center">
+                {i > 0 && <span aria-hidden="true" className={`absolute top-[13px] right-1/2 -z-0 h-0.5 w-full ${e.feita ? 'bg-clay-l' : 'bg-mist'}`} />}
+                <span className={`relative z-10 grid h-7 w-7 place-items-center rounded-full border-2 ${
+                  e.feita && !isAtual ? 'border-clay-l bg-clay-l text-paper' : isAtual ? 'bg-paper border-clay-l text-clay-l' : 'bg-paper border-mist text-faint'
                 }`}>
                   {e.feita && !isAtual
                     ? <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><polyline points="20 6 9 17 4 12" /></svg>
-                    : <span className={`w-2 h-2 rounded-full ${isAtual ? 'bg-clay-l' : 'bg-mist-d'}`} />}
+                    : <span className={`h-2 w-2 rounded-full ${isAtual ? 'bg-clay-l' : 'bg-mist-d'}`} />}
                 </span>
-                <span className={`text-[11px] leading-tight ${e.feita ? 'text-ink font-medium' : 'text-faint'}`}>
+                <span className={`text-[11px] leading-tight ${e.feita ? 'font-medium text-ink' : 'text-faint'}`}>
                   {e.label}
-                  {e.feita && e.quando && <span className="block text-faint font-normal tabular-nums">{dataCurta(e.quando)}</span>}
+                  {e.feita && e.quando && <span className="tabular-nums block font-normal text-faint">{dataCurta(e.quando)}</span>}
                 </span>
                 <span className="sr-only">{isAtual ? '(etapa atual)' : e.feita ? '(concluída)' : '(pendente)'}</span>
               </li>
@@ -172,13 +172,13 @@ export default function TrocaPage() {
       )}
 
       {mostraEntregador && u && (
-        <section aria-label="Entregador da Uber" className="rounded-3xl border border-mist bg-warm/60 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-faint">Coleta pela Uber</p>
-            <p className="text-[15px] text-ink mt-1 leading-snug">{u.coletadoEm ? 'O pacote está a caminho da loja.' : 'Veja no mapa quando o entregador vai chegar.'}</p>
+        <section aria-label="Entregador da Uber" className="border border-mist flex flex-col gap-4 rounded-3xl bg-warm/60 p-5 sm:flex-row sm:items-center sm:p-6">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold tracking-[0.14em] text-faint uppercase">Coleta pela Uber</p>
+            <p className="mt-1 text-[15px] leading-snug text-ink">{u.coletadoEm ? 'O pacote está a caminho da loja.' : 'Veja no mapa quando o entregador vai chegar.'}</p>
           </div>
           <a href={u.trackingUrl} target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center justify-center h-11 px-5 rounded-full bg-ink text-paper text-[13px] font-semibold hover:bg-clay transition-colors">
+            className="inline-flex h-11 items-center justify-center rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-colors hover:bg-clay">
             Acompanhar o entregador
           </a>
         </section>
@@ -186,33 +186,33 @@ export default function TrocaPage() {
 
       {mostraLoja && loja && (
         <section aria-labelledby="onde-entregar" className="flex flex-col gap-3">
-          <h2 id="onde-entregar" className="text-xs font-bold tracking-[0.15em] uppercase text-faint">Onde entregar</h2>
-          <div className="rounded-2xl border border-mist p-5 flex flex-col sm:flex-row sm:items-center gap-3">
-            <p className="flex-1 text-[15px] text-ink leading-snug">{loja.endereco}</p>
+          <h2 id="onde-entregar" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">Onde entregar</h2>
+          <div className="border border-mist flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-center">
+            <p className="flex-1 text-[15px] leading-snug text-ink">{loja.endereco}</p>
             <a href={loja.mapa} target="_blank" rel="noopener noreferrer" className="btn-outline self-start sm:self-auto">Ver no mapa</a>
           </div>
           {loja.horario && <BusinessHoursCard businessHours={loja.horario} timezone={loja.fuso} />}
-          <p className="text-[12.5px] text-faint leading-relaxed">Leve as peças embaladas e diga o número do pedido (#{short}) no balcão.</p>
+          <p className="text-[12.5px] leading-relaxed text-faint">Leve as peças embaladas e diga o número do pedido (#{short}) no balcão.</p>
         </section>
       )}
 
       {mostraCodigo && r && (
-        <section aria-label="Código de postagem" className="rounded-3xl border-2 border-dashed border-clay-l/60 bg-warm/60 p-5 sm:p-7 flex flex-col gap-4">
+        <section aria-label="Código de postagem" className="flex flex-col gap-4 rounded-3xl border-2 border-dashed border-clay-l/60 bg-warm/60 p-5 sm:p-7">
           <div className="flex flex-col gap-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-faint">Código de postagem dos Correios</p>
-            <p className="font-mono text-[1.6rem] sm:text-[2rem] font-bold text-ink tracking-[0.08em] break-all select-all">{r.codigoObjeto}</p>
+            <p className="text-[11px] font-bold tracking-[0.14em] text-faint uppercase">Código de postagem dos Correios</p>
+            <p className="font-mono text-[1.6rem] font-bold tracking-[0.08em] break-all text-ink select-all sm:text-[2rem]">{r.codigoObjeto}</p>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <CopiarCodigo code={r.codigoObjeto} />
-            <p className="text-[13px] text-mid">Válido até <strong className="text-ink font-semibold">{dataCurta(r.validade)}</strong></p>
+            <p className="text-[13px] text-mid">Válido até <strong className="font-semibold text-ink">{dataCurta(r.validade)}</strong></p>
           </div>
-          <p className="text-[12.5px] text-faint leading-relaxed">Os Correios também mandaram este código para o seu e-mail. Não precisa imprimir nada.</p>
+          <p className="text-[12.5px] leading-relaxed text-faint">Os Correios também mandaram este código para o seu e-mail. Não precisa imprimir nada.</p>
         </section>
       )}
 
       {mostraCodigo && (
         <section aria-labelledby="como-enviar" className="flex flex-col gap-4">
-          <h2 id="como-enviar" className="text-xs font-bold tracking-[0.15em] uppercase text-faint">Como enviar</h2>
+          <h2 id="como-enviar" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">Como enviar</h2>
           <ol className="flex flex-col gap-4">
             {[
               ['Embale as peças', 'Em qualquer caixa ou saco bem fechado. Se ainda tiver a etiqueta e a embalagem original, melhor.'],
@@ -220,10 +220,10 @@ export default function TrocaPage() {
               ['Informe o código no balcão', 'O atendente imprime a etiqueta. Você não paga nada e recebe o comprovante.'],
             ].map(([titulo, texto], i) => (
               <li key={titulo} className="grid grid-cols-[28px_1fr] gap-3">
-                <span className="w-7 h-7 rounded-full bg-ink text-paper grid place-items-center text-[12px] font-bold tabular-nums">{i + 1}</span>
+                <span className="tabular-nums grid h-7 w-7 place-items-center rounded-full bg-ink text-[12px] font-bold text-paper">{i + 1}</span>
                 <div className="min-w-0">
                   <p className="text-[14px] font-semibold text-ink">{titulo}</p>
-                  <p className="text-[13.5px] text-mid leading-relaxed">{texto}</p>
+                  <p className="text-[13.5px] leading-relaxed text-mid">{texto}</p>
                 </div>
               </li>
             ))}
@@ -233,8 +233,8 @@ export default function TrocaPage() {
 
       {por === 'correios' && r && (r.postadoEm || r.entregueEm || atual === 'concluida') && (
         <section aria-labelledby="rastreio-volta" className="flex flex-col gap-3">
-          <h2 id="rastreio-volta" className="text-xs font-bold tracking-[0.15em] uppercase text-faint">Rastreio da devolução</h2>
-          <div className="rounded-2xl border border-mist p-5">
+          <h2 id="rastreio-volta" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">Rastreio da devolução</h2>
+          <div className="border border-mist rounded-2xl p-5">
             <p className="text-xs text-faint">Correios · {r.codigoObjeto}</p>
             <div className="mt-3"><TrackingTimeline trackingCode={r.codigoObjeto} carrierName="Correios" /></div>
           </div>
@@ -243,24 +243,24 @@ export default function TrocaPage() {
 
       {t.novos?.length ? (
         <section aria-labelledby="peca-nova" className="flex flex-col gap-3">
-          <h2 id="peca-nova" className="text-xs font-bold tracking-[0.15em] uppercase text-faint">Peça nova</h2>
-          <ul className="rounded-2xl border border-mist divide-y divide-mist">
+          <h2 id="peca-nova" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">Peça nova</h2>
+          <ul className="border border-mist divide-y divide-mist rounded-2xl">
             {t.novos.map(n => (
               <li key={n.sku} className="flex items-center gap-3 p-4">
                 {n.image
-                  ? <img src={n.image} alt="" width={48} height={48} className="w-12 h-12 rounded-lg object-cover bg-warm shrink-0" />
-                  : <span aria-hidden="true" className="w-12 h-12 rounded-lg bg-warm shrink-0" />}
+                  ? <img src={n.image} alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-lg bg-warm object-cover" />
+                  : <span aria-hidden="true" className="h-12 w-12 shrink-0 rounded-lg bg-warm" />}
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14px] text-ink leading-snug">{n.productName}</p>
+                  <p className="text-[14px] leading-snug text-ink">{n.productName}</p>
                   <p className="text-[12.5px] text-faint">{variantLabel(n.variant)}</p>
                 </div>
-                <span className="text-[13px] text-mid tabular-nums shrink-0">{n.quantity}×</span>
+                <span className="tabular-nums shrink-0 text-[13px] text-mid">{n.quantity}×</span>
               </li>
             ))}
           </ul>
-          <p className="text-[13.5px] text-mid leading-relaxed">
+          <p className="text-[13.5px] leading-relaxed text-mid">
             {(t.saldoCents ?? 0) > 0
-              ? <>Diferença e frete do novo envio: <strong className="text-ink">{formatCurrency(t.saldoCents!)}</strong>. {t.reenvioOrderId ? <Link href={`/pedidos/${t.reenvioOrderId}`} className="text-clay font-semibold underline underline-offset-2">Pagar por PIX</Link> : 'O PIX aparece aqui quando a troca for aprovada.'}</>
+              ? <>Diferença e frete do novo envio: <strong className="text-ink">{formatCurrency(t.saldoCents!)}</strong>. {t.reenvioOrderId ? <Link href={`/pedidos/${t.reenvioOrderId}`} className="font-semibold text-clay underline underline-offset-2">Pagar por PIX</Link> : 'O PIX aparece aqui quando a troca for aprovada.'}</>
               : (t.saldoCents ?? 0) < 0
                 ? <>A peça nova sai mais barata: devolvemos <strong className="text-ink">{formatCurrency(-t.saldoCents!)}</strong> por PIX quando as peças chegarem.</>
                 : 'Sem custo para você.'}
@@ -270,33 +270,33 @@ export default function TrocaPage() {
       ) : null}
 
       <section aria-labelledby="pecas" className="flex flex-col gap-3">
-        <h2 id="pecas" className="text-xs font-bold tracking-[0.15em] uppercase text-faint">{t.type === 'troca' ? 'Peças que voltam' : 'Peças devolvidas'}</h2>
-        <ul className="rounded-2xl border border-mist divide-y divide-mist">
+        <h2 id="pecas" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">{t.type === 'troca' ? 'Peças que voltam' : 'Peças devolvidas'}</h2>
+        <ul className="border border-mist divide-y divide-mist rounded-2xl">
           {t.items.map(i => {
             const foto = fotos.get(i.sku);
             const v = variantLabel(i.variant);
             return (
               <li key={i.sku} className="flex items-center gap-3 p-4">
                 {foto
-                  ? <img src={foto} alt="" width={48} height={48} className="w-12 h-12 rounded-lg object-cover bg-warm shrink-0" />
-                  : <span aria-hidden="true" className="w-12 h-12 rounded-lg bg-warm shrink-0" />}
+                  ? <img src={foto} alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-lg bg-warm object-cover" />
+                  : <span aria-hidden="true" className="h-12 w-12 shrink-0 rounded-lg bg-warm" />}
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14px] text-ink leading-snug">{i.productName}</p>
+                  <p className="text-[14px] leading-snug text-ink">{i.productName}</p>
                   {v && <p className="text-[12.5px] text-faint">{v}</p>}
                 </div>
-                <span className="text-[13px] text-mid tabular-nums shrink-0">{i.quantity}×</span>
+                <span className="tabular-nums shrink-0 text-[13px] text-mid">{i.quantity}×</span>
               </li>
             );
           })}
         </ul>
         <ReturnPhotos paths={t.fotos} />
         {t.reason && t.reason !== 'Desistiu da compra.' && (
-          <p className="text-[13.5px] text-mid leading-relaxed"><span className="text-faint">Motivo:</span> {t.reason}</p>
+          <p className="text-[13.5px] leading-relaxed text-mid"><span className="text-faint">Motivo:</span> {t.reason}</p>
         )}
       </section>
 
-      <section className="rounded-2xl bg-warm/60 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
-        <p className="text-[13.5px] text-ink flex-1">Alguma dúvida sobre a troca?</p>
+      <section className="flex flex-col gap-3 rounded-2xl bg-warm/60 px-5 py-4 sm:flex-row sm:items-center">
+        <p className="flex-1 text-[13.5px] text-ink">Alguma dúvida sobre a troca?</p>
         {whats
           ? <a href={whats} target="_blank" rel="noopener noreferrer" className="btn-outline self-start">Falar no WhatsApp</a>
           : <Link href="/trocas-e-devolucoes" className="btn-outline self-start">Ver a política de trocas</Link>}
@@ -316,7 +316,7 @@ function CopiarCodigo({ code }: { code: string }) {
           if (!navigator.clipboard) { flash('failed'); return; }
           navigator.clipboard.writeText(code).then(() => flash('copied'), () => flash('failed'));
         }}
-        className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-ink text-paper text-[13px] font-semibold hover:bg-clay transition-colors"
+        className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-colors hover:bg-clay"
       >
         {state === 'copied' ? 'Código copiado' : 'Copiar código'}
       </button>

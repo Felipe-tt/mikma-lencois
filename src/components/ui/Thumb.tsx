@@ -12,7 +12,7 @@ const STORAGE = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/mikma-lenco
  */
 export function Thumb({ src, alt = '', sizes = '64px', className = 'object-cover' }: { src: string; alt?: string; sizes?: string; className?: string }) {
   if (!STORAGE.test(src)) {
-    return <img src={src} alt={alt} className={`absolute inset-0 w-full h-full ${className}`} loading="lazy" decoding="async" />;
+    return <img src={src} alt={alt} className={`absolute inset-0 h-full w-full ${className}`} loading="lazy" decoding="async" />;
   }
   return <Image src={src} alt={alt} fill sizes={sizes} className={className} />;
 }

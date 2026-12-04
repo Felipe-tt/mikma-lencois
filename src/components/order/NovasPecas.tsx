@@ -92,29 +92,29 @@ export function NovasPecas({ order, qty, defeito, getToken, onChange }: {
         const opcoes = (produtos ?? []).filter(p => !cat || p.category === cat);
         const prod = produtos?.find(p => p.id === atual.productId);
         return (
-          <div key={i.sku} className="rounded-xl border border-mist p-3 flex flex-col gap-2">
+          <div key={i.sku} className="border border-mist flex flex-col gap-2 rounded-xl p-3">
             <p className="text-[11.5px] text-faint">No lugar de: {original(i.sku).productName} · {variantLabel(original(i.sku).variant)}</p>
             <select aria-label={`Peça nova no lugar de ${i.productName}`} value={atual.productId} disabled={!produtos}
               onChange={e => {
                 const p = produtos?.find(x => x.id === e.target.value);
                 setEscolha(s => ({ ...s, [i.sku]: { productId: e.target.value, variantId: p?.variants[0]?.id ?? '' } }));
               }}
-              className="h-11 w-full min-w-0 truncate rounded-lg border border-mist bg-paper px-3 text-[14px] text-ink">
+              className="border border-mist bg-paper h-11 w-full min-w-0 truncate rounded-lg px-3 text-[14px] text-ink">
               {!produtos && <option>Carregando…</option>}
               {opcoes.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
-            {prod && <p className="text-[12px] text-mid tabular-nums">{formatCurrency(prod.price)} cada</p>}
+            {prod && <p className="tabular-nums text-[12px] text-mid">{formatCurrency(prod.price)} cada</p>}
             {prod && prod.variants.length > 1 && (
               <select aria-label={`Tamanho e cor da peça nova no lugar de ${i.productName}`} value={atual.variantId}
                 onChange={e => setEscolha(s => ({ ...s, [i.sku]: { ...s[i.sku], variantId: e.target.value } }))}
-                className="h-11 w-full min-w-0 truncate rounded-lg border border-mist bg-paper px-3 text-[14px] text-ink">
+                className="border border-mist bg-paper h-11 w-full min-w-0 truncate rounded-lg px-3 text-[14px] text-ink">
                 {prod.variants.map(v => <option key={v.id} value={v.id}>{variantLabel(v)}</option>)}
               </select>
             )}
           </div>
         );
       })}
-      <div className="rounded-xl bg-warm/60 px-3 py-2.5 text-[12.5px] text-mid flex flex-col gap-0.5" aria-live="polite">
+      <div className="flex flex-col gap-0.5 rounded-xl bg-warm/60 px-3 py-2.5 text-[12.5px] text-mid" aria-live="polite">
         {cotando || !cotacao ? (
           <span>{erro || 'Calculando o valor…'}</span>
         ) : (
@@ -123,7 +123,7 @@ export function NovasPecas({ order, qty, defeito, getToken, onChange }: {
               <span className="flex justify-between"><span>Diferença de preço</span><span className="tabular-nums">{cotacao.diferencaCents > 0 ? '+ ' : '- '}{formatCurrency(Math.abs(cotacao.diferencaCents))}</span></span>
             )}
             <span className="flex justify-between"><span>Frete do novo envio ({cotacao.freteLabel})</span><span className="tabular-nums">{formatCurrency(cotacao.freteCents)}</span></span>
-            <span className="flex justify-between text-ink font-semibold pt-1">
+            <span className="flex justify-between pt-1 font-semibold text-ink">
               <span>{cotacao.saldoCents > 0 ? 'Você paga por PIX' : cotacao.saldoCents < 0 ? 'Você recebe de volta' : 'Total'}</span>
               <span className="tabular-nums">{formatCurrency(Math.abs(cotacao.saldoCents))}</span>
             </span>

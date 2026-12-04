@@ -105,18 +105,18 @@ export default function PedidosPage() {
 
   return (
     <div>
-      <div className="border-b border-mist bg-warm/60">
-        <div className="container-shop py-6 sm:py-8 flex items-end justify-between gap-4">
+      <div className="border-mist border-b bg-warm/60">
+        <div className="container-shop flex items-end justify-between gap-4 py-6 sm:py-8">
           <div>
             {!isGuest && (
-              <Link href="/conta" className="group relative before:absolute before:-inset-y-3 before:inset-x-0 before:content-[''] inline-flex items-center gap-1.5 text-[12px] font-medium text-mid hover:text-ink transition-colors duration-150 mb-5">
+              <Link href="/conta" className="group relative mb-5 inline-flex items-center gap-1.5 text-[12px] font-medium text-mid transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
                 Área do cliente
               </Link>
             )}
-            <h1 className="font-display font-normal text-ink text-[1.9rem] sm:text-4xl leading-[1.05] tracking-[-0.015em]">Meus pedidos</h1>
+            <h1 className="font-display text-[1.9rem] leading-[1.05] font-normal tracking-[-0.015em] text-ink sm:text-4xl">Meus pedidos</h1>
             {isGuest && (
-              <p className="mt-2 text-[13px] text-mid leading-relaxed max-w-[52ch]">
+              <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-mid">
                 Compras sem cadastro feitas neste aparelho.{' '}
                 <Link href="/cadastro" onClick={() => setReturnTo('/conta/pedidos')} className="font-semibold text-clay underline underline-offset-4 hover:text-ink">
                   Crie sua conta
@@ -126,17 +126,17 @@ export default function PedidosPage() {
             )}
           </div>
           {!isGuest && (
-            <Link href="/perfil" className="inline-flex items-center h-9 px-4 shrink-0 rounded-full border border-mist-d text-[13px] font-medium text-mid hover:text-ink hover:border-ink hover:bg-paper transition-colors mb-1">
+            <Link href="/perfil" className="border mb-1 inline-flex h-9 shrink-0 items-center rounded-full border-mist-d px-4 text-[13px] font-medium text-mid transition-colors hover:border-ink hover:bg-paper hover:text-ink">
               Meus dados
             </Link>
           )}
         </div>
       </div>
 
-      <div className="container-shop py-6 sm:py-8 pb-20 grid lg:grid-cols-[minmax(0,1fr)_300px] gap-8 lg:gap-12 items-start">
+      <div className="container-shop grid items-start gap-8 py-6 pb-20 sm:py-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12">
         <div className="min-w-0">
         {listError ? (
-          <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 text-red-700 text-sm px-4 py-4 flex items-center justify-between gap-3">
+          <div role="alert" className="border flex items-center justify-between gap-3 rounded-2xl border-red-200 bg-red-50 px-4 py-4 text-sm text-red-700">
             <span>Não foi possível carregar seus pedidos. Verifique sua conexão.</span>
             <button type="button" onClick={() => window.location.reload()} className="shrink-0 text-xs font-semibold underline underline-offset-2">Tentar de novo</button>
           </div>
@@ -152,44 +152,44 @@ export default function PedidosPage() {
         ) : (
           <div className="flex flex-col gap-4">
             {orders.map(order => (
-              <div key={order.id} className="rounded-2xl overflow-hidden border border-mist bg-paper">
+              <div key={order.id} className="border border-mist bg-paper overflow-hidden rounded-2xl">
                 {/* Header do pedido */}
-                <div className="flex items-start justify-between gap-4 px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
+                <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
                   <div className="flex items-start gap-4">
                     {/* Thumbnail do primeiro item */}
                     {order.items[0]?.image && (
-                      <div className="relative w-12 h-[60px] shrink-0 overflow-hidden rounded-lg bg-warm border border-mist/60">
+                      <div className="border relative h-[60px] w-12 shrink-0 overflow-hidden rounded-lg border-mist/60 bg-warm">
                         <Thumb src={order.items[0].image} alt={order.items[0].productName} />
                         {order.items.length > 1 && (
-                          <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-ink/80 text-paper text-[9px] font-bold flex items-center justify-center rounded-full">
+                          <span className="absolute -right-0.5 -bottom-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-ink/80 text-[9px] font-bold text-paper">
                             +{order.items.length - 1}
                           </span>
                         )}
                       </div>
                     )}
                     <div>
-                      <p className="text-[11px] text-faint font-mono mb-1">#{order.id.slice(-8).toUpperCase()}</p>
-                      <p className="font-display text-xl sm:text-2xl text-ink">{formatCurrency(order.totalCents)}</p>
-                      <p className="text-[11px] text-faint mt-1 whitespace-nowrap">
+                      <p className="mb-1 font-mono text-[11px] text-faint">#{order.id.slice(-8).toUpperCase()}</p>
+                      <p className="font-display text-xl text-ink sm:text-2xl">{formatCurrency(order.totalCents)}</p>
+                      <p className="mt-1 text-[11px] whitespace-nowrap text-faint">
                         {order.createdAt ? formatTsDateTime(order.createdAt) : '-'}
                       </p>
                       {/* No celular o selo vai embaixo: do lado ele quebrava
                           em duas linhas e espremia a data. */}
-                      <span className={`${BADGES[order.status] ?? 'badge'} sm:!hidden mt-2.5 whitespace-nowrap`}>
+                      <span className={`${BADGES[order.status] ?? 'badge'} mt-2.5 whitespace-nowrap sm:!hidden`}>
                         {LABELS[order.status] ?? 'Em andamento'}
                       </span>
                     </div>
                   </div>
-                  <span className={`${BADGES[order.status] ?? 'badge'} !hidden sm:!inline-flex shrink-0 whitespace-nowrap`}>
+                  <span className={`${BADGES[order.status] ?? 'badge'} !hidden shrink-0 whitespace-nowrap sm:!inline-flex`}>
                     {LABELS[order.status] ?? 'Em andamento'}
                   </span>
                 </div>
 
                 {/* Itens */}
-                <div className="border-t border-mist px-5 sm:px-6 py-4 flex flex-col gap-2">
+                <div className="border-mist flex flex-col gap-2 border-t px-5 py-4 sm:px-6">
                   {order.items.map(item => (
                     <div key={item.sku} className="flex justify-between text-sm text-mid">
-                      <span className="font-medium text-ink truncate mr-4">{item.productName}</span>
+                      <span className="mr-4 truncate font-medium text-ink">{item.productName}</span>
                       <span className="shrink-0">{item.quantity}× {formatCurrency(item.unitPrice)}</span>
                     </div>
                   ))}
@@ -197,7 +197,7 @@ export default function PedidosPage() {
 
                 {/* CTA de avaliação, só em pedidos entregues */}
                 {order.status === 'delivered' && (
-                  <div className="border-t border-mist px-5 sm:px-6 py-3.5 flex flex-col gap-2">
+                  <div className="border-mist flex flex-col gap-2 border-t px-5 py-3.5 sm:px-6">
                     <p className="text-[12px] text-mid">Gostou? Conte o que achou:</p>
                     <div className="flex flex-wrap gap-2">
                       {/* Um por produto (o mesmo produto em dois tamanhos é uma avaliação só). */}
@@ -205,9 +205,9 @@ export default function PedidosPage() {
                         <Link
                           key={item.productId}
                           href={`/produtos/${item.productId}#avaliacoes`}
-                          className="inline-flex items-center gap-1.5 max-w-full h-9 px-3.5 rounded-full border border-mist-d text-[12.5px] text-ink hover:border-clay hover:text-clay transition-colors"
+                          className="border inline-flex h-9 max-w-full items-center gap-1.5 rounded-full border-mist-d px-3.5 text-[12.5px] text-ink transition-colors hover:border-clay hover:text-clay"
                         >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="text-clay shrink-0"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0 text-clay"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>
                           <span className="truncate">Avaliar {item.productName}</span>
                         </Link>
                       ))}
@@ -217,13 +217,13 @@ export default function PedidosPage() {
 
                 {/* Rastreio inline com copiar */}
                 {order.delivery?.trackingCode && (
-                  <div className="border-t border-mist px-5 sm:px-6 py-3 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-[12px] text-mid min-w-0">
+                  <div className="border-mist flex items-center justify-between gap-3 border-t px-5 py-3 sm:px-6">
+                    <div className="flex min-w-0 items-center gap-2 text-[12px] text-mid">
                       <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-faint"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 3v5h-7V8zM5.5 21a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM18.5 21a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/></svg>
                       {order.delivery.carrier && (
-                        <span className="text-faint shrink-0">{carrierName(order.delivery.carrier)} ·</span>
+                        <span className="shrink-0 text-faint">{carrierName(order.delivery.carrier)} ·</span>
                       )}
-                      <span className="font-mono font-semibold text-ink truncate">{order.delivery.trackingCode}</span>
+                      <span className="truncate font-mono font-semibold text-ink">{order.delivery.trackingCode}</span>
                     </div>
                     <button
                       onClick={async () => {
@@ -232,7 +232,7 @@ export default function PedidosPage() {
                           setTimeout(() => setCopiedId(c => (c === order.id ? null : c)), 2000);
                         }
                       }}
-                      className="shrink-0 inline-flex items-center min-h-10 px-2 -mr-2 text-[11px] font-semibold text-clay hover:text-clay-d transition-colors"
+                      className="-mr-2 inline-flex min-h-10 shrink-0 items-center px-2 text-[11px] font-semibold text-clay transition-colors hover:text-clay-d"
                     >
                       {copiedId === order.id ? 'Copiado' : 'Copiar'}
                     </button>
@@ -241,10 +241,10 @@ export default function PedidosPage() {
 
                 {/* ── Ações para pedido pendente ── */}
                 {(order.status === 'pending_payment' || order.status === 'payment_expired') && (
-                  <div className="border-t border-amber-100 bg-amber-50 px-5 sm:px-6 py-4">
-                    <div className="flex items-start gap-3 mb-3">
-                      <IconAlert size={16} className="text-amber-500 shrink-0 mt-0.5" />
-                      <p className="text-xs text-amber-700 leading-relaxed">
+                  <div className="border-t border-amber-100 bg-amber-50 px-5 py-4 sm:px-6">
+                    <div className="mb-3 flex items-start gap-3">
+                      <IconAlert size={16} className="mt-0.5 shrink-0 text-amber-500" />
+                      <p className="text-xs leading-relaxed text-amber-700">
                         {order.status === 'payment_expired'
                           ? 'O PIX deste pedido expirou. Gere um novo código para pagar.'
                           : 'Este pedido está aguardando pagamento. Gere o PIX para pagar ou cancele se não quiser mais.'}
@@ -252,24 +252,24 @@ export default function PedidosPage() {
                     </div>
 
                     {actionError[order.id] && (
-                      <p className="text-xs text-red-600 mb-3">{actionError[order.id]}</p>
+                      <p className="mb-3 text-xs text-red-600">{actionError[order.id]}</p>
                     )}
 
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => handlePayNow(order)}
                         disabled={actionOrderId === order.id}
-                        className="btn-clay text-xs px-5 py-2.5 font-semibold tracking-wide"
+                        className="btn-clay px-5 py-2.5 text-xs font-semibold tracking-wide"
                       >
                         {actionOrderId === order.id
-                          ? <><span className="spinner w-3.5 h-3.5" /> Gerando…</>
+                          ? <><span className="spinner h-3.5 w-3.5" /> Gerando…</>
                           : order.status === 'payment_expired' ? 'Gerar novo PIX' : 'Pagar agora'
                         }
                       </button>
                       <button
                         onClick={() => handleCancel(order)}
                         disabled={actionOrderId === order.id}
-                        className="inline-flex items-center min-h-10 px-1 text-xs text-mid hover:text-red-600 transition-colors font-medium underline underline-offset-2"
+                        className="inline-flex min-h-10 items-center px-1 text-xs font-medium text-mid underline underline-offset-2 transition-colors hover:text-red-600"
                       >
                         Cancelar pedido
                       </button>
@@ -279,8 +279,8 @@ export default function PedidosPage() {
 
                 {/* Link para detalhe */}
                 {order.status !== 'pending_payment' && (
-                  <div className="border-t border-mist px-5 sm:px-6 py-1">
-                    <Link href={`/pedidos/${order.id}`} className="inline-flex items-center gap-1 min-h-10 text-xs font-medium text-mid hover:text-clay transition-colors">
+                  <div className="border-mist border-t px-5 py-1 sm:px-6">
+                    <Link href={`/pedidos/${order.id}`} className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-mid transition-colors hover:text-clay">
                       Ver detalhes
                     </Link>
                   </div>
@@ -292,10 +292,10 @@ export default function PedidosPage() {
         </div>
 
         {/* Lateral no desktop: ajuda pós-compra (antes o terço direito ficava vazio) */}
-        <aside className="hidden lg:flex flex-col gap-4 sticky top-24">
-          <div className="rounded-3xl border border-mist bg-warm/40 p-6">
-            <p className="font-display text-[1.25rem] text-ink leading-tight">Precisa de ajuda?</p>
-            <p className="text-[13px] text-mid mt-1.5 leading-relaxed">Dúvida sobre entrega, troca ou pagamento? A gente resolve.</p>
+        <aside className="sticky top-24 hidden flex-col gap-4 lg:flex">
+          <div className="border border-mist rounded-3xl bg-warm/40 p-6">
+            <p className="font-display text-[1.25rem] leading-tight text-ink">Precisa de ajuda?</p>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-mid">Dúvida sobre entrega, troca ou pagamento? A gente resolve.</p>
             <ul className="mt-5 flex flex-col gap-1">
               {[
                 { href: '/trocas-e-devolucoes', label: 'Trocas e devoluções' },
@@ -303,7 +303,7 @@ export default function PedidosPage() {
                 { href: '/sobre', label: 'Falar com a loja' },
               ].map(l => (
                 <li key={l.href}>
-                  <Link href={l.href} className="group flex items-center justify-between rounded-xl px-3 py-2.5 -mx-3 text-[13.5px] text-ink hover:bg-paper transition-colors">
+                  <Link href={l.href} className="group -mx-3 flex items-center justify-between rounded-xl px-3 py-2.5 text-[13.5px] text-ink transition-colors hover:bg-paper">
                     {l.label}
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="text-faint transition-transform duration-200 group-hover:translate-x-0.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                   </Link>

@@ -43,21 +43,21 @@ export function PainelPushOptIn() {
 
   // Uma linha só: antes era um cartão alto com texto longo.
   return (
-    <div data-no-print className="mb-6 flex items-center gap-3 px-4 py-2.5 bg-white dark:bg-warm border border-mist rounded-xl">
+    <div data-no-print className="bg-white border border-mist mb-6 flex items-center gap-3 rounded-xl px-4 py-2.5 dark:bg-warm">
       <svg aria-hidden="true" className="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C4714A" strokeWidth="2">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
         <path d="M13.73 21a2 2 0 0 1-3.46 0" />
       </svg>
-      <p className="flex-1 min-w-0 text-[12.5px] text-mid leading-snug">
+      <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-mid">
         {status === 'error' ? <span className="text-red-600">Não foi possível ativar. Tente de novo.</span> : 'Receber aviso no celular a cada pedido novo'}
       </p>
-      <button onClick={handleDismiss} className="shrink-0 text-[12px] text-faint px-2 min-h-9 hover:text-mid">
+      <button onClick={handleDismiss} className="min-h-9 shrink-0 px-2 text-[12px] text-faint hover:text-mid">
         Agora não
       </button>
       <button
         onClick={handleEnable}
         disabled={status === 'loading' || status === 'done'}
-        className="shrink-0 text-[12px] font-semibold text-paper bg-clay-l px-3.5 min-h-9 rounded-full disabled:opacity-60"
+        className="min-h-9 shrink-0 rounded-full bg-clay-l px-3.5 text-[12px] font-semibold text-paper disabled:opacity-60"
       >
         {status === 'done' ? 'Ativado ✓' : status === 'loading' ? 'Ativando…' : 'Ativar'}
       </button>

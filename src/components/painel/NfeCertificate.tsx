@@ -83,12 +83,12 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
       {info === undefined ? (
         <p className="text-[12px] text-faint">Carregando…</p>
       ) : info ? (
-        <div className="rounded-lg border border-mist px-3 py-2.5">
+        <div className="border border-mist rounded-lg px-3 py-2.5">
           <p className="text-[13px] font-semibold text-ink">{info.titular}</p>
           <p className="text-[12px] text-mid">
             {info.cnpj ? `CNPJ ${info.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')} · ` : ''}válido até {fmt(info.validTo)}
           </p>
-          {daysLeft <= 30 && <p className="text-[12px] font-semibold text-clay mt-1">{daysLeft < 0 ? 'Vencido: as notas não saem até importar um novo.' : `Vence em ${daysLeft} dias: renove e importe o novo.`}</p>}
+          {daysLeft <= 30 && <p className="mt-1 text-[12px] font-semibold text-clay">{daysLeft < 0 ? 'Vencido: as notas não saem até importar um novo.' : `Vence em ${daysLeft} dias: renove e importe o novo.`}</p>}
         </div>
       ) : (
         <p className="text-[12px] text-faint">Nenhum certificado importado: as notas fiscais não são geradas.</p>
@@ -96,12 +96,12 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
       <div className="flex flex-col gap-2">
         <label htmlFor={`${id}-file`} className="block text-[13px] font-semibold text-mid">{info ? 'Trocar certificado (.pfx)' : 'Certificado A1 (.pfx ou .p12)'}</label>
         <input id={`${id}-file`} type="file" accept=".pfx,.p12,application/x-pkcs12" onChange={e => setFile(e.target.files?.[0] ?? null)}
-          className="text-[13px] text-ink file:mr-3 file:min-h-10 file:px-4 file:rounded-full file:border file:border-mist file:bg-paper file:text-[12px] file:font-semibold" />
+          className="text-[13px] text-ink file:mr-3 file:min-h-10 file:rounded-full file:border file:border-mist file:bg-paper file:px-4 file:text-[12px] file:font-semibold" />
         <label htmlFor={`${id}-pass`} className="block text-[13px] font-semibold text-mid">Senha do certificado</label>
         <input id={`${id}-pass`} type="password" autoComplete="off" value={password} onChange={e => setPassword(e.target.value)} className="panel-input" />
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy || !file || !password} onClick={upload}
-            className="min-h-10 px-4 rounded-full bg-ink text-paper text-[12px] font-semibold disabled:opacity-50">{busy ? 'Conferindo…' : 'Importar certificado'}</button>
+            className="min-h-10 rounded-full bg-ink px-4 text-[12px] font-semibold text-paper disabled:opacity-50">{busy ? 'Conferindo…' : 'Importar certificado'}</button>
           {info && (
             <button type="button" disabled={busy} onClick={remove} className="min-h-10 px-3 text-[12px] font-semibold text-red-700 disabled:opacity-50">Remover</button>
           )}

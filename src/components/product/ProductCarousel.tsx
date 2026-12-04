@@ -52,13 +52,13 @@ export function ProductCarousel({ products }: Props) {
       {/* Setas, desktop, alinhadas com o título da seção */}
       {/* Só aparecem quando há o que rolar (com 2 produtos ficavam ali à toa,
           por cima do "Ver tudo"). */}
-      <div className={`hidden absolute -top-[66px] right-0 gap-2 ${canPrev || canNext ? 'sm:flex' : ''}`}>
+      <div className={`absolute -top-[66px] right-0 hidden gap-2 ${canPrev || canNext ? 'sm:flex' : ''}`}>
         <button
           type="button"
           onClick={() => scrollByStep(-1)}
           disabled={!canPrev}
           aria-label="Ver produtos anteriores"
-          className="w-10 h-10 rounded-full flex items-center justify-center border border-mist text-mid transition-colors duration-150 hover:border-ink hover:text-ink disabled:opacity-25 disabled:pointer-events-none"
+          className="border border-mist flex h-10 w-10 items-center justify-center rounded-full text-mid transition-colors duration-150 hover:border-ink hover:text-ink disabled:pointer-events-none disabled:opacity-25"
         >
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
         </button>
@@ -67,7 +67,7 @@ export function ProductCarousel({ products }: Props) {
           onClick={() => scrollByStep(1)}
           disabled={!canNext}
           aria-label="Ver mais produtos"
-          className="w-10 h-10 rounded-full flex items-center justify-center border border-mist text-mid transition-colors duration-150 hover:border-ink hover:text-ink disabled:opacity-25 disabled:pointer-events-none"
+          className="border border-mist flex h-10 w-10 items-center justify-center rounded-full text-mid transition-colors duration-150 hover:border-ink hover:text-ink disabled:pointer-events-none disabled:opacity-25"
         >
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
         </button>
@@ -77,22 +77,22 @@ export function ProductCarousel({ products }: Props) {
         {/* Fades nas bordas, só aparecem quando há mais conteúdo pra esse lado */}
         <div
           aria-hidden
-          className={`pointer-events-none absolute left-0 top-0 bottom-0 w-10 sm:w-16 z-10 bg-gradient-to-r from-paper to-transparent transition-opacity duration-200 ${canPrev ? 'opacity-100' : 'opacity-0'}`}
+          className={`pointer-events-none absolute top-0 bottom-0 left-0 z-10 w-10 bg-gradient-to-r from-paper to-transparent transition-opacity duration-200 sm:w-16 ${canPrev ? 'opacity-100' : 'opacity-0'}`}
         />
         <div
           aria-hidden
-          className={`pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-16 z-10 bg-gradient-to-l from-paper to-transparent transition-opacity duration-200 ${canNext ? 'opacity-100' : 'opacity-0'}`}
+          className={`pointer-events-none absolute top-0 right-0 bottom-0 z-10 w-10 bg-gradient-to-l from-paper to-transparent transition-opacity duration-200 sm:w-16 ${canNext ? 'opacity-100' : 'opacity-0'}`}
         />
 
         <div
           ref={trackRef}
-          className="flex gap-3 sm:gap-5 overflow-x-auto scrollbar-none snap-x snap-mandatory scroll-pl-1 pb-1"
+          className="scrollbar-none flex snap-x snap-mandatory scroll-pl-1 gap-3 overflow-x-auto pb-1 sm:gap-5"
         >
           {products.map((p) => (
             <div
               key={p.id}
               data-carousel-item
-              className="snap-start shrink-0 w-[44%] sm:w-[30%] lg:w-[22.5%]"
+              className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[22.5%]"
             >
               {/* Carrossel fica no fim da página do produto: carrega lazy. */}
               <ProductCard product={p} />

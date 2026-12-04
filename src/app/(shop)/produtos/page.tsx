@@ -122,20 +122,20 @@ export default async function ProdutosPage({ searchParams }: Props) {
   return (
     <div>
       {/* ── Título ── */}
-      <div className="container-shop pt-6 sm:pt-9 pb-4 sm:pb-5">
+      <div className="container-shop pt-6 pb-4 sm:pt-9 sm:pb-5">
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="font-semibold text-[10px] tracking-[0.24em] uppercase text-faint mb-2">
+            <p className="mb-2 text-[10px] font-semibold tracking-[0.24em] text-faint uppercase">
               {search ? 'Resultado da busca' : 'Catálogo'}
             </p>
-            <h1 className="font-display font-normal text-ink text-[1.9rem] sm:text-4xl leading-tight">
+            <h1 className="font-display text-[1.9rem] leading-tight font-normal text-ink sm:text-4xl">
               {heading}
             </h1>
-            <p className="text-[12px] text-faint mt-1.5 font-semibold tabular-nums">
+            <p className="tabular-nums mt-1.5 text-[12px] font-semibold text-faint">
               {shownTotal} {search ? (shownTotal === 1 ? 'resultado' : 'resultados') : (shownTotal === 1 ? 'produto' : 'produtos')}
               {hasFilter && (
                 <Link href={hrefWith({ categoria: undefined, tamanho: undefined, pagina: undefined })} scroll={false}
-                  className="ml-2.5 font-medium text-clay hover:text-clay-d underline-offset-4 hover:underline">
+                  className="ml-2.5 font-medium text-clay underline-offset-4 hover:text-clay-d hover:underline">
                   Limpar filtros
                 </Link>
               )}
@@ -149,20 +149,20 @@ export default async function ProdutosPage({ searchParams }: Props) {
 
       {/* ── Categorias: abas fixas logo abaixo do cabeçalho do site ── */}
       {orderedCats.length > 1 && (
-        <div className="sticky top-[60px] z-30 bg-paper/92 backdrop-blur-md border-y border-mist">
-          <nav aria-label="Categoria" className="container-shop overflow-x-auto overflow-y-hidden scrollbar-none">
-            <ul className="flex items-stretch gap-6 sm:gap-8 w-max h-12">
+        <div className="border-mist sticky top-[60px] z-30 border-y bg-paper/92 backdrop-blur-md">
+          <nav aria-label="Categoria" className="container-shop scrollbar-none overflow-x-auto overflow-y-hidden">
+            <ul className="flex h-12 w-max items-stretch gap-6 sm:gap-8">
               {[{ name: 'Tudo', key: undefined as string | undefined, count: allCount }, ...orderedCats.map(c => ({ ...c, key: c.name }))].map(c => {
                 const on = categoria === c.key;
                 return (
                   <li key={c.name} className="flex">
                     <Link href={hrefWith({ categoria: c.key, pagina: undefined })} scroll={false}
                       aria-current={on ? 'page' : undefined}
-                      className={`relative flex items-center gap-1.5 text-[13.5px] whitespace-nowrap transition-colors duration-200 ${on ? 'text-ink font-semibold' : 'text-mid hover:text-ink'}`}>
+                      className={`relative flex items-center gap-1.5 text-[13.5px] whitespace-nowrap transition-colors duration-200 ${on ? 'font-semibold text-ink' : 'text-mid hover:text-ink'}`}>
                       {c.name}
-                      {!search && <span className={`text-[10.5px] tabular-nums ${on ? 'text-clay' : 'text-faint'}`}>{c.count}</span>}
+                      {!search && <span className={`tabular-nums text-[10.5px] ${on ? 'text-clay' : 'text-faint'}`}>{c.count}</span>}
                       <span aria-hidden="true"
-                        className={`absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-ink origin-center transition-transform duration-300 ease-out ${on ? 'scale-x-100' : 'scale-x-0'}`} />
+                        className={`absolute inset-x-0 -bottom-px h-[2px] origin-center rounded-full bg-ink transition-transform duration-300 ease-out ${on ? 'scale-x-100' : 'scale-x-0'}`} />
                     </Link>
                   </li>
                 );
@@ -172,13 +172,13 @@ export default async function ProdutosPage({ searchParams }: Props) {
         </div>
       )}
 
-      <div className="container-shop pt-5 sm:pt-7 pb-20">
+      <div className="container-shop pt-5 pb-20 sm:pt-7">
         <div>
 
           {/* ── Tamanho: a cama desenhada na proporção de cada um ── */}
           {sizes.length > 1 && (
-            <nav aria-label="Tamanho" className="mb-6 sm:mb-8 -mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto overflow-y-hidden scrollbar-none">
-              <ul className="flex gap-2.5 w-max">
+            <nav aria-label="Tamanho" className="-mx-4 mb-6 scrollbar-none overflow-x-auto overflow-y-hidden px-4 sm:mx-0 sm:mb-8 sm:px-0">
+              <ul className="flex w-max gap-2.5">
                 {[{ key: undefined as string | undefined, label: 'Todos', w: 0 }, ...sizes.map(sz => ({ key: sz.key as string | undefined, label: sz.label, w: sizeDims(sz.key, lines)[0] }))].map(sz => {
                   const on = tamanho === sz.key;
                   const dims = sz.key ? sizeDims(sz.key, lines) : null;
@@ -186,12 +186,12 @@ export default async function ProdutosPage({ searchParams }: Props) {
                     <li key={sz.label}>
                       <Link href={hrefWith({ tamanho: sz.key, pagina: undefined })} scroll={false}
                         aria-current={on ? 'page' : undefined}
-                        className={`group flex flex-col items-center justify-end gap-1.5 w-[5.6rem] h-[5.4rem] rounded-2xl border px-2 pb-2.5 pt-3 transition-[border-color,background-color,box-shadow] duration-200 ${on ? 'border-ink bg-warm shadow-[0_6px_18px_-10px_rgba(40,24,12,0.45)]' : 'border-mist bg-paper hover:border-mist-d hover:bg-warm/50'}`}>
-                        <span className="h-7 flex items-end">
+                        className={`border group flex h-[5.4rem] w-[5.6rem] flex-col items-center justify-end gap-1.5 rounded-2xl px-2 pt-3 pb-2.5 transition-[border-color,background-color,box-shadow] duration-200 ${on ? 'border-ink bg-warm shadow-[0_6px_18px_-10px_rgba(40,24,12,0.45)]' : 'border-mist bg-paper hover:border-mist-d hover:bg-warm/50'}`}>
+                        <span className="flex h-7 items-end">
                           {sz.key ? <BedGlyph widthCm={sz.w} pillows={sz.key === 'solteiro' || sz.key === 'berco' ? 1 : 2} on={on} /> : <AllBedsGlyph on={on} />}
                         </span>
                         <span className={`text-[12.5px] leading-none ${on ? 'font-semibold text-ink' : 'text-ink'}`}>{sz.label}</span>
-                        <span className="text-[10px] leading-none text-faint tabular-nums">{dims ? `${dims[0]} x ${dims[1]}` : search ? '\u00a0' : `${catCount} ${catCount === 1 ? 'item' : 'itens'}`}</span>
+                        <span className="tabular-nums text-[10px] leading-none text-faint">{dims ? `${dims[0]} x ${dims[1]}` : search ? '\u00a0' : `${catCount} ${catCount === 1 ? 'item' : 'itens'}`}</span>
                       </Link>
                     </li>
                   );
@@ -204,7 +204,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
           <div className="min-w-0">
             <CatalogResults>
             {approximate && products.length > 0 && (
-              <p role="status" className="mb-6 rounded-2xl border border-mist bg-warm/50 px-4 py-3 text-[13px] text-mid leading-relaxed">
+              <p role="status" className="border border-mist mb-6 rounded-2xl bg-warm/50 px-4 py-3 text-[13px] leading-relaxed text-mid">
                 Nada com todas as palavras de <strong className="font-semibold text-ink">“{search}”</strong>. Estes são os mais parecidos.
               </p>
             )}
@@ -223,7 +223,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
                 ] : []}
               />
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-9">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 xl:grid-cols-4">
                 {/* Prioridade alta só nas 2 primeiras (primeira linha no mobile);
                     mais que isso dilui o ganho e disputa banda com o LCP. */}
                 {products.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 2} />)}
@@ -231,7 +231,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
             )}
             {hasMore && (
               <div className="mt-14 flex flex-col items-center gap-3">
-                <p className="text-[12.5px] text-faint tabular-nums">Mostrando {products.length} de {shownTotal}</p>
+                <p className="tabular-nums text-[12.5px] text-faint">Mostrando {products.length} de {shownTotal}</p>
                 <Link href={hrefWith({ pagina: String(page + 1) })} scroll={false} className="btn-outline">
                   Ver mais produtos
                 </Link>

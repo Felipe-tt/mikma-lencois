@@ -18,19 +18,19 @@ interface Props {
 
 export function EmptyState({ icon, title, description, actions, className = '' }: Props) {
   return (
-    <div className={`flex flex-col items-center justify-center py-20 sm:py-28 px-6 text-center rounded-3xl border border-dashed border-mist-d ${className}`}>
+    <div className={`border flex flex-col items-center justify-center rounded-3xl border-dashed border-mist-d px-6 py-20 text-center sm:py-28 ${className}`}>
       {icon && (
-        <div className="w-16 h-16 rounded-full bg-warm text-mid flex items-center justify-center mb-5 [&_svg]:w-7 [&_svg]:h-7">
+        <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-warm text-mid [&_svg]:h-7 [&_svg]:w-7">
           {icon}
         </div>
       )}
-      <p className="font-display font-normal text-ink text-2xl mb-2">{title}</p>
+      <p className="font-display mb-2 text-2xl font-normal text-ink">{title}</p>
       {description && (
-        <p className="text-[14px] text-mid leading-relaxed max-w-[32ch] mb-6">{description}</p>
+        <p className="mb-6 max-w-[32ch] text-[14px] leading-relaxed text-mid">{description}</p>
       )}
       {!description && actions && <div className="mb-6" />}
       {actions && actions.length > 0 && (
-        <div className="flex flex-wrap gap-3 justify-center">
+        <div className="flex flex-wrap justify-center gap-3">
           {actions.map((action, i) => {
             const cls = action.variant === 'outline'
               ? 'btn-outline text-[13px]'

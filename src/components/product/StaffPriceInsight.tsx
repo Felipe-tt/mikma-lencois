@@ -59,14 +59,14 @@ function Panel({ detail, error }: { detail: Detail | null; error: string }) {
   const diff = store ? price - store : 0;
   const shown = useCountUp(price, store ?? price, !!detail);
 
-  if (error) return <p className="text-[12.5px] text-mid leading-relaxed">{error}</p>;
+  if (error) return <p className="text-[12.5px] leading-relaxed text-mid">{error}</p>;
   if (!detail) {
     return (
       <div className="flex flex-col gap-2.5" aria-hidden="true">
-        <div className="h-7 w-32 rounded-md skeleton" />
-        <div className="h-2.5 w-full rounded-full skeleton" />
-        <div className="h-4 w-full rounded skeleton" />
-        <div className="h-4 w-3/4 rounded skeleton" />
+        <div className="skeleton h-7 w-32 rounded-md" />
+        <div className="skeleton h-2.5 w-full rounded-full" />
+        <div className="skeleton h-4 w-full rounded-sm" />
+        <div className="skeleton h-4 w-3/4 rounded-sm" />
       </div>
     );
   }
@@ -78,11 +78,11 @@ function Panel({ detail, error }: { detail: Detail | null; error: string }) {
     <div className="flex flex-col gap-3.5">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-faint">No site hoje</p>
-          <p className="font-display text-[1.75rem] leading-none text-ink tabular-nums mt-1">{formatCurrency(shown)}</p>
+          <p className="text-[10px] font-semibold tracking-[0.16em] text-faint uppercase">No site hoje</p>
+          <p className="font-display tabular-nums mt-1 text-[1.75rem] leading-none text-ink">{formatCurrency(shown)}</p>
         </div>
         {store && diff > 0 && (
-          <span className="staff-insight-chip inline-flex items-center gap-1 rounded-full bg-clay/12 text-clay px-2.5 py-1 text-[12px] font-semibold tabular-nums">
+          <span className="tabular-nums staff-insight-chip inline-flex items-center gap-1 rounded-full bg-clay/12 px-2.5 py-1 text-[12px] font-semibold text-clay">
             <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>
             {pctText((diff / store) * 100)}
           </span>
@@ -101,41 +101,41 @@ function Panel({ detail, error }: { detail: Detail | null; error: string }) {
 
           <dl className="flex flex-col gap-1.5 text-[12.5px]">
             <div className="staff-insight-row flex items-center justify-between gap-4" style={{ animationDelay: '120ms' }}>
-              <dt className="flex items-center gap-2 text-mid"><span aria-hidden="true" className="w-2 h-2 rounded-full bg-ink/75" />Loja física</dt>
+              <dt className="flex items-center gap-2 text-mid"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-ink/75" />Loja física</dt>
               <dd className="tabular-nums text-ink">{formatCurrency(store)}</dd>
             </div>
             <div className="staff-insight-row flex items-center justify-between gap-4" style={{ animationDelay: '200ms' }}>
-              <dt className="flex items-center gap-2 text-mid"><span aria-hidden="true" className="w-2 h-2 rounded-full bg-clay" />Acréscimo de {pctText(detail.pct)}</dt>
+              <dt className="flex items-center gap-2 text-mid"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-clay" />Acréscimo de {pctText(detail.pct)}</dt>
               <dd className="tabular-nums text-ink">+ {formatCurrency(markup)}</dd>
             </div>
             {pixFee > 0 && (
               <div className="staff-insight-row flex items-center justify-between gap-4" style={{ animationDelay: '240ms' }}>
-                <dt className="flex items-center gap-2 text-mid"><span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-600/80" />Taxa AbacatePay (PIX)</dt>
+                <dt className="flex items-center gap-2 text-mid"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-600/80" />Taxa AbacatePay (PIX)</dt>
                 <dd className="tabular-nums text-ink">+ {formatCurrency(pixFee)}</dd>
               </div>
             )}
             {detail.rounding === '90' && (
               <div className="staff-insight-row flex items-center justify-between gap-4" style={{ animationDelay: '280ms' }}>
-                <dt className="flex items-center gap-2 text-mid"><span aria-hidden="true" className="staff-insight-stripes w-2 h-2 rounded-full bg-clay-l" />Para terminar em ,90</dt>
+                <dt className="flex items-center gap-2 text-mid"><span aria-hidden="true" className="staff-insight-stripes h-2 w-2 rounded-full bg-clay-l" />Para terminar em ,90</dt>
                 <dd className="tabular-nums text-ink">{roundUp > 0 ? `+ ${formatCurrency(roundUp)}` : <span className="text-faint">já termina em ,90</span>}</dd>
               </div>
             )}
-            <div className="staff-insight-row flex items-center justify-between gap-4 border-t border-mist pt-2 mt-0.5" style={{ animationDelay: '360ms' }}>
+            <div className="border-mist staff-insight-row mt-0.5 flex items-center justify-between gap-4 border-t pt-2" style={{ animationDelay: '360ms' }}>
               <dt className="font-semibold text-ink">Diferença para a loja</dt>
               <dd className="tabular-nums font-semibold text-clay">+ {formatCurrency(diff)}</dd>
             </div>
           </dl>
 
           {detail.pct === 0 && pixFee === 0 && <p className="text-[11.5px] text-faint">Sem acréscimo: o site cobra o mesmo preço da loja.</p>}
-          <p className="text-[11.5px] text-faint leading-relaxed">No cartão, a taxa da AbacatePay entra no total do pedido.</p>
+          <p className="text-[11.5px] leading-relaxed text-faint">No cartão, a taxa da AbacatePay entra no total do pedido.</p>
           {computed !== price && (
-            <p className="text-[11.5px] leading-relaxed rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 px-2.5 py-2">
+            <p className="rounded-lg bg-amber-50 px-2.5 py-2 text-[11.5px] leading-relaxed text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
               Pelas Configurações atuais seria {formatCurrency(computed)}. Salve as Configurações para atualizar.
             </p>
           )}
         </>
       ) : (
-        <p className="text-[12.5px] text-mid leading-relaxed">
+        <p className="text-[12.5px] leading-relaxed text-mid">
           Este produto ainda não tem o preço da loja salvo. Salve o acréscimo em Configurações, na aba Produtos, ou edite o produto.
         </p>
       )}
@@ -226,7 +226,7 @@ export function StaffPriceInsight({ productId, children }: { productId?: string;
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         aria-label="Ver de onde vem este preço (só a equipe vê)"
-        className="staff-insight-trigger relative inline-flex items-center gap-1.5 cursor-help rounded-md -mx-1 px-1 outline-none focus-visible:ring-2 focus-visible:ring-clay/50"
+        className="staff-insight-trigger relative -mx-1 inline-flex cursor-help items-center gap-1.5 rounded-md px-1 outline-none focus-visible:ring-2 focus-visible:ring-clay/50"
         onPointerEnter={e => { if (e.pointerType === 'mouse') show(); }}
         onPointerLeave={e => { if (e.pointerType === 'mouse') hideSoon(); }}
         onClick={e => {
@@ -250,10 +250,10 @@ export function StaffPriceInsight({ productId, children }: { productId?: string;
           onPointerEnter={() => { if (closeTimer.current) clearTimeout(closeTimer.current); }}
           onPointerLeave={e => { if (e.pointerType === 'mouse') hideSoon(); }}
           onClick={e => e.stopPropagation()}
-          className={`staff-insight-panel fixed z-[80] w-[min(300px,calc(100vw-24px))] rounded-2xl border border-mist bg-paper/95 backdrop-blur-xl p-4 text-left shadow-[0_18px_50px_-12px_rgba(40,24,12,0.35)] ${pos.above ? 'staff-insight-above' : ''}`}
+          className={`border border-mist staff-insight-panel fixed z-[80] w-[min(300px,calc(100vw-24px))] rounded-2xl bg-paper/95 p-4 text-left shadow-[0_18px_50px_-12px_rgba(40,24,12,0.35)] backdrop-blur-xl ${pos.above ? 'staff-insight-above' : ''}`}
           style={{ ...(pos.above ? { bottom: pos.y } : { top: pos.y }), left: pos.left, ['--arrow' as string]: `${pos.arrow}px` }}
         >
-          <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-clay mb-3">
+          <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.16em] text-clay uppercase">
             <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
             Só a equipe vê
           </p>

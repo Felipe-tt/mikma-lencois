@@ -140,10 +140,10 @@ export const CardFields = forwardRef<CardFieldsHandle, Props>(function CardField
     <div className="relative">
       {state === 'loading' && (
         <div aria-hidden className="flex flex-col gap-2.5">
-          <div className="h-11 rounded-xl bg-mist/60 animate-pulse" />
+          <div className="h-11 animate-pulse rounded-xl bg-mist/60" />
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="h-11 rounded-xl bg-mist/60 animate-pulse" />
-            <div className="h-11 rounded-xl bg-mist/60 animate-pulse" />
+            <div className="h-11 animate-pulse rounded-xl bg-mist/60" />
+            <div className="h-11 animate-pulse rounded-xl bg-mist/60" />
           </div>
         </div>
       )}

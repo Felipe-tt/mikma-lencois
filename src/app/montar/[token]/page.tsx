@@ -259,19 +259,19 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   }
 
   const header = (<>
-    <header className="shrink-0 border-b border-mist bg-paper">
-      <div className="px-4 md:px-6 h-14 flex items-center gap-3">
+    <header className="border-mist bg-paper shrink-0 border-b">
+      <div className="flex h-14 items-center gap-3 px-4 md:px-6">
         <Image src="/logo-clay.png" alt="Mikma Lençóis" width={76} height={28} className="h-7 w-auto shrink-0" priority />
         {live && (
           <>
-            <span className="h-6 w-px bg-mist shrink-0" aria-hidden="true" />
+            <span className="h-6 w-px shrink-0 bg-mist" aria-hidden="true" />
             <div className="min-w-0 flex-1 leading-tight">
-              <p className="text-[10px] font-bold tracking-[0.18em] uppercase text-faint whitespace-nowrap">Montando junto</p>
-              <h1 className="font-display text-[17px] text-ink truncate">{owner ? `Carrinho de ${owner}` : 'Carrinho compartilhado'}</h1>
+              <p className="text-[10px] font-bold tracking-[0.18em] whitespace-nowrap text-faint uppercase">Montando junto</p>
+              <h1 className="font-display truncate text-[17px] text-ink">{owner ? `Carrinho de ${owner}` : 'Carrinho compartilhado'}</h1>
             </div>
             <span className="shrink-0"><OnlineStack people={online} max={2} /></span>
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold text-mid shrink-0">
-              <span className="relative flex h-2 w-2"><span className="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-60" /><span className="relative h-2 w-2 rounded-full bg-emerald-500" /></span>
+            <span className="hidden shrink-0 items-center gap-1.5 text-[11px] font-semibold text-mid sm:inline-flex">
+              <span className="relative flex h-2 w-2"><span className="absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-60" /><span className="relative h-2 w-2 rounded-full bg-emerald-500" /></span>
               Ao vivo
             </span>
           </>
@@ -284,8 +284,8 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   if (status === 'off') return (
     <>{header}
       <div className="container-shop py-20 text-center">
-        <h1 className="font-display text-3xl text-ink mb-3">Esse link não está mais ativo</h1>
-        <p className="text-sm text-mid max-w-[36ch] mx-auto">Quem compartilhou desligou o link ou ele expirou. Peça um novo para continuar montando o pedido.</p>
+        <h1 className="font-display mb-3 text-3xl text-ink">Esse link não está mais ativo</h1>
+        <p className="mx-auto max-w-[36ch] text-sm text-mid">Quem compartilhou desligou o link ou ele expirou. Peça um novo para continuar montando o pedido.</p>
       </div>
     </>
   );
@@ -293,13 +293,13 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   // Pedido pago: o link fica só com a confirmação.
   if (share?.paidAt) return (
     <>{header}
-      <div className="container-shop min-h-[calc(100dvh-4rem)] flex items-center justify-center py-12">
-        <div className="w-full max-w-sm text-center animate-fade-up">
+      <div className="container-shop flex min-h-[calc(100dvh-4rem)] items-center justify-center py-12">
+        <div className="w-full max-w-sm animate-fade-up text-center">
           <span className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-clay text-paper">
             <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
           </span>
-          <h1 className="font-display text-3xl sm:text-4xl text-ink leading-tight">{owner ?? 'Quem compartilhou'} finalizou o pedido</h1>
-          <p className="mt-3 text-[14px] text-mid leading-relaxed">
+          <h1 className="font-display text-3xl leading-tight text-ink sm:text-4xl">{owner ?? 'Quem compartilhou'} finalizou o pedido</h1>
+          <p className="mt-3 text-[14px] leading-relaxed text-mid">
             {share.paidItems ? `${share.paidItems} ${share.paidItems === 1 ? 'item' : 'itens'} montados juntos. ` : ''}Obrigado por ajudar a escolher. Agora é com a gente: o pedido já está sendo preparado.
           </p>
           <ul className="mt-6 flex justify-center -space-x-2" aria-label="Quem montou">
@@ -314,8 +314,8 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   // que ela fizer nesta sessão (histórico, "por Ana", online) usa esse nome.
   if (!name) return (
     <>{header}
-      <div className="container-shop min-h-[calc(100dvh-4rem)] flex items-center justify-center py-12">
-        <form onSubmit={e => { e.preventDefault(); saveName(nameDraft); }} className="w-full max-w-sm text-center animate-fade-up">
+      <div className="container-shop flex min-h-[calc(100dvh-4rem)] items-center justify-center py-12">
+        <form onSubmit={e => { e.preventDefault(); saveName(nameDraft); }} className="w-full max-w-sm animate-fade-up text-center">
           {/* Prévia do que já está no carrinho, com quem chamou na frente. */}
           <div className="mb-6 flex items-center justify-center">
             {owner && <span className="relative z-10"><Avatar name={owner} size={56} /></span>}
@@ -325,18 +325,18 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
               </span>
             ))}
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl text-ink leading-tight">
+          <h1 className="font-display text-3xl leading-tight text-ink sm:text-4xl">
             {owner ? `${owner} te chamou pra montar o pedido junto` : 'Bora montar o pedido junto'}
           </h1>
-          <p className="mt-3 text-[14px] text-mid leading-relaxed">
+          <p className="mt-3 text-[14px] leading-relaxed text-mid">
             {count > 0 ? `Já tem ${count} ${count === 1 ? 'item' : 'itens'} no carrinho. ` : ''}O que você escolher aparece na hora para {owner ?? 'quem compartilhou'}.
           </p>
           <label htmlFor="montar-nome" className="sr-only">Seu nome</label>
           <input id="montar-nome" value={nameDraft} onChange={e => setNameDraft(e.target.value)} maxLength={24}
             autoComplete="given-name" autoFocus placeholder="Seu nome" enterKeyHint="go"
-            className="mt-8 w-full h-13 min-h-12 rounded-full border border-mist bg-paper px-5 text-center text-[16px] text-ink focus:border-ink outline-none" />
+            className="border border-mist bg-paper mt-8 h-13 min-h-12 w-full rounded-full px-5 text-center text-[16px] text-ink outline-none focus:border-ink" />
           <button type="submit" disabled={!nameDraft.trim()}
-            className="mt-3 w-full h-12 rounded-full bg-ink text-paper text-sm font-semibold hover:bg-clay transition-colors disabled:opacity-40">
+            className="mt-3 h-12 w-full rounded-full bg-ink text-sm font-semibold text-paper transition-colors hover:bg-clay disabled:opacity-40">
             Entrar no carrinho
           </button>
           <p className="mt-4 text-[12px] text-faint">Seu nome aparece para quem está montando junto.</p>
@@ -347,20 +347,20 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
 
   const tabBtn = (t: Tab, label: string, badge?: number) => (
     <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => { setTab(t); if (t === 'recados') markSeen(); }}
-      className={`relative flex-1 h-10 rounded-full text-[13px] font-semibold transition-colors ${tab === t ? 'bg-ink text-paper' : 'text-mid hover:text-ink'}`}>
+      className={`relative h-10 flex-1 rounded-full text-[13px] font-semibold transition-colors ${tab === t ? 'bg-ink text-paper' : 'text-mid hover:text-ink'}`}>
       {label}
-      {!!badge && <span className={`ml-1.5 inline-flex min-w-5 h-5 px-1.5 items-center justify-center rounded-full text-[10px] font-bold tabular-nums ${tab === t ? 'bg-paper/20 text-paper' : 'bg-clay text-paper'}`}>{badge}</span>}
+      {!!badge && <span className={`tabular-nums ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${tab === t ? 'bg-paper/20 text-paper' : 'bg-clay text-paper'}`}>{badge}</span>}
     </button>
   );
 
   const cartPane = (
     <>
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {items.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center px-8 py-12">
+          <div className="flex h-full flex-col items-center justify-center px-8 py-12 text-center">
             <p className="font-display text-xl text-ink">Carrinho vazio</p>
             <p className="mt-1 text-[13px] text-mid">Escolha os produtos e eles aparecem aqui.</p>
-            <button type="button" onClick={() => setTab('produtos')} className="md:hidden mt-5 h-11 px-5 rounded-full bg-ink text-paper text-[13px] font-semibold">Escolher produtos</button>
+            <button type="button" onClick={() => setTab('produtos')} className="mt-5 h-11 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper md:hidden">Escolher produtos</button>
           </div>
         ) : (
           <ul className="divide-y divide-mist/70">
@@ -372,37 +372,37 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
               const left = stock[item.sku] === undefined ? undefined : Math.floor(stock[item.sku]);
               const gone = (product === undefined && catalog.length > 0) || left === 0;
               return (
-                <li key={key} className="px-4 md:px-5 py-3.5 flex gap-3 animate-fade-up">
+                <li key={key} className="flex animate-fade-up gap-3 px-4 py-3.5 md:px-5">
                   <button type="button" onClick={() => product && setPicking(product)} disabled={!product} tabIndex={-1} aria-hidden="true"
-                    className="relative w-16 h-16 shrink-0 rounded-xl overflow-hidden bg-warm">
+                    className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-warm">
                     {item.image && <Image src={item.image} alt="" fill sizes="64px" className="object-cover" />}
                   </button>
-                  <div className="flex-1 min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         {product
-                          ? <button type="button" onClick={() => setPicking(product)} className="block max-w-full text-left text-[13px] font-semibold text-ink leading-snug line-clamp-2 hover:underline underline-offset-2">{item.productName}</button>
-                          : <p className="text-[13px] font-semibold text-ink leading-snug line-clamp-2">{item.productName}</p>}
-                        <p className="text-[11px] text-faint mt-0.5 truncate">{variantLabel(item.variant)}{by ? ` · por ${by}` : ''}</p>
+                          ? <button type="button" onClick={() => setPicking(product)} className="line-clamp-2 block max-w-full text-left text-[13px] leading-snug font-semibold text-ink underline-offset-2 hover:underline">{item.productName}</button>
+                          : <p className="line-clamp-2 text-[13px] leading-snug font-semibold text-ink">{item.productName}</p>}
+                        <p className="mt-0.5 truncate text-[11px] text-faint">{variantLabel(item.variant)}{by ? ` · por ${by}` : ''}</p>
                       </div>
-                      <span className="shrink-0 text-[13px] font-semibold text-ink tabular-nums">{formatCurrency(item.unitPrice * item.quantity)}</span>
+                      <span className="tabular-nums shrink-0 text-[13px] font-semibold text-ink">{formatCurrency(item.unitPrice * item.quantity)}</span>
                     </div>
                     {item.note && !(isJogo && fronhas.length > 0) && <SwapNote note={item.note} image={item.swapImage} small />}
                     {gone
-                      ? <p className="text-[11px] font-semibold text-red-700 mt-0.5">Esgotado: tire ou troque por outro</p>
-                      : left !== undefined && left <= 3 && <p className="text-[11px] font-semibold text-amber-700 mt-0.5">Só restam {Math.floor(left)}</p>}
+                      ? <p className="mt-0.5 text-[11px] font-semibold text-red-700">Esgotado: tire ou troque por outro</p>
+                      : left !== undefined && left <= 3 && <p className="mt-0.5 text-[11px] font-semibold text-amber-700">Só restam {Math.floor(left)}</p>}
                     <div className="mt-2 flex items-center gap-2">
-                      <div className="flex items-center rounded-full border border-mist bg-paper">
+                      <div className="border border-mist bg-paper flex items-center rounded-full">
                         <button type="button" disabled={busy === key || locked} onClick={async () => {
                           const ok = await send(key, { op: 'qty', line: key, quantity: item.quantity - 1 });
                           if (ok && item.quantity === 1) setRemoved(item);
                         }}
                           aria-label={item.quantity === 1 ? `Tirar ${item.productName}` : `Diminuir ${item.productName}`}
-                          className="w-9 h-9 text-mid hover:text-ink disabled:opacity-40">{item.quantity === 1 ? '×' : '−'}</button>
-                        <span key={item.quantity} className="w-6 text-center text-[13px] tabular-nums animate-badge-bump" aria-live="polite">{item.quantity}</span>
+                          className="h-9 w-9 text-mid hover:text-ink disabled:opacity-40">{item.quantity === 1 ? '×' : '−'}</button>
+                        <span key={item.quantity} className="tabular-nums animate-badge-bump w-6 text-center text-[13px]" aria-live="polite">{item.quantity}</span>
                         <button type="button" disabled={busy === key || locked || (left !== undefined && item.quantity >= left)} onClick={() => send(key, { op: 'qty', line: key, quantity: item.quantity + 1 })}
                           aria-label={`Aumentar ${item.productName}`}
-                          className="w-9 h-9 text-mid hover:text-ink disabled:opacity-40">+</button>
+                          className="h-9 w-9 text-mid hover:text-ink disabled:opacity-40">+</button>
                       </div>
                       <LikeButton names={share?.likes?.[item.sku] ?? []} me={name} onToggle={() => send(`like:${item.sku}`, { op: 'like', sku: item.sku })} />
                     </div>
@@ -427,15 +427,15 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
           </ul>
         )}
       </div>
-      <div className="shrink-0 border-t border-mist px-4 md:px-5 py-4 bg-paper">
+      <div className="border-mist bg-paper shrink-0 border-t px-4 py-4 md:px-5">
         <p className="flex items-baseline justify-between">
           <span className="text-[13px] text-mid">Subtotal · {count} {count === 1 ? 'item' : 'itens'}</span>
-          <span className="font-display text-2xl text-ink tabular-nums">{formatCurrency(total)}</span>
+          <span className="font-display tabular-nums text-2xl text-ink">{formatCurrency(total)}</span>
         </p>
         {threshold > 0 && (
           <div className="mt-2.5">
-            <div className="h-[3px] bg-mist/60 rounded-full overflow-hidden">
-              <div className={`h-full rounded-full transition-[width] duration-700 w-[var(--w)] ${remaining === 0 ? 'bg-clay' : 'bg-ink'}`} style={{ '--w': `${progress}%` } as React.CSSProperties} />
+            <div className="h-[3px] overflow-hidden rounded-full bg-mist/60">
+              <div className={`h-full w-[var(--w)] rounded-full transition-[width] duration-700 ${remaining === 0 ? 'bg-clay' : 'bg-ink'}`} style={{ '--w': `${progress}%` } as React.CSSProperties} />
             </div>
             <p className="mt-1.5 text-[11px] text-mid">
               {remaining === 0 ? 'Frete grátis garantido' : <>Faltam <strong className="text-ink">{formatCurrency(remaining)}</strong> para frete grátis</>}
@@ -448,7 +448,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   );
 
   const chatPane = (
-    <div className="flex-1 min-h-0 overflow-y-auto px-4 md:px-5 py-4 flex flex-col">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 md:px-5">
       {/* Campo de escrever embaixo, como em qualquer conversa. */}
       <div className="mt-auto">
         <ChatBox id="montar-recados" messages={chat} now={now} me={name} onSend={text => post({ op: 'msg', text })} />
@@ -458,13 +458,13 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
 
   const catalogPane = (
     <section aria-label="Produtos" className="min-h-0 overflow-y-auto">
-      <div className="sticky top-0 z-10 bg-paper/95 backdrop-blur border-b border-mist px-4 md:px-6 py-3 flex flex-col gap-2.5 lg:flex-row lg:items-center">
+      <div className="border-mist sticky top-0 z-10 flex flex-col gap-2.5 border-b bg-paper/95 px-4 py-3 backdrop-blur-sm md:px-6 lg:flex-row lg:items-center">
         <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar produto" aria-label="Buscar produto"
-          className="w-full lg:w-64 shrink-0 h-10 rounded-full border border-mist bg-paper px-4 text-[13px] text-ink" />
-        <div className="-mx-4 px-4 lg:mx-0 lg:px-0 flex gap-1.5 overflow-x-auto [scrollbar-width:none]" role="group" aria-label="Categorias">
+          className="border border-mist bg-paper h-10 w-full shrink-0 rounded-full px-4 text-[13px] text-ink lg:w-64" />
+        <div className="-mx-4 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 lg:mx-0 lg:px-0" role="group" aria-label="Categorias">
           {['', ...categories].map(c => (
             <button key={c || 'tudo'} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}
-              className={`shrink-0 h-8 px-3.5 rounded-full border text-[12px] font-semibold transition-colors ${category === c ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:border-ink hover:text-ink'}`}>
+              className={`border h-8 shrink-0 rounded-full px-3.5 text-[12px] font-semibold transition-colors ${category === c ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:border-ink hover:text-ink'}`}>
               {c || 'Tudo'}
             </button>
           ))}
@@ -472,20 +472,20 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
       </div>
       <div className="p-4 md:p-6">
         {catalog.length > 0 && shown.length === 0 && <p className="text-sm text-mid">Nenhum produto com esse nome.</p>}
-        <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 md:gap-4">
-          {catalog.length === 0 && [0, 1, 2, 3, 4, 5, 6, 7].map(i => <li key={i} aria-hidden="true" className="aspect-[3/4] rounded-xl bg-warm animate-pulse" />)}
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
+          {catalog.length === 0 && [0, 1, 2, 3, 4, 5, 6, 7].map(i => <li key={i} aria-hidden="true" className="aspect-[3/4] animate-pulse rounded-xl bg-warm" />)}
           {shown.map(p => {
             const n = inCart.get(p.id);
             return (
               <li key={p.id} className="relative">
                 <button type="button" onClick={() => setPicking(p)} aria-haspopup="dialog" className="group w-full text-left">
-                  <span className="relative block aspect-square rounded-xl bg-warm overflow-hidden">
+                  <span className="relative block aspect-square overflow-hidden rounded-xl bg-warm">
                     {p.images?.[0] && <Image src={p.images[0]} alt="" fill sizes="(min-width: 1536px) 15vw, (min-width: 1024px) 18vw, (min-width: 640px) 30vw, 45vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />}
-                    {n && <span className="absolute top-2 left-2 rounded-full bg-ink/90 text-paper text-[10px] font-bold px-2 py-0.5 tabular-nums">{n} no carrinho</span>}
+                    {n && <span className="tabular-nums absolute top-2 left-2 rounded-full bg-ink/90 px-2 py-0.5 text-[10px] font-bold text-paper">{n} no carrinho</span>}
                   </span>
                   <span className="block pt-2 pr-1">
-                    <span className="block text-[12.5px] font-semibold text-ink leading-snug line-clamp-2">{p.name}</span>
-                    <span className="block mt-0.5 text-[12px] text-mid tabular-nums">{formatCurrency(p.price)}</span>
+                    <span className="line-clamp-2 block text-[12.5px] leading-snug font-semibold text-ink">{p.name}</span>
+                    <span className="tabular-nums mt-0.5 block text-[12px] text-mid">{formatCurrency(p.price)}</span>
                   </span>
                 </button>
                 {/* Uma opção só: o + já coloca no carrinho. Várias: abre a escolha. */}
@@ -495,7 +495,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
                     if (await send(`quick:${p.id}`, { op: 'add', productId: p.id, variantId: p.variants[0].id })) setJustAdded(p.id);
                   }}
                   aria-label={p.variants.length === 1 ? `Adicionar ${p.name}` : `Escolher opção de ${p.name}`}
-                  className={`absolute top-2 right-2 w-9 h-9 rounded-full flex items-center justify-center shadow-sm transition-colors disabled:opacity-50 ${justAdded === p.id ? 'bg-clay text-paper' : 'bg-paper/95 text-ink hover:bg-ink hover:text-paper'}`}>
+                  className={`absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full shadow-sm transition-colors disabled:opacity-50 ${justAdded === p.id ? 'bg-clay text-paper' : 'bg-paper/95 text-ink hover:bg-ink hover:text-paper'}`}>
                   {justAdded === p.id
                     ? <svg key="ok" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="animate-badge-bump"><polyline points="20 6 9 17 4 12" /></svg>
                     : <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>}
@@ -509,27 +509,27 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   );
 
   return (
-    <div className="h-dvh flex flex-col overflow-hidden">
+    <div className="flex h-dvh flex-col overflow-hidden">
       {header}
       {locked && (
         <div role="status" className="shrink-0 border-b border-amber-300/60 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          <p className="px-4 md:px-6 py-2.5 text-[12.5px] font-semibold flex items-center gap-2">
+          <p className="flex items-center gap-2 px-4 py-2.5 text-[12.5px] font-semibold md:px-6">
             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>
             {lockedMsg} Os recados continuam abertos.
           </p>
         </div>
       )}
       {/* Celular: uma coisa de cada vez, em abas. */}
-      <div role="tablist" aria-label="Montar junto" className="md:hidden shrink-0 flex gap-1 p-1.5 mx-3 my-2 rounded-full bg-warm">
+      <div role="tablist" aria-label="Montar junto" className="mx-3 my-2 flex shrink-0 gap-1 rounded-full bg-warm p-1.5 md:hidden">
         {tabBtn('produtos', 'Produtos')}
         {tabBtn('carrinho', 'Carrinho', count)}
         {tabBtn('recados', 'Recados', unread)}
       </div>
 
-      <div className="flex-1 min-h-0 md:grid md:grid-cols-[minmax(0,1fr)_360px] lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div className={`${tab === 'produtos' ? 'flex' : 'hidden'} md:flex flex-col h-full min-h-0`}>{catalogPane}</div>
-        <aside aria-label={tab === 'recados' ? 'Recados' : 'Carrinho'} className={`${tab === 'produtos' ? 'hidden' : 'flex'} md:flex flex-col h-full min-h-0 md:border-l border-mist md:bg-warm/20`}>
-          <div role="tablist" aria-label="Carrinho e recados" className="hidden md:flex shrink-0 gap-1 p-1.5 m-3 mb-0 rounded-full bg-warm">
+      <div className="min-h-0 flex-1 md:grid md:grid-cols-[minmax(0,1fr)_360px] lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className={`${tab === 'produtos' ? 'flex' : 'hidden'} h-full min-h-0 flex-col md:flex`}>{catalogPane}</div>
+        <aside aria-label={tab === 'recados' ? 'Recados' : 'Carrinho'} className={`${tab === 'produtos' ? 'hidden' : 'flex'} border-mist h-full min-h-0 flex-col md:flex md:border-l md:bg-warm/20`}>
+          <div role="tablist" aria-label="Carrinho e recados" className="m-3 mb-0 hidden shrink-0 gap-1 rounded-full bg-warm p-1.5 md:flex">
             {tabBtn('carrinho', 'Carrinho', count)}
             {tabBtn('recados', 'Recados', unread)}
           </div>
@@ -539,34 +539,34 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
 
       {/* Celular, fora do carrinho: total à vista com atalho. */}
       {tab !== 'carrinho' && (
-        <div className="md:hidden shrink-0 border-t border-mist bg-paper px-4 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3">
+        <div className="border-mist bg-paper flex shrink-0 items-center justify-between gap-3 border-t px-4 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] md:hidden">
           <span>
             <span className="block text-[11px] text-faint">{count} {count === 1 ? 'item' : 'itens'}</span>
-            <span className="block font-display text-lg text-ink tabular-nums leading-none">{formatCurrency(total)}</span>
+            <span className="font-display tabular-nums block text-lg leading-none text-ink">{formatCurrency(total)}</span>
           </span>
-          <button type="button" onClick={() => setTab('carrinho')} className="h-10 px-5 rounded-full bg-ink text-paper text-[13px] font-semibold">Ver carrinho</button>
+          <button type="button" onClick={() => setTab('carrinho')} className="h-10 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper">Ver carrinho</button>
         </div>
       )}
 
       {toast && (
-        <div role="status" className="fixed z-40 left-1/2 -translate-x-1/2 top-16 w-[calc(100%-2rem)] max-w-sm flex items-center gap-3 rounded-full bg-ink text-paper pl-2 pr-5 py-2 shadow-lg animate-fade-up">
+        <div role="status" className="fixed top-16 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 animate-fade-up items-center gap-3 rounded-full bg-ink py-2 pr-5 pl-2 text-paper shadow-lg">
           <Avatar name={toast.by} size={28} ring={false} />
           <span className="text-[13px] leading-snug"><strong>{toast.by}</strong> {toast.text}</span>
         </div>
       )}
       {/* Erros num aviso flutuante: aparecem mesmo rolando o catálogo. */}
       {error && (
-        <div role="alert" className="fixed z-50 left-1/2 -translate-x-1/2 top-16 w-[calc(100%-2rem)] max-w-sm flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 text-red-700 pl-4 pr-1.5 py-1.5 shadow-lg animate-fade-up">
+        <div role="alert" className="border fixed top-16 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 animate-fade-up items-center gap-3 rounded-2xl border-red-200 bg-red-50 py-1.5 pr-1.5 pl-4 text-red-700 shadow-lg">
           <span className="flex-1 text-[13px] leading-snug">{error}</span>
-          <button type="button" onClick={() => setError('')} aria-label="Fechar aviso" className="shrink-0 w-9 h-9 rounded-full hover:bg-red-100 flex items-center justify-center">
+          <button type="button" onClick={() => setError('')} aria-label="Fechar aviso" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-red-100">
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
       )}
       {removed && (
-        <div role="status" className="fixed z-40 left-1/2 -translate-x-1/2 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 w-[calc(100%-2rem)] max-w-sm flex items-center gap-3 rounded-full bg-ink text-paper pl-5 pr-1.5 py-1.5 shadow-lg animate-fade-up">
-          <span className="flex-1 min-w-0 text-[13px] truncate"><span className="font-semibold">Item removido</span><span className="text-paper/60"> · {removed.productName}</span></span>
-          <button type="button" onClick={undoRemove} className="shrink-0 h-10 px-4 rounded-full text-[13px] font-semibold bg-paper/10 hover:bg-paper/20">Desfazer</button>
+        <div role="status" className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 animate-fade-up items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-5 text-paper shadow-lg md:bottom-6">
+          <span className="min-w-0 flex-1 truncate text-[13px]"><span className="font-semibold">Item removido</span><span className="text-paper/60"> · {removed.productName}</span></span>
+          <button type="button" onClick={undoRemove} className="h-10 shrink-0 rounded-full bg-paper/10 px-4 text-[13px] font-semibold hover:bg-paper/20">Desfazer</button>
         </div>
       )}
 

@@ -112,47 +112,47 @@ function ResetForm() {
   }
 
   if (checking) return (
-    <div className="text-center py-10">
+    <div className="py-10 text-center">
       <span className="spinner-dark mx-auto" />
-      <p className="text-mid text-sm mt-4">Verificando link…</p>
+      <p className="mt-4 text-sm text-mid">Verificando link…</p>
     </div>
   );
 
   if (linkInvalid) return (
-    <div className="text-center py-10">
-      <div className="w-20 h-20 rounded-full bg-red-50 border border-red-100 flex items-center justify-center mx-auto mb-6">
+    <div className="py-10 text-center">
+      <div className="border mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border-red-100 bg-red-50">
         <IconAlert size={40} strokeWidth={1.5} className="text-red-500" />
       </div>
-      <h2 className="font-display text-2xl text-ink mb-2">Link inválido</h2>
-      <p className="text-mid text-sm mb-6">{linkInvalid}</p>
-      <Link href="/entrar" className="btn-primary inline-flex h-12 px-8 items-center justify-center text-[13px] font-semibold">
+      <h2 className="font-display mb-2 text-2xl text-ink">Link inválido</h2>
+      <p className="mb-6 text-sm text-mid">{linkInvalid}</p>
+      <Link href="/entrar" className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold">
         Voltar para o login
       </Link>
     </div>
   );
 
   if (done) return (
-    <div className="text-center py-10">
-      <div className="w-20 h-20 rounded-full bg-green-50 border border-green-100 flex items-center justify-center mx-auto mb-6">
+    <div className="py-10 text-center">
+      <div className="border mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border-green-100 bg-green-50">
         <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-green-500">
           <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
         </svg>
       </div>
-      <h2 className="font-display text-2xl text-ink mb-2">Senha redefinida!</h2>
-      <p className="text-mid text-sm">Sua nova senha está ativa. Redirecionando…</p>
+      <h2 className="font-display mb-2 text-2xl text-ink">Senha redefinida!</h2>
+      <p className="text-sm text-mid">Sua nova senha está ativa. Redirecionando…</p>
     </div>
   );
 
   return (
     <>
-      <h1 className="font-display font-normal text-ink text-[2rem] mb-2">Nova senha</h1>
-      <p className="text-[14px] text-mid mb-8 leading-relaxed">
+      <h1 className="font-display mb-2 text-[2rem] font-normal text-ink">Nova senha</h1>
+      <p className="mb-8 text-[14px] leading-relaxed text-mid">
         Crie uma senha nova para a conta <strong className="text-ink">{emailParam}</strong>.
       </p>
 
       {error && (
-        <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-sm text-red-700 flex items-start gap-2.5">
-          <IconAlert size={16} className="shrink-0 mt-0.5" />
+        <div className="border mb-5 flex items-start gap-2.5 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <IconAlert size={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
@@ -163,10 +163,10 @@ function ResetForm() {
           <div className="relative">
             <input id="nova-senha" type={showPass ? 'text' : 'password'} value={password}
               onChange={e => setPassword(e.target.value)}
-              className="input text-base pr-11" placeholder="Mínimo 8 caracteres"
+              className="input pr-11 text-base" placeholder="Mínimo 8 caracteres"
               autoComplete="new-password" autoFocus />
             <button type="button" onClick={() => setShowPass(p => !p)} aria-label={showPass ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPass}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-mist hover:text-mid p-1">
+              className="absolute top-1/2 right-3 -translate-y-1/2 p-1 text-mist hover:text-mid">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 {showPass
                   ? <><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></>
@@ -183,19 +183,19 @@ function ResetForm() {
             className="input text-base" placeholder="Digite a senha novamente"
             autoComplete="new-password" />
           {confirm && password === confirm && (
-            <p className="mt-1.5 text-xs text-green-500 flex items-center gap-1">Senhas iguais</p>
+            <p className="mt-1.5 flex items-center gap-1 text-xs text-green-500">Senhas iguais</p>
           )}
         </div>
 
         <button type="submit" disabled={loading}
-          className="btn-primary w-full h-12 text-[14px] font-semibold flex items-center justify-center gap-2 mt-1">
+          className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[14px] font-semibold">
           {loading ? <><span className="spinner"/> Salvando…</> : 'Salvar nova senha'}
         </button>
       </form>
 
-      <p className="text-center text-sm text-mid mt-6">
+      <p className="mt-6 text-center text-sm text-mid">
         Lembrou a senha?{' '}
-        <Link href="/entrar" className="text-clay font-medium hover:underline">Entrar</Link>
+        <Link href="/entrar" className="font-medium text-clay hover:underline">Entrar</Link>
       </p>
     </>
   );
@@ -203,23 +203,23 @@ function ResetForm() {
 
 export default function RedefinirSenhaPage() {
   return (
-    <div className="min-h-screen bg-paper flex">
-      <div className="hidden lg:flex w-[42%] flex-col justify-between p-12 xl:p-16 bg-warm border-r border-mist">
+    <div className="bg-paper flex min-h-screen">
+      <div className="border-mist hidden w-[42%] flex-col justify-between border-r bg-warm p-12 lg:flex xl:p-16">
         <Link href="/"><BrandLogo alt="Mikma Lençóis – início" className="h-9 w-auto object-contain" /></Link>
         <div>
-          <p className="font-display text-ink font-normal leading-[1.08] mb-4 text-[clamp(1.8rem,2.5vw,2.6rem)]">
+          <p className="font-display mb-4 text-[clamp(1.8rem,2.5vw,2.6rem)] leading-[1.08] font-normal text-ink">
             Nova<br /><em className="text-clay not-italic">senha.</em>
           </p>
-          <p className="text-[13px] text-mid leading-relaxed max-w-[26ch]">
+          <p className="max-w-[26ch] text-[13px] leading-relaxed text-mid">
             Crie uma senha nova e segura para acessar sua conta.
           </p>
         </div>
-        <p className="text-xs text-faint tracking-widest uppercase">Blumenau · SC · Brasil</p>
+        <p className="text-xs tracking-widest text-faint uppercase">Blumenau · SC · Brasil</p>
       </div>
 
-      <div className="flex-1 flex flex-col justify-center p-6 sm:p-12 min-h-screen">
-        <div className="w-full max-w-[400px] mx-auto">
-          <Link href="/" className="flex mb-8 lg:hidden">
+      <div className="flex min-h-screen flex-1 flex-col justify-center p-6 sm:p-12">
+        <div className="mx-auto w-full max-w-[400px]">
+          <Link href="/" className="mb-8 flex lg:hidden">
             <BrandLogo alt="Mikma Lençóis – início" className="h-8 w-auto object-contain" />
           </Link>
           <Suspense fallback={<div className="spinner-dark mx-auto" />}>

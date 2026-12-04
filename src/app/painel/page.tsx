@@ -118,10 +118,10 @@ export default function PainelDashboard() {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="mx-auto max-w-6xl">
       <div className="mb-8">
-        <h1 className="font-display font-normal text-ink text-2xl">{firstName ? `Olá, ${firstName}!` : 'Olá!'}</h1>
-        <p className="flex items-start gap-2 text-[13px] text-faint mt-1">
+        <h1 className="font-display text-2xl font-normal text-ink">{firstName ? `Olá, ${firstName}!` : 'Olá!'}</h1>
+        <p className="mt-1 flex items-start gap-2 text-[13px] text-faint">
           <span className="panel-live-dot mt-1.5 shrink-0" aria-hidden="true" />
           Um resumo do que está acontecendo na loja, em tempo real.
         </p>
@@ -131,11 +131,11 @@ export default function PainelDashboard() {
       <PainelPushOptIn />
 
       {(waiting > 0 || needAction > 0 || readyToShip > 0 || refunds.length > 0 || awaitingReturn.length > 0) && (
-        <div className="flex flex-col gap-2.5 mb-7">
+        <div className="mb-7 flex flex-col gap-2.5">
           {awaitingReturn.length > 0 && (
-            <Link href={awaitingReturn.length === 1 ? `/painel/pedidos/${awaitingReturn[0].id}` : '/painel/pedidos?status=cancelled'} className="group flex items-center justify-between gap-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 px-5 py-4 rounded-2xl hover:bg-amber-100 dark:hover:bg-amber-500/15 transition-colors duration-200">
-              <span className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-amber-500/15 shrink-0">
+            <Link href={awaitingReturn.length === 1 ? `/painel/pedidos/${awaitingReturn[0].id}` : '/painel/pedidos?status=cancelled'} className="border group flex items-center justify-between gap-3 rounded-2xl border-amber-200/80 bg-amber-50 px-5 py-4 text-amber-800 transition-colors duration-200 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/15">
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15">
                   <IconTruck size={17} />
                 </span>
                 <span className="min-w-0">
@@ -145,13 +145,13 @@ export default function PainelDashboard() {
                   <span className="block text-[11px]">Quando chegar, devolva as peças ao estoque pelo pedido</span>
                 </span>
               </span>
-              <IconArrowRight size={16} className="shrink-0 opacity-50 group-hover:opacity-90 transition-opacity" />
+              <IconArrowRight size={16} className="shrink-0 opacity-50 transition-opacity group-hover:opacity-90" />
             </Link>
           )}
           {refunds.length > 0 && (
-            <Link href={refunds.length === 1 ? `/painel/pedidos/${refunds[0].id}` : '/painel/pedidos?status=cancelled'} className="group flex items-center justify-between gap-3 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-800 dark:text-red-300 px-5 py-4 rounded-2xl hover:bg-red-100 dark:hover:bg-red-500/15 transition-colors duration-200">
-              <span className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-red-500/15 shrink-0">
+            <Link href={refunds.length === 1 ? `/painel/pedidos/${refunds[0].id}` : '/painel/pedidos?status=cancelled'} className="border group flex items-center justify-between gap-3 rounded-2xl border-red-200 bg-red-50 px-5 py-4 text-red-800 transition-colors duration-200 hover:bg-red-100 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/15">
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/15">
                   <IconMoney size={17} />
                 </span>
                 <span className="min-w-0">
@@ -163,13 +163,13 @@ export default function PainelDashboard() {
                   </span>
                 </span>
               </span>
-              <IconArrowRight size={16} className="shrink-0 opacity-50 group-hover:opacity-90 transition-opacity" />
+              <IconArrowRight size={16} className="shrink-0 opacity-50 transition-opacity group-hover:opacity-90" />
             </Link>
           )}
           {needAction > 0 && (
-            <Link href="/painel/pedidos?status=paid" className="group flex items-center justify-between gap-3 bg-clay-l text-paper px-5 py-4 rounded-2xl hover:bg-clay-d transition-colors duration-200 shadow-card hover:shadow-card-hover">
-              <span className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-paper/15 shrink-0">
+            <Link href="/painel/pedidos?status=paid" className="group flex items-center justify-between gap-3 rounded-2xl bg-clay-l px-5 py-4 text-paper shadow-card transition-colors duration-200 hover:bg-clay-d hover:shadow-card-hover">
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-paper/15">
                   <IconBox size={17} />
                 </span>
                 <span className="min-w-0">
@@ -179,13 +179,13 @@ export default function PainelDashboard() {
                   <span className="block text-[11px] opacity-80">Já foram pagos e estão esperando</span>
                 </span>
               </span>
-              <IconArrowRight size={16} className="shrink-0 opacity-60 group-hover:opacity-100 transition-opacity" />
+              <IconArrowRight size={16} className="shrink-0 opacity-60 transition-opacity group-hover:opacity-100" />
             </Link>
           )}
           {readyToShip > 0 && (
-            <Link href="/painel/pedidos?status=preparing" className="group flex items-center justify-between gap-3 bg-paper border border-mist text-ink px-5 py-4 rounded-2xl hover:bg-warm transition-colors duration-200">
-              <span className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-warm shrink-0">
+            <Link href="/painel/pedidos?status=preparing" className="bg-paper border border-mist group flex items-center justify-between gap-3 rounded-2xl px-5 py-4 text-ink transition-colors duration-200 hover:bg-warm">
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warm">
                   <IconTruck size={17} />
                 </span>
                 <span className="min-w-0">
@@ -195,13 +195,13 @@ export default function PainelDashboard() {
                   <span className="block text-[11px] text-faint">Poste nos Correios ou chame o motoboy e informe no pedido</span>
                 </span>
               </span>
-              <IconArrowRight size={16} className="shrink-0 text-faint opacity-60 group-hover:opacity-100 transition-opacity" />
+              <IconArrowRight size={16} className="shrink-0 text-faint opacity-60 transition-opacity group-hover:opacity-100" />
             </Link>
           )}
           {waiting > 0 && (
-            <Link href="/painel/pedidos?status=pending_payment" className="group flex items-center justify-between gap-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 px-5 py-4 rounded-2xl hover:bg-amber-100 dark:hover:bg-amber-500/15 transition-colors duration-200">
-              <span className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-amber-500/15 shrink-0">
+            <Link href="/painel/pedidos?status=pending_payment" className="border group flex items-center justify-between gap-3 rounded-2xl border-amber-200/80 bg-amber-50 px-5 py-4 text-amber-800 transition-colors duration-200 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/15">
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15">
                   <IconHourglass size={17} />
                 </span>
                 <span className="min-w-0">
@@ -211,28 +211,28 @@ export default function PainelDashboard() {
                   <span className="block text-[11px]">Normal levar alguns minutos até o PIX cair</span>
                 </span>
               </span>
-              <IconArrowRight size={16} className="shrink-0 opacity-50 group-hover:opacity-90 transition-opacity" />
+              <IconArrowRight size={16} className="shrink-0 opacity-50 transition-opacity group-hover:opacity-90" />
             </Link>
           )}
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map(k => (
           <div key={k.label} className="panel-stat">
             <span className="panel-stat-icon mb-3"><k.Icon size={17} /></span>
-            <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-faint mb-1">{k.label}</p>
-            <p className="font-display text-2xl text-ink leading-none">
+            <p className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-faint uppercase">{k.label}</p>
+            <p className="font-display text-2xl leading-none text-ink">
               {k.fmt === 'c' ? formatCurrency(k.value) : k.value}
             </p>
-            <p className="text-[12px] text-faint mt-1">{k.desc}</p>
+            <p className="mt-1 text-[12px] text-faint">{k.desc}</p>
           </div>
         ))}
       </div>
 
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="font-display font-normal text-ink text-lg">Últimos pedidos</h2>
-        <Link href="/painel/pedidos" className="inline-flex items-center gap-1 min-h-10 px-2 -mr-2 text-[12px] font-semibold text-clay hover:text-clay-d transition-colors">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="font-display text-lg font-normal text-ink">Últimos pedidos</h2>
+        <Link href="/painel/pedidos" className="-mr-2 inline-flex min-h-10 items-center gap-1 px-2 text-[12px] font-semibold text-clay transition-colors hover:text-clay-d">
           Ver todos
           <IconArrowRight size={13} />
         </Link>
@@ -243,7 +243,7 @@ export default function PainelDashboard() {
           <div className="panel-empty">
             <span className="panel-empty-icon"><IconProducts size={20} /></span>
             <p className="text-[13px] font-medium text-ink">Nenhum pedido ainda</p>
-            <p className="text-[12px] text-faint mt-1">Quando alguém comprar, o pedido aparece aqui na hora.</p>
+            <p className="mt-1 text-[12px] text-faint">Quando alguém comprar, o pedido aparece aqui na hora.</p>
           </div>
         ) : recent.map(o => (
           <Link
@@ -253,13 +253,13 @@ export default function PainelDashboard() {
           >
             {/* No celular o nome fica em cima do status: lado a lado, "Aguardando
                 pagamento" quebrava em duas linhas dentro do selo. */}
-            <span className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3 min-w-0">
-              <span className="text-[14px] font-medium text-ink min-w-0 truncate max-w-full">
+            <span className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
+              <span className="max-w-full min-w-0 truncate text-[14px] font-medium text-ink">
                 {(o as Order & { customerName?: string }).customerName || `#${o.id.slice(-8).toUpperCase()}`}
               </span>
               <span className={`${BADGE[o.status] ?? 'badge'} whitespace-nowrap`}>{LABEL[o.status] ?? o.status}</span>
             </span>
-            <span className="flex items-center gap-3 sm:gap-4 shrink-0">
+            <span className="flex shrink-0 items-center gap-3 sm:gap-4">
               <span className="text-[11px] text-faint">{formatTsDateTime(o.createdAt)}</span>
               <span className="font-display text-sm text-ink">{formatCurrency(o.totalCents)}</span>
               <IconArrowRight size={13} className="text-faint" />

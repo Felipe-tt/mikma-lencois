@@ -72,9 +72,9 @@ export function CorreiosBatchBar({ orders }: { orders: Order[] }) {
   const n = (k: number, um: string, varios: string) => `${k} ${k === 1 ? um : varios}`;
 
   return (
-    <section aria-label="Etiquetas dos Correios" className="mb-5 rounded-xl border border-mist bg-paper px-4 py-3.5 flex flex-col gap-3">
+    <section aria-label="Etiquetas dos Correios" className="border border-mist bg-paper mb-5 flex flex-col gap-3 rounded-xl px-4 py-3.5">
       <div className="flex items-start gap-3">
-        <span className="w-9 h-9 shrink-0 rounded-full bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 flex items-center justify-center">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
           <IconTruck size={16} />
         </span>
         <div className="min-w-0 flex-1">
@@ -85,22 +85,22 @@ export function CorreiosBatchBar({ orders }: { orders: Order[] }) {
           </p>
         </div>
       </div>
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         {semEtiqueta.length > 0 && (
           <button type="button" onClick={generate} disabled={!!busy}
-            className="flex-1 bg-ink text-paper text-[13px] font-bold py-2.5 px-4 hover:bg-ink/80 disabled:opacity-50 transition-colors rounded-xl">
+            className="flex-1 rounded-xl bg-ink px-4 py-2.5 text-[13px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50">
             {busy === 'gerar' ? 'Falando com os Correios…' : `Gerar ${n(semEtiqueta.length, 'etiqueta', 'etiquetas')} e pedir coleta`}
           </button>
         )}
         {comEtiqueta.length > 0 && (
           <button type="button" onClick={print} disabled={!!busy}
-            className="flex-1 border border-ink text-ink text-[13px] font-bold py-2.5 px-4 hover:bg-warm disabled:opacity-50 transition-colors rounded-xl">
+            className="border flex-1 rounded-xl border-ink px-4 py-2.5 text-[13px] font-bold text-ink transition-colors hover:bg-warm disabled:opacity-50">
             {busy === 'imprimir' ? 'Baixando…' : `Imprimir ${n(comEtiqueta.length, 'etiqueta', 'etiquetas')}`}
           </button>
         )}
       </div>
       {message && (
-        <p role="status" className={`text-[12px] px-3 py-2 rounded-xl border ${message.tone === 'ok' ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-red-700 bg-red-50 border-red-200'}`}>
+        <p role="status" className={`border rounded-xl px-3 py-2 text-[12px] ${message.tone === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
           {message.text}
         </p>
       )}

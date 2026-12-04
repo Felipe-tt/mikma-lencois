@@ -78,45 +78,45 @@ export function ProductSheet({ product, fronhas = [], packageLines = [], package
 
   return (
     <Overlay onClose={onClose} variant="responsive" labelledBy={titleId}
-      className="bg-paper w-full sm:max-w-3xl sm:border sm:border-mist max-h-[92dvh] relative flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden">
+      className="bg-paper relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl sm:max-w-3xl sm:rounded-2xl sm:border sm:border-mist">
       {close => (<>
         <button type="button" onClick={close} aria-label="Fechar"
-          className="absolute top-3 right-3 z-10 w-10 h-10 flex items-center justify-center rounded-full bg-paper/90 text-ink shadow-sm hover:bg-paper">
+          className="absolute top-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-paper/90 text-ink shadow-sm hover:bg-paper">
           <IconX size={18} />
         </button>
 
         <div className="overflow-y-auto sm:grid sm:grid-cols-2 sm:items-start">
           {images.length > 0 && (
             <div className="relative sm:sticky sm:top-0">
-              <div tabIndex={0} role="region" aria-label={`Fotos de ${product.name}`} className="flex gap-2 overflow-x-auto snap-x focus-visible:outline-2 focus-visible:outline-ink snap-mandatory scroll-px-4 px-4 pt-4 sm:p-0 sm:gap-0 sm:scroll-px-0 scrollbar-none"
+              <div tabIndex={0} role="region" aria-label={`Fotos de ${product.name}`} className="scrollbar-none flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 pt-4 focus-visible:outline-2 focus-visible:outline-ink sm:scroll-px-0 sm:gap-0 sm:p-0"
                 onScroll={e => { const w = (e.currentTarget.firstElementChild as HTMLElement | null)?.offsetWidth ?? 1; setPhoto(Math.min(images.length - 1, Math.round(e.currentTarget.scrollLeft / w))); }}>
                 {images.map((src, i) => (
-                  <div key={src + i} className="relative shrink-0 w-[72%] sm:w-full aspect-[4/5] snap-start rounded-2xl sm:rounded-none overflow-hidden bg-warm">
+                  <div key={src + i} className="relative aspect-[4/5] w-[72%] shrink-0 snap-start overflow-hidden rounded-2xl bg-warm sm:w-full sm:rounded-none">
                     <Image src={src} alt={i === 0 ? product.name : ''} fill sizes="(min-width: 640px) 384px, 72vw" className="object-cover" priority={i === 0} />
                   </div>
                 ))}
               </div>
               {images.length > 1 && (
-                <p className="hidden sm:block absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-ink/70 text-paper text-[11px] font-semibold px-2.5 py-1 tabular-nums" aria-hidden="true">
+                <p className="tabular-nums absolute bottom-3 left-1/2 hidden -translate-x-1/2 rounded-full bg-ink/70 px-2.5 py-1 text-[11px] font-semibold text-paper sm:block" aria-hidden="true">
                   {photo + 1} / {images.length}
                 </p>
               )}
             </div>
           )}
-          <div className="px-5 pt-5 pb-4 flex flex-col gap-5">
+          <div className="flex flex-col gap-5 px-5 pt-5 pb-4">
             <div>
-              <h2 id={titleId} className="font-display text-2xl text-ink leading-tight pr-10">{product.name}</h2>
-              <p className="mt-1 text-[15px] font-semibold text-ink tabular-nums">{formatCurrency(product.price)}</p>
+              <h2 id={titleId} className="font-display pr-10 text-2xl leading-tight text-ink">{product.name}</h2>
+              <p className="tabular-nums mt-1 text-[15px] font-semibold text-ink">{formatCurrency(product.price)}</p>
               <ul className="mt-3 flex flex-wrap gap-1.5">
                 {specs.map(s => <li key={s} className="rounded-full bg-warm px-2.5 py-1 text-[11px] font-semibold text-mid">{s}</li>)}
               </ul>
               {product.description && (
-                <p className="mt-4 text-[14px] text-ink/80 leading-relaxed whitespace-pre-line">{product.description}</p>
+                <p className="mt-4 text-[14px] leading-relaxed whitespace-pre-line text-ink/80">{product.description}</p>
               )}
             </div>
 
             <fieldset>
-              <legend className="text-[12px] font-semibold text-mid mb-2">{product.variants.length === 1 ? 'Opção' : 'Escolha a opção'}</legend>
+              <legend className="mb-2 text-[12px] font-semibold text-mid">{product.variants.length === 1 ? 'Opção' : 'Escolha a opção'}</legend>
               <div className="flex flex-wrap gap-2">
                 {product.variants.map(v => {
                   const n = left(v.id);
@@ -124,8 +124,8 @@ export function ProductSheet({ product, fronhas = [], packageLines = [], package
                   const on = chosen === v.id;
                   return (
                     <button key={v.id} type="button" disabled={out} aria-pressed={on} onClick={() => setChosen(v.id)}
-                      className={`inline-flex items-center gap-2 min-h-11 pl-2.5 pr-3.5 rounded-full border text-[12.5px] transition-colors disabled:opacity-40 disabled:line-through ${on ? 'border-ink bg-ink text-paper' : 'border-mist text-ink hover:border-ink'}`}>
-                      {v.color && /^#/.test(v.color) && <span aria-hidden="true" className="h-4 w-4 rounded-full border border-black/10" style={{ background: v.color }} />}
+                      className={`border inline-flex min-h-11 items-center gap-2 rounded-full pr-3.5 pl-2.5 text-[12.5px] transition-colors disabled:line-through disabled:opacity-40 ${on ? 'border-ink bg-ink text-paper' : 'border-mist text-ink hover:border-ink'}`}>
+                      {v.color && /^#/.test(v.color) && <span aria-hidden="true" className="border h-4 w-4 rounded-full border-black/10" style={{ background: v.color }} />}
                       {variantLabel(v)}{out ? ' · esgotado' : ''}
                     </button>
                   );
@@ -145,19 +145,19 @@ export function ProductSheet({ product, fronhas = [], packageLines = [], package
           </div>
         </div>
 
-        <div className="px-5 py-4 border-t border-mist shrink-0">
+        <div className="border-mist shrink-0 border-t px-5 py-4">
           {error && <p role="alert" className="mb-3 text-[13px] text-red-700">{error}</p>}
           <div className="flex items-center gap-3">
-            <div className="flex items-center rounded-full border border-mist bg-paper shrink-0" role="group" aria-label="Quantidade">
+            <div className="border border-mist bg-paper flex shrink-0 items-center rounded-full" role="group" aria-label="Quantidade">
               <button type="button" onClick={() => setQty(q => Math.max(1, Math.min(q, maxQty) - 1))} disabled={shownQty <= 1}
-                aria-label="Diminuir" className="w-11 h-12 text-mid hover:text-ink disabled:opacity-35">−</button>
-              <span className="w-7 text-center text-[14px] font-semibold tabular-nums" aria-live="polite">{shownQty}</span>
+                aria-label="Diminuir" className="h-12 w-11 text-mid hover:text-ink disabled:opacity-35">−</button>
+              <span className="tabular-nums w-7 text-center text-[14px] font-semibold" aria-live="polite">{shownQty}</span>
               <button type="button" onClick={() => setQty(q => Math.min(maxQty, q + 1))} disabled={shownQty >= maxQty}
-                aria-label="Aumentar" className="w-11 h-12 text-mid hover:text-ink disabled:opacity-35">+</button>
+                aria-label="Aumentar" className="h-12 w-11 text-mid hover:text-ink disabled:opacity-35">+</button>
             </div>
             <button type="button" disabled={!chosen || adding}
               onClick={async () => { setAdding(true); setError(''); const r = await onAdd(chosen, { swapSku, quantity: shownQty }); setAdding(false); if (r === true) close(); else setError(r); }}
-              className="flex-1 h-12 rounded-full bg-ink text-paper text-sm font-semibold hover:bg-clay transition-colors disabled:opacity-40">
+              className="h-12 flex-1 rounded-full bg-ink text-sm font-semibold text-paper transition-colors hover:bg-clay disabled:opacity-40">
               {adding ? 'Adicionando…' : chosen ? `Adicionar · ${formatCurrency(product.price * shownQty)}` : 'Escolha uma opção'}
             </button>
           </div>

@@ -93,34 +93,34 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
       onClose={onClose}
       variant="responsive"
       labelledBy="return-title"
-      className="bg-paper w-full sm:max-w-md sm:border sm:border-mist max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-2xl overflow-hidden"
+      className="bg-paper flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl sm:max-w-md sm:rounded-2xl sm:border sm:border-mist"
     >
       {close => (<>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-mist shrink-0">
+        <div className="border-mist flex shrink-0 items-center justify-between border-b px-5 py-4">
           <p id="return-title" className="text-[14px] font-bold text-ink">Registrar troca ou devolução</p>
-          <button type="button" onClick={close} className="text-faint hover:text-ink hover:bg-warm active:scale-90 rounded-lg p-1.5 transition-[color,background-color,transform] duration-150" aria-label="Fechar"><IconX size={18} /></button>
+          <button type="button" onClick={close} className="rounded-lg p-1.5 text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90" aria-label="Fechar"><IconX size={18} /></button>
         </div>
 
-        <div className="px-5 py-4 flex flex-col gap-4 overflow-y-auto">
-          <div className="grid grid-cols-2 border border-mist p-1 rounded-xl">
+        <div className="flex flex-col gap-4 overflow-y-auto px-5 py-4">
+          <div className="border border-mist grid grid-cols-2 rounded-xl p-1">
             <button onClick={() => setType('troca')}
-              className={`py-2 text-[12px] font-bold uppercase tracking-wide transition-colors rounded-lg ${type === 'troca' ? 'bg-ink text-paper' : 'text-mid'}`}>
+              className={`rounded-lg py-2 text-[12px] font-bold tracking-wide uppercase transition-colors ${type === 'troca' ? 'bg-ink text-paper' : 'text-mid'}`}>
               Troca
             </button>
             <button onClick={() => setType('devolucao')}
-              className={`py-2 text-[12px] font-bold uppercase tracking-wide transition-colors rounded-lg ${type === 'devolucao' ? 'bg-ink text-paper' : 'text-mid'}`}>
+              className={`rounded-lg py-2 text-[12px] font-bold tracking-wide uppercase transition-colors ${type === 'devolucao' ? 'bg-ink text-paper' : 'text-mid'}`}>
               Devolução
             </button>
           </div>
 
           <div>
-            <p className="text-[11px] font-bold text-faint uppercase tracking-wide mb-2">Quais itens</p>
+            <p className="mb-2 text-[11px] font-bold tracking-wide text-faint uppercase">Quais itens</p>
             <div className="flex flex-col gap-2">
               {order.items.map((it, i) => (
-                <label key={i} className="flex items-center gap-2.5 border border-mist px-3 py-2.5 cursor-pointer rounded-xl">
+                <label key={i} className="border border-mist flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5">
                   <input type="checkbox" checked={i in selected} onChange={() => toggleItem(i, it.quantity)} className="shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[13px] font-medium text-ink truncate">{it.productName}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium text-ink">{it.productName}</p>
                     <p className="text-[11px] text-faint">
                       {it.variant.size} · {it.variant.fabric}{it.variant.colorName ? ` · ${it.variant.colorName}` : ''} · comprou {it.quantity}
                     </p>
@@ -130,7 +130,7 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
                       type="number" min={1} max={it.quantity} value={selected[i]}
                       onChange={e => setQty(i, Number(e.target.value), it.quantity)}
                       onClick={e => e.stopPropagation()}
-                      className="w-14 border border-mist px-1.5 py-1 text-[12px] text-center shrink-0 rounded-xl"
+                      className="border border-mist w-14 shrink-0 rounded-xl px-1.5 py-1 text-center text-[12px]"
                     />
                   )}
                 </label>
@@ -139,11 +139,11 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
           </div>
 
           <div>
-            <p className="text-[11px] font-bold text-faint uppercase tracking-wide mb-2">Como as peças voltam</p>
+            <p className="mb-2 text-[11px] font-bold tracking-wide text-faint uppercase">Como as peças voltam</p>
             <div role="radiogroup" aria-label="Como as peças voltam" className="flex flex-wrap gap-2">
               {caminhosDaEquipe(order).map(v => (
                 <button key={v} type="button" role="radio" aria-checked={por === v} onClick={() => setPor(v)}
-                  className={`h-9 px-3.5 rounded-full border text-[12px] transition-colors ${por === v ? 'border-ink bg-ink text-paper font-semibold' : 'border-mist text-ink hover:border-ink'}`}>
+                  className={`border h-9 rounded-full px-3.5 text-[12px] transition-colors ${por === v ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist text-ink hover:border-ink'}`}>
                   {CAMINHO_LABEL[v]}
                 </button>
               ))}
@@ -151,22 +151,22 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
           </div>
 
           <div>
-            <p className="text-[11px] font-bold text-faint uppercase tracking-wide mb-2">Motivo</p>
+            <p className="mb-2 text-[11px] font-bold tracking-wide text-faint uppercase">Motivo</p>
             <textarea
               value={reason} onChange={e => setReason(e.target.value)} rows={3}
               placeholder="Ex: cliente pediu tamanho errado, veio com defeito de costura..."
-              className="w-full border border-mist bg-white dark:bg-warm px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-clay-l/20 resize-none rounded-xl"
+              className="border border-mist bg-white w-full resize-none rounded-xl px-3 py-2 text-[13px] focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
             />
           </div>
 
           {error && <p className="text-[12px] text-red-600">{error}</p>}
         </div>
 
-        <div className="px-5 py-4 border-t border-mist shrink-0">
+        <div className="border-mist shrink-0 border-t px-5 py-4">
           <button
             onClick={submit}
             disabled={saving}
-            className="w-full bg-ink text-paper text-[12px] font-bold uppercase tracking-[0.08em] py-3 hover:bg-ink/80 active:scale-[0.98] transition-[background-color,transform] duration-150 disabled:opacity-50 disabled:pointer-events-none rounded-xl inline-flex items-center justify-center gap-2"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-ink py-3 text-[12px] font-bold tracking-[0.08em] text-paper uppercase transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
           >
             {saving ? <><span className="spinner" />Registrando…</> : 'Registrar'}
           </button>

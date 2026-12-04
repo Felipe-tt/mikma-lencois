@@ -1,4 +1,5 @@
 import nextCoreWebVitals from 'eslint-config-next/core-web-vitals';
+import tailwind from 'eslint-plugin-better-tailwindcss';
 
 const eslintConfig = [
   ...nextCoreWebVitals,
@@ -16,6 +17,32 @@ const eslintConfig = [
       'react-hooks/immutability': 'error',
       'react-hooks/refs': 'error',
       'react-hooks/purity': 'error',
+    },
+  },
+  {
+    // Classes do Tailwind: ordem padrão (corrige sozinho com --fix), sem
+    // classe repetida, conflitante, obsoleta do v3 ou que não existe.
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { 'better-tailwindcss': tailwind },
+    settings: {
+      'better-tailwindcss': { entryPoint: 'src/app/globals.css', detectComponentClasses: true },
+    },
+    rules: {
+      'better-tailwindcss/enforce-consistent-class-order': 'error',
+      'better-tailwindcss/no-duplicate-classes': 'error',
+      'better-tailwindcss/no-conflicting-classes': 'error',
+      'better-tailwindcss/no-deprecated-classes': 'error',
+      'better-tailwindcss/no-unnecessary-whitespace': 'error',
+      // Classes de CSS puro (fora do @layer, o plugin não enxerga): as do
+      // globals.css, as de <style> da própria página (manutenção, mapa,
+      // entrega) e o gancho do teste e2e do botão do WhatsApp.
+      'better-tailwindcss/no-unknown-classes': ['error', {
+        ignore: [
+          '^mnt-', '^sd-', '^mfa-', '^overlay-', '^paid-', '^staff-insight-',
+          '^animate-(badge-bump|heart-pop|drawer-item|pulse-subtle|measure-in)$',
+          '^(theme-locked|cookie-glass|nav-progress|is-on|wa-float)$',
+        ],
+      }],
     },
   },
 ];

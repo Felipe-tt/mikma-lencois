@@ -99,7 +99,7 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
   const openForm = (value: string) => { setDraft(value); setEditing(true); };
 
   if (!ready) {
-    return <div className="flex justify-between items-baseline text-sm">{label}<span className="text-faint text-xs">…</span></div>;
+    return <div className="flex items-baseline justify-between text-sm">{label}<span className="text-xs text-faint">…</span></div>;
   }
 
   if (editing) {
@@ -110,9 +110,9 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
           <label htmlFor="cart-cep" className="sr-only">CEP para calcular o frete</label>
           <input id="cart-cep" value={maskCep(draft)} onChange={e => setDraft(e.target.value)} inputMode="numeric" autoComplete="postal-code"
             placeholder="00000-000" maxLength={9} autoFocus
-            className="min-w-0 flex-1 h-10 rounded-full border border-mist bg-white dark:bg-warm px-4 text-[13px] text-ink placeholder:text-faint focus:border-ink/40 focus:outline-none" />
+            className="border border-mist bg-white h-10 min-w-0 flex-1 rounded-full px-4 text-[13px] text-ink placeholder:text-faint focus:border-ink/40 focus:outline-none dark:bg-warm" />
           <button type="submit" disabled={onlyDigits(draft).length !== 8}
-            className="shrink-0 h-10 px-4 rounded-full border border-ink text-[13px] font-semibold text-ink hover:bg-warm disabled:opacity-40 transition-colors">
+            className="border h-10 shrink-0 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-warm disabled:opacity-40">
             Calcular
           </button>
         </form>
@@ -123,10 +123,10 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
   if (!cep) {
     return (
       <div className="flex flex-col gap-1">
-        <div className="flex justify-between items-baseline text-sm">
+        <div className="flex items-baseline justify-between text-sm">
           {label}
           {freeShip ? (
-            <span className="text-emerald-700 font-semibold text-xs">Grátis</span>
+            <span className="text-xs font-semibold text-emerald-700">Grátis</span>
           ) : (
             <button type="button" onClick={() => openForm('')} className="text-xs font-semibold text-clay underline underline-offset-4 hover:text-ink">
               Calcular pelo CEP
@@ -134,7 +134,7 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
           )}
         </div>
         {freeShip && (
-          <button type="button" onClick={() => openForm('')} className="self-end text-[11.5px] text-faint underline underline-offset-4 decoration-mist-d hover:text-ink">
+          <button type="button" onClick={() => openForm('')} className="self-end text-[11.5px] text-faint underline decoration-mist-d underline-offset-4 hover:text-ink">
             Ver o prazo pelo CEP
           </button>
         )}
@@ -145,30 +145,30 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
   const option = quote?.option;
   return (
     <div className="flex flex-col gap-1" aria-live="polite">
-      <div className="flex justify-between items-baseline text-sm">
+      <div className="flex items-baseline justify-between text-sm">
         {label}
         {loading ? (
-          <span className="text-faint text-xs">Calculando…</span>
+          <span className="text-xs text-faint">Calculando…</span>
         ) : option ? (
-          <span className={option.priceCents === 0 ? 'text-emerald-700 font-semibold' : 'text-ink font-medium'}>
+          <span className={option.priceCents === 0 ? 'font-semibold text-emerald-700' : 'font-medium text-ink'}>
             {option.priceCents === 0 ? 'Grátis' : formatCurrency(option.priceCents)}
           </span>
         ) : (
-          <span className="text-faint text-xs">
+          <span className="text-xs text-faint">
             {failed ? 'Calculado no checkout' : quote?.pickup ? 'Só retirada na loja, grátis' : 'Sem entrega para esse CEP'}
           </span>
         )}
       </div>
       {!loading && option && (
-        <p className="text-[11.5px] text-faint text-right">{option.label} · {when(option)}</p>
+        <p className="text-right text-[11.5px] text-faint">{option.label} · {when(option)}</p>
       )}
       {!loading && option && quote?.pickup && (
-        <p className="text-[11.5px] text-faint text-right">ou grátis, retirando na loja</p>
+        <p className="text-right text-[11.5px] text-faint">ou grátis, retirando na loja</p>
       )}
-      <p className="text-[11.5px] text-faint text-right">
+      <p className="text-right text-[11.5px] text-faint">
         CEP {maskCep(cep)} ·{' '}
         <button type="button" onClick={() => openForm(cep)}
-          className="underline underline-offset-4 decoration-mist-d hover:text-ink">
+          className="underline decoration-mist-d underline-offset-4 hover:text-ink">
           trocar
         </button>
       </p>

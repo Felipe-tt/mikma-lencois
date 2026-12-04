@@ -42,12 +42,12 @@ export function RecusaForm({ defeito, onConfirm, onCancel, busy }: {
   }
 
   return (
-    <div role="group" aria-label="Recusar troca" className="mt-1 rounded-xl border border-red-200 bg-red-50/60 p-4 flex flex-col gap-3">
+    <div role="group" aria-label="Recusar troca" className="border mt-1 flex flex-col gap-3 rounded-xl border-red-200 bg-red-50/60 p-4">
       <p className="text-[13px] font-semibold text-ink">Por que a troca não pode ser feita?</p>
       <div role="radiogroup" aria-label="Motivo da recusa" className="flex flex-wrap gap-2">
         {opcoes.map(m => (
           <button key={m} type="button" role="radio" aria-checked={motivo === m} onClick={() => { setMotivo(m); setErro(''); }}
-            className={`h-8 px-3 rounded-full border text-[12px] transition-colors ${motivo === m ? 'border-ink bg-ink text-paper font-semibold' : 'border-mist bg-paper text-ink hover:border-ink'}`}>
+            className={`border h-8 rounded-full px-3 text-[12px] transition-colors ${motivo === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist bg-paper text-ink hover:border-ink'}`}>
             {m}
           </button>
         ))}
@@ -56,17 +56,17 @@ export function RecusaForm({ defeito, onConfirm, onCancel, busy }: {
         <span className="text-[12px] text-mid">Explique ao cliente (ele recebe por e-mail e vê no pedido)</span>
         <textarea value={texto} onChange={e => { setTexto(e.target.value); setErro(''); }} rows={3} maxLength={500}
           placeholder={defeito ? 'Ex.: nas fotos, o furo tem bordas desgastadas de uso, não é costura aberta.' : 'Ex.: o pedido foi entregue em 02/11 e o prazo de troca acabou em 09/11.'}
-          className="rounded-xl border border-mist bg-paper px-3 py-2 text-[13px] text-ink focus:outline-none focus:border-ink" />
+          className="border border-mist bg-paper rounded-xl px-3 py-2 text-[13px] text-ink focus:border-ink focus:outline-none" />
       </label>
       {defeito && <p className="text-[11.5px] text-red-700">Defeito tem garantia de 90 dias (CDC art. 18): recuse só com justificativa clara. Na dúvida, aprove.</p>}
       {erro && <p role="alert" className="text-[12px] text-red-700">{erro}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={confirmar} disabled={busy}
-          className="bg-red-600 text-white text-[11px] font-bold uppercase tracking-wide px-3.5 py-2 rounded-full hover:bg-red-700 disabled:opacity-50">
+          className="rounded-full bg-red-600 px-3.5 py-2 text-[11px] font-bold tracking-wide text-white uppercase hover:bg-red-700 disabled:opacity-50">
           {busy ? 'Recusando…' : 'Confirmar recusa'}
         </button>
         <button type="button" onClick={onCancel} disabled={busy}
-          className="border border-mist text-mid text-[11px] font-bold uppercase tracking-wide px-3.5 py-2 rounded-full hover:bg-warm">
+          className="border border-mist rounded-full px-3.5 py-2 text-[11px] font-bold tracking-wide text-mid uppercase hover:bg-warm">
           Voltar
         </button>
       </div>

@@ -53,24 +53,24 @@ function ConfirmContent() {
   }
 
   return (
-    <div className="w-full max-w-[420px] mx-auto text-center py-10">
-      <Link href="/" className="flex justify-center mb-10">
+    <div className="mx-auto w-full max-w-[420px] py-10 text-center">
+      <Link href="/" className="mb-10 flex justify-center">
         <BrandLogo alt="Mikma Lençóis – início" className="h-9 w-auto object-contain" />
       </Link>
 
       {state === 'ask' && (
         <>
-          <div className="w-20 h-20 rounded-full bg-warm border border-mist flex items-center justify-center mx-auto mb-6">
+          <div className="border border-mist mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-warm">
             <IconShield size={36} strokeWidth={1.5} className="text-clay" />
           </div>
-          <h1 className="font-display font-normal text-ink text-2xl mb-2">
+          <h1 className="font-display mb-2 text-2xl font-normal text-ink">
             {denyFirst ? 'Bloquear esta tentativa?' : 'Foi você que tentou entrar?'}
           </h1>
-          <p className="text-mid text-sm leading-relaxed mb-8">
+          <p className="mb-8 text-sm leading-relaxed text-mid">
             {denyFirst ? (
-              <>Quem tentou entrar na conta <strong className="text-ink break-all">{email}</strong> sabe a sua senha. Bloqueie a tentativa e crie uma senha nova agora.</>
+              <>Quem tentou entrar na conta <strong className="break-all text-ink">{email}</strong> sabe a sua senha. Bloqueie a tentativa e crie uma senha nova agora.</>
             ) : (
-              <>Alguém digitou a senha certa da conta <strong className="text-ink break-all">{email}</strong>. No e-mail estão o horário, o aparelho e de onde foi.</>
+              <>Alguém digitou a senha certa da conta <strong className="break-all text-ink">{email}</strong>. No e-mail estão o horário, o aparelho e de onde foi.</>
             )}
           </p>
           <div className="flex flex-col gap-3" aria-busy={busy !== null}>
@@ -79,7 +79,7 @@ function ConfirmContent() {
                 <button type="button" onClick={() => send('deny')} disabled={busy !== null} className="btn-primary-lg w-full disabled:opacity-60">
                   {busy === 'deny' ? 'Bloqueando…' : 'Bloquear e criar senha nova'}
                 </button>
-                <button type="button" onClick={() => send('confirm')} disabled={busy !== null} className="text-sm text-clay font-medium hover:underline disabled:opacity-60 py-2">
+                <button type="button" onClick={() => send('confirm')} disabled={busy !== null} className="py-2 text-sm font-medium text-clay hover:underline disabled:opacity-60">
                   {busy === 'confirm' ? 'Confirmando…' : 'Na verdade fui eu, confirmar'}
                 </button>
               </>
@@ -99,13 +99,13 @@ function ConfirmContent() {
 
       {state === 'ok' && (
         <>
-          <div className="w-20 h-20 rounded-full bg-green-50 border border-green-100 flex items-center justify-center mx-auto mb-6">
+          <div className="border mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border-green-100 bg-green-50">
             <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-green-500">
               <path d="M22 11.08V12a10 10 0 11-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
             </svg>
           </div>
-          <h1 className="font-display font-normal text-ink text-2xl mb-2">Login confirmado!</h1>
-          <p className="text-mid text-sm">
+          <h1 className="font-display mb-2 text-2xl font-normal text-ink">Login confirmado!</h1>
+          <p className="text-sm text-mid">
             Pode fechar esta aba e voltar para a tela onde você digitou sua senha:
             ela continua sozinha em alguns segundos.
           </p>
@@ -114,11 +114,11 @@ function ConfirmContent() {
 
       {state === 'denied' && (
         <>
-          <div className="w-20 h-20 rounded-full bg-warm border border-mist flex items-center justify-center mx-auto mb-6">
+          <div className="border border-mist mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-warm">
             <IconShield size={36} strokeWidth={1.5} className="text-clay" />
           </div>
-          <h1 className="font-display font-normal text-ink text-2xl mb-2">Tentativa bloqueada</h1>
-          <p className="text-mid text-sm leading-relaxed mb-8">
+          <h1 className="font-display mb-2 text-2xl font-normal text-ink">Tentativa bloqueada</h1>
+          <p className="mb-8 text-sm leading-relaxed text-mid">
             Essa entrada não acontece mais. Mas quem tentou sabe a sua senha: crie uma nova agora.
             Com a senha nova, todos os aparelhos conectados à conta saem.
           </p>
@@ -126,8 +126,8 @@ function ConfirmContent() {
             <Link href={resetUrl} className="btn-primary-lg w-full">Criar senha nova</Link>
           ) : (
             <>
-              <p className="text-mid text-sm mb-6">Na tela de login, use &quot;Esqueci minha senha&quot;.</p>
-              <Link href="/entrar" className="btn-primary inline-flex h-12 px-8 items-center justify-center text-[13px] font-semibold">
+              <p className="mb-6 text-sm text-mid">Na tela de login, use &quot;Esqueci minha senha&quot;.</p>
+              <Link href="/entrar" className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold">
                 Ir para o login
               </Link>
             </>
@@ -137,12 +137,12 @@ function ConfirmContent() {
 
       {state === 'error' && (
         <>
-          <div className="w-20 h-20 rounded-full bg-red-50 border border-red-100 flex items-center justify-center mx-auto mb-6">
+          <div className="border mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border-red-100 bg-red-50">
             <IconAlert size={40} strokeWidth={1.5} className="text-red-500" />
           </div>
-          <h1 className="font-display font-normal text-ink text-2xl mb-2">Não foi possível concluir</h1>
-          <p className="text-mid text-sm mb-6">{error}</p>
-          <Link href="/entrar" className="btn-primary inline-flex h-12 px-8 items-center justify-center text-[13px] font-semibold">
+          <h1 className="font-display mb-2 text-2xl font-normal text-ink">Não foi possível concluir</h1>
+          <p className="mb-6 text-sm text-mid">{error}</p>
+          <Link href="/entrar" className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold">
             Voltar para o login
           </Link>
         </>
@@ -153,7 +153,7 @@ function ConfirmContent() {
 
 export default function ConfirmarLoginPage() {
   return (
-    <div className="min-h-screen bg-paper flex items-center justify-center p-6">
+    <div className="bg-paper flex min-h-screen items-center justify-center p-6">
       <Suspense fallback={<div className="spinner-dark mx-auto" />}>
         <ConfirmContent />
       </Suspense>

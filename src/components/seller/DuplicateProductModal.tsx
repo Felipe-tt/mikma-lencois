@@ -41,12 +41,12 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
     <Overlay
       onClose={onClose}
       labelledBy="duplicate-title"
-      className="bg-paper w-full max-w-md rounded-2xl shadow-xl flex flex-col max-h-[80dvh] overflow-hidden"
+      className="bg-paper flex max-h-[80dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl shadow-xl"
     >
       {close => (<>
-        <div className="p-4 border-b border-mist shrink-0">
-          <h2 id="duplicate-title" className="text-[14px] font-bold text-ink mb-2">Duplicar produto existente</h2>
-          <p className="text-[11px] text-faint mb-3">
+        <div className="border-mist shrink-0 border-b p-4">
+          <h2 id="duplicate-title" className="mb-2 text-[14px] font-bold text-ink">Duplicar produto existente</h2>
+          <p className="mb-3 text-[11px] text-faint">
             Copia nome, categoria, tamanho, tecidos, peso e especificações. Fotos, cores e estoque ficam em branco pra você preencher.
           </p>
           <input
@@ -58,27 +58,27 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
           />
         </div>
 
-        <div className="overflow-y-auto flex-1">
+        <div className="flex-1 overflow-y-auto">
           {loading && <div className="p-3"><div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton h-14 !rounded-lg" />)}</div></div>}
-          {loadError && <p role="alert" className="text-[12px] text-red-600 text-center py-8">{loadError}</p>}
+          {loadError && <p role="alert" className="py-8 text-center text-[12px] text-red-600">{loadError}</p>}
           {!loading && !loadError && filtered.length === 0 && (
-            <p className="text-[12px] text-faint text-center py-8">Nenhum produto encontrado</p>
+            <p className="py-8 text-center text-[12px] text-faint">Nenhum produto encontrado</p>
           )}
           {!loading && filtered.map(p => (
             <button
               key={p.id}
               type="button"
               onClick={() => onPick(p)}
-              className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-warm transition-colors text-left border-b border-mist/50 last:border-0"
+              className="flex w-full items-center gap-3 border-b border-mist/50 px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-warm"
             >
               {p.images?.[0] ? (
-                <img src={p.images[0]} alt="" className="w-10 h-10 object-cover shrink-0 border border-mist rounded-xl" />
+                <img src={p.images[0]} alt="" className="border border-mist h-10 w-10 shrink-0 rounded-xl object-cover" />
               ) : (
-                <div className="w-10 h-10 bg-mist/40 rounded-xl shrink-0" />
+                <div className="h-10 w-10 shrink-0 rounded-xl bg-mist/40" />
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium text-ink truncate">{p.name}</p>
-                <p className="text-[11px] text-faint truncate">
+                <p className="truncate text-[13px] font-medium text-ink">{p.name}</p>
+                <p className="truncate text-[11px] text-faint">
                   {p.category}
                   {p.variants?.[0]?.size && ` · ${SIZE_LABEL[p.variants[0].size] ?? p.variants[0].size}`}
                   {' · '}R$ {(p.price / 100).toFixed(2)}
@@ -88,8 +88,8 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
           ))}
         </div>
 
-        <div className="p-3 border-t border-mist shrink-0">
-          <button type="button" onClick={close} className="w-full border border-mist px-4 py-2.5 text-[13px] font-medium text-mid hover:bg-warm hover:text-ink active:scale-[0.98] transition-[background-color,color,transform] duration-150 rounded-xl">
+        <div className="border-mist shrink-0 border-t p-3">
+          <button type="button" onClick={close} className="border border-mist w-full rounded-xl px-4 py-2.5 text-[13px] font-medium text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.98]">
             Cancelar
           </button>
         </div>

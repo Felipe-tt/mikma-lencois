@@ -161,7 +161,7 @@ export function ConfirmDialogHost() {
         aria-labelledby="confirm-dialog-message"
         aria-describedby={detail ? 'confirm-dialog-detail' : undefined}
         data-variant="dialog"
-        className="overlay-panel bg-paper w-full max-w-[400px] shadow-2xl rounded-3xl overflow-hidden"
+        className="bg-paper overlay-panel w-full max-w-[400px] overflow-hidden rounded-3xl shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         {/* Header stripe */}
@@ -171,12 +171,12 @@ export function ConfirmDialogHost() {
         <div className="px-6 pt-5 pb-2">
           <p
             id="confirm-dialog-message"
-            className="text-[14px] font-semibold text-ink leading-snug"
+            className="text-[14px] leading-snug font-semibold text-ink"
           >
             {message}
           </p>
           {detail && (
-            <p id="confirm-dialog-detail" className="mt-1.5 text-[12px] text-mid leading-relaxed">{detail}</p>
+            <p id="confirm-dialog-detail" className="mt-1.5 text-[12px] leading-relaxed text-mid">{detail}</p>
           )}
 
           {withInput && (
@@ -187,18 +187,18 @@ export function ConfirmDialogHost() {
               onChange={e => setInputValue(e.target.value)}
               placeholder={inputPlaceholder ?? ''}
               onKeyDown={e => { if (e.key === 'Enter') resolve(true); }}
-              className="mt-4 w-full rounded-xl border border-mist bg-white dark:bg-warm px-3 py-2.5 text-[13px] outline-none focus:border-clay focus:ring-2 focus:ring-clay/20 transition-[border-color,box-shadow] duration-150 placeholder:text-faint"
+              className="border border-mist bg-white mt-4 w-full rounded-xl px-3 py-2.5 text-[13px] transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-faint focus:border-clay focus:ring-2 focus:ring-clay/20 dark:bg-warm"
             />
           )}
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-end px-6 py-5 gap-2.5">
+        <div className="flex items-center justify-end gap-2.5 px-6 py-5">
           {!alertOnly && (
             <button
               type="button"
               onClick={() => resolve(false)}
-              className="px-5 py-2.5 rounded-full text-[12px] font-semibold text-mid border border-mist hover:bg-warm hover:text-ink active:scale-[0.97] transition-[background-color,color,transform] duration-150"
+              className="border border-mist rounded-full px-5 py-2.5 text-[12px] font-semibold text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.97]"
             >
               {cancelLabel ?? 'Cancelar'}
             </button>
@@ -207,7 +207,7 @@ export function ConfirmDialogHost() {
             ref={confirmBtnRef}
             type="button"
             onClick={() => resolve(true)}
-            className={`px-5 py-2.5 rounded-full text-[12px] font-semibold active:scale-[0.97] transition-[background-color,transform] duration-150 ${confirmCls}`}
+            className={`rounded-full px-5 py-2.5 text-[12px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.97] ${confirmCls}`}
           >
             {confirmLabel ?? (alertOnly ? 'OK' : 'Confirmar')}
           </button>

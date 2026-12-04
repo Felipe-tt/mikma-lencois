@@ -201,7 +201,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
     <div className="flex gap-3 sm:gap-4">
       {/* Trilha de miniaturas, desktop */}
       {images.length > 1 && (
-        <div className="hidden lg:flex flex-col gap-2.5 w-[72px] shrink-0 max-h-[600px] overflow-y-auto scrollbar-none p-1 -m-1">
+        <div className="-m-1 scrollbar-none hidden max-h-[600px] w-[72px] shrink-0 flex-col gap-2.5 overflow-y-auto p-1 lg:flex">
           {images.slice(0, 10).map((img, i) => (
             <button
               key={i}
@@ -219,12 +219,12 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
         </div>
       )}
 
-      <div className="flex-1 min-w-0 flex flex-col gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         {/* Mesmo nome da foto do cartão (ProductCard): a foto do cartão cresce
             até aqui ao abrir o produto. Só com productId, para não colidir. */}
         <ViewTransition name={productId ? `produto-${productId}` : undefined} share="morph" default="none">
         <div
-          className={`sd-zoom-scope group relative aspect-[4/5] overflow-hidden rounded-2xl bg-warm [transform:translateZ(0)] select-none touch-pan-y ${hasImages ? 'cursor-zoom-in' : ''}`}
+          className={`sd-zoom-scope group relative aspect-[4/5] [transform:translateZ(0)] touch-pan-y overflow-hidden rounded-2xl bg-warm select-none ${hasImages ? 'cursor-zoom-in' : ''}`}
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
           onPointerCancel={() => { swipe.current = null; }}
@@ -242,7 +242,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
           {hasImages ? (
             <div className="absolute inset-0">
               {/* Zoom no tecido enquanto a foto sai da tela (CSS .sd-zoom). */}
-              <div className="sd-zoom relative w-full h-full">
+              <div className="sd-zoom relative h-full w-full">
                 <Image
                   src={images[active]}
                   alt={`${name}, foto ${active + 1}`}
@@ -261,15 +261,15 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
           )}
 
           {tag && (
-            <span className="absolute top-4 left-4 bg-ink text-paper text-[10px] font-semibold tracking-[0.14em] uppercase px-2.5 py-[5px] rounded-full pointer-events-none">
+            <span className="pointer-events-none absolute top-4 left-4 rounded-full bg-ink px-2.5 py-[5px] text-[10px] font-semibold tracking-[0.14em] text-paper uppercase">
               {tag}
             </span>
           )}
 
           {images.length > 1 && (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 pointer-events-none lg:hidden">
+            <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5 lg:hidden">
               {images.slice(0, 8).map((_, i) => (
-                <div key={i} className={`rounded-full transition-all duration-200 ${i === active ? 'bg-ink w-5 h-1.5' : 'bg-ink/25 w-1.5 h-1.5'}`} />
+                <div key={i} className={`rounded-full transition-all duration-200 ${i === active ? 'h-1.5 w-5 bg-ink' : 'h-1.5 w-1.5 bg-ink/25'}`} />
               ))}
             </div>
           )}
@@ -278,7 +278,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
             <>
               <button
                 type="button"
-                className="absolute z-[2] left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-paper/85 backdrop-blur-sm flex items-center justify-center text-ink/70 active:scale-90 transition-transform duration-150 lg:hidden"
+                className="absolute top-1/2 left-2 z-[2] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-paper/85 text-ink/70 backdrop-blur-sm transition-transform duration-150 active:scale-90 lg:hidden"
                 onClick={prev}
                 aria-label="Foto anterior"
               >
@@ -286,7 +286,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
               </button>
               <button
                 type="button"
-                className="absolute z-[2] right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-paper/85 backdrop-blur-sm flex items-center justify-center text-ink/70 active:scale-90 transition-transform duration-150 lg:hidden"
+                className="absolute top-1/2 right-2 z-[2] flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-paper/85 text-ink/70 backdrop-blur-sm transition-transform duration-150 active:scale-90 lg:hidden"
                 onClick={next}
                 aria-label="Próxima foto"
               >
@@ -296,7 +296,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
           )}
 
           {hasImages && (
-            <div className="absolute bottom-3 right-3 flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto sm:gap-1.5 bg-ink/70 backdrop-blur-sm sm:px-2.5 sm:py-1.5 rounded-full text-[10px] text-paper font-medium pointer-events-none">
+            <div className="pointer-events-none absolute right-3 bottom-3 flex h-8 w-8 items-center justify-center rounded-full bg-ink/70 text-[10px] font-medium text-paper backdrop-blur-sm sm:h-auto sm:w-auto sm:gap-1.5 sm:px-2.5 sm:py-1.5">
               <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
               <span className="hidden sm:inline">Ampliar</span>
             </div>
@@ -305,7 +305,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
         </ViewTransition>
 
         {images.length > 1 && (
-          <div className="flex lg:hidden gap-2.5 overflow-x-auto scrollbar-none p-1 -m-1">
+          <div className="-m-1 scrollbar-none flex gap-2.5 overflow-x-auto p-1 lg:hidden">
             {images.slice(0, 10).map((img, i) => (
               <button
                 key={i}
