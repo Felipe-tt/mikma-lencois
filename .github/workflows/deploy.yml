@@ -114,6 +114,13 @@ jobs:
         run: if command -v java || command -v javac; then echo "::error::este container tem Java"; exit 1; fi
       - name: npm ci
         run: npm ci
+      # O npm novo só roda script de instalação liberado em "allowScripts"
+      # (package.json); sem isso o libxmljs2 não compila e a NF-e quebra em
+      # produção, mas os testes abaixo passavam mesmo assim. Aqui a glibc é
+      # antiga como no App Hosting: o binário pronto não serve e ele compila
+      # do zero, com o node-gyp do npm (vendor/node-gyp-do-npm).
+      - name: libxmljs2 compilado
+        run: node -e "require('libxmljs2'); console.log('libxmljs2 ok')"
       - name: Nota fiscal carrega (validação de XML sem Java)
         run: npx vitest run src/lib/nfe
 

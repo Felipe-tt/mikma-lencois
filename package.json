@@ -94,5 +94,12 @@
   "engines": {
     "node": "24"
   },
-  "type": "module"
+  "type": "module",
+  "allowScripts": {
+    "@firebase/util": true,
+    "libxmljs2": true,
+    "protobufjs": true,
+    "re2": true,
+    "unrs-resolver": true
+  }
 }
