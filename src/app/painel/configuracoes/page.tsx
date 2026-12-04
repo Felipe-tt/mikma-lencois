@@ -21,6 +21,7 @@ import { parseBusinessHours, serializeBusinessHours } from '@/lib/business-hours
 import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep } from '@/lib/masks';
 import { isGoogleUrl } from '@/lib/googleProfile';
 import { useAuth } from '@/lib/auth/AuthContext';
+import { callApi } from '@/lib/callApi';
 import { CARD_ICON_MAP, Card, Row, Divider, Info, F, TA, Toggle, Num, TableEditor, TimelineEditor } from '@/components/painel/settings/fields';
 import { TeamPanel } from '@/components/painel/settings/TeamPanel';
 import { GatewayFeesCard } from '@/components/painel/settings/GatewayFeesCard';
@@ -82,24 +83,19 @@ export default function ConfiguracoesPage() {
 
   useEffect(() => {
     if (!user) return;
-    user.getIdToken().then(token =>
-      fetch('/api/painel/shipping-ledger', { headers: { Authorization: `Bearer ${token}` } })
-        .then(res => res.ok ? res.json() : null)
-        .then(data => data && setShippingLedger(data))
-        .catch(() => {})
-    );
+    type Ledger = { collectedCents: number; spentCents: number; balanceCents: number };
+    callApi<Ledger>('/api/painel/shipping-ledger')
+      .then(({ res, data }) => { if (res.ok) setShippingLedger(data as Ledger); })
+      .catch(() => {});
   }, [user]);
 
   // null = ainda não sabemos; só trava o Dev Mode quando o servidor confirma que falta a chave.
   const [abacateTestKey, setAbacateTestKey] = useState<boolean | null>(null);
   useEffect(() => {
     if (!user) return;
-    user.getIdToken().then(token =>
-      fetch('/api/painel/pagamento-ambiente', { headers: { Authorization: `Bearer ${token}` } })
-        .then(res => res.ok ? res.json() : null)
-        .then(data => data && setAbacateTestKey(!!data.teste))
-        .catch(() => {})
-    );
+    callApi('/api/painel/pagamento-ambiente')
+      .then(({ res, data }) => { if (res.ok) setAbacateTestKey(!!data.teste); })
+      .catch(() => {});
   }, [user]);
 
   const [priceMsg, setPriceMsg] = useState('');
@@ -152,9 +148,7 @@ export default function ConfiguracoesPage() {
       // Acréscimo mudou: refaz o preço do site de todos os produtos.
       if (['sitePriceMarkupPct', 'sitePriceRounding', 'abacateFeePixCents', 'abacateFeePixInPrice'].some(k => k in changed)) {
         setPriceMsg('');
-        const token = await user?.getIdToken();
-        const res = await fetch('/api/painel/precos-site', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-        const out = await res.json().catch(() => ({}));
+        const { res, data: out } = await callApi<{ products: number }>('/api/painel/precos-site', { method: 'POST' });
         setPriceMsg(res.ok
           ? `Preços do site atualizados em ${out.products ?? 0} ${out.products === 1 ? 'produto' : 'produtos'}.`
           : 'O acréscimo foi salvo, mas os preços não foram atualizados. Salve de novo.');
@@ -174,13 +168,7 @@ export default function ConfiguracoesPage() {
     // deve impedir o salvamento, a config já está no Firestore de
     // qualquer jeito, só o cache demoraria mais pra atualizar sozinho.
     try {
-      const token = await user?.getIdToken();
-      if (token) {
-        await fetch('/api/painel/revalidate-store', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      }
+      await callApi('/api/painel/revalidate-store', { method: 'POST' });
     } catch {
       /* ignora, cache expira sozinho de qualquer forma */
     }
@@ -455,12 +443,10 @@ export default function ConfiguracoesPage() {
 
 
           <GatewayFeesCard settings={settings} set={set} isAdmin={isAdmin} onReprice={async () => {
-            const token = await user?.getIdToken();
-            const res = await fetch('/api/painel/precos-site', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-            const out = await res.json().catch(() => ({}));
+            const { res, data: out } = await callApi<{ products: number }>('/api/painel/precos-site', { method: 'POST' });
             return res.ok
               ? `Preços do site atualizados em ${out.products ?? 0} ${out.products === 1 ? 'produto' : 'produtos'}.`
-              : (out.error as string | undefined) ?? 'Não deu para atualizar os preços agora. Tente de novo.';
+              : out.error ?? 'Não deu para atualizar os preços agora. Tente de novo.';
           }} />
 
           <Card icon="shield" title="Garantias do produto" desc="3 frases que aparecem na página de cada produto abaixo do botão de comprar, reforça confiança" onPreview={() => setPreview('trust')}>

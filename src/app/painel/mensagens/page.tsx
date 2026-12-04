@@ -5,7 +5,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, limit } from 'firebase/firestore';
-import { auth } from '@/lib/firebase/client';
+import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
 import { formatTsDateTime } from '@/lib/utils/format';
 import type { EmailMessage, EmailAttachment, Conversation } from '@/types';
@@ -59,13 +59,8 @@ export default function PainelMensagens() {
 
     setDeletingId(conv.id);
     try {
-      const token = await auth.currentUser?.getIdToken();
-      const res = await fetch(`/api/painel/conversations/${conv.id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const { res, data } = await callApi(`/api/painel/conversations/${conv.id}`, { method: 'DELETE' });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
         throw new Error(data.error || 'Erro ao excluir a conversa');
       }
       if (selectedId === conv.id) closeConversation();
@@ -298,18 +293,15 @@ function ConversationThread({
     setSending(true);
     setError('');
     try {
-      const token = await auth.currentUser?.getIdToken();
-      const res = await fetch('/api/email/send', {
+      const { res, data: e } = await callApi('/api/email/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
+        body: {
           conversationId: conversation.id,
           text,
           ...(subject.trim() ? { subject: subject.trim() } : {}),
-        }),
+        },
       });
       if (!res.ok) {
-        const e = await res.json().catch(() => ({}));
         throw new Error(e.error || 'Erro ao enviar');
       }
       setReply('');

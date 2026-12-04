@@ -4,7 +4,7 @@ import React from 'react';
 import { useEffect, useState, useMemo } from 'react';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, where, limit } from 'firebase/firestore';
-import { auth } from '@/lib/firebase/client';
+import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
 import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import type { Order } from '@/types';
@@ -181,14 +181,11 @@ export default function PainelPedidos() {
   async function markPreparing(orderId: string) {
     setUpdating(orderId);
     try {
-      const token = await auth.currentUser?.getIdToken();
-      const res = await fetch(`/api/orders/${orderId}/update-status`, {
+      const { res, data: err } = await callApi(`/api/orders/${orderId}/update-status`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ fromStatus: 'paid' }),
+        body: { fromStatus: 'paid' },
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
         await confirmDialog({ message: err.error ?? 'Não deu pra atualizar o pedido. Tente de novo.', alertOnly: true });
       }
     } catch {
@@ -201,14 +198,11 @@ export default function PainelPedidos() {
   async function dispatch(orderId: string, forceOverspend = false) {
     setDispatching(orderId);
     try {
-      const token = await auth.currentUser?.getIdToken();
-      const res = await fetch('/api/delivery', {
+      const { res, data: err } = await callApi<{ message: string }>('/api/delivery', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ orderId, ...(forceOverspend ? { forceOverspend: true } : {}) }),
+        body: { orderId, ...(forceOverspend ? { forceOverspend: true } : {}) },
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
         // Mesmo tratamento do detalhe do pedido: a Uber recotou acima da
         // margem e o servidor pede confirmação. Antes aparecia o código cru
         // "overspend_confirmation_required" e não dava pra confirmar.
@@ -241,9 +235,7 @@ export default function PainelPedidos() {
     });
     if (!confirmed) return;
     try {
-      const token = await auth.currentUser?.getIdToken();
-      const res = await fetch('/api/orders/delete-cancelled', { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi<{ deleted: number }>('/api/orders/delete-cancelled', { method: 'DELETE' });
       if (!res.ok) throw new Error(data.error);
       const kept = count - (data.deleted ?? 0);
       await confirmDialog({

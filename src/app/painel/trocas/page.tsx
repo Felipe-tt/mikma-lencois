@@ -7,6 +7,7 @@ import { collection, onSnapshot, doc, updateDoc, arrayUnion, increment, serverTi
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { auth } from '@/lib/firebase/client';
+import { callApi } from '@/lib/callApi';
 import type { ReturnRequest, ReturnStatus } from '@/types';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { formatCurrency, formatDateTime } from '@/lib/utils/format';
@@ -113,10 +114,8 @@ export default function TrocasPage() {
   /** E-mail do novo status para o cliente (aprovada, recusada, concluída). */
   async function avisar(r: ReturnRequest) {
     try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) return;
-      const res = await fetch(`/api/painel/trocas/${r.id}/avisar`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json().catch(() => ({}));
+      if (!auth.currentUser) return;
+      const { res, data } = await callApi(`/api/painel/trocas/${r.id}/avisar`, { method: 'POST' });
       if (data.result === 'sem-email') showToast('Atualizado. O cliente não tem e-mail cadastrado para receber o aviso.');
       else if (!res.ok) showToast('Atualizado, mas o e-mail para o cliente não saiu agora.');
     } catch { /* sem conexão: o status já mudou, o aviso fica para depois */ }
@@ -147,11 +146,10 @@ export default function TrocasPage() {
 
   async function reenvio(id: string, method: 'POST' | 'PATCH'): Promise<string | null> {
     try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) return 'Sua sessão expirou.';
-      const res = await fetch(`/api/painel/trocas/${id}/reenvio`, { method, headers: { Authorization: `Bearer ${token}` } });
+      if (!auth.currentUser) return 'Sua sessão expirou.';
+      const { res, data } = await callApi(`/api/painel/trocas/${id}/reenvio`, { method });
       if (res.ok) return null;
-      return (await res.json().catch(() => ({}))).error ?? 'Tente de novo.';
+      return data.error ?? 'Tente de novo.';
     } catch { return 'Sem conexão.'; }
   }
 
