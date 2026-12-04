@@ -42,7 +42,10 @@ export default async function ManutencaoPage() {
         .mnt-bg {
           position: absolute;
           inset: 0;
-          background-image: url('/hero-mikma.jpg');
+          /* A versão do otimizador de imagem (WebP de ~75 KB em vez do JPEG
+             original de 254 KB): com o site em manutenção, esta é a página
+             que todo mundo abre, e a foto fica a 18% atrás do texto. */
+          background-image: url('/_next/image?url=%2Fhero-mikma.jpg&w=1280&q=75');
           background-size: cover;
           background-position: center;
           opacity: 0.18;
