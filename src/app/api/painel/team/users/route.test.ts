@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 const state = vi.hoisted(() => ({ pages: [] as unknown[][], byEmail: {} as Record<string, unknown>, listCalls: 0 }));
 
 vi.mock('@/lib/security', () => ({
-  verifyAuth: async () => ({ ok: true, decoded: { uid: 'admin1' } }),
+  requireAdmin: async () => ({ uid: 'admin1' }),
   limitPerMinute: async () => null,
 }));
 vi.mock('@/lib/firebase/admin', () => ({
