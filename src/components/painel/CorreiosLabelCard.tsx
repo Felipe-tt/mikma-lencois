@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { callApi } from '@/lib/callApi';
 
 export interface PrePostagemView {
   id: string;
@@ -28,13 +29,13 @@ export function CorreiosLabelCard({ orderId, user, prePostagem, onCode }: {
   useEffect(() => { if (prePostagem?.codigoObjeto) onCode(prePostagem.codigoObjeto); }, [prePostagem?.codigoObjeto, onCode]);
 
   const url = `/api/painel/pedidos/${orderId}/etiqueta`;
+  // A etiqueta em PDF vem como arquivo; só ela monta o cabeçalho à mão.
   const auth = async () => ({ Authorization: `Bearer ${await user.getIdToken()}` });
 
   async function generate(coleta: boolean) {
     setBusy('gerar'); setError('');
     try {
-      const res = await fetch(url, { method: 'POST', headers: { ...(await auth()), 'Content-Type': 'application/json' }, body: JSON.stringify({ coleta }) });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi(url, { method: 'POST', body: { coleta } });
       if (!res.ok) setError(data.error ?? 'Não foi possível gerar a etiqueta. Tente de novo.');
     } catch {
       setError('Sem conexão. Tente de novo.');
@@ -73,8 +74,8 @@ export function CorreiosLabelCard({ orderId, user, prePostagem, onCode }: {
     if (!confirmed) return;
     setBusy('cancelar'); setError('');
     try {
-      const res = await fetch(url, { method: 'DELETE', headers: await auth() });
-      if (!res.ok) setError((await res.json().catch(() => ({}))).error ?? 'Não foi possível cancelar.');
+      const { res, data } = await callApi(url, { method: 'DELETE' });
+      if (!res.ok) setError(data.error ?? 'Não foi possível cancelar.');
       else onCode('');
     } catch {
       setError('Sem conexão. Tente de novo.');
