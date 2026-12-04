@@ -1,7 +1,18 @@
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { buildCancelled, buildRefunded, buildWithdrawalReceived } from '@/lib/email/orderStatusEmails';
 import { CONTACT_EMAIL, type EmailItem, type EmailMoney } from '@/lib/email/layout';
+import { customerContact } from '@/lib/email/customerContact';
+
+type CancelledOrder = { userId?: string; items?: unknown; totalCents?: number } & EmailMoney;
+
+/** Itens e valores do pedido no formato dos modelos de e-mail. */
+function emailOrder(orderId: string, order: CancelledOrder) {
+  return {
+    id: orderId, items: (order.items ?? []) as EmailItem[], totalCents: order.totalCents ?? 0,
+    productsCents: order.productsCents, shippingCents: order.shippingCents, pixDiscountCents: order.pixDiscountCents,
+    couponDiscountCents: order.couponDiscountCents, discountCents: order.discountCents, couponCode: order.couponCode,
+  };
+}
 
 /**
  * Avisa o cliente que o pedido foi cancelado (pela loja ou por ele mesmo).
@@ -13,36 +24,20 @@ import { CONTACT_EMAIL, type EmailItem, type EmailMoney } from '@/lib/email/layo
  */
 export async function notifyOrderCancelled(
   orderId: string,
-  order: { userId?: string; items?: unknown; totalCents?: number } & EmailMoney,
+  order: CancelledOrder,
   opts: { refund: boolean; byCustomer?: boolean; reason?: string; emTransito?: boolean },
 ): Promise<void> {
   if (!emailEnabled() || !order.userId) return;
   try {
-    const uSnap = await adminDb.collection('users').doc(order.userId).get();
-    const userData = uSnap.data() ?? {};
-    let email = userData.email as string | undefined;
-    if (!email) {
-      try { email = (await adminAuth.getUser(order.userId)).email ?? undefined; } catch { /* conta removida */ }
-    }
-    if (!email) return;
-    const firstName = String(userData.name ?? userData.displayName ?? '').split(' ')[0] || 'cliente';
+    const contact = await customerContact(order.userId);
+    if (!contact) return;
+    const { email, firstName } = contact;
     const payload = buildCancelled(
-      {
-        id: orderId, items: (order.items ?? []) as EmailItem[], totalCents: order.totalCents ?? 0,
-        productsCents: order.productsCents, shippingCents: order.shippingCents, pixDiscountCents: order.pixDiscountCents,
-        couponDiscountCents: order.couponDiscountCents, discountCents: order.discountCents, couponCode: order.couponCode,
-      },
+      emailOrder(orderId, order),
       firstName,
       opts,
     );
-    await sendEmail({
-      to: email,
-      subject: payload.subject,
-      text: payload.text,
-      html: payload.html,
-      from: 'noreply',
-      replyTo: CONTACT_EMAIL,
-    });
+    await sendEmail({ to: email, subject: payload.subject, text: payload.text, html: payload.html, from: 'noreply', replyTo: CONTACT_EMAIL });
   } catch (err) {
     console.error('[notifyOrderCancelled] falha ao enviar e-mail do pedido %s (ignorado):', orderId, err);
   }
@@ -60,14 +55,9 @@ export async function notifyOrderRefunded(
 ): Promise<void> {
   if (!emailEnabled() || !order.userId) return;
   try {
-    const uSnap = await adminDb.collection('users').doc(order.userId).get();
-    const userData = uSnap.data() ?? {};
-    let email = userData.email as string | undefined;
-    if (!email) {
-      try { email = (await adminAuth.getUser(order.userId)).email ?? undefined; } catch { /* conta removida */ }
-    }
-    if (!email) return;
-    const firstName = String(userData.name ?? userData.displayName ?? '').split(' ')[0] || 'cliente';
+    const contact = await customerContact(order.userId);
+    if (!contact) return;
+    const { email, firstName } = contact;
     const method = !viaGateway ? 'outro' : order.payment?.method === 'card' ? 'card' : 'pix';
     const payload = buildRefunded({ id: orderId, totalCents: order.totalCents ?? 0 }, firstName, method);
     await sendEmail({ to: email, subject: payload.subject, text: payload.text, html: payload.html, from: 'noreply', replyTo: CONTACT_EMAIL });
@@ -82,25 +72,16 @@ export async function notifyOrderRefunded(
  */
 export async function notifyWithdrawalReceived(
   orderId: string,
-  order: { userId?: string; items?: unknown; totalCents?: number } & EmailMoney,
+  order: CancelledOrder,
   opts: { at: Date; emTransito?: boolean },
 ): Promise<void> {
   if (!emailEnabled() || !order.userId) return;
   try {
-    const uSnap = await adminDb.collection('users').doc(order.userId).get();
-    const userData = uSnap.data() ?? {};
-    let email = userData.email as string | undefined;
-    if (!email) {
-      try { email = (await adminAuth.getUser(order.userId)).email ?? undefined; } catch { /* conta removida */ }
-    }
-    if (!email) return;
-    const firstName = String(userData.name ?? userData.displayName ?? '').split(' ')[0] || 'cliente';
+    const contact = await customerContact(order.userId);
+    if (!contact) return;
+    const { email, firstName } = contact;
     const payload = buildWithdrawalReceived(
-      {
-        id: orderId, items: (order.items ?? []) as EmailItem[], totalCents: order.totalCents ?? 0,
-        productsCents: order.productsCents, shippingCents: order.shippingCents, pixDiscountCents: order.pixDiscountCents,
-        couponDiscountCents: order.couponDiscountCents, discountCents: order.discountCents, couponCode: order.couponCode,
-      },
+      emailOrder(orderId, order),
       firstName,
       opts,
     );
