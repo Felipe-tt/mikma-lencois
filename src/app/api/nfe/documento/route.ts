@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { getClientIp } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { checkDocToken, nfeField } from '@/lib/nfe/service';
 import { danfePdf } from '@/lib/nfe/sefaz';
 import type { NfeRecord } from '@/lib/nfe/types';
@@ -13,7 +13,7 @@ import type { NfeRecord } from '@/lib/nfe/types';
  */
 export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
-  if (!await rateLimit(`nfe-doc:${ip}`, 30, 60_000)) return NextResponse.json({ error: 'Muitas tentativas' }, { status: 429 });
+  if (!await rateLimit(`nfe-doc:${ip}`, 30, 60_000)) return tooManyRequests(rateLimitRetryAfter(`nfe-doc:${ip}`), 'Muitas tentativas');
   const q = req.nextUrl.searchParams;
   const orderId = q.get('o') ?? '';
   const env = q.get('e') === 'homologacao' ? 'homologacao' : 'producao';

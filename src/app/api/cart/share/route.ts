@@ -2,8 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
-import { verifyAuth } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { verifyAuth, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { SHARE_DAYS } from '@/lib/sharedCart';
 
 /** POST: cria (ou troca) o link "Montar junto" do carrinho. DELETE: desliga. */
@@ -11,9 +11,7 @@ export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req);
   if (!auth.ok) return auth.response;
   const uid = auth.decoded.uid;
-  if (!await rateLimit(`cart-share:${uid}`, 10, 60 * 60_000)) {
-    return NextResponse.json({ error: 'Muitos links criados. Tente mais tarde.' }, { status: 429 });
-  }
+  if (!await rateLimit(`cart-share:${uid}`, 10, 60 * 60_000)) return tooManyRequests(rateLimitRetryAfter(`cart-share:${uid}`), 'Muitos links criados. Tente mais tarde.');
   const token = randomBytes(16).toString('base64url');
   const expiresAt = Timestamp.fromMillis(Date.now() + SHARE_DAYS * 86_400_000);
   const cartRef = adminDb.collection('carts').doc(uid);

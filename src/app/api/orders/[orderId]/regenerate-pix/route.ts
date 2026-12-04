@@ -10,7 +10,7 @@ import { StockError } from '@/lib/errors';
 import { getPauseNoticeNow } from '@/lib/settings';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
-import { abacatePayKey } from '@/lib/abacatepayApi';
+import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
 
 
 /** Mesmo prazo do cron expire-orders: depois disso o pedido é cancelado. */
@@ -18,18 +18,6 @@ const ORDER_PAYMENT_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 type StockItem = { productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number };
 
-const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
-
-async function createPixWithRetry(call: () => Promise<Response>): Promise<Response> {
-  try {
-    const res = await call();
-    if (res.status < 500 && res.status !== 429) return res;
-  } catch { /* timeout/rede: tenta de novo abaixo */ }
-  await new Promise(r => setTimeout(r, 800));
-  // Segunda falha de rede vira resposta de erro: quem chama já sabe desfazer
-  // o pedido (liberar estoque e cupom) em vez de deixar tudo reservado.
-  return call().catch(() => new Response(JSON.stringify({ error: 'timeout' }), { status: 504 }));
-}
 // Ver nota em create-pix/route.ts: ambiente é decidido por qual key é
 // usada. Precisa usar a MESMA que gerou o pedido original — regenerar
 // um PIX de teste com a key de produção (ou vice-versa) criaria uma
@@ -174,7 +162,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     return NextResponse.json({ error: 'Erro ao gerar PIX' }, { status: 502 });
   }
 
-  const pix = (await pixRes.json()).data;
+  const pix = parseAbacateData<{ id?: string; brCode?: string; brCodeBase64?: string; expiresAt?: string; platformFee?: number }>(await pixRes.text());
+  if (!pix?.id || !pix.brCode) {
+    console.error('[regenerate-pix] AbacatePay respondeu PIX sem o código');
+    return NextResponse.json({ error: 'Erro ao gerar PIX' }, { status: 502 });
+  }
   const nowIso = new Date().toISOString();
 
   // Transação: relê o status (o webhook pode ter confirmado o pagamento do

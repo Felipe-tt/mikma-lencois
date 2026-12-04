@@ -190,7 +190,7 @@ function applySecurityHeaders(res: NextResponse, pathname = ''): void {
 }
 
 // GET públicos e iguais para todo mundo, com Cache-Control próprio.
-const PUBLIC_CACHED_API = new Set(['/api/maintenance/status', '/api/settings/public', '/api/products']);
+const PUBLIC_CACHED_API = new Set(['/api/maintenance/status', '/api/settings/public', '/api/products', '/api/checkout/pix-discount']);
 
 // ── Middleware principal ──────────────────────────────────────────────────────
 

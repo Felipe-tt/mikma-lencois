@@ -5,7 +5,7 @@ import { doc, getDoc, writeBatch, increment, arrayUnion, serverTimestamp } from 
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { IconBox, IconCheck, IconX, IconSearch, IconReceipt, IconMinusCircle, IconPlusCircle } from '@/components/ui/Icon';
-import { variantLabel as variantLabelOf } from '@/lib/variantLabel';
+import { variantLabel } from '@/lib/variantLabel';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import type { MovementLog } from '@/types';
@@ -26,10 +26,6 @@ type InventoryItem = {
 const COL_OPTIONS_MOBILE = [2, 3];
 const COL_OPTIONS_DESKTOP = [3, 4, 5, 6, 8];
 const COLS_KEY = 'mikma_estoque_grid_cols';
-
-function variantLabel(item: InventoryItem) {
-  return variantLabelOf(item.variant);
-}
 
 export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
   items: InventoryItem[];
@@ -127,7 +123,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
   const filteredItems = useMemo(() => {
     if (!search) return items;
     const q = foldText(search);
-    return items.filter(i => foldText(i.productName || '').includes(q) || foldText(variantLabel(i)).includes(q) || foldText(i.sku || '').includes(q));
+    return items.filter(i => foldText(i.productName || '').includes(q) || foldText(variantLabel(i.variant)).includes(q) || foldText(i.sku || '').includes(q));
   }, [items, search]);
 
   const pendingEntries = Object.entries(deltas).filter(([, d]) => d !== 0);
@@ -153,7 +149,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
     if (overAvail.length > 0) {
       const { confirmed } = await confirmDialog({
         message: `${overAvail.length === 1 ? 'Um item vai ficar' : `${overAvail.length} itens vão ficar`} negativo no estoque`,
-        detail: `Ex: "${overAvail[0].item.productName} · ${variantLabel(overAvail[0].item)}". Confere antes de continuar. Salvar mesmo assim?`,
+        detail: `Ex: "${overAvail[0].item.productName} · ${variantLabel(overAvail[0].item.variant)}". Confere antes de continuar. Salvar mesmo assim?`,
         confirmLabel: 'Salvar mesmo assim',
         variant: 'danger',
       });
@@ -317,7 +313,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
                     )}
                     {/* span e não div/p: dentro de <button> só cabe conteúdo de frase. */}
                     <span className="absolute inset-x-0 bottom-0 block bg-gradient-to-t from-black/80 to-transparent px-1.5 pt-4 pb-1.5 text-left">
-                      <span className="block truncate text-[11px] leading-tight text-white/85">{variantLabel(item)}</span>
+                      <span className="block truncate text-[11px] leading-tight text-white/85">{variantLabel(item.variant)}</span>
                       <span className="block text-[13px] leading-tight font-bold text-white">
                         {/* Estoque baixo em destaque */}
                         <span className={avail <= item.lowStockThreshold ? 'inline-block rounded-sm bg-amber-700 px-1.5 text-white' : undefined}>{avail.toLocaleString('pt-BR')} em estoque</span>

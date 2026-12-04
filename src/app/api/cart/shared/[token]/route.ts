@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
-import { getClientIp, validateBody, verifyAuth } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { getClientIp, validateBody, verifyAuth, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { applySharedOp, CHAT_MAX, CHAT_TEXT_MAX, LOG_MAX, TOKEN_RE, VIEWER_TTL_MS, withMember, type SharedOp } from '@/lib/sharedCart';
 import type { CartItem } from '@/types';
 
@@ -27,9 +27,7 @@ const schema = z.object({
 export async function POST(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!TOKEN_RE.test(token)) return NextResponse.json({ error: 'Link inválido.' }, { status: 404 });
-  if (!await rateLimit(`cart-shared:${getClientIp(req)}`, 60, 60_000)) {
-    return NextResponse.json({ error: 'Muitas alterações seguidas. Aguarde um pouco.' }, { status: 429 });
-  }
+  if (!await rateLimit(`cart-shared:${getClientIp(req)}`, 60, 60_000)) return tooManyRequests(rateLimitRetryAfter(`cart-shared:${getClientIp(req)}`), 'Muitas alterações seguidas. Aguarde um pouco.');
   const parsed = await validateBody(req, schema);
   if (!parsed.ok) return parsed.response;
   const { by, viewer, change } = parsed.data;

@@ -3,12 +3,13 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { adminDb } from '@/lib/firebase/admin';
-import { validateBody, requireStaff } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { validateBody, requireStaff, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { refundCharge } from '@/lib/abacatepayApi';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { staffName } from '@/lib/staffName';
+import { formatCurrency } from '@/lib/utils/format';
 
 const bodySchema = z.object({ reason: z.string().trim().max(300).optional() });
 
@@ -27,9 +28,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
   const quem = await staffName(decoded);
-  if (!await rateLimit(`refund:${uid}`, 10, 60_000)) {
-    return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
-  }
+  if (!await rateLimit(`refund:${uid}`, 10, 60_000)) return tooManyRequests(rateLimitRetryAfter(`refund:${uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const parsed = await validateBody(req, bodySchema);
   if (!parsed.ok) return parsed.response;
 
@@ -87,7 +86,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     return NextResponse.json({ error: `A AbacatePay recusou o estorno: ${result.error}` }, { status: 502 });
   }
 
-  const brl = (claim.totalCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const brl = formatCurrency(claim.totalCents);
   // Transação: o webhook do estorno pode ter chegado antes e já fechado o
   // pedido (e avisado o cliente). Só quem fecha agora manda o e-mail.
   const closedHere = await adminDb.runTransaction(async tx => {

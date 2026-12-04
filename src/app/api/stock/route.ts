@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { getClientIp } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 
 const SKU = /^[A-Za-z0-9_-]{1,120}$/;
 
@@ -13,9 +13,7 @@ const SKU = /^[A-Za-z0-9_-]{1,120}$/;
  * da equipe), então deixou de ser público: aqui sai só o número.
  */
 export async function GET(req: NextRequest) {
-  if (!await rateLimit(`stock:${getClientIp(req)}`, 60, 60_000)) {
-    return NextResponse.json({ error: 'Muitas consultas. Aguarde um pouco.' }, { status: 429 });
-  }
+  if (!await rateLimit(`stock:${getClientIp(req)}`, 60, 60_000)) return tooManyRequests(rateLimitRetryAfter(`stock:${getClientIp(req)}`), 'Muitas consultas. Aguarde um pouco.');
   const skus = [...new Set((req.nextUrl.searchParams.get('skus') ?? '').split(',').map(s => s.trim()).filter(s => SKU.test(s)))].slice(0, 30);
   if (!skus.length) return NextResponse.json({});
 

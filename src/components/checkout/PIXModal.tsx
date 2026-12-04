@@ -10,6 +10,7 @@ import { trackPurchase } from '@/lib/analytics';
 import { copyText } from '@/lib/clipboard';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
 import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
+import { formatCurrency } from '@/lib/utils/format';
 
 interface Props {
   qrCode: string;
@@ -96,7 +97,7 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
   const refunded = paymentStatus === 'refunded';
   const failed = paymentStatus === 'failed' || refunded;
 
-  const total = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(totalCents / 100);
+  const total = formatCurrency(totalCents);
 
   async function regenerate() {
     setRegenerating(true);

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { requireStaff, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { orderStockLog } from '@/lib/stockHistory';
 import { staffName } from '@/lib/staffName';
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
   const who = await staffName(decoded);
-  if (!await rateLimit(`repor-estoque:${uid}`, 20, 60_000)) return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
+  if (!await rateLimit(`repor-estoque:${uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`repor-estoque:${uid}`), 'Muitas tentativas. Aguarde um pouco.');
 
   const ref = adminDb.collection('orders').doc(orderId);
   const now = new Date().toISOString();

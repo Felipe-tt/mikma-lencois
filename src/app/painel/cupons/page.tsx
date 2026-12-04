@@ -94,7 +94,7 @@ export default function CuponsPage() {
 
   const desconto = (c: Coupon) => c.type === 'percent'
     ? `${c.value}% de desconto`
-    : `${(c.value / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} de desconto`;
+    : `${formatCurrency(c.value)} de desconto`;
 
   return (
     <div className="mx-auto max-w-6xl">

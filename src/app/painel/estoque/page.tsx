@@ -13,7 +13,7 @@ import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
 import Link from 'next/link';
 import { staffActor } from '@/lib/staffActor';
-import { variantLabel as variantLabelOf } from '@/lib/variantLabel';
+import { variantLabel } from '@/lib/variantLabel';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
 import { foldText } from '@/lib/text';
@@ -25,10 +25,6 @@ type InventoryItem = {
   quantity: number; reserved: number; lowStockThreshold: number; history?: MovementLog[];
 };
 
-
-function variantLabel(item: InventoryItem) {
-  return variantLabelOf(item.variant);
-}
 
 function timeAgo(iso: string) {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -117,7 +113,7 @@ export default function EstoquePage() {
     .filter(i => {
       if (!search) return true;
       const q = foldText(search);
-      return foldText(i.productName || '').includes(q) || foldText(variantLabel(i)).includes(q) || foldText(i.sku || '').includes(q);
+      return foldText(i.productName || '').includes(q) || foldText(variantLabel(i.variant)).includes(q) || foldText(i.sku || '').includes(q);
     })
     .filter(i => !onlyLow || isLow(i));
   const lowCount = items.filter(isLow).length;
@@ -502,13 +498,13 @@ export default function EstoquePage() {
               <div key={item.id} className={`flex items-center gap-2 px-4 py-2.5 ${idx !== 0 ? 'border-mist border-t' : ''}`}>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-semibold text-ink">{item.productName}</p>
-                  <p className="truncate text-[11px] text-faint">{variantLabel(item)}</p>
+                  <p className="truncate text-[11px] text-faint">{variantLabel(item.variant)}</p>
                 </div>
                 <div className="flex shrink-0 items-center">
                   <button type="button" onClick={() => setCountDraft(d => ({ ...d, [item.id]: Math.max(0, val - 1) }))}
                     className="border border-mist bg-white flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold text-mid active:bg-warm dark:bg-warm">−</button>
                   <input type="number" min={0} inputMode="numeric" value={val}
-                    aria-label={`Quantidade em mãos de ${item.productName}, ${variantLabel(item)}`}
+                    aria-label={`Quantidade em mãos de ${item.productName}, ${variantLabel(item.variant)}`}
                     onChange={e => setCountDraft(d => ({ ...d, [item.id]: Number(e.target.value) }))}
                     className="border-mist bg-white h-10 w-14 border-y text-center font-bold text-ink focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm" />
                   <button type="button" onClick={() => setCountDraft(d => ({ ...d, [item.id]: val + 1 }))}
@@ -552,7 +548,7 @@ export default function EstoquePage() {
                   className="flex w-full items-center gap-3 px-4 py-3 text-left">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13.5px] font-semibold text-ink">{item.productName}</p>
-                    <p className="truncate text-[11.5px] text-faint">{variantLabel(item)}</p>
+                    <p className="truncate text-[11.5px] text-faint">{variantLabel(item.variant)}</p>
                   </div>
                   {low && <IconAlert size={16} className="shrink-0 text-amber-600" />}
                   <div className="shrink-0 text-right leading-none">
@@ -588,7 +584,7 @@ export default function EstoquePage() {
                       <div className="bg-white border border-mist rounded-xl px-3 py-2.5 text-center dark:bg-warm">
                         <p className="mb-1 text-[9.5px] font-bold tracking-wide text-faint uppercase">Avisar quando restar</p>
                         <input type="number" min={0} inputMode="numeric" value={threshold}
-                          aria-label={`Avisar quando restar, ${item.productName}, ${variantLabel(item)}`}
+                          aria-label={`Avisar quando restar, ${item.productName}, ${variantLabel(item.variant)}`}
                           onChange={ev => setThresholdDraft(d => ({ ...d, [item.id]: Number(ev.target.value) }))}
                           onBlur={ev => saveThreshold(item, Number(ev.target.value))}
                           className="w-full rounded-xl border-none bg-transparent py-0 text-center text-lg font-bold text-mid focus:outline-none" />

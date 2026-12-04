@@ -32,6 +32,7 @@ import { getRecaptchaToken } from '@/lib/recaptcha-client';
 import { withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
 import { readTypedCep } from '@/lib/cartCep';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
+import { fetchPublicSettings } from '@/lib/publicSettings';
 
 interface CustomerData { name: string; cpf: string; phone: string; email: string }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -206,9 +207,7 @@ export default function CheckoutPage() {
   // também recusa). O carrinho e os dados continuam salvos.
   const [pausedNotice, setPausedNotice] = useState<string | null>(null);
   useEffect(() => {
-    fetch('/api/settings/public').then(r => r.json())
-      .then(d => setPausedNotice(typeof d.salesPausedNotice === 'string' ? d.salesPausedNotice : null))
-      .catch(() => {});
+    void fetchPublicSettings().then(d => setPausedNotice(typeof d.salesPausedNotice === 'string' ? d.salesPausedNotice : null));
   }, []);
   const [pixData, setPixData] = useState<{ txId: string; qrCode: string; copyPaste: string; orderId: string; expiresAt?: string; totalCents?: number } | null>(null);
   // Com o PIX na tela, o carrinho esvazia quando o pagamento confirma.

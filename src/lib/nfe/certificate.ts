@@ -68,7 +68,7 @@ export function readCertificate(pfx: Buffer, password: string): CertInfo {
 
 export async function saveCertificate(pfx: Buffer, password: string, expectedCnpj: string): Promise<CertInfo> {
   const info = readCertificate(pfx, password);
-  if (Date.parse(info.validTo) < Date.now()) throw new CertificateError(`Este certificado venceu em ${new Date(info.validTo).toLocaleDateString('pt-BR')}.`);
+  if (Date.parse(info.validTo) < Date.now()) throw new CertificateError(`Este certificado venceu em ${new Date(info.validTo).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.`);
   if (info.cnpj && expectedCnpj && info.cnpj !== expectedCnpj) {
     throw new CertificateError(`O certificado é do CNPJ ${info.cnpj}, mas a loja está configurada com ${expectedCnpj}.`);
   }

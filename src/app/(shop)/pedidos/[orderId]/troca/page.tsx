@@ -20,6 +20,7 @@ import type { ColetaUber, DevolverPor } from '@/lib/returns/returnSteps';
 import type { Order, ReturnRequest } from '@/types';
 import { storeWhatsapp } from '@/lib/whatsapp';
 import { Thumb } from '@/components/ui/Thumb';
+import { fetchPublicSettings } from '@/lib/publicSettings';
 
 type Troca = ReturnRequest & {
   defeito?: boolean;
@@ -71,7 +72,7 @@ export default function TrocaPage() {
   }, [user, orderId]);
 
   useEffect(() => {
-    fetch('/api/settings/public').then(r => r.json()).then(d => {
+    fetchPublicSettings().then(d => {
       const url = storeWhatsapp(d);
       const rua = [`${d.storeAddress ?? ''}${d.storeNumber ? `, ${d.storeNumber}` : ''}`, d.storeNeighborhood, d.storeCity].filter(Boolean).join(', ');
       if (d.storeAddress) setLoja({ endereco: rua, mapa: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${rua} ${d.storeState ?? ''}`)}`, horario: d.businessHours, fuso: d.businessHoursTimezone });
