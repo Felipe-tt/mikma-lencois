@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse, connection } from 'next/server';
-import { adminDb, adminAuth } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
 import { z } from 'zod';
 import { FieldValue } from 'firebase-admin/firestore';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { safeJson, tooManyRequests, productImageUrlSchema } from '@/lib/security';
+import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema } from '@/lib/security';
 import { getCatalog } from '@/lib/catalog';
-import { hasSecondFactor } from '@/lib/staffMfa';
 
 const VariantSchema = z.object({
   id: z.string().max(64),
@@ -25,17 +24,6 @@ const ProductSchema = z.object({
   active: z.boolean().default(true),
 });
 
-async function getSeller(req: NextRequest) {
-  const auth = req.headers.get('authorization');
-  if (!auth?.startsWith('Bearer ')) return null;
-  try {
-    const decoded = await adminAuth.verifyIdToken(auth.slice(7), true); // checkRevoked
-    if (decoded.role !== 'seller' && decoded.role !== 'admin') return null;
-    if (!hasSecondFactor(decoded)) return null;
-    return decoded;
-  } catch { return null; }
-}
-
 // Pública: lê o catálogo do cache do servidor (antes cada chamada lia todos
 // os produtos no Firestore) e a CDN guarda a resposta (ver proxy.ts).
 export async function GET() {
@@ -50,8 +38,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const seller = await getSeller(req);
-  if (!seller) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+  const seller = await requireStaff(req);
+  if (seller instanceof NextResponse) return seller;
 
   // Rate limit: 30 produtos/hora por vendedor
   const key = `products:create:${seller.uid}`;

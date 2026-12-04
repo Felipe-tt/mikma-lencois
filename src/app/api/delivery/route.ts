@@ -10,10 +10,10 @@
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { withPii } from '@/lib/piiCrypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
+import { getClientIp, requireStaff, tooManyRequests, validateBody } from '@/lib/security';
 import type { Order } from '@/types';
 import { sendEmail } from '@/lib/email';
 import { buildDelivered } from '@/lib/email/orderStatusEmails';
@@ -31,7 +31,6 @@ import {
   formatPhone,
   type UberManifestItem,
 } from '@/lib/uber-direct';
-import { effectiveRole } from '@/lib/staffMfa';
 import { staffName } from '@/lib/staffName';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 
@@ -51,15 +50,8 @@ async function getStoreSettings(): Promise<StoreSettings> {
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-    }
-
-    const decoded = await adminAuth.verifyIdToken(authHeader.split('Bearer ')[1], true);
-    if (!['seller', 'admin'].includes(effectiveRole(decoded))) {
-      return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
-    }
+    const decoded = await requireStaff(req);
+    if (decoded instanceof NextResponse) return decoded;
 
     const ip    = getClientIp(req);
     const rlKey = `delivery:${ip}`;
@@ -352,15 +344,8 @@ export async function POST(req: NextRequest) {
  */
 export async function DELETE(req: NextRequest) {
   try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-    }
-
-    const decoded = await adminAuth.verifyIdToken(authHeader.split('Bearer ')[1], true);
-    if (!['seller', 'admin'].includes(effectiveRole(decoded))) {
-      return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
-    }
+    const decoded = await requireStaff(req);
+    if (decoded instanceof NextResponse) return decoded;
 
     const ip    = getClientIp(req);
     const rlKey = `delivery-cancel:${ip}`;
