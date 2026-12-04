@@ -17,13 +17,12 @@ import { computeCardTotalCents, installmentFeeRate, cardMinCents, maxInstallment
 import { createCheckoutSchema } from './schema';
 import { guardGuestPayment } from '@/lib/guestGuard';
 import { loadVerifiedCart, quoteCartCoupon, chooseShipping, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
-import { createCardCharge, abacatePayKey, parseAbacateData } from '@/lib/abacatepayApi';
+import { ABACATEPAY_BASE, createCardCharge, abacatePayKey, parseAbacateData } from '@/lib/abacatepayApi';
 import { cardFeeFor } from '@/lib/gatewayFees';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { returnOrigin } from './returnOrigin';
 
-const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 // Ver nota equivalente em create-pix/route.ts.
 
 // Timeout ou erro de rede viram uma resposta 504: os ramos de erro do POST já

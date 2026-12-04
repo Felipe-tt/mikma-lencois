@@ -22,22 +22,11 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { guardGuestPayment, isUnverifiedAccount } from '@/lib/guestGuard';
 import { guestOrderLink } from '@/lib/guestAccess';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
-import { abacatePayKey, parseAbacateData } from '@/lib/abacatepayApi';
+import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
 import { loadVerifiedCart, quoteCartCoupon, chooseShipping, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 
 
-const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 
-async function createPixWithRetry(call: () => Promise<Response>): Promise<Response> {
-  try {
-    const res = await call();
-    if (res.status < 500 && res.status !== 429) return res;
-  } catch { /* timeout/rede: tenta de novo abaixo */ }
-  await new Promise(r => setTimeout(r, 800));
-  // Segunda falha de rede vira resposta de erro: quem chama já sabe desfazer
-  // o pedido (liberar estoque e cupom) em vez de deixar tudo reservado.
-  return call().catch(() => new Response(JSON.stringify({ error: 'timeout' }), { status: 504 }));
-}
 // Ambiente da AbacatePay é decidido por qual API key é usada (chave de Dev
 // Mode vs produção), não por outra base URL. settings.abacatePaySandboxMode
 // (editável em /painel/configuracoes) escolhe qual env var usar, sem

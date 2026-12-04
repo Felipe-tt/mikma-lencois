@@ -9,7 +9,22 @@
  *   novo (o estorno é sempre do valor total e a AbacatePay recusa o segundo).
  */
 
-const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
+export const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
+
+/**
+ * Cria o PIX com uma nova tentativa em falha de rede, 5xx ou 429: com o
+ * mesmo externalId a AbacatePay devolve o PIX pendente já criado (docs v2),
+ * então repetir não gera cobrança dupla. A segunda falha de rede vira uma
+ * resposta 504, que quem chama já sabe tratar (desfazer o pedido).
+ */
+export async function createPixWithRetry(call: () => Promise<Response>): Promise<Response> {
+  try {
+    const res = await call();
+    if (res.status < 500 && res.status !== 429) return res;
+  } catch { /* timeout/rede: tenta de novo abaixo */ }
+  await new Promise(r => setTimeout(r, 800));
+  return call().catch(() => new Response(JSON.stringify({ error: 'timeout' }), { status: 504 }));
+}
 
 /**
  * `data` de uma resposta 2xx da AbacatePay, ou null se o corpo não for o
