@@ -1,6 +1,5 @@
 import { adminDb } from '@/lib/firebase/admin';
-import { FieldValue } from 'firebase-admin/firestore';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 
 /**
@@ -20,14 +19,9 @@ export async function rollbackUnpaidOrder(orderId: string): Promise<boolean> {
     if (!snap.exists) return false;
     const order = snap.data()!;
     if (order.status !== 'pending_payment') return false;
-    const lines = expandStockLines((order.items ?? []) as Array<{ productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number }>);
-    const invRefs = lines.map(line => adminDb.collection('inventory').doc(line.sku));
-    const invSnaps = invRefs.length > 0 ? await tx.getAll(...invRefs) : [];
+    const release = await prepareReservationRelease(tx, order.items);
     tx.delete(orderRef);
-    lines.forEach((line, i) => {
-      if (!invSnaps[i].exists) return;
-      tx.update(invRefs[i], { reserved: FieldValue.increment(-line.quantity), updatedAt: FieldValue.serverTimestamp() });
-    });
+    release();
     return { code: (order.couponCode as string | undefined) ?? null, uid: order.userId as string | undefined };
   });
   if (result === false) return false;

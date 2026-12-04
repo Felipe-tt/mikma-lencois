@@ -6,7 +6,7 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
 import { forgetUserDevices } from '@/lib/userDevices';
 import { forgetStaffDevices } from '@/lib/staffDevices';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { deleteUserReviews, deletionBlocker } from '@/lib/accountDeletion';
 import { forgetAuthStamp } from '@/lib/auth/authStamp';
@@ -44,9 +44,7 @@ export async function DELETE(req: NextRequest) {
           const data = snap.data();
           if (!data || (data.status !== 'pending_payment' && data.status !== 'payment_expired')) return null;
           // Só pending_payment ainda tem reserva (a do PIX vencido já foi liberada).
-          const lines = data.status !== 'pending_payment' ? [] : expandStockLines((data.items ?? []) as Array<{ productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number }>);
-          const invRefs = lines.map(l => adminDb.collection('inventory').doc(l.sku));
-          const invSnaps = await Promise.all(invRefs.map(r => tx.get(r)));
+          const release = data.status === 'pending_payment' ? await prepareReservationRelease(tx, data.items) : NO_RELEASE;
           const now = new Date().toISOString();
           tx.update(orderDoc.ref, {
             status: 'cancelled',
@@ -54,13 +52,7 @@ export async function DELETE(req: NextRequest) {
             updatedAt: FieldValue.serverTimestamp(),
             timeline: FieldValue.arrayUnion({ status: 'cancelled', at: now, note: 'Conta excluída pelo cliente' }),
           });
-          lines.forEach((line, i) => {
-            if (!invSnaps[i].exists) return;
-            tx.update(invRefs[i], {
-              reserved: FieldValue.increment(-line.quantity),
-              updatedAt: FieldValue.serverTimestamp(),
-            });
-          });
+          release();
           return data;
         });
         if (cancelled) await releaseCouponUse(cancelled.couponCode as string | undefined, cancelled.userId as string | undefined);
