@@ -11,6 +11,7 @@ import { FronhaTrocada } from '@/components/painel/FronhaTrocada';
 import { doc, onSnapshot, deleteDoc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
+import { callApi } from '@/lib/callApi';
 import { fetchCustomerPii } from '@/lib/piiClient';
 import { maskCep, maskPhone } from '@/lib/masks';
 import type { Order, User } from '@/types';
@@ -303,12 +304,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     setSimulatingPayment(true);
     setSimulatePaymentError(null);
     try {
-      const token = await user!.getIdToken();
-      const res = await fetch(`/api/orders/${id}/simulate-payment`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi(`/api/orders/${id}/simulate-payment`, { method: 'POST' });
       if (!res.ok) {
         setSimulatePaymentError(data.error ?? 'Não foi possível simular o pagamento.');
         return;
@@ -348,14 +344,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     setMarkingPaid(true);
     setMarkPaidError(null);
     try {
-      const token = await user!.getIdToken();
-      const send = (force: boolean) => fetch(`/api/orders/${id}/mark-paid-manually`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ note: note.trim(), force }),
-      });
-      let res = await send(false);
-      let data = await res.json().catch(() => ({}));
+      const send = (force: boolean) => callApi(`/api/orders/${id}/mark-paid-manually`, { method: 'POST', body: { note: note.trim(), force } });
+      let { res, data } = await send(false);
       // PIX expirado: a reserva já tinha sido liberada e o item pode ter
       // sido vendido pra outra pessoa nesse meio tempo.
       if (res.status === 409 && data.code === 'INSUFFICIENT_STOCK') {
@@ -366,8 +356,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           variant: 'danger',
         });
         if (!force) return;
-        res = await send(true);
-        data = await res.json().catch(() => ({}));
+        ({ res, data } = await send(true));
       }
       if (!res.ok) {
         setMarkPaidError(data.error ?? 'Não foi possível confirmar o pagamento.');
@@ -400,16 +389,10 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
 
     setUpdating(true);
     try {
-      const token = await user!.getIdToken();
-      const res = await fetch(`/api/orders/${id}/update-status`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ fromStatus: order?.status, ...(trackingCode ? { trackingCode } : {}) }),
-      });
+      const { res, data } = await callApi(`/api/orders/${id}/update-status`, { method: 'POST', body: { fromStatus: order?.status, ...(trackingCode ? { trackingCode } : {}) } });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
         await confirmDialog({
-          message: err.error ?? 'Erro ao atualizar status',
+          message: data.error ?? 'Erro ao atualizar status',
           alertOnly: true,
         });
       }
@@ -423,14 +406,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     setUpdating(true);
     setDispatchError(null);
     try {
-      const token = await user!.getIdToken();
       const carrier = (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier ?? 'correios_pac';
-      const res = await fetch('/api/delivery', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ orderId: order.id, carrier, ...(forceOverspend ? { forceOverspend: true } : {}) }),
-      });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi<{ message: string; trackingCode: string }>('/api/delivery', { method: 'POST', body: { orderId: order.id, carrier, ...(forceOverspend ? { forceOverspend: true } : {}) } });
       if (!res.ok) {
         // Uber Direct: custo recotado no despacho ficou acima da margem
         // tolerada, o backend bloqueou de propósito. Pergunta ao vendedor
@@ -487,13 +464,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     setCancellingDelivery(true);
     setCancelDeliveryError(null);
     try {
-      const token = await user!.getIdToken();
-      const res = await fetch('/api/delivery', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ orderId: order.id, reason: (reason ?? '').trim() }),
-      });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi('/api/delivery', { method: 'DELETE', body: { orderId: order.id, reason: (reason ?? '').trim() } });
       if (!res.ok) {
         setCancelDeliveryError(data.error || 'Não foi possível cancelar a entrega.');
         return;
@@ -514,8 +485,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     setKeeping(true);
     setKeepError(null);
     try {
-      const res = await fetch(`/api/orders/${order.id}/desistir`, { method: 'DELETE', headers: { Authorization: `Bearer ${await user!.getIdToken()}` } });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi(`/api/orders/${order.id}/desistir`, { method: 'DELETE' });
       if (!res.ok) setKeepError(data.error ?? 'Não foi possível agora.');
     } catch {
       setKeepError('Erro de conexão. Tente novamente.');
@@ -548,16 +518,10 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     setCancellingOrder(true);
     setCancelOrderError(null);
     try {
-      const token = await user!.getIdToken();
-      const res = await fetch(`/api/orders/${order.id}/admin-cancel`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ reason: (reason ?? '').trim() || 'Cancelado pelo lojista' }),
-      });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi(`/api/orders/${order.id}/admin-cancel`, { method: 'POST', body: { reason: (reason ?? '').trim() || 'Cancelado pelo lojista' } });
       if (!res.ok) { setCancelOrderError(data.error ?? 'Erro ao cancelar pedido'); return; }
       setOrder(prev => prev ? { ...prev, status: 'cancelled' } : prev);
-      if (estornaAqui) await estornar(token);
+      if (estornaAqui) await estornar();
       if (data.uberCancelFailed) {
         setCancelOrderError('Pedido cancelado, mas a corrida na Uber não pôde ser cancelada automaticamente. Cancele pelo app da Uber.');
       }
@@ -583,9 +547,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     setRestocking(true);
     setRestockError(null);
     try {
-      const token = await user!.getIdToken();
-      const res = await fetch(`/api/painel/pedidos/${order.id}/repor-estoque`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi(`/api/painel/pedidos/${order.id}/repor-estoque`, { method: 'POST' });
       if (!res.ok) setRestockError(data.error ?? 'Não foi possível devolver ao estoque agora.');
     } catch {
       setRestockError('Erro de conexão. Tente de novo.');
@@ -605,20 +567,15 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
       variant: 'danger',
     });
     if (!confirmed) return;
-    await estornar(await user!.getIdToken());
+    await estornar();
   }
 
-  async function estornar(token: string) {
+  async function estornar() {
     if (!order) return;
     setRefunding(true);
     setRefundError(null);
     try {
-      const res = await fetch(`/api/orders/${order.id}/refund`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({}),
-      });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi(`/api/orders/${order.id}/refund`, { method: 'POST', body: {} });
       if (!res.ok) setRefundError(data.error ?? 'Não foi possível estornar.');
     } catch {
       setRefundError('Erro de conexão. Confira na AbacatePay antes de tentar de novo.');
@@ -640,13 +597,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     setRefunding(true);
     setRefundError(null);
     try {
-      const token = await user!.getIdToken();
-      const res = await fetch(`/api/orders/${order.id}/mark-refunded`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ note: (note ?? '').trim() || undefined }),
-      });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi(`/api/orders/${order.id}/mark-refunded`, { method: 'POST', body: { note: (note ?? '').trim() || undefined } });
       if (!res.ok) setRefundError(data.error ?? 'Não foi possível registrar o estorno.');
     } catch {
       setRefundError('Erro de conexão. Tente novamente.');
@@ -667,13 +618,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     if (!confirmed || !value?.trim()) return;
     setCancelDeliveryError(null);
     try {
-      const token = await user!.getIdToken();
-      const res = await fetch(`/api/orders/${order.id}/tracking-code`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ trackingCode: value.trim() }),
-      });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi(`/api/orders/${order.id}/tracking-code`, { method: 'POST', body: { trackingCode: value.trim() } });
       if (!res.ok) setCancelDeliveryError(data.error ?? 'Não foi possível corrigir o código.');
     } catch {
       setCancelDeliveryError('Erro de conexão. Tente novamente.');
@@ -706,9 +651,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     setDeleting(true);
     try {
       if (isAdmin) {
-        const token = await user!.getIdToken();
-        const res = await fetch(`/api/orders/${order.id}/admin-delete`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-        const data = await res.json().catch(() => ({}));
+        const { res, data } = await callApi(`/api/orders/${order.id}/admin-delete`, { method: 'POST' });
         if (!res.ok) throw new Error(data.error || 'Não foi possível apagar o pedido. Tente de novo.');
         if (data.uberCancelFailed) {
           await confirmDialog({ message: 'Pedido apagado, mas a corrida da Uber não pôde ser cancelada. Cancele pelo app da Uber.', alertOnly: true });
@@ -716,7 +659,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
       } else {
         await deleteDoc(doc(db, 'orders', id));
         // Refaz o caixa de frete sem o pedido apagado (o servidor relê os pedidos).
-        user!.getIdToken().then(token => fetch('/api/painel/shipping-ledger', { headers: { Authorization: `Bearer ${token}` } })).catch(() => {});
+        callApi('/api/painel/shipping-ledger').catch(() => {});
       }
       router.push('/painel/pedidos');
     } catch (err) {
