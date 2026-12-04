@@ -2,7 +2,7 @@
 
 import { plural } from '@/lib/plural';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { parseBRL } from '@/lib/parseBRL';
+import { parseBRL, priceInputFromText } from '@/lib/parseBRL';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Papa from 'papaparse';
@@ -79,8 +79,8 @@ function findColumn(headers: string[], aliases: string[]): string | null {
 }
 
 /**
- * Número do CSV no formato brasileiro ("1.299,90", "R$ 49", "0,275"):
- * com vírgula, o ponto é milhar. Devolve NaN se não houver número.
+ * Peso do CSV no formato brasileiro ("0,275", "1.5"): com vírgula, o ponto
+ * é milhar. Devolve NaN se não houver número. Preço usa priceInputFromText.
  */
 function readDecimalBR(raw: string | undefined): number {
   const cleaned = (raw ?? '').replace(/[^\d.,]/g, '').trim();
@@ -89,10 +89,6 @@ function readDecimalBR(raw: string | undefined): number {
   return parseFloat(cleaned.includes('.') ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned.replace(',', '.'));
 }
 
-function parsePriceBR(raw: string | undefined): string {
-  const value = readDecimalBR(raw);
-  return Number.isFinite(value) && value > 0 ? value.toFixed(2).replace('.', ',') : '';
-}
 
 // Peso em kg precisa de até 3 casas decimais (ex.: 0,275 kg = 275 g), sem
 // as 2 casas fixas do preço, que arredondariam 0,275 para 0,28.
@@ -160,7 +156,7 @@ function parseGenericCsv(csvText: string): { items: StagingItem[]; skipped: numb
       fabric: (fabricCol ? (row[fabricCol] ?? '').trim() : '') || FABRICS[0],
       colorName: colorCol ? (row[colorCol] ?? '').trim() : '',
       colorHex: '',
-      priceInput: priceCol ? parsePriceBR(row[priceCol]) : '',
+      priceInput: priceCol ? priceInputFromText(row[priceCol]) : '',
       weightInput: weightCol ? parseWeightBR(row[weightCol]) : '',
       pieceCountInput: (piecesCol ? (row[piecesCol] ?? '').trim() : '') || guessPieceCount(rawName),
       sourceRaw: JSON.stringify(row),

@@ -35,6 +35,16 @@ export function parseBRL(input: string): number {
   return Number(`${intPart || '0'}.${decPart || '0'}`);
 }
 
+/**
+ * Preço vindo de texto solto (coluna de CSV: "R$ 1.299,90", "1.299", "49")
+ * para o campo editável ("1299,90"), ou '' se não der para ler. Antes o
+ * importador usava parseFloat e "1.299" virava R$ 1,30.
+ */
+export function priceInputFromText(raw: string | undefined): string {
+  const value = parseBRL((raw ?? '').replace(/[^\d.,]/g, ''));
+  return Number.isFinite(value) && value > 0 ? value.toFixed(2).replace('.', ',') : '';
+}
+
 /** Centavos -> texto editável no padrão brasileiro ("1299,90"). */
 export function centsToInput(cents: number): string {
   return (cents / 100).toFixed(2).replace('.', ',');
