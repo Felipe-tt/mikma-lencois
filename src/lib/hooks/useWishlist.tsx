@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { loadFirestore, watchDoc } from '@/lib/firebase/lazyDb';
 import { useAuth } from '@/lib/auth/AuthContext';
 import type { Wishlist } from '@/types';
@@ -15,6 +15,10 @@ type WishlistValue = {
 
 const WishlistContext = createContext<WishlistValue | null>(null);
 
+type Snapshot = { uid: string; ids: string[] } | null;
+const withIds = (update: (ids: string[]) => string[]) =>
+  (s: Snapshot): Snapshot => (s ? { ...s, ids: update(s.ids) } : s);
+
 /**
  * Estado em tempo real da wishlist do usuário logado (wishlists/{uid}),
  * numa assinatura só pro site inteiro. Antes cada ProductCard abria o
@@ -22,8 +26,12 @@ const WishlistContext = createContext<WishlistValue | null>(null);
  */
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [productIds, setProductIds] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Lista guardada com o uid de quem ela é: trocou de conta, a antiga some
+  // na hora e "carregando" vale até chegar a da conta nova.
+  const [snap, setSnap] = useState<Snapshot>(null);
+  const loaded = !!user && snap?.uid === user.uid;
+  const productIds = useMemo(() => (loaded ? snap.ids : []), [loaded, snap]);
+  const loading = !!user && !loaded;
 
   // toggle lê usuário e lista atuais por ref: a ação guardada pelo
   // requireAuth (favoritar sem estar logado) roda depois do login, com
@@ -33,16 +41,11 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   useEffect(() => { userRef.current = user; idsRef.current = productIds; });
 
   useEffect(() => {
-    if (!user) {
-      setProductIds([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    return watchDoc<Wishlist>(['wishlists', user.uid], data => {
-      setProductIds(data?.productIds ?? []);
-      setLoading(false);
-    }, () => setLoading(false));
+    if (!user) return;
+    const uid = user.uid;
+    return watchDoc<Wishlist>(['wishlists', uid], data => {
+      setSnap({ uid, ids: data?.productIds ?? [] });
+    }, () => setSnap(s => (s?.uid === uid ? s : { uid, ids: [] })));
   }, [user]);
 
   const isFavorite = useCallback((productId: string) => productIds.includes(productId), [productIds]);
@@ -52,7 +55,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     if (!current) return false; // caller decide o que fazer (ex: abrir o login)
     const favoriting = !idsRef.current.includes(productId);
     // Otimista: o coração muda na hora, o snapshot confirma depois.
-    setProductIds(ids => favoriting ? [...ids, productId] : ids.filter(id => id !== productId));
+    setSnap(withIds(ids => favoriting ? [...ids, productId] : ids.filter(id => id !== productId)));
     try {
       const { db, doc, setDoc, arrayUnion, arrayRemove } = await loadFirestore();
       await setDoc(doc(db, 'wishlists', current.uid), {
@@ -60,7 +63,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         updatedAt: new Date().toISOString(),
       }, { merge: true });
     } catch {
-      setProductIds(ids => favoriting ? ids.filter(id => id !== productId) : [...ids, productId]);
+      setSnap(withIds(ids => favoriting ? ids.filter(id => id !== productId) : [...ids, productId]));
       return !favoriting;
     }
     return favoriting;
@@ -70,7 +73,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     () => ({ productIds, isFavorite, toggle, loading, loggedIn: !!user }),
     [productIds, isFavorite, toggle, loading, user],
   );
-  return createElement(WishlistContext.Provider, { value }, children);
+  return <WishlistContext value={value}>{children}</WishlistContext>;
 }
 
 // Fora do provider (ex.: preview do painel, testes): sem favoritos.

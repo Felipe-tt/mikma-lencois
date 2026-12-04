@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { formatCurrency } from '@/lib/utils/format';
 import { sitePriceCents, type SitePriceRounding } from '@/lib/sitePrice';
@@ -18,27 +19,30 @@ interface Detail { price: number; storePrice: number | null; pct: number; roundi
 const cache = new Map<string, { at: number; data: Detail }>();
 const TTL = 60_000;
 
-const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Número subindo até o valor final (respeita "reduzir movimento"). */
 function useCountUp(target: number, from: number, run: boolean) {
-  const [v, setV] = useState(target);
+  const reduce = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const animate = run && !reduce && from !== target;
+  // Progresso (0 a 1) da animação de `from` até `target`.
+  const [step, setStep] = useState<{ from: number; target: number; k: number } | null>(null);
   useEffect(() => {
-    if (!run || reduceMotion() || from === target) { setV(target); return; }
+    if (!animate) return;
     let raf = 0;
     const start = performance.now();
     const dur = 750;
     const tick = (t: number) => {
       const k = Math.min(1, (t - start) / dur);
-      const eased = 1 - Math.pow(1 - k, 3);
-      setV(Math.round(from + (target - from) * eased));
+      setStep({ from, target, k });
       if (k < 1) raf = requestAnimationFrame(tick);
     };
-    setV(from);
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [target, from, run]);
-  return v;
+  }, [animate, target, from]);
+  if (!animate) return target;
+  const k = step && step.from === from && step.target === target ? step.k : 0;
+  const eased = 1 - Math.pow(1 - k, 3);
+  return Math.round(from + (target - from) * eased);
 }
 
 const pctText = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;

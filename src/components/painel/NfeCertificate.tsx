@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useState } from 'react';
+import { useNow } from '@/lib/hooks/useClientOnly';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 type CertInfo = { titular: string; cnpj: string | null; validFrom: string; validTo: string };
@@ -73,7 +74,9 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
     }
   }
 
-  const daysLeft = info ? Math.floor((Date.parse(info.validTo) - Date.now()) / 86_400_000) : 0;
+  const now = useNow();
+  // Sem hora ainda (hidratação): sem aviso de vencimento.
+  const daysLeft = info && now !== null ? Math.floor((Date.parse(info.validTo) - now) / 86_400_000) : Infinity;
 
   return (
     <div className="flex flex-col gap-3">

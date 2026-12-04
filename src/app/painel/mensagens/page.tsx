@@ -3,6 +3,7 @@ import { IconMail, IconMessages, IconAlert, IconTrash } from '@/components/ui/Ic
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, limit } from 'firebase/firestore';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
@@ -215,6 +216,7 @@ export default function PainelMensagens() {
         <div className={`flex-1 flex flex-col overflow-hidden ${selected ? '' : 'hidden sm:flex'}`}>
           {selected ? (
             <ConversationThread
+              key={selected.id}
               conversation={selected}
               onBack={closeConversation}
               onDelete={() => deleteConversation(selected)}
@@ -250,14 +252,7 @@ function ConversationThread({
   const [loading, setLoading] = useState(true);
   const [reply, setReply] = useState('');
   // Dica do Ctrl+Enter só com mouse/teclado; no celular não faz sentido.
-  const [finePointer, setFinePointer] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(pointer: fine)');
-    const update = () => setFinePointer(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
+  const finePointer = useMediaQuery('(pointer: fine)');
   const [subject, setSubject] = useState('');
   const [showSubject, setShowSubject] = useState(false);
   const [sending, setSending] = useState(false);
@@ -275,13 +270,9 @@ function ConversationThread({
     if (el && atBottomRef.current) el.scrollTop = el.scrollHeight;
   }, []);
 
+  // Trocar de conversa remonta este componente (key no pai): estado e
+  // rolagem já começam do zero.
   useEffect(() => {
-    atBottomRef.current = true;
-    lastTopRef.current = 0;
-    setLoading(true);
-    setReply('');
-    setError('');
-    setShowPreview(false);
     return onSnapshot(
       query(
         collection(db, 'conversations', conversation.id, 'messages'),

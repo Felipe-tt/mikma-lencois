@@ -2,6 +2,7 @@
 import React from 'react';
 
 import { useEffect, useState, useMemo } from 'react';
+import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, where, limit } from 'firebase/firestore';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
@@ -48,6 +49,11 @@ const FILTERS: { id: string; label: string; Icon?: React.FC<React.SVGProps<SVGSV
   { id: 'cancelled',       label: 'Cancelados',         Icon: IconX },
 ];
 
+function readStatusFilter() {
+  const s = new URLSearchParams(window.location.search).get('status');
+  return s && FILTERS.some(f => f.id === s) ? s : 'todos';
+}
+
 function paymentLabel(order: Order) {
   const method = order.payment?.method;
   if (method === 'card') {
@@ -84,16 +90,15 @@ export default function PainelPedidos() {
   const [customers, setCustomers] = useState<Record<string, { name?: string; email?: string }>>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [filter, setFilterState] = useState('todos');
   // Filtro na URL (?status=paid): os avisos do início abrem a lista já
   // filtrada, e voltar do pedido mantém o filtro em que a pessoa estava.
   // Lido do location depois de montar (useSearchParams exigiria Suspense).
-  useEffect(() => {
-    const s = new URLSearchParams(window.location.search).get('status');
-    if (s && FILTERS.some(f => f.id === s)) setFilterState(s);
-  }, []);
+  const urlFilter = useClientValue(readStatusFilter, 'todos');
+  const [chosenFilter, setFilterState] = useState<string | null>(null);
+  const filter = chosenFilter ?? urlFilter;
   function setFilter(id: string) {
     setFilterState(id);
+    setPageSize(PAGE);
     const url = new URL(window.location.href);
     if (id === 'todos') url.searchParams.delete('status'); else url.searchParams.set('status', id);
     window.history.replaceState(window.history.state, '', url);
@@ -126,7 +131,6 @@ export default function PainelPedidos() {
     );
   }, [filter, pageSize]);
 
-  useEffect(() => { setPageSize(PAGE); }, [filter]);
 
   // Junta os dois conjuntos (sem repetir) na ordem do mais novo pro mais antigo.
   const orders = useMemo(() => {

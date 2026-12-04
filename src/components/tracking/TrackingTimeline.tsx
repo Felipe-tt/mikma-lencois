@@ -79,6 +79,8 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
     }
   }, [key, orderId]);
 
+  // Busca os dados ao abrir (e quando o filtro muda): carregar do servidor é o uso certo de um effect.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { fetch_(); }, [fetch_]);
 
   if (loading) return (

@@ -7,18 +7,16 @@ import type { Cart } from '@/types';
 
 export function useCartCount(): number {
   const { buyer: user } = useAuth();
-  const [count, setCount] = useState(0);
+  // Guardado junto com o uid: trocou de conta, o número antigo não aparece.
+  const [snap, setSnap] = useState<{ uid: string; count: number } | null>(null);
 
   useEffect(() => {
-    if (!user) {
-      setCount(0);
-      return;
-    }
-
-    return watchDoc<Cart>(['carts', user.uid], cart => {
-      setCount(cart?.items?.reduce((acc, item) => acc + item.quantity, 0) ?? 0);
+    if (!user) return;
+    const uid = user.uid;
+    return watchDoc<Cart>(['carts', uid], cart => {
+      setSnap({ uid, count: cart?.items?.reduce((acc, item) => acc + item.quantity, 0) ?? 0 });
     });
   }, [user]);
 
-  return count;
+  return user && snap?.uid === user.uid ? snap.count : 0;
 }

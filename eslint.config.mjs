@@ -9,14 +9,13 @@ const eslintConfig = [
     files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
     rules: {
       '@next/next/no-img-element': 'off',
-      // Regras novas do React Compiler (eslint-plugin-react-hooks 7). Muitas
-      // marcam padrões válidos (ex.: reset de estado no effect, navegar com
-      // window.location). Ficam como aviso pra serem limpas aos poucos sem
-      // travar o CI; rules-of-hooks continua como erro.
-      'react-hooks/set-state-in-effect': 'warn',
-      'react-hooks/immutability': 'warn',
-      'react-hooks/refs': 'warn',
-      'react-hooks/purity': 'warn',
+      // Regras do React Compiler (eslint-plugin-react-hooks 7) valendo como
+      // erro: o código está limpo e elas não podem voltar. Exceção legítima
+      // (ex.: buscar dados ao abrir) leva eslint-disable com o motivo.
+      'react-hooks/set-state-in-effect': 'error',
+      'react-hooks/immutability': 'error',
+      'react-hooks/refs': 'error',
+      'react-hooks/purity': 'error',
     },
   },
 ];

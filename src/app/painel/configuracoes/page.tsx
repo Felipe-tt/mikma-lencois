@@ -924,29 +924,34 @@ function Num({ label, value, onChange, hint, min, max, money }: {
  * já no padrão ("88 × 188 × 40 cm"); valor antigo em texto livre é lido e
  * convertido (metro vira centímetro).
  */
+type MeasureParts = { l: string; c: string; a: string };
+const measureStr = (x?: number) => (x != null ? String(x).replace('.', ',') : '');
+const measureNum = (x: string) => (x ? Number(x.replace(',', '.')) || undefined : undefined);
+
+function measureParts(value: string): MeasureParts {
+  const m = parseMeasure(value);
+  return { l: measureStr(m.l), c: measureStr(m.c), a: measureStr(m.a) };
+}
+
+function partsMeasure(p: MeasureParts) {
+  return { l: measureNum(p.l), c: measureNum(p.c), a: measureNum(p.a) };
+}
+
 function MeasureInput({ value, label, onChange }: { value: string; label: string; onChange: (v: string) => void }) {
-  const initial = parseMeasure(value);
-  const [parts, setParts] = useState({
-    l: initial.l != null ? String(initial.l).replace('.', ',') : '',
-    c: initial.c != null ? String(initial.c).replace('.', ',') : '',
-    a: initial.a != null ? String(initial.a).replace('.', ',') : '',
-  });
+  const [parts, setParts] = useState(() => measureParts(value));
   // Valor trocado de fora (configurações carregando, linha removida acima):
-  // ressincroniza os campos. Enquanto digita, o valor formatado bate e nada muda.
-  useEffect(() => {
-    const n = (x: string) => (x ? Number(x.replace(',', '.')) || undefined : undefined);
-    if (formatMeasure({ l: n(parts.l), c: n(parts.c), a: n(parts.a) }) === value) return;
-    const m = parseMeasure(value);
-    const str = (x?: number) => (x != null ? String(x).replace('.', ',') : '');
-    setParts({ l: str(m.l), c: str(m.c), a: str(m.a) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  // ressincroniza os campos no próprio render. Enquanto digita, o valor
+  // formatado bate e nada muda.
+  const [lastValue, setLastValue] = useState(value);
+  if (value !== lastValue) {
+    setLastValue(value);
+    if (formatMeasure(partsMeasure(parts)) !== value) setParts(measureParts(value));
+  }
   const update = (k: 'l' | 'c' | 'a', v: string) => {
     const clean = v.replace(/[^\d,.]/g, '').slice(0, 6);
     const next = { ...parts, [k]: clean };
     setParts(next);
-    const n = (x: string) => (x ? Number(x.replace(',', '.')) || undefined : undefined);
-    onChange(formatMeasure({ l: n(next.l), c: n(next.c), a: n(next.a) }));
+    onChange(formatMeasure(partsMeasure(next)));
   };
   const box = 'w-full min-w-0 border border-mist bg-white dark:bg-warm px-1.5 py-2 text-sm text-center tabular-nums focus:outline-none focus:ring-1 focus:ring-clay-l/30 rounded-lg placeholder:text-[10px]';
   return (
@@ -1097,12 +1102,14 @@ function TeamPanel() {
     }
   }
 
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Lista da equipe ao abrir a aba.
+  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, []);
 
   // Busca com debounce, só dispara 300ms depois que a pessoa para de digitar
   useEffect(() => {
-    setSelected(null);
-    if (query.trim().length < 2) { setResults([]); return; }
+    // Abaixo de 2 letras a lista nem aparece (e escolher alguém já limpa a seleção no onChange).
+    if (query.trim().length < 2) return;
     const t = setTimeout(async () => {
       setSearching(true);
       try {

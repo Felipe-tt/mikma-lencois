@@ -17,7 +17,8 @@ export function ProductReviews({ productId, initialReviews }: Props) {
   // Quem comprou sem cadastro também avalia (o pedido entregue é dele).
   const { buyer: user } = useAuth();
   const [reviews, setReviews] = useState(initialReviews);
-  const [eligibleOrderId, setEligibleOrderId] = useState<string | null>(null);
+  const [eligibleState, setEligibleOrderId] = useState<string | null>(null);
+  const eligibleOrderId = user ? eligibleState : null;
   const [formOpen, setFormOpen] = useState(false);
   const [rating, setRating] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
@@ -31,7 +32,7 @@ export function ProductReviews({ productId, initialReviews }: Props) {
 
   // Verifica se o usuário tem um pedido entregue com este produto que ainda não avaliou.
   useEffect(() => {
-    if (!user) { setEligibleOrderId(null); return; }
+    if (!user) return;
     let cancelled = false;
     (async () => {
       const { db, collection, query, where, getDocs } = await loadFirestore();

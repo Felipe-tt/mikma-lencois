@@ -74,12 +74,15 @@ export function Select({
     };
   }, [open]);
 
-  useEffect(() => {
+  // Ao abrir, o destaque começa na opção escolhida (ajuste no render).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       const idx = options.findIndex(o => o.value === value);
       setActiveIndex(idx >= 0 ? idx : 0);
     }
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   useEffect(() => {
     if (open && activeIndex >= 0) {

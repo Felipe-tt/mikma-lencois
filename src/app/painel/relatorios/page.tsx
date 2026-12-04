@@ -154,6 +154,8 @@ export default function RelatoriosPage() {
     }
   }, [period]);
 
+  // Busca os dados ao abrir (e quando o filtro muda): carregar do servidor é o uso certo de um effect.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
   const periodLabel = PERIODS.find(p => p.id === period)!.label;

@@ -189,7 +189,7 @@ export default async function ProductPage({ params }: Props) {
       url: productUrl,
       priceCurrency: 'BRL',
       price: (product.price / 100).toFixed(2),
-      priceValidUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+      priceValidUntil: oneYearFromToday(),
       availability: totalStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       // Direito de arrependimento (CDC art. 49): 7 dias corridos, ver
@@ -403,6 +403,11 @@ export default async function ProductPage({ params }: Props) {
       )}
     </div>
   );
+}
+
+/** Data (AAAA-MM-DD) daqui a um ano, para o priceValidUntil do JSON-LD. */
+function oneYearFromToday() {
+  return new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 function TruckIcon() {

@@ -64,6 +64,7 @@ export default function ManutencaoPage() {
   }, [getHeaders]);
 
   // Carga inicial via API (já autenticada/verificada no backend)
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
   // Realtime listeners, only set up after initial load succeeds

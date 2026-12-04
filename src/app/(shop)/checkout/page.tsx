@@ -371,6 +371,8 @@ export default function CheckoutPage() {
   }, [user, loading, router]);
 
   useEffect(() => {
+    // CEP válido (digitado ou do endereço salvo) dispara a cotação no servidor.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (isValidCep(addr.cep) && !quotedCep) quoteShipping(addr.cep);
   }, [addr.cep, quotedCep, quoteShipping]);
 
