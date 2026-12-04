@@ -1,8 +1,6 @@
 import { FieldValue, type Transaction } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
-import { expandStockLines } from '@/lib/orderStockLines';
-
-type OrderItem = { productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number };
+import { orderStockLines } from '@/lib/orderStockLines';
 
 /**
  * Devolve ao estoque a reserva de um pedido ainda não pago, dentro da
@@ -11,7 +9,7 @@ type OrderItem = { productId: string; sku: string; quantity: number; swapSku?: s
  * pedido. SKU sem documento de estoque fica de fora.
  */
 export async function prepareReservationRelease(tx: Transaction, items: unknown): Promise<() => void> {
-  const lines = expandStockLines((items ?? []) as OrderItem[]);
+  const lines = orderStockLines(items);
   const refs = lines.map(line => adminDb.collection('inventory').doc(line.sku));
   const snaps = refs.length > 0 ? await tx.getAll(...refs) : [];
   return () => lines.forEach((line, i) => {
