@@ -107,6 +107,45 @@ function sameCityCode(addr: { city?: string; state?: string } | undefined, confi
 }
 
 /** Grava a nota autorizada (registro + XML) a partir do envio ou da consulta. */
+/** Nota já em envio ou resolvida: não emite de novo. */
+const IN_FLIGHT_OR_DONE = new Set<NfeStatus>(['autorizada', 'processando', 'denegada', 'inutilizada']);
+
+/**
+ * Registro "processando" da próxima tentativa, dentro da transação. Nota
+ * rejeitada volta com o mesmo número e série; senão reserva o próximo do
+ * contador do ambiente (homologação começa do 1, produção do número
+ * configurado no painel).
+ */
+function nextNfeRecord(
+  tx: FirebaseFirestore.Transaction,
+  counter: FirebaseFirestore.DocumentSnapshot,
+  prev: NfeRecord | undefined,
+  env: NfeEnvironment,
+  config: NfeConfig,
+  cMunDest: string,
+  by?: string,
+): NfeRecord {
+  let numero = prev?.status === 'erro' ? prev.numero : undefined;
+  let serie = prev?.status === 'erro' ? prev.serie : undefined;
+  if (!numero || !serie) {
+    const c = (counter.get(env) as { serie?: number; proximo?: number } | undefined) ?? {};
+    serie = config.serie;
+    const floor = env === 'homologacao' ? 1 : config.proximoNumero;
+    numero = c.serie === serie ? Math.max(c.proximo ?? 1, floor) : floor;
+    tx.set(counterRef(), { [env]: { serie, proximo: numero + 1 } }, { merge: true });
+  }
+  const dhEmi = brasiliaIso(new Date());
+  const cNF = randomCNF(numero);
+  const now = new Date().toISOString();
+  return {
+    environment: env, status: 'processando', attempt: (prev?.attempt ?? 0) + 1,
+    numero, serie, cNF, dhEmi, cMunDest,
+    chave: chaveAcesso(config.ufEmitente, dhEmi, config.cnpj, serie, numero, cNF),
+    requestedAt: now, updatedAt: now, mensagem: null,
+    ...(by ? { by } : {}),
+  };
+}
+
 async function markAuthorized(orderId: string, env: NfeEnvironment, rec: NfeRecord, data: { nProt: string; xml?: string; protNFe?: unknown }, slot = nfeField(env)) {
   const now = new Date().toISOString();
   if (rec.chave) {
@@ -217,27 +256,8 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
       throw new NfeError('A nota de produção só sai para pedido pago e não cancelado.');
     }
     const prev = o[field] as NfeRecord | undefined;
-    if (prev?.status === 'autorizada' || prev?.status === 'processando' || prev?.status === 'denegada' || prev?.status === 'inutilizada') return prev.status;
-
-    let numero = prev?.status === 'erro' ? prev.numero : undefined; // rejeitada: mesmo número
-    let serie = prev?.status === 'erro' ? prev.serie : undefined;
-    if (!numero || !serie) {
-      const c = (counter.get(env) as { serie?: number; proximo?: number } | undefined) ?? {};
-      serie = config.serie;
-      const floor = homologacao ? 1 : config.proximoNumero;
-      numero = c.serie === serie ? Math.max(c.proximo ?? 1, floor) : floor;
-      tx.set(counterRef(), { [env]: { serie, proximo: numero + 1 } }, { merge: true });
-    }
-    const dhEmi = brasiliaIso(new Date());
-    const cNF = randomCNF(numero);
-    const now = new Date().toISOString();
-    const next: NfeRecord = {
-      environment: env, status: 'processando', attempt: (prev?.attempt ?? 0) + 1,
-      numero, serie, cNF, dhEmi, cMunDest: cMunDest!,
-      chave: chaveAcesso(config.ufEmitente, dhEmi, config.cnpj, serie, numero, cNF),
-      requestedAt: now, updatedAt: now, mensagem: null,
-      ...(opts.by ? { by: opts.by } : {}),
-    };
+    if (prev && IN_FLIGHT_OR_DONE.has(prev.status)) return prev.status;
+    const next = nextNfeRecord(tx, counter, prev, env, config, cMunDest!, opts.by);
     tx.update(orderRef(orderId), { [field]: next });
     return next;
   });
@@ -406,26 +426,8 @@ export async function issueNfeDevolucao(orderId: string, key: string, env: NfeEn
   const rec = await adminDb.runTransaction(async (tx): Promise<NfeRecord | NfeStatus> => {
     const [fresh, counter] = await Promise.all([tx.get(orderRef(orderId)), tx.get(counterRef())]);
     const prev = fresh.get(slot) as NfeRecord | undefined;
-    if (prev?.status === 'autorizada' || prev?.status === 'processando' || prev?.status === 'denegada' || prev?.status === 'inutilizada') return prev.status;
-    let numero = prev?.status === 'erro' ? prev.numero : undefined;
-    let serie = prev?.status === 'erro' ? prev.serie : undefined;
-    if (!numero || !serie) {
-      const c = (counter.get(env) as { serie?: number; proximo?: number } | undefined) ?? {};
-      serie = config.serie;
-      const floor = homologacao ? 1 : config.proximoNumero;
-      numero = c.serie === serie ? Math.max(c.proximo ?? 1, floor) : floor;
-      tx.set(counterRef(), { [env]: { serie, proximo: numero + 1 } }, { merge: true });
-    }
-    const dhEmi = brasiliaIso(new Date());
-    const cNF = randomCNF(numero);
-    const now = new Date().toISOString();
-    const next: NfeRecord = {
-      environment: env, status: 'processando', attempt: (prev?.attempt ?? 0) + 1,
-      numero, serie, cNF, dhEmi, cMunDest,
-      chave: chaveAcesso(config.ufEmitente, dhEmi, config.cnpj, serie, numero, cNF),
-      requestedAt: now, updatedAt: now, mensagem: null,
-      ...(opts.by ? { by: opts.by } : {}),
-    };
+    if (prev && IN_FLIGHT_OR_DONE.has(prev.status)) return prev.status;
+    const next = nextNfeRecord(tx, counter, prev, env, config, cMunDest, opts.by);
     tx.update(orderRef(orderId), { [slot]: next });
     return next;
   });
