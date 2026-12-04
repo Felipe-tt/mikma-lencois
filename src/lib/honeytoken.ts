@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import * as Sentry from '@sentry/nextjs';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
+import { adminEmails } from '@/lib/adminEmails';
 import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
 import { escapeHtml } from '@/lib/html';
@@ -102,8 +103,7 @@ export async function triggerHoneytoken(hit: HoneyHit): Promise<void> {
     }), { replyHint: false, footerNote: 'E-mail automático de segurança.', preheader: 'Armadilha de segurança acionada' });
     const text = `Armadilha acionada (${hit.kind}): ${what} IP ${hit.ip}. Detalhe: ${hit.detail ?? '-'}.`;
 
-    const { users } = await adminAuth.listUsers(1000);
-    const to = users.filter(u => u.customClaims?.role === 'admin' && u.email && !u.disabled).map(u => u.email!.toLowerCase());
+    const to = await adminEmails();
     await Promise.allSettled(to.map(addr => sendEmail({ to: addr, subject: 'Alerta de segurança: armadilha acionada', text, html })));
   } catch (err) {
     console.error('[armadilha] falha ao avisar:', err);
