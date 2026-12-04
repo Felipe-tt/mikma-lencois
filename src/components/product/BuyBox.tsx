@@ -196,32 +196,38 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
     // mesmo pro mesmo produto/variante — combinar quantidade ali juntaria
     // pedidos com trocas diferentes numa linha só, perdendo a informação.
     const lineKey = note ? `${sku}::${note}` : sku;
-    const { db, doc, getDoc, setDoc, serverTimestamp } = await loadFirestore();
+    const { db, doc, runTransaction, serverTimestamp } = await loadFirestore();
     const cartRef = doc(db, 'carts', user.uid);
-    const cartSnap = await getDoc(cartRef);
-    const existingItems: CartItem[] = cartSnap.exists() ? (cartSnap.data().items ?? []) : [];
-    const existing = existingItems.find(i => (i.note ? `${i.sku}::${i.note}` : i.sku) === lineKey);
-    const newQty = Math.min(stock, (existing?.quantity ?? 0) + finalQty);
-    const delta = newQty - (existing?.quantity ?? 0);
+    // Transação: ler e gravar o carrinho em dois passos soltos apagava o que
+    // outra aba ou quem monta junto pôs entre a leitura e a gravação.
+    const delta = await runTransaction(db, async tx => {
+      const cartSnap = await tx.get(cartRef);
+      const existingItems: CartItem[] = cartSnap.exists() ? (cartSnap.data().items ?? []) : [];
+      const existing = existingItems.find(i => (i.note ? `${i.sku}::${i.note}` : i.sku) === lineKey);
+      const newQty = Math.min(stock, (existing?.quantity ?? 0) + finalQty);
+      const added = newQty - (existing?.quantity ?? 0);
+      if (added <= 0) return 0;
+
+      const newItem: CartItem = {
+        productId: product.id,
+        productName: product.name,
+        sku,
+        variant,
+        quantity: newQty,
+        unitPrice: product.price,
+        image: product.images[0] ?? '',
+        ...(note ? { note } : {}),
+        ...(swapSku && swapQtyPerUnit ? { swapSku, swapQtyPerUnit, ...(swapImage ? { swapImage } : {}) } : {}),
+      };
+
+      const updatedItems = existing
+        ? existingItems.map(i => ((i.note ? `${i.sku}::${i.note}` : i.sku) === lineKey ? newItem : i))
+        : [...existingItems, newItem];
+
+      tx.set(cartRef, { userId: user.uid, items: updatedItems, updatedAt: serverTimestamp() }, { merge: true });
+      return added;
+    });
     if (delta <= 0) return 0;
-
-    const newItem: CartItem = {
-      productId: product.id,
-      productName: product.name,
-      sku,
-      variant,
-      quantity: newQty,
-      unitPrice: product.price,
-      image: product.images[0] ?? '',
-      ...(note ? { note } : {}),
-      ...(swapSku && swapQtyPerUnit ? { swapSku, swapQtyPerUnit, ...(swapImage ? { swapImage } : {}) } : {}),
-    };
-
-    const updatedItems = existing
-      ? existingItems.map(i => ((i.note ? `${i.sku}::${i.note}` : i.sku) === lineKey ? newItem : i))
-      : [...existingItems, newItem];
-
-    await setDoc(cartRef, { userId: user.uid, items: updatedItems, updatedAt: serverTimestamp() }, { merge: true });
     trackAddToCart({ sku, productId: product.id, productName: product.name, unitPriceCents: product.price, quantity: delta });
     return delta;
   }
