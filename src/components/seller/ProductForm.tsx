@@ -49,6 +49,7 @@ import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
 import { IconAlert } from '@/components/ui/Icon';
 import { Stepper } from '@/components/ui/Stepper';
 import { PRODUCT_DRAFT_KEY } from '@/lib/productDraft';
+import { vibrate } from '@/lib/haptics';
 
 // id do campo da cor: o nome do tecido tem espaços ("Percal 200 fios"), e id com espaço é inválido.
 const colorFieldId = (fabric: string) => `prod-cor-${fabric.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}`;
@@ -60,14 +61,6 @@ const colorFieldId = (fabric: string) => `prod-cor-${fabric.replace(/[^a-zA-Z0-9
 // clica deixa a tela principal do cadastro pronta mais rápido.
 const DefaultWeightsModal = dynamic(() => import('./DefaultWeightsModal').then(m => m.DefaultWeightsModal), { ssr: false });
 const DuplicateProductModal = dynamic(() => import('./DuplicateProductModal').then(m => m.DuplicateProductModal), { ssr: false });
-
-/** Vibração tátil curta, só existe no Android (iOS Safari não implementa a
- * Vibration API) — confirma uma ação sem precisar checar a tela, útil
- * segurando o celular numa mão e cadastrando com a outra. Puramente
- * decorativo: se o navegador não suportar, simplesmente não faz nada. */
-function tap(pattern: number | number[] = 12) {
-  try { navigator.vibrate?.(pattern); } catch { /* ignora */ }
-}
 
 type Props = {
   initial?: Partial<Product> & { id?: string };
@@ -297,7 +290,7 @@ export default function ProductForm({ initial }: Props) {
   const rowMemory = useRef<Map<string, FabricRow>>(new Map(initialRows.map(r => [r.fabric, r])));
 
   function toggleFabric(fabric: string) {
-    tap();
+    vibrate();
     setRows(prev => {
       const exists = prev.some(r => r.fabric === fabric);
       if (exists) {
@@ -609,7 +602,7 @@ export default function ProductForm({ initial }: Props) {
     setError('');
     setFieldError({ field, msg });
     if (!isEdit) setWizardStep({ fotos: 1, nome: 3, preco: 3, cor: 3, peso: 4 }[field]);
-    tap([30, 60, 30]);
+    vibrate([30, 60, 30]);
     // Espera o campo aparecer (o peso fica em "Mais campos") e leva até ele.
     setTimeout(() => {
       const el = document.getElementById(elementId);
@@ -637,7 +630,7 @@ export default function ProductForm({ initial }: Props) {
       if (colorPending) return failField('cor', colorPendingMsg, colorFieldId(rows[0]?.fabric ?? FABRICS[0]));
     }
     setFieldError(null);
-    tap();
+    vibrate();
     setWizardStep(s => Math.min(WIZARD_STEPS.length, s + 1));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -824,16 +817,16 @@ export default function ProductForm({ initial }: Props) {
         setStaffPref(user.uid, 'lastFabrics', rows.map(r => r.fabric)).catch(() => {});
       }
       if (mode === 'another' && !isEdit) {
-        tap([12, 40, 12]);
+        vibrate([12, 40, 12]);
         setSuccessToast(`"${data.name}" criado!`);
         setTimeout(() => setSuccessToast(''), 3000);
         startAnother();
       } else if (!isEdit) {
-        tap([12, 40, 12]);
+        vibrate([12, 40, 12]);
         setCreated({ id: pendingCreatedIdRef.current, name: data.name, active });
         window.scrollTo({ top: 0 });
       } else {
-        tap();
+        vibrate();
         setTouched(false);
         router.push('/painel/produtos');
       }
@@ -942,7 +935,7 @@ export default function ProductForm({ initial }: Props) {
                     key={c}
                     type="button"
                     aria-pressed={category === c}
-                    onClick={() => { tap(); setCategory(c); }}
+                    onClick={() => { vibrate(); setCategory(c); }}
                     className={`border min-h-[52px] rounded-xl px-3 text-[14px] font-semibold transition-colors ${
                       category === c
                         ? 'border-ink bg-ink text-paper'
@@ -963,7 +956,7 @@ export default function ProductForm({ initial }: Props) {
                     key={s}
                     type="button"
                     aria-pressed={size === s}
-                    onClick={() => { tap(); setSize(s); }}
+                    onClick={() => { vibrate(); setSize(s); }}
                     className={`border min-h-[52px] rounded-xl text-[14px] font-semibold transition-colors ${
                       size === s
                         ? 'border-ink bg-ink text-paper'

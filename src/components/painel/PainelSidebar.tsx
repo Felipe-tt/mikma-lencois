@@ -13,6 +13,7 @@ import {
 import { NotificationBell } from './NotificationBell';
 import { applyNavOrder, moveItem } from '@/lib/navOrder';
 import { getStaffPrefs, setStaffPref } from '@/lib/staffPrefs';
+import { vibrate } from '@/lib/haptics';
 
 // Segurar um item do menu por 2s entra no modo de reorganizar; aí é só
 // arrastar para cima ou para baixo. A ordem fica salva na conta (vale em
@@ -87,7 +88,7 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
       timer: setTimeout(() => {
         press.current = null;
         setEditing(true);
-        navigator.vibrate?.(30);
+        vibrate(30);
         startDrag(href, el, pointerId);
       }, HOLD_MS),
     };
