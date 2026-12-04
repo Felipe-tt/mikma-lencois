@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
-import { validateBody, requireStaff } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { validateBody, requireStaff, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { cancelNfe, inutilizeNfe, issueNfe, NfeError, nfeField, syncNfe } from '@/lib/nfe/service';
 
 const bodySchema = z.object({
@@ -22,9 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
-  if (!await rateLimit(`nfe:${uid}`, 20, 60_000)) {
-    return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
-  }
+  if (!await rateLimit(`nfe:${uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`nfe:${uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const parsed = await validateBody(req, bodySchema);
   if (!parsed.ok) return parsed.response;
   const { action, environment, justificativa } = parsed.data;

@@ -1,3 +1,5 @@
+import { rateLimitRetryAfter } from '@/lib/rateLimit';
+import { tooManyRequests } from '@/lib/security';
 /**
  * POST /api/shipping/uber-webhook
  * Recebe eventos do Uber Direct e sincroniza o pedido no Firestore.
@@ -57,9 +59,7 @@ export async function POST(req: NextRequest) {
   // Defesa contra flood, a Uber manda poucos eventos por corrida em
   // operação normal; isso só protege contra abuso/DoS na URL pública.
   const ip = getClientIp(req);
-  if (!await rateLimit(`uber-webhook-ip:${ip}`, 60, 60_000)) {
-    return NextResponse.json({ error: 'too many requests' }, { status: 429 });
-  }
+  if (!await rateLimit(`uber-webhook-ip:${ip}`, 60, 60_000)) return tooManyRequests(rateLimitRetryAfter(`uber-webhook-ip:${ip}`), 'too many requests');
 
   // Evento da Uber tem poucos KB; corpo gigante é abuso (antes lia tudo).
   if (Number(req.headers.get('content-length') ?? 0) > 64 * 1024) {

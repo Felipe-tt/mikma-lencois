@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { validateBody, requireStaff } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { validateBody, requireStaff, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom } from '@/lib/nfe/config';
 import { issueNfeDevolucao, NfeError } from '@/lib/nfe/service';
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
-  if (!await rateLimit(`nfe-dev:${uid}`, 10, 60_000)) return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
+  if (!await rateLimit(`nfe-dev:${uid}`, 10, 60_000)) return tooManyRequests(rateLimitRetryAfter(`nfe-dev:${uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const parsed = await validateBody(req, schema);
   if (!parsed.ok) return parsed.response;
   const env = parsed.data.environment ?? nfeConfigFrom(await getSettings() as unknown as Record<string, unknown>).environment;

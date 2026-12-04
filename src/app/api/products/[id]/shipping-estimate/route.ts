@@ -41,9 +41,7 @@ export async function POST(req: NextRequest, { params }: Params) {
 
     // Teto global: um robô trocando de IP não consegue cotar sem parar e
     // queimar as APIs das transportadoras (e o Nominatim, que bane por abuso).
-    if (!await rateLimit('shipping-estimate:global', 400, 60 * 60 * 1000)) {
-      return NextResponse.json({ error: 'Muitas consultas de frete agora. Tente de novo em alguns minutos.' }, { status: 429 });
-    }
+    if (!await rateLimit('shipping-estimate:global', 400, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter('shipping-estimate:global'), 'Muitas consultas de frete agora. Tente de novo em alguns minutos.');
 
     const productSnap = await adminDb.collection('products').doc(id).get();
     if (!productSnap.exists || !productSnap.data()?.active) {
