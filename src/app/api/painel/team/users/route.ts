@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '@/lib/firebase/admin';
-import { verifyAuth, getClientIp } from '@/lib/security';
+import { verifyAuth, getClientIp, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 
 // Admin SDK não tem "buscar por texto" nativo, lista até 1000 contas
@@ -16,10 +16,7 @@ export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
   const key = `team-search:${auth.decoded.uid}`;
   if (!await rateLimit(key, 30, 60_000) || !await rateLimit(`team-search-ip:${ip}`, 60, 60_000)) {
-    return NextResponse.json(
-      { error: 'Muitas buscas. Aguarde um pouco.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil(rateLimitRetryAfter(key) / 1000)) } }
-    );
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas buscas. Aguarde um pouco.');
   }
 
   const q = (req.nextUrl.searchParams.get('q') ?? '').trim().toLowerCase();

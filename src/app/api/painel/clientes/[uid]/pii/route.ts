@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { getClientIp, verifyAuth } from '@/lib/security';
+import { getClientIp, verifyAuth, tooManyRequests } from '@/lib/security';
 import { readPii } from '@/lib/piiCrypto';
-import { rateLimit } from '@/lib/rateLimit';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { notifyPiiScan } from '@/lib/staffDevices';
 
 const HOUR = 60 * 60 * 1000;
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
       await notifyPiiScan({ uid: viewer, email: auth.decoded.email, ip: getClientIp(req), perHour: PII_VIEWS_PER_HOUR })
         .catch(err => console.error('[pii] alerta falhou:', err));
     }
-    return NextResponse.json({ error: 'Muitas consultas de CPF e telefone em pouco tempo. Tente de novo mais tarde.' }, { status: 429 });
+    return tooManyRequests(rateLimitRetryAfter(`pii-view:${viewer}`), 'Muitas consultas de CPF e telefone em pouco tempo. Tente de novo mais tarde.');
   }
 
   const snap = await adminDb.collection('users').doc(uid).get();

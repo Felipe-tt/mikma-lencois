@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
   const ipKey = `reset-password:${ip}`;
   if (!await rateLimit(ipKey, 5, 15 * 60 * 1000)) {
     const wait = Math.ceil(rateLimitRetryAfter(ipKey) / 60000);
-    return NextResponse.json({ error: `Aguarde ${plural(wait, 'minuto', 'minutos')}.` }, { status: 429 });
+    return tooManyRequests(rateLimitRetryAfter(ipKey), `Aguarde ${plural(wait, 'minuto', 'minutos')}.`);
   }
 
   let body: unknown;

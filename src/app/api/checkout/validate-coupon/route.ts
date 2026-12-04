@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb, adminAuth } from '@/lib/firebase/admin';
 import { Coupon } from '@/types';
 import { z } from 'zod';
-import { rateLimit } from '@/lib/rateLimit';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { validateCoupon } from '@/lib/orderPricing';
-import { getClientIp } from '@/lib/security';
+import { getClientIp, tooManyRequests } from '@/lib/security';
 import { couponCustomerUsage } from '@/lib/orders/couponUsage';
 import { readJson } from '@/lib/body';
 
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   if (!await rateLimit(`coupon:${ip}`, 20, 10 * 60 * 1000)
     || !await rateLimit(`coupon:uid:${uid}`, 10, 10 * 60 * 1000)
     || !await rateLimit('coupon:global', 300, 60 * 60 * 1000)) {
-    return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 });
+    return tooManyRequests(rateLimitRetryAfter(`coupon:${ip}`), 'Muitas tentativas. Aguarde alguns minutos.');
   }
 
   try {

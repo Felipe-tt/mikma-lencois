@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { verifyAuth, getClientIp } from '@/lib/security';
+import { verifyAuth, getClientIp, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { revalidateProduct } from '@/lib/revalidateProduct';
 import { readJson } from '@/lib/body';
@@ -23,10 +23,7 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const key = `revalidate:${auth.decoded.uid}`;
   if (!await rateLimit(key, 15, 60_000) || !await rateLimit(`revalidate-ip:${ip}`, 30, 60_000)) {
-    return NextResponse.json(
-      { error: 'Muitas tentativas. Aguarde um pouco.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil(rateLimitRetryAfter(key) / 1000)) } }
-    );
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco.');
   }
 
   // Com { productId }: só as páginas que mostram aquele produto (o

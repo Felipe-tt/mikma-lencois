@@ -1,7 +1,7 @@
 export const maxDuration = 30;
 
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAuth, getClientIp } from '@/lib/security';
+import { verifyAuth, getClientIp, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -75,10 +75,7 @@ export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
   const key = `inventory-audit:${auth.decoded.uid}`;
   if (!await rateLimit(key, 6, 60_000) || !await rateLimit(`inventory-audit-ip:${ip}`, 12, 60_000)) {
-    return NextResponse.json(
-      { error: 'Muitas tentativas. Aguarde um pouco antes de rodar a auditoria de novo.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil(rateLimitRetryAfter(key) / 1000)) } }
-    );
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco antes de rodar a auditoria de novo.');
   }
 
   const { expectedBySku, pendingOrdersChecked } = await computeExpectedReserved();
@@ -143,10 +140,7 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const key = `inventory-audit-fix:${auth.decoded.uid}`;
   if (!await rateLimit(key, 3, 60_000) || !await rateLimit(`inventory-audit-fix-ip:${ip}`, 6, 60_000)) {
-    return NextResponse.json(
-      { error: 'Muitas tentativas. Aguarde um pouco antes de corrigir de novo.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil(rateLimitRetryAfter(key) / 1000)) } }
-    );
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco antes de corrigir de novo.');
   }
 
   const { expectedBySku } = await computeExpectedReserved();

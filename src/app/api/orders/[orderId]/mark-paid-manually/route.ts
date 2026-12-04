@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, getClientIp } from '@/lib/security';
+import { requireStaff, getClientIp, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { confirmOrderPaid, InsufficientStockError } from '@/lib/orders/confirmPayment';
 import { readJson } from '@/lib/body';
@@ -43,10 +43,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const ip = getClientIp(req);
   const key = `mark-paid-manually:${uid}`;
   if (!await rateLimit(key, 20, 60_000) || !await rateLimit(`mark-paid-manually-ip:${ip}`, 40, 60_000)) {
-    return NextResponse.json(
-      { error: 'Muitas tentativas. Aguarde um pouco.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil(rateLimitRetryAfter(key) / 1000)) } }
-    );
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco.');
   }
 
   const parsedBody = bodySchema.safeParse(await readJson(req).catch(() => ({})));

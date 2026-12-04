@@ -32,11 +32,7 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const ipKey = `login:ip:${ip}`;
   if (!await rateLimit(ipKey, 10, 15 * 60 * 1000)) {
-    const retryAfter = Math.ceil(rateLimitRetryAfter(ipKey) / 1000);
-    return NextResponse.json(
-      { error: 'Muitas tentativas. Tente novamente em 15 minutos.' },
-      { status: 429, headers: { 'Retry-After': String(retryAfter) } }
-    );
+    return tooManyRequests(rateLimitRetryAfter(ipKey), 'Muitas tentativas. Tente novamente em 15 minutos.');
   }
 
   try {

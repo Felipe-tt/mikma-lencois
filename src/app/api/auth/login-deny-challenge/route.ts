@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp } from '@/lib/security';
+import { getClientIp, tooManyRequests } from '@/lib/security';
 import { generateActionToken } from '@/lib/auth-token';
 import { checkChallengeLink, DENY_WINDOW_MS } from '@/lib/auth/loginChallenge';
 import { restampAccount } from '@/lib/auth/authStamp';
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   const ipKey = `login-deny:${ip}`;
   if (!await rateLimit(ipKey, 10, 15 * 60 * 1000)) {
     const wait = Math.ceil(rateLimitRetryAfter(ipKey) / 60000);
-    return NextResponse.json({ error: `Muitas tentativas. Aguarde ${plural(wait, 'minuto', 'minutos')}.` }, { status: 429 });
+    return tooManyRequests(rateLimitRetryAfter(ipKey), `Muitas tentativas. Aguarde ${plural(wait, 'minuto', 'minutos')}.`);
   }
 
   let body: unknown;

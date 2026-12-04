@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { verifyAuth, getClientIp, validateBody } from '@/lib/security';
+import { verifyAuth, getClientIp, validateBody, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { addMemberSchema, removeMemberSchema } from './schema';
 import { restampAccount } from '@/lib/auth/authStamp';
@@ -37,10 +37,7 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const key = `team-add:${auth.decoded.uid}`;
   if (!await rateLimit(key, 10, 60_000) || !await rateLimit(`team-add-ip:${ip}`, 20, 60_000)) {
-    return NextResponse.json(
-      { error: 'Muitas tentativas. Tente novamente em alguns minutos.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil(rateLimitRetryAfter(key) / 1000)) } }
-    );
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Tente novamente em alguns minutos.');
   }
 
   const parsedBody = await validateBody(req, addMemberSchema);
