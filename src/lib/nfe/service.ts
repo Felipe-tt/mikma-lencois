@@ -10,6 +10,7 @@ import { loadCertificate } from './certificate';
 import { ibgeFromCep } from './ibge';
 import { authorize, cancel, consult, inutilizar, type SefazCert } from './sefaz';
 import type { NfeRecord, NfeStatus } from './types';
+import { foldText } from '@/lib/text';
 
 
 /**
@@ -99,7 +100,7 @@ async function loadContext() {
   return { cert: cert ? { pfx: cert.pfx, password: cert.password } as SefazCert : null, config };
 }
 
-const norm = (v: unknown) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+const norm = (v: unknown) => foldText(String(v ?? '')).trim();
 /** Cliente da mesma cidade da loja: o código IBGE já é conhecido (sem consulta). */
 function sameCityCode(addr: { city?: string; state?: string } | undefined, config: NfeConfig): string | null {
   return addr && norm(addr.city) === norm(config.municipio) && norm(addr.state) === norm(config.ufEmitente) ? config.codMunicipio : null;

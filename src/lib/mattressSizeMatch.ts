@@ -1,4 +1,5 @@
 import { parseMeasure } from '@/lib/measures';
+import { foldText } from '@/lib/text';
 
 // Guia de tamanhos, 100% determinístico, sem chamada a nenhuma API paga.
 //
@@ -32,7 +33,7 @@ const KEY_BY_NAME: Record<string, MattressSizeKey> = {
 };
 
 function normalize(s: string): string {
-  return s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return foldText(s.trim());
 }
 
 /**
@@ -129,6 +130,6 @@ const KNOWN_ALIASES: Record<string, { closest: MattressSizeKey; note: string }> 
 };
 
 export function lookupAlias(name: string): { closest: MattressSizeKey; note: string } | null {
-  const key = name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const key = foldText(name.trim());
   return KNOWN_ALIASES[key] ?? null;
 }

@@ -1,3 +1,4 @@
+import { formatCurrency } from '@/lib/utils/format';
 import * as Sentry from '@sentry/nextjs';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -42,9 +43,6 @@ export function remainingCartItems<T extends CartLine>(cart: T[], bought: CartLi
   });
 }
 
-function formatCurrency(cents: number): string {
-  return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
 
 /**
  * Confirma um pedido como pago: status -> 'paid', debita estoque real,

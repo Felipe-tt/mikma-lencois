@@ -73,12 +73,12 @@ export const adminStorage = {
 // Aliases para compatibilidade com código existente
 export const adminDb = new Proxy({} as Firestore, {
   get(_, prop) {
-    return (getAdminDb() as any)[prop]
+    return Reflect.get(getAdminDb(), prop);
   },
 })
 
 export const adminAuth = new Proxy({} as Auth, {
   get(_, prop) {
-    return (getAdminAuth() as any)[prop]
+    return Reflect.get(getAdminAuth(), prop);
   },
 })
