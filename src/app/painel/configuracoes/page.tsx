@@ -544,7 +544,7 @@ export default function ConfiguracoesPage() {
 
           <Card icon="shield" title="Margem de erro, Uber Direct" desc="O preço da Uber é recotado no momento do despacho, se a diferença passar dessa margem, o despacho é bloqueado até você confirmar">
             <Row>
-              <Num label="Margem fixa (R$)"
+              <Num label="Margem fixa (R$)" reais
                 value={settings.uberOverspendMarginCents / 100}
                 onChange={v => set('uberOverspendMarginCents', Math.round(v * 100))}
                 hint="Diferença em reais tolerada sem confirmação"
@@ -561,7 +561,7 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card icon="gift" title="Frete grátis" desc="A partir de qual valor o frete passa a ser gratuito">
-            <Num label="Valor mínimo para frete grátis (R$)"
+            <Num label="Valor mínimo para frete grátis (R$)" reais
               value={settings.freeShippingThresholdCents / 100}
               onChange={v => set('freeShippingThresholdCents', Math.round(v * 100))}
               hint={settings.freeShippingThresholdCents === 0
@@ -571,7 +571,7 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card icon="shield" title="Blindagem do frete grátis" desc="Trava automática pra o frete grátis nunca sangrar a sua margem">
-            <Num label="Prejuízo máximo tolerado (R$)"
+            <Num label="Prejuízo máximo tolerado (R$)" reais
               value={settings.freeShippingMaxLossCents / 100}
               onChange={v => set('freeShippingMaxLossCents', Math.round(v * 100))}
               hint={settings.freeShippingMaxLossCents === 0
@@ -615,7 +615,7 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card icon="card" title="Pagamento por cartão" desc="Valor mínimo do pedido para aceitar cartão de crédito">
-            <Num label="Valor mínimo para cartão (R$)"
+            <Num label="Valor mínimo para cartão (R$)" reais
               value={settings.creditMinOrderCents / 100}
               onChange={v => set('creditMinOrderCents', Math.round(v * 100))}
               min={0}
@@ -624,7 +624,7 @@ export default function ConfiguracoesPage() {
 
           <Card icon="tag" title="Desconto PIX" desc="Ofereça desconto percentual para pagamentos via PIX acima de um valor mínimo, 0 desativa">
             <Row>
-              <Num label="Valor mínimo para desconto (R$)"
+              <Num label="Valor mínimo para desconto (R$)" reais
                 value={(settings.pixDiscountThresholdCents ?? 0) / 100}
                 onChange={v => set('pixDiscountThresholdCents', Math.round(v * 100))}
                 min={0}

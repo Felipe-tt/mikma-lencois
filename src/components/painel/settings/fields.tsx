@@ -1,5 +1,6 @@
 'use client';
 import { formatMeasure, parseMeasure } from '@/lib/measures';
+import { parseBRL } from '@/lib/parseBRL';
 import React, { useId, useState } from 'react';
 import { IconStore, IconImage, IconBox, IconTruck, IconEdit, IconPin, IconPhone, IconClock, IconAlert, IconCheck, IconTrend, IconBolt, IconShield, IconRuler, IconGift, IconBell, IconCard, IconReceipt, IconSettings, IconInfo, IconX, IconInventory, IconMail } from '@/components/ui/Icon';
 import { PreviewButton } from '@/components/painel/PreviewModal';
@@ -120,11 +121,16 @@ export function Toggle({ label, checked, onChange, hint, warn, disabled }: {
     </div>
   );
 }
-export function Num({ label, value, onChange, hint, min, max, money }: {
+export function Num({ label, value, onChange, hint, min, max, money, reais = money }: {
   label:string; value:number; onChange:(v:number)=>void;
   hint?:string; min?:number; max?:number; step?:number;
   /** Valor em reais: mostra sempre com centavos (0,80, não 0,8). */
   money?:boolean;
+  /**
+   * Lê como dinheiro ("1.000" = mil, "1.299,90"). Sem isso o ponto é
+   * decimal, como na latitude; num campo em R$, "1.000" virava R$ 1,00.
+   */
+  reais?:boolean;
 }) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
@@ -139,7 +145,7 @@ export function Num({ label, value, onChange, hint, min, max, money }: {
         onFocus={() => setDraft(String(value).replace('.', ','))}
         onChange={e => {
           setDraft(e.target.value);
-          const n = parseFloat(e.target.value.replace(',', '.'));
+          const n = reais ? parseBRL(e.target.value) : parseFloat(e.target.value.replace(',', '.'));
           if (Number.isFinite(n)) onChange(clamp(n));
         }}
         onBlur={() => setDraft(null)}
