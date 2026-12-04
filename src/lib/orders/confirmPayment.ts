@@ -5,7 +5,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { sendEmail } from '@/lib/email';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { orderStockLines } from '@/lib/orderStockLines';
 import { orderStockLog } from '@/lib/stockHistory';
 import { recordShippingCollected } from '@/lib/shipping-ledger';
 import { buildConfirmed } from '@/lib/email/orderStatusEmails';
@@ -165,7 +165,7 @@ export async function confirmOrderPaid(
       // documento de estoque (produto/variação apagado depois do pedido)
       // é pulado: tx.update num doc inexistente derrubava a transação
       // inteira e o pedido pago ficava parado em pending_payment.
-      const lines = expandStockLines(data.items as Array<{ productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number }>);
+      const lines = orderStockLines(data.items);
       const invRefs = lines.map(line => adminDb.collection('inventory').doc(line.sku));
       const invSnaps = invRefs.length > 0 ? await tx.getAll(...invRefs) : [];
 

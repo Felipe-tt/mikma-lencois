@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useHydrated } from '@/lib/hooks/useClientOnly';
+import { writeLocal } from '@/lib/safeStorage';
 
 export function ThemeToggle() {
   const mounted = useHydrated();
@@ -13,10 +14,10 @@ export function ThemeToggle() {
     setChoice(next);
     if (next) {
       document.documentElement.classList.add('dark');
-      localStorage.setItem('mikma-theme', 'dark');
+      writeLocal('mikma-theme', 'dark');
     } else {
       document.documentElement.classList.remove('dark');
-      localStorage.setItem('mikma-theme', 'light');
+      writeLocal('mikma-theme', 'light');
     }
   }
 

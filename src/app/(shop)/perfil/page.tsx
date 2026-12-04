@@ -1,6 +1,6 @@
 'use client';
 import { userMessage } from '@/lib/userMessage';
-import Link from 'next/link';
+import { BackLink } from '@/components/ui/BackLink';
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -191,10 +191,7 @@ export default function PerfilPage() {
     <div>
       <div className="border-mist border-b bg-warm/60">
         <div className="container-shop py-6 sm:py-8">
-          <Link href="/conta" className="group relative mb-5 inline-flex items-center gap-1.5 text-[12px] font-medium text-mid transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-            Área do cliente
-          </Link>
+          <BackLink href="/conta">Área do cliente</BackLink>
           <div className="flex items-center gap-5">
             <span aria-hidden="true" className="font-display flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-clay text-[1.8rem] text-paper shadow-[0_12px_28px_-14px_rgba(180,87,68,0.7)] ring-4 ring-paper">
               {initial}

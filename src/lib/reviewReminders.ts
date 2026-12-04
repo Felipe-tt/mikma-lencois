@@ -89,6 +89,29 @@ function toMillis(v: unknown): number {
   return typeof ts.toMillis === 'function' ? ts.toMillis() : NaN;
 }
 
+const PAGE = 200;
+const MAX_PAGES = 25;
+
+/**
+ * Pedidos entregues na janela, em páginas. Antes eram só os 500 primeiros
+ * (os mais antigos, já lembrados e marcados): com mais de 500 entregas na
+ * janela, os mais novos nunca recebiam o convite para avaliar.
+ */
+async function* deliveredBetween(oldest: Date, newest: Date) {
+  const base = adminDb.collection('orders')
+    .where('status', '==', 'delivered')
+    .where('delivery.deliveredAt', '>=', oldest)
+    .where('delivery.deliveredAt', '<=', newest)
+    .orderBy('delivery.deliveredAt');
+  let last: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+  for (let i = 0; i < MAX_PAGES; i++) {
+    const page = await (last ? base.startAfter(last) : base).limit(PAGE).get();
+    yield* page.docs;
+    if (page.size < PAGE) return;
+    last = page.docs[page.docs.length - 1];
+  }
+}
+
 export async function sendReviewReminders(now = new Date()): Promise<{ checked: number; sent: number; skipped: number; errors: number }> {
   const result = { checked: 0, sent: 0, skipped: 0, errors: 0 };
   if (!emailEnabled()) return result;
@@ -97,15 +120,7 @@ export async function sendReviewReminders(now = new Date()): Promise<{ checked: 
   const oldest = new Date(now.getTime() - REMINDER_WINDOW_DAYS * DAY);
   const store = (await adminDb.collection('settings').doc('store').get()).data() as { googleReviewUrl?: string } | undefined;
   const googleReview = googleUrl(store?.googleReviewUrl);
-  const snap = await adminDb.collection('orders')
-    .where('status', '==', 'delivered')
-    .where('delivery.deliveredAt', '>=', oldest)
-    .where('delivery.deliveredAt', '<=', newest)
-    .orderBy('delivery.deliveredAt')
-    .limit(500)
-    .get();
-
-  for (const doc of snap.docs) {
+  for await (const doc of deliveredBetween(oldest, newest)) {
     if (result.sent >= MAX_PER_RUN) break;
     const order = doc.data() as {
       userId?: string; reviewReminderAt?: unknown; items?: { productId?: string; productName?: string }[];

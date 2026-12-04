@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'crypto';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
+import { adminEmails } from '@/lib/adminEmails';
 import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
 import { escapeHtml } from '@/lib/html';
@@ -84,8 +85,7 @@ async function securityRecipients(email: string | undefined, staff: boolean): Pr
   if (email) to.add(email.toLowerCase());
   if (staff) {
     try {
-      const { users } = await adminAuth.listUsers(1000);
-      for (const u of users) if (u.customClaims?.role === 'admin' && u.email && !u.disabled) to.add(u.email.toLowerCase());
+      for (const addr of await adminEmails()) to.add(addr);
     } catch { /* sem a lista, avisa ao menos a própria pessoa */ }
   }
   return [...to];

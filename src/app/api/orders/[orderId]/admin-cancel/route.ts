@@ -6,7 +6,7 @@ import { recordShippingCollected } from '@/lib/shipping-ledger';
 import { requireStaff, getClientIp, validateBody, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { adminCancelSchema } from './schema';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { orderStockLines } from '@/lib/orderStockLines';
 import { orderStockLog } from '@/lib/stockHistory';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { uberCancelDelivery } from '@/lib/uber-direct';
@@ -101,7 +101,7 @@ export async function POST(
 
       const lines = mode === 'none' || mode === 'await_return'
         ? []
-        : expandStockLines((order.items ?? []) as Array<{ productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number }>);
+        : orderStockLines(order.items);
       const invRefs = lines.map(l => adminDb.collection('inventory').doc(l.sku));
       const invSnaps = await Promise.all(invRefs.map(r => tx.get(r)));
 

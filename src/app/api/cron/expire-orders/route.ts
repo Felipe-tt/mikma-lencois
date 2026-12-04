@@ -3,7 +3,7 @@ import { syncOrderPayment } from '@/lib/orders/syncPayment';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { sendEmail } from '@/lib/email';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
 import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout';
@@ -126,11 +126,7 @@ export async function GET(req: NextRequest) {
           // Reserva liberada na MESMA transação (antes era um update solto,
           // sem await, que podia se perder quando a instância encerrava).
           const releaseStock = freshOrder.status === 'pending_payment';
-          const lines = releaseStock
-            ? expandStockLines((freshOrder.items ?? []) as Array<{ productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number }>)
-            : [];
-          const invRefs = lines.map(l => adminDb.collection('inventory').doc(l.sku));
-          const invSnaps = await Promise.all(invRefs.map(r => tx.get(r)));
+          const release = releaseStock ? await prepareReservationRelease(tx, freshOrder.items) : NO_RELEASE;
 
           tx.update(ref, {
             status: 'cancelled',
@@ -145,13 +141,7 @@ export async function GET(req: NextRequest) {
                 : 'Cancelado automaticamente por falta de pagamento após 48h',
             }),
           });
-          for (let i = 0; i < lines.length; i++) {
-            if (!invSnaps[i].exists) continue;
-            tx.update(invRefs[i], {
-              reserved: FieldValue.increment(-lines[i].quantity),
-              updatedAt: FieldValue.serverTimestamp(),
-            });
-          }
+          release();
           return releaseStock ? 'release' : 'no-release';
         });
 

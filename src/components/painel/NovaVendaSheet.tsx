@@ -16,6 +16,7 @@ import { staffActor } from '@/lib/staffActor';
 import { foldText } from '@/lib/text';
 import { Thumb } from '@/components/ui/Thumb';
 import { vibrate } from '@/lib/haptics';
+import { readLocal, writeLocal } from '@/lib/safeStorage';
 
 type InventoryItem = {
   id: string; productId: string; productName?: string; sku: string;
@@ -55,7 +56,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
     function applyForViewport(mobile: boolean) {
       setIsMobile(mobile);
       const options = mobile ? COL_OPTIONS_MOBILE : COL_OPTIONS_DESKTOP;
-      const saved = Number(window.localStorage.getItem(COLS_KEY));
+      const saved = Number(readLocal(COLS_KEY));
       setCols(options.includes(saved) ? saved : (mobile ? 2 : 4));
     }
     applyForViewport(!mq.matches);
@@ -84,7 +85,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
 
   function changeCols(n: number) {
     setCols(n);
-    window.localStorage.setItem(COLS_KEY, String(n));
+    writeLocal(COLS_KEY, String(n));
   }
 
   async function tap(item: InventoryItem) {

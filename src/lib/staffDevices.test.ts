@@ -10,7 +10,10 @@ const listUsers = vi.fn(async () => ({
   ],
 }));
 const deleted: string[] = [];
-const collection = vi.fn((col: string) => ({ doc: (id: string) => ({ delete: async () => { deleted.push(`${col}/${id}`); } }) }));
+const collection = vi.fn((col: string) => ({
+  doc: (id: string) => ({ delete: async () => { deleted.push(`${col}/${id}`); } }),
+  where: () => ({ get: async () => ({ docs: [] }) }),
+}));
 vi.mock('@/lib/email', () => ({ sendEmail }));
 vi.mock('@/lib/firebase/admin', () => ({ adminAuth: { listUsers }, adminDb: { collection } }));
 

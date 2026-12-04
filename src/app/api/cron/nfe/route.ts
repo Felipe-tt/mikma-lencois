@@ -8,6 +8,9 @@ import { cronUnauthorized } from '@/lib/cronAuth';
 
 const PAID = new Set(['paid', 'preparing', 'shipped', 'delivered']);
 const BACKLOG_MS = 3 * 24 * 60 * 60 * 1000;
+const PAGE = 100;
+/** Cada nota fala com a SEFAZ: o teto segura a rodada dentro do tempo do cron. */
+const MAX_ISSUE_PER_RUN = 40;
 
 /**
  * GET /api/cron/nfe (a cada 10 min): consulta na SEFAZ as notas em
@@ -37,13 +40,25 @@ export async function GET(req: NextRequest) {
     // Só pedidos pagos depois de ligar a emissão automática (e no máximo 3
     // dias): os anteriores podem já ter nota emitida por outro meio.
     const since = Math.max(Date.parse(String(settings.nfeAutoEmitSince ?? '')) || Date.now(), Date.now() - BACKLOG_MS);
-    const paid = await adminDb.collection('orders').where('payment.paidAt', '>=', new Date(since)).limit(100).get();
     const field = nfeField(config.environment);
-    for (const doc of paid.docs) {
-      const order = doc.data();
-      // Peça nova de troca: a nota da troca sai junto com a de devolução, pelo painel.
-      if (!PAID.has(order.status as string) || order[field] || order.risk?.hold || order.troca) continue;
-      await run(async () => { await issueNfe(doc.id, config.environment, { by: 'cron' }); results.issued++; });
+    // Percorre todos os pagos da janela, em páginas. Antes eram só os 100
+    // primeiros (os mais antigos, quase todos já com nota): com mais de 100
+    // pagos em 3 dias, os novos esperavam horas ou dias pela nota. O teto
+    // vale para notas emitidas por rodada; o resto fica para a próxima.
+    const base = adminDb.collection('orders').where('payment.paidAt', '>=', new Date(since)).orderBy('payment.paidAt');
+    let attempts = 0;
+    let last: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+    while (attempts < MAX_ISSUE_PER_RUN) {
+      const page = await (last ? base.startAfter(last) : base).limit(PAGE).get();
+      for (const doc of page.docs) {
+        const order = doc.data();
+        // Peça nova de troca: a nota da troca sai junto com a de devolução, pelo painel.
+        if (!PAID.has(order.status as string) || order[field] || order.risk?.hold || order.troca) continue;
+        if (attempts++ >= MAX_ISSUE_PER_RUN) break;
+        await run(async () => { await issueNfe(doc.id, config.environment, { by: 'cron' }); results.issued++; });
+      }
+      if (page.size < PAGE) break;
+      last = page.docs[page.docs.length - 1];
     }
   }
 

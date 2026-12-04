@@ -70,3 +70,11 @@ export function expandStockLines(items: ItemWithOptionalSwap[]): StockLine[] {
   }
   return Array.from(bySku.values());
 }
+
+/**
+ * expandStockLines direto do campo items de um pedido lido do Firestore
+ * (sem tipo; ausente vira lista vazia).
+ */
+export function orderStockLines(items: unknown): StockLine[] {
+  return expandStockLines((items ?? []) as ItemWithOptionalSwap[]);
+}
