@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { auth } from '@/lib/firebase/client';
+import { callApi } from '@/lib/callApi';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 export interface ReversaView {
@@ -29,10 +29,7 @@ export function ReversaCard({ returnId, reversa, saving = false }: {
   const url = `/api/painel/trocas/${returnId}/reversa`;
 
   async function call(method: 'POST' | 'DELETE') {
-    const token = await auth.currentUser?.getIdToken();
-    if (!token) throw new Error('Sua sessão expirou. Entre de novo.');
-    const res = await fetch(url, { method, headers: { Authorization: `Bearer ${token}` } });
-    const data = await res.json().catch(() => ({}));
+    const { res, data } = await callApi(url, { method });
     if (!res.ok) throw new Error(data.error ?? 'Não foi possível falar com os Correios.');
   }
 

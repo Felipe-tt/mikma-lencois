@@ -2,7 +2,7 @@
 
 import { plural } from '@/lib/plural';
 import { useState } from 'react';
-import { auth } from '@/lib/firebase/client';
+import { callApi } from '@/lib/callApi';
 import { IconAlert, IconCheck, IconListCheck } from '@/components/ui/Icon';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
@@ -48,16 +48,12 @@ export function InventoryAuditPanel() {
     setError(null);
     setFixed(null);
     try {
-      const token = await auth.currentUser?.getIdToken();
-      const res = await fetch('/api/painel/inventory-audit', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
+      const { res, data } = await callApi<AuditResult>('/api/painel/inventory-audit');
       if (!res.ok) {
         setError(data.error ?? 'Não foi possível rodar a verificação.');
         return;
       }
-      setResult(data);
+      setResult(data as AuditResult);
     } catch {
       setError('Erro de conexão. Verifique sua internet e tente de novo.');
     } finally {
@@ -77,17 +73,12 @@ export function InventoryAuditPanel() {
     setFixing(true);
     setError(null);
     try {
-      const token = await auth.currentUser?.getIdToken();
-      const res = await fetch('/api/painel/inventory-audit', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
+      const { res, data } = await callApi<{ corrected: number; skipped: number }>('/api/painel/inventory-audit', { method: 'POST' });
       if (!res.ok) {
         setError(data.error ?? 'Não foi possível corrigir.');
         return;
       }
-      setFixed({ corrected: data.corrected, skipped: data.skipped });
+      setFixed({ corrected: data.corrected ?? 0, skipped: data.skipped ?? 0 });
       await run();
     } catch {
       setError('Erro de conexão. Verifique sua internet e tente de novo.');
