@@ -7,6 +7,7 @@ import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { BackLink } from '@/components/ui/BackLink';
 import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import { carrierName } from '@/lib/carriers';
 import type { Order } from '@/types';
@@ -109,10 +110,7 @@ export default function PedidosPage() {
         <div className="container-shop flex items-end justify-between gap-4 py-6 sm:py-8">
           <div>
             {!isGuest && (
-              <Link href="/conta" className="group relative mb-5 inline-flex items-center gap-1.5 text-[12px] font-medium text-mid transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-                Área do cliente
-              </Link>
+              <BackLink href="/conta">Área do cliente</BackLink>
             )}
             <h1 className="font-display text-[1.9rem] leading-[1.05] font-normal tracking-[-0.015em] text-ink sm:text-4xl">Meus pedidos</h1>
             {isGuest && (

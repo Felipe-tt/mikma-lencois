@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { BackLink } from '@/components/ui/BackLink';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { ReturnRequestCard } from '@/components/order/ReturnRequestCard';
 import { DesistirCard } from '@/components/order/DesistirCard';
@@ -413,10 +414,7 @@ export default function OrderDetailPage() {
     <div>
       <div className="border-mist border-b bg-warm/60">
         <div className="container-shop py-6 sm:py-8">
-          <Link href="/conta/pedidos" className="group mb-5 inline-flex items-center gap-1.5 text-[12px] font-medium text-mid transition-colors duration-150 hover:text-ink">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="transition-transform duration-200 group-hover:-translate-x-0.5" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-            Meus pedidos
-          </Link>
+          <BackLink href="/conta/pedidos">Meus pedidos</BackLink>
           <div className="flex flex-wrap items-center gap-3 pb-1">
             <h1 className="font-display tabular-nums text-[1.9rem] leading-[1.05] font-normal tracking-[-0.015em] text-ink sm:text-4xl">
               Pedido #{order.id.slice(-8).toUpperCase()}
