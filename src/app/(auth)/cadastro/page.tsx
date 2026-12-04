@@ -21,6 +21,7 @@ import { getRecaptchaToken } from '@/lib/recaptcha-client';
 import { IconAlert } from '@/components/ui/Icon';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
+import { useFlash } from '@/lib/useFlash';
 
 type Step = 'email' | 'awaiting' | 'password' | 'done';
 
@@ -113,7 +114,7 @@ function RegisterContent() {
     setFieldError(field, result.ok ? undefined : result.error);
   }
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [resent, setResent]     = useState(false);
+  const [resent, flashResent, clearResent] = useFlash(4000);
 
   // Só redireciona automaticamente fora do fluxo de senha (ex: login via
   // Google direto na etapa 1). O step 'done' cuida do próprio redirect
@@ -172,12 +173,11 @@ function RegisterContent() {
     if (resendCooldown > 0) return;
     setLoading(true);
     setError('');
-    setResent(false);
+    clearResent();
     try {
       await sendVerification();
       setResendCooldown(60);
-      setResent(true);
-      setTimeout(() => setResent(false), 4000);
+      flashResent();
     } catch (err: unknown) {
       setError(userMessage(err, 'Erro ao reenviar.'));
     } finally {

@@ -7,6 +7,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { CHAT_MAX } from '@/lib/sharedCart';
 import { callApi } from '@/lib/callApi';
+import { useFlash } from '@/lib/useFlash';
 
 /**
  * "Montar junto": link secreto pra outras pessoas mexerem neste carrinho
@@ -17,7 +18,7 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copied, flashCopied] = useFlash(2000);
   const [openedAt] = useState(() => Date.now());
   const share = cart?.share;
   const active = !!share && !share.paidAt && share.expiresAt.toMillis() > openedAt;
@@ -80,8 +81,7 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
 
   async function shareLink() {
     await navigator.clipboard?.writeText(url).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    flashCopied();
   }
 
 

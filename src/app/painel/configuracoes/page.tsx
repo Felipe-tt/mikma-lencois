@@ -25,6 +25,7 @@ import { callApi } from '@/lib/callApi';
 import { CARD_ICON_MAP, Card, Row, Divider, Info, F, TA, Toggle, Num, TableEditor, TimelineEditor } from '@/components/painel/settings/fields';
 import { TeamPanel } from '@/components/painel/settings/TeamPanel';
 import { GatewayFeesCard } from '@/components/painel/settings/GatewayFeesCard';
+import { useFlash } from '@/lib/useFlash';
 
 type Tab = 'loja' | 'vitrine' | 'produto' | 'entrega' | 'fiscal' | 'equipe';
 
@@ -50,7 +51,7 @@ export default function ConfiguracoesPage() {
   const [settings, setSettings] = useState<StoreSettings>(STORE_DEFAULTS);
   const [loading, setLoading]   = useState(true);
   const [saving, setSaving]     = useState(false);
-  const [saved, setSaved]       = useState(false);
+  const [saved, flashSaved] = useFlash(2500);
   const [saveError, setSaveError] = useState('');
   const [tab, setTab]           = useState<Tab>('loja');
   const [preview, setPreview]   = useState<null|'hero'|'featured'|'cta'|'footer'|'sobre'|'trust'|'sizeguide'>(null);
@@ -136,8 +137,7 @@ export default function ConfiguracoesPage() {
         JSON.stringify(v) !== JSON.stringify(savedRef.current[k as keyof StoreSettings]))
     );
     if (Object.keys(changed).length === 0) {
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
+      flashSaved();
       return;
     }
     setSaving(true);
@@ -172,8 +172,7 @@ export default function ConfiguracoesPage() {
     } catch {
       /* ignora, cache expira sozinho de qualquer forma */
     }
-    setSaving(false); setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setSaving(false); flashSaved();
   };
 
   if (loadError) return (

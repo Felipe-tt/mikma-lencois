@@ -5,6 +5,7 @@ import {
   WEEKDAYS, type WeekdayKey, type BusinessHours, type DayHours, type TimeRange,
 } from '@/lib/business-hours';
 import { IconAlert } from '@/components/ui/Icon';
+import { useFlash } from '@/lib/useFlash';
 
 interface Props {
   value: BusinessHours;
@@ -17,7 +18,7 @@ interface Props {
  */
 export function BusinessHoursEditor({ value, onChange }: Props) {
   const [copyMenuOpen, setCopyMenuOpen] = useState<WeekdayKey | null>(null);
-  const [justCopied, setJustCopied] = useState(false);
+  const [justCopied, flashJustCopied] = useFlash(1800);
 
   const openDaysCount = WEEKDAYS.filter(({ key }) => !value[key].closed && value[key].ranges.length > 0).length;
   const totalWeeklyMinutes = WEEKDAYS.reduce((sum, { key }) => {
@@ -91,8 +92,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
   }
 
   function flashCopied() {
-    setJustCopied(true);
-    setTimeout(() => setJustCopied(false), 1800);
+    flashJustCopied();
   }
 
   return (
