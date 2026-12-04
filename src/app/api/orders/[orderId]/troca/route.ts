@@ -9,7 +9,7 @@ import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { TROCA_FORA_DO_PRAZO, devolucaoPadrao, motivoFinal, opcoesDevolucao, returnWindow } from '@/lib/returnRequest';
 import { getSettings } from '@/lib/settings';
 import { calcularTroca } from '@/lib/returns/reenvio';
-import { novosSchema } from '@/lib/returns/novosSchema';
+import { devolvidosSchema, novosSchema } from '@/lib/returns/novosSchema';
 import type { Order, ReturnItem } from '@/types';
 
 /**
@@ -35,7 +35,7 @@ const schema = z.object({
   devolverPor: z.enum(['correios', 'uber', 'loja']).optional(),
   /** Troca: a peça que o cliente quer no lugar de cada uma devolvida. */
   novos: novosSchema.optional(),
-  items: z.array(z.object({ sku: z.string().min(1).max(120), quantity: z.number().int().min(1).max(50) })).min(1).max(30),
+  items: devolvidosSchema,
 });
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {

@@ -5,7 +5,7 @@ import { requireTrustedUser, validateBody, tooManyRequests } from '@/lib/securit
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getSettings } from '@/lib/settings';
 import { calcularTroca } from '@/lib/returns/reenvio';
-import { novosSchema } from '@/lib/returns/novosSchema';
+import { devolvidosSchema, novosSchema } from '@/lib/returns/novosSchema';
 import type { Order } from '@/types';
 
 /**
@@ -15,7 +15,7 @@ import type { Order } from '@/types';
  */
 const schema = z.object({
   defeito: z.boolean().optional(),
-  items: z.array(z.object({ sku: z.string().min(1).max(120), quantity: z.number().int().min(1).max(50) })).min(1).max(30),
+  items: devolvidosSchema,
   novos: novosSchema,
 });
 
