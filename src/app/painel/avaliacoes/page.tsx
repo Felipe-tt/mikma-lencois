@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { collection, onSnapshot, orderBy, query, limit } from 'firebase/firestore';
-import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import type { Review } from '@/types';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
@@ -11,6 +10,7 @@ import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
 import { IconStar } from '@/components/ui/Icon';
 import { formatDateTime } from '@/lib/utils/format';
+import { callApi } from '@/lib/callApi';
 
 const PAGE = 50;
 
@@ -39,13 +39,8 @@ export default function AvaliacoesPage() {
     if (!confirmed) return;
     setBusyId(r.id); setError('');
     try {
-      const token = await auth.currentUser?.getIdToken();
-      const res = await fetch(`/api/reviews?id=${encodeURIComponent(r.id)}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const { res, data } = await callApi(`/api/reviews?id=${encodeURIComponent(r.id)}`, { method: 'DELETE' });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
         throw new Error(data.error);
       }
     } catch (err) {

@@ -6,6 +6,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { db } from '@/lib/firebase/db';
 import { collection, limit, onSnapshot, orderBy, query, doc } from 'firebase/firestore';
+import { callApi } from '@/lib/callApi';
 
 type QueueEntry = {
   id: string;
@@ -42,18 +43,12 @@ export default function ManutencaoPage() {
   const [releasing, setReleasing] = useState<string | null>(null);
   const [tab, setTab] = useState<'ips' | 'users'>('ips');
 
-  const getHeaders = useCallback(async () => {
-    const token = await user?.getIdToken();
-    return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-  }, [user]);
-
   const load = useCallback(async () => {
+    if (!user) return;
     try {
-      const h = await getHeaders();
-      const res = await fetch('/api/maintenance', { headers: h });
+      const { res, data } = await callApi<{ status: Status; queue: QueueEntry[] }>('/api/maintenance');
       if (res.ok) {
-        const data = await res.json();
-        setStatus(data.status);
+        setStatus(data.status as Status);
         setQueue(data.queue ?? []);
       }
     } catch {
@@ -61,7 +56,7 @@ export default function ManutencaoPage() {
     } finally {
       setLoading(false);
     }
-  }, [getHeaders]);
+  }, [user]);
 
   // Carga inicial via API (já autenticada/verificada no backend)
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -91,9 +86,7 @@ export default function ManutencaoPage() {
   const [actionError, setActionError] = useState('');
 
   async function post(body: Record<string, unknown>) {
-    const h = await getHeaders();
-    const res = await fetch('/api/maintenance', { method: 'POST', headers: h, body: JSON.stringify(body) });
-    const data = await res.json().catch(() => ({}));
+    const { res, data } = await callApi<{ active: boolean }>('/api/maintenance', { method: 'POST', body });
     if (!res.ok) throw new Error(data.error ?? 'Não foi possível concluir. Tente de novo.');
     return data;
   }
@@ -108,7 +101,7 @@ export default function ManutencaoPage() {
     setToggling(true); setActionError('');
     try {
       const data = await post({ action: 'toggle' });
-      setStatus(s => ({ ...s, active: data.active }));
+      setStatus(s => ({ ...s, active: !!data.active }));
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Não foi possível alterar a manutenção.');
     } finally {

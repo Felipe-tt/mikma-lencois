@@ -2,6 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { createPasskey, passkeyCancelled, passkeySupported, type PasskeySummary } from '@/lib/auth/passkeyClient';
+import { callApi } from '@/lib/callApi';
 
 const noopSubscribe = () => () => {};
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -17,10 +18,8 @@ export function PasskeyManager() {
   useEffect(() => {
     if (!user) return;
     let alive = true;
-    user.getIdToken()
-      .then(token => fetch('/api/auth/passkey', { headers: { Authorization: `Bearer ${token}` } }))
-      .then(r => (r.ok ? r.json() : { passkeys: [] }))
-      .then(d => { if (alive) setList(d.passkeys ?? []); })
+    callApi<{ passkeys: PasskeySummary[] }>('/api/auth/passkey')
+      .then(({ res, data }) => { if (alive) setList(res.ok ? data.passkeys ?? [] : []); })
       .catch(() => { if (alive) setList([]); });
     return () => { alive = false; };
   }, [user]);
@@ -45,11 +44,8 @@ export function PasskeyManager() {
     if (!user) return;
     setBusy(id); setMsg(null);
     try {
-      const res = await fetch(`/api/auth/passkey?id=${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-      });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Não foi possível remover.');
+      const { res, data } = await callApi(`/api/auth/passkey?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(data.error || 'Não foi possível remover.');
       setList(l => (l ?? []).filter(p => p.id !== id));
       setMsg({ ok: true, text: 'Passkey removida. Apague também do gerenciador de senhas do aparelho, se quiser.' });
     } catch (err) {
