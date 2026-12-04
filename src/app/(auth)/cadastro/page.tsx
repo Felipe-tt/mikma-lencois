@@ -145,14 +145,7 @@ function RegisterContent() {
 
     setLoading(true);
     try {
-      const recaptchaToken = await getRecaptchaToken('send_verification');
-      const res = await fetch('/api/auth/send-verification', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: normalizedName(), email: normalizeEmail(email), recaptchaToken }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error);
+      await sendVerification();
       setStep('awaiting');
       setResendCooldown(60);
     } catch (err: unknown) {
@@ -162,20 +155,25 @@ function RegisterContent() {
     }
   }
 
+  // Manda (ou reenvia) o e-mail com o link de confirmação.
+  async function sendVerification() {
+    const recaptchaToken = await getRecaptchaToken('send_verification');
+    const res = await fetch('/api/auth/send-verification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: normalizedName(), email: normalizeEmail(email), recaptchaToken }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error);
+  }
+
   async function handleResend() {
     if (resendCooldown > 0) return;
     setLoading(true);
     setError('');
     setResent(false);
     try {
-      const recaptchaToken = await getRecaptchaToken('send_verification');
-      const res = await fetch('/api/auth/send-verification', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: normalizedName(), email: normalizeEmail(email), recaptchaToken }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error);
+      await sendVerification();
       setResendCooldown(60);
       setResent(true);
       setTimeout(() => setResent(false), 4000);
