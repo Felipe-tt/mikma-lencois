@@ -4,26 +4,19 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { withPii } from '@/lib/piiCrypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getSettings, getPauseNoticeNow } from '@/lib/settings';
-import { computeShippingOptions } from '@/lib/shipping-pricing';
-import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { randomBytes } from 'crypto';
-import { tooManyRequests, validateBody, getClientIp, isValidCart } from '@/lib/security';
+import { tooManyRequests, validateBody, getClientIp } from '@/lib/security';
 import { normalizeAddressKey } from '@/lib/fraudSignals';
-import { expandStockLines } from '@/lib/orderStockLines';
-import { StockError } from '@/lib/errors';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
 import { recordCardDecline } from '@/lib/orders/risk';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { computeProductsCents, validateCoupon, computeCardTotalCents, installmentFeeRate, cardMinCents, maxInstallments } from '@/lib/orderPricing';
-import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
-import { consumeCouponUse, couponCustomerUsage } from '@/lib/orders/couponUsage';
-import type { Coupon } from '@/types';
+import { computeCardTotalCents, installmentFeeRate, cardMinCents, maxInstallments } from '@/lib/orderPricing';
 import { createCheckoutSchema } from './schema';
-import { guardGuestPayment, guestUnitsBlock } from '@/lib/guestGuard';
-import { sanitizeSwaps, type ProductLookup } from '@/lib/fronhaSwap';
+import { guardGuestPayment } from '@/lib/guestGuard';
+import { loadVerifiedCart, quoteCartCoupon, chooseShipping, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 import { createCardCharge, abacatePayKey } from '@/lib/abacatepayApi';
 import { cardFeeFor } from '@/lib/gatewayFees';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
@@ -78,12 +71,6 @@ export async function POST(req: NextRequest) {
     if (!parsedBody.ok) return parsedBody.response;
     const { address, installments, shipping, cardToken, expectedTotalCents, customer } = parsedBody.data;
 
-    // NOTA DE SEGURANÇA: nada do frete é confiado do cliente além de QUAL
-    // carrier ele escolheu, preço, label, prazo e quoteId são sempre
-    // recalculados via computeShippingOptions() (mesma fonte usada em
-    // /api/shipping/quote), e só aceitamos o carrier se ele aparecer na
-    // lista recém-computada para esse endereço/carrinho exatos.
-
     const parsedInstallments = installments;
 
     if (!ABACATEPAY_KEY) {
@@ -91,147 +78,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Pagamento indisponível no momento. Tente em alguns minutos.' }, { status: 500 });
     }
 
-    // ── Load cart from Firestore ──────────────────────────────────────────────
-    const cartSnap = await adminDb.collection('carts').doc(uid).get();
-    if (!cartSnap.exists || !cartSnap.data()?.items?.length) {
-      return NextResponse.json({ error: 'Carrinho vazio' }, { status: 400 });
-    }
-    const cartData = cartSnap.data()!;
-    const cartItems: Array<{ sku: string; productId: string; quantity: number; note?: string; swapSku?: string; swapQtyPerUnit?: number }> = cartData.items;
-    // Código vem do carrinho (client SDK): mesmo formato aceito em validate-coupon.
-    const cartCouponCode: string | null = typeof cartData.couponCode === 'string' && /^[A-Z0-9_-]{1,32}$/i.test(cartData.couponCode) ? cartData.couponCode : null;
-    const guestUnits = guestUnitsBlock(decoded, cartItems);
-    if (guestUnits) return guestUnits;
+    const cart = await loadVerifiedCart(uid, decoded, settings);
+    if (cart instanceof NextResponse) return cart;
+    const { verifiedItems, productsCents } = cart;
 
-    // Carrinho é escrito direto pelo client SDK, quantity é dado não
-    // confiável — quantidade negativa passaria ilesa pela checagem de
-    // estoque e ainda diminuiria o total pago (ver isValidCartQuantity).
-    if (!isValidCart(cartItems)) {
-      return NextResponse.json({ error: 'Carrinho inválido' }, { status: 400 });
-    }
+    const coupon = await quoteCartCoupon(cart.cartCouponCode, uid, productsCents);
+    const { couponDiscountCents, couponCode } = coupon;
 
-    // ── Load product prices/pesos from Firestore (never trust client) ─────────
-    // Inclui também os produtos referenciados só via swapSku (troca de
-    // fronha em Jogo de Cama) — precisa deles pra validar o swap abaixo.
-    const swapProductIds = cartItems
-      .map(i => i.swapSku?.split('_')[0])
-      .filter((id): id is string => !!id);
-    const productIds = Array.from(new Set([...cartItems.map(i => i.productId), ...swapProductIds]));
-    const productDocs = await Promise.all(
-      productIds.map(id => adminDb.collection('products').doc(id).get())
-    );
-    const productMap: Record<string, { price: number; name: string; weightKg?: number; active: boolean; category: string; fronhaCount?: number; variantSize?: string; colorName?: string }> = {};
-    for (const snap of productDocs) {
-      if (snap.exists) {
-        productMap[snap.id] = {
-          price: snap.data()!.price as number,
-          name: snap.data()!.name as string,
-          weightKg: snap.data()!.weightKg as number | undefined,
-          active: snap.data()!.active as boolean,
-          category: snap.data()!.category as string,
-          fronhaCount: snap.data()!.fronhaCount as number | undefined,
-          variantSize: (snap.data()!.variants as Array<{ size?: string }> | undefined)?.[0]?.size,
-          colorName: (snap.data()!.variants as Array<{ colorName?: string }> | undefined)?.[0]?.colorName,
-        };
-      }
-    }
-
-    // ── Nunca confia no swapSku/swapQtyPerUnit/note vindo do carrinho
-    // (escrito direto pelo client SDK, sem passar por API) ─────────────────
-    const productLookup = new Map<string, ProductLookup>(
-      Object.entries(productMap).map(([id, p]) => [id, { id, name: p.name, colorName: p.colorName, active: p.active, category: p.category, fronhaCount: p.fronhaCount, variantSize: p.variantSize }])
-    );
-    const sanitizedCartItems = sanitizeSwaps(cartItems, productLookup);
-
-    // ── Build verified items & total ──────────────────────────────────────────
-    // note já vem confiável de sanitizeSwaps (gerada pelo servidor a
-    // partir do produto validado, ou removida) — não precisa mais
-    // sanitizar aqui, só repassar.
-    let verifiedItems: Array<{ sku: string; productId: string; quantity: number; note?: string; swapSku?: string; swapQtyPerUnit?: number; unitPrice: number; productName: string }>;
-    try {
-      verifiedItems = sanitizedCartItems.map(ci => {
-        const prod = productMap[ci.productId];
-        // Produto pode ter sido excluído de verdade do catálogo (não só
-        // desativado) depois de já estar no carrinho de alguém — sem essa
-        // checagem, virava um erro 500 não tratado em vez de avisar o
-        // cliente pra remover o item.
-        if (!prod) {
-          throw new StockError('Um dos produtos do seu carrinho não existe mais. Remova-o do carrinho e tente novamente.');
-        }
-        // Produto pode ter sido desativado depois de já estar no carrinho de
-        // alguém (removido do catálogo pelo vendedor) — sem essa checagem,
-        // dava pra comprar um produto que não deveria mais estar à venda.
-        if (!prod.active) {
-          throw new StockError(`"${prod.name}" não está mais disponível. Remova do carrinho e tente novamente.`);
-        }
-        // Preço zerado ou inválido no cadastro: não vende de graça.
-        if (!Number.isFinite(prod.price) || prod.price <= 0) {
-          throw new StockError(`"${prod.name}" está sem preço no momento. Remova do carrinho e tente mais tarde.`);
-        }
-        // O SKU vem do carrinho (client SDK): sem isso dava pra pagar o
-        // preço de um produto e reservar/baixar o estoque de outro.
-        if (!ci.sku.startsWith(`${ci.productId}_`)) {
-          throw new StockError('Um item do seu carrinho está inválido. Remova-o e adicione de novo.');
-        }
-        return { ...ci, unitPrice: prod.price, productName: prod.name };
-      });
-    } catch (err) {
-      if (err instanceof StockError) {
-        return NextResponse.json({ error: err.message }, { status: 409 });
-      }
-      throw err;
-    }
-
-    const subtotalCents = computeProductsCents(verifiedItems.map(i => ({ unitPrice: i.unitPrice, quantity: i.quantity })));
-    const productsCents = subtotalCents;
-
-    if (subtotalCents <= 0) {
-      return NextResponse.json({ error: 'Valor inválido' }, { status: 400 });
-    }
-
-    const totalWeightKg = cartItems.reduce(
-      (s, ci) => s + (productMap[ci.productId]?.weightKg ?? settings.defaultItemWeightKg ?? 0.8) * ci.quantity,
-      0
-    );
-
-    // ── Validar cupom server-side ─────────────────────────────────────────────
-    // Leitura + checagem de maxUses + incremento de usedCount na MESMA
-    // transação, veja o comentário equivalente em create-pix/route.ts pro
-    // porquê (sem isso, requisições concorrentes conseguiam burlar o
-    // limite de usos de um cupom).
-    let couponDiscountCents = 0;
-    let couponCode: string | null = null;
-    let couponPaidBefore = false;
-    if (cartCouponCode) {
-      const couponRef = adminDb.collection('coupons').doc(cartCouponCode);
-      // Só calcula o desconto aqui. O incremento de usedCount (com nova
-      // checagem de maxUses) acontece na transação da reserva de estoque,
-      // mais abaixo: antes ele vinha aqui e saídas antecipadas (pedido
-      // idêntico recente, limite de pendentes, sem estoque) gastavam um uso
-      // do cupom sem criar pedido nenhum.
-      const discount = await Promise.all([couponRef.get(), couponCustomerUsage(cartCouponCode, uid)]).then(([couponSnap, usage]) => {
-        if (!couponSnap.exists) return 0;
-        couponPaidBefore = usage.hasPaidOrder;
-        const result = validateCoupon(couponSnap.data()! as Coupon, productsCents, new Date(), usage);
-        return result.valid ? result.discountCents : 0;
-      }).catch(() => 0);
-      if (discount > 0) {
-        couponDiscountCents = discount;
-        couponCode = cartCouponCode;
-      }
-    }
-
-    // ── Frete, recalculado do zero, nunca confiado do cliente ────────────────
-    const ledgerBalanceCents = await getShippingLedgerBalanceCents();
-    // Frete grátis conta os produtos menos o cupom (o seguro segue com o valor cheio).
-    const shippingResult = await computeShippingOptions(address.cep, settings, productsCents, totalWeightKg, ledgerBalanceCents, productsCents - couponDiscountCents);
-    const matchedShipping = shippingResult.options.find(o => o.carrier === shipping.carrier);
-    if (!matchedShipping) {
-      return NextResponse.json(
-        { error: 'Opção de frete indisponível para este endereço. Recalcule o frete e tente novamente.' },
-        { status: 400 }
-      );
-    }
+    const shippingChoice = await chooseShipping(address.cep, shipping.carrier, settings, cart, couponDiscountCents);
+    if (shippingChoice instanceof NextResponse) return shippingChoice;
+    const { matchedShipping } = shippingChoice;
     const shippingCents = matchedShipping.priceCents;
 
     // ── Mínimo do cartão e parcelas: mesma regra do checkout (lib/orderPricing),
@@ -300,105 +156,17 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // ── Teto de pedidos aguardando pagamento (mesmo do PIX) ─────────────────
-    // Pedido de cartão pendente também reserva estoque até pagar ou ser
-    // cancelado (48h): sem teto, dava para segurar o estoque da loja.
-    {
-      const pendingSnap = await adminDb.collection('orders')
-        .where('userId', '==', uid)
-        .where('status', '==', 'pending_payment')
-        .limit(MAX_PENDING_ORDERS_PER_USER)
-        .get();
-      if (pendingSnap.size >= MAX_PENDING_ORDERS_PER_USER) {
-        return NextResponse.json(
-          { error: 'Você já tem pedidos aguardando pagamento. Conclua ou cancele um deles para criar outro.' },
-          { status: 409 }
-        );
-      }
-    }
+    const overLimit = await pendingLimitResponse(uid);
+    if (overLimit) return overLimit;
 
-    // ── Checar e reservar estoque ATOMICAMENTE (evita oversell por concorrência) ──
-    // Ver mesmo fix em create-pix/route.ts: check e reserve unidos numa transação
-    // do Firestore em vez de dois passos separados (que permitiam duas compras
-    // simultâneas "verem" a mesma última unidade livre).
-    //
-    // expandStockLines soma a linha da fronha trocada (Jogo de Cama) às linhas
-    // normais — reutilizada também nos dois pontos de liberação mais abaixo,
-    // pra soltar a reserva da fronha junto se o pagamento falhar.
-    const stockLines = expandStockLines(sanitizedCartItems);
-    // O ID do documento de estoque é o próprio SKU. Antes buscava pelo
-    // campo `sku`, que produtos importados por CSV não tinham: o checkout
-    // não achava o estoque e vendia sem reservar.
-    const inventorySnaps = await Promise.all(
-      stockLines.map(line => adminDb.collection('inventory').doc(line.sku).get())
-    );
-    const invDocRefs = inventorySnaps.map(snap => (snap.exists ? snap.ref : null));
-    // Sem documento de estoque = indisponível, como a página do produto já
-    // mostra (antes passava sem checar nem reservar: variação removida num
-    // carrinho antigo era vendida sem controle).
-    const missingStock = inventorySnaps.findIndex(snap => !snap.exists);
-    if (missingStock >= 0) {
-      const name = productMap[stockLines[missingStock].productId]?.name ?? 'Um item';
-      return NextResponse.json(
-        { error: `"${name}" nesta opção não está mais disponível. Remova do carrinho e tente novamente.` },
-        { status: 409 }
-      );
-    }
-    try {
-      await adminDb.runTransaction(async tx => {
-        const invSnaps = await Promise.all(
-          invDocRefs.map(ref => (ref ? tx.get(ref) : null))
-        );
-        const couponRef = couponCode ? adminDb.collection('coupons').doc(couponCode) : null;
-        const couponSnap = couponRef ? await tx.get(couponRef) : null;
-        // Uso deste cliente lido na mesma transação: dois pedidos ao mesmo
-        // tempo não passam do limite por cliente.
-        const usage = couponCode ? await couponCustomerUsage(couponCode, uid, tx, couponPaidBefore) : undefined;
-        if (couponRef) {
-          const result = couponSnap?.exists
-            ? validateCoupon(couponSnap.data()! as Coupon, productsCents, new Date(), usage)
-            : { valid: false, discountCents: 0 };
-          if (!result.valid || result.discountCents !== couponDiscountCents) {
-            throw new StockError('O cupom aplicado não está mais disponível. Atualize o carrinho e tente novamente.');
-          }
-        }
-        for (let i = 0; i < stockLines.length; i++) {
-          const snap = invSnaps[i];
-          if (!snap) continue;
-          const inv = snap.data()!;
-          const available = (inv.quantity ?? 0) - (inv.reserved ?? 0);
-          if (available < stockLines[i].quantity) {
-            const name = productMap[stockLines[i].productId]?.name ?? stockLines[i].sku;
-            throw new StockError(`"${name}" não tem estoque suficiente. Disponível: ${available}`);
-          }
-        }
-        for (let i = 0; i < stockLines.length; i++) {
-          const ref = invDocRefs[i];
-          if (!ref) continue;
-          tx.update(ref, {
-            reserved: FieldValue.increment(stockLines[i].quantity),
-            updatedAt: FieldValue.serverTimestamp(),
-          });
-        }
-        if (couponCode) consumeCouponUse(tx, couponCode, uid);
-      });
-    } catch (err) {
-      if (err instanceof StockError) {
-        return NextResponse.json({ error: err.message }, { status: 409 });
-      }
-      throw err;
-    }
-
-    // ── (lido antes de criar o pedido: nome/e-mail vão no próprio pedido)
-    // ── Load user profile ─────────────────────────────────────────────────────
+    // Nome e e-mail vão no próprio pedido.
     const userSnap = await adminDb.collection('users').doc(uid).get();
     const userData = withPii(userSnap.data());
 
-    // ── Create order ──────────────────────────────────────────────────────────
     const orderId = `ord_${randomBytes(8).toString('hex')}`;
     const orderRef = adminDb.collection('orders').doc(orderId);
     const now = new Date().toISOString();
-    await orderRef.set({
+    const reserveError = await reserveStockAndCreateOrder({ uid, cart, coupon, orderRef, order: {
       userId: uid,
       // Cópia do nome/e-mail: a lista de pedidos do painel lia o cadastro
       // de cada cliente, uma leitura por pedido.
@@ -422,33 +190,15 @@ export async function POST(req: NextRequest) {
         ...(cardFeeCents > 0 ? { cardFeeCents } : {}),
         abacateSandbox,
       },
-      delivery: {
-        carrier: matchedShipping.carrier,
-        label: matchedShipping.label,
-        priceCents: shippingCents,
-        realPriceCents: matchedShipping.realPriceCents ?? shippingCents,
-        estimatedDays: matchedShipping.estimatedDays,
-        ...(matchedShipping.transitDays !== undefined ? { transitDays: matchedShipping.transitDays } : {}),
-        uberSandbox: shippingResult.uberSandbox,
-        ...(matchedShipping.quoteId ? { uberQuoteId: matchedShipping.quoteId } : {}),
-      },
-      selectedShipping: {
-        carrier: matchedShipping.carrier,
-        label: matchedShipping.label,
-        priceCents: shippingCents,
-        estimatedDays: matchedShipping.estimatedDays,
-        ...(matchedShipping.quoteId ? { quoteId: matchedShipping.quoteId } : {}),
-      },
+      ...deliveryFields(shippingChoice),
       timeline: [
         { status: 'created', at: now, note: 'Pedido criado' },
         { status: 'payment_initiated', at: now, note: cardToken ? `Cartão no site (${parsedInstallments}x)` : `Checkout cartão iniciado (${parsedInstallments}x)` },
       ],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
-
-    // usedCount do cupom já foi incrementado atomicamente acima, dentro
-    // da transação da reserva de estoque, nada a fazer aqui.
+      createdAt: now,
+      updatedAt: now,
+    } });
+    if (reserveError) return reserveError;
 
     // Avisa o vendor que alguém iniciou um pagamento (ainda não confirmado).
     // No cartão no site o resultado sai na hora: o aviso é o de pago.
