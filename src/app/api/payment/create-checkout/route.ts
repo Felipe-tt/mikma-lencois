@@ -17,7 +17,7 @@ import { computeCardTotalCents, installmentFeeRate, cardMinCents, maxInstallment
 import { createCheckoutSchema } from './schema';
 import { guardGuestPayment } from '@/lib/guestGuard';
 import { loadVerifiedCart, quoteCartCoupon, chooseShipping, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
-import { createCardCharge, abacatePayKey } from '@/lib/abacatepayApi';
+import { createCardCharge, abacatePayKey, parseAbacateData } from '@/lib/abacatepayApi';
 import { cardFeeFor } from '@/lib/gatewayFees';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
@@ -251,12 +251,11 @@ export async function POST(req: NextRequest) {
     // ia para o log a cada compra.
     if (!productRes.ok) console.error('AbacatePay product status:', productRes.status, 'body:', productText.slice(0, 1000));
 
-    if (!productRes.ok) {
+    const abacateProduct = productRes.ok ? parseAbacateData<{ id?: string }>(productText) : null;
+    if (!abacateProduct?.id) {
       await rollbackUnpaidOrder(orderId);
       return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });
     }
-
-    const abacateProduct = JSON.parse(productText).data;
 
     // ── Upsert customer on AbacatePay ─────────────────────────────────────────
     let customerId: string | undefined;
@@ -318,7 +317,8 @@ export async function POST(req: NextRequest) {
     // Idem: no sucesso a resposta pode trazer os dados do cliente.
     if (!checkRes.ok) console.error('AbacatePay checkout status:', checkRes.status, 'body:', checkText.slice(0, 1000));
 
-    if (!checkRes.ok) {
+    const checkout = checkRes.ok ? parseAbacateData<{ id?: string; url?: string }>(checkText) : null;
+    if (!checkout?.id || !checkout.url) {
       Sentry.captureMessage('AbacatePay recusou create checkout', {
         level: 'error',
         tags: { route: 'create-checkout', abacatePayStatus: String(checkRes.status) },
@@ -334,8 +334,6 @@ export async function POST(req: NextRequest) {
       }).catch(() => {});
       return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });
     }
-
-    const checkout = JSON.parse(checkText).data;
 
     await orderRef.update({
       'payment.checkoutId': checkout.id,

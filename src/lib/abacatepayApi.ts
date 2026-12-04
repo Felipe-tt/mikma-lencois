@@ -11,6 +11,20 @@
 
 const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 
+/**
+ * `data` de uma resposta 2xx da AbacatePay, ou null se o corpo não for o
+ * JSON esperado. Quem chama desfaz o pedido em vez de cair no erro 500 com
+ * o estoque ainda reservado.
+ */
+export function parseAbacateData<T extends object>(text: string): T | null {
+  try {
+    const data = (JSON.parse(text) as { data?: unknown } | null)?.data;
+    return data && typeof data === 'object' ? data as T : null;
+  } catch {
+    return null;
+  }
+}
+
 export function abacatePayKey(sandbox: boolean): string {
   return (sandbox ? process.env.ABACATEPAY_SANDBOX_API_KEY : process.env.ABACATEPAY_API_KEY) ?? '';
 }

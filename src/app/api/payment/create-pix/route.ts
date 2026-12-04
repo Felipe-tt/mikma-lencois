@@ -22,7 +22,7 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { guardGuestPayment, isUnverifiedAccount } from '@/lib/guestGuard';
 import { guestOrderLink } from '@/lib/guestAccess';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
-import { abacatePayKey } from '@/lib/abacatepayApi';
+import { abacatePayKey, parseAbacateData } from '@/lib/abacatepayApi';
 import { loadVerifiedCart, quoteCartCoupon, chooseShipping, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 
 
@@ -266,7 +266,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });
     }
 
-    const pix = JSON.parse(pixText).data;
+    const pix = parseAbacateData<{ id?: string; brCode?: string; brCodeBase64?: string; expiresAt?: string; platformFee?: number }>(pixText);
+    if (!pix?.id || !pix.brCode) {
+      Sentry.captureMessage('AbacatePay respondeu PIX sem o código', {
+        level: 'error',
+        tags: { route: 'create-pix', abacatePayStatus: String(pixRes.status) },
+        extra: { orderId, responseBody: pixText.slice(0, 300) },
+      });
+      await rollbackUnpaidOrder(orderId);
+      return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });
+    }
 
     await orderRef.update({
       'payment.txId': pix.id,
