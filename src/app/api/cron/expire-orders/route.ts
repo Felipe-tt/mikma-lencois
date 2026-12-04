@@ -3,13 +3,13 @@ import { syncOrderPayment } from '@/lib/orders/syncPayment';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { sendEmail } from '@/lib/email';
-import { timingSafeEqual } from 'crypto';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
 import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout';
 import { paidReplacement } from '@/lib/orders/replacedOrder';
 import { guestOrderLink } from '@/lib/guestAccess';
+import { cronUnauthorized } from '@/lib/cronAuth';
 
 // ── Timings ────────────────────────────────────────────────────────────────────
 // Pedido sem pagamento por WARN_AFTER_MS → envia aviso "vai cancelar em 24h"
@@ -18,14 +18,8 @@ const WARN_AFTER_MS   = 24 * 60 * 60 * 1000; // 24h
 const CANCEL_AFTER_MS = 48 * 60 * 60 * 1000; // 48h
 
 export async function GET(req: NextRequest) {
-  // Autenticação via secret compartilhado (comparação timing-safe)
-  const secret = req.headers.get('x-cron-secret');
-  const expected = process.env.CRON_SECRET;
-  const isValid = !!secret && !!expected && secret.length === expected.length
-    && timingSafeEqual(Buffer.from(secret), Buffer.from(expected));
-  if (!isValid) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const unauthorized = cronUnauthorized(req);
+  if (unauthorized) return unauthorized;
 
   const now = Date.now();
   const warnCutoff   = new Date(now - WARN_AFTER_MS);

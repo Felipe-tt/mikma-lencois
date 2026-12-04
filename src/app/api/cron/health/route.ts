@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
 import { adminDb, getAdminAppCheck } from '@/lib/firebase/admin';
 import { envPrivateKey, signRsaSha256Hex } from '@/lib/firebase/signer';
 import { checkCorreiosContrato } from '@/lib/correiosContrato';
@@ -7,6 +6,7 @@ import { packageFor } from '@/lib/shipping-pricing';
 import { remetenteFrom, remetenteProblems } from '@/lib/correiosPrepostagem';
 import { withStoreDefaults } from '@/lib/store-settings';
 import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
+import { cronUnauthorized } from '@/lib/cronAuth';
 
 /**
  * GET /api/cron/health (com x-cron-secret): saúde do servidor para o
@@ -43,11 +43,8 @@ import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
 const REQUIRED_ENV = ['ABACATEPAY_API_KEY', 'ABACATEPAY_WEBHOOK_SECRET', 'CRON_SECRET', 'STAFF_SESSION_SECRET'];
 
 export async function GET(req: NextRequest) {
-  const secret = req.headers.get('x-cron-secret');
-  const expected = process.env.CRON_SECRET;
-  if (!secret || !expected || secret.length !== expected.length || !timingSafeEqual(Buffer.from(secret), Buffer.from(expected))) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const unauthorized = cronUnauthorized(req);
+  if (unauthorized) return unauthorized;
   const started = Date.now();
   let firestore = false;
   let originCep = '';

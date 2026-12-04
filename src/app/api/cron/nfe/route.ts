@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
 import { adminDb } from '@/lib/firebase/admin';
 import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom, type NfeEnvironment } from '@/lib/nfe/config';
 import { issueNfe, nfeField, syncNfe } from '@/lib/nfe/service';
 import { certificateInfo } from '@/lib/nfe/certificate';
+import { cronUnauthorized } from '@/lib/cronAuth';
 
 const PAID = new Set(['paid', 'preparing', 'shipped', 'delivered']);
 const BACKLOG_MS = 3 * 24 * 60 * 60 * 1000;
@@ -15,11 +15,8 @@ const BACKLOG_MS = 3 * 24 * 60 * 60 * 1000;
  * ligada, emite as dos pedidos pagos que ficaram sem nota.
  */
 export async function GET(req: NextRequest) {
-  const secret = req.headers.get('x-cron-secret');
-  const expected = process.env.CRON_SECRET;
-  if (!secret || !expected || secret.length !== expected.length || !timingSafeEqual(Buffer.from(secret), Buffer.from(expected))) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const unauthorized = cronUnauthorized(req);
+  if (unauthorized) return unauthorized;
 
   // Sem certificado importado, não há nota: nada a fazer.
   if (!(await certificateInfo())) return NextResponse.json({ ok: true, skipped: 'sem certificado' });
