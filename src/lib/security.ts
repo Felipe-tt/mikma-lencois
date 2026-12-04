@@ -7,6 +7,7 @@ import type { DecodedIdToken } from 'firebase-admin/auth';
 import { z, type ZodType, type ZodError } from 'zod';
 import { hasSecondFactor } from '@/lib/staffMfa';
 import { BodyTooLargeError, readBodyText } from '@/lib/body';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 
 /** Extrai o IP real do cliente.
  *
@@ -123,6 +124,18 @@ export function tooManyRequests(retryAfterMs: number, error = 'Muitas tentativas
     { error },
     { status: 429, headers: { 'Retry-After': String(Math.max(1, Math.ceil(retryAfterMs / 1000))) } }
   );
+}
+
+/**
+ * Limite por minuto das ações da equipe: n por conta e 2n pelo IP (várias
+ * pessoas da loja na mesma rede). Estourou: devolve o 429, senão null.
+ */
+export async function limitPerMinute(
+  req: NextRequest, name: string, uid: string, n: number, error = 'Muitas tentativas. Aguarde um pouco.',
+): Promise<NextResponse | null> {
+  const key = `${name}:${uid}`;
+  if (await rateLimit(key, n, 60_000) && await rateLimit(`${name}-ip:${getClientIp(req)}`, 2 * n, 60_000)) return null;
+  return tooManyRequests(rateLimitRetryAfter(key), error);
 }
 
 type AuthResult =
