@@ -21,12 +21,9 @@ interface ResendInboundEvent {
 }
 
 
-const extractEmail = emailFromHeader;
-const extractName = nameFromHeader;
-
 const REPORT_ADDRESS = 'relatorios@mikma.com.br';
 function isReportAddress(raw: string): boolean {
-  return extractEmail(raw) === REPORT_ADDRESS;
+  return emailFromHeader(raw) === REPORT_ADDRESS;
 }
 
 
@@ -115,6 +112,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, ignored: 'report' });
   }
 
+  // Reenvio do mesmo evento (o Resend repete quando a resposta demora ou
+  // falha): a mensagem já foi gravada. Sem esta checagem o contador da
+  // conversa subia de novo e os anexos eram baixados e salvos outra vez.
+  const customerEmail = emailFromHeader(from);
+  const convRef = adminDb.collection('conversations').doc(conversationIdFor(customerEmail));
+  const msgRef = convRef.collection('messages').doc(email_id);
+  if ((await msgRef.get()).exists) {
+    return NextResponse.json({ ok: true, duplicate: true });
+  }
+
   // ── 1. Busca conteúdo completo (webhook só traz metadados) ─────────────────
   // html_format=data_uri (padrão): imagens inline já vêm como base64 no HTML
   // Não precisa substituir CIDs, Resend já faz isso por nós
@@ -157,8 +164,7 @@ export async function POST(req: NextRequest) {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim();
       if (cutPatterns.some(p => p.test(line))) {
-        // Padrão de "Em... escreveu:" pode ser multi-linha, olha linha anterior
-        cutAt = i === 0 ? 0 : i;
+        cutAt = i;
         break;
       }
     }
@@ -213,18 +219,15 @@ export async function POST(req: NextRequest) {
   );
 
   // ── 4. Salva no Firestore ──────────────────────────────────────────────────
-  const customerEmail = extractEmail(from);
-  const customerName = extractName(from);
+  const customerName = nameFromHeader(from);
   const now = new Date().toISOString();
   // Preview usa o texto limpo (sem quote), se vazio (só citação), usa assunto
   const preview = text.trim().slice(0, 140) || subject;
 
-  const convId = conversationIdFor(customerEmail);
-  const convRef = adminDb.collection('conversations').doc(convId);
-
   try {
     await adminDb.runTransaction(async (tx) => {
-      const snap = await tx.get(convRef);
+      const [snap, msgSnap] = await Promise.all([tx.get(convRef), tx.get(msgRef)]);
+      if (msgSnap.exists) return; // gravado por um reenvio que chegou junto
       tx.set(
         convRef,
         {
@@ -239,7 +242,6 @@ export async function POST(req: NextRequest) {
         { merge: true }
       );
 
-      const msgRef = convRef.collection('messages').doc(email_id);
       tx.set(msgRef, {
         direction: 'inbound',
         from: customerEmail,
