@@ -14,6 +14,7 @@ import type { Address, Order, OrderStatus } from '@/types';
 import { toAddress, streetLine, cityLine } from '@/lib/address';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { Thumb } from '@/components/ui/Thumb';
+import { callApi } from '@/lib/callApi';
 
 const ICON = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
@@ -70,8 +71,7 @@ async function signOutEverywhere(logout: () => Promise<void>) {
   });
   if (!confirmed) return;
   try {
-    const token = await auth.currentUser?.getIdToken();
-    const res = await fetch('/api/auth/revoke-sessions', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    const { res } = await callApi('/api/auth/revoke-sessions', { method: 'POST' });
     if (!res.ok) throw new Error();
     await logout();
   } catch {
