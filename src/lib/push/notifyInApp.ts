@@ -1,7 +1,7 @@
 import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 
-export type InAppNotificationType =
+type InAppNotificationType =
   | 'payment_initiated'
   | 'new_order'
   | 'uber_pickup'

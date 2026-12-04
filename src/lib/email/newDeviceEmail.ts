@@ -1,7 +1,7 @@
 import { emailCallout, emailCta, emailLayout, emailParagraph, emailSection, emailSignature } from '@/lib/email/layout';
 import { escapeHtml } from '@/lib/html';
 
-export interface NewDeviceInfo {
+interface NewDeviceInfo {
   /** E-mail da conta. */
   email: string;
   when: Date;

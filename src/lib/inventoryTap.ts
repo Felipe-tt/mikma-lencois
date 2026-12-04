@@ -7,7 +7,7 @@
 
 export const RAPID_CONFIRM_THRESHOLD = 5;
 
-export type SaleMode = 'venda' | 'reposicao';
+type SaleMode = 'venda' | 'reposicao';
 
 /** Próximo delta acumulado pro item depois de um toque, dado o modo atual. */
 export function nextTapDelta(mode: SaleMode, current: number): number {

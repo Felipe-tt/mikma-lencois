@@ -1,6 +1,6 @@
-export type StockUrgencyLevel = 'critical' | 'warning' | null;
+type StockUrgencyLevel = 'critical' | 'warning' | null;
 
-export interface StockUrgency {
+interface StockUrgency {
   text: string;
   level: StockUrgencyLevel;
 }

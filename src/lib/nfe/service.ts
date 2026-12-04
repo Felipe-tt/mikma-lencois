@@ -11,7 +11,6 @@ import { ibgeFromCep } from './ibge';
 import { authorize, cancel, consult, inutilizar, type SefazCert } from './sefaz';
 import type { NfeRecord, NfeStatus } from './types';
 
-export type { NfeStatus, NfeRecord } from './types';
 
 /**
  * Ciclo de vida da NF-e de um pedido, emitida direto na SEFAZ com o
@@ -36,7 +35,7 @@ export const nfeField = (env: NfeEnvironment) => (env === 'producao' ? 'nfe' : '
 
 const PAID_STATUSES = new Set(['paid', 'preparing', 'shipped', 'delivered']);
 // A SEFAZ só deixa cancelar a NF-e até 24h depois da autorização.
-export const CANCEL_WINDOW_MS = 24 * 60 * 60 * 1000;
+const CANCEL_WINDOW_MS = 24 * 60 * 60 * 1000;
 // Sem resposta da SEFAZ por este tempo e a nota não consta lá: reenvia.
 const RESEND_AFTER_MS = 2 * 60 * 1000;
 const NO_CERT = 'Importe o certificado digital A1 em Configurações > Nota fiscal para emitir notas.';
@@ -356,7 +355,7 @@ export async function autoIssueNfe(orderId: string): Promise<void> {
 }
 
 /** Onde fica a nota de devolução de uma troca/devolução, dentro do pedido. */
-export const nfeDevSlot = (env: NfeEnvironment, returnId: string) => `${env === 'producao' ? 'nfeDev' : 'nfeDevTeste'}.${returnId}`;
+const nfeDevSlot = (env: NfeEnvironment, returnId: string) => `${env === 'producao' ? 'nfeDev' : 'nfeDevTeste'}.${returnId}`;
 
 /**
  * Nota de devolução (entrada) das peças que o cliente devolveu, referenciando

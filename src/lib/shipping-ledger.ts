@@ -18,7 +18,7 @@ import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
 
 const LEDGER_REF = () => adminDb.collection('stats').doc('shipping-ledger');
 
-export interface ShippingLedger {
+interface ShippingLedger {
   collectedCents: number;
   spentCents: number;
   balanceCents: number;
@@ -54,19 +54,6 @@ export async function getShippingLedgerBalanceCents(): Promise<number> {
   }
 }
 
-export async function getShippingLedger(): Promise<ShippingLedger> {
-  const snap = await LEDGER_REF().get();
-  const data = snap.exists ? snap.data()! : {};
-  const collectedCents = data.collectedCents ?? 0;
-  const spentCents = data.spentCents ?? 0;
-  return {
-    collectedCents,
-    spentCents,
-    balanceCents: collectedCents - spentCents,
-    updatedAt: data.updatedAt?.toDate?.()?.toISOString?.(),
-  };
-}
-
 /** Registra que o cliente pagou X de frete (chamado quando o pagamento é confirmado). Negativo: frete devolvido no estorno. */
 export async function recordShippingCollected(cents: number): Promise<void> {
   if (!cents) return;
@@ -90,7 +77,7 @@ export async function recordShippingSpent(cents: number): Promise<void> {
 const COLLECTED_STATUSES = new Set(['paid', 'preparing', 'shipped', 'delivered']);
 const SHIPPED_STATUSES = new Set(['shipped', 'delivered']);
 
-export interface LedgerOrder {
+interface LedgerOrder {
   status?: string;
   shippingCents?: number;
   payment?: { abacateSandbox?: boolean };

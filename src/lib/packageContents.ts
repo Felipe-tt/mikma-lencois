@@ -38,7 +38,7 @@ const isSheet = (col: string) => norm(col).startsWith('lencol');
 const isPillowcase = (col: string) => norm(col).startsWith('fronha');
 
 /** Como no cartão: solteiro (e berço) vem com 1 fronha; casal, queen e king com 2. */
-export function pillowcasesFor(size: string): number {
+function pillowcasesFor(size: string): number {
   const s = norm(size);
   return s.includes('solteiro') || s.includes('berco') ? 1 : 2;
 }

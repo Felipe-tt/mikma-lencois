@@ -9,7 +9,7 @@
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const has = (text: string, part: string) => norm(text).includes(norm(part));
 
-export interface FeedTitleInput {
+interface FeedTitleInput {
   name: string;
   category: string;
   size?: string;
@@ -40,7 +40,7 @@ export function feedTitle({ name, category, size, color, material, composition }
   return title.replace(/\s+/g, ' ').trim().slice(0, 150);
 }
 
-export interface FeedDescriptionInput {
+interface FeedDescriptionInput {
   title: string;
   description?: string;
   composition?: string;

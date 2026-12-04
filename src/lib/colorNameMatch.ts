@@ -28,7 +28,7 @@ export function colorKey(raw: string): string {
 }
 
 /** Distância de edição contando troca de letras vizinhas como 1 ("Brnaco" → "Branco"). */
-export function editDistance(a: string, b: string): number {
+function editDistance(a: string, b: string): number {
   const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
   for (let j = 1; j <= b.length; j++) d[0][j] = j;
   for (let i = 1; i <= a.length; i++) {
@@ -47,7 +47,7 @@ export function sortBySimilarity(typed: string, names: string[]): string[] {
   return [...names].sort((x, y) => editDistance(key, colorKey(x)) - editDistance(key, colorKey(y)) || x.localeCompare(y, 'pt-BR'));
 }
 
-export type ColorMatch =
+type ColorMatch =
   | { kind: 'none' }
   /** Mesma cor escrita de outro jeito: usar `name` (forma já usada na loja). */
   | { kind: 'same'; name: string }

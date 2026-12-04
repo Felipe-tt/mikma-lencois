@@ -8,7 +8,7 @@
  * - 'unavailable': não deu para conferir agora (rede, limite do Firebase,
  *   conta desativada). Quem chama decide o que fazer.
  */
-export type PasswordCheck = 'ok' | 'wrong' | 'unavailable';
+type PasswordCheck = 'ok' | 'wrong' | 'unavailable';
 
 const WRONG = new Set(['INVALID_LOGIN_CREDENTIALS', 'INVALID_PASSWORD', 'EMAIL_NOT_FOUND', 'INVALID_EMAIL', 'MISSING_PASSWORD']);
 

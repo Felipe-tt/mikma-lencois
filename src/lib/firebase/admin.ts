@@ -35,12 +35,12 @@ let _db: Firestore | null = null
 let _auth: Auth | null = null
 let _messaging: Messaging | null = null
 
-export function getAdminDb(): Firestore {
+function getAdminDb(): Firestore {
   if (!_db) _db = getFirestore(getAdminApp())
   return _db
 }
 
-export function getAdminAuth(): Auth {
+function getAdminAuth(): Auth {
   if (!_auth) _auth = getAuth(getAdminApp())
   return _auth
 }

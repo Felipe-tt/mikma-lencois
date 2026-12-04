@@ -4,7 +4,7 @@
 
 // A Mikma vende só lençóis, fronhas e jogos de lençol.
 export const CATEGORIES = ['Lençóis', 'Fronhas', 'Jogos de cama'] as const;
-export type Category = typeof CATEGORIES[number];
+type Category = typeof CATEGORIES[number];
 
 export const SIZES = ['solteiro', 'casal', 'queen', 'king', 'berco', 'unico'] as const;
 export type Size = typeof SIZES[number];
@@ -20,13 +20,6 @@ export const FABRIC_LABEL = 'Malha 100% algodão';
 // salvo em `fabric` (cadastro de antes); na loja ele nunca aparece.
 export const FABRIC_SHORT = 'Malha';
 export const DEFAULT_COMPOSITION = '100% Algodão';
-export type Fabric = typeof FABRICS[number];
-
-// Fiação/espessura do fio, mostrado como "Fio 30/1" no produto. Lista fixa
-// pra manter sempre o mesmo valor salvo (evita "30/1", "30 / 1", "Fio 30/1"
-// variando de produto pra produto).
-export const YARN_COUNTS = ['24/1', '30/1', '30/2', '36/1', '40/1'] as const;
-export type YarnCount = typeof YARN_COUNTS[number];
 
 // Prefixo singular usado na sugestão de nome, uma peça por categoria.
 // "Jogos de cama" não entra aqui de propósito: jogo de cama

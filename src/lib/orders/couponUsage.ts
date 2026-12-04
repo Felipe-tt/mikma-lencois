@@ -7,7 +7,7 @@ import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
 const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'];
 
 /** Usos do cupom por cliente: coupons/{code}/clientes/{uid} { usos }. */
-export const couponCustomerRef = (code: string, uid: string) =>
+const couponCustomerRef = (code: string, uid: string) =>
   adminDb.collection('coupons').doc(code).collection('clientes').doc(uid);
 
 async function hasPaidOrder(uid: string): Promise<boolean> {

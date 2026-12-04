@@ -4,7 +4,7 @@ import type { Map as MlMap, Marker as MlMarker, StyleSpecification, GeoJSONSourc
 type Ml = typeof import('maplibre-gl');
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-export type Pt = { lat: number; lng: number };
+type Pt = { lat: number; lng: number };
 export type DeliveryPhase = 'searching' | 'to_store' | 'to_customer';
 
 interface Props {

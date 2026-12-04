@@ -138,14 +138,14 @@ export interface EmailMoney {
   couponCode?: string;
 }
 
-export interface EmailOrderTotals extends EmailMoney {
+interface EmailOrderTotals extends EmailMoney {
   items: EmailItem[];
   totalCents: number;
 }
 
 /** "Casal · Terracota": tamanho legível e nome da cor (nunca o hex). O tecido
  * não entra: tudo é malha 100% algodão (pedidos antigos podem ter outro). */
-export function itemMeta(v: EmailItem['variant']): string {
+function itemMeta(v: EmailItem['variant']): string {
   if (!v) return '';
   return [v.size ? (SIZE_LABEL[v.size] ?? v.size) : undefined, v.colorName]
     .filter(Boolean).map(x => escapeHtml(String(x))).join(' · ');
@@ -157,7 +157,7 @@ export function itemMeta(v: EmailItem['variant']): string {
  * embutido, e a soma não batia. Em pedido sem os valores separados, a
  * diferença entra como frete (se positiva) ou desconto (se negativa).
  */
-export function orderTotalsRows(order: EmailOrderTotals): { label: string; cents: number; free?: boolean; discount?: boolean }[] {
+function orderTotalsRows(order: EmailOrderTotals): { label: string; cents: number; free?: boolean; discount?: boolean }[] {
   const products = order.productsCents ?? order.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
   const rows: { label: string; cents: number; free?: boolean; discount?: boolean }[] = [{ label: 'Subtotal', cents: products }];
   const known = order.shippingCents !== undefined || order.discountCents !== undefined

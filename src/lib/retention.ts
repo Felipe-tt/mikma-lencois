@@ -79,7 +79,7 @@ export function nfeCutoffIso(now: Date): string {
 const noFiles: StoredFiles = { deletePrefix: async () => {}, deletePath: async () => {}, privatizePrefix: async () => 0, listOlderThan: async () => [] };
 
 /** Campos que um pedido antigo perde. A cidade e o estado ficam para relatórios. */
-export function anonymizedOrderPatch(address: { city?: string; state?: string } | undefined, nowIso: string) {
+function anonymizedOrderPatch(address: { city?: string; state?: string } | undefined, nowIso: string) {
   return {
     customerName: FieldValue.delete(),
     customerEmail: FieldValue.delete(),
@@ -90,7 +90,7 @@ export function anonymizedOrderPatch(address: { city?: string; state?: string } 
   };
 }
 
-export interface RetentionResult {
+interface RetentionResult {
   piiEncrypted: number;
   ordersAnonymized: number;
   orderIpsRemoved: number;

@@ -50,7 +50,7 @@ export function clearReloadAttempt(): void {
 // erro pergunta ao servidor a versão no ar: se mudou, recarrega uma vez.
 let versionCheck: Promise<boolean> | null = null;
 
-export function hasNewVersion(): Promise<boolean> {
+function hasNewVersion(): Promise<boolean> {
   const mine = process.env.NEXT_PUBLIC_BUILD_VERSION;
   if (!mine) return Promise.resolve(false);
   // Uma checagem por vez, e o resultado vale por 10 s (vários erros seguidos

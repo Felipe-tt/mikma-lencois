@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-export const SITE_NAME = 'Mikma Lençóis';
+const SITE_NAME = 'Mikma Lençóis';
 
 // O que a loja vende, numa frase só: usada na descrição do site e nos dados
 // estruturados que Google e assistentes (Gemini etc.) leem. Sem isso eles

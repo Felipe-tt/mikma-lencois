@@ -7,7 +7,7 @@ import {
 /** O que mudou na troca e vale um e-mail para o cliente. */
 export type AvisoTroca = 'recebida' | 'aprovada' | 'codigo' | 'coleta' | 'chegou' | 'recusada' | 'concluida';
 
-export interface TrocaEmailInput {
+interface TrocaEmailInput {
   kind: AvisoTroca;
   type: 'troca' | 'devolucao';
   orderId: string;

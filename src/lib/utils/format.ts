@@ -24,7 +24,7 @@ export function formatDateTime(iso: string): string {
 }
 
 /** Converte Firestore Timestamp { seconds, nanoseconds } ou string ISO para Date */
-export function tsToDate(val: unknown): Date {
+function tsToDate(val: unknown): Date {
   if (!val) return new Date(0);
   if (val instanceof Date) return val;
   if (typeof val === 'string') return new Date(val);

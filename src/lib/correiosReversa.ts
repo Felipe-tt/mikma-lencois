@@ -15,7 +15,7 @@ import type { Address, Order, ReturnRequest } from '@/types';
 
 export const SERVICO_REVERSO = '03301'; // PAC reverso
 /** Dias que o cliente tem para levar o pacote à agência. */
-export const PRAZO_REVERSA_DIAS = 15;
+const PRAZO_REVERSA_DIAS = 15;
 
 export interface ReversaInfo {
   id: string;

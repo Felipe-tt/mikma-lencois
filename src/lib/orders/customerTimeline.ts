@@ -7,10 +7,10 @@
  * some, em vez de vazar.
  */
 
-export interface TimelineEntry { status: string; at: string; note?: string | null }
-export interface CustomerEvent { status: string; at: string; title: string; detail?: string }
+interface TimelineEntry { status: string; at: string; note?: string | null }
+interface CustomerEvent { status: string; at: string; title: string; detail?: string }
 
-export const TIMELINE_LABEL: Record<string, string> = {
+const TIMELINE_LABEL: Record<string, string> = {
   created:            'Pedido criado',
   payment_initiated:  'Aguardando pagamento',
   payment_processing: 'Pagamento em análise',

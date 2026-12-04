@@ -1,6 +1,6 @@
 import { expandStockLines } from './orderStockLines';
 
-export interface AuditOrderItem {
+interface AuditOrderItem {
   productId: string;
   sku: string;
   quantity: number;

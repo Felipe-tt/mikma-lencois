@@ -40,7 +40,7 @@ export interface EmailAttachment {
  * layout dos e-mails de pedido; antes era um terceiro modelo, de 580px, com
  * cores de rodapé sem contraste.
  */
-export function buildReplyHtml(text: string): string {
+function buildReplyHtml(text: string): string {
   // Escapa antes: "<", "&" ou "<nome do cupom>" no texto quebravam o e-mail.
   const bodyHtml = text
     .split(/\n\n+/)

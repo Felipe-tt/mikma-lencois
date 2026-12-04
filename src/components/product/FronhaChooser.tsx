@@ -13,7 +13,7 @@ import { IconX } from '@/components/ui/Icon';
  * não dá para entender.
  */
 
-export interface FronhaOption {
+interface FronhaOption {
   /** SKU da fronha avulsa (produto_variação), o que vai no carrinho. */
   sku: string;
   /** "Floral Rosa", "Verde": o que diferencia uma fronha da outra. */
