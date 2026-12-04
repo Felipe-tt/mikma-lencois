@@ -276,7 +276,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ destCep: clean, qty }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) { setShipError(data.error || 'Não foi possível calcular'); return; }
       setShipOptions(data.options ?? []);
       // O carrinho e o checkout aproveitam o CEP (lib/cartCep.ts).

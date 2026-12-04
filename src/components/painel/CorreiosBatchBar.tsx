@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { auth } from '@/lib/firebase/client';
 import { IconTruck } from '@/components/ui/Icon';
 import type { Order } from '@/types';
+import { callApi } from '@/lib/callApi';
 
 type WithLabel = Order & { delivery: Order['delivery'] & { prePostagem?: { codigoObjeto: string } } };
 
@@ -22,6 +23,7 @@ export function CorreiosBatchBar({ orders }: { orders: Order[] }) {
 
   if (!separando.length) return null;
 
+  // Baixar o PDF das etiquetas vem como arquivo: só ele monta o cabeçalho à mão.
   async function token() {
     const t = await auth.currentUser?.getIdToken();
     if (!t) throw new Error('Sua sessão expirou. Entre de novo.');
@@ -31,14 +33,12 @@ export function CorreiosBatchBar({ orders }: { orders: Order[] }) {
   async function generate() {
     setBusy('gerar'); setMessage(null);
     try {
-      const res = await fetch('/api/painel/etiquetas', {
+      const { res, data } = await callApi<{ results: Array<{ orderId: string; codigoObjeto?: string; error?: string }> }>('/api/painel/etiquetas', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
-        body: JSON.stringify({ orderIds: semEtiqueta.map(o => o.id), coleta: true }),
+        body: { orderIds: semEtiqueta.map(o => o.id), coleta: true },
       });
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) { setMessage({ tone: 'erro', text: data.error ?? 'Não foi possível gerar as etiquetas.' }); return; }
-      const results = (data.results ?? []) as Array<{ orderId: string; codigoObjeto?: string; error?: string }>;
+      const results = data.results ?? [];
       const falhas = results.filter(r => r.error);
       const ok = results.length - falhas.length;
       setMessage(falhas.length
