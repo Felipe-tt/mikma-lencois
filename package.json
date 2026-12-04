@@ -37,6 +37,7 @@
     "next": "~16.4.5",
     "nfewizard-io": "^2.0.0",
     "node-forge": "^1.4.4",
+    "node-gyp": "file:vendor/node-gyp-do-npm",
     "papaparse": "^5.7.1",
     "photoswipe": "^5.4.4",
     "qrcode": "^1.5.4",
@@ -86,10 +87,19 @@
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.4"
     },
-    "fast-xml-parser": "^5.12.0"
+    "fast-xml-parser": "^5.12.0",
+    "node-gyp": "$node-gyp",
+    "tar": "^8.1.1"
   },
   "engines": {
     "node": "24"
   },
-  "type": "module"
+  "type": "module",
+  "allowScripts": {
+    "@firebase/util": true,
+    "libxmljs2": true,
+    "protobufjs": true,
+    "re2": true,
+    "unrs-resolver": true
+  }
 }
