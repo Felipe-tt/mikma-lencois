@@ -12,15 +12,14 @@ function ConfirmContent() {
   const email = params.get('email') ?? '';
   const token = params.get('token') ?? '';
 
-  const [state, setState] = useState<'checking' | 'ok' | 'error'>('checking');
-  const [error, setError] = useState('');
+  const incomplete = !email || !token;
+  const [result, setState] = useState<'checking' | 'ok' | 'error'>('checking');
+  const [fetchError, setError] = useState('');
+  const state = incomplete ? 'error' : result;
+  const error = incomplete ? 'Link incompleto. Solicite um novo e-mail de confirmação.' : fetchError;
 
   useEffect(() => {
-    if (!email || !token) {
-      setState('error');
-      setError('Link incompleto. Solicite um novo e-mail de confirmação.');
-      return;
-    }
+    if (incomplete) return;
 
     (async () => {
       try {
@@ -42,7 +41,7 @@ function ConfirmContent() {
         setError(userMessage(err, 'Não foi possível confirmar seu e-mail.'));
       }
     })();
-  }, [email, token, router]);
+  }, [email, token, incomplete, router]);
 
   return (
     <div className="w-full max-w-[420px] mx-auto text-center py-10">

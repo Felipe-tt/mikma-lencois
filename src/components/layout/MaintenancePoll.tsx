@@ -41,7 +41,10 @@ export function MaintenancePoll() {
       fetch('/api/maintenance/status', { cache: 'no-store' })
         .then(res => (res.ok ? res.json() : {}))
         .then((data: { active?: boolean; released?: boolean }) => {
-          if (!data.active || data.released) window.location.href = '/';
+          // Recarga completa de propósito (não router.push): o proxy precisa
+          // reavaliar a manutenção para esta visita.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          if (!data.active || data.released) window.location.assign('/');
         })
         .catch(() => { /* silencioso, tenta de novo no próximo tick */ })
         .finally(() => { checking = false; });

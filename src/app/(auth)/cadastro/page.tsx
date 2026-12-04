@@ -31,7 +31,7 @@ function PasswordStrength({ password, email }: { password: string; email: string
   const [report, setReport] = useState<PasswordReport | null>(null);
 
   useEffect(() => {
-    if (password.length < PASSWORD_MIN) { setReport(null); return; }
+    if (password.length < PASSWORD_MIN) return;
     let cancelled = false;
     const t = setTimeout(() => {
       checkPassword(password, { email }).then(r => { if (!cancelled) setReport(r); });

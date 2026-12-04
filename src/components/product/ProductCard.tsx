@@ -6,6 +6,7 @@ import type { Product } from '@/types';
 import { FABRIC_SHORT } from '@/lib/productOptions';
 import { formatCurrency } from '@/lib/utils/format';
 import { useEffect, useState, ViewTransition } from 'react';
+import { useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { useLinkStatus } from 'next/link';
 import { NavLink } from '@/components/ui/NavLink';
 import { useWishlist } from '@/lib/hooks/useWishlist';
@@ -27,10 +28,9 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
   // produto antes do toque: ela abre na hora e a foto do cartão cresce até a
   // foto grande (sem isso o zoom não acontecia no celular). A página do
   // produto vem do cache (ISR), então carregar antes custa pouco.
-  const [intent, setIntent] = useState(false);
-  useEffect(() => {
-    if (window.matchMedia('(hover: none)').matches) setIntent(true);
-  }, []);
+  const [pointerIntent, setIntent] = useState(false);
+  const touchOnly = useMediaQuery('(hover: none)');
+  const intent = pointerIntent || touchOnly;
   const { isFavorite, toggle } = useWishlist();
   const { requireAuth } = useAuthModal();
   const favorite = isFavorite(product.id);

@@ -1,18 +1,16 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useHydrated } from '@/lib/hooks/useClientOnly';
 
 export function ThemeToggle() {
-  const [dark, setDark] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    setDark(document.documentElement.classList.contains('dark'));
-  }, []);
+  const mounted = useHydrated();
+  // null: ainda segue a classe que o script do <head> pôs no <html>.
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const dark = choice ?? (mounted && document.documentElement.classList.contains('dark'));
 
   function toggle() {
     const next = !dark;
-    setDark(next);
+    setChoice(next);
     if (next) {
       document.documentElement.classList.add('dark');
       localStorage.setItem('mikma-theme', 'dark');

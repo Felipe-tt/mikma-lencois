@@ -31,8 +31,11 @@ export default function CartPage() {
   const [cartError, setCartError] = useState(false);
   const { buyer: user, loading } = useAuth();
   const router = useRouter();
-  const [cart, setCart] = useState<Cart | null>(null);
-  const [cartLoading, setCartLoading] = useState(true);
+  const [cartState, setCart] = useState<Cart | null>(null);
+  const [cartLoadingState, setCartLoading] = useState(true);
+  // Visitante não tem carrinho salvo: vazio e já carregado.
+  const cart = user ? cartState : null;
+  const cartLoading = !!user && cartLoadingState;
   const [stockMap, setStockMap] = useState<Record<string, number>>({}); // sku → disponível
   const [activeMap, setActiveMap] = useState<Record<string, boolean>>({}); // productId → ativo
   // Preço que mudou desde que o item entrou no carrinho (o carrinho já foi atualizado).
@@ -77,7 +80,7 @@ export default function CartPage() {
     // Visitante ainda não tem carrinho (adicionar já pede login ou
     // "continuar sem cadastro"): mostra o carrinho vazio em vez de jogar
     // direto no login, que não oferecia comprar sem cadastro.
-    if (!user) { setCart(null); setCartLoading(false); return; }
+    if (!user) return;
     return onSnapshot(doc(db, 'carts', user.uid), snap => {
       setCart(snap.exists() ? snap.data() as Cart : null);
       setCartError(false);
@@ -92,7 +95,7 @@ export default function CartPage() {
   // Busca estoque disponível para todos os SKUs do carrinho
   useEffect(() => {
     const items: CartItem[] = cart?.items ?? [];
-    if (items.length === 0) { setStockMap({}); setStockReady(true); return; }
+    if (items.length === 0) return;
     // Inclui a fronha trocada (Jogo de Cama): ela também precisa ter estoque.
     const skus = Array.from(new Set(items.flatMap(i => i.swapSku ? [i.sku, i.swapSku] : [i.sku])));
     // Pelo servidor: o documento de estoque não é mais público (tem o histórico).
@@ -131,7 +134,7 @@ export default function CartPage() {
   // carrinho). Busca em paralelo com o estoque, por productId.
   useEffect(() => {
     const items: CartItem[] = cart?.items ?? [];
-    if (items.length === 0) { setActiveMap({}); return; }
+    if (items.length === 0) return;
     const productIds = Array.from(new Set(items.map(i => i.productId)));
     Promise.all(
       productIds.map(id => getDoc(doc(db, 'products', id)).then(snap => ({

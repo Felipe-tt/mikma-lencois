@@ -6,7 +6,7 @@ import { parseBusinessHours, getOpenStatus } from '@/lib/business-hours';
 import { CookiePreferencesButton } from '@/components/layout/CookiePreferencesButton';
 import { storeWhatsapp } from '@/lib/whatsapp';
 import { displayPhone } from '@/lib/masks';
-import { useEffect, useState } from 'react';
+import { useNow } from '@/lib/hooks/useClientOnly';
 
 const BUILD_YEAR = Number(process.env.NEXT_PUBLIC_BUILD_YEAR) || 2026;
 
@@ -55,12 +55,7 @@ function FooterView({
   // e, dentro do fallback do WithPathname, quebrava a retomada da página
   // ("Couldn't find all resumable slots" no Sentry). Até montar, o ano é o
   // do build.
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(id);
-  }, []);
+  const now = useNow();
   const year = now !== null ? new Date(now).getFullYear() : BUILD_YEAR;
   // Nome vazio nas configurações virava "© 2026 · Todos os direitos...".
   const storeName = storeNameRaw?.trim() || 'Mikma Lençóis';

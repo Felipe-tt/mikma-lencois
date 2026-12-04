@@ -69,14 +69,16 @@ export function AuthModal() {
   // Reseta o formulário depois que o modal some (não durante a saída,
   // senão o conteúdo troca enquanto ele ainda está na tela), pra não
   // reabrir com lixo do uso anterior.
-  useEffect(() => {
+  const [wasMounted, setWasMounted] = useState(mounted);
+  if (mounted !== wasMounted) {
+    setWasMounted(mounted);
     if (!mounted) {
       setEmail(''); setPassword(''); setLoginError('');
       setAwaitingChallenge(false); setChallengeExpired(false);
       setName(''); setSignupEmail(''); setSignupStep('form'); setSignupError(''); setSignupFieldErrors({});
       setForgotEmail(''); setForgotStep('email'); setForgotResent(false);
     }
-  }, [mounted]);
+  }
 
   useEffect(() => {
     if (resendCooldown <= 0) return;

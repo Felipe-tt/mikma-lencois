@@ -1,28 +1,28 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { enablePush, getPushPermissionState } from '@/lib/firebase/messaging-client';
 
 const DISMISS_KEY = 'mikma_push_dismissed_at';
 const DISMISS_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000; // some por 30 dias se ignorado
 
+/** Ainda não decidiu sobre notificações e não pediu "agora não" há pouco. */
+function shouldOffer() {
+  if (getPushPermissionState() !== 'default') return false; // já concedeu, já negou, ou não suportado
+  const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) ?? 0);
+  return !(dismissedAt && Date.now() - dismissedAt < DISMISS_SNOOZE_MS);
+}
+
 export function PainelPushOptIn() {
   const { user } = useAuth();
-  const [visible, setVisible] = useState(false);
+  const offer = useClientValue(shouldOffer, false);
+  const [hidden, setHidden] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
 
-  useEffect(() => {
-    if (!user) return;
-    const state = getPushPermissionState();
-    if (state !== 'default') return; // já concedeu, já negou, ou não suportado
-
-    const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) ?? 0);
-    if (dismissedAt && Date.now() - dismissedAt < DISMISS_SNOOZE_MS) return;
-
-    setVisible(true);
-  }, [user]);
-
+  // Depois de clicar em Ativar a permissão muda: a faixa fica até o fim.
+  const visible = !hidden && (offer || status !== 'idle');
   if (!visible || !user) return null;
 
   async function handleEnable() {
@@ -30,7 +30,7 @@ export function PainelPushOptIn() {
     const result = await enablePush(user!.getIdToken);
     if (result.ok) {
       setStatus('done');
-      setTimeout(() => setVisible(false), 1800);
+      setTimeout(() => setHidden(true), 1800);
     } else {
       setStatus('error');
     }
@@ -38,7 +38,7 @@ export function PainelPushOptIn() {
 
   function handleDismiss() {
     localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    setVisible(false);
+    setHidden(true);
   }
 
   // Uma linha só: antes era um cartão alto com texto longo.
