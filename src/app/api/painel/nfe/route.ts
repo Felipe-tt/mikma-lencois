@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer, validateBody, tooManyRequests } from '@/lib/security';
+import { adminDb } from '@/lib/firebase/admin';
+import { requireAdmin, validateBody, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom } from '@/lib/nfe/config';
 import { CertificateError, certificateInfo, removeCertificate, saveCertificate } from '@/lib/nfe/certificate';
-import { hasSecondFactor } from '@/lib/staffMfa';
 
 /**
  * Certificado digital A1 da nota fiscal (só admin).
@@ -15,20 +14,9 @@ import { hasSecondFactor } from '@/lib/staffMfa';
  * POST: importa o .pfx (base64) com a senha. DELETE: remove.
  * O arquivo e a senha nunca voltam para o navegador.
  */
-async function admin(req: NextRequest): Promise<{ uid: string } | NextResponse> {
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-  try {
-    const decoded = await adminAuth.verifyIdToken(bearer.token, true);
-    if ((decoded as { role?: string }).role !== 'admin' || !hasSecondFactor(decoded)) return NextResponse.json({ error: 'Só administradores' }, { status: 403 });
-    return { uid: decoded.uid };
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
-}
 
 export async function GET(req: NextRequest) {
-  const who = await admin(req);
+  const who = await requireAdmin(req);
   if (who instanceof NextResponse) return who;
   return NextResponse.json({ certificate: await certificateInfo() });
 }
@@ -40,7 +28,7 @@ const bodySchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const who = await admin(req);
+  const who = await requireAdmin(req);
   if (who instanceof NextResponse) return who;
   if (!await rateLimit(`nfe-cert:${who.uid}`, 10, 60 * 60_000)) return tooManyRequests(rateLimitRetryAfter(`nfe-cert:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const parsed = await validateBody(req, bodySchema);
@@ -58,7 +46,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const who = await admin(req);
+  const who = await requireAdmin(req);
   if (who instanceof NextResponse) return who;
   await removeCertificate();
   await adminDb.collection('settings').doc('store').set({ nfeCertificado: FieldValue.delete() }, { merge: true });

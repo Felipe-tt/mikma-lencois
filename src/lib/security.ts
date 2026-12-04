@@ -173,6 +173,12 @@ export async function requireStaff(req: NextRequest): Promise<DecodedIdToken | N
   return auth.ok ? auth.decoded : auth.response;
 }
 
+/** Só administrador, com a segunda etapa nesta sessão. */
+export async function requireAdmin(req: NextRequest): Promise<DecodedIdToken | NextResponse> {
+  const auth = await verifyAuth(req, { roles: ['admin'] });
+  return auth.ok ? auth.decoded : auth.response;
+}
+
 /**
  * Cliente logado pelo site (login confiável, ver lib/auth/loginTicket.ts):
  * devolve o token conferido ou a resposta de erro pronta. Quem usou a senha
