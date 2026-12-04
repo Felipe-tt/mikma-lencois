@@ -1,9 +1,8 @@
 'use client';
 import { IconBox } from '@/components/ui/Icon';
 import { variantLabel } from '@/lib/variantLabel';
-import { useEffect, useMemo, useState, useRef } from 'react';
-import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
+import { useMemo, useState } from 'react';
+import { useInventoryItems } from '@/components/painel/useInventoryItems';
 import Link from 'next/link';
 import { Select } from '@/components/ui/Select';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
@@ -19,42 +18,9 @@ type InventoryItem = {
 type FlatMovement = MovementLog & { itemId: string; productName: string; variantLabel: string };
 
 export default function HistoricoEstoquePage() {
-  const [items, setItems] = useState<InventoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const { items, loading, loadError } = useInventoryItems<InventoryItem>('estoque/historico');
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'todos' | 'in' | 'out'>('todos');
-  const nameCache = useRef<Record<string, string>>({});
-
-  useEffect(() => {
-    // O callback é async e busca o nome de cada produto. Sem o try/catch,
-    // uma única busca que falhasse rejeitava a promise do callback, o
-    // setLoading(false) nunca rodava e a tela ficava carregando pra
-    // sempre. O nome do produto é enfeite aqui: se não vier, cai pro id
-    // e a lista de movimentações continua servindo.
-    const unsub = onSnapshot(
-      collection(db, 'inventory'),
-      async (snap) => {
-        const data = snap.docs.map((d) => ({ id: d.id, ...d.data() } as InventoryItem));
-        try {
-          const uncachedIds = Array.from(new Set(data.map((i) => i.productId))).filter((id) => !nameCache.current[id]);
-          if (uncachedIds.length > 0) {
-            await Promise.all(uncachedIds.map(async (pid) => {
-              const pdoc = await getDoc(doc(db, 'products', pid));
-              nameCache.current[pid] = pdoc.exists() ? (pdoc.data().name as string) : pid;
-            }));
-          }
-        } catch (err) {
-          console.error('[estoque/historico] nomes de produto:', err);
-        }
-        setItems(data.map((i) => ({ ...i, productName: nameCache.current[i.productId] ?? i.productId })));
-        setLoadError(false);
-        setLoading(false);
-      },
-      (err) => { console.error('[estoque/historico] onSnapshot:', err); setLoadError(true); setLoading(false); }
-    );
-    return unsub;
-  }, []);
 
   const movements = useMemo<FlatMovement[]>(() => {
     const flat: FlatMovement[] = [];
