@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp } from '@/lib/security';
+import { getClientIp, tooManyRequests } from '@/lib/security';
 import { verifyRecaptcha } from '@/lib/recaptcha';
 import { LEGAL_VERSION } from '@/lib/legal';
 import { sanitizeDisplayName } from '@/lib/html';
@@ -40,10 +40,7 @@ export async function POST(req: NextRequest) {
 
   if (!await rateLimit(`register:${ip}`, 5, 60 * 60 * 1000)) {
     const wait = Math.ceil(rateLimitRetryAfter(`register:${ip}`) / 60000);
-    return NextResponse.json(
-      { error: `Muitas tentativas. Tente novamente em ${plural(wait, 'minuto', 'minutos')}.` },
-      { status: 429, headers: { 'Retry-After': String(wait * 60) } }
-    );
+    return tooManyRequests(rateLimitRetryAfter(`register:${ip}`), `Muitas tentativas. Tente novamente em ${plural(wait, 'minuto', 'minutos')}.`);
   }
 
   let body: unknown;

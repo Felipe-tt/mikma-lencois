@@ -8,11 +8,12 @@ const notifyPiiScan = vi.fn(async (..._args: unknown[]) => {});
 const logged: unknown[] = [];
 let role = 'seller';
 
-vi.mock('@/lib/rateLimit', () => ({ rateLimit }));
+vi.mock('@/lib/rateLimit', () => ({ rateLimit, rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@/lib/staffDevices', () => ({ notifyPiiScan }));
 vi.mock('@/lib/piiCrypto', () => ({ readPii: () => ({ cpf: '52998224725', phone: '47999990000' }) }));
 vi.mock('@/lib/security', () => ({
   getClientIp: () => '203.0.113.9',
+  tooManyRequests: (_ms: number, error: string) => NextResponse.json({ error }, { status: 429 }),
   verifyAuth: async () => (role === 'seller' || role === 'admin'
     ? { ok: true, decoded: { uid: 'vendedor1', email: 'vendedor@mikma.com.br' } }
     : { ok: false, response: NextResponse.json({ error: 'Acesso negado' }, { status: 403 }) }),

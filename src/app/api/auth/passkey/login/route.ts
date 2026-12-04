@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getClientIp } from '@/lib/security';
+import { getClientIp, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { authenticate, authenticationOptions, PasskeyError } from '@/lib/passkeys';
 import { readJson } from '@/lib/body';
@@ -15,10 +15,7 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const key = `passkey-login:ip:${ip}`;
   if (!await rateLimit(key, 30, 15 * 60_000)) {
-    return NextResponse.json(
-      { error: 'Muitas tentativas. Tente novamente em alguns minutos.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil(rateLimitRetryAfter(key) / 1000)) } },
-    );
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Tente novamente em alguns minutos.');
   }
 
   const body = await readJson(req, 65_536).catch(() => null) as { step?: string; challengeId?: unknown; response?: unknown } | null;

@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   const ipKey = `send-reset:ip:${ip}`;
   if (!await rateLimit(ipKey, 3, 15 * 60 * 1000)) {
     const wait = Math.ceil(rateLimitRetryAfter(ipKey) / 60000);
-    return NextResponse.json({ error: `Aguarde ${plural(wait, 'minuto', 'minutos')} antes de tentar novamente.` }, { status: 429 });
+    return tooManyRequests(rateLimitRetryAfter(ipKey), `Aguarde ${plural(wait, 'minuto', 'minutos')} antes de tentar novamente.`);
   }
 
   let body: unknown;

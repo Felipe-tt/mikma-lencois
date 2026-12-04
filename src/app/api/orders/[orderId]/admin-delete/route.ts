@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer, getClientIp } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { extractBearer, getClientIp, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { orderCode } from '@/lib/stockHistory';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   }
 
   if (!await rateLimit(`admin-delete:${uid}`, 30, 60_000) || !await rateLimit(`admin-delete-ip:${getClientIp(req)}`, 60, 60_000)) {
-    return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
+    return tooManyRequests(rateLimitRetryAfter(`admin-delete:${uid}`), 'Muitas tentativas. Aguarde um pouco.');
   }
 
   const ref = adminDb.collection('orders').doc(orderId);
