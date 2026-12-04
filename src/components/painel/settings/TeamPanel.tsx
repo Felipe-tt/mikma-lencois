@@ -3,6 +3,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { Card, Info } from '@/components/painel/settings/fields';
+import { callApi } from '@/lib/callApi';
 
 /* ── Equipe (admin only) ──────────────────────────────────────────────────
  * Promove/revoga acesso ao painel pra contas que já existem (já fizeram
@@ -24,27 +25,21 @@ export function TeamPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function authFetch(path: string, init?: RequestInit) {
-    const token = await user!.getIdToken();
-    return fetch(path, {
-      ...init,
-      headers: { ...(init?.headers ?? {}), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    });
-  }
-
   async function load() {
     setLoading(true);
     try {
-      const res = await authFetch('/api/painel/team');
-      const data = await res.json();
+      const { res, data } = await callApi<{ members: TeamMember[] }>('/api/painel/team');
       if (res.ok) setMembers(data.members ?? []);
+      else setError(data.error ?? 'Não deu pra carregar a equipe. Tente de novo.');
+    } catch {
+      setError('Erro de conexão. Tente de novo.');
     } finally {
       setLoading(false);
     }
   }
 
   // Lista da equipe ao abrir a aba.
-  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, []);
 
   // Busca com debounce, só dispara 300ms depois que a pessoa para de digitar
@@ -54,15 +49,16 @@ export function TeamPanel() {
     const t = setTimeout(async () => {
       setSearching(true);
       try {
-        const res = await authFetch(`/api/painel/team/users?q=${encodeURIComponent(query.trim())}`);
-        const data = await res.json();
+        const { res, data } = await callApi<{ users: SearchUser[] }>(`/api/painel/team/users?q=${encodeURIComponent(query.trim())}`);
         if (res.ok) setResults(data.users ?? []);
+      } catch {
+        /* sem conexão: a lista só não aparece */
       } finally {
         setSearching(false);
       }
     }, 300);
     return () => clearTimeout(t);
-  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [query]);
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -70,8 +66,7 @@ export function TeamPanel() {
     setError('');
     setBusy(true);
     try {
-      const res = await authFetch('/api/painel/team', { method: 'POST', body: JSON.stringify({ email: selected.email, role }) });
-      const data = await res.json();
+      const { res, data } = await callApi('/api/painel/team', { method: 'POST', body: { email: selected.email, role } });
       if (!res.ok) { setError(data.error ?? 'Erro ao adicionar'); return; }
       setQuery('');
       setSelected(null);
@@ -96,11 +91,10 @@ export function TeamPanel() {
     setBusy(true);
     setError('');
     try {
-      const res = await authFetch('/api/painel/team', { method: 'DELETE', body: JSON.stringify({ uid }) });
+      const { res, data } = await callApi('/api/painel/team', { method: 'DELETE', body: { uid } });
       // Antes ignorava a resposta: "não pode remover o próprio acesso" ou
       // pessoa não encontrada não mostravam nada.
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
         setError(data.error ?? 'Não foi possível remover. Tente de novo.');
         return;
       }
