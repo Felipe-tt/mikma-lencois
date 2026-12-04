@@ -17,12 +17,6 @@ import type { Order, OrderItem, ReturnRequest } from '@/types';
  *   o envio fica travado até as peças antigas chegarem.
  * PATCH (ao concluir): libera o envio da peça nova.
  */
-async function staff(req: NextRequest): Promise<{ uid: string } | NextResponse> {
-  const decoded = await requireStaff(req);
-  if (decoded instanceof NextResponse) return decoded;
-  return { uid: decoded.uid };
-}
-
 type Troca = ReturnRequest & {
   defeito?: boolean;
   novos?: (OrderItem & { no: string })[];
@@ -34,7 +28,7 @@ type Troca = ReturnRequest & {
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
-  const who = await staff(req);
+  const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   if (!await rateLimit(`troca-reenvio:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`troca-reenvio:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
 
@@ -110,7 +104,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
-  const who = await staff(req);
+  const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   const t = (await adminDb.collection('returns').doc(returnId).get()).data() as Troca | undefined;
   if (!t?.reenvioOrderId) return NextResponse.json({ ok: true, nada: true });
