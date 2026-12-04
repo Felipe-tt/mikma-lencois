@@ -8,6 +8,7 @@ import { formatCurrency } from '@/lib/utils/format';
 import { estimatedDate } from '@/lib/deliveryDate';
 import type { ShippingOption } from '@/lib/shipping-pricing';
 import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
+import { callApi } from '@/lib/callApi';
 
 
 type Quote = { option: ShippingOption | null; pickup: boolean };
@@ -66,15 +67,13 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
     const t = setTimeout(async () => {
       let result: Quote | 'erro' = 'erro';
       try {
-        const token = await auth.currentUser?.getIdToken();
         // ?from=carrinho: limite de cotações próprio, o do checkout fica livre.
-        const res = token ? await fetch('/api/shipping/quote?from=carrinho', {
+        const quote = auth.currentUser ? await callApi<{ options: ShippingOption[] }>('/api/shipping/quote?from=carrinho', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ destCep: key.slice(0, 8) }),
+          body: { destCep: key.slice(0, 8) },
         }) : null;
-        if (res?.ok) {
-          const options = ((await res.json()).options ?? []) as ShippingOption[];
+        if (quote?.res.ok) {
+          const options = quote.data.options ?? [];
           result = {
             option: options.find(o => o.carrier !== 'pickup' && o.available !== false) ?? null,
             pickup: options.some(o => o.carrier === 'pickup'),

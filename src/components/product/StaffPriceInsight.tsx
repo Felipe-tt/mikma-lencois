@@ -6,6 +6,7 @@ import { useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { formatCurrency } from '@/lib/utils/format';
 import { sitePriceCents, type SitePriceRounding } from '@/lib/sitePrice';
+import { callApi } from '@/lib/callApi';
 
 /**
  * Preço com raio-x para a equipe: passando o mouse (ou tocando no celular)
@@ -161,10 +162,9 @@ export function StaffPriceInsight({ productId, children }: { productId?: string;
     if (hit && Date.now() - hit.at < TTL) { setDetail(hit.data); return; }
     setError('');
     try {
-      const token = await user.getIdToken();
-      const res = await fetch(`/api/painel/preco/${encodeURIComponent(productId)}`, { headers: { Authorization: `Bearer ${token}` } });
+      const { res, data: body } = await callApi<Detail>(`/api/painel/preco/${encodeURIComponent(productId)}`);
       if (!res.ok) throw new Error();
-      const data = await res.json() as Detail;
+      const data = body as Detail;
       cache.set(productId, { at: Date.now(), data });
       setDetail(data);
     } catch {

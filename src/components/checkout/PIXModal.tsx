@@ -12,6 +12,7 @@ import { requestNewPix } from '@/lib/orders/requestNewPix';
 import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
 import { formatCurrency } from '@/lib/utils/format';
 import { vibrate } from '@/lib/haptics';
+import { callApi } from '@/lib/callApi';
 
 interface Props {
   qrCode: string;
@@ -254,9 +255,7 @@ function usePixStatusPolling(orderId: string | undefined) {
     if (!orderId || !auth.currentUser) return;
     if (manual) { setChecking(true); setHint(null); }
     try {
-      const token = await auth.currentUser.getIdToken();
-      const res = await fetch(`/api/orders/${orderId}/check-payment`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-      const data = await res.json().catch(() => ({})) as { status?: string };
+      const { data } = await callApi<{ status: string }>(`/api/orders/${orderId}/check-payment`, { method: 'POST' });
       if (manual && data.status !== 'paid') {
         setHint(data.status === 'expired'
           ? 'Este PIX venceu. Gere um novo código para pagar.'

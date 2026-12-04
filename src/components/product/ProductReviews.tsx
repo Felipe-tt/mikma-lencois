@@ -7,6 +7,7 @@ import { StarRating } from './StarRating';
 import { formatDate } from '@/lib/utils/format';
 import type { Order } from '@/types';
 import type { PublicReview } from '@/lib/reviews';
+import { callApi } from '@/lib/callApi';
 
 interface Props {
   productId: string;
@@ -55,16 +56,13 @@ export function ProductReviews({ productId, initialReviews }: Props) {
     setSubmitting(true);
     setError('');
     try {
-      const token = await user!.getIdToken();
-      const res = await fetch('/api/reviews', {
+      const { res, data } = await callApi<{ id: string; userName: string }>('/api/reviews', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ orderId: eligibleOrderId, productId, rating, comment }),
+        body: { orderId: eligibleOrderId, productId, rating, comment },
       });
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? 'Erro ao enviar avaliação');
       setReviews(prev => [
-        { id: data.id, productId, userName: data.userName ?? 'Você', rating: rating as PublicReview['rating'], comment, createdAt: new Date().toISOString() },
+        { id: data.id as string, productId, userName: data.userName ?? 'Você', rating: rating as PublicReview['rating'], comment, createdAt: new Date().toISOString() },
         ...prev,
       ]);
       setEligibleOrderId(null);
