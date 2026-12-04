@@ -16,9 +16,9 @@ type Coupon = {
   minOrderCents: number; maxUses: number; usedCount: number; active: boolean; expiresAt: string;
   maxUsesPerCustomer?: number | null; firstPurchaseOnly?: boolean;
 };
-type FormState = { code: string; type: 'percent' | 'fixed'; value: number; minOrderCents: number; maxUses: number; expiresAt: string; perCustomer: number; firstPurchaseOnly: boolean };
+type FormState = { code: string; type: 'percent' | 'fixed'; value: number; minOrderReais: number; maxUses: number; expiresAt: string; perCustomer: number; firstPurchaseOnly: boolean };
 /** perCustomer 0 = sem limite por cliente. Novo cupom: 1 uso por cliente. */
-const EMPTY: FormState = { code: '', type: 'percent', value: 10, minOrderCents: 0, maxUses: 100, expiresAt: '', perCustomer: 1, firstPurchaseOnly: false };
+const EMPTY: FormState = { code: '', type: 'percent', value: 10, minOrderReais: 0, maxUses: 100, expiresAt: '', perCustomer: 1, firstPurchaseOnly: false };
 
 export default function CuponsPage() {
   const [coupons, setCoupons] = useState<Coupon[] | null>(null);
@@ -43,8 +43,8 @@ export default function CuponsPage() {
     if (!/^[A-Z0-9_-]{3,30}$/.test(code)) { setError('Use só letras, números, - ou _ (de 3 a 30).'); return; }
     if (!(form.value > 0)) { setError('Digite um valor de desconto maior que zero.'); return; }
     if (form.type === 'percent' && form.value > 100) { setError('A porcentagem vai até 100%.'); return; }
-    if (form.minOrderCents < 0 || form.maxUses < 1) { setError('Confira o pedido mínimo e o limite de usos.'); return; }
-    if (form.type === 'fixed' && form.minOrderCents > 0 && form.value > form.minOrderCents) { setError('O desconto não pode ser maior que o pedido mínimo.'); return; }
+    if (form.minOrderReais < 0 || form.maxUses < 1) { setError('Confira o pedido mínimo e o limite de usos.'); return; }
+    if (form.type === 'fixed' && form.minOrderReais > 0 && form.value > form.minOrderReais) { setError('O desconto não pode ser maior que o pedido mínimo.'); return; }
     setSaving(true); setError('');
     try {
       // IMPORTANTE: o código do cupom precisa ser o ID do documento, é
@@ -64,7 +64,7 @@ export default function CuponsPage() {
         // lib/orderPricing). Antes ia em reais: "R$ 20 off" dava R$ 0,20.
         code, type: form.type,
         value: form.type === 'fixed' ? Math.round(form.value * 100) : form.value,
-        minOrderCents: Math.round(form.minOrderCents * 100),
+        minOrderCents: Math.round(form.minOrderReais * 100),
         maxUses: form.maxUses, usedCount: 0, active: true,
         maxUsesPerCustomer: form.perCustomer > 0 ? form.perCustomer : null,
         firstPurchaseOnly: form.firstPurchaseOnly,
@@ -157,8 +157,8 @@ export default function CuponsPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Valor mínimo do pedido (R$)" hint="Deixe 0 para não exigir mínimo.">
                 {p => (
-                  <input {...p} type="number" min={0} value={form.minOrderCents}
-                    onChange={e => setForm(f => ({ ...f, minOrderCents: Number(e.target.value) }))}
+                  <input {...p} type="number" min={0} value={form.minOrderReais}
+                    onChange={e => setForm(f => ({ ...f, minOrderReais: Number(e.target.value) }))}
                     placeholder="0 = sem mínimo"
                     className="panel-input" />
                 )}
@@ -206,7 +206,7 @@ export default function CuponsPage() {
                 <p className="text-[12px] text-ink">
                   <IconInfo size={13} className="text-mid" /> <strong>Resumo:</strong> O cupom <strong className="font-mono">{form.code || '...'}</strong> vai dar{' '}
                   <strong>{form.type === 'percent' ? `${form.value}%` : formatCurrency(Math.round(form.value * 100))} de desconto</strong>
-                  {form.minOrderCents > 0 && ` em pedidos acima de ${formatCurrency(Math.round(form.minOrderCents * 100))}`}
+                  {form.minOrderReais > 0 && ` em pedidos acima de ${formatCurrency(Math.round(form.minOrderReais * 100))}`}
                   {` e pode ser usado ${form.maxUses} vez${form.maxUses !== 1 ? 'es' : ''}`}
                   {form.firstPurchaseOnly ? ' (1 vez por cliente, só na primeira compra)'
                     : form.perCustomer > 0 && ` (${form.perCustomer === 1 ? '1 vez' : `${form.perCustomer} vezes`} por cliente)`}
