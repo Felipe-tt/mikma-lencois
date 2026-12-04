@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
-import { validateBody, requireStaff, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { isManualDispatch, isValidTrackingCodeFor, normalizeTrackingCode, type CarrierKey } from '@/lib/carriers';
 
 const bodySchema = z.object({
@@ -23,7 +22,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
-  if (!await rateLimit(`tracking-code:${uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`tracking-code:${uid}`), 'Muitas tentativas. Aguarde um pouco.');
+  const limited = await limitPerMinute(req, 'tracking-code', uid, 20);
+  if (limited) return limited;
 
   const parsed = await validateBody(req, bodySchema);
   if (!parsed.ok) return parsed.response;

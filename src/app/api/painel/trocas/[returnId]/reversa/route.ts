@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { requireStaff, limitPerMinute } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
 import { readPii } from '@/lib/piiCrypto';
 import { cancelPrePostagem, createPrePostagem, CorreiosError, remetenteFrom } from '@/lib/correiosPrepostagem';
@@ -28,7 +27,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   const { returnId } = await params;
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`reversa:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`reversa:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
+  const limited = await limitPerMinute(req, 'reversa', who.uid, 20);
+  if (limited) return limited;
 
   const ref = adminDb.collection('returns').doc(returnId);
   const snap = await ref.get();
@@ -90,7 +90,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
   const { returnId } = await params;
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`reversa:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`reversa:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
+  const limited = await limitPerMinute(req, 'reversa', who.uid, 20);
+  if (limited) return limited;
   const ref = adminDb.collection('returns').doc(returnId);
   const reversa = (await ref.get()).get('reversa') as ReversaInfo | undefined;
   if (!reversa) return NextResponse.json({ error: 'Esta troca não tem código de devolução.' }, { status: 404 });

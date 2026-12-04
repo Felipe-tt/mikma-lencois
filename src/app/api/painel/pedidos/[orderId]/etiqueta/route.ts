@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { FieldValue } from 'firebase-admin/firestore';
-import { validateBody, requireStaff, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { cancelPrePostagem, CorreiosError, labelPdf } from '@/lib/correiosPrepostagem';
 import { generateLabel, loadOrder } from '@/lib/correiosEtiqueta';
 
@@ -25,7 +24,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const { orderId } = await params;
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`etiqueta:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`etiqueta:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
+  const limited = await limitPerMinute(req, 'etiqueta', who.uid, 20);
+  if (limited) return limited;
   const parsed = await validateBody(req, postSchema);
   if (!parsed.ok) return parsed.response;
   try {
@@ -39,7 +39,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orde
   const { orderId } = await params;
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`etiqueta-pdf:${who.uid}`, 30, 60_000)) return tooManyRequests(rateLimitRetryAfter(`etiqueta-pdf:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
+  const limited = await limitPerMinute(req, 'etiqueta-pdf', who.uid, 30);
+  if (limited) return limited;
   const { order } = await loadOrder(orderId);
   const pre = order?.delivery?.prePostagem;
   if (!pre) return NextResponse.json({ error: 'Este pedido ainda não tem etiqueta.' }, { status: 404 });
@@ -61,7 +62,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ o
   const { orderId } = await params;
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`etiqueta:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`etiqueta:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
+  const limited = await limitPerMinute(req, 'etiqueta', who.uid, 20);
+  if (limited) return limited;
   const { ref, order } = await loadOrder(orderId);
   const pre = order?.delivery?.prePostagem;
   if (!order || !pre) return NextResponse.json({ error: 'Este pedido não tem etiqueta.' }, { status: 404 });

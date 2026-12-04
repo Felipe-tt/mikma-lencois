@@ -3,8 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { adminDb } from '@/lib/firebase/admin';
-import { validateBody, requireStaff, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { refundCharge } from '@/lib/abacatepayApi';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
@@ -28,7 +27,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
   const quem = await staffName(decoded);
-  if (!await rateLimit(`refund:${uid}`, 10, 60_000)) return tooManyRequests(rateLimitRetryAfter(`refund:${uid}`), 'Muitas tentativas. Aguarde um pouco.');
+  const limited = await limitPerMinute(req, 'refund', uid, 10);
+  if (limited) return limited;
   const parsed = await validateBody(req, bodySchema);
   if (!parsed.ok) return parsed.response;
 

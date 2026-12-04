@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { requireStaff, limitPerMinute } from '@/lib/security';
 import { avisarCliente, avisoDoStatus } from '@/lib/returns/avisarCliente';
 
 /**
@@ -14,7 +13,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
-  if (!await rateLimit(`troca-aviso:${uid}`, 30, 60_000)) return tooManyRequests(rateLimitRetryAfter(`troca-aviso:${uid}`), 'Muitas tentativas. Aguarde um pouco.');
+  const limited = await limitPerMinute(req, 'troca-aviso', uid, 30);
+  if (limited) return limited;
 
   const snap = await adminDb.collection('returns').doc(returnId).get();
   if (!snap.exists) return NextResponse.json({ error: 'Troca não encontrada' }, { status: 404 });
