@@ -59,7 +59,7 @@ export function Info({ children }: { children: React.ReactNode }) {
 // Exemplos nos campos com "Ex.:" e mais claros: sem isso "Rua das Flores",
 // "Centro" etc. pareciam valores já salvos. Formatos (CNPJ, CEP, URL) ficam
 // como estão.
-export function examplePlaceholder(p?: string) {
+function examplePlaceholder(p?: string) {
   if (!p || /^https?:/.test(p) || /0{3,}/.test(p)) return p;
   return `Ex.: ${p}`;
 }
@@ -168,7 +168,7 @@ function partsMeasure(p: MeasureParts) {
   return { l: measureNum(p.l), c: measureNum(p.c), a: measureNum(p.a) };
 }
 
-export function MeasureInput({ value, label, onChange }: { value: string; label: string; onChange: (v: string) => void }) {
+function MeasureInput({ value, label, onChange }: { value: string; label: string; onChange: (v: string) => void }) {
   const [parts, setParts] = useState(() => measureParts(value));
   // Valor trocado de fora (configurações carregando, linha removida acima):
   // ressincroniza os campos no próprio render. Enquanto digita, o valor

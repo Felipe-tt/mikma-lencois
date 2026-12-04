@@ -25,7 +25,7 @@ const fail = (error: string): LinkCheck => ({ ok: false, response: NextResponse.
  * o e-mail invalidar o link da dona da conta. O token é longo e aleatório,
  * e o limite por IP de quem chama segura a força bruta.
  */
-export async function checkChallengeLink(
+async function checkChallengeLink(
   db: Firestore, email: string, token: string, { validForMs }: { validForMs?: number } = {},
 ): Promise<LinkCheck> {
   const ref = db.collection('login_challenges').doc(email);

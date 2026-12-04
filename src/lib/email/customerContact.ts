@@ -1,7 +1,7 @@
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
 /** Primeiro nome para o "Olá, Maria" dos e-mails ("cliente" se não houver). */
-export function firstNameOf(name: unknown): string {
+function firstNameOf(name: unknown): string {
   return String(name ?? '').split(' ')[0] || 'cliente';
 }
 
