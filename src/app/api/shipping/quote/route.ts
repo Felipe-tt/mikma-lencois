@@ -25,7 +25,12 @@ export async function POST(req: NextRequest) {
     if (!authHeader?.startsWith('Bearer ')) {
       return NextResponse.json({ error: 'Sua sessão expirou. Entre de novo.' }, { status: 401 });
     }
-    const decoded = await adminAuth.verifyIdToken(authHeader.split('Bearer ')[1], true);
+    // Token vencido ou revogado: verifyIdToken lança e o catch geral
+    // respondia 500 "Erro ao calcular frete" em vez de pedir login de novo.
+    const decoded = await adminAuth.verifyIdToken(authHeader.slice(7), true).catch(() => null);
+    if (!decoded) {
+      return NextResponse.json({ error: 'Sua sessão expirou. Entre de novo.' }, { status: 401 });
+    }
     const uid = decoded.uid;
 
     if (!await rateLimit(`${bucket}:uid:${uid}`, 20, 60 * 60 * 1000)) {
