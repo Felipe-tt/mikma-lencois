@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { enablePush, getPushPermissionState } from '@/lib/firebase/messaging-client';
+import { readLocal, writeLocal } from '@/lib/safeStorage';
 
 const DISMISS_KEY = 'mikma_push_dismissed_at';
 const DISMISS_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000; // some por 30 dias se ignorado
@@ -11,7 +12,7 @@ const DISMISS_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000; // some por 30 dias se ignor
 /** Ainda não decidiu sobre notificações e não pediu "agora não" há pouco. */
 function shouldOffer() {
   if (getPushPermissionState() !== 'default') return false; // já concedeu, já negou, ou não suportado
-  const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) ?? 0);
+  const dismissedAt = Number(readLocal(DISMISS_KEY) ?? 0);
   return !(dismissedAt && Date.now() - dismissedAt < DISMISS_SNOOZE_MS);
 }
 
@@ -37,7 +38,7 @@ export function PainelPushOptIn() {
   }
 
   function handleDismiss() {
-    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    writeLocal(DISMISS_KEY, String(Date.now()));
     setHidden(true);
   }
 

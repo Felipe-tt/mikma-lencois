@@ -37,3 +37,20 @@ describe('isChunkError', () => {
     expect(isChunkError(err.message)).toBe(true);
   });
 });
+
+describe('reloadOnce e clearReloadAttempt com sessionStorage bloqueado', () => {
+  it('não lançam e não recarregam (sem marca, recarregar podia entrar em loop)', async () => {
+    const { vi } = await import('vitest');
+    const { reloadOnce, clearReloadAttempt } = await import('./chunkErrorReload');
+    const reload = vi.fn();
+    const blocked = () => { throw new DOMException('bloqueado', 'SecurityError'); };
+    vi.stubGlobal('window', { sessionStorage: { getItem: blocked, setItem: blocked, removeItem: blocked }, location: { reload } });
+    try {
+      expect(() => clearReloadAttempt()).not.toThrow();
+      expect(reloadOnce()).toBe(false);
+      expect(reload).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
