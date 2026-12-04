@@ -3,11 +3,9 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { z } from 'zod';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, safeJson, extractBearer, tooManyRequests, verifyAuth } from '@/lib/security';
-import { serialize } from '@/lib/utils/serialize';
-import type { Review } from '@/types';
 import { sanitizeDisplayName } from '@/lib/html';
 import { revalidateTag } from 'next/cache';
-import { publicReviewId, shortReviewerName, toPublicReview } from '@/lib/reviews';
+import { publicReviewId, shortReviewerName } from '@/lib/reviews';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 

@@ -11,7 +11,6 @@ import { sanitizeInboundHtml } from '@/lib/email/sanitize';
 import { FieldValue } from 'firebase-admin/firestore';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/security';
-import { z } from 'zod';
 import { resendEventSchema } from './schema';
 import { readBodyText } from '@/lib/body';
 

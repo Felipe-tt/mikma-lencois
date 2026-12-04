@@ -14,7 +14,6 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
-import { z } from 'zod';
 import type { Order } from '@/types';
 import { sendEmail } from '@/lib/email';
 import { buildDelivered } from '@/lib/email/orderStatusEmails';

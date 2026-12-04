@@ -1,5 +1,4 @@
 import type { NfeRecord } from '@/lib/nfe/types';
-import type { OrderRisk } from '@/lib/fraudSignals';
 
 // ─── Users ───────────────────────────────────────────────────────────────────
 export type UserRole = 'buyer' | 'seller' | 'admin'

@@ -22,7 +22,7 @@
  *    Conferir) e termina numa tela de sucesso; a edição é uma página só.
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { parseBRL, centsToInput, maskBRL } from '@/lib/parseBRL';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import dynamic from 'next/dynamic';
@@ -42,7 +42,6 @@ import { formatProductName } from '@/lib/textFormat';
 import { formatCurrency } from '@/lib/utils/format';
 import { BrandLogo } from '@/components/BrandLogo';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { Select } from '@/components/ui/Select';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { getStaffPrefs, setStaffPref } from '@/lib/staffPrefs';
 import { getDoc } from 'firebase/firestore';
@@ -212,11 +211,6 @@ export default function ProductForm({ initial }: Props) {
     }).catch(() => {});
   }, [isEdit, user]);
 
-  function handleYarnCountChange(v: string) {
-    setYarnCount(v);
-    if (user) setStaffPref(user.uid, 'lastYarnCount', v).catch(() => {});
-  }
-
   // Produto novo já sai com a composição (todo produto é malha 100% algodão).
   const [composition, setComposition] = useState(initial?.composition ?? (isEdit ? '' : DEFAULT_COMPOSITION));
   const [weightGsm, setWeightGsm] = useState(initial?.weightGsm ? String(initial.weightGsm) : '');
@@ -323,7 +317,6 @@ export default function ProductForm({ initial }: Props) {
       if (!remembered && images[0]) {
         sampleDominantColor(images[0].dataUrl).then(hex => {
           if (!hex) return;
-          const name = hexToColorName(hex);
           setRows(cur => cur.map(r => r.fabric === fabric && r.color === fallbackHex ? { ...r, color: hex } : r));
         }).catch(() => {});
       }
@@ -562,7 +555,6 @@ export default function ProductForm({ initial }: Props) {
         if (stillPlaceholder.size > 0) {
           sampleDominantColor(cover).then(hex => {
             if (!hex) return;
-            const name = hexToColorName(hex);
             setRows(cur => cur.map(r => stillPlaceholder.has(r.fabric) ? { ...r, color: hex } : r));
           }).catch(() => {});
         }
@@ -619,16 +611,6 @@ export default function ProductForm({ initial }: Props) {
     }, 60);
   }
 
-  // ── Checklist de progresso: orienta quem não conhece o formulário sobre
-  // onde está e quanto falta, sem precisar rolar a tela pra descobrir o
-  // que ainda não preencheu. Aparece fixo no topo.
-  const steps = [
-    { label: 'Fotos', done: images.length > 0 },
-    { label: 'Nome e preço', done: !!name.trim() && priceValid && weightKgValid },
-    // Cor conta como feita quando sai do bege inicial (escolhida ou tirada da foto).
-    { label: 'Cor', done: rows.length > 0 && (isEdit || rows.every(r => r.color !== '#E8DCC8')) },
-  ];
-  const stepsDone = steps.filter(s => s.done).length;
 
   const currentSkuSet = new Set(rows.map(r => variantIdFor(size, r.fabric)));
   const orphanedSkus = isEdit
