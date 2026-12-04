@@ -360,12 +360,6 @@ html.dark {
   0%   { background-position: -200% 0; }
   100% { background-position:  200% 0; }
 }
-@keyframes progress-bar {
-  0%   { width: 0%;   opacity: 1; }
-  60%  { width: 85%;  opacity: 1; }
-  90%  { width: 95%;  opacity: 0.6; }
-  100% { width: 100%; opacity: 0; }
-}
 /* ── Scrollbar customizada ───────────────────────────────────────── */
 ::-webkit-scrollbar {
   width: 6px;
@@ -438,7 +432,6 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
 .painel-scope {
   --panel-radius-sm: 0.625rem;
   --panel-radius: 0.875rem;
-  --panel-radius-lg: 1.25rem;
   /* Altura aproximada da barra de navegação inferior mobile (ver
      .panel-tabbar mais abaixo), usada por qualquer elemento fixo que
      precise ficar ACIMA dela em vez de por baixo/por cima. */
