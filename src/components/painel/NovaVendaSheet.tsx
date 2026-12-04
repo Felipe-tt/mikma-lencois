@@ -14,6 +14,7 @@ import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 import { staffActor } from '@/lib/staffActor';
 import { foldText } from '@/lib/text';
+import { Thumb } from '@/components/ui/Thumb';
 
 type InventoryItem = {
   id: string; productId: string; productName?: string; sku: string;
@@ -308,7 +309,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
                       delta < 0 ? 'border-red-500' : delta > 0 ? 'border-emerald-500' : 'border-mist'
                     }`}>
                     {image ? (
-                      <img src={image} alt="" className="h-full w-full object-cover" />
+                      <Thumb src={image} sizes="(min-width: 640px) 25vw, 50vw" />
                     ) : (
                       <span className="flex h-full w-full items-center justify-center bg-warm">
                         <IconBox size={26} className="text-[#D8CDBE]" />

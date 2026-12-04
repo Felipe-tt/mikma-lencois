@@ -30,6 +30,7 @@ import { RegisterReturnModal } from '@/components/painel/RegisterReturnModal';
 import { NfeCard } from '@/components/painel/NfeCard';
 import { RiskCard } from '@/components/painel/RiskCard';
 import { CorreiosLabelCard, type PrePostagemView } from '@/components/painel/CorreiosLabelCard';
+import { Thumb } from '@/components/ui/Thumb';
 
 const STATUS_LABELS: Record<Order['status'], string> = {
   pending_payment: 'Aguardando Pagamento',
@@ -1223,8 +1224,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             {order.items.map((item, i) => (
               <div key={i} className="flex items-center gap-4 px-5 py-3.5">
                 {item.image && (
-                  <div className="border border-mist h-[52px] w-10 shrink-0 overflow-hidden rounded-xl bg-warm">
-                    <img src={item.image} alt={item.productName} className="h-full w-full object-cover" />
+                  <div className="border border-mist relative h-[52px] w-10 shrink-0 overflow-hidden rounded-xl bg-warm">
+                    <Thumb src={item.image} alt={item.productName} sizes="40px" />
                   </div>
                 )}
                 <div className="min-w-0 flex-1">

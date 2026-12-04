@@ -14,6 +14,7 @@ import { collection, getDocs, orderBy, query, limit as fbLimit } from 'firebase/
 import { db } from '@/lib/firebase/db';
 import type { Product } from '@/types';
 import { SIZE_LABEL } from '@/lib/productOptions';
+import { Thumb } from '@/components/ui/Thumb';
 
 type Props = {
   onPick: (product: Product) => void;
@@ -72,7 +73,7 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
               className="flex w-full items-center gap-3 border-b border-mist/50 px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-warm"
             >
               {p.images?.[0] ? (
-                <img src={p.images[0]} alt="" className="border border-mist h-10 w-10 shrink-0 rounded-xl object-cover" />
+                <span className="border border-mist relative h-10 w-10 shrink-0 overflow-hidden rounded-xl"><Thumb src={p.images[0]} sizes="40px" /></span>
               ) : (
                 <div className="h-10 w-10 shrink-0 rounded-xl bg-mist/40" />
               )}
