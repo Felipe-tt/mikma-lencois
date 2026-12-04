@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { verifyAuth, getClientIp, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { readJson } from '@/lib/body';
@@ -20,11 +19,8 @@ export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   if (!auth.ok) return auth.response;
 
-  const ip = getClientIp(req);
-  const key = `push-token:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 15, 60_000) || !await rateLimit(`push-token-ip:${ip}`, 30, 60_000)) {
-    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco.');
-  }
+  const limited = await limitPerMinute(req, 'push-token', auth.decoded.uid, 15);
+  if (limited) return limited;
 
   let body: unknown;
   try {
@@ -80,11 +76,8 @@ export async function DELETE(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   if (!auth.ok) return auth.response;
 
-  const ip = getClientIp(req);
-  const key = `push-token-del:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 15, 60_000) || !await rateLimit(`push-token-del-ip:${ip}`, 30, 60_000)) {
-    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco.');
-  }
+  const limited = await limitPerMinute(req, 'push-token-del', auth.decoded.uid, 15);
+  if (limited) return limited;
 
   let body: unknown;
   try {

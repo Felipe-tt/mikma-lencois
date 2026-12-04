@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { verifyAuth, getClientIp, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { revalidateProduct } from '@/lib/revalidateProduct';
 import { readJson } from '@/lib/body';
 
@@ -20,11 +19,8 @@ export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   if (!auth.ok) return auth.response;
 
-  const ip = getClientIp(req);
-  const key = `revalidate:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 15, 60_000) || !await rateLimit(`revalidate-ip:${ip}`, 30, 60_000)) {
-    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco.');
-  }
+  const limited = await limitPerMinute(req, 'revalidate', auth.decoded.uid, 15);
+  if (limited) return limited;
 
   // Com { productId }: só as páginas que mostram aquele produto (o
   // formulário de produto do painel grava direto no Firestore).

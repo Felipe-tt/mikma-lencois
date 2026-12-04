@@ -1,8 +1,7 @@
 export const maxDuration = 30;
 
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAuth, getClientIp, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { computeExpectedReserved as sumExpected, findReservedMismatches, type SkuMismatch } from '@/lib/inventoryAudit';
@@ -72,11 +71,8 @@ export async function GET(req: NextRequest) {
 
   // Rota cara (varre todos os pedidos pending_payment + todo o inventario,
   // ate 30s de execucao), limite mais apertado que o normal.
-  const ip = getClientIp(req);
-  const key = `inventory-audit:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 6, 60_000) || !await rateLimit(`inventory-audit-ip:${ip}`, 12, 60_000)) {
-    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco antes de rodar a auditoria de novo.');
-  }
+  const limited = await limitPerMinute(req, 'inventory-audit', auth.decoded.uid, 6, 'Muitas tentativas. Aguarde um pouco antes de rodar a auditoria de novo.');
+  if (limited) return limited;
 
   const { expectedBySku, pendingOrdersChecked } = await computeExpectedReserved();
   const { mismatches, inventoryItemsChecked } = await findMismatches(expectedBySku);
@@ -137,11 +133,8 @@ export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   if (!auth.ok) return auth.response;
 
-  const ip = getClientIp(req);
-  const key = `inventory-audit-fix:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 3, 60_000) || !await rateLimit(`inventory-audit-fix-ip:${ip}`, 6, 60_000)) {
-    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco antes de corrigir de novo.');
-  }
+  const limited = await limitPerMinute(req, 'inventory-audit-fix', auth.decoded.uid, 3, 'Muitas tentativas. Aguarde um pouco antes de corrigir de novo.');
+  if (limited) return limited;
 
   const { expectedBySku } = await computeExpectedReserved();
   const { mismatches } = await findMismatches(expectedBySku);

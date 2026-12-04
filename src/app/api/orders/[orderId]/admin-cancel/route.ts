@@ -3,8 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { recordShippingCollected } from '@/lib/shipping-ledger';
-import { requireStaff, getClientIp, validateBody, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { requireStaff, validateBody, limitPerMinute } from '@/lib/security';
 import { adminCancelSchema } from './schema';
 import { orderStockLines } from '@/lib/orderStockLines';
 import { orderStockLog } from '@/lib/stockHistory';
@@ -29,11 +28,8 @@ export async function POST(
   if (staff instanceof NextResponse) return staff;
   const uid = staff.uid;
 
-  const ip = getClientIp(req);
-  const key = `admin-cancel:${uid}`;
-  if (!await rateLimit(key, 20, 60_000) || !await rateLimit(`admin-cancel-ip:${ip}`, 40, 60_000)) {
-    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco.');
-  }
+  const limited = await limitPerMinute(req, 'admin-cancel', uid, 20);
+  if (limited) return limited;
 
   const parsedBody = await validateBody(req, adminCancelSchema);
   if (!parsedBody.ok) return parsedBody.response;

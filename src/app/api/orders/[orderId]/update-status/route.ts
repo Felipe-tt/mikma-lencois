@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireStaff, getClientIp, validateBody, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { requireStaff, validateBody, limitPerMinute } from '@/lib/security';
 import { updateStatusSchema } from './schema';
 import { advanceOrderStatus, StatusError } from '@/lib/orders/advanceStatus';
 
@@ -14,11 +13,8 @@ export async function POST(
   if (staff instanceof NextResponse) return staff;
   const uid = staff.uid;
 
-  const ip = getClientIp(req);
-  const key = `update-status:${uid}`;
-  if (!await rateLimit(key, 40, 60_000) || !await rateLimit(`update-status-ip:${ip}`, 80, 60_000)) {
-    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco.');
-  }
+  const limited = await limitPerMinute(req, 'update-status', uid, 40);
+  if (limited) return limited;
 
   const parsedBody = await validateBody(req, updateStatusSchema);
   if (!parsedBody.ok) return parsedBody.response;

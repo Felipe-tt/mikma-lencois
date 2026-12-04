@@ -3,8 +3,7 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { sendEmail } from '@/lib/email';
-import { requireTrustedUser, getClientIp } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { requireTrustedUser, limitPerMinute } from '@/lib/security';
 import { buildDelivered } from '@/lib/email/orderStatusEmails';
 import type { Order, User } from '@/types';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
@@ -33,14 +32,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
 
-  const ip = getClientIp(req);
-  const key = `confirm-received:${uid}`;
-  if (!await rateLimit(key, 10, 60_000) || !await rateLimit(`confirm-received-ip:${ip}`, 20, 60_000)) {
-    return NextResponse.json(
-      { error: 'Muitas tentativas. Aguarde um pouco.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil(rateLimitRetryAfter(key) / 1000)) } }
-    );
-  }
+  const limited = await limitPerMinute(req, 'confirm-received', uid, 10);
+  if (limited) return limited;
 
   const ref = adminDb.collection('orders').doc(orderId);
 
