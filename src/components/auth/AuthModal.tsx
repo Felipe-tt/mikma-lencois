@@ -18,7 +18,8 @@ import { IconAlert } from '@/components/ui/Icon';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { useOverlay } from '@/lib/hooks/useOverlay';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
-import { readLoginTicket, rememberLoginTicket } from '@/lib/auth/loginTicketClient';
+import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
+import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
 
 type SignupStep = 'form' | 'awaiting';
 type ForgotStep = 'email' | 'sent';
@@ -92,54 +93,11 @@ export function AuthModal() {
     return () => clearTimeout(t);
   }, [forgotResendCooldown]);
 
-  // Poll pra saber se a pessoa confirmou pelo link do e-mail (mesmo
-  // mecanismo da tela /entrar — ver comentário lá e em
-  // reset-password/route.ts sobre por que não dá pra usar
-  // createCustomToken neste projeto).
-  useEffect(() => {
-    if (!awaitingChallenge) return;
-    let cancelled = false;
-    const startedAt = Date.now();
-
-    const interval = setInterval(async () => {
-      if (cancelled) return;
-      if (Date.now() - startedAt > 10 * 60 * 1000) {
-        setChallengeExpired(true);
-        setAwaitingChallenge(false);
-        return;
-      }
-      try {
-        const res = await fetch(`/api/auth/login-challenge-status?email=${encodeURIComponent(email)}&challenge=${encodeURIComponent(readLoginTicket() ?? '')}`);
-        const d = await res.json().catch(() => ({}));
-        if (cancelled) return;
-        if (d.expired) {
-          setChallengeExpired(true);
-          setAwaitingChallenge(false);
-          return;
-        }
-        if (d.denied) {
-          setAwaitingChallenge(false);
-          setLoginError('Esta entrada foi bloqueada pelo "Não fui eu" do e-mail. Se foi você, entre de novo.');
-          return;
-        }
-        if (d.confirmed) {
-          setAwaitingChallenge(false);
-          try {
-            await withSecondFactor(() => signInWithEmailAndPassword(auth, email, password));
-          } catch {
-            setLoginError('Confirmado, mas não foi possível concluir o login. Tente novamente.');
-          }
-        }
-      } catch {
-        // soluço de rede num poll não deve derrubar a espera
-      }
-    }, 3000);
-
-    return () => { cancelled = true; clearInterval(interval); };
-  }, [awaitingChallenge, email, password]);
+  // Espera o clique no link do e-mail de confirmação (useLoginChallengePoll).
+  useLoginChallengePoll(awaitingChallenge, email, password, setAwaitingChallenge, setChallengeExpired, setLoginError);
 
   // Early return só depois de TODOS os hooks: antes ficava acima do
-  // useEffect do poll, e abrir o modal mudava a quantidade de hooks entre
+  // hook do poll, e abrir o modal mudava a quantidade de hooks entre
   // renders (React quebra com "Rendered more hooks than during the
   // previous render").
   if (!mounted) return null;

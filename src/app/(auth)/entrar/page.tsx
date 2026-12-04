@@ -16,7 +16,8 @@ import { getRecaptchaToken } from '@/lib/recaptcha-client';
 import { IconAlert } from '@/components/ui/Icon';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
-import { readLoginTicket, rememberLoginTicket } from '@/lib/auth/loginTicketClient';
+import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
+import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
 
 
 // ── Modal recuperação de senha ────────────────────────────────────────────────
@@ -154,52 +155,8 @@ export default function LoginPage() {
 
   useEffect(() => { if (user && !forgotOpen) router.push(consumeReturnTo() ?? '/'); }, [user, router, forgotOpen]);
 
-  // Poll pra saber se a pessoa já confirmou pelo link do e-mail. Assim
-  // que confirmar, completa o login de verdade com a senha que já está
-  // em memória nesta aba (este projeto não usa createCustomToken, ver
-  // comentário em reset-password/route.ts — quem autentica de fato é
-  // sempre o client, via signInWithEmailAndPassword).
-  useEffect(() => {
-    if (!awaitingChallenge) return;
-    let cancelled = false;
-    const startedAt = Date.now();
-
-    const interval = setInterval(async () => {
-      if (cancelled) return;
-      if (Date.now() - startedAt > 10 * 60 * 1000) {
-        setChallengeExpired(true);
-        setAwaitingChallenge(false);
-        return;
-      }
-      try {
-        const res = await fetch(`/api/auth/login-challenge-status?email=${encodeURIComponent(email)}&challenge=${encodeURIComponent(readLoginTicket() ?? '')}`);
-        const d = await res.json().catch(() => ({}));
-        if (cancelled) return;
-        if (d.expired) {
-          setChallengeExpired(true);
-          setAwaitingChallenge(false);
-          return;
-        }
-        if (d.denied) {
-          setAwaitingChallenge(false);
-          setError('Esta entrada foi bloqueada pelo "Não fui eu" do e-mail. Se foi você, entre de novo.');
-          return;
-        }
-        if (d.confirmed) {
-          setAwaitingChallenge(false);
-          try {
-            await withSecondFactor(() => signInWithEmailAndPassword(auth, email, password));
-          } catch {
-            setError('Confirmado, mas não foi possível concluir o login. Tente novamente.');
-          }
-        }
-      } catch {
-        // soluço de rede num poll não deve derrubar a espera, só tenta de novo no próximo tick
-      }
-    }, 3000);
-
-    return () => { cancelled = true; clearInterval(interval); };
-  }, [awaitingChallenge, email, password]);
+  // Espera o clique no link do e-mail de confirmação (useLoginChallengePoll).
+  useLoginChallengePoll(awaitingChallenge, email, password, setAwaitingChallenge, setChallengeExpired, setError);
 
   usePasskeyAutofill(setError, !awaitingChallenge);
 
