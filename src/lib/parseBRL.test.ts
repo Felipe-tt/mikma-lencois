@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseBRL, centsToInput, maskBRL } from './parseBRL';
+import { parseBRL, centsToInput, maskBRL, priceInputFromText } from './parseBRL';
 
 describe('parseBRL', () => {
   it.each([
@@ -25,5 +25,22 @@ describe('parseBRL', () => {
     expect(maskBRL('R$ 89,90')).toBe('89,90');
     expect(maskBRL('0,00')).toBe('');
     expect(parseBRL(maskBRL('129990'))).toBeCloseTo(1299.9, 6);
+  });
+});
+
+describe('priceInputFromText', () => {
+  it('lê o ponto de milhar sem vírgula (antes "1.299" virava R$ 1,30)', () => {
+    expect(priceInputFromText('1.299')).toBe('1299,00');
+  });
+  it('aceita R$, milhar com centavos e ponto decimal', () => {
+    expect(priceInputFromText('R$ 1.299,90')).toBe('1299,90');
+    expect(priceInputFromText('189.90')).toBe('189,90');
+    expect(priceInputFromText(' 49 ')).toBe('49,00');
+  });
+  it('devolve vazio para o que não dá para ler', () => {
+    expect(priceInputFromText(undefined)).toBe('');
+    expect(priceInputFromText('grátis')).toBe('');
+    expect(priceInputFromText('0')).toBe('');
+    expect(priceInputFromText('1,2,3')).toBe('');
   });
 });
