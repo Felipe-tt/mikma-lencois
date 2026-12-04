@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { recordShippingCollected } from '@/lib/shipping-ledger';
-import { requireStaff, getClientIp, validateBody } from '@/lib/security';
+import { requireStaff, getClientIp, validateBody, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { adminCancelSchema } from './schema';
 import { expandStockLines } from '@/lib/orderStockLines';
@@ -32,10 +32,7 @@ export async function POST(
   const ip = getClientIp(req);
   const key = `admin-cancel:${uid}`;
   if (!await rateLimit(key, 20, 60_000) || !await rateLimit(`admin-cancel-ip:${ip}`, 40, 60_000)) {
-    return NextResponse.json(
-      { error: 'Muitas tentativas. Aguarde um pouco.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil(rateLimitRetryAfter(key) / 1000)) } }
-    );
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco.');
   }
 
   const parsedBody = await validateBody(req, adminCancelSchema);

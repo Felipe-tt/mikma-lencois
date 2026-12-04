@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, getClientIp } from '@/lib/security';
+import { requireStaff, getClientIp, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 
 const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
@@ -30,10 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const ip = getClientIp(req);
   const key = `simulate-payment:${uid}`;
   if (!await rateLimit(key, 20, 60_000) || !await rateLimit(`simulate-payment-ip:${ip}`, 40, 60_000)) {
-    return NextResponse.json(
-      { error: 'Muitas tentativas. Aguarde um pouco.' },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil(rateLimitRetryAfter(key) / 1000)) } }
-    );
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Aguarde um pouco.');
   }
 
   const ref  = adminDb.collection('orders').doc(orderId);
