@@ -9,6 +9,7 @@ import { refundCharge } from '@/lib/abacatepayApi';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { staffName } from '@/lib/staffName';
+import { formatCurrency } from '@/lib/utils/format';
 
 const bodySchema = z.object({ reason: z.string().trim().max(300).optional() });
 
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     return NextResponse.json({ error: `A AbacatePay recusou o estorno: ${result.error}` }, { status: 502 });
   }
 
-  const brl = (claim.totalCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const brl = formatCurrency(claim.totalCents);
   // Transação: o webhook do estorno pode ter chegado antes e já fechado o
   // pedido (e avisado o cliente). Só quem fecha agora manda o e-mail.
   const closedHere = await adminDb.runTransaction(async tx => {

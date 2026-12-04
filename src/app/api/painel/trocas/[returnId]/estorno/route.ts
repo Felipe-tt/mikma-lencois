@@ -12,6 +12,7 @@ import { notifySeller } from '@/lib/push/notifySeller';
 import { cobrancaAbacate, valorDaDevolucao, type PedidoParaEstorno } from '@/lib/returns/estorno';
 import type { ReturnRequest } from '@/types';
 import { staffName } from '@/lib/staffName';
+import { formatCurrency } from '@/lib/utils/format';
 
 /**
  * Dinheiro de uma devolução (ou da sobra de uma troca por peça mais barata),
@@ -39,7 +40,6 @@ async function staff(req: NextRequest): Promise<{ uid: string; quem: string } | 
   return { uid: decoded.uid, quem: await staffName(decoded) };
 }
 
-const brl = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const storeRef = () => adminDb.collection('settings').doc('store');
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
@@ -154,9 +154,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       updatedAt: FieldValue.serverTimestamp(),
       timeline: FieldValue.arrayUnion({
         status: o?.status ?? 'delivered', at,
-        note: via === 'abacatepay' ? `Devolução: ${brl(valor.cents)} estornados pela AbacatePay por ${quem}`
-          : via === 'pix' ? `Devolução: ${brl(valor.cents)} enviados por PIX ao CPF do cliente pela AbacatePay (${quem})`
-          : `Devolução: ${brl(valor.cents)} devolvidos por fora, registrado por ${quem}`,
+        note: via === 'abacatepay' ? `Devolução: ${formatCurrency(valor.cents)} estornados pela AbacatePay por ${quem}`
+          : via === 'pix' ? `Devolução: ${formatCurrency(valor.cents)} enviados por PIX ao CPF do cliente pela AbacatePay (${quem})`
+          : `Devolução: ${formatCurrency(valor.cents)} devolvidos por fora, registrado por ${quem}`,
       }),
     });
     return !(total && jaFeito);
@@ -164,9 +164,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   if (avisar) await notifyOrderRefunded(d.orderId, { ...order, totalCents: valor.cents }, via !== 'fora');
   // A equipe vê no sino e no celular quanto voltou para o cliente.
   const como = via === 'abacatepay' ? 'estorno pela AbacatePay' : via === 'pix' ? 'PIX no CPF do cliente' : 'registrado como devolvido por fora';
-  const msg = `${brl(valor.cents)} devolvidos ao cliente do pedido #${short} (${como})`;
+  const msg = `${formatCurrency(valor.cents)} devolvidos ao cliente do pedido #${short} (${como})`;
   await notifyInApp({ type: 'refund_done', message: msg, orderId: d.orderId, url: `/painel/pedidos/${d.orderId}` }).catch(() => {});
-  await notifySeller({ title: `${brl(valor.cents)} devolvidos`, body: `Pedido #${short} · ${como}`, url: `/painel/pedidos/${d.orderId}`, data: { orderId: d.orderId, event: 'refund_done' } });
+  await notifySeller({ title: `${formatCurrency(valor.cents)} devolvidos`, body: `Pedido #${short} · ${como}`, url: `/painel/pedidos/${d.orderId}`, data: { orderId: d.orderId, event: 'refund_done' } });
   return NextResponse.json({ ok: true, cents: valor.cents, via });
 }
 
@@ -185,7 +185,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ retu
     await ref.update({ estorno: falhou, refundCents: FieldValue.delete() });
     await adminDb.collection('orders').doc(String(snap.get('orderId'))).update({
       'payment.partialRefundCents': FieldValue.increment(-e.cents),
-      timeline: FieldValue.arrayUnion({ status: 'delivered', at: new Date().toISOString(), note: `PIX da devolução (${brl(e.cents)}) recusado pelo banco do cliente` }),
+      timeline: FieldValue.arrayUnion({ status: 'delivered', at: new Date().toISOString(), note: `PIX da devolução (${formatCurrency(e.cents)}) recusado pelo banco do cliente` }),
     }).catch(() => {});
     return NextResponse.json({ estorno: falhou });
   }
