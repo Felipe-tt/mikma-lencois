@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { withPii } from '@/lib/piiCrypto';
-import { getSettings, getPauseNoticeNow } from '@/lib/settings';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { adminDb } from '@/lib/firebase/admin';
 import { randomBytes } from 'crypto';
-import { tooManyRequests, validateBody, getClientIp } from '@/lib/security';
+import { validateBody, getClientIp } from '@/lib/security';
+import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
 import { sanitizePixDescription } from '@/lib/abacatepay';
 import { normalizeAddressKey } from '@/lib/fraudSignals';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
@@ -19,10 +17,9 @@ import { watchPixFee } from '@/lib/orders/gatewayFeeWatch';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { buildPixPending } from '@/lib/email/orderStatusEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { guardGuestPayment, isUnverifiedAccount } from '@/lib/guestGuard';
+import { isUnverifiedAccount } from '@/lib/guestGuard';
 import { guestOrderLink } from '@/lib/guestAccess';
-import { requireTrustedLogin } from '@/lib/auth/loginTicket';
-import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
+import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
 import { loadVerifiedCart, quoteCartCoupon, chooseShipping, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 
 
@@ -33,49 +30,17 @@ import { loadVerifiedCart, quoteCartCoupon, chooseShipping, deliveryFields, pend
 // precisar de novo deploy — mesmo padrão do toggle uberDirectSandboxMode.
 
 export async function POST(req: NextRequest) {
-  // Rate limit duplo: por IP e por usuário (aplicado após auth)
   const ip = getClientIp(req);
-  if (!await rateLimit(`pix:ip:${ip}`, 20, 60 * 60 * 1000)) {
-    return tooManyRequests(rateLimitRetryAfter(`pix:ip:${ip}`));
-  }
 
   try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Sua sessão expirou. Entre de novo.' }, { status: 401 });
-    }
-
-    const decoded = await adminAuth.verifyIdToken(authHeader.split('Bearer ')[1], true); // checkRevoked
-    const uid = decoded.uid;
-
-    // Convidado: precisa ter feito o registro com reCAPTCHA; limite por IP.
-    const guestBlock = await guardGuestPayment(decoded, ip);
-    if (guestBlock) return guestBlock;
-    // Senha usada direto no Firebase, sem a checagem do site: não compra no
-    // nome da conta. O pedido e a nota fiscal sairiam com o nome e o CPF da
-    // pessoa, para entregar onde o invasor quisesse.
-    const untrusted = await requireTrustedLogin(adminDb, decoded);
-    if (untrusted) return untrusted;
-
-    // Rate limit por usuário (mais restrito, 5 PIX por hora)
-    if (!await rateLimit(`pix:uid:${uid}`, 5, 60 * 60 * 1000)) {
-      return tooManyRequests(rateLimitRetryAfter(`pix:uid:${uid}`));
-    }
-
-    const settings = await getSettings();
-    // Vendas pausadas no painel: nenhum pedido novo é criado.
-    const paused = await getPauseNoticeNow();
-    if (paused) return NextResponse.json({ error: paused, code: 'sales_paused' }, { status: 503 });
-    const abacateSandbox = !!settings.abacatePaySandboxMode;
-    const ABACATEPAY_KEY = abacatePayKey(abacateSandbox);
+    // 5 PIX por hora por conta.
+    const caller = await openPayment(req, ip, { name: 'pix', perIpPerHour: 20, perUserPerHour: 5 });
+    if (caller instanceof NextResponse) return caller;
+    const { decoded, uid, settings, abacateSandbox, abacateKey: ABACATEPAY_KEY } = caller;
 
     const parsedBody = await validateBody(req, createPixSchema);
     if (!parsedBody.ok) return parsedBody.response;
     const { address, shipping } = parsedBody.data;
-    if (!ABACATEPAY_KEY) {
-      console.error(abacateSandbox ? 'ABACATEPAY_SANDBOX_API_KEY not set' : 'ABACATEPAY_API_KEY not set');
-      return NextResponse.json({ error: 'Pagamento indisponível no momento. Tente em alguns minutos.' }, { status: 500 });
-    }
 
     const cart = await loadVerifiedCart(uid, decoded, settings);
     if (cart instanceof NextResponse) return cart;
@@ -139,19 +104,15 @@ export async function POST(req: NextRequest) {
     const overLimit = await pendingLimitResponse(uid);
     if (overLimit) return overLimit;
 
-    // Nome e e-mail vão no próprio pedido.
-    const userSnap = await adminDb.collection('users').doc(uid).get();
-    const userData = withPii(userSnap.data());
+    const { userData, customerName, customerEmail } = await orderCustomer(uid);
 
     const orderId = `ord_${randomBytes(8).toString('hex')}`;
     const orderRef = adminDb.collection('orders').doc(orderId);
     const now = new Date().toISOString();
     const reserveError = await reserveStockAndCreateOrder({ uid, cart, coupon, orderRef, order: {
       userId: uid,
-      // Cópia do nome/e-mail: a lista de pedidos do painel lia o cadastro
-      // de cada cliente, uma leitura por pedido.
-      customerName: ((userData.name ?? userData.displayName ?? '') as string).slice(0, 120),
-      customerEmail: ((userData.email ?? '') as string).slice(0, 200),
+      customerName,
+      customerEmail,
       items: verifiedItems,
       address,
       status: 'pending_payment',
