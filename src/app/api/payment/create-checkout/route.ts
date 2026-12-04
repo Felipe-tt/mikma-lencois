@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { withPii } from '@/lib/piiCrypto';
+import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import { getSettings, getPauseNoticeNow } from '@/lib/settings';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { randomBytes } from 'crypto';
-import { tooManyRequests, validateBody, getClientIp } from '@/lib/security';
+import { validateBody, getClientIp } from '@/lib/security';
+import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
 import { normalizeAddressKey } from '@/lib/fraudSignals';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
 import { recordCardDecline } from '@/lib/orders/risk';
@@ -15,12 +13,10 @@ import { notifyInApp } from '@/lib/push/notifyInApp';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { computeCardTotalCents, installmentFeeRate, cardMinCents, maxInstallments } from '@/lib/orderPricing';
 import { createCheckoutSchema } from './schema';
-import { guardGuestPayment } from '@/lib/guestGuard';
 import { loadVerifiedCart, quoteCartCoupon, chooseShipping, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
-import { ABACATEPAY_BASE, createCardCharge, abacatePayKey, parseAbacateData } from '@/lib/abacatepayApi';
+import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abacatepayApi';
 import { cardFeeFor } from '@/lib/gatewayFees';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
-import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { returnOrigin } from './returnOrigin';
 
 // Ver nota equivalente em create-pix/route.ts.
@@ -32,50 +28,16 @@ const networkError = () => new Response(JSON.stringify({ error: 'timeout' }), { 
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
-  if (!await rateLimit(`checkout:ip:${ip}`, 20, 60 * 60 * 1000)) {
-    return tooManyRequests(rateLimitRetryAfter(`checkout:ip:${ip}`));
-  }
 
   try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Sua sessão expirou. Entre de novo.' }, { status: 401 });
-    }
-
-    const decoded = await adminAuth.verifyIdToken(authHeader.split('Bearer ')[1], true);
-    const uid = decoded.uid;
-
-    // Convidado: precisa ter feito o registro com reCAPTCHA; limite por IP.
-    const guestBlock = await guardGuestPayment(decoded, ip);
-    if (guestBlock) return guestBlock;
-    // Senha usada direto no Firebase, sem a checagem do site: não compra no
-    // nome da conta. O pedido e a nota fiscal sairiam com o nome e o CPF da
-    // pessoa, para entregar onde o invasor quisesse.
-    const untrusted = await requireTrustedLogin(adminDb, decoded);
-    if (untrusted) return untrusted;
-
-    // 10/h: no cartão no site, cada cartão recusado é uma nova tentativa.
-    if (!await rateLimit(`checkout:uid:${uid}`, 10, 60 * 60 * 1000)) {
-      return tooManyRequests(rateLimitRetryAfter(`checkout:uid:${uid}`));
-    }
-
-    const settings = await getSettings();
-    // Vendas pausadas no painel: nenhum pedido novo é criado.
-    const paused = await getPauseNoticeNow();
-    if (paused) return NextResponse.json({ error: paused, code: 'sales_paused' }, { status: 503 });
-    const abacateSandbox = !!settings.abacatePaySandboxMode;
-    const ABACATEPAY_KEY = abacatePayKey(abacateSandbox);
+    // 10/h por conta: no cartão no site, cada cartão recusado é uma nova tentativa.
+    const caller = await openPayment(req, ip, { name: 'checkout', perIpPerHour: 20, perUserPerHour: 10 });
+    if (caller instanceof NextResponse) return caller;
+    const { decoded, uid, settings, abacateSandbox, abacateKey: ABACATEPAY_KEY } = caller;
 
     const parsedBody = await validateBody(req, createCheckoutSchema);
     if (!parsedBody.ok) return parsedBody.response;
-    const { address, installments, shipping, cardToken, expectedTotalCents, customer } = parsedBody.data;
-
-    const parsedInstallments = installments;
-
-    if (!ABACATEPAY_KEY) {
-      console.error(abacateSandbox ? 'ABACATEPAY_SANDBOX_API_KEY not set' : 'ABACATEPAY_API_KEY not set');
-      return NextResponse.json({ error: 'Pagamento indisponível no momento. Tente em alguns minutos.' }, { status: 500 });
-    }
+    const { address, installments: parsedInstallments, shipping, cardToken, expectedTotalCents, customer } = parsedBody.data;
 
     const cart = await loadVerifiedCart(uid, decoded, settings);
     if (cart instanceof NextResponse) return cart;
@@ -158,19 +120,15 @@ export async function POST(req: NextRequest) {
     const overLimit = await pendingLimitResponse(uid);
     if (overLimit) return overLimit;
 
-    // Nome e e-mail vão no próprio pedido.
-    const userSnap = await adminDb.collection('users').doc(uid).get();
-    const userData = withPii(userSnap.data());
+    const { userData, customerName, customerEmail } = await orderCustomer(uid);
 
     const orderId = `ord_${randomBytes(8).toString('hex')}`;
     const orderRef = adminDb.collection('orders').doc(orderId);
     const now = new Date().toISOString();
     const reserveError = await reserveStockAndCreateOrder({ uid, cart, coupon, orderRef, order: {
       userId: uid,
-      // Cópia do nome/e-mail: a lista de pedidos do painel lia o cadastro
-      // de cada cliente, uma leitura por pedido.
-      customerName: ((userData.name ?? userData.displayName ?? '') as string).slice(0, 120),
-      customerEmail: ((userData.email ?? '') as string).slice(0, 200),
+      customerName,
+      customerEmail,
       items: verifiedItems,
       address,
       status: 'pending_payment',

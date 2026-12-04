@@ -1,0 +1,92 @@
+import { NextRequest, NextResponse } from 'next/server';
+import type { DecodedIdToken } from 'firebase-admin/auth';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { withPii } from '@/lib/piiCrypto';
+import { getSettings, getPauseNoticeNow } from '@/lib/settings';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { tooManyRequests } from '@/lib/security';
+import { guardGuestPayment } from '@/lib/guestGuard';
+import { requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { abacatePayKey } from '@/lib/abacatepayApi';
+
+type Settings = Awaited<ReturnType<typeof getSettings>>;
+
+export type PaymentCaller = {
+  decoded: DecodedIdToken;
+  uid: string;
+  settings: Settings;
+  abacateSandbox: boolean;
+  abacateKey: string;
+};
+
+const sessionExpired = () => NextResponse.json({ error: 'Sua sessão expirou. Entre de novo.' }, { status: 401 });
+
+/**
+ * Portas comuns a create-pix e create-checkout, antes de olhar o carrinho:
+ * limite por IP, login conferido (token vencido ou revogado vira 401, não
+ * 500), convidado com reCAPTCHA, login confiável, limite por conta, vendas
+ * pausadas e a chave da AbacatePay do ambiente escolhido no painel.
+ */
+export async function openPayment(
+  req: NextRequest,
+  ip: string,
+  limits: { name: 'pix' | 'checkout'; perIpPerHour: number; perUserPerHour: number },
+): Promise<NextResponse | PaymentCaller> {
+  const ipKey = `${limits.name}:ip:${ip}`;
+  if (!await rateLimit(ipKey, limits.perIpPerHour, 60 * 60 * 1000)) {
+    return tooManyRequests(rateLimitRetryAfter(ipKey));
+  }
+
+  const header = req.headers.get('Authorization');
+  if (!header?.startsWith('Bearer ')) return sessionExpired();
+  let decoded: DecodedIdToken;
+  try {
+    decoded = await adminAuth.verifyIdToken(header.slice(7), true);
+  } catch {
+    return sessionExpired();
+  }
+  const uid = decoded.uid;
+
+  // Convidado: precisa ter feito o registro com reCAPTCHA; limite por IP.
+  const guestBlock = await guardGuestPayment(decoded, ip);
+  if (guestBlock) return guestBlock;
+  // Senha usada direto no Firebase, sem a checagem do site: não compra no
+  // nome da conta. O pedido e a nota fiscal sairiam com o nome e o CPF da
+  // pessoa, para entregar onde o invasor quisesse.
+  const untrusted = await requireTrustedLogin(adminDb, decoded);
+  if (untrusted) return untrusted;
+
+  const uidKey = `${limits.name}:uid:${uid}`;
+  if (!await rateLimit(uidKey, limits.perUserPerHour, 60 * 60 * 1000)) {
+    return tooManyRequests(rateLimitRetryAfter(uidKey));
+  }
+
+  const settings = await getSettings();
+  // Vendas pausadas no painel: nenhum pedido novo é criado.
+  const paused = await getPauseNoticeNow();
+  if (paused) return NextResponse.json({ error: paused, code: 'sales_paused' }, { status: 503 });
+
+  const abacateSandbox = !!settings.abacatePaySandboxMode;
+  const abacateKey = abacatePayKey(abacateSandbox);
+  if (!abacateKey) {
+    console.error(abacateSandbox ? 'ABACATEPAY_SANDBOX_API_KEY not set' : 'ABACATEPAY_API_KEY not set');
+    return NextResponse.json({ error: 'Pagamento indisponível no momento. Tente em alguns minutos.' }, { status: 500 });
+  }
+
+  return { decoded, uid, settings, abacateSandbox, abacateKey };
+}
+
+/**
+ * Cadastro do cliente com CPF e telefone abertos, e a cópia do nome e do
+ * e-mail que vai no pedido: a lista de pedidos do painel lia o cadastro de
+ * cada cliente, uma leitura por pedido.
+ */
+export async function orderCustomer(uid: string) {
+  const userSnap = await adminDb.collection('users').doc(uid).get();
+  const userData = withPii(userSnap.data());
+  return {
+    userData,
+    customerName: ((userData.name ?? userData.displayName ?? '') as string).slice(0, 120),
+    customerEmail: ((userData.email ?? '') as string).slice(0, 200),
+  };
+}
