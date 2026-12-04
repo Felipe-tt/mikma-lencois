@@ -1,0 +1,6 @@
+{
+  "name": "node-gyp",
+  "version": "0.0.0-npm",
+  "description": "Vazio de propósito: quem compila é o node-gyp que vem com o npm (ver README.md).",
+  "private": true
+}
