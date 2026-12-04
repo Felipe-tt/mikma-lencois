@@ -19,6 +19,7 @@ import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
 import type { ColetaUber, DevolverPor } from '@/lib/returns/returnSteps';
 import type { Order, ReturnRequest } from '@/types';
 import { storeWhatsapp } from '@/lib/whatsapp';
+import { Thumb } from '@/components/ui/Thumb';
 
 type Troca = ReturnRequest & {
   defeito?: boolean;
@@ -248,7 +249,7 @@ export default function TrocaPage() {
             {t.novos.map(n => (
               <li key={n.sku} className="flex items-center gap-3 p-4">
                 {n.image
-                  ? <img src={n.image} alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-lg bg-warm object-cover" />
+                  ? <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-warm"><Thumb src={n.image} sizes="48px" /></span>
                   : <span aria-hidden="true" className="h-12 w-12 shrink-0 rounded-lg bg-warm" />}
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] leading-snug text-ink">{n.productName}</p>
@@ -278,7 +279,7 @@ export default function TrocaPage() {
             return (
               <li key={i.sku} className="flex items-center gap-3 p-4">
                 {foto
-                  ? <img src={foto} alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-lg bg-warm object-cover" />
+                  ? <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-warm"><Thumb src={foto} sizes="48px" /></span>
                   : <span aria-hidden="true" className="h-12 w-12 shrink-0 rounded-lg bg-warm" />}
                 <div className="min-w-0 flex-1">
                   <p className="text-[14px] leading-snug text-ink">{i.productName}</p>

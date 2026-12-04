@@ -10,6 +10,7 @@ import { auth } from '@/lib/firebase/client';
 import { CATEGORIES, SIZES, SIZE_LABEL, FABRICS } from '@/lib/productOptions';
 import { IconAlert, IconCamera, IconCheck, IconTrash, IconX } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
+import { Thumb } from '@/components/ui/Thumb';
 
 // ── Tipos ────────────────────────────────────────────────────────────────
 interface DraftImage { url: string; path: string }
@@ -678,7 +679,7 @@ export default function ImportarCsvPage() {
                   >
                     {d.images.map((img, i) => (
                       <div key={img.path} className="border border-mist bg-white group relative h-20 w-20 overflow-hidden rounded-xl">
-                        <img src={img.url} alt="" className="h-full w-full object-cover" />
+                        <Thumb src={img.url} sizes="80px" />
                         <button
                           onClick={() => removeImage(d, i)}
                           disabled={busy}
