@@ -3,7 +3,7 @@
 import { getMessaging, getToken, deleteToken, isSupported } from 'firebase/messaging';
 import app from '@/lib/firebase/client';
 
-export type PushEnableResult =
+type PushEnableResult =
   | { ok: true }
   | { ok: false; reason: 'unsupported' | 'permission_denied' | 'no_token' | 'error'; detail?: unknown };
 

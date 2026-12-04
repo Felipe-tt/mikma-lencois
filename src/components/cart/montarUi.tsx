@@ -39,7 +39,7 @@ export function OnlineStack({ people, max = 5 }: { people: { name: string; owner
   );
 }
 
-export function timeAgo(at: number, now: number) {
+function timeAgo(at: number, now: number) {
   const s = Math.max(0, Math.round((now - at) / 1000));
   if (s < 45) return 'agora';
   const m = Math.round(s / 60);
@@ -117,7 +117,7 @@ export function ChatBox({ messages, now, me, onSend, id }: {
 }
 
 /** "Ana e Bia curtiram": nomes numa frase curta. */
-export function likeText(names: string[]) {
+function likeText(names: string[]) {
   if (names.length === 0) return '';
   if (names.length === 1) return `${names[0]} curtiu`;
   if (names.length === 2) return `${names[0]} e ${names[1]} curtiram`;

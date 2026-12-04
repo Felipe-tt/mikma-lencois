@@ -224,7 +224,7 @@ export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
 }
 
 /** Itens de contato preenchidos no painel (e-mail, telefone, WhatsApp). */
-export function contactItems(id: StoreIdentity): ReactNode[] {
+function contactItems(id: StoreIdentity): ReactNode[] {
   const items: ReactNode[] = [];
   if (id.email) {
     items.push(

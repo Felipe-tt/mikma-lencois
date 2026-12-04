@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react';
 const IDLE_THRESHOLD_MS = 60_000;
 const MAX_BANNER_MS = 6_000; // some sozinho mesmo se nada confirmar a reconexão
 
-export function usePainelReconnecting() {
+function usePainelReconnecting() {
   const [reconnecting, setReconnecting] = useState(false);
 
   useEffect(() => {

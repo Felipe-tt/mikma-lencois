@@ -13,7 +13,7 @@ import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaCho
 import { SizeMeasures, lineForSize } from '@/components/product/SizeMeasures';
 import type { Product } from '@/types';
 
-export interface SheetAddOptions { swapSku: string | null; quantity: number }
+interface SheetAddOptions { swapSku: string | null; quantity: number }
 
 /**
  * Detalhes do produto sem sair do "Montar junto", com o mesmo que a página

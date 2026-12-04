@@ -5,7 +5,7 @@ import { SIZE_LABEL, FABRIC_LABEL, DEFAULT_COMPOSITION } from '@/lib/productOpti
 
 export const SITE_URL = 'https://mikma.com.br';
 
-export interface CatalogVariant {
+interface CatalogVariant {
   sku: string;
   size: string;
   /** Chave do tamanho (casal, queen...), para cruzar com a tabela de medidas. */
@@ -14,7 +14,7 @@ export interface CatalogVariant {
   inStock: boolean;
 }
 
-export interface CatalogEntry {
+interface CatalogEntry {
   id: string;
   name: string;
   description: string;

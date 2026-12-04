@@ -10,7 +10,7 @@
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 /** zxcvbn: 0 (trivial) a 4 (muito forte). Abaixo disso a senha e recusada. */
-export const PASSWORD_MIN_SCORE = 2;
+const PASSWORD_MIN_SCORE = 2;
 
 export type PasswordReport = {
   ok: boolean;

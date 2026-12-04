@@ -8,14 +8,14 @@ declare global {
 export const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
-export interface AnalyticsProduct {
+interface AnalyticsProduct {
   id: string;
   name: string;
   priceCents: number;
   category?: string;
 }
 
-export interface AnalyticsCartLine {
+interface AnalyticsCartLine {
   sku: string;
   productId: string;
   productName: string;
@@ -23,7 +23,7 @@ export interface AnalyticsCartLine {
   quantity: number;
 }
 
-export interface AnalyticsOrder {
+interface AnalyticsOrder {
   orderId: string;
   totalCents: number;
   items: AnalyticsCartLine[];

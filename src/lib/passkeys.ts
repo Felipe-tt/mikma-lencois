@@ -28,14 +28,14 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
  * localmente, com FIREBASE_PRIVATE_KEY.
  */
 
-export const MAX_PASSKEYS = 10;
+const MAX_PASSKEYS = 10;
 const CHALLENGE_TTL_MS = 5 * 60_000;
 
 export class PasskeyError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
 
-export interface PasskeyRecord {
+interface PasskeyRecord {
   uid: string;
   publicKey: string; // base64url
   counter: number;
@@ -48,7 +48,7 @@ export interface PasskeyRecord {
 }
 
 /** Lista pública (para o perfil): sem chave pública nem contador. */
-export interface PasskeySummary {
+interface PasskeySummary {
   id: string;
   name: string;
   createdAt: string;

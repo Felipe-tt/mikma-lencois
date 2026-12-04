@@ -83,7 +83,7 @@ export function isCorreios(carrier: CarrierKey): boolean {
 }
 
 /** True se é Jadlog (Package ou Expresso). */
-export function isJadlog(carrier: CarrierKey): boolean {
+function isJadlog(carrier: CarrierKey): boolean {
   return carrier === 'jadlog_package' || carrier === 'jadlog_expresso';
 }
 

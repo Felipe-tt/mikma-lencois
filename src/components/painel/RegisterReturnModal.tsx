@@ -11,7 +11,7 @@ import { staffActor } from '@/lib/staffActor';
 
 export const CAMINHO_LABEL: Record<DevolverPor, string> = { correios: 'Correios', uber: 'Uber busca no cliente', loja: 'Cliente entrega na loja' };
 /** Caminhos que a equipe pode escolher: os do pedido e sempre Correios. */
-export const caminhosDaEquipe = (order: Parameters<typeof opcoesDevolucao>[0]): DevolverPor[] => [...new Set<DevolverPor>([...opcoesDevolucao(order), 'correios'])];
+const caminhosDaEquipe = (order: Parameters<typeof opcoesDevolucao>[0]): DevolverPor[] => [...new Set<DevolverPor>([...opcoesDevolucao(order), 'correios'])];
 
 interface Props {
   order: Order;

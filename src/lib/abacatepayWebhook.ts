@@ -23,8 +23,8 @@ export const ABACATEPAY_PUBLIC_HMAC_KEY = 't9dXRhHHo3yDEj5pVDYz0frf7q6bMKyMRmxxC
 /** Tolerância de relógio do Standard Webhooks (contra replay). */
 const TOLERANCE_SECONDS = 5 * 60;
 
-export type WebhookScheme = 'standard' | 'legacy' | 'store';
-export type WebhookVerification =
+type WebhookScheme = 'standard' | 'legacy' | 'store';
+type WebhookVerification =
   | { ok: true; scheme: WebhookScheme; deliveryId: string | null }
   | { ok: false; reason: string };
 

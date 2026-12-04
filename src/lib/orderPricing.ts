@@ -33,7 +33,7 @@ export interface CouponCustomerUsage {
   hasPaidOrder: boolean
 }
 
-export interface CouponResult {
+interface CouponResult {
   valid: boolean
   /** Motivo em português, pronto pra mostrar ao cliente, quando valid=false */
   reason?: string
@@ -136,7 +136,7 @@ export function computeCardTotalCents(args: {
  * (valor cobrado) e no checkout (valor mostrado): antes a tabela vivia só na
  * rota de pagamento e o checkout mostrava "6x de R$ X" sem os juros.
  */
-export const INSTALLMENT_FEES: Readonly<Record<number, number>> = {
+const INSTALLMENT_FEES: Readonly<Record<number, number>> = {
   1: 0,
   2: 0,
   3: 0,
@@ -156,10 +156,10 @@ export function installmentFeeRate(installments: number): number {
 }
 
 /** Cartão só a partir deste valor, mesmo que o painel configure menos. */
-export const CARD_MIN_CENTS = 10_000;
-export const MAX_INSTALLMENTS = 8;
+const CARD_MIN_CENTS = 10_000;
+const MAX_INSTALLMENTS = 8;
 /** Cada parcela tem pelo menos este valor (sobre o preço à vista). */
-export const MIN_INSTALLMENT_CENTS = 10_000;
+const MIN_INSTALLMENT_CENTS = 10_000;
 
 /**
  * Valor mínimo do pedido para pagar com cartão: o do painel

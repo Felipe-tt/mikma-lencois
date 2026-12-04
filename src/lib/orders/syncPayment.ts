@@ -3,7 +3,7 @@ import { checkPixStatus, getCheckoutStatus, getTransparent } from '@/lib/abacate
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { expirePixOrder } from '@/lib/orders/expirePixOrder';
 
-export type SyncResult = 'paid' | 'expired' | 'pending' | 'unchanged' | 'error';
+type SyncResult = 'paid' | 'expired' | 'pending' | 'unchanged' | 'error';
 
 /**
  * Consulta a AbacatePay e alinha o pedido com o status real da cobrança.

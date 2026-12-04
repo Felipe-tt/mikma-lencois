@@ -1,4 +1,4 @@
-export interface StockLine {
+interface StockLine {
   sku: string;
   quantity: number;
   productId: string; // só pra mensagem de erro amigável ("X não tem estoque"), não usado na lógica

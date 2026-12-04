@@ -12,14 +12,14 @@ import type { NfeEnvironment } from './config';
 
 export interface SefazCert { pfx: Buffer; password: string }
 
-export type AuthorizeResult =
+type AuthorizeResult =
   | { kind: 'autorizada'; nProt: string; dhRecbto?: string; xml?: string; proc: unknown }
   | { kind: 'rejeitada'; cStat: string; motivo: string }
   | { kind: 'denegada'; cStat: string; motivo: string }
   | { kind: 'duplicada' } // a SEFAZ já tem esta chave: consultar
   | { kind: 'incerta'; motivo: string }; // pode ter chegado: consultar antes de reenviar
 
-export type ConsultResult =
+type ConsultResult =
   | { kind: 'autorizada'; nProt: string; dhRecbto?: string; protNFe: unknown }
   | { kind: 'cancelada' }
   | { kind: 'denegada'; motivo: string }

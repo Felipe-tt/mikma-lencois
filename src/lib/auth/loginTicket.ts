@@ -148,7 +148,7 @@ export async function issueChallengeTicket(db: Firestore, email: string, challen
  * gasto. Sem ticket, só diz se o login já era confiável (o navegador
  * pergunta uma vez por sessão).
  */
-export interface TrustDeps {
+interface TrustDeps {
   /** Conta no Firebase Auth (adminAuth.getUser), para conferir a entrada pelo Google. */
   getUser?: (uid: string) => Promise<Pick<UserRecord, 'uid' | 'email' | 'tokensValidAfterTime' | 'providerData'>>;
 }

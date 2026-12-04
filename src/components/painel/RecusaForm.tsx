@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 /** Motivos prontos para recusar; o texto do vendedor completa (obrigatório). */
-export const MOTIVOS_RECUSA = {
+const MOTIVOS_RECUSA = {
   comum: [
     'Fora do prazo de 7 dias',
     'Peças lavadas ou com sinais de uso',

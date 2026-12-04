@@ -61,9 +61,9 @@ export function parseMattressWidthsFromSizeGuide(sizeGuideRowsJson: string | und
   return map;
 }
 
-export type MatchConfidence = 'exata' | 'proxima' | 'incerta';
+type MatchConfidence = 'exata' | 'proxima' | 'incerta';
 
-export interface SizeMatchResult {
+interface SizeMatchResult {
   size: MattressSizeKey;
   confidence: MatchConfidence;
   /** Diferença de largura, em cm, até o tamanho escolhido. */

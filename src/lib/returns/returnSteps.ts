@@ -13,7 +13,7 @@ export interface ColetaUber {
   entregueEm?: string;
 }
 
-export interface TrocaParaEtapas {
+interface TrocaParaEtapas {
   status: 'solicitada' | 'aprovada' | 'recusada' | 'concluida';
   createdAt: string;
   updatedAt?: string;
@@ -25,7 +25,7 @@ export interface TrocaParaEtapas {
   recebidaEm?: string;
 }
 
-export interface Etapa { id: EtapaId; label: string; feita: boolean; quando?: string }
+interface Etapa { id: EtapaId; label: string; feita: boolean; quando?: string }
 
 export function etapasDaTroca(t: TrocaParaEtapas): { etapas: Etapa[]; atual: EtapaId | 'recusada' } {
   const por = t.devolverPor ?? 'correios';

@@ -4,7 +4,6 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
 import { assessRisk, type OrderRisk, type RiskAssessment } from '@/lib/fraudSignals';
 
-export type { OrderRisk } from '@/lib/fraudSignals';
 import { notifySeller } from '@/lib/push/notifySeller';
 import type { Order } from '@/types';
 
@@ -19,7 +18,7 @@ import type { Order } from '@/types';
  */
 
 const DAY = 24 * 60 * 60 * 1000;
-export const orderRiskRef = (orderId: string) => adminDb.collection('orderRisk').doc(orderId);
+const orderRiskRef = (orderId: string) => adminDb.collection('orderRisk').doc(orderId);
 
 /** Avaliação gravada: a da coleção da equipe ou, em pedido antigo, a do próprio pedido. */
 export async function readStoredRisk(orderId: string): Promise<OrderRisk | null> {
