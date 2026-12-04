@@ -7,6 +7,7 @@ import { auth } from '@/lib/firebase/client';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { cobrancaAbacate, valorDaDevolucao, type PedidoParaEstorno } from '@/lib/returns/estorno';
 import { formatCurrency } from '@/lib/utils/format';
+import { callApi } from '@/lib/callApi';
 
 export interface EstornoView {
   status: 'processando' | 'feito' | 'falhou';
@@ -18,15 +19,12 @@ export interface EstornoView {
 }
 
 async function chamar(returnId: string, method: 'POST' | 'GET', modo?: 'abacatepay' | 'fora'): Promise<{ error: string | null; estorno?: EstornoView | null }> {
-  const token = await auth.currentUser?.getIdToken();
-  if (!token) return { error: 'Sua sessão expirou. Entre de novo.' };
+  if (!auth.currentUser) return { error: 'Sua sessão expirou. Entre de novo.' };
   try {
-    const res = await fetch(`/api/painel/trocas/${returnId}/estorno`, {
+    const { res, data } = await callApi<{ estorno: EstornoView | null }>(`/api/painel/trocas/${returnId}/estorno`, {
       method,
-      headers: { Authorization: `Bearer ${token}`, ...(modo ? { 'Content-Type': 'application/json' } : {}) },
-      ...(modo ? { body: JSON.stringify({ modo }) } : {}),
+      ...(modo ? { body: { modo } } : {}),
     });
-    const data = await res.json().catch(() => ({}));
     return res.ok ? { error: null, estorno: data.estorno } : { error: data.error ?? 'Não foi possível devolver o dinheiro agora.' };
   } catch {
     return { error: 'Sem conexão. Tente de novo.' };

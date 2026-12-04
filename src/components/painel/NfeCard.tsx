@@ -6,6 +6,7 @@ import type { NfeRecord, NfeStatus } from '@/lib/nfe/types';
 import type { NfeEnvironment } from '@/lib/nfe/config';
 import { nfeDocUrl } from '@/lib/nfe/links';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { callApi } from '@/lib/callApi';
 
 const STATUS_LABEL: Record<NfeStatus, string> = {
   processando: 'Enviando à SEFAZ',
@@ -131,13 +132,10 @@ export function NfeCard({ order, user, hasCertificate }: {
     setBusy(environment);
     setError(null);
     try {
-      const token = await user?.getIdToken();
-      const res = await fetch(`/api/orders/${order.id}/nfe`, {
+      const { res, data } = await callApi(`/api/orders/${order.id}/nfe`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ action, environment, justificativa }),
+        body: { action, environment, justificativa },
       });
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) setError(data.error ?? 'Não foi possível falar com a SEFAZ.');
     } catch {
       setError('Erro de conexão. Tente de novo.');

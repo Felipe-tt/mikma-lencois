@@ -8,6 +8,7 @@ import { IconX } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 import { devolucaoPadrao, opcoesDevolucao, type DevolverPor } from '@/lib/returnRequest';
 import { staffActor } from '@/lib/staffActor';
+import { callApi } from '@/lib/callApi';
 
 export const CAMINHO_LABEL: Record<DevolverPor, string> = { correios: 'Correios', uber: 'Uber busca no cliente', loja: 'Cliente entrega na loja' };
 /** Caminhos que a equipe pode escolher: os do pedido e sempre Correios. */
@@ -76,9 +77,7 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
       });
       // Confirma ao cliente, por e-mail, que o pedido de troca foi registrado
       // (Decreto 7.962/2013, art. 5º, § 4º). Sem conexão, a troca já ficou salva.
-      user?.getIdToken()
-        .then(token => fetch(`/api/painel/trocas/${ref.id}/avisar`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } }))
-        .catch(() => {});
+      callApi(`/api/painel/trocas/${ref.id}/avisar`, { method: 'POST' }).catch(() => {});
       onDone();
     } catch (err) {
       console.error('[registrar-troca] falha ao salvar', err);

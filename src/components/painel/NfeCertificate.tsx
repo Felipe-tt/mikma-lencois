@@ -2,6 +2,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { callApi } from '@/lib/callApi';
 
 type CertInfo = { titular: string; cnpj: string | null; validFrom: string; validTo: string };
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
@@ -19,10 +20,8 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const id = useId();
 
-  async function api(init?: RequestInit) {
-    const token = await user?.getIdToken();
-    const res = await fetch('/api/painel/nfe', { ...init, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` } });
-    const data = await res.json().catch(() => ({}));
+  async function api(init?: { method: 'POST' | 'DELETE'; body?: unknown }) {
+    const { res, data } = await callApi<{ certificate: CertInfo | null }>('/api/painel/nfe', init);
     if (!res.ok) throw new Error(data.error ?? 'Não foi possível falar com o servidor.');
     return data as { certificate: CertInfo | null };
   }
@@ -30,7 +29,6 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
   useEffect(() => {
     if (!user) return;
     api().then(d => setInfo(d.certificate)).catch(() => setInfo(null));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   async function upload() {
@@ -42,7 +40,7 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
       const bytes = new Uint8Array(await file.arrayBuffer());
       let binary = '';
       bytes.forEach(b => { binary += String.fromCharCode(b); });
-      const d = await api({ method: 'POST', body: JSON.stringify({ pfxBase64: btoa(binary), password }) });
+      const d = await api({ method: 'POST', body: { pfxBase64: btoa(binary), password } });
       setInfo(d.certificate);
       setFile(null);
       setPassword('');

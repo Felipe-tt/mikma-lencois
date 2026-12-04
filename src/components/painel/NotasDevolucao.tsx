@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
-import { auth } from '@/lib/firebase/client';
+import { callApi } from '@/lib/callApi';
 
 interface Nota { status: string; numero?: number; chave?: string; mensagem?: string | null; authorizedAt?: string }
 interface Devolucao { id: string; type: 'troca' | 'devolucao'; status: string; createdAt: string }
@@ -48,13 +48,10 @@ export function NotasDevolucao({ orderId }: { orderId: string }) {
   async function emitir(key: string) {
     setBusy(key); setError('');
     try {
-      const token = await auth.currentUser?.getIdToken();
-      const res = await fetch(`/api/orders/${orderId}/nfe-devolucao`, {
+      const { res, data } = await callApi(`/api/orders/${orderId}/nfe-devolucao`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ devolucao: key, environment: env }),
+        body: { devolucao: key, environment: env },
       });
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) setError(data.error ?? 'Não foi possível emitir agora.');
     } catch { setError('Sem conexão. Tente de novo.'); } finally { setBusy(''); }
   }

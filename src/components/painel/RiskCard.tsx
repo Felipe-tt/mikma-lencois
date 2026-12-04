@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Order } from '@/types';
 import type { OrderRisk, RiskAssessment } from '@/lib/fraudSignals';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { callApi } from '@/lib/callApi';
 
 /**
  * Detector de golpe no painel do pedido. Mostra a avaliação gravada no
@@ -20,10 +21,8 @@ export function RiskCard({ order, user }: { order: Order; user: { getIdToken: ()
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    user.getIdToken()
-      .then(token => fetch(`/api/painel/pedidos/${order.id}/fraud-signals`, { headers: { Authorization: `Bearer ${token}` } }))
-      .then(res => (res.ok ? res.json() : null))
-      .then(data => { if (!cancelled) setRisk(data?.risk ?? null); })
+    callApi<{ risk: RiskAssessment & Partial<OrderRisk> }>(`/api/painel/pedidos/${order.id}/fraud-signals`)
+      .then(({ res, data }) => { if (!cancelled) setRisk(res.ok ? data.risk ?? null : null); })
       .catch(() => {});
     return () => { cancelled = true; };
   }, [hold, order.id, user]);
@@ -40,13 +39,10 @@ export function RiskCard({ order, user }: { order: Order; user: { getIdToken: ()
     setBusy(true);
     setError(null);
     try {
-      const token = await user?.getIdToken();
-      const res = await fetch(`/api/painel/pedidos/${order.id}/fraud-signals`, {
+      const { res, data } = await callApi<{ risk: RiskAssessment & Partial<OrderRisk> }>(`/api/painel/pedidos/${order.id}/fraud-signals`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ action: 'release' }),
+        body: { action: 'release' },
       });
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) setError(data.error ?? 'Não foi possível liberar.');
       else if (data.risk) setRisk(data.risk);
     } catch {
