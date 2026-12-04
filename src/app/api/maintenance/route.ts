@@ -1,12 +1,11 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { adminDb, adminAuth } from '@/lib/firebase/admin';
-import { extractBearer, tooManyRequests, validateBody } from '@/lib/security';
+import { adminDb } from '@/lib/firebase/admin';
+import { requireStaff, tooManyRequests, validateBody } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { maintenanceActionSchema } from './schema';
 import { maintenanceDocId } from '@/lib/maintenanceQueue';
-import { hasSecondFactor } from '@/lib/staffMfa';
 import { staffName } from '@/lib/staffName';
 
 // Validação simples de IPv4/IPv6, evita que um valor arbitrário em
@@ -20,21 +19,11 @@ function isValidIp(ip: string): boolean {
   return ip.includes(':') && IPV6_RE.test(ip);
 }
 
-async function verifySeller(req: NextRequest) {
-  const result = extractBearer(req);
-  if ('response' in result) return null;
-  try {
-    const decoded = await adminAuth.verifyIdToken(result.token, true);
-    if (decoded.role !== 'seller' && decoded.role !== 'admin') return null;
-    if (!hasSecondFactor(decoded)) return null;
-    return decoded;
-  } catch { return null; }
-}
 
 // GET, retorna status atual + queue
 export async function GET(req: NextRequest) {
-  const user = await verifySeller(req);
-  if (!user) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+  const user = await requireStaff(req);
+  if (user instanceof NextResponse) return user;
 
   const snap = await adminDb.doc('maintenance/status').get();
   const status = snap.exists ? snap.data() : { active: false };
@@ -49,8 +38,8 @@ export async function GET(req: NextRequest) {
 
 // POST, toggle manutenção ou liberar IP
 export async function POST(req: NextRequest) {
-  const user = await verifySeller(req);
-  if (!user) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+  const user = await requireStaff(req);
+  if (user instanceof NextResponse) return user;
 
   if (!await rateLimit(`maintenance:${user.uid}`, 30, 60 * 1000)) {
     return tooManyRequests(rateLimitRetryAfter(`maintenance:${user.uid}`));

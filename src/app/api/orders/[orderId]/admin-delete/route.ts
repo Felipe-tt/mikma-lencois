@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer, getClientIp, tooManyRequests } from '@/lib/security';
+import { adminDb } from '@/lib/firebase/admin';
+import { requireAdmin, getClientIp, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { orderStockLines } from '@/lib/orderStockLines';
 import { orderCode } from '@/lib/stockHistory';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { uberCancelDelivery } from '@/lib/uber-direct';
-import { hasSecondFactor } from '@/lib/staffMfa';
 import { recomputeShippingLedger } from '@/lib/shipping-ledger';
 
 const PAID_ACTIVE = new Set(['paid', 'preparing', 'shipped']);
@@ -30,20 +29,10 @@ type StockEntry = { order?: string; source?: string; type?: 'in' | 'out'; quanti
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-
-  let uid: string;
-  try {
-    // checkRevoked: admin rebaixado não apaga com token antigo.
-    const decoded = await adminAuth.verifyIdToken(bearer.token, true);
-    if ((decoded as { role?: string }).role !== 'admin' || !hasSecondFactor(decoded)) {
-      return NextResponse.json({ error: 'Só o administrador pode apagar este pedido.' }, { status: 403 });
-    }
-    uid = decoded.uid;
-  } catch {
-    return NextResponse.json({ error: 'Sua sessão expirou. Entre de novo.' }, { status: 401 });
-  }
+  // checkRevoked: admin rebaixado não apaga com token antigo.
+  const who = await requireAdmin(req);
+  if (who instanceof NextResponse) return who;
+  const uid = who.uid;
 
   if (!await rateLimit(`admin-delete:${uid}`, 30, 60_000) || !await rateLimit(`admin-delete-ip:${getClientIp(req)}`, 60, 60_000)) {
     return tooManyRequests(rateLimitRetryAfter(`admin-delete:${uid}`), 'Muitas tentativas. Aguarde um pouco.');
