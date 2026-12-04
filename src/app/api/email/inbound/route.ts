@@ -3,7 +3,7 @@ import { conversationIdFor } from '@/lib/email/conversationId';
 import { emailFromHeader, nameFromHeader } from '@/lib/email/address';
 import { stripQuotedHtml } from '@/lib/email/stripQuoted';
 import { Webhook } from 'svix';
-import { Resend } from 'resend';
+import { getResend } from '@/lib/email';
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { privateFileMetadata } from '@/lib/storageFiles';
 import { isInlineImage } from '@/lib/email/attachments';
@@ -14,19 +14,12 @@ import { getClientIp, tooManyRequests } from '@/lib/security';
 import { resendEventSchema } from './schema';
 import { readBodyText } from '@/lib/body';
 
-let _resend: Resend | null = null;
-function getResend(): Resend {
-  if (!_resend) _resend = new Resend(process.env.RESEND_API_KEY);
-  return _resend;
-}
-
 interface ResendInboundEvent {
   type: string;
   created_at: string;
   data: { email_id: string; from: string; to: string[]; subject?: string };
 }
 
-type AnyResend = any;
 
 const extractEmail = emailFromHeader;
 const extractName = nameFromHeader;
@@ -125,8 +118,8 @@ export async function POST(req: NextRequest) {
   // ── 1. Busca conteúdo completo (webhook só traz metadados) ─────────────────
   // html_format=data_uri (padrão): imagens inline já vêm como base64 no HTML
   // Não precisa substituir CIDs, Resend já faz isso por nós
-  const resendAny = getResend() as AnyResend;
-  const { data: fullEmail, error: fetchErr } = await resendAny.emails.receiving.get(email_id);
+  const resend = getResend();
+  const { data: fullEmail, error: fetchErr } = await resend.emails.receiving.get(email_id);
   if (fetchErr || !fullEmail) {
     console.error('Erro ao buscar e-mail completo:', fetchErr);
     return NextResponse.json({ error: 'Erro ao buscar conteúdo do e-mail' }, { status: 500 });
@@ -187,8 +180,9 @@ export async function POST(req: NextRequest) {
   const attachmentsMeta: { id: string; filename: string; content_type: string; content_id?: string; download_url?: string }[] = [];
 
   try {
-    const { data: attList } = await resendAny.emails.attachments.list({ emailId: email_id });
-    if (Array.isArray(attList?.data)) attachmentsMeta.push(...attList.data);
+    const { data: attList } = await resend.emails.attachments.list({ emailId: email_id });
+    // Anexo sem nome (alguns clientes mandam assim) antes quebrava no upload e sumia.
+    if (Array.isArray(attList?.data)) attachmentsMeta.push(...attList.data.map(att => ({ ...att, filename: att.filename || 'anexo' })));
   } catch (err) {
     console.warn('Falha ao listar attachments:', err);
   }
@@ -229,7 +223,7 @@ export async function POST(req: NextRequest) {
   const convRef = adminDb.collection('conversations').doc(convId);
 
   try {
-    await adminDb.runTransaction(async (tx: AnyResend) => {
+    await adminDb.runTransaction(async (tx) => {
       const snap = await tx.get(convRef);
       tx.set(
         convRef,
