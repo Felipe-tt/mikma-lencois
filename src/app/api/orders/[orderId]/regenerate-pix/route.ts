@@ -1,15 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
 import { withPii } from '@/lib/piiCrypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { extractBearer, getClientIp, tooManyRequests } from '@/lib/security';
+import { requireTrustedUser, getClientIp, tooManyRequests } from '@/lib/security';
 import { sanitizePixDescription } from '@/lib/abacatepay';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { StockError } from '@/lib/errors';
 import { getPauseNoticeNow } from '@/lib/settings';
-import type { DecodedIdToken } from 'firebase-admin/auth';
-import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
 
 
@@ -27,19 +25,9 @@ type StockItem = { productId: string; sku: string; quantity: number; swapSku?: s
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   const ip = getClientIp(req);
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-
-  let decoded: DecodedIdToken;
-  try {
-    decoded = await adminAuth.verifyIdToken(bearer.token, true);
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
+  const decoded = await requireTrustedUser(req);
+  if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
-  // Senha usada direto no Firebase, sem a checagem do site: não mexe nos pedidos.
-  const untrusted = await requireTrustedLogin(adminDb, decoded);
-  if (untrusted) return untrusted;
 
   // Dual rate limit: por IP e por usuário (mais restrito)
   const ipKey  = `regen-pix:ip:${ip}`;
