@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { requireStaff, limitPerMinute } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
 import { withPii } from '@/lib/piiCrypto';
 import { recordShippingSpent } from '@/lib/shipping-ledger';
@@ -30,7 +29,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   const { returnId } = await params;
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`coleta-uber:${who.uid}`, 10, 60_000)) return tooManyRequests(rateLimitRetryAfter(`coleta-uber:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
+  const limited = await limitPerMinute(req, 'coleta-uber', who.uid, 10);
+  if (limited) return limited;
 
   const ref = adminDb.collection('returns').doc(returnId);
   const snap = await ref.get();
@@ -112,7 +112,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
   const { returnId } = await params;
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`coleta-uber:${who.uid}`, 10, 60_000)) return tooManyRequests(rateLimitRetryAfter(`coleta-uber:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
+  const limited = await limitPerMinute(req, 'coleta-uber', who.uid, 10);
+  if (limited) return limited;
   const ref = adminDb.collection('returns').doc(returnId);
   const coleta = (await ref.get()).get('coletaUber') as Coleta | undefined;
   if (!coleta) return NextResponse.json({ error: 'Nenhum entregador foi chamado para esta troca.' }, { status: 404 });

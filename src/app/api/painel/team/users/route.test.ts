@@ -5,10 +5,8 @@ const state = vi.hoisted(() => ({ pages: [] as unknown[][], byEmail: {} as Recor
 
 vi.mock('@/lib/security', () => ({
   verifyAuth: async () => ({ ok: true, decoded: { uid: 'admin1' } }),
-  getClientIp: () => '1.1.1.1',
-  tooManyRequests: () => new Response(null, { status: 429 }),
+  limitPerMinute: async () => null,
 }));
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
 vi.mock('@/lib/firebase/admin', () => ({
   adminAuth: {
     listUsers: async (_n: number, token?: string) => {

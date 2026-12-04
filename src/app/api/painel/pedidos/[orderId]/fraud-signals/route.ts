@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
-import { validateBody, requireStaff, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { assessOrderRisk, readStoredRisk, releaseOrderRisk, storeOrderRisk } from '@/lib/orders/risk';
 
 /**
@@ -35,7 +34,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const { orderId } = await params;
   const who = await staff(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`risk:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`risk:${who.uid}`), 'Muitas tentativas');
+  const limited = await limitPerMinute(req, 'risk', who.uid, 20, 'Muitas tentativas');
+  if (limited) return limited;
   const parsed = await validateBody(req, bodySchema);
   if (!parsed.ok) return parsed.response;
   if (parsed.data.action === 'release') {

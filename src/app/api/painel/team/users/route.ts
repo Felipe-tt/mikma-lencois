@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { UserRecord } from 'firebase-admin/auth';
 import { z } from 'zod';
 import { adminAuth } from '@/lib/firebase/admin';
-import { verifyAuth, getClientIp, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyAuth, limitPerMinute } from '@/lib/security';
 
 // O Admin SDK não busca por texto. E-mail completo vai direto na conta
 // (vale para qualquer tamanho de loja); parte do e-mail ou do nome percorre
@@ -31,11 +30,8 @@ export async function GET(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['admin'] });
   if (!auth.ok) return auth.response;
 
-  const ip = getClientIp(req);
-  const key = `team-search:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 30, 60_000) || !await rateLimit(`team-search-ip:${ip}`, 60, 60_000)) {
-    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas buscas. Aguarde um pouco.');
-  }
+  const limited = await limitPerMinute(req, 'team-search', auth.decoded.uid, 30, 'Muitas buscas. Aguarde um pouco.');
+  if (limited) return limited;
 
   const q = (req.nextUrl.searchParams.get('q') ?? '').trim().toLowerCase();
 
