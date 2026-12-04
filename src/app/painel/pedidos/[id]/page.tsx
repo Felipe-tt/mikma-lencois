@@ -963,7 +963,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                 </div>
                 {shipping?.priceCents !== undefined && (
                   <span className="text-[14px] font-bold text-ink">
-                    {shipping.priceCents === 0 ? 'Grátis' : `R$ ${(shipping.priceCents / 100).toFixed(2).replace('.', ',')}`}
+                    {shipping.priceCents === 0 ? 'Grátis' : formatCurrency(shipping.priceCents)}
                   </span>
                 )}
               </div>
