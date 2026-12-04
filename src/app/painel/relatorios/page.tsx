@@ -8,6 +8,7 @@ import { db } from '@/lib/firebase/db';
 import { carrierNameVendor, type CarrierKey } from '@/lib/carriers';
 import type { Order } from '@/types';
 import { refundedCents } from '@/lib/orders/refunded';
+import { formatCurrency } from '@/lib/utils/format';
 
 type Period = '7d' | '30d' | '90d';
 type Stats = {
@@ -20,7 +21,6 @@ type Stats = {
   byCarrier: { name: string; count: number }[];
 };
 
-const fmt = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 const PERIODS: { id: Period; label: string; days: number }[] = [
   { id: '7d',  label: '7 dias',  days: 7 },
@@ -219,10 +219,10 @@ export default function RelatoriosPage() {
               lado (antes eram três cartões de 150px empilhados). */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
-              { Icon: IconMoney,   label: 'Faturamento', value: fmt(stats.revenue),   desc: 'pedidos pagos, menos devoluções' },
+              { Icon: IconMoney,   label: 'Faturamento', value: formatCurrency(stats.revenue),   desc: 'pedidos pagos, menos devoluções' },
               { Icon: IconBox,     label: 'Pedidos',     value: String(stats.orders), desc: 'pedidos no período' },
-              { Icon: IconReceipt, label: 'Ticket médio', value: fmt(stats.avgTicket), desc: 'valor médio por pedido' },
-              ...(stats.refundedCents > 0 ? [{ Icon: IconMoney, label: 'Devolvido', value: fmt(stats.refundedCents), desc: 'estornos e devoluções aos clientes' }] : []),
+              { Icon: IconReceipt, label: 'Ticket médio', value: formatCurrency(stats.avgTicket), desc: 'valor médio por pedido' },
+              ...(stats.refundedCents > 0 ? [{ Icon: IconMoney, label: 'Devolvido', value: formatCurrency(stats.refundedCents), desc: 'estornos e devoluções aos clientes' }] : []),
             ].map((k, i) => (
               <div key={k.label} className={`panel-stat min-w-0 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}>
                 <span className="panel-stat-icon mb-3"><k.Icon size={17} /></span>
@@ -241,7 +241,7 @@ export default function RelatoriosPage() {
             ].map(r => (
               <div key={r.label} className="flex items-baseline justify-between gap-1 sm:flex-col sm:items-start">
                 <span className="text-[11px] font-semibold text-faint">{r.label}</span>
-                <span className="tabular-nums text-[15px] font-semibold text-ink">{r.value < 0 ? `− ${fmt(-r.value)}` : fmt(Math.abs(r.value))}</span>
+                <span className="tabular-nums text-[15px] font-semibold text-ink">{r.value < 0 ? `− ${formatCurrency(-r.value)}` : formatCurrency(Math.abs(r.value))}</span>
                 <span className="hidden text-[10.5px] text-faint sm:block">{r.hint}</span>
               </div>
             ))}
@@ -268,7 +268,7 @@ export default function RelatoriosPage() {
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
                         <span className="tabular-nums text-[11px] text-faint">{plural(p.qty, 'unidade', 'unidades')}</span>
-                        <span className="tabular-nums text-[13px] font-semibold text-ink">{fmt(p.revenue)}</span>
+                        <span className="tabular-nums text-[13px] font-semibold text-ink">{formatCurrency(p.revenue)}</span>
                       </div>
                     </div>
                     <div

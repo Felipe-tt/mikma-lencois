@@ -402,15 +402,15 @@ export default function ProductForm({ initial }: Props) {
     </p>
   ) : null;
 
-  const [existingSkus, setExistingSkus] = useState<Record<string, { quantity: number; reserved: number }>>({});
+  const [existingSkus, setExistingSkus] = useState<Record<string, { quantity: number; reserved: number; color?: string; colorName?: string }>>({});
   useEffect(() => {
     if (!isEdit || !initial?.id) return;
     const productId = initial.id;
     getDocs(query(collection(db, 'inventory'), where('productId', '==', productId))).then(snap => {
-      const map: Record<string, { quantity: number; reserved: number }> = {};
+      const map: Record<string, { quantity: number; reserved: number; color?: string; colorName?: string }> = {};
       snap.forEach(d => {
         const data = d.data();
-        map[d.id] = { quantity: data.quantity ?? 0, reserved: data.reserved ?? 0 };
+        map[d.id] = { quantity: data.quantity ?? 0, reserved: data.reserved ?? 0, color: data.variant?.color, colorName: data.variant?.colorName };
       });
       setExistingSkus(map);
     }).catch(() => {});
@@ -766,10 +766,22 @@ export default function ProductForm({ initial }: Props) {
             .filter(({ variantId }) => !existingSkus[`${productId}_${variantId}`])
             .map(({ variantId, r }) => setDoc(doc(db, 'inventory', `${productId}_${variantId}`), {
               productId, sku: `${productId}_${variantId}`,
-              variant: { id: variantId, size, fabric: r.fabric, color: r.color, colorName: r.colorName.trim() },
+              variant: { id: variantId, size, fabric: r.fabric, color: r.color, colorName: finalColorName(r.colorName) },
               quantity: 0, reserved: 0, lowStockThreshold: 3, history: [],
               updatedAt: serverTimestamp(),
             })),
+          // Cor trocada numa variação que já existe: o estoque guarda o nome
+          // também (alerta de estoque baixo), senão ficava o antigo.
+          ...rows.flatMap(r => {
+            const sku = `${productId}_${variantIdFor(size, r.fabric)}`;
+            const current = existingSkus[sku];
+            const colorName = finalColorName(r.colorName);
+            if (!current || (current.colorName === colorName && current.color === r.color)) return [];
+            // Só o rótulo: se a regra recusar (estoque antigo sem algum
+            // campo), o produto salva mesmo assim.
+            return [updateDoc(doc(db, 'inventory', sku), { 'variant.color': r.color, 'variant.colorName': colorName, updatedAt: serverTimestamp() })
+              .catch(err => console.warn('[ProductForm] não foi possível atualizar a cor no estoque', sku, err))];
+          }),
         ]);
       } else {
         // Mesmo ID em novas tentativas: se o produto foi gravado e o estoque
@@ -783,7 +795,7 @@ export default function ProductForm({ initial }: Props) {
           const sku = `${newRef.id}_${variantId}`;
           return setDoc(doc(db, 'inventory', sku), {
             productId: newRef.id, sku,
-            variant: { id: variantId, size, fabric: r.fabric, color: r.color, colorName: r.colorName.trim() },
+            variant: { id: variantId, size, fabric: r.fabric, color: r.color, colorName: finalColorName(r.colorName) },
             quantity: r.qty, reserved: 0, lowStockThreshold: 3, history: [],
             updatedAt: serverTimestamp(),
           });

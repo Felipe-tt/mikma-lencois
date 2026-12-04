@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer, validateBody } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { extractBearer, validateBody, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom } from '@/lib/nfe/config';
 import { CertificateError, certificateInfo, removeCertificate, saveCertificate } from '@/lib/nfe/certificate';
@@ -42,9 +42,7 @@ const bodySchema = z.object({
 export async function POST(req: NextRequest) {
   const who = await admin(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`nfe-cert:${who.uid}`, 10, 60 * 60_000)) {
-    return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
-  }
+  if (!await rateLimit(`nfe-cert:${who.uid}`, 10, 60 * 60_000)) return tooManyRequests(rateLimitRetryAfter(`nfe-cert:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const parsed = await validateBody(req, bodySchema);
   if (!parsed.ok) return parsed.response;
   try {

@@ -1,6 +1,6 @@
 'use client';
 import { IconBox } from '@/components/ui/Icon';
-import { variantLabel as variantLabelOf } from '@/lib/variantLabel';
+import { variantLabel } from '@/lib/variantLabel';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
@@ -17,10 +17,6 @@ type InventoryItem = {
 };
 
 type FlatMovement = MovementLog & { itemId: string; productName: string; variantLabel: string };
-
-function variantLabel(item: InventoryItem) {
-  return variantLabelOf(item.variant);
-}
 
 export default function HistoricoEstoquePage() {
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -64,7 +60,7 @@ export default function HistoricoEstoquePage() {
     const flat: FlatMovement[] = [];
     for (const item of items) {
       for (const m of item.history || []) {
-        flat.push({ ...m, itemId: item.id, productName: item.productName || item.id, variantLabel: variantLabel(item) });
+        flat.push({ ...m, itemId: item.id, productName: item.productName || item.id, variantLabel: variantLabel(item.variant) });
       }
     }
     return flat

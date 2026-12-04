@@ -35,6 +35,7 @@ import { GuestOrderAccess } from '@/components/order/GuestOrderAccess';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccessClient';
 import { storeWhatsapp } from '@/lib/whatsapp';
 import { Thumb } from '@/components/ui/Thumb';
+import { fetchPublicSettings } from '@/lib/publicSettings';
 
 // ─── Status steps ─────────────────────────────────────────────────────────────
 
@@ -146,7 +147,7 @@ export default function OrderDetailPage() {
   const [googleReview, setGoogleReview] = useState('');
   const [store, setStore] = useState<{ address: string; city: string; hours: { label: string; text: string }[] } | null>(null);
   useEffect(() => {
-    fetch('/api/settings/public').then(r => r.json()).then(d => {
+    fetchPublicSettings().then(d => {
       const url = storeWhatsapp(d);
       setStoreWa(url);
       if (typeof d.googleReviewUrl === 'string') setGoogleReview(d.googleReviewUrl);

@@ -39,9 +39,7 @@ export async function PUT(req: NextRequest) {
   // de outra pessoa (e receber o que a loja manda sobre os pedidos dela).
   const untrusted = await requireTrustedLogin(adminDb, auth.decoded);
   if (untrusted) return untrusted;
-  if (!await rateLimit(`user-pii:${auth.decoded.uid}`, 30, 10 * 60 * 1000)) {
-    return NextResponse.json({ error: 'Muitas alterações. Aguarde alguns minutos.' }, { status: 429 });
-  }
+  if (!await rateLimit(`user-pii:${auth.decoded.uid}`, 30, 10 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(`user-pii:${auth.decoded.uid}`), 'Muitas alterações. Aguarde alguns minutos.');
   const parsed = schema.safeParse(await readJson(req).catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
 

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp } from '@/lib/security';
+import { getClientIp, tooManyRequests } from '@/lib/security';
 import { sendEmail } from '@/lib/email';
 import { generateActionToken } from '@/lib/auth-token';
 import { actionButtonEmailHtml } from '@/lib/email-templates';
@@ -27,9 +27,7 @@ export async function POST(req: NextRequest) {
 
   // Teto GLOBAL de envios por hora, independente de IP. É a defesa contra
   // spam/phishing em massa a partir do domínio da loja caso o IP seja forjado.
-  if (!await rateLimit('send-reset:global', 150, 60 * 60 * 1000)) {
-    return NextResponse.json({ error: 'Estamos com muitos pedidos agora. Tente novamente em alguns minutos.' }, { status: 429 });
-  }
+  if (!await rateLimit('send-reset:global', 150, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter('send-reset:global'), 'Estamos com muitos pedidos agora. Tente novamente em alguns minutos.');
 
   const ipKey = `send-reset:ip:${ip}`;
   if (!await rateLimit(ipKey, 3, 15 * 60 * 1000)) {

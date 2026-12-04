@@ -17,6 +17,7 @@ import { withStoreDefaults } from '@/lib/store-settings';
 import { Avatar, ChatBox, LikeButton, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { foldText } from '@/lib/text';
+import { fetchPublicSettings } from '@/lib/publicSettings';
 
 type Status = 'loading' | 'ok' | 'off';
 type Tab = 'produtos' | 'carrinho' | 'recados';
@@ -102,8 +103,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
     getDocs(query(collection(db, 'products'), where('active', '==', true)))
       .then(s => setCatalog(s.docs.map(d => ({ id: d.id, ...d.data() }) as Product)))
       .catch(() => {});
-    fetch('/api/settings/public').then(r => r.json())
-      .then(d => setThreshold(Math.max(0, Number(d.freeShippingThresholdCents) || 0))).catch(() => {});
+    void fetchPublicSettings().then(d => setThreshold(Math.max(0, Number(d.freeShippingThresholdCents) || 0)));
     getDoc(doc(db, 'settings', 'store')).then(snap => {
       // Com os padrões, como na página do produto (tabela nunca editada = a padrão).
       const d = withStoreDefaults(snap.data());

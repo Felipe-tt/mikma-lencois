@@ -2,8 +2,8 @@ import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { requireStaff, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import type { FreteReenvio } from '@/lib/returns/reenvio';
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   const { returnId } = await params;
   const who = await staff(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`troca-reenvio:${who.uid}`, 20, 60_000)) return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
+  if (!await rateLimit(`troca-reenvio:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`troca-reenvio:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
 
   const retRef = adminDb.collection('returns').doc(returnId);
   const orderId = `ord_${randomBytes(8).toString('hex')}`;

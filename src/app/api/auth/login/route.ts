@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import { z } from 'zod';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp } from '@/lib/security';
+import { getClientIp, tooManyRequests } from '@/lib/security';
 import { checkRecaptchaScore } from '@/lib/recaptcha';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { generateActionToken } from '@/lib/auth-token';
@@ -56,9 +56,7 @@ export async function POST(req: NextRequest) {
     // de outra (8 tentativas erradas com o e-mail dela). O limite por IP
     // acima continua segurando força bruta.
     const emailKey = `login:email:${ip}:${emailLower}`;
-    if (!await rateLimit(emailKey, 8, 15 * 60 * 1000)) {
-      return NextResponse.json({ error: 'Muitas tentativas.' }, { status: 429 });
-    }
+    if (!await rateLimit(emailKey, 8, 15 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(emailKey), 'Muitas tentativas.');
 
     let outcome = await checkRecaptchaScore(recaptchaToken, 'login');
     // Senha que já apareceu em vazamento público (a Cloudflare compara e
@@ -121,12 +119,7 @@ export async function POST(req: NextRequest) {
     // senha trocada fora do site. A senha já foi conferida, então o e-mail
     // só sai para a dona da conta, nunca para quem errou o endereço.
     const challengeKey = `login-challenge:email:${emailLower}`;
-    if (!await rateLimit(challengeKey, 3, 15 * 60 * 1000)) {
-      return NextResponse.json(
-        { error: 'Muitas tentativas de confirmação. Aguarde alguns minutos.' },
-        { status: 429 }
-      );
-    }
+    if (!await rateLimit(challengeKey, 3, 15 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(challengeKey), 'Muitas tentativas de confirmação. Aguarde alguns minutos.');
 
     const token = generateActionToken();
     // Id do desafio: só esta aba recebe. Consulta o andamento com ele e, depois

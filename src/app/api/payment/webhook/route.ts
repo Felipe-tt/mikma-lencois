@@ -5,8 +5,8 @@ import { verifyAbacateWebhook } from '@/lib/abacatepayWebhook';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import { getClientIp } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { expirePixOrder } from '@/lib/orders/expirePixOrder';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
@@ -19,9 +19,7 @@ export async function POST(req: NextRequest) {
   // Defesa contra flood, a AbacatePay manda poucos eventos por transação
   // em operação normal; isso só protege contra abuso/DoS na URL pública.
   const ip = getClientIp(req);
-  if (!await rateLimit(`payment-webhook-ip:${ip}`, 60, 60_000)) {
-    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
-  }
+  if (!await rateLimit(`payment-webhook-ip:${ip}`, 60, 60_000)) return tooManyRequests(rateLimitRetryAfter(`payment-webhook-ip:${ip}`), 'Too many requests');
 
   // Limite antes da verificação (barato), já na leitura. 64 KB: eventos de
   // checkout trazem itens e cliente; os 8 KB de antes podiam recusar um
