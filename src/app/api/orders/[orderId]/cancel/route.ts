@@ -3,7 +3,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { requireTrustedUser, tooManyRequests } from '@/lib/security';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 
@@ -36,11 +36,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       // Só pending_payment ainda tem reserva (payment_expired já foi liberado
       // pelo webhook). Liberada aqui dentro, junto com o status; antes era
       // um update sem await fora da transação, que podia se perder.
-      const lines = data.status === 'pending_payment'
-        ? expandStockLines((data.items ?? []) as Array<{ productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number }>)
-        : [];
-      const invRefs = lines.map(l => adminDb.collection('inventory').doc(l.sku));
-      const invSnaps = await Promise.all(invRefs.map(r => tx.get(r)));
+      const release = data.status === 'pending_payment' ? await prepareReservationRelease(tx, data.items) : NO_RELEASE;
 
       const now = new Date().toISOString();
       tx.update(ref, {
@@ -49,13 +45,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
         updatedAt: now,
         timeline: FieldValue.arrayUnion({ status: 'cancelled', at: now, note: 'Cancelado pelo cliente' }),
       });
-      for (let i = 0; i < lines.length; i++) {
-        if (!invSnaps[i].exists) continue;
-        tx.update(invRefs[i], {
-          reserved: FieldValue.increment(-lines[i].quantity),
-          updatedAt: FieldValue.serverTimestamp(),
-        });
-      }
+      release();
       return data;
     });
   } catch (err) {

@@ -1,7 +1,7 @@
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { sendEmail } from '@/lib/email';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { buildPixExpired } from '@/lib/email/orderStatusEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { cancelReplaced, paidReplacement } from '@/lib/orders/replacedOrder';
@@ -28,19 +28,14 @@ export async function expirePixOrder(orderId: string, txId: string | undefined, 
     if (data.status !== 'pending_payment') return null;
     if (txId && data.payment?.txId && txId !== data.payment.txId) return null;
 
-    const lines = expandStockLines(data.items as Array<{ productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number }>);
-    const invRefs = lines.map(line => adminDb.collection('inventory').doc(line.sku));
-    const invSnaps = invRefs.length > 0 ? await tx.getAll(...invRefs) : [];
+    const release = await prepareReservationRelease(tx, data.items);
 
     tx.update(orderRef, {
       status: 'payment_expired',
       updatedAt: FieldValue.serverTimestamp(),
       timeline: FieldValue.arrayUnion({ status: 'payment_expired', at: new Date().toISOString(), note }),
     });
-    lines.forEach((line, i) => {
-      if (!invSnaps[i].exists) return;
-      tx.update(invRefs[i], { reserved: FieldValue.increment(-line.quantity), updatedAt: FieldValue.serverTimestamp() });
-    });
+    release();
     return data;
   });
   if (!order) return false;
