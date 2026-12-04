@@ -24,6 +24,7 @@ import { uberDirectWebhookSecret }      from '@/lib/uber-direct';
 import { applyUberStatus, courierUpdate, ensureRoutePoints, type CourierInfo } from '@/lib/uberDeliverySync';
 import { uberWebhookSchema } from './schema';
 import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
+import { readBodyBytes } from '@/lib/body';
 
 function verifySignature(rawBody: Buffer, header: string): boolean {
   // Testa contra os dois secrets configurados (produção e sandbox), o
@@ -61,12 +62,11 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   if (!await rateLimit(`uber-webhook-ip:${ip}`, 60, 60_000)) return tooManyRequests(rateLimitRetryAfter(`uber-webhook-ip:${ip}`), 'too many requests');
 
-  // Evento da Uber tem poucos KB; corpo gigante é abuso (antes lia tudo).
-  if (Number(req.headers.get('content-length') ?? 0) > 64 * 1024) {
-    return NextResponse.json({ error: 'payload too large' }, { status: 413 });
-  }
-  const rawBody = Buffer.from(await req.arrayBuffer());
-  if (rawBody.length > 64 * 1024) return NextResponse.json({ error: 'payload too large' }, { status: 413 });
+  // Evento da Uber tem poucos KB; corpo gigante é abuso. Sem Content-Length
+  // (envio em partes) a leitura para assim que passa do teto.
+  let rawBody: Buffer;
+  try { rawBody = Buffer.from(await readBodyBytes(req, 64 * 1024)); }
+  catch { return NextResponse.json({ error: 'payload too large' }, { status: 413 }); }
   const sig     = req.headers.get('x-postmates-signature')
                 ?? req.headers.get('x-uber-signature')
                 ?? '';

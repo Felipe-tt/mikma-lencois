@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BodyTooLargeError, readBodyText, readJson } from './body';
+import { BodyTooLargeError, readBodyBytes, readBodyText, readJson } from './body';
 
 function streamed(parts: string[]): Request {
   const enc = new TextEncoder();
@@ -44,5 +44,15 @@ describe('readJson', () => {
   it('lança com corpo acima do teto', async () => {
     await expect(readJson(new Request('https://x.test/', { method: 'POST', body: JSON.stringify({ a: 'x'.repeat(100) }) }), 50))
       .rejects.toBeInstanceOf(BodyTooLargeError);
+  });
+});
+
+describe('readBodyBytes', () => {
+  it('devolve os bytes exatos, para conferir assinatura', async () => {
+    const bytes = await readBodyBytes(streamed(['{"a":', '"ç"}']), 1024);
+    expect(Array.from(bytes)).toEqual(Array.from(new TextEncoder().encode('{"a":"ç"}')));
+  });
+  it('sem Content-Length, para quando passa do teto', async () => {
+    await expect(readBodyBytes(streamed(['x'.repeat(40), 'x'.repeat(40)]), 64)).rejects.toBeInstanceOf(BodyTooLargeError);
   });
 });
