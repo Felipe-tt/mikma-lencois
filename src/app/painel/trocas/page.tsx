@@ -1,7 +1,7 @@
 'use client';
 import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
 import { plural } from '@/lib/plural';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { collection, onSnapshot, doc, updateDoc, arrayUnion, increment, serverTimestamp, runTransaction, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
@@ -106,9 +106,13 @@ export default function TrocasPage() {
     return c;
   }, [requests, hasMore]);
 
+  // Um aviso novo reinicia o tempo: antes o tempo do anterior, com o mesmo
+  // texto, fechava o novo antes da hora.
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   function showToast(msg: string) {
     setToast(msg);
-    setTimeout(() => setToast(t => (t === msg ? '' : t)), 3000);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(''), 3000);
   }
 
   /** E-mail do novo status para o cliente (aprovada, recusada, concluída). */

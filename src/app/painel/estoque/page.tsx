@@ -61,8 +61,11 @@ export default function EstoquePage() {
   const [toast, setToast] = useState<{ msg: string; onUndo?: () => void } | null>(null);
 
   function showToast(msg: string, onUndo?: () => void) {
-    setToast({ msg, onUndo });
-    setTimeout(() => setToast((t) => (t?.msg === msg ? null : t)), onUndo ? 5000 : 2600);
+    // Compara o aviso em si, não o texto: duas vendas seguidas têm o mesmo
+    // texto, e o tempo da primeira fechava o "Desfazer" da segunda antes.
+    const next = { msg, onUndo };
+    setToast(next);
+    setTimeout(() => setToast(t => (t === next ? null : t)), onUndo ? 5000 : 2600);
   }
 
   const available = (item: InventoryItem) => item.quantity - item.reserved;
