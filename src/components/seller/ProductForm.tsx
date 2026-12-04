@@ -38,6 +38,7 @@ import { ColorNameField, type ColorCheck } from './ColorNameField';
 import { PhotoCaptureModal } from './PhotoCaptureModal';
 import { siteRuleFrom, sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
 import { CATEGORIES, SIZES, SIZE_LABEL, FABRICS, FABRIC_LABEL, DEFAULT_COMPOSITION, suggestProductName, suggestProductDescription, type Size } from '@/lib/productOptions';
+import { callApi } from '@/lib/callApi';
 import { formatProductName } from '@/lib/textFormat';
 import { formatCurrency } from '@/lib/utils/format';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -798,11 +799,8 @@ export default function ProductForm({ initial }: Props) {
       // A loja mostra o produto atualizado na hora (sem esperar o ISR).
       const savedId = isEdit ? initial!.id! : pendingNewRef.current?.id;
       if (savedId) {
-        user?.getIdToken().then(token => fetch('/api/painel/revalidate-store', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ productId: savedId }),
-        })).catch(() => { /* best-effort */ });
+        callApi('/api/painel/revalidate-store', { method: 'POST', body: { productId: savedId } })
+          .catch(() => { /* best-effort */ });
       }
       pendingCreatedIdRef.current = pendingNewRef.current?.id ?? '';
       pendingNewRef.current = null;

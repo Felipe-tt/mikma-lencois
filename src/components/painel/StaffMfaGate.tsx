@@ -8,6 +8,7 @@ import { createPasskey, passkeyCancelled, passkeySupported, signInWithPasskey } 
 import { TotpSetup } from '@/components/painel/TotpSetup';
 import { BrandLogo } from '@/components/BrandLogo';
 import { IconArrowLeft, IconArrowRight, IconCheck, IconKey, IconLock, IconLogOut, IconMobile, IconShield } from '@/components/ui/Icon';
+import { callApi } from '@/lib/callApi';
 
 const noopSubscribe = () => () => {};
 
@@ -38,10 +39,8 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
 
   useEffect(() => {
     let alive = true;
-    auth.currentUser?.getIdToken()
-      .then(token => fetch('/api/auth/passkey', { headers: { Authorization: `Bearer ${token}` } }))
-      .then(r => (r.ok ? r.json() : { passkeys: [] }))
-      .then(d => { if (alive) setHasPasskey((d.passkeys ?? []).length > 0); })
+    callApi<{ passkeys: unknown[] }>('/api/auth/passkey')
+      .then(({ res, data }) => { if (alive) setHasPasskey(res.ok && (data.passkeys ?? []).length > 0); })
       .catch(() => { if (alive) setHasPasskey(false); });
     return () => { alive = false; };
   }, []);
