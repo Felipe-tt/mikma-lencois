@@ -16,12 +16,6 @@ import type { Order, ReturnRequest } from '@/types';
  *   agência; os Correios mandam o código por e-mail para ele). Uma por troca.
  * DELETE: cancela o código, antes de o cliente postar.
  */
-async function staff(req: NextRequest): Promise<{ uid: string } | NextResponse> {
-  const decoded = await requireStaff(req);
-  if (decoded instanceof NextResponse) return decoded;
-  return { uid: decoded.uid };
-}
-
 type Devolucao = ReturnRequest & { reversa?: ReversaInfo; reversaLock?: number };
 
 const fail = (err: unknown) => {
@@ -32,7 +26,7 @@ const fail = (err: unknown) => {
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
-  const who = await staff(req);
+  const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   if (!await rateLimit(`reversa:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`reversa:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
 
@@ -94,7 +88,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
-  const who = await staff(req);
+  const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   if (!await rateLimit(`reversa:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`reversa:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const ref = adminDb.collection('returns').doc(returnId);

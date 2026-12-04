@@ -13,12 +13,6 @@ import { generateLabel, loadOrder } from '@/lib/correiosEtiqueta';
  * GET: PDF da etiqueta para imprimir.
  * DELETE: cancela a pré-postagem (antes de postar), para gerar outra.
  */
-async function staff(req: NextRequest): Promise<{ uid: string } | NextResponse> {
-  const decoded = await requireStaff(req);
-  if (decoded instanceof NextResponse) return decoded;
-  return { uid: decoded.uid };
-}
-
 const fail = (err: unknown) => {
   if (err instanceof CorreiosError) return NextResponse.json({ error: err.message }, { status: err.status });
   console.error('[etiqueta]', err);
@@ -29,7 +23,7 @@ const postSchema = z.object({ coleta: z.boolean().default(true) });
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  const who = await staff(req);
+  const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   if (!await rateLimit(`etiqueta:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`etiqueta:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const parsed = await validateBody(req, postSchema);
@@ -43,7 +37,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  const who = await staff(req);
+  const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   if (!await rateLimit(`etiqueta-pdf:${who.uid}`, 30, 60_000)) return tooManyRequests(rateLimitRetryAfter(`etiqueta-pdf:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const { order } = await loadOrder(orderId);
@@ -65,7 +59,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orde
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  const who = await staff(req);
+  const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   if (!await rateLimit(`etiqueta:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`etiqueta:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const { ref, order } = await loadOrder(orderId);

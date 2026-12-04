@@ -18,12 +18,6 @@ import type { Order, ReturnRequest } from '@/types';
  * DELETE: cancela, antes de o entregador pegar o pacote.
  * O andamento chega pelo webhook da Uber (uber-webhook), como na entrega.
  */
-async function staff(req: NextRequest): Promise<{ uid: string } | NextResponse> {
-  const decoded = await requireStaff(req);
-  if (decoded instanceof NextResponse) return decoded;
-  return { uid: decoded.uid };
-}
-
 type Coleta = ColetaUber & { sandbox: boolean; feeCents?: number; status?: string };
 type Devolucao = ReturnRequest & { devolverPor?: string; coletaUber?: Coleta; coletaLock?: number; coletaTentativas?: number };
 
@@ -34,7 +28,7 @@ const fail = (err: unknown) => {
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
-  const who = await staff(req);
+  const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   if (!await rateLimit(`coleta-uber:${who.uid}`, 10, 60_000)) return tooManyRequests(rateLimitRetryAfter(`coleta-uber:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
 
@@ -116,7 +110,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
-  const who = await staff(req);
+  const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   if (!await rateLimit(`coleta-uber:${who.uid}`, 10, 60_000)) return tooManyRequests(rateLimitRetryAfter(`coleta-uber:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const ref = adminDb.collection('returns').doc(returnId);
