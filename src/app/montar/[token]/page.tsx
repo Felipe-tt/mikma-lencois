@@ -16,12 +16,12 @@ import { linesForProduct, packageContents, parseTable, type PackageLine } from '
 import { withStoreDefaults } from '@/lib/store-settings';
 import { Avatar, ChatBox, LikeButton, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
 import { useAuth } from '@/lib/auth/AuthContext';
+import { foldText } from '@/lib/text';
 
 type Status = 'loading' | 'ok' | 'off';
 type Tab = 'produtos' | 'carrinho' | 'recados';
 
 const NAME_KEY = 'mikma:montar-nome';
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 function readStorage(key: string) {
   try { return typeof window === 'undefined' ? '' : localStorage.getItem(key) ?? ''; } catch { return ''; }
@@ -208,7 +208,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   }, [fronhaKey, skuKey]);
   const categories = useMemo(() => [...new Set(catalog.map(p => p.category))], [catalog]);
   const shown = useMemo(() => catalog.filter(p =>
-    (!category || p.category === category) && (!search.trim() || fold(p.name).includes(fold(search.trim())))), [catalog, category, search]);
+    (!category || p.category === category) && (!search.trim() || foldText(p.name).includes(foldText(search.trim())))), [catalog, category, search]);
 
   const items = cart?.items ?? [];
   const total = items.reduce((a, i) => a + i.unitPrice * i.quantity, 0);

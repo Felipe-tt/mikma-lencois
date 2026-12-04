@@ -1,3 +1,4 @@
+import { formatCurrency } from '@/lib/utils/format';
 import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import { verifyAbacateWebhook } from '@/lib/abacatepayWebhook';
@@ -13,9 +14,6 @@ import { verifyChargePaid } from '@/lib/orders/verifyCharge';
 import { webhookSchema } from './schema';
 import { readBodyText } from '@/lib/body';
 
-function formatCurrency(cents: number): string {
-  return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
 
 export async function POST(req: NextRequest) {
   // Defesa contra flood, a AbacatePay manda poucos eventos por transação

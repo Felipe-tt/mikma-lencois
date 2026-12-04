@@ -1,3 +1,4 @@
+import { foldText } from '@/lib/text';
 /**
  * Politica de senha alinhada ao NIST SP 800-63B Rev. 4 e ao OWASP:
  * tamanho minimo, sem regras de composicao (maiuscula, numero, simbolo),
@@ -62,7 +63,7 @@ function userInputsFrom(email?: string, name?: string): string[] {
   return out;
 }
 
-const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const fold = (s: string) => foldText(s).replace(/[^a-z0-9]/g, '');
 
 function containsContextTerm(password: string, terms: string[]): boolean {
   const pw = fold(password);

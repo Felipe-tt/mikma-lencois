@@ -1,9 +1,10 @@
 import { FABRIC_LABEL } from '@/lib/productOptions';
 import type { Product } from '@/types';
+import { foldText } from '@/lib/text';
 
 /** Minúsculas e sem acento: "Lençóis" e "lencois" batem. */
 export function normalizeSearch(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  return foldText(text).trim();
 }
 
 // Palavras que não ajudam a achar nada ("jogo de lençol", "158 x 198 cm").

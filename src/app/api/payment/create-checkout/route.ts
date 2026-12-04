@@ -25,7 +25,7 @@ import type { Coupon } from '@/types';
 import { createCheckoutSchema } from './schema';
 import { guardGuestPayment, guestUnitsBlock } from '@/lib/guestGuard';
 import { sanitizeSwaps, type ProductLookup } from '@/lib/fronhaSwap';
-import { createCardCharge } from '@/lib/abacatepayApi';
+import { createCardCharge, abacatePayKey } from '@/lib/abacatepayApi';
 import { cardFeeFor } from '@/lib/gatewayFees';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
@@ -33,9 +33,6 @@ import { returnOrigin } from './returnOrigin';
 
 const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 // Ver nota equivalente em create-pix/route.ts.
-function abacatePayKey(sandbox: boolean): string {
-  return (sandbox ? process.env.ABACATEPAY_SANDBOX_API_KEY : process.env.ABACATEPAY_API_KEY) ?? '';
-}
 
 // Timeout ou erro de rede viram uma resposta 504: os ramos de erro do POST já
 // desfazem o pedido (apagam, liberam estoque e cupom). Antes a exceção caía

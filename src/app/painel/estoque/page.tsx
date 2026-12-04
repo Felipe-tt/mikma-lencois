@@ -16,6 +16,7 @@ import { staffActor } from '@/lib/staffActor';
 import { variantLabel as variantLabelOf } from '@/lib/variantLabel';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
+import { foldText } from '@/lib/text';
 
 type MovementLog = { type: 'in' | 'out' | 'adjust'; quantity: number; reason: string; date: string; by?: string; saleId?: string; source?: OrderStockSource };
 type InventoryItem = {
@@ -24,9 +25,6 @@ type InventoryItem = {
   quantity: number; reserved: number; lowStockThreshold: number; history?: MovementLog[];
 };
 
-function normalize(s: string) {
-  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-}
 
 function variantLabel(item: InventoryItem) {
   return variantLabelOf(item.variant);
@@ -118,8 +116,8 @@ export default function EstoquePage() {
   const filtered = items
     .filter(i => {
       if (!search) return true;
-      const q = normalize(search);
-      return normalize(i.productName || '').includes(q) || normalize(variantLabel(i)).includes(q) || normalize(i.sku || '').includes(q);
+      const q = foldText(search);
+      return foldText(i.productName || '').includes(q) || foldText(variantLabel(i)).includes(q) || foldText(i.sku || '').includes(q);
     })
     .filter(i => !onlyLow || isLow(i));
   const lowCount = items.filter(isLow).length;

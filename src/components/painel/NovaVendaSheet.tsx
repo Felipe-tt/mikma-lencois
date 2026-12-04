@@ -13,6 +13,7 @@ import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/invent
 import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 import { staffActor } from '@/lib/staffActor';
+import { foldText } from '@/lib/text';
 
 type InventoryItem = {
   id: string; productId: string; productName?: string; sku: string;
@@ -25,9 +26,6 @@ const COL_OPTIONS_MOBILE = [2, 3];
 const COL_OPTIONS_DESKTOP = [3, 4, 5, 6, 8];
 const COLS_KEY = 'mikma_estoque_grid_cols';
 
-function normalize(s: string) {
-  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-}
 function variantLabel(item: InventoryItem) {
   return variantLabelOf(item.variant);
 }
@@ -127,8 +125,8 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
 
   const filteredItems = useMemo(() => {
     if (!search) return items;
-    const q = normalize(search);
-    return items.filter(i => normalize(i.productName || '').includes(q) || normalize(variantLabel(i)).includes(q) || normalize(i.sku || '').includes(q));
+    const q = foldText(search);
+    return items.filter(i => foldText(i.productName || '').includes(q) || foldText(variantLabel(i)).includes(q) || foldText(i.sku || '').includes(q));
   }, [items, search]);
 
   const pendingEntries = Object.entries(deltas).filter(([, d]) => d !== 0);

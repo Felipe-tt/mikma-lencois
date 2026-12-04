@@ -1,3 +1,4 @@
+import { foldText } from '@/lib/text';
 /**
  * Título e descrição dos produtos no feed do Google. O nome do cadastro é
  * curto ("Jogo Queen 3 Peças") e a descrição costuma vir vazia: o Google
@@ -6,7 +7,7 @@
  * composição e cor, sem repetir o que o nome já diz.
  */
 
-const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const norm = foldText;
 const has = (text: string, part: string) => norm(text).includes(norm(part));
 
 interface FeedTitleInput {

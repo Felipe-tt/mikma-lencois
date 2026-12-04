@@ -1,4 +1,5 @@
 import { formatMeasure, parseMeasure, type Measure } from '@/lib/measures';
+import { foldText } from '@/lib/text';
 
 /**
  * "Esta embalagem contém": o mesmo texto do cartão que vai dentro de cada
@@ -33,7 +34,7 @@ export interface PackageLine {
   mattress?: string;
 }
 
-const norm = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const norm = (s: string) => foldText(s.trim());
 const isSheet = (col: string) => norm(col).startsWith('lencol');
 const isPillowcase = (col: string) => norm(col).startsWith('fronha');
 
