@@ -13,14 +13,15 @@ function ref(col: string, id: string) {
     update: async (v: Doc) => { data[col][id] = { ...data[col][id], ...v }; },
   };
 }
-function query(col: string, filters: [string, string, unknown][] = []) {
+function query(col: string, filters: [string, string, unknown][] = [], page: { after?: string; n?: number } = {}) {
   const get = (d: Doc, path: string) => path.split('.').reduce<unknown>((o, k) => (o as Doc | undefined)?.[k], d);
   return {
-    where: (f: string, op: string, v: unknown) => query(col, [...filters, [f, op, v]]),
-    orderBy: () => query(col, filters),
-    limit: () => query(col, filters),
+    where: (f: string, op: string, v: unknown) => query(col, [...filters, [f, op, v]], page),
+    orderBy: () => query(col, filters, page),
+    startAfter: (d: { id: string }) => query(col, filters, { ...page, after: d.id }),
+    limit: (n: number) => query(col, filters, { ...page, n }),
     get: async () => {
-      const docs = Object.entries(data[col] ?? {})
+      const all = Object.entries(data[col] ?? {})
         .filter(([, d]) => filters.every(([f, op, v]) => {
           const x = get(d, f);
           if (op === '==') return x === v;
@@ -28,6 +29,8 @@ function query(col: string, filters: [string, string, unknown][] = []) {
           return op === '>=' ? t >= (v as Date).getTime() : t <= (v as Date).getTime();
         }))
         .map(([id, d]) => ({ id, ref: ref(col, id), data: () => d }));
+      const start = page.after ? all.findIndex(d => d.id === page.after) + 1 : 0;
+      const docs = all.slice(start, page.n ? start + page.n : undefined);
       return { docs, size: docs.length };
     },
   };
@@ -151,6 +154,15 @@ describe('lembrete de avaliação', () => {
     await sendReviewReminders(NOW);
     expect(sent).toHaveLength(0);
     expect(data.orders.conv.reviewReminderResult).toBe('sem login');
+  });
+
+  it('acha o pedido novo depois de mais de uma página de pedidos já lembrados', async () => {
+    data.orders = {};
+    for (let i = 0; i < 250; i++) data.orders[`velho${i}`] = order('ana', 10, [['lencol', 'Lençol']], { reviewReminderAt: 'x' });
+    data.orders.novo = order('ana', 6, [['lencol', 'Lençol Floral']]);
+    const r = await sendReviewReminders(NOW);
+    expect(r.sent).toBe(1);
+    expect(data.orders.novo.reviewReminderAt).toBe(NOW.toISOString());
   });
 
   it('com vários produtos, lista cada um e escapa o nome', () => {
