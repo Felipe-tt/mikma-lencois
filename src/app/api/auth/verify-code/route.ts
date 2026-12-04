@@ -1,9 +1,8 @@
-import { plural } from '@/lib/plural';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
+import { rateLimit } from '@/lib/rateLimit';
+import { getClientIp, tooManyWaitMinutes } from '@/lib/security';
 import { sameSecret } from '@/lib/sameSecret';
 import { readJson } from '@/lib/body';
 
@@ -20,8 +19,7 @@ export async function POST(req: NextRequest) {
   // protege contra tentativas de adivinhar/forçar o token).
   const ipKey = `verify-code:${ip}`;
   if (!await rateLimit(ipKey, 10, 15 * 60 * 1000)) {
-    const wait = Math.ceil(rateLimitRetryAfter(ipKey) / 60000);
-    return tooManyRequests(rateLimitRetryAfter(ipKey), `Muitas tentativas. Aguarde ${plural(wait, 'minuto', 'minutos')}.`);
+    return tooManyWaitMinutes(ipKey);
   }
 
   let body: unknown;

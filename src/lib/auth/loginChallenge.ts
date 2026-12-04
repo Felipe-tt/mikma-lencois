@@ -2,9 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 import type { DocumentData, DocumentReference, Firestore } from 'firebase-admin/firestore';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
-import { plural } from '@/lib/plural';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
+import { rateLimit } from '@/lib/rateLimit';
+import { getClientIp, tooManyWaitMinutes } from '@/lib/security';
 import { readJson } from '@/lib/body';
 
 /**
@@ -58,8 +57,7 @@ export async function readChallengeLinkRequest(
   const ip = getClientIp(req);
   const ipKey = `login-${action}:${ip}`;
   if (!await rateLimit(ipKey, 10, 15 * 60 * 1000)) {
-    const wait = Math.ceil(rateLimitRetryAfter(ipKey) / 60000);
-    return { ok: false, response: tooManyRequests(rateLimitRetryAfter(ipKey), `Muitas tentativas. Aguarde ${plural(wait, 'minuto', 'minutos')}.`) };
+    return { ok: false, response: tooManyWaitMinutes(ipKey) };
   }
 
   let body: unknown;
