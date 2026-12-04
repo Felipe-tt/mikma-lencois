@@ -124,8 +124,6 @@ export function tooManyRequests(retryAfterMs: number): NextResponse {
   );
 }
 
-
-
 type AuthResult =
   | { ok: true; decoded: DecodedIdToken }
   | { ok: false; response: NextResponse };
@@ -163,6 +161,15 @@ export async function verifyAuth(
   } catch {
     return { ok: false, response: NextResponse.json({ error: 'Token inválido' }, { status: 401 }) };
   }
+}
+
+/**
+ * Equipe (vendedor ou admin) com a segunda etapa nesta sessão: devolve o
+ * token conferido ou a resposta de erro pronta.
+ */
+export async function requireStaff(req: NextRequest): Promise<DecodedIdToken | NextResponse> {
+  const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
+  return auth.ok ? auth.decoded : auth.response;
 }
 
 /**

@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer, validateBody } from '@/lib/security';
+import { adminDb } from '@/lib/firebase/admin';
+import { validateBody, requireStaff } from '@/lib/security';
 import { rateLimit } from '@/lib/rateLimit';
 import { isManualDispatch, isValidTrackingCodeFor, normalizeTrackingCode, type CarrierKey } from '@/lib/carriers';
-import { effectiveRole } from '@/lib/staffMfa';
 
 const bodySchema = z.object({
   trackingCode: z.string().trim().min(1).max(60),
@@ -21,17 +20,9 @@ const bodySchema = z.object({
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
 
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-  let uid: string;
-  try {
-    const decoded = await adminAuth.verifyIdToken(bearer.token, true);
-    const role = effectiveRole(decoded);
-    if (role !== 'seller' && role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    uid = decoded.uid;
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
+  const decoded = await requireStaff(req);
+  if (decoded instanceof NextResponse) return decoded;
+  const uid = decoded.uid;
   if (!await rateLimit(`tracking-code:${uid}`, 20, 60_000)) {
     return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
   }

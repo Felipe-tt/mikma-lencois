@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminAuth } from '@/lib/firebase/admin';
-import { extractBearer, validateBody } from '@/lib/security';
+import { validateBody, requireStaff } from '@/lib/security';
 import { rateLimit } from '@/lib/rateLimit';
-import { effectiveRole } from '@/lib/staffMfa';
 import { cancelPrePostagem, CorreiosError, labelPdf } from '@/lib/correiosPrepostagem';
 import { generateLabel, loadOrder } from '@/lib/correiosEtiqueta';
 
@@ -16,16 +14,9 @@ import { generateLabel, loadOrder } from '@/lib/correiosEtiqueta';
  * DELETE: cancela a pré-postagem (antes de postar), para gerar outra.
  */
 async function staff(req: NextRequest): Promise<{ uid: string } | NextResponse> {
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-  try {
-    const decoded = await adminAuth.verifyIdToken(bearer.token, true);
-    const role = effectiveRole(decoded);
-    if (role !== 'seller' && role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    return { uid: decoded.uid };
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
+  const decoded = await requireStaff(req);
+  if (decoded instanceof NextResponse) return decoded;
+  return { uid: decoded.uid };
 }
 
 const fail = (err: unknown) => {

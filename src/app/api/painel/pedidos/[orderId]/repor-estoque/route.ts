@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer } from '@/lib/security';
+import { adminDb } from '@/lib/firebase/admin';
+import { requireStaff } from '@/lib/security';
 import { rateLimit } from '@/lib/rateLimit';
-import { effectiveRole } from '@/lib/staffMfa';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { orderStockLog } from '@/lib/stockHistory';
 import { staffName } from '@/lib/staffName';
@@ -16,19 +15,10 @@ import { staffName } from '@/lib/staffName';
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-  let uid: string;
-  let who: string;
-  try {
-    const decoded = await adminAuth.verifyIdToken(bearer.token, true);
-    const role = effectiveRole(decoded);
-    if (role !== 'seller' && role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    uid = decoded.uid;
-    who = await staffName(decoded);
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
+  const decoded = await requireStaff(req);
+  if (decoded instanceof NextResponse) return decoded;
+  const uid = decoded.uid;
+  const who = await staffName(decoded);
   if (!await rateLimit(`repor-estoque:${uid}`, 20, 60_000)) return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
 
   const ref = adminDb.collection('orders').doc(orderId);
