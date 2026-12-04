@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { verifyAuth, validateBody, limitPerMinute } from '@/lib/security';
+import { requireAdmin, validateBody, limitPerMinute } from '@/lib/security';
 import { addMemberSchema, removeMemberSchema } from './schema';
 import { restampAccount } from '@/lib/auth/authStamp';
 import { forgetStaffDevices } from '@/lib/staffDevices';
@@ -11,17 +11,14 @@ import { forgetStaffDevices } from '@/lib/staffDevices';
 // de seller comprometida (senha vazada, sessão roubada) viraria uma
 // porta pra criar contas ilimitadas com acesso ao painel. Restringir a
 // admin mantém a superfície de escalonamento de privilégio pequena e
-// auditável, só quem já é admin pode conceder mais acesso.
-async function requireAdmin(req: NextRequest) {
-  return verifyAuth(req, { roles: ['admin'] });
-}
+// auditável, só quem já é admin pode conceder mais acesso (requireAdmin).
 
 /** Lista quem hoje tem acesso ao painel (seller/admin). Só pra exibição, a
  *  autorização de verdade em cada rota sempre vem do custom claim do token,
  *  nunca deste documento Firestore. */
 export async function GET(req: NextRequest) {
-  const auth = await requireAdmin(req);
-  if (!auth.ok) return auth.response;
+  const admin = await requireAdmin(req);
+  if (admin instanceof NextResponse) return admin;
 
   const snap = await adminDb.collection('team').orderBy('addedAt', 'desc').get();
   const members = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
@@ -30,10 +27,10 @@ export async function GET(req: NextRequest) {
 
 /** Promove uma conta já cadastrada (login prévio) a seller ou admin. */
 export async function POST(req: NextRequest) {
-  const auth = await requireAdmin(req);
-  if (!auth.ok) return auth.response;
+  const admin = await requireAdmin(req);
+  if (admin instanceof NextResponse) return admin;
 
-  const limited = await limitPerMinute(req, 'team-add', auth.decoded.uid, 10, 'Muitas tentativas. Tente novamente em alguns minutos.');
+  const limited = await limitPerMinute(req, 'team-add', admin.uid, 10, 'Muitas tentativas. Tente novamente em alguns minutos.');
   if (limited) return limited;
 
   const parsedBody = await validateBody(req, addMemberSchema);
@@ -62,7 +59,7 @@ export async function POST(req: NextRequest) {
 
   // O DELETE já impedia o admin de se remover; aqui impedia não: um admin
   // podia se rebaixar e ficar sem acesso à equipe.
-  if (targetUser.uid === auth.decoded.uid && role !== 'admin') {
+  if (targetUser.uid === admin.uid && role !== 'admin') {
     return NextResponse.json({ error: 'Você não pode tirar seu próprio acesso de admin.' }, { status: 400 });
   }
 
@@ -83,8 +80,8 @@ export async function POST(req: NextRequest) {
     email: targetUser.email ?? email,
     displayName: targetUser.displayName ?? null,
     role,
-    addedBy: auth.decoded.uid,
-    addedByEmail: (auth.decoded as { email?: string }).email ?? null,
+    addedBy: admin.uid,
+    addedByEmail: admin.email ?? null,
     addedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
 
@@ -98,14 +95,14 @@ export async function POST(req: NextRequest) {
 
 /** Revoga o acesso de alguém ao painel (volta pra 'buyer'). */
 export async function DELETE(req: NextRequest) {
-  const auth = await requireAdmin(req);
-  if (!auth.ok) return auth.response;
+  const admin = await requireAdmin(req);
+  if (admin instanceof NextResponse) return admin;
 
   const parsedBody = await validateBody(req, removeMemberSchema);
   if (!parsedBody.ok) return parsedBody.response;
   const { uid } = parsedBody.data;
 
-  if (uid === auth.decoded.uid) {
+  if (uid === admin.uid) {
     return NextResponse.json({ error: 'Você não pode remover seu próprio acesso.' }, { status: 400 });
   }
 
@@ -123,7 +120,7 @@ export async function DELETE(req: NextRequest) {
   await adminDb.collection('team').doc(uid).delete();
   // As regras do banco recusam na hora quem tem essa marca: sem ela, o
   // token antigo (com o papel) ainda valia por até 1h direto no Firestore.
-  await adminDb.collection('staffRevoked').doc(uid).set({ at: FieldValue.serverTimestamp(), by: auth.decoded.uid });
+  await adminDb.collection('staffRevoked').doc(uid).set({ at: FieldValue.serverTimestamp(), by: admin.uid });
   // Os aparelhos que a pessoa usava no painel deixam de ter motivo para ficar guardados.
   await forgetStaffDevices(uid).catch(err => console.error('[team] aparelhos', err));
 
