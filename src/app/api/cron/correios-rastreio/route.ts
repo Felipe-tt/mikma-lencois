@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
 import { adminDb } from '@/lib/firebase/admin';
 import { deliveredAt, postedAt, trackObjects } from '@/lib/correiosRastro';
 import { advanceOrderStatus, StatusError } from '@/lib/orders/advanceStatus';
@@ -8,6 +7,7 @@ import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { notifySeller } from '@/lib/push/notifySeller';
 import type { Order, ReturnRequest } from '@/types';
 import type { ReversaInfo } from '@/lib/correiosReversa';
+import { cronUnauthorized } from '@/lib/cronAuth';
 
 /**
  * Acompanha os pedidos dos Correios pelo rastreio do contrato, sem ninguém
@@ -22,14 +22,9 @@ type CorreiosOrder = Order & { delivery: Order['delivery'] & { prePostagem?: { c
 
 const CARRIERS = new Set(['correios_pac', 'correios_sedex']);
 
-function authorized(req: NextRequest): boolean {
-  const secret = req.headers.get('x-cron-secret');
-  const expected = process.env.CRON_SECRET;
-  return !!secret && !!expected && secret.length === expected.length && timingSafeEqual(Buffer.from(secret), Buffer.from(expected));
-}
-
 export async function GET(req: NextRequest) {
-  if (!authorized(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const unauthorized = cronUnauthorized(req);
+  if (unauthorized) return unauthorized;
 
   const snap = await adminDb.collection('orders').where('status', 'in', ['preparing', 'shipped']).limit(500).get();
   const orders = snap.docs

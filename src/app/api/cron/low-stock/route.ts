@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import { timingSafeEqual } from 'crypto';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { hexToColorName } from '@/lib/colorNames';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { ensureHoneyDoc } from '@/lib/honeytoken';
+import { cronUnauthorized } from '@/lib/cronAuth';
 
 // Antes: uma notificação por SKU, repetida a cada 24h e a cada venda que
 // baixava o estoque, inclusive de madrugada. Agora:
@@ -25,14 +25,8 @@ function isQuietHour(now = new Date()): boolean {
 }
 
 export async function GET(req: NextRequest) {
-  // Mesmo padrão de autenticação do cron de expirar pedidos.
-  const secret = req.headers.get('x-cron-secret');
-  const expected = process.env.CRON_SECRET;
-  const isValid = !!secret && !!expected && secret.length === expected.length
-    && timingSafeEqual(Buffer.from(secret), Buffer.from(expected));
-  if (!isValid) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const unauthorized = cronUnauthorized(req);
+  if (unauthorized) return unauthorized;
 
   const results = { checked: 0, low: 0, notified: 0, recovered: 0, errors: 0 };
 
