@@ -29,6 +29,24 @@ interface Props {
   salesPaused?: boolean;
 }
 
+const FOOTER_LINK = 'inline-block py-1.5 text-[13px] text-paper/70 transition-colors duration-150 hover:text-paper';
+
+function FooterColumn({ title, links, children }: { title: string; links: { href: string; label: string }[]; children?: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-5 text-[10.5px] font-bold tracking-[0.18em] text-paper/55 uppercase">{title}</p>
+      <ul className="-my-1.5 flex flex-col gap-0.5">
+        {links.map(({ href, label }) => (
+          <li key={href}>
+            <Link href={href} className={FOOTER_LINK}>{label}</Link>
+          </li>
+        ))}
+        {children}
+      </ul>
+    </div>
+  );
+}
+
 export function Footer(props: Props) {
   return <WithPathname>{pathname => <FooterView {...props} pathname={pathname} />}</WithPathname>;
 }
@@ -154,69 +172,36 @@ function FooterView({
           </div>
 
           {/* Col 2, Loja */}
-          <div>
-            <p className="mb-5 text-[10.5px] font-bold tracking-[0.18em] text-paper/55 uppercase">Loja</p>
-            <ul className="-my-1.5 flex flex-col gap-0.5">
-              {[
-                { href: '/produtos', label: 'Produtos' },
-                { href: '/guia-de-tamanhos', label: 'Guia de tamanhos' },
-                { href: '/sobre', label: 'Sobre nós' },
-              ].map(({ href, label }) => (
-                <li key={href}>
-                  <Link href={href} className="inline-block py-1.5 text-[13px] text-paper/70 transition-colors duration-150 hover:text-paper">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <FooterColumn title="Loja" links={[
+            { href: '/produtos', label: 'Produtos' },
+            { href: '/guia-de-tamanhos', label: 'Guia de tamanhos' },
+            { href: '/sobre', label: 'Sobre nós' },
+          ]} />
 
           {/* Col 3, Conta */}
-          <div>
-            <p className="mb-5 text-[10.5px] font-bold tracking-[0.18em] text-paper/55 uppercase">Conta</p>
-            <ul className="-my-1.5 flex flex-col gap-0.5">
-              {[
-                { href: '/conta/pedidos', label: 'Meus pedidos' },
-                { href: '/conta', label: 'Minha conta' },
-              ].map(({ href, label }) => (
-                <li key={href}>
-                  <Link href={href} className="inline-block py-1.5 text-[13px] text-paper/70 transition-colors duration-150 hover:text-paper">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <FooterColumn title="Conta" links={[
+            { href: '/conta/pedidos', label: 'Meus pedidos' },
+            { href: '/conta', label: 'Minha conta' },
+          ]} />
 
           {/* Col 4, Ajuda (legal) */}
-          <div>
-            <p className="mb-5 text-[10.5px] font-bold tracking-[0.18em] text-paper/55 uppercase">Ajuda</p>
-            <ul className="-my-1.5 flex flex-col gap-0.5">
-              {[
-                { href: '/trocas-e-devolucoes', label: 'Trocas e devoluções' },
-                { href: '/privacidade', label: 'Privacidade' },
-                { href: '/termos', label: 'Termos de uso' },
-                { href: '/politica-de-cookies', label: 'Política de cookies' },
-              ].map(({ href, label }) => (
-                <li key={href}>
-                  <Link href={href} className="inline-block py-1.5 text-[13px] text-paper/70 transition-colors duration-150 hover:text-paper">
-                    {label}
-                  </Link>
-                </li>
-              ))}
+          <FooterColumn title="Ajuda" links={[
+            { href: '/trocas-e-devolucoes', label: 'Trocas e devoluções' },
+            { href: '/privacidade', label: 'Privacidade' },
+            { href: '/termos', label: 'Termos de uso' },
+            { href: '/politica-de-cookies', label: 'Política de cookies' },
+          ]}>
+            <li>
+              <CookiePreferencesButton className={FOOTER_LINK} />
+            </li>
+            {reclameAquiUrl && (
               <li>
-                <CookiePreferencesButton className="inline-block py-1.5 text-[13px] text-paper/70 transition-colors duration-150 hover:text-paper" />
+                <a href={reclameAquiUrl} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
+                  ReclameAqui
+                </a>
               </li>
-              {reclameAquiUrl && (
-                <li>
-                  <a href={reclameAquiUrl} target="_blank" rel="noopener noreferrer"
-                    className="inline-block py-1.5 text-[13px] text-paper/70 transition-colors duration-150 hover:text-paper">
-                    ReclameAqui
-                  </a>
-                </li>
-              )}
-            </ul>
-          </div>
+            )}
+          </FooterColumn>
         </div>
 
         {/* ── Rodapé legal ── */}
