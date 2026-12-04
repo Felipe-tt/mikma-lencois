@@ -1,4 +1,4 @@
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { sendEmail } from '@/lib/email';
 import { expandStockLines } from '@/lib/orderStockLines';
@@ -6,6 +6,7 @@ import { buildPixExpired } from '@/lib/email/orderStatusEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { cancelReplaced, paidReplacement } from '@/lib/orders/replacedOrder';
 import { guestOrderLink } from '@/lib/guestAccess';
+import { customerContact } from '@/lib/email/customerContact';
 
 /**
  * PIX venceu sem pagamento: pedido vai para payment_expired e a reserva de
@@ -54,16 +55,10 @@ export async function expirePixOrder(orderId: string, txId: string | undefined, 
   }
 
   try {
-    const userSnap = await adminDb.collection('users').doc(order.userId as string).get();
-    const userData = userSnap.data() ?? {};
-    const name = String(userData.name ?? userData.displayName ?? 'Cliente').split(' ')[0] || 'cliente';
-    let email = userData.email as string | undefined;
-    if (!email) {
-      try { email = (await adminAuth.getUser(order.userId as string)).email; } catch { /* conta removida */ }
-    }
-    if (email) {
-      const payload = buildPixExpired({ id: orderId, totalCents: order.totalCents as number }, name, guestOrderLink(orderId, order.userId as string, userData));
-      await sendEmail({ to: email, subject: payload.subject, text: payload.text, html: payload.html, from: 'noreply', replyTo: CONTACT_EMAIL });
+    const contact = await customerContact(order.userId as string);
+    if (contact) {
+      const payload = buildPixExpired({ id: orderId, totalCents: order.totalCents as number }, contact.firstName, guestOrderLink(orderId, order.userId as string, contact.userData));
+      await sendEmail({ to: contact.email, subject: payload.subject, text: payload.text, html: payload.html, from: 'noreply', replyTo: CONTACT_EMAIL });
     }
   } catch (err) {
     console.error('[expirePixOrder] e-mail de PIX expirado falhou (ignorado):', err);
