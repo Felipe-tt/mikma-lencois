@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getClientIp, verifyAuth } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { getClientIp, verifyAuth, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { listPasskeys, PasskeyError, registerPasskey, registrationOptions } from '@/lib/passkeys';
 import { hasSecondFactor, type MfaClaims } from '@/lib/staffMfa';
 import { notifyPasskeyAdded } from '@/lib/staffDevices';
@@ -21,9 +21,7 @@ export async function POST(req: NextRequest) {
   if (!email || firebase?.sign_in_provider === 'anonymous') {
     return NextResponse.json({ error: 'Entre com sua conta para criar uma passkey.' }, { status: 403 });
   }
-  if (!await rateLimit(`passkey-register:${uid}`, 10, 10 * 60_000)) {
-    return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 });
-  }
+  if (!await rateLimit(`passkey-register:${uid}`, 10, 10 * 60_000)) return tooManyRequests(rateLimitRetryAfter(`passkey-register:${uid}`), 'Muitas tentativas. Aguarde alguns minutos.');
   // Entrar com passkey vale como login confiável. Sem esta trava, quem tem só
   // a senha entrava direto no Firebase (pulando a checagem do site),
   // cadastrava a própria passkey e, entrando por ela, abria CPF, endereço,

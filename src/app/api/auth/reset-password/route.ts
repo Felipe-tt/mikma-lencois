@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp } from '@/lib/security';
+import { getClientIp, tooManyRequests } from '@/lib/security';
 import { forgetTrustedLogins, issueLoginTicket } from '@/lib/auth/loginTicket';
 import { checkAuthStamp, restampAccount } from '@/lib/auth/authStamp';
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
@@ -31,9 +31,7 @@ function sameToken(stored: unknown, given: string): boolean {
 export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
   const ipKey = `reset-verify:${ip}`;
-  if (!await rateLimit(ipKey, 10, 15 * 60 * 1000)) {
-    return NextResponse.json({ error: 'Muitas tentativas.' }, { status: 429 });
-  }
+  if (!await rateLimit(ipKey, 10, 15 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(ipKey), 'Muitas tentativas.');
 
   const { searchParams } = new URL(req.url);
   const parsed = verifySchema.safeParse({

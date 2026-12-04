@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { validateBody, requireStaff } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { validateBody, requireStaff, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { CorreiosError, labelPdf } from '@/lib/correiosPrepostagem';
 import { generateLabel, loadOrder } from '@/lib/correiosEtiqueta';
 
@@ -26,7 +26,7 @@ const postSchema = z.object({ orderIds: z.array(orderId).min(1).max(MAX), coleta
 export async function POST(req: NextRequest) {
   const who = await staff(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`etiquetas-lote:${who.uid}`, 6, 60_000)) return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
+  if (!await rateLimit(`etiquetas-lote:${who.uid}`, 6, 60_000)) return tooManyRequests(rateLimitRetryAfter(`etiquetas-lote:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const parsed = await validateBody(req, postSchema);
   if (!parsed.ok) return parsed.response;
 
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const who = await staff(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`etiquetas-pdf:${who.uid}`, 20, 60_000)) return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
+  if (!await rateLimit(`etiquetas-pdf:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`etiquetas-pdf:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const ids = [...new Set((req.nextUrl.searchParams.get('pedidos') ?? '').split(',').filter(Boolean))];
   if (!ids.length || ids.length > MAX || !ids.every(i => orderId.safeParse(i).success)) {
     return NextResponse.json({ error: `Informe de 1 a ${MAX} pedidos.` }, { status: 400 });

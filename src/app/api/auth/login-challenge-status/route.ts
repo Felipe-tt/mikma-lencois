@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit } from '@/lib/rateLimit';
-import { getClientIp } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/security';
 import { timingSafeEqual } from 'node:crypto';
 import { hashTicket } from '@/lib/auth/loginTicket';
 
@@ -22,9 +22,7 @@ const schema = z.object({
  */
 export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
-  if (!await rateLimit(`login-challenge-status:${ip}`, 60, 5 * 60 * 1000)) {
-    return NextResponse.json({ error: 'Muitas tentativas.' }, { status: 429 });
-  }
+  if (!await rateLimit(`login-challenge-status:${ip}`, 60, 5 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(`login-challenge-status:${ip}`), 'Muitas tentativas.');
 
   const { searchParams } = new URL(req.url);
   const parsed = schema.safeParse({ email: searchParams.get('email') ?? '', challenge: searchParams.get('challenge') ?? '' });

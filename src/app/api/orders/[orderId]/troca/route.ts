@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer, validateBody } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
+import { extractBearer, validateBody, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   // Senha usada direto no Firebase, sem a checagem do site: não mexe nos pedidos.
   const untrusted = await requireTrustedLogin(adminDb, decoded);
   if (untrusted) return untrusted;
-  if (!await rateLimit(`troca:${uid}`, 5, 60 * 60_000)) return NextResponse.json({ error: 'Muitas tentativas. Tente de novo mais tarde.' }, { status: 429 });
+  if (!await rateLimit(`troca:${uid}`, 5, 60 * 60_000)) return tooManyRequests(rateLimitRetryAfter(`troca:${uid}`), 'Muitas tentativas. Tente de novo mais tarde.');
   const parsed = await validateBody(req, schema, 24_576);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;

@@ -116,11 +116,11 @@ export function extractBearer(req: NextRequest): { token: string } | { response:
   return { token: auth.slice(7) };
 }
 
-/** Retorna uma resposta 429 com Retry-After. */
-export function tooManyRequests(retryAfterMs: number): NextResponse {
+/** Resposta 429 com Retry-After (nunca 0: "tente já" anularia o limite). */
+export function tooManyRequests(retryAfterMs: number, error = 'Muitas tentativas. Tente novamente em alguns minutos.'): NextResponse {
   return NextResponse.json(
-    { error: 'Muitas tentativas. Tente novamente em alguns minutos.' },
-    { status: 429, headers: { 'Retry-After': String(Math.ceil(retryAfterMs / 1000)) } }
+    { error },
+    { status: 429, headers: { 'Retry-After': String(Math.max(1, Math.ceil(retryAfterMs / 1000))) } }
   );
 }
 
