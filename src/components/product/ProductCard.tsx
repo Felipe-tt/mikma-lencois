@@ -5,7 +5,7 @@ import { BrandLogo } from '@/components/BrandLogo';
 import type { Product } from '@/types';
 import { FABRIC_SHORT } from '@/lib/productOptions';
 import { formatCurrency } from '@/lib/utils/format';
-import { useEffect, useState, ViewTransition } from 'react';
+import { useState, ViewTransition } from 'react';
 import { useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { useLinkStatus } from 'next/link';
 import { NavLink } from '@/components/ui/NavLink';
