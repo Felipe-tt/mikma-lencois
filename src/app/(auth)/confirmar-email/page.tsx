@@ -3,8 +3,8 @@ import { userMessage } from '@/lib/userMessage';
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import { BrandLogo } from '@/components/BrandLogo';
-import { IconAlert } from '@/components/ui/Icon';
 
 function ConfirmContent() {
   const router = useRouter();
@@ -61,11 +61,7 @@ function ConfirmContent() {
 
       {state === 'ok' && (
         <>
-          <div className="border mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border-green-100 bg-green-50">
-            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-green-500">
-              <path d="M22 11.08V12a10 10 0 11-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-          </div>
+          <AuthStatusIcon tone="success" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">E-mail confirmado!</h1>
           <p className="text-sm text-mid">Levando você para criar sua senha…</p>
         </>
@@ -73,9 +69,7 @@ function ConfirmContent() {
 
       {state === 'error' && (
         <>
-          <div className="border mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border-red-100 bg-red-50">
-            <IconAlert size={40} strokeWidth={1.5} className="text-red-500" />
-          </div>
+          <AuthStatusIcon tone="error" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Não foi possível confirmar</h1>
           <p className="mb-6 text-sm text-mid">{error}</p>
           <Link href="/cadastro" className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold">

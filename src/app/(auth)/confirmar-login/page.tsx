@@ -3,8 +3,8 @@ import { userMessage } from '@/lib/userMessage';
 import { useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import { BrandLogo } from '@/components/BrandLogo';
-import { IconAlert, IconShield } from '@/components/ui/Icon';
 
 type Action = 'confirm' | 'deny';
 
@@ -60,9 +60,7 @@ function ConfirmContent() {
 
       {state === 'ask' && (
         <>
-          <div className="border border-mist mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-warm">
-            <IconShield size={36} strokeWidth={1.5} className="text-clay" />
-          </div>
+          <AuthStatusIcon tone="shield" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">
             {denyFirst ? 'Bloquear esta tentativa?' : 'Foi você que tentou entrar?'}
           </h1>
@@ -99,11 +97,7 @@ function ConfirmContent() {
 
       {state === 'ok' && (
         <>
-          <div className="border mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border-green-100 bg-green-50">
-            <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-green-500">
-              <path d="M22 11.08V12a10 10 0 11-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-          </div>
+          <AuthStatusIcon tone="success" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Login confirmado!</h1>
           <p className="text-sm text-mid">
             Pode fechar esta aba e voltar para a tela onde você digitou sua senha:
@@ -114,9 +108,7 @@ function ConfirmContent() {
 
       {state === 'denied' && (
         <>
-          <div className="border border-mist mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-warm">
-            <IconShield size={36} strokeWidth={1.5} className="text-clay" />
-          </div>
+          <AuthStatusIcon tone="shield" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Tentativa bloqueada</h1>
           <p className="mb-8 text-sm leading-relaxed text-mid">
             Essa entrada não acontece mais. Mas quem tentou sabe a sua senha: crie uma nova agora.
@@ -137,9 +129,7 @@ function ConfirmContent() {
 
       {state === 'error' && (
         <>
-          <div className="border mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border-red-100 bg-red-50">
-            <IconAlert size={40} strokeWidth={1.5} className="text-red-500" />
-          </div>
+          <AuthStatusIcon tone="error" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Não foi possível concluir</h1>
           <p className="mb-6 text-sm text-mid">{error}</p>
           <Link href="/entrar" className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold">

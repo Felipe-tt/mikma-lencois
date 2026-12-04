@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth/AuthContext';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/lib/firebase/client';
 import Link from 'next/link';
+import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import Image from 'next/image';
 import { BrandLogo } from '@/components/BrandLogo';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
@@ -523,11 +524,7 @@ function RegisterContent() {
           {/* ── DONE ── */}
           {step === 'done' && (
             <div className="py-10 text-center">
-              <div className="border mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border-green-100 bg-green-50">
-                <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-green-500">
-                  <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
-                </svg>
-              </div>
+              <AuthStatusIcon tone="success" />
               <h2 className="font-display mb-2 text-2xl text-ink">Conta criada!</h2>
               <p className="text-[14px] text-mid">Boas-vindas{name ? `, ${name.split(' ')[0]}` : ''}! Redirecionando…</p>
             </div>
