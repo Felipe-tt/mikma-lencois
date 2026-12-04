@@ -1,37 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 import { conversationIdFor } from '@/lib/email/conversationId';
 import { withPii } from '@/lib/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireTrustedLogin } from '@/lib/auth/loginTicket';
-import type { DecodedIdToken } from 'firebase-admin/auth';
 
 export async function GET(req: NextRequest) {
-  const token = req.headers.get('authorization')?.split('Bearer ')[1];
-  if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  let uid: string;
-  let decoded: DecodedIdToken;
-  try {
-    decoded = await adminAuth.verifyIdToken(token, true); // checkRevoked=true
-    uid = decoded.uid;
-  } catch {
-    return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
-  }
-
-  // Senha usada direto no Firebase, sem a checagem do site: não deixa.
-  const untrusted = await requireTrustedLogin(adminDb, decoded);
-  if (untrusted) return untrusted;
+  const decoded = await requireTrustedUser(req);
+  if (decoded instanceof NextResponse) return decoded;
+  const uid = decoded.uid;
 
   // Rate limit: 5 exports por usuário por hora
   const key = `export:${uid}`;
-  if (!await rateLimit(key, 5, 60 * 60 * 1000)) {
-    const retryAfter = Math.ceil(rateLimitRetryAfter(key) / 1000);
-    return NextResponse.json(
-      { error: 'Muitas tentativas.' },
-      { status: 429, headers: { 'Retry-After': String(retryAfter) } }
-    );
-  }
+  if (!await rateLimit(key, 5, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
 
   try {
     // Tudo o que a loja guarda ligado à conta (LGPD, direito de acesso),
