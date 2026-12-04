@@ -1,6 +1,5 @@
 import { getStoreSettings } from '@/lib/settings';
 import { storeWhatsapp } from '@/lib/whatsapp';
-import { BrandLogo } from '@/components/BrandLogo';
 import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
 import Image from 'next/image';
 import { JsonLd } from '@/components/seo/JsonLd';

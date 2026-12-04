@@ -6,7 +6,6 @@ import { groupConsecutiveDays, parseBusinessHours } from '@/lib/business-hours';
 import { useEffect, useRef, useState } from 'react';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { useParams, useRouter } from 'next/navigation';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { ReturnRequestCard } from '@/components/order/ReturnRequestCard';

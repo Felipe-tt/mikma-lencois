@@ -14,7 +14,6 @@ import { useAuth } from '@/lib/auth/AuthContext';
 import { fetchCustomerPii } from '@/lib/piiClient';
 import { maskCep, maskPhone } from '@/lib/masks';
 import type { Order, User } from '@/types';
-import dynamic from 'next/dynamic';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { useUberSync } from '@/components/tracking/useUberSync';
 import { UberTracking } from '@/components/tracking/UberTracking';

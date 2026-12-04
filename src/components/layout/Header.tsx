@@ -2,7 +2,6 @@
 import { useWhatsApp, WhatsAppIcon } from '@/components/contact/WhatsApp';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { whatsappWithText } from '@/lib/whatsapp';
-import Image from 'next/image';
 import { WithPathname } from '@/components/ui/Pathname';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/auth/AuthContext';
