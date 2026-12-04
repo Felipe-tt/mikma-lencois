@@ -1,10 +1,9 @@
-import { plural } from '@/lib/plural';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
 import { adminAuth } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
+import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
 import { sendEmail } from '@/lib/email';
 import { generateActionToken } from '@/lib/auth-token';
 import { actionButtonEmailHtml } from '@/lib/email-templates';
@@ -40,8 +39,7 @@ export async function POST(req: NextRequest) {
   // Rate limit: 3 envios por IP por 15 min
   const ipKey = `send-verify:ip:${ip}`;
   if (!await rateLimit(ipKey, 3, 15 * 60 * 1000)) {
-    const wait = Math.ceil(rateLimitRetryAfter(ipKey) / 60000);
-    return tooManyRequests(rateLimitRetryAfter(ipKey), `Muitas tentativas. Aguarde ${plural(wait, 'minuto', 'minutos')}.`);
+    return tooManyWaitMinutes(ipKey);
   }
 
   let body: unknown;

@@ -8,6 +8,7 @@ import { z, type ZodType, type ZodError } from 'zod';
 import { hasSecondFactor } from '@/lib/staffMfa';
 import { BodyTooLargeError, readBodyText } from '@/lib/body';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { plural } from '@/lib/plural';
 
 /** Extrai o IP real do cliente.
  *
@@ -124,6 +125,16 @@ export function tooManyRequests(retryAfterMs: number, error = 'Muitas tentativas
     { error },
     { status: 429, headers: { 'Retry-After': String(Math.max(1, Math.ceil(retryAfterMs / 1000))) } }
   );
+}
+
+/**
+ * 429 que diz quantos minutos faltam para liberar a chave
+ * ("Muitas tentativas. Aguarde 12 minutos."). Para limites de vários minutos
+ * nas telas de entrada, cadastro e senha.
+ */
+export function tooManyWaitMinutes(key: string, message = (wait: string) => `Muitas tentativas. Aguarde ${wait}.`): NextResponse {
+  const ms = rateLimitRetryAfter(key);
+  return tooManyRequests(ms, message(plural(Math.ceil(ms / 60_000), 'minuto', 'minutos')));
 }
 
 /**

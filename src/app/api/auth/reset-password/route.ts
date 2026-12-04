@@ -1,11 +1,10 @@
 import { timingSafeEqual } from 'crypto';
 import { checkPassword } from '@/lib/validation/password';
-import { plural } from '@/lib/plural';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
+import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
 import { forgetTrustedLogins, issueLoginTicket } from '@/lib/auth/loginTicket';
 import { checkAuthStamp, restampAccount } from '@/lib/auth/authStamp';
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
@@ -65,8 +64,7 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const ipKey = `reset-password:${ip}`;
   if (!await rateLimit(ipKey, 5, 15 * 60 * 1000)) {
-    const wait = Math.ceil(rateLimitRetryAfter(ipKey) / 60000);
-    return tooManyRequests(rateLimitRetryAfter(ipKey), `Aguarde ${plural(wait, 'minuto', 'minutos')}.`);
+    return tooManyWaitMinutes(ipKey, w => `Aguarde ${w}.`);
   }
 
   let body: unknown;
