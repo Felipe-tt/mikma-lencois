@@ -428,12 +428,16 @@ async function chargeCardOnSite(input: {
 
   const charge = res.data;
   const at = new Date().toISOString();
+  // A cobrança já existe: uma falha aqui não pode virar erro 500 na tela,
+  // senão o cliente tenta de novo e paga duas vezes. Confirmar o pagamento
+  // e o webhook não dependem deste registro (o webhook acha o pedido pelo
+  // metadata.orderId).
   await orderRef.update({
     'payment.txId': charge.id,
     ...(charge.brand ? { 'payment.cardBrand': String(charge.brand).slice(0, 20) } : {}),
     ...(charge.lastFour ? { 'payment.cardLastFour': String(charge.lastFour).slice(-4) } : {}),
     updatedAt: at,
-  });
+  }).catch(err => Sentry.captureException(err, { tags: { route: 'create-checkout', step: 'save-charge' }, extra: { orderId } }));
 
   if (charge.status === 'APPROVED' || charge.status === 'PAID') {
     const card = charge.lastFour ? ` · final ${String(charge.lastFour).slice(-4)}` : '';
