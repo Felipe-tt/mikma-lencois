@@ -2,10 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer, validateBody } from '@/lib/security';
+import { adminDb } from '@/lib/firebase/admin';
+import { validateBody, requireStaff } from '@/lib/security';
 import { rateLimit } from '@/lib/rateLimit';
-import { effectiveRole } from '@/lib/staffMfa';
 import { staffName } from '@/lib/staffName';
 
 const bodySchema = z.object({
@@ -23,19 +22,10 @@ const bodySchema = z.object({
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
 
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-  let uid: string;
-  let quem: string;
-  try {
-    const decoded = await adminAuth.verifyIdToken(bearer.token, true);
-    const role = effectiveRole(decoded);
-    if (role !== 'seller' && role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    uid = decoded.uid;
-    quem = await staffName(decoded);
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
+  const decoded = await requireStaff(req);
+  if (decoded instanceof NextResponse) return decoded;
+  const uid = decoded.uid;
+  const quem = await staffName(decoded);
   if (!await rateLimit(`mark-refunded:${uid}`, 20, 60_000)) {
     return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
   }

@@ -16,7 +16,7 @@ const { honeyApiKey } = await import('@/lib/honeytoken');
 const ctx = { params: Promise.resolve({ path: ['pedidos'] }) };
 
 describe('/api/v1 (armadilha)', () => {
-  beforeEach(() => triggerHoneytoken.mockClear());
+  beforeEach(() => { triggerHoneytoken.mockClear(); });
 
   it('chave qualquer: 401 sem alerta', async () => {
     const res = await GET(new NextRequest('https://mikma.com.br/api/v1/pedidos', { headers: { authorization: 'Bearer mk_live_qualquer' } }), ctx);

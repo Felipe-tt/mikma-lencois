@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer, validateBody } from '@/lib/security';
+import { adminDb } from '@/lib/firebase/admin';
+import { validateBody, requireStaff } from '@/lib/security';
 import { rateLimit } from '@/lib/rateLimit';
-import { effectiveRole } from '@/lib/staffMfa';
 import { readPii } from '@/lib/piiCrypto';
 import { getPixTransfer, refundCharge, sendPixTransfer } from '@/lib/abacatepayApi';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
@@ -35,16 +34,9 @@ type Estorno = {
 type Devolucao = ReturnRequest & { estorno?: Estorno; saldoCents?: number; pixTentativas?: number };
 
 async function staff(req: NextRequest): Promise<{ uid: string; quem: string } | NextResponse> {
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-  try {
-    const decoded = await adminAuth.verifyIdToken(bearer.token, true);
-    const role = effectiveRole(decoded);
-    if (role !== 'seller' && role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    return { uid: decoded.uid, quem: await staffName(decoded) };
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
+  const decoded = await requireStaff(req);
+  if (decoded instanceof NextResponse) return decoded;
+  return { uid: decoded.uid, quem: await staffName(decoded) };
 }
 
 const brl = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

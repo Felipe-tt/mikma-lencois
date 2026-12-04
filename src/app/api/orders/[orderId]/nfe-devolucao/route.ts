@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { adminAuth } from '@/lib/firebase/admin';
-import { extractBearer, validateBody } from '@/lib/security';
+import { validateBody, requireStaff } from '@/lib/security';
 import { rateLimit } from '@/lib/rateLimit';
-import { effectiveRole } from '@/lib/staffMfa';
 import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom } from '@/lib/nfe/config';
 import { issueNfeDevolucao, NfeError } from '@/lib/nfe/service';
@@ -21,17 +19,9 @@ const schema = z.object({
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-  let uid: string;
-  try {
-    const decoded = await adminAuth.verifyIdToken(bearer.token, true);
-    const role = effectiveRole(decoded);
-    if (role !== 'seller' && role !== 'admin') return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-    uid = decoded.uid;
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
+  const decoded = await requireStaff(req);
+  if (decoded instanceof NextResponse) return decoded;
+  const uid = decoded.uid;
   if (!await rateLimit(`nfe-dev:${uid}`, 10, 60_000)) return NextResponse.json({ error: 'Muitas tentativas. Aguarde um pouco.' }, { status: 429 });
   const parsed = await validateBody(req, schema);
   if (!parsed.ok) return parsed.response;

@@ -20,7 +20,7 @@ function mockHibp(leaked: string[] = []) {
 describe('checkPassword', () => {
   let spy: ReturnType<typeof vi.spyOn>;
   beforeEach(() => { spy = mockHibp(['Xk7!Qm2$vL9pRt']); });
-  afterEach(() => spy.mockRestore());
+  afterEach(() => { spy.mockRestore(); });
 
   it('exige tamanho minimo e maximo', async () => {
     expect((await checkPassword('')).ok).toBe(false);
