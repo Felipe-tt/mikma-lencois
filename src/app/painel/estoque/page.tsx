@@ -5,9 +5,10 @@ import { IconAlert, IconBox, IconCheck, IconMinusCircle, IconPlusCircle, IconLis
 import { InventoryAuditPanel } from '@/components/painel/InventoryAuditPanel';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { NovaVendaSheet } from '@/components/painel/NovaVendaSheet';
+import { useInventoryItems } from '@/components/painel/useInventoryItems';
 
-import { useEffect, useId, useMemo, useState, useRef } from 'react';
-import { collection, onSnapshot, doc, updateDoc, getDoc, getDocs, query, where, increment, arrayUnion, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { useId, useMemo, useState, useRef } from 'react';
+import { collection, doc, updateDoc, getDocs, query, where, increment, arrayUnion, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -41,8 +42,7 @@ function timeAgo(iso: string) {
 
 export default function EstoquePage() {
   const { user } = useAuth();
-  const [items, setItems] = useState<InventoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { items, loading, loadError } = useInventoryItems<InventoryItem>('estoque');
   const [search, setSearch] = useState('');
   const [mode, setMode] = useState<'dia' | 'contagem'>('dia');
   const [subview, setSubview] = useState<'grade' | 'lista'>('grade');
@@ -59,53 +59,11 @@ export default function EstoquePage() {
   const [savingCount, setSavingCount] = useState(false);
 
   const [toast, setToast] = useState<{ msg: string; onUndo?: () => void } | null>(null);
-  const nameCache = useRef<Record<string, string>>({});
-  const colorCache = useRef<Record<string, string>>({});
 
   function showToast(msg: string, onUndo?: () => void) {
     setToast({ msg, onUndo });
     setTimeout(() => setToast((t) => (t?.msg === msg ? null : t)), onUndo ? 5000 : 2600);
   }
-
-  const [loadError, setLoadError] = useState(false);
-
-  useEffect(() => {
-    // O callback é async e busca o nome de cada produto; sem o try/catch,
-    // uma busca que falhasse rejeitava a promise do callback e
-    // setLoading(false) nunca rodava, ficando no esqueleto pra sempre.
-    // Mesmo bug corrigido antes em estoque/historico.
-    const unsub = onSnapshot(
-      collection(db, 'inventory'),
-      async (snap) => {
-        const data = snap.docs.map((d) => ({ id: d.id, ...d.data() } as InventoryItem));
-        try {
-          const uncachedIds = Array.from(new Set(data.map((i) => i.productId))).filter((id) => !nameCache.current[id]);
-          if (uncachedIds.length > 0) {
-            await Promise.all(uncachedIds.map(async (pid) => {
-              const pdoc = await getDoc(doc(db, 'products', pid));
-              nameCache.current[pid] = pdoc.exists() ? (pdoc.data().name as string) : pid;
-              // Nome da cor como foi cadastrado no produto: o estoque só
-              // guardava o código e mostrava "Off-White" num lençol "Branco".
-              for (const v of (pdoc.exists() ? pdoc.data().variants ?? [] : []) as { id?: string; colorName?: string }[]) {
-                if (v.id && v.colorName) colorCache.current[`${pid}_${v.id}`] = v.colorName;
-              }
-            }));
-          }
-        } catch (err) {
-          console.error('[estoque] nomes de produto:', err);
-        }
-        setItems(data.map((i) => {
-          const colorName = colorCache.current[i.sku || i.id] || i.variant?.colorName;
-          return { ...i, productName: nameCache.current[i.productId] ?? i.productId, variant: colorName ? { ...i.variant, colorName } : i.variant };
-        })
-          .sort((a, b) => (a.productName || '').localeCompare(b.productName || '')));
-        setLoadError(false);
-        setLoading(false);
-      },
-      (err) => { console.error('[estoque] onSnapshot:', err); setLoadError(true); setLoading(false); }
-    );
-    return unsub;
-  }, []);
 
   const available = (item: InventoryItem) => item.quantity - item.reserved;
   const isLow = (item: InventoryItem) => available(item) <= item.lowStockThreshold;
