@@ -49,22 +49,22 @@ export function ColorNameField({ id, value, colorName, check, storeColors, inval
       />
 
       {check.state === 'existing' && (
-        <p className="text-[12px] text-emerald-700 flex items-center gap-1.5">
+        <p className="flex items-center gap-1.5 text-[12px] text-emerald-700">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
           Cor já usada na loja: {check.name}
         </p>
       )}
 
       {check.state === 'typo' && (
-        <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 flex flex-col gap-2.5">
+        <div role="alert" className="border flex flex-col gap-2.5 rounded-xl border-amber-300 bg-amber-50 px-3.5 py-3">
           <p className="text-[13px] text-amber-900">
             Você quis dizer <strong>{check.name}</strong>? Essa cor já existe na loja.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => pick(check.name)} className="rounded-full bg-ink text-paper px-4 py-2 text-[13px] font-semibold">
+            <button type="button" onClick={() => pick(check.name)} className="rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-paper">
               Usar {check.name}
             </button>
-            <button type="button" onClick={onKeepTypo} className="rounded-full border border-amber-400 px-4 py-2 text-[13px] font-semibold text-amber-900">
+            <button type="button" onClick={onKeepTypo} className="border rounded-full border-amber-400 px-4 py-2 text-[13px] font-semibold text-amber-900">
               Não, é outra cor
             </button>
           </div>
@@ -72,7 +72,7 @@ export function ColorNameField({ id, value, colorName, check, storeColors, inval
       )}
 
       {check.state === 'new' && (
-        <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 flex flex-col gap-2.5">
+        <div role="alert" className="border flex flex-col gap-2.5 rounded-xl border-amber-300 bg-amber-50 px-3.5 py-3">
           <p className="text-[13px] text-amber-900">
             <strong>{colorName.trim()}</strong> ainda não existe na loja. Confira se não é uma destas:
           </p>
@@ -82,7 +82,7 @@ export function ColorNameField({ id, value, colorName, check, storeColors, inval
             </button>
           )}
           {storeColors.length > 0 ? (
-            <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+            <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
               {storeColors.map(c => (
                 <button key={c} type="button" onClick={() => pick(c)} className={chip}>{c}</button>
               ))}
@@ -90,7 +90,7 @@ export function ColorNameField({ id, value, colorName, check, storeColors, inval
           ) : (
             <p className="text-[12px] text-amber-800">Nenhuma cor cadastrada ainda.</p>
           )}
-          <button type="button" onClick={onConfirmNew} className="self-start rounded-full bg-ink text-paper px-4 py-2 text-[13px] font-semibold">
+          <button type="button" onClick={onConfirmNew} className="self-start rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-paper">
             Sim, é uma cor nova
           </button>
         </div>

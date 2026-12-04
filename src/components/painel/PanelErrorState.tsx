@@ -27,14 +27,14 @@ export function PanelErrorState({
 }) {
   return (
     <div className="panel-card panel-empty" role="alert">
-      <span className="panel-empty-icon text-amber-600 bg-amber-50 dark:bg-amber-500/10">
+      <span className="panel-empty-icon bg-amber-50 text-amber-600 dark:bg-amber-500/10">
         <IconAlert size={20} />
       </span>
       <p className="text-[13px] font-medium text-ink">{message}</p>
-      <p className="text-[12px] text-faint mt-1 max-w-[42ch]">{hint}</p>
+      <p className="mt-1 max-w-[42ch] text-[12px] text-faint">{hint}</p>
       <button
         onClick={onRetry ?? (() => window.location.reload())}
-        className="mt-4 btn-outline text-[12px] px-4 py-2"
+        className="btn-outline mt-4 px-4 py-2 text-[12px]"
       >
         {onRetry ? 'Tentar de novo' : 'Recarregar página'}
       </button>

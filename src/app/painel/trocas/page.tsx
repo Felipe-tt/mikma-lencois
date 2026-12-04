@@ -240,20 +240,20 @@ export default function TrocasPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="mx-auto max-w-6xl">
       <div className="mb-6">
-        <h1 className="font-display font-normal text-ink text-2xl">Trocas e devoluções</h1>
-        <p className="text-[13px] text-faint mt-1">
+        <h1 className="font-display text-2xl font-normal text-ink">Trocas e devoluções</h1>
+        <p className="mt-1 text-[13px] text-faint">
           Pedidas pelo cliente no site ou registradas por aqui a partir de um pedido.
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2 mb-5">
+      <div className="mb-5 flex flex-wrap gap-2">
         {FILTERS.map(f => (
           <button
             key={f.key}
             onClick={() => setFilter(f.key)}
-            className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 min-h-9 text-[11px] font-semibold border transition-colors ${ filter === f.key ? 'bg-ink text-paper border-ink' : 'bg-paper text-mid border-mist hover:bg-warm' } rounded-xl`}
+            className={`border flex min-h-9 shrink-0 items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold transition-colors ${ filter === f.key ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm' } rounded-xl`}
           >
             {f.label} {counts[f.key] ? <span className="opacity-60">({counts[f.key]})</span> : null}
           </button>
@@ -265,15 +265,15 @@ export default function TrocasPage() {
       ) : loading ? (
         <PainelSkeleton rows={4} />
       ) : filtered.length === 0 ? (
-        <div className="border border-mist bg-paper py-16 text-center rounded-xl">
-          <IconExchange size={32} className="text-mist mx-auto mb-3" />
-          <p className="text-sm text-ink font-medium">Nenhuma solicitação {filter !== 'todas' ? `no status "${STATUS_LABEL[filter as ReturnStatus]}"` : 'ainda'}.</p>
+        <div className="border border-mist bg-paper rounded-xl py-16 text-center">
+          <IconExchange size={32} className="mx-auto mb-3 text-mist" />
+          <p className="text-sm font-medium text-ink">Nenhuma solicitação {filter !== 'todas' ? `no status "${STATUS_LABEL[filter as ReturnStatus]}"` : 'ainda'}.</p>
           {filter === 'todas' && (
             <>
-              <p className="text-[13px] text-faint mt-1.5 max-w-[36ch] mx-auto leading-relaxed">
+              <p className="mx-auto mt-1.5 max-w-[36ch] text-[13px] leading-relaxed text-faint">
                 Pra registrar uma troca ou devolução, abra um pedido entregue e toque em &quot;Registrar troca ou devolução&quot;.
               </p>
-              <Link href="/painel/pedidos" className="inline-flex items-center gap-1.5 mt-4 min-h-10 px-4 rounded-xl border border-mist text-[12.5px] font-semibold text-ink hover:bg-warm transition-colors">
+              <Link href="/painel/pedidos" className="border border-mist mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-[12.5px] font-semibold text-ink transition-colors hover:bg-warm">
                 Ver pedidos
               </Link>
             </>
@@ -282,11 +282,11 @@ export default function TrocasPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {filtered.map(r => (
-            <div key={r.id} className="border border-mist bg-paper p-4 rounded-xl">
-              <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+            <div key={r.id} className="border border-mist bg-paper rounded-xl p-4">
+              <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 border rounded-full ${STATUS_BADGE[r.status]}`}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`border rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${STATUS_BADGE[r.status]}`}>
                       {STATUS_LABEL[r.status]}
                     </span>
                     <span className="text-[11px] font-semibold text-mid uppercase">{r.type === 'troca' ? 'Troca' : 'Devolução'}</span>
@@ -299,20 +299,20 @@ export default function TrocasPage() {
                       </span>
                     )}
                   </div>
-                  <Link href={`/painel/pedidos/${r.orderId}`} className="text-[13px] font-semibold text-clay hover:text-clay-d mt-1 inline-block">
+                  <Link href={`/painel/pedidos/${r.orderId}`} className="mt-1 inline-block text-[13px] font-semibold text-clay hover:text-clay-d">
                     Pedido #{r.orderId.slice(-8).toUpperCase()}
                   </Link>
                   {r.customerName && <span className="text-[13px] text-mid">, {r.customerName}</span>}
                 </div>
-                <span className="text-[11px] text-faint shrink-0">{formatDateTime(r.createdAt)}</span>
+                <span className="shrink-0 text-[11px] text-faint">{formatDateTime(r.createdAt)}</span>
               </div>
 
-              <p className="text-[13px] text-ink mb-2">{r.reason}</p>
+              <p className="mb-2 text-[13px] text-ink">{r.reason}</p>
               {(r as { fotos?: string[] }).fotos?.length ? (
                 <div className="mb-3"><ReturnPhotos paths={(r as { fotos?: string[] }).fotos} size={72} /></div>
               ) : null}
 
-              <ul className="text-[12px] text-mid mb-3">
+              <ul className="mb-3 text-[12px] text-mid">
                 {r.items.map((it, i) => (
                   <li key={i}>
                     {it.quantity}× {it.productName}, {it.variant.size} · {it.variant.fabric}
@@ -324,11 +324,11 @@ export default function TrocasPage() {
               {r.status === 'solicitada' && (
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => setStatus(r, 'aprovada')} disabled={busyId === r.id}
-                    className="flex items-center gap-1.5 border border-ink text-ink text-[11px] font-bold uppercase tracking-wide px-3.5 py-2 hover:bg-ink hover:text-paper transition-colors disabled:opacity-50 rounded-full">
+                    className="border flex items-center gap-1.5 rounded-full border-ink px-3.5 py-2 text-[11px] font-bold tracking-wide text-ink uppercase transition-colors hover:bg-ink hover:text-paper disabled:opacity-50">
                     <IconCheck size={12} /> Aprovar
                   </button>
                   <button onClick={() => setRecusando(r.id)} disabled={busyId === r.id || recusando === r.id}
-                    className="flex items-center gap-1.5 border border-mist text-mid text-[11px] font-bold uppercase tracking-wide px-3.5 py-2 hover:bg-warm transition-colors disabled:opacity-50 rounded-xl">
+                    className="border border-mist flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold tracking-wide text-mid uppercase transition-colors hover:bg-warm disabled:opacity-50">
                     <IconX size={12} /> Recusar
                   </button>
                 </div>
@@ -343,13 +343,13 @@ export default function TrocasPage() {
 
               {podeMudarCaminho(r) && (
                 <div role="radiogroup" aria-label="Como as peças voltam" className="mb-2 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11.5px] text-faint mr-1">Peças voltam:</span>
+                  <span className="mr-1 text-[11.5px] text-faint">Peças voltam:</span>
                   {(['correios', 'uber', 'loja'] as const).map(v => {
                     const atual = (extras(r).devolverPor ?? 'correios') === v;
                     return (
                       <button key={v} type="button" role="radio" aria-checked={atual} disabled={busyId === r.id}
                         onClick={() => { if (!atual) void updateDoc(doc(db, 'returns', r.id), { devolverPor: v, updatedAt: serverTimestamp() }).catch(() => showToast('Não deu pra mudar agora.')); }}
-                        className={`h-7 px-2.5 rounded-full border text-[11.5px] transition-colors ${atual ? 'border-ink bg-ink text-paper font-semibold' : 'border-mist text-mid hover:border-ink'}`}>
+                        className={`border h-7 rounded-full px-2.5 text-[11.5px] transition-colors ${atual ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist text-mid hover:border-ink'}`}>
                         {CAMINHO_LABEL[v]}
                       </button>
                     );
@@ -358,7 +358,7 @@ export default function TrocasPage() {
               )}
 
               {(r.status === 'aprovada' || extras(r).reversa || extras(r).coletaUber) && (
-                <div className="mb-3 -mt-1">
+                <div className="-mt-1 mb-3">
                   {extras(r).devolverPor === 'uber'
                     ? <ColetaUberCard returnId={r.id} coleta={extras(r).coletaUber} saving={busyId === r.id} />
                     : extras(r).devolverPor === 'loja'
@@ -368,8 +368,8 @@ export default function TrocasPage() {
               )}
 
               {extras(r).novos?.length ? (
-                <div className="mb-3 rounded-xl border border-mist px-4 py-3 text-[12.5px] text-mid flex flex-col gap-1">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-faint">Peça nova</p>
+                <div className="border border-mist mb-3 flex flex-col gap-1 rounded-xl px-4 py-3 text-[12.5px] text-mid">
+                  <p className="text-[10px] font-bold tracking-[0.12em] text-faint uppercase">Peça nova</p>
                   {extras(r).novos!.map((n, i) => (
                     <p key={i} className="text-ink">{n.quantity}× {n.productName}, {n.variant.size}{n.variant.colorName ? ` · ${n.variant.colorName}` : ''}</p>
                   ))}
@@ -388,16 +388,16 @@ export default function TrocasPage() {
               )}
 
               {r.status === 'aprovada' && r.type === 'devolucao' && (
-                <p className="text-[11.5px] text-faint mb-2">Só conclua depois de conferir as peças: ao concluir, o dinheiro volta para o cliente.</p>
+                <p className="mb-2 text-[11.5px] text-faint">Só conclua depois de conferir as peças: ao concluir, o dinheiro volta para o cliente.</p>
               )}
               {r.status === 'aprovada' && (
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => concludeAndRestock(r, true)} disabled={busyId === r.id}
-                    className="flex items-center gap-1.5 bg-ink text-paper text-[11px] font-bold uppercase tracking-wide px-3.5 py-2 hover:bg-ink/80 transition-colors disabled:opacity-50 rounded-full">
+                    className="flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-[11px] font-bold tracking-wide text-paper uppercase transition-colors hover:bg-ink/80 disabled:opacity-50">
                     <IconBox size={12} /> {busyId === r.id ? 'Concluindo...' : 'Concluir e repor estoque'}
                   </button>
                   <button onClick={() => concludeAndRestock(r, false)} disabled={busyId === r.id}
-                    className="border border-mist text-mid text-[11px] font-bold uppercase tracking-wide px-3.5 py-2 hover:bg-warm transition-colors disabled:opacity-50 rounded-xl">
+                    className="border border-mist rounded-xl px-3.5 py-2 text-[11px] font-bold tracking-wide text-mid uppercase transition-colors hover:bg-warm disabled:opacity-50">
                     Concluir sem repor (item com defeito)
                   </button>
                 </div>
@@ -412,14 +412,14 @@ export default function TrocasPage() {
           type="button"
           onClick={() => { setLoadingMore(true); setPageSize(n => n + PAGE); }}
           disabled={loadingMore}
-          className="mt-4 w-full min-h-11 border border-mist bg-paper text-[12px] font-semibold text-mid hover:bg-warm hover:text-ink active:scale-[0.99] transition-[background-color,color,transform] duration-150 disabled:opacity-60 rounded-xl inline-flex items-center justify-center gap-2"
+          className="border border-mist bg-paper mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-[12px] font-semibold text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.99] disabled:opacity-60"
         >
           {loadingMore ? <><span className="spinner-dark" />Carregando…</> : 'Carregar trocas mais antigas'}
         </button>
       )}
 
       {toast && (
-        <div className="fixed above-panel-tabbar-toast left-4 right-4 sm:left-auto sm:right-6 sm:w-auto bg-ink text-paper text-[13px] font-semibold px-5 py-3 shadow-lg z-50 rounded-lg">
+        <div className="above-panel-tabbar-toast fixed right-4 left-4 z-50 rounded-lg bg-ink px-5 py-3 text-[13px] font-semibold text-paper shadow-lg sm:right-6 sm:left-auto sm:w-auto">
           {toast}
         </div>
       )}

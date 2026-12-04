@@ -29,11 +29,11 @@ export function ReturnPhotos({ paths, size = 64 }: { paths?: string[]; size?: nu
         return (
           <li key={p}>
             {url ? (
-              <a href={url} target="_blank" rel="noopener noreferrer" className="block rounded-lg overflow-hidden border border-mist hover:border-ink transition-colors">
+              <a href={url} target="_blank" rel="noopener noreferrer" className="border border-mist block overflow-hidden rounded-lg transition-colors hover:border-ink">
                 <img src={url} alt={`Foto ${i + 1} do cliente`} width={size} height={size} className="object-cover" style={{ width: size, height: size }} />
               </a>
             ) : (
-              <span className="block rounded-lg bg-warm border border-mist" style={{ width: size, height: size }} aria-label={urls ? 'Foto indisponível' : 'Carregando foto'} />
+              <span className="border border-mist block rounded-lg bg-warm" style={{ width: size, height: size }} aria-label={urls ? 'Foto indisponível' : 'Carregando foto'} />
             )}
           </li>
         );

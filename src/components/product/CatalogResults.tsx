@@ -12,7 +12,7 @@ export function CatalogResults({ children }: { children: React.ReactNode }) {
   const { visible, to } = useNavigationPending();
   if (visible && to?.pathname === '/produtos') {
     return (
-      <div role="status" aria-label="Carregando produtos" className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-9">
+      <div role="status" aria-label="Carregando produtos" className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 xl:grid-cols-4">
         {Array.from({ length: 8 }).map((_, i) => <ProductCardSkeleton key={i} />)}
       </div>
     );

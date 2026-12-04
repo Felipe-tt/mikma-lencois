@@ -106,7 +106,7 @@ export function SizeGuideCalculator({ products, widths }: Props) {
       {/* Seletor de modo: controle segmentado com o fundo escuro deslizando
           entre as opções. Antes eram dois botões soltos de larguras
           diferentes, que pareciam ações independentes. */}
-      <div className="relative grid grid-cols-2 w-full max-w-[380px] mx-auto rounded-full border border-mist-d p-1" role="group" aria-label="Como você quer descobrir o tamanho">
+      <div className="border relative mx-auto grid w-full max-w-[380px] grid-cols-2 rounded-full border-mist-d p-1" role="group" aria-label="Como você quer descobrir o tamanho">
         <span
           aria-hidden="true"
           className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-ink transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none"
@@ -122,64 +122,64 @@ export function SizeGuideCalculator({ products, widths }: Props) {
       </div>
 
       {mode === 'medir' ? (
-        <form onSubmit={handleMeasure} className="bg-paper border border-mist rounded-3xl p-5 sm:p-7 flex flex-col gap-4 animate-fade-in">
-          <p className="text-[13px] text-mid leading-relaxed">
-            Passe a fita de uma lateral à outra do <strong className="text-ink font-semibold">colchão</strong>, por cima. A altura é opcional, mas ajuda se o seu colchão for bem alto ou bem fino.
+        <form onSubmit={handleMeasure} className="bg-paper border border-mist flex animate-fade-in flex-col gap-4 rounded-3xl p-5 sm:p-7">
+          <p className="text-[13px] leading-relaxed text-mid">
+            Passe a fita de uma lateral à outra do <strong className="font-semibold text-ink">colchão</strong>, por cima. A altura é opcional, mas ajuda se o seu colchão for bem alto ou bem fino.
           </p>
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="guia-largura" className="text-[11px] font-bold text-mid uppercase tracking-wide">Largura (cm)</label>
+              <label htmlFor="guia-largura" className="text-[11px] font-bold tracking-wide text-mid uppercase">Largura (cm)</label>
               <input id="guia-largura" value={width} onChange={e => setWidth(e.target.value)} inputMode="decimal" placeholder="138"
-                className="h-12 min-w-0 rounded-xl border border-mist-d px-4 text-[16px] sm:text-[14px] outline-none focus:border-ink transition-colors duration-150 bg-white dark:bg-warm" />
+                className="border bg-white h-12 min-w-0 rounded-xl border-mist-d px-4 text-[16px] transition-colors duration-150 outline-none focus:border-ink sm:text-[14px] dark:bg-warm" />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="guia-altura" className="text-[11px] font-bold text-mid uppercase tracking-wide">Altura (cm, opcional)</label>
+              <label htmlFor="guia-altura" className="text-[11px] font-bold tracking-wide text-mid uppercase">Altura (cm, opcional)</label>
               <input id="guia-altura" value={height} onChange={e => setHeight(e.target.value)} inputMode="decimal" placeholder="25"
-                className="h-12 min-w-0 rounded-xl border border-mist-d px-4 text-[16px] sm:text-[14px] outline-none focus:border-ink transition-colors duration-150 bg-white dark:bg-warm" />
+                className="border bg-white h-12 min-w-0 rounded-xl border-mist-d px-4 text-[16px] transition-colors duration-150 outline-none focus:border-ink sm:text-[14px] dark:bg-warm" />
             </div>
           </div>
-          {error && <p role="alert" className="text-[12px] text-red-600 animate-fade-in">{error}</p>}
-          <button type="submit" className="h-12 rounded-full bg-ink text-paper text-[13px] font-semibold tracking-[0.03em] hover:bg-clay active:scale-[0.99] transition-[background-color,transform] duration-200">
+          {error && <p role="alert" className="animate-fade-in text-[12px] text-red-600">{error}</p>}
+          <button type="submit" className="h-12 rounded-full bg-ink text-[13px] font-semibold tracking-[0.03em] text-paper transition-[background-color,transform] duration-200 hover:bg-clay active:scale-[0.99]">
             Descobrir meu tamanho
           </button>
         </form>
       ) : (
-        <div className="flex flex-col gap-4 animate-fade-in">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="flex animate-fade-in flex-col gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {SIZE_BUTTONS.map(b => (
               <button key={b.key} type="button" aria-pressed={result === b.key} onClick={() => handlePickName(b.key)}
-                className={`rounded-2xl border p-4 text-center active:scale-[0.98] transition-[background-color,border-color,color,transform] duration-150 ${result === b.key ? 'bg-ink text-paper border-ink' : 'border-mist-d bg-paper hover:border-ink text-ink'}`}>
+                className={`border rounded-2xl p-4 text-center transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] ${result === b.key ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist-d text-ink hover:border-ink'}`}>
                 <p className="text-[14px] font-semibold">{b.label}</p>
-                <p className={`text-[11px] mt-0.5 ${result === b.key ? 'text-paper/70' : 'text-faint'}`}>{b.desc}</p>
+                <p className={`mt-0.5 text-[11px] ${result === b.key ? 'text-paper/70' : 'text-faint'}`}>{b.desc}</p>
               </button>
             ))}
           </div>
-          <form onSubmit={handleOtherName} className="flex flex-wrap gap-2 items-center justify-center">
+          <form onSubmit={handleOtherName} className="flex flex-wrap items-center justify-center gap-2">
             <span className="text-[12px] text-faint">Ouviu outro nome (viúva, solteirão)?</span>
             <input value={otherName} onChange={e => setOtherName(e.target.value)} placeholder="ex: viúva" aria-label="Outro nome de tamanho"
-              className="h-10 rounded-full border border-mist-d px-4 text-[16px] sm:text-[13px] outline-none focus:border-ink transition-colors duration-150 bg-white dark:bg-warm w-36" />
-            <button type="submit" className="h-10 px-5 rounded-full border border-ink text-[12px] font-semibold text-ink hover:bg-ink hover:text-paper transition-colors duration-150">Ver</button>
+              className="border bg-white h-10 w-36 rounded-full border-mist-d px-4 text-[16px] transition-colors duration-150 outline-none focus:border-ink sm:text-[13px] dark:bg-warm" />
+            <button type="submit" className="border h-10 rounded-full border-ink px-5 text-[12px] font-semibold text-ink transition-colors duration-150 hover:bg-ink hover:text-paper">Ver</button>
           </form>
-          {error && <p role="alert" className="text-[12px] text-red-600 text-center animate-fade-in">{error}</p>}
+          {error && <p role="alert" className="animate-fade-in text-center text-[12px] text-red-600">{error}</p>}
         </div>
       )}
 
       {result && (
-        <div key={result} ref={resultRef} className="scroll-mt-20 border-t border-mist pt-8 flex flex-col gap-5 animate-fade-up">
+        <div key={result} ref={resultRef} className="border-mist flex animate-fade-up scroll-mt-20 flex-col gap-5 border-t pt-8">
           <div className="text-center">
-            <p className="font-semibold text-[11px] tracking-[0.25em] uppercase text-faint mb-2">Recomendação</p>
-            <p className="font-display text-3xl text-ink mb-2">{widths[result].label}</p>
-            {confidenceMsg && <p className="text-[13px] text-mid max-w-[48ch] mx-auto leading-relaxed">{confidenceMsg}</p>}
-            {aliasNote && <p className="text-[13px] text-clay max-w-[48ch] mx-auto leading-relaxed mt-2">{aliasNote}</p>}
-            {heightWarning && <p className="text-[13px] text-clay max-w-[48ch] mx-auto leading-relaxed mt-2">{heightWarning}</p>}
+            <p className="mb-2 text-[11px] font-semibold tracking-[0.25em] text-faint uppercase">Recomendação</p>
+            <p className="font-display mb-2 text-3xl text-ink">{widths[result].label}</p>
+            {confidenceMsg && <p className="mx-auto max-w-[48ch] text-[13px] leading-relaxed text-mid">{confidenceMsg}</p>}
+            {aliasNote && <p className="mx-auto mt-2 max-w-[48ch] text-[13px] leading-relaxed text-clay">{aliasNote}</p>}
+            {heightWarning && <p className="mx-auto mt-2 max-w-[48ch] text-[13px] leading-relaxed text-clay">{heightWarning}</p>}
           </div>
 
           {matchingProducts.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-9">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9">
               {matchingProducts.map(p => <ProductCard key={p.id} product={p} />)}
             </div>
           ) : (
-            <p className="text-[13px] text-faint text-center">Não temos produtos nesse tamanho no momento.</p>
+            <p className="text-center text-[13px] text-faint">Não temos produtos nesse tamanho no momento.</p>
           )}
         </div>
       )}

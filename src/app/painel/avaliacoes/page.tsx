@@ -59,14 +59,14 @@ export default function AvaliacoesPage() {
   if (reviews === null) return <PainelSkeleton rows={4} />;
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="mx-auto max-w-6xl">
       <div className="mb-6">
-        <h1 className="font-display font-normal text-ink text-2xl">Avaliações</h1>
-        <p className="text-[13px] text-faint mt-1">O que os clientes escreveram nos produtos. Apague só o que for ofensivo ou spam.</p>
+        <h1 className="font-display text-2xl font-normal text-ink">Avaliações</h1>
+        <p className="mt-1 text-[13px] text-faint">O que os clientes escreveram nos produtos. Apague só o que for ofensivo ou spam.</p>
       </div>
 
       {error && (
-        <div role="alert" className="mb-4 bg-red-50 border border-red-200 text-red-700 text-[12px] px-4 py-3 font-semibold rounded-lg">{error}</div>
+        <div role="alert" className="border mb-4 rounded-lg border-red-200 bg-red-50 px-4 py-3 text-[12px] font-semibold text-red-700">{error}</div>
       )}
 
       {reviews.length === 0 ? (
@@ -77,19 +77,19 @@ export default function AvaliacoesPage() {
       ) : (
         <ul className="panel-card divide-y divide-mist/70 overflow-hidden">
           {reviews.map(r => (
-            <li key={r.id} className="px-5 py-4 flex items-start gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span role="img" className="text-amber-500 text-[13px] tracking-[0.1em]" aria-label={`${r.rating} de 5 estrelas`}>
+            <li key={r.id} className="flex items-start gap-4 px-5 py-4">
+              <div className="min-w-0 flex-1">
+                <div className="mb-1 flex flex-wrap items-center gap-2">
+                  <span role="img" className="text-[13px] tracking-[0.1em] text-amber-500" aria-label={`${r.rating} de 5 estrelas`}>
                     {'★'.repeat(r.rating)}<span className="text-mist">{'★'.repeat(5 - r.rating)}</span>
                   </span>
                   <span className="text-[12px] font-semibold text-ink">{r.userName}</span>
                   <span className="text-[11px] text-faint">{formatDateTime(r.createdAt)}</span>
                 </div>
                 {r.comment
-                  ? <p className="text-[13px] text-mid leading-relaxed break-words">{r.comment}</p>
+                  ? <p className="text-[13px] leading-relaxed break-words text-mid">{r.comment}</p>
                   : <p className="text-[12px] text-faint italic">Sem comentário</p>}
-                <Link href={`/produtos/${r.productId}`} target="_blank" className="inline-flex items-center min-h-10 -my-1.5 text-[11px] font-semibold text-clay hover:text-clay-d">
+                <Link href={`/produtos/${r.productId}`} target="_blank" className="-my-1.5 inline-flex min-h-10 items-center text-[11px] font-semibold text-clay hover:text-clay-d">
                   Ver produto
                 </Link>
               </div>
@@ -97,7 +97,7 @@ export default function AvaliacoesPage() {
                 type="button"
                 onClick={() => remove(r)}
                 disabled={busyId === r.id}
-                className="shrink-0 min-h-9 px-3 text-[12px] font-semibold text-red-700 hover:text-red-700 hover:bg-red-50 active:scale-[0.97] transition-[background-color,color,transform] duration-150 disabled:opacity-50 rounded-lg"
+                className="min-h-9 shrink-0 rounded-lg px-3 text-[12px] font-semibold text-red-700 transition-[background-color,color,transform] duration-150 hover:bg-red-50 hover:text-red-700 active:scale-[0.97] disabled:opacity-50"
               >
                 {busyId === r.id ? 'Apagando…' : 'Apagar'}
               </button>
@@ -110,7 +110,7 @@ export default function AvaliacoesPage() {
         <button
           type="button"
           onClick={() => setPageSize(n => n + PAGE)}
-          className="mt-4 w-full min-h-11 border border-mist bg-paper text-[12px] font-semibold text-mid hover:bg-warm hover:text-ink transition-colors rounded-xl"
+          className="border border-mist bg-paper mt-4 min-h-11 w-full rounded-xl text-[12px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink"
         >
           Carregar mais avaliações
         </button>

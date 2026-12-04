@@ -104,7 +104,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
         </p>
       </div>
       {justCopied && (
-        <div className="flex items-center gap-2 px-3 py-2 bg-green-50 border border-green-200 text-green-700 text-[12px] font-medium rounded-xl">
+        <div className="border flex items-center gap-2 rounded-xl border-green-200 bg-green-50 px-3 py-2 text-[12px] font-medium text-green-700">
           <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
           Horário copiado
         </div>
@@ -120,20 +120,20 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
               day.closed ? 'border-mist bg-paper/40' : 'border-mist bg-white dark:bg-warm'
             }`}
           >
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-3 sm:px-4 py-3">
+            <div className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
               {/* Dia + toggle */}
               <button
                 type="button"
                 onClick={() => toggleClosed(key)}
-                className="flex items-center gap-2.5 shrink-0 sm:w-[148px] text-left group"
+                className="group flex shrink-0 items-center gap-2.5 text-left sm:w-[148px]"
               >
                 <span
-                  className={`w-9 h-5 flex items-center rounded-full transition-colors shrink-0 ${
+                  className={`flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
                     day.closed ? 'bg-mist' : 'bg-ink'
                   }`}
                 >
                   <span
-                    className={`w-4 h-4 bg-white dark:bg-warm rounded-full shadow transition-transform mx-0.5 ${
+                    className={`bg-white mx-0.5 h-4 w-4 rounded-full shadow-sm transition-transform dark:bg-warm ${
                       day.closed ? 'translate-x-0' : 'translate-x-4'
                     }`}
                   />
@@ -144,7 +144,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
               </button>
 
               {/* Intervalos ou "Fechado" */}
-              <div className="flex-1 min-w-0">
+              <div className="min-w-0 flex-1">
                 {day.closed ? (
                   <span className="text-[12px] text-faint italic">Fechado</span>
                 ) : (
@@ -153,26 +153,26 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
                       <span className="text-[11px] text-clay">Nenhum horário definido, adicione um intervalo</span>
                     )}
                     {day.ranges.map((range, idx) => (
-                      <div key={idx} className="flex items-center gap-1.5 sm:gap-2 flex-nowrap">
+                      <div key={idx} className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
                         <input
                           type="time"
                           value={range.open}
                           aria-label={`Abre (${label}${day.ranges.length > 1 ? `, intervalo ${idx + 1}` : ''})`}
                           onChange={e => setRange(key, idx, 'open', e.target.value)}
-                          className="border border-mist bg-white dark:bg-warm flex-1 min-w-0 max-w-[9rem] px-2 sm:px-2.5 py-2.5 text-[15px] tabular-nums focus:outline-none focus:ring-2 focus:ring-clay-l/20 focus:border-clay-l/60 rounded-xl"
+                          className="border border-mist bg-white tabular-nums max-w-[9rem] min-w-0 flex-1 rounded-xl px-2 py-2.5 text-[15px] focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:px-2.5 dark:bg-warm"
                         />
-                        <span className="text-faint text-[11px] shrink-0">até</span>
+                        <span className="shrink-0 text-[11px] text-faint">até</span>
                         <input
                           type="time"
                           value={range.close}
                           aria-label={`Fecha (${label}${day.ranges.length > 1 ? `, intervalo ${idx + 1}` : ''})`}
                           onChange={e => setRange(key, idx, 'close', e.target.value)}
-                          className="border border-mist bg-white dark:bg-warm flex-1 min-w-0 max-w-[9rem] px-2 sm:px-2.5 py-2.5 text-[15px] tabular-nums focus:outline-none focus:ring-2 focus:ring-clay-l/20 focus:border-clay-l/60 rounded-xl"
+                          className="border border-mist bg-white tabular-nums max-w-[9rem] min-w-0 flex-1 rounded-xl px-2 py-2.5 text-[15px] focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:px-2.5 dark:bg-warm"
                         />
                         <button
                           type="button"
                           onClick={() => removeRange(key, idx)}
-                          className="w-10 h-10 -mx-1 rounded-full flex items-center justify-center text-faint hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors shrink-0"
+                          className="-mx-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
                           aria-label="Remover intervalo"
                         >
                           <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -185,7 +185,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
                       <button
                         type="button"
                         onClick={() => addRange(key)}
-                        className="self-start min-h-10 px-2 -mx-2 rounded-xl text-[12px] font-semibold text-clay whitespace-nowrap hover:bg-clay-l/10 transition-colors"
+                        className="-mx-2 min-h-10 self-start rounded-xl px-2 text-[12px] font-semibold whitespace-nowrap text-clay transition-colors hover:bg-clay-l/10"
                         title="Adicionar outro intervalo (ex: pausa de almoço)"
                       >
                         + Adicionar pausa (ex.: almoço)
@@ -195,7 +195,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
                       <button
                         type="button"
                         onClick={() => addRange(key)}
-                        className="self-start inline-flex items-center gap-1 min-h-10 text-[11px] font-semibold text-clay hover:text-ink transition-colors"
+                        className="inline-flex min-h-10 items-center gap-1 self-start text-[11px] font-semibold text-clay transition-colors hover:text-ink"
                       >
                         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
                         Adicionar horário
@@ -210,7 +210,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
                 <button
                   type="button"
                   onClick={() => setCopyMenuOpen(copyMenuOpen === key ? null : key)}
-                  className="min-h-10 px-2 -mx-2 rounded-xl flex items-center text-[12px] font-semibold text-clay hover:text-clay-d hover:bg-paper transition-colors whitespace-nowrap"
+                  className="-mx-2 flex min-h-10 items-center rounded-xl px-2 text-[12px] font-semibold whitespace-nowrap text-clay transition-colors hover:bg-paper hover:text-clay-d"
                   aria-label={`Copiar p/ outros dias: horário de ${label}`}
                   aria-expanded={copyMenuOpen === key}
                 >
@@ -219,18 +219,18 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
                 {copyMenuOpen === key && (
                   <>
                     <div className="fixed inset-0 z-10" onClick={() => setCopyMenuOpen(null)} />
-                    <div className="absolute left-0 sm:left-auto sm:right-0 top-10 z-20 bg-white dark:bg-warm border border-mist shadow-lg py-1 w-52 rounded-xl">
+                    <div className="bg-white border border-mist absolute top-10 left-0 z-20 w-52 rounded-xl py-1 shadow-lg sm:right-0 sm:left-auto dark:bg-warm">
                       <button
                         type="button"
                         onClick={() => copyToAll(key)}
-                        className="w-full text-left px-3.5 py-2.5 text-[12px] text-ink hover:bg-paper transition-colors"
+                        className="w-full px-3.5 py-2.5 text-left text-[12px] text-ink transition-colors hover:bg-paper"
                       >
                         Copiar para todos os dias
                       </button>
                       <button
                         type="button"
                         onClick={() => copyToWeekdays(key)}
-                        className="w-full text-left px-3.5 py-2.5 text-[12px] text-ink hover:bg-paper transition-colors"
+                        className="w-full px-3.5 py-2.5 text-left text-[12px] text-ink transition-colors hover:bg-paper"
                       >
                         Copiar para dias úteis (seg–sex)
                       </button>
@@ -241,8 +241,8 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
             </div>
 
             {hasOverlapOrInvalid && (
-              <div className="px-4 pb-3 -mt-1">
-                <p className="text-[11px] text-red-700 flex items-center gap-1.5">
+              <div className="-mt-1 px-4 pb-3">
+                <p className="flex items-center gap-1.5 text-[11px] text-red-700">
                   <IconAlert size={12} />
                   {hasOverlapOrInvalid}
                 </p>

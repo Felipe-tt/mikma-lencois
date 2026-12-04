@@ -99,24 +99,24 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
   const delay = (ms: number) => ({ animationDelay: `${ms}ms` });
 
   return (
-    <div className={`painel-scope relative min-h-dvh overflow-hidden bg-warm flex items-center justify-center px-4 py-8 sm:py-12 ${phase === 'leaving' ? 'mfa-leave' : ''}`}>
+    <div className={`painel-scope relative flex min-h-dvh items-center justify-center overflow-hidden bg-warm px-4 py-8 sm:py-12 ${phase === 'leaving' ? 'mfa-leave' : ''}`}>
       {/* Fundo: brilhos do accent que flutuam devagar */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="mfa-drift absolute -top-48 -left-32 w-[560px] h-[560px] rounded-full opacity-[0.18] blur-3xl"
+        <div className="mfa-drift absolute -top-48 -left-32 h-[560px] w-[560px] rounded-full opacity-[0.18] blur-3xl"
           style={{ background: 'radial-gradient(circle, rgb(var(--c-clay)), transparent 65%)' }} />
-        <div className="mfa-drift absolute -bottom-56 -right-40 w-[620px] h-[620px] rounded-full opacity-[0.12] blur-3xl"
+        <div className="mfa-drift absolute -right-40 -bottom-56 h-[620px] w-[620px] rounded-full opacity-[0.12] blur-3xl"
           style={{ background: 'radial-gradient(circle, rgb(var(--c-clay-l)), transparent 65%)', animationDelay: '-9s' }} />
       </div>
 
-      <div className="relative w-full max-w-[440px] lg:max-w-[940px] mfa-rise">
+      <div className="mfa-rise relative w-full max-w-[440px] lg:max-w-[940px]">
         <div className="mfa-border rounded-[30px] p-[1.5px] shadow-[0_30px_80px_-30px_rgba(40,20,5,0.4)]">
-          <div className="relative lg:grid lg:grid-cols-[1fr_1.05fr] rounded-[28.5px] bg-paper overflow-hidden">
+          <div className="bg-paper relative overflow-hidden rounded-[28.5px] lg:grid lg:grid-cols-[1fr_1.05fr]">
 
             {/* ── Lado da marca: ilustração e título ── */}
-            <div className="relative overflow-hidden px-6 pt-7 pb-6 sm:px-8 lg:p-10 lg:flex lg:flex-col lg:justify-between bg-gradient-to-b from-clay/[0.13] via-clay/[0.05] to-transparent lg:bg-gradient-to-br lg:from-clay/[0.16] lg:via-clay/[0.07] lg:to-warm/40 lg:border-r lg:border-mist/70">
-              <div className="flex items-center justify-between mfa-rise" style={delay(80)}>
+            <div className="relative overflow-hidden bg-gradient-to-b from-clay/[0.13] via-clay/[0.05] to-transparent px-6 pt-7 pb-6 sm:px-8 lg:flex lg:flex-col lg:justify-between lg:border-r lg:border-mist/70 lg:bg-gradient-to-br lg:from-clay/[0.16] lg:via-clay/[0.07] lg:to-warm/40 lg:p-10">
+              <div className="mfa-rise flex items-center justify-between" style={delay(80)}>
                 <BrandLogo alt="Mikma" className="h-7 w-auto object-contain" priority />
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-paper/80 backdrop-blur px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.12em] uppercase text-clay ring-1 ring-clay/20">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-paper/80 px-2.5 py-1 text-[10.5px] font-semibold tracking-[0.12em] text-clay uppercase ring-1 ring-clay/20 backdrop-blur-sm">
                   <IconShield size={11} strokeWidth={2.2} /> Equipe
                 </span>
               </div>
@@ -124,11 +124,11 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
               <PasskeyArt busy={busy} success={success} />
 
               <div className="text-center lg:text-left">
-                <p className="mfa-rise text-[10.5px] font-semibold tracking-[0.2em] uppercase text-clay" style={delay(220)}>Último passo para entrar</p>
-                <h1 className="mfa-rise mt-2 font-display text-[28px] sm:text-[32px] leading-[1.1] text-ink text-balance" style={delay(280)}>
+                <p className="mfa-rise text-[10.5px] font-semibold tracking-[0.2em] text-clay uppercase" style={delay(220)}>Último passo para entrar</p>
+                <h1 className="font-display mfa-rise mt-2 text-[28px] leading-[1.1] text-balance text-ink sm:text-[32px]" style={delay(280)}>
                   {useApp ? 'Ligue o app autenticador' : hasPasskey ? 'Entre com sua passkey' : 'Crie sua passkey de acesso'}
                 </h1>
-                <p className="mfa-rise mt-3 text-[13.5px] text-mid leading-relaxed text-pretty lg:max-w-[34ch]" style={delay(340)}>
+                <p className="mfa-rise mt-3 text-[13.5px] leading-relaxed text-pretty text-mid lg:max-w-[34ch]" style={delay(340)}>
                   {useApp
                     ? 'Um código novo a cada 30 segundos no seu celular. Mesmo que alguém descubra sua senha, não entra no painel.'
                     : 'Uma chave guardada no seu aparelho, liberada só por você. Mesmo que alguém descubra sua senha, não entra no painel.'}
@@ -138,18 +138,18 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
 
             {/* ── Lado da ação ── */}
             <div className="flex flex-col">
-              <div className="px-6 sm:px-8 lg:px-10 pt-2 lg:pt-10 pb-7 flex-1">
+              <div className="flex-1 px-6 pt-2 pb-7 sm:px-8 lg:px-10 lg:pt-10">
                 {/* Progresso: a senha já foi, falta a passkey */}
                 <ol aria-label="Etapas do acesso" className="mfa-rise flex items-center gap-2 text-[11px] font-semibold" style={delay(300)}>
                   <li className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-                    <span className="w-5 h-5 rounded-full bg-emerald-500/15 flex items-center justify-center"><IconCheck size={11} strokeWidth={3} /></span>
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/15"><IconCheck size={11} strokeWidth={3} /></span>
                     Senha
                   </li>
-                  <li aria-hidden className="relative flex-1 h-[2px] rounded-full bg-mist overflow-hidden">
+                  <li aria-hidden className="relative h-[2px] flex-1 overflow-hidden rounded-full bg-mist">
                     <span className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-emerald-500 to-clay transition-[width] duration-700 ease-out ${success ? 'w-full' : busy ? 'w-2/3' : 'w-1/3'}`} />
                   </li>
                   <li aria-current="step" className="inline-flex items-center gap-1.5 text-ink">
-                    <span className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors duration-500 ${success ? 'bg-emerald-500 text-white' : 'bg-clay text-paper'}`}>
+                    <span className={`flex h-5 w-5 items-center justify-center rounded-full transition-colors duration-500 ${success ? 'bg-emerald-500 text-white' : 'bg-clay text-paper'}`}>
                       {success ? <IconCheck size={11} strokeWidth={3} /> : <IconKey size={11} strokeWidth={2.4} />}
                     </span>
                     Passkey
@@ -158,25 +158,25 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
 
                 {!useApp ? (
                   <>
-                    <p className="mfa-rise mt-7 text-[11px] font-semibold tracking-[0.14em] uppercase text-faint" style={delay(380)}>Como funciona</p>
-                    <ol className="mt-3 relative">
+                    <p className="mfa-rise mt-7 text-[11px] font-semibold tracking-[0.14em] text-faint uppercase" style={delay(380)}>Como funciona</p>
+                    <ol className="relative mt-3">
                       {steps.map((step, i) => {
                         const done = i < current || (i === 2 && success);
                         const active = i === current && !success;
                         return (
                           <li key={i} className="mfa-rise relative flex gap-3.5 pb-4 last:pb-0" style={delay(440 + i * 90)}>
                             {i < steps.length - 1 && (
-                              <span aria-hidden className="absolute left-[13px] top-7 bottom-0.5 w-px bg-mist overflow-hidden">
+                              <span aria-hidden className="absolute top-7 bottom-0.5 left-[13px] w-px overflow-hidden bg-mist">
                                 <span className={`absolute inset-x-0 top-0 bg-clay transition-[height] duration-500 ${done ? 'h-full' : 'h-0'}`} />
                               </span>
                             )}
-                            <span className={`relative z-[1] flex w-[27px] h-[27px] shrink-0 items-center justify-center rounded-full text-[12px] font-semibold transition-all duration-300 ${
-                              done ? 'bg-emerald-500 text-white ring-0 scale-105'
-                                : active ? 'bg-clay text-paper mfa-active'
-                                : 'bg-paper text-clay ring-1 ring-clay/25 shadow-card'}`}>
+                            <span className={`relative z-[1] flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-full text-[12px] font-semibold transition-all duration-300 ${
+                              done ? 'scale-105 bg-emerald-500 text-white ring-0'
+                                : active ? 'mfa-active bg-clay text-paper'
+                                : 'bg-paper text-clay shadow-card ring-1 ring-clay/25'}`}>
                               {done ? <IconCheck size={13} strokeWidth={2.8} /> : i + 1}
                             </span>
-                            <span className={`pt-[4px] text-[13.5px] leading-snug transition-colors duration-300 ${active ? 'text-ink font-medium' : done ? 'text-mid' : 'text-ink'}`}>{step}</span>
+                            <span className={`pt-[4px] text-[13.5px] leading-snug transition-colors duration-300 ${active ? 'font-medium text-ink' : done ? 'text-mid' : 'text-ink'}`}>{step}</span>
                           </li>
                         );
                       })}
@@ -184,16 +184,16 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
 
                     <div className="mfa-rise mt-7" style={delay(720)}>
                       {hasPasskey === null ? (
-                        <div className="h-[52px] rounded-2xl bg-warm/70 animate-pulse" />
+                        <div className="h-[52px] animate-pulse rounded-2xl bg-warm/70" />
                       ) : !supported ? (
-                        <p className="rounded-2xl border border-amber-300/60 bg-amber-50 dark:bg-amber-500/10 px-4 py-3 text-[13px] text-amber-800 dark:text-amber-300">
+                        <p className="border rounded-2xl border-amber-300/60 bg-amber-50 px-4 py-3 text-[13px] text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
                           Este navegador não cria passkey. Use o app autenticador abaixo ou abra o painel em outro navegador.
                         </p>
                       ) : (
                         <>
                           <button onClick={hasPasskey ? enterWithPasskey : createAndEnter} disabled={busy || success}
-                            className="mfa-glow group relative w-full h-[54px] overflow-hidden rounded-2xl bg-clay text-paper text-[14.5px] font-semibold flex items-center justify-center gap-2.5
-                              transition-[transform,background-color] duration-200 hover:bg-clay-d hover:-translate-y-px active:translate-y-0 active:scale-[0.985] disabled:cursor-wait">
+                            className="mfa-glow group relative flex h-[54px] w-full items-center justify-center gap-2.5 overflow-hidden rounded-2xl bg-clay text-[14.5px] font-semibold text-paper
+                              transition-[transform,background-color] duration-200 hover:-translate-y-px hover:bg-clay-d active:translate-y-0 active:scale-[0.985] disabled:cursor-wait">
                             <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-white/[0.16] to-transparent" />
                             <span aria-hidden className="mfa-shine absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
                             {busy
@@ -204,7 +204,7 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
                                   <IconArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
                                 </span>}
                           </button>
-                          <p className="mt-3 text-center text-[12px] text-faint leading-relaxed">
+                          <p className="mt-3 text-center text-[12px] leading-relaxed text-faint">
                             {hasPasskey
                               ? 'Sua passkey está em outro aparelho? Entre por ele, ou use o app autenticador.'
                               : 'Fica salva no iCloud, no Google ou no Windows Hello do seu aparelho.'}
@@ -214,10 +214,10 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
                     </div>
 
                     <button onClick={() => { setUseApp(true); setError(''); }} disabled={busy || success}
-                      className="mfa-rise group mt-6 w-full flex items-center gap-3 rounded-2xl border border-dashed border-mist-d/70 px-4 py-3 text-left transition-all duration-200 hover:border-clay-l/50 hover:bg-warm/50 hover:-translate-y-px disabled:opacity-50"
+                      className="border mfa-rise group mt-6 flex w-full items-center gap-3 rounded-2xl border-dashed border-mist-d/70 px-4 py-3 text-left transition-all duration-200 hover:-translate-y-px hover:border-clay-l/50 hover:bg-warm/50 disabled:opacity-50"
                       style={delay(800)}>
-                      <span className="flex w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-warm text-mid group-hover:text-clay group-hover:rotate-[-8deg] transition-all duration-300"><IconMobile size={17} /></span>
-                      <span className="flex-1 min-w-0">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warm text-mid transition-all duration-300 group-hover:rotate-[-8deg] group-hover:text-clay"><IconMobile size={17} /></span>
+                      <span className="min-w-0 flex-1">
                         <span className="block text-[13px] font-medium text-ink">Prefiro um app autenticador</span>
                         <span className="block text-[11.5px] text-faint">Código de 6 dígitos a cada login</span>
                       </span>
@@ -225,32 +225,32 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
                     </button>
                   </>
                 ) : (
-                  <div className="mt-6 mfa-fade-in">
-                    <button onClick={() => setUseApp(false)} className="group inline-flex items-center gap-1.5 text-[13px] text-mid hover:text-ink -ml-1 px-1 py-1">
+                  <div className="mfa-fade-in mt-6">
+                    <button onClick={() => setUseApp(false)} className="group -ml-1 inline-flex items-center gap-1.5 px-1 py-1 text-[13px] text-mid hover:text-ink">
                       <IconArrowLeft size={15} className="transition-transform group-hover:-translate-x-0.5" /> Voltar para passkey
                     </button>
-                    <div className="mt-3 mfa-rise" style={delay(60)}>
+                    <div className="mfa-rise mt-3" style={delay(60)}>
                       <TotpSetup bare onEnrolled={reloginWithCode} />
                     </div>
-                    <p className="mfa-rise mt-4 rounded-2xl bg-warm/70 px-4 py-3 text-[12px] text-mid leading-relaxed" style={delay(140)}>
+                    <p className="mfa-rise mt-4 rounded-2xl bg-warm/70 px-4 py-3 text-[12px] leading-relaxed text-mid" style={delay(140)}>
                       Depois de ligar o app, você entra de novo com a senha e o código, e o painel abre.
                     </p>
                   </div>
                 )}
 
                 {error && (
-                  <p key={errorCount} role="alert" className="mfa-shake mt-4 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10 px-4 py-3 text-[12.5px] font-medium text-red-700 dark:text-red-300">
+                  <p key={errorCount} role="alert" className="border mfa-shake mt-4 flex items-start gap-2 rounded-2xl border-red-200 bg-red-50 px-4 py-3 text-[12.5px] font-medium text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                     <span aria-hidden className="mt-px font-bold">!</span>{error}
                   </p>
                 )}
               </div>
 
-              <div className="mfa-rise flex items-center justify-between gap-3 border-t border-mist/70 px-6 sm:px-8 lg:px-10 py-4" style={delay(860)}>
-                <span className="flex items-center gap-2 min-w-0 text-[12px] text-faint">
+              <div className="mfa-rise flex items-center justify-between gap-3 border-t border-mist/70 px-6 py-4 sm:px-8 lg:px-10" style={delay(860)}>
+                <span className="flex min-w-0 items-center gap-2 text-[12px] text-faint">
                   <IconLock size={13} className="shrink-0" />
                   <span className="truncate">{email}</span>
                 </span>
-                <button onClick={logout} disabled={success} className="group inline-flex items-center gap-1.5 shrink-0 text-[12.5px] font-medium text-mid hover:text-ink py-2 -my-2">
+                <button onClick={logout} disabled={success} className="group -my-2 inline-flex shrink-0 items-center gap-1.5 py-2 text-[12.5px] font-medium text-mid hover:text-ink">
                   <IconLogOut size={14} className="transition-transform group-hover:translate-x-0.5" /> Sair
                 </button>
               </div>
@@ -272,27 +272,27 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
 function SuccessOverlay({ name, leaving }: { name: string; leaving: boolean }) {
   return createPortal(
     <div role="status" aria-live="polite" className={`${leaving ? 'mfa-leave' : 'mfa-fade-in'} fixed inset-0 z-50 flex items-center justify-center bg-paper/85 backdrop-blur-xl`}>
-      <div className="relative flex flex-col items-center text-center px-8">
-        <div className="relative w-28 h-28">
+      <div className="relative flex flex-col items-center px-8 text-center">
+        <div className="relative h-28 w-28">
           {[0, 1, 2].map(i => (
             <span key={i} aria-hidden className="mfa-ripple absolute inset-0 rounded-full border-2 border-emerald-500/50"
               style={{ animationDelay: `${200 + i * 450}ms`, animationIterationCount: 2 }} />
           ))}
           <span aria-hidden className="mfa-pop absolute -inset-6 rounded-full bg-emerald-400/25 blur-2xl" style={{ animationDelay: '150ms' }} />
           <span className="mfa-pop absolute inset-0 flex items-center justify-center rounded-full bg-gradient-to-b from-emerald-400 to-emerald-600 shadow-[0_18px_40px_-12px_rgba(16,185,129,0.7)]">
-            <svg viewBox="0 0 52 52" className="w-14 h-14" fill="none" stroke="white" strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg viewBox="0 0 52 52" className="h-14 w-14" fill="none" stroke="white" strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M14 27l8 8 16-17" className="mfa-draw" style={{ '--len': 40, animationDelay: '380ms' } as React.CSSProperties} />
             </svg>
           </span>
         </div>
 
-        <p className="mfa-rise mt-7 font-display text-[30px] leading-tight text-ink" style={{ animationDelay: '450ms' }}>
+        <p className="font-display mfa-rise mt-7 text-[30px] leading-tight text-ink" style={{ animationDelay: '450ms' }}>
           Tudo certo{name ? `, ${name}` : ''}!
         </p>
         <p className="mfa-rise mt-1.5 text-[13.5px] text-mid" style={{ animationDelay: '550ms' }}>
           Sua conta está protegida. Abrindo o painel…
         </p>
-        <div className="mfa-rise mt-6 w-48 h-1.5 rounded-full bg-mist overflow-hidden" style={{ animationDelay: '600ms' }}>
+        <div className="mfa-rise mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-mist" style={{ animationDelay: '600ms' }}>
           <span className="mfa-fill block h-full origin-left rounded-full bg-gradient-to-r from-emerald-500 to-clay" style={{ animationDelay: '650ms' }} />
         </div>
       </div>
@@ -308,24 +308,24 @@ function SuccessOverlay({ name, leaving }: { name: string; leaving: boolean }) {
  */
 function PasskeyArt({ busy, success }: { busy: boolean; success: boolean }) {
   return (
-    <div aria-hidden className="mfa-rise relative mx-auto my-6 lg:my-8 w-[210px] h-[176px] lg:w-[250px] lg:h-[210px]" style={{ animationDelay: '150ms' }}>
+    <div aria-hidden className="mfa-rise relative mx-auto my-6 h-[176px] w-[210px] lg:my-8 lg:h-[210px] lg:w-[250px]" style={{ animationDelay: '150ms' }}>
       {/* halo + ondas */}
-      <div className="absolute left-1/2 top-1/2 w-[150px] h-[150px] lg:w-[180px] lg:h-[180px] -ml-[75px] -mt-[75px] lg:-ml-[90px] lg:-mt-[90px]">
+      <div className="absolute top-1/2 left-1/2 -mt-[75px] -ml-[75px] h-[150px] w-[150px] lg:-mt-[90px] lg:-ml-[90px] lg:h-[180px] lg:w-[180px]">
         <span className="absolute inset-0 rounded-full bg-clay/[0.07]" />
         <span className="absolute inset-[18%] rounded-full bg-clay/[0.08]" />
         {[0, 1].map(i => (
-          <span key={i} className={`mfa-ripple absolute inset-[10%] rounded-full border ${success ? 'border-emerald-500/40' : 'border-clay/30'} ${busy ? 'mfa-ripple-fast' : ''}`}
+          <span key={i} className={`border mfa-ripple absolute inset-[10%] rounded-full ${success ? 'border-emerald-500/40' : 'border-clay/30'} ${busy ? 'mfa-ripple-fast' : ''}`}
             style={{ animationDelay: `${i * (busy ? 700 : 1600)}ms` }} />
         ))}
       </div>
 
       {/* órbitas com pontos */}
-      <div className="mfa-orbit absolute left-1/2 top-1/2 w-[190px] h-[190px] lg:w-[226px] lg:h-[226px] -ml-[95px] -mt-[95px] lg:-ml-[113px] lg:-mt-[113px] rounded-full border border-dashed border-clay/15">
-        <span className="absolute -top-1 left-1/2 -ml-1 w-2 h-2 rounded-full bg-clay/70" />
-        <span className="absolute -bottom-[3px] left-[30%] w-1.5 h-1.5 rounded-full bg-clay-l/70" />
+      <div className="border mfa-orbit absolute top-1/2 left-1/2 -mt-[95px] -ml-[95px] h-[190px] w-[190px] rounded-full border-dashed border-clay/15 lg:-mt-[113px] lg:-ml-[113px] lg:h-[226px] lg:w-[226px]">
+        <span className="absolute -top-1 left-1/2 -ml-1 h-2 w-2 rounded-full bg-clay/70" />
+        <span className="absolute -bottom-[3px] left-[30%] h-1.5 w-1.5 rounded-full bg-clay-l/70" />
       </div>
-      <div className="mfa-orbit-r absolute left-1/2 top-1/2 w-[132px] h-[132px] lg:w-[156px] lg:h-[156px] -ml-[66px] -mt-[66px] lg:-ml-[78px] lg:-mt-[78px]">
-        <span className="absolute top-1/2 -right-1 -mt-1 w-2 h-2 rounded-full bg-emerald-500/60" />
+      <div className="mfa-orbit-r absolute top-1/2 left-1/2 -mt-[66px] -ml-[66px] h-[132px] w-[132px] lg:-mt-[78px] lg:-ml-[78px] lg:h-[156px] lg:w-[156px]">
+        <span className="absolute top-1/2 -right-1 -mt-1 h-2 w-2 rounded-full bg-emerald-500/60" />
       </div>
 
       {/* brilhos */}
@@ -341,23 +341,23 @@ function PasskeyArt({ busy, success }: { busy: boolean; success: boolean }) {
       ))}
 
       {/* celular */}
-      <div className="absolute left-1/2 top-1/2 w-[86px] h-[150px] lg:w-[100px] lg:h-[176px] -ml-[43px] -mt-[75px] lg:-ml-[50px] lg:-mt-[88px]">
-        <div className="mfa-float relative w-full h-full">
-          <div className="relative w-full h-full rounded-[22px] bg-paper ring-1 ring-ink/10 shadow-[0_18px_40px_-14px_rgba(40,20,5,0.45)] p-[5px]">
-            <div className="relative w-full h-full rounded-[17px] bg-gradient-to-b from-warm to-paper overflow-hidden flex flex-col items-center">
-              <span className="mt-2 w-7 h-[5px] rounded-full bg-ink/80" />
-              <span className={`relative mt-6 lg:mt-8 flex w-11 h-11 lg:w-12 lg:h-12 items-center justify-center rounded-2xl text-white transition-all duration-500 ${
-                success ? 'bg-emerald-500 scale-110 shadow-[0_8px_20px_-6px_rgba(16,185,129,0.8)]' : 'bg-clay mfa-glow'} ${busy ? 'animate-pulse' : ''}`}>
+      <div className="absolute top-1/2 left-1/2 -mt-[75px] -ml-[43px] h-[150px] w-[86px] lg:-mt-[88px] lg:-ml-[50px] lg:h-[176px] lg:w-[100px]">
+        <div className="mfa-float relative h-full w-full">
+          <div className="bg-paper relative h-full w-full rounded-[22px] p-[5px] shadow-[0_18px_40px_-14px_rgba(40,20,5,0.45)] ring-1 ring-ink/10">
+            <div className="relative flex h-full w-full flex-col items-center overflow-hidden rounded-[17px] bg-gradient-to-b from-warm to-paper">
+              <span className="mt-2 h-[5px] w-7 rounded-full bg-ink/80" />
+              <span className={`relative mt-6 flex h-11 w-11 items-center justify-center rounded-2xl text-white transition-all duration-500 lg:mt-8 lg:h-12 lg:w-12 ${
+                success ? 'scale-110 bg-emerald-500 shadow-[0_8px_20px_-6px_rgba(16,185,129,0.8)]' : 'mfa-glow bg-clay'} ${busy ? 'animate-pulse' : ''}`}>
                 {success ? <IconCheck size={24} strokeWidth={2.8} className="mfa-pop" /> : <IconKey size={22} strokeWidth={2} />}
               </span>
-              <span className="mt-4 w-12 h-[5px] rounded-full bg-mist" />
-              <span className="mt-1.5 w-8 h-[5px] rounded-full bg-mist/70" />
+              <span className="mt-4 h-[5px] w-12 rounded-full bg-mist" />
+              <span className="mt-1.5 h-[5px] w-8 rounded-full bg-mist/70" />
               {/* reflexo passando na tela */}
               <span className="mfa-shine absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent" style={{ animationDelay: '1.2s' }} />
             </div>
           </div>
           {/* selo de ok */}
-          <span className="mfa-pop absolute -right-4 top-5 flex w-9 h-9 items-center justify-center rounded-full bg-emerald-500 text-white ring-4 ring-paper shadow-lg" style={{ animationDelay: '700ms' }}>
+          <span className="mfa-pop absolute top-5 -right-4 flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg ring-4 ring-paper" style={{ animationDelay: '700ms' }}>
             <IconCheck size={17} strokeWidth={3} />
           </span>
         </div>

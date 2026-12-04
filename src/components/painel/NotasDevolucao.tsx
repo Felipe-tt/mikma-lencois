@@ -60,8 +60,8 @@ export function NotasDevolucao({ orderId }: { orderId: string }) {
   }
 
   return (
-    <section aria-label="Nota fiscal de devolução" className="border border-mist bg-paper px-5 py-4 rounded-2xl flex flex-col gap-3">
-      <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-faint">Nota fiscal de devolução{prod ? '' : ' · teste'}</p>
+    <section aria-label="Nota fiscal de devolução" className="border border-mist bg-paper flex flex-col gap-3 rounded-2xl px-5 py-4">
+      <p className="text-[10.5px] font-bold tracking-[0.14em] text-faint uppercase">Nota fiscal de devolução{prod ? '' : ' · teste'}</p>
       <ul className="flex flex-col divide-y divide-mist">
         {linhas.map(l => {
           const n = notas[l.key];
@@ -76,7 +76,7 @@ export function NotasDevolucao({ orderId }: { orderId: string }) {
               </div>
               {!pronta && (
                 <button type="button" onClick={() => emitir(l.key)} disabled={!!busy}
-                  className="shrink-0 border border-ink text-ink text-[11px] font-bold uppercase tracking-wide px-3.5 py-2 hover:bg-ink hover:text-paper transition-colors disabled:opacity-50 rounded-full">
+                  className="border shrink-0 rounded-full border-ink px-3.5 py-2 text-[11px] font-bold tracking-wide text-ink uppercase transition-colors hover:bg-ink hover:text-paper disabled:opacity-50">
                   {busy === l.key ? 'Emitindo…' : n ? 'Tentar de novo' : 'Emitir nota'}
                 </button>
               )}

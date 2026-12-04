@@ -299,15 +299,15 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
   return (
     <>
       {/* ── Buy box: cartão único, estilo Amazon/ML, com tudo que decide a compra ── */}
-      <div className="md:border md:border-mist md:bg-paper md:rounded-2xl md:p-7 flex flex-col gap-5">
+      <div className="flex flex-col gap-5 md:rounded-2xl md:border md:border-mist md:bg-paper md:p-7">
 
         {/* Preço */}
         <div>
-          <p className="font-display text-[2rem] leading-none text-ink font-normal tracking-[-0.02em]">
+          <p className="font-display text-[2rem] leading-none font-normal tracking-[-0.02em] text-ink">
             <StaffPriceInsight productId={product.id}>{formatCurrency(product.price)}</StaffPriceInsight>
           </p>
           {maxInstall > 1 && (
-            <p className="text-[12px] text-mid mt-1.5">
+            <p className="mt-1.5 text-[12px] text-mid">
               em até <strong className="text-ink">{maxInstall}x de {formatCurrency(installVal)}</strong> sem juros
               {cardTotal > lineTotal && <span className="text-faint"> · {formatCurrency(cardTotal)} no cartão</span>}
             </p>
@@ -315,8 +315,8 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
           {/* Só fala do desconto quando ele está ao alcance: "10% a partir de
               R$ 1.800" num item de R$ 189 desanimava em vez de ajudar. */}
           {pixDiscountThresholdCents > 0 && lineTotal >= pixDiscountThresholdCents * 0.5 && (
-            <p className="mt-3 flex items-start gap-2 bg-warm/70 rounded-xl px-3.5 py-2.5 text-[12px] text-mid leading-snug">
-              <svg width="14" height="14" viewBox="0 0 512 512" className="shrink-0 mt-px fill-[#32BCAD]" aria-hidden="true"><path d="M242.4 292.5C247.8 287.1 257.1 287.1 262.5 292.5L339.5 369.5C353.7 383.7 372.6 391.5 392.6 391.5H407.7L310.6 488.6C280.3 518.1 231.1 518.1 200.8 488.6L103.3 391.2H112.6C132.6 391.2 151.5 383.4 165.7 369.2L242.4 292.5zM262.5 218.9C256.1 224.4 247.9 224.5 242.4 218.9L165.7 142.2C151.5 127.1 132.6 120.2 112.6 120.2H103.3L200.7 22.76C231.1-7.586 280.3-7.586 310.6 22.76L407.8 119.9H392.6C372.6 119.9 353.7 127.7 339.5 141.9L262.5 218.9zM112.6 142.7C126.4 142.7 139.1 148.3 149.7 158.1L226.4 234.8C233.6 241.1 243 245.6 252.5 245.6C261.9 245.6 271.3 241.1 278.5 234.8L355.5 157.8C365.3 148.1 378.8 142.5 392.6 142.5H430.3L488.6 200.8C518.9 231.1 518.9 280.3 488.6 310.6L430.3 368.9H392.6C378.8 368.9 365.3 363.3 355.5 353.5L278.5 276.5C264.6 262.6 240.3 262.6 226.4 276.6L149.7 353.2C139.1 363 126.4 368.6 112.6 368.6H80.78L22.76 310.6C-7.586 280.3-7.586 231.1 22.76 200.8L80.78 142.7H112.6z"/></svg>
+            <p className="mt-3 flex items-start gap-2 rounded-xl bg-warm/70 px-3.5 py-2.5 text-[12px] leading-snug text-mid">
+              <svg width="14" height="14" viewBox="0 0 512 512" className="mt-px shrink-0 fill-[#32BCAD]" aria-hidden="true"><path d="M242.4 292.5C247.8 287.1 257.1 287.1 262.5 292.5L339.5 369.5C353.7 383.7 372.6 391.5 392.6 391.5H407.7L310.6 488.6C280.3 518.1 231.1 518.1 200.8 488.6L103.3 391.2H112.6C132.6 391.2 151.5 383.4 165.7 369.2L242.4 292.5zM262.5 218.9C256.1 224.4 247.9 224.5 242.4 218.9L165.7 142.2C151.5 127.1 132.6 120.2 112.6 120.2H103.3L200.7 22.76C231.1-7.586 280.3-7.586 310.6 22.76L407.8 119.9H392.6C372.6 119.9 353.7 127.7 339.5 141.9L262.5 218.9zM112.6 142.7C126.4 142.7 139.1 148.3 149.7 158.1L226.4 234.8C233.6 241.1 243 245.6 252.5 245.6C261.9 245.6 271.3 241.1 278.5 234.8L355.5 157.8C365.3 148.1 378.8 142.5 392.6 142.5H430.3L488.6 200.8C518.9 231.1 518.9 280.3 488.6 310.6L430.3 368.9H392.6C378.8 368.9 365.3 363.3 355.5 353.5L278.5 276.5C264.6 262.6 240.3 262.6 226.4 276.6L149.7 353.2C139.1 363 126.4 368.6 112.6 368.6H80.78L22.76 310.6C-7.586 280.3-7.586 231.1 22.76 200.8L80.78 142.7H112.6z"/></svg>
               <span>
                 {pixEligible ? (
                   <>ou <strong className="text-ink">{formatCurrency(pixTotal)}</strong> à vista no PIX, {pixDiscountPct}% de desconto</>
@@ -329,9 +329,9 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
         </div>
 
         {/* Estoque */}
-        <div className={`flex items-center gap-2 -mt-1 ${urgency?.level === 'critical' ? 'animate-pulse-subtle' : ''}`}>
-          <span className={`w-2 h-2 rounded-full shrink-0 ${outOfStock ? 'bg-red-400' : urgency?.level === 'critical' ? 'bg-clay' : urgency?.level === 'warning' ? 'bg-amber-400' : 'bg-green-500'}`} />
-          <span className={`text-[12px] font-medium ${urgency?.level === 'critical' ? 'text-clay font-semibold' : 'text-mid'}`}>
+        <div className={`-mt-1 flex items-center gap-2 ${urgency?.level === 'critical' ? 'animate-pulse-subtle' : ''}`}>
+          <span className={`h-2 w-2 shrink-0 rounded-full ${outOfStock ? 'bg-red-400' : urgency?.level === 'critical' ? 'bg-clay' : urgency?.level === 'warning' ? 'bg-amber-400' : 'bg-green-500'}`} />
+          <span className={`text-[12px] font-medium ${urgency?.level === 'critical' ? 'font-semibold text-clay' : 'text-mid'}`}>
             {outOfStock ? 'Fora de estoque' : urgency ? urgency.text : 'Em estoque'}
           </span>
         </div>
@@ -347,7 +347,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
         )}
 
         {/* Variante */}
-        <div className="border-t border-mist pt-5">
+        <div className="border-mist border-t pt-5">
           {product.variants.length === 1 ? (
             // Uma variação só (o normal: cada produto é um tamanho): nada a
             // escolher, então nada de botão. O tamanho e a cor aparecem como texto.
@@ -372,9 +372,9 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
               {(() => {
                 const fixedColor = !colorsVary && product.variants[0]?.colorName ? formatColorName(product.variants[0].colorName) : '';
                 return (
-                  <div className="flex items-baseline justify-between gap-3 mb-3">
+                  <div className="mb-3 flex items-baseline justify-between gap-3">
                     <p className="label">{sizesVary && colorsVary ? 'Tamanho e cor' : colorsVary || !sizeMatters ? 'Cor' : 'Tamanho'}</p>
-                    {fixedColor && sizeMatters && <p className="text-[12px] text-mid">Cor: <span className="text-ink font-medium">{fixedColor}</span></p>}
+                    {fixedColor && sizeMatters && <p className="text-[12px] text-mid">Cor: <span className="font-medium text-ink">{fixedColor}</span></p>}
                   </div>
                 );
               })()}
@@ -400,8 +400,8 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
                       ].join(' ')}
                     >
                       {unavailable && (
-                        <span className="absolute inset-0 pointer-events-none overflow-hidden rounded-full">
-                          <span className="absolute top-[calc(50%-0.5px)] left-0 w-[141%] h-px bg-mist origin-left rotate-[-27deg] translate-x-[-10%]" />
+                        <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+                          <span className="absolute top-[calc(50%-0.5px)] left-0 h-px w-[141%] origin-left translate-x-[-10%] rotate-[-27deg] bg-mist" />
                         </span>
                       )}
                       <span className="inline-flex items-center gap-2">
@@ -419,7 +419,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
           ) : (
             // Inline: o pontilhado acompanha só o texto, não a largura toda.
             <p className="mt-2.5 text-[11.5px] text-pretty">
-              <Link href="/guia-de-tamanhos" className="relative before:absolute before:-inset-y-3 before:inset-x-0 before:content-[''] text-faint hover:text-clay-l transition-colors border-b border-dotted border-faint-l hover:border-clay-l">
+              <Link href="/guia-de-tamanhos" className="relative border-b border-dotted border-faint-l text-faint transition-colors before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:border-clay-l hover:text-clay-l">
                 Não sabe seu tamanho? Meça o colchão e a gente te diz
               </Link>
             </p>
@@ -428,22 +428,22 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
 
         {/* Quantidade */}
         {!outOfStock && (
-          <div className="flex items-center justify-between border-t border-mist pt-5">
+          <div className="border-mist flex items-center justify-between border-t pt-5">
             <p className="label">Quantidade</p>
-            <div className="flex items-center rounded-full border border-mist overflow-hidden">
+            <div className="border border-mist flex items-center overflow-hidden rounded-full">
               <button
                 onClick={() => setQty(Math.max(1, qty - 1))}
                 disabled={qty <= 1}
-                className="w-11 h-11 rounded-full flex disabled:opacity-30 disabled:pointer-events-none items-center justify-center text-mid hover:text-ink hover:bg-warm transition-colors text-xl font-light"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-xl font-light text-mid transition-colors hover:bg-warm hover:text-ink disabled:pointer-events-none disabled:opacity-30"
                 aria-label="Diminuir"
               >
                 −
               </button>
-              <span className="w-10 text-center text-[13px] font-semibold text-ink tabular-nums">{qty}</span>
+              <span className="tabular-nums w-10 text-center text-[13px] font-semibold text-ink">{qty}</span>
               <button
                 onClick={() => setQty(Math.min(availableStock, qty + 1))}
                 disabled={qty >= availableStock}
-                className="w-11 h-11 rounded-full flex disabled:opacity-30 disabled:pointer-events-none items-center justify-center text-mid hover:text-ink hover:bg-warm transition-colors text-xl font-light"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-xl font-light text-mid transition-colors hover:bg-warm hover:text-ink disabled:pointer-events-none disabled:opacity-30"
                 aria-label="Aumentar"
               >
                 +
@@ -454,7 +454,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
 
         {/* CTAs, padrão "Comprar agora" + "Adicionar ao carrinho" (Amazon).
             Em mobile essas ações moram só na barra fixa abaixo, pra não duplicar o CTA. */}
-        <div className="hidden sm:flex flex-col gap-2 border-t border-mist pt-5">
+        <div className="border-mist hidden flex-col gap-2 border-t pt-5 sm:flex">
           <button
             onClick={() => buyNow()}
             disabled={outOfStock || adding || buyingNow || !selectedVariant || loading}
@@ -487,26 +487,26 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
               ? <><span className="spinner-dark" />Adicionando…</>
               : 'Adicionar ao carrinho'}
           </button>
-          {cartError && <p role="alert" className="text-[12px] text-red-600 leading-snug">{cartError}</p>}
+          {cartError && <p role="alert" className="text-[12px] leading-snug text-red-600">{cartError}</p>}
         </div>
 
         {/* Confiança logo abaixo da compra. A política de trocas fica no rodapé
             e na página do pedido, sem selo de destaque aqui. */}
-        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 -mt-1 text-[12px] text-mid">
+        <ul className="-mt-1 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-mid">
           {[
             { href: null, label: 'Envio com rastreio', icon: <><rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></> },
             { href: null, label: 'Compra segura', icon: <><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0110 0v4" /></> },
           ].map(t => {
             const inner = (
               <>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-clay shrink-0">{t.icon}</svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-clay">{t.icon}</svg>
                 {t.label}
               </>
             );
             return (
               <li key={t.label}>
                 {t.href
-                  ? <Link href={t.href} className="inline-flex items-center gap-1.5 py-2 -my-2 hover:text-ink underline-offset-4 hover:underline">{inner}</Link>
+                  ? <Link href={t.href} className="-my-2 inline-flex items-center gap-1.5 py-2 underline-offset-4 hover:text-ink hover:underline">{inner}</Link>
                   : <span className="inline-flex items-center gap-1.5">{inner}</span>}
               </li>
             );
@@ -518,7 +518,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
           message={`Olá! Tenho uma dúvida sobre o ${product.name}: ${process.env.NEXT_PUBLIC_APP_URL ?? 'https://mikma.com.br'}/produtos/${product.id}`} />
 
         {/* Calculadora de frete, padrão Amazon/ML "Calcule o frete" */}
-        <div className="border-t border-mist pt-5">
+        <div className="border-mist border-t pt-5">
           <p className="label mb-2.5">Calcular frete e prazo</p>
           <div className="flex gap-2">
             <input
@@ -529,12 +529,12 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
               aria-label="CEP para calcular o frete"
               inputMode="numeric"
               maxLength={9}
-              className="flex-1 min-w-0 h-10 px-4 rounded-full border border-mist bg-paper text-[13px] text-ink placeholder:text-faint focus:outline-none focus:border-clay/60 focus:ring-2 focus:ring-clay/[0.12] transition-[border-color,box-shadow] appearance-none"
+              className="border border-mist bg-paper h-10 min-w-0 flex-1 appearance-none rounded-full px-4 text-[13px] text-ink transition-[border-color,box-shadow] placeholder:text-faint focus:border-clay/60 focus:ring-2 focus:ring-clay/[0.12] focus:outline-none"
             />
             <button
               onClick={calcShipping}
               disabled={shipLoading}
-              className="px-5 h-10 rounded-full text-[12px] font-semibold border border-ink text-ink hover:bg-warm transition-colors disabled:opacity-50 shrink-0"
+              className="border h-10 shrink-0 rounded-full border-ink px-5 text-[12px] font-semibold text-ink transition-colors hover:bg-warm disabled:opacity-50"
             >
               {shipLoading ? '…' : 'Calcular'}
             </button>
@@ -542,22 +542,22 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
           <a
             href="https://buscacepinter.correios.com.br/app/endereco/index.php"
             target="_blank" rel="noopener noreferrer"
-            className="text-[11px] text-faint hover:text-clay transition-colors underline underline-offset-2 inline-block py-2 -mb-2 -mt-0.5"
+            className="-mt-0.5 -mb-2 inline-block py-2 text-[11px] text-faint underline underline-offset-2 transition-colors hover:text-clay"
           >
             Não sei meu CEP
           </a>
 
-          {shipError && <p className="text-[12px] text-red-600 mt-2">{shipError}</p>}
+          {shipError && <p className="mt-2 text-[12px] text-red-600">{shipError}</p>}
 
           {shipOptions && shipOptions.length > 0 && (
-            <div className="mt-3 flex flex-col divide-y divide-mist border border-mist rounded-2xl overflow-hidden">
+            <div className="border border-mist mt-3 flex flex-col divide-y divide-mist overflow-hidden rounded-2xl">
               {shipOptions.map((o, i) => (
                 <div key={i} className="flex items-center justify-between px-3 py-2.5">
                   <div>
-                    <p className="text-[12px] font-medium text-ink flex items-center gap-1.5 flex-wrap">
+                    <p className="flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-ink">
                       {o.label}
                       {o.tag && SHIP_TAG[o.tag] && (
-                        <span className="rounded-full bg-clay/10 text-clay px-2 py-px text-[10px] font-semibold whitespace-nowrap">{SHIP_TAG[o.tag]}</span>
+                        <span className="rounded-full bg-clay/10 px-2 py-px text-[10px] font-semibold whitespace-nowrap text-clay">{SHIP_TAG[o.tag]}</span>
                       )}
                     </p>
                     <p className="text-[11px] text-faint">
@@ -572,28 +572,28 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
             </div>
           )}
           {shipOptions && shipOptions.length === 0 && (
-            <p className="text-[12px] text-faint mt-2">Não entregamos nesse CEP no momento.</p>
+            <p className="mt-2 text-[12px] text-faint">Não entregamos nesse CEP no momento.</p>
           )}
         </div>
       </div>
 
       {/* ── Barra fixa mobile, padrão universal de PDP de marketplace ── */}
-      <div data-mobile-buybar className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-paper border-t border-mist px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center gap-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+      <div data-mobile-buybar className="bg-paper border-mist fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] sm:hidden">
         {cartError && (
-          <p role="alert" className="absolute bottom-full inset-x-0 bg-red-50 border-t border-red-200 text-red-700 text-[12px] leading-snug px-4 py-2">
+          <p role="alert" className="absolute inset-x-0 bottom-full border-t border-red-200 bg-red-50 px-4 py-2 text-[12px] leading-snug text-red-700">
             {cartError}
           </p>
         )}
         <div className="min-w-0">
-          <p className="font-display text-[1.2rem] text-ink leading-none tabular-nums"><StaffPriceInsight productId={product.id}>{formatCurrency(product.price)}</StaffPriceInsight></p>
-          {maxInstall > 1 && <p className="text-[10px] text-faint mt-1">{maxInstall}x de {formatCurrency(installVal)}</p>}
+          <p className="font-display tabular-nums text-[1.2rem] leading-none text-ink"><StaffPriceInsight productId={product.id}>{formatCurrency(product.price)}</StaffPriceInsight></p>
+          {maxInstall > 1 && <p className="mt-1 text-[10px] text-faint">{maxInstall}x de {formatCurrency(installVal)}</p>}
         </div>
         {!outOfStock && (
           <button
             onClick={() => addToCart()}
             disabled={adding || buyingNow || !selectedVariant || loading}
             aria-label="Adicionar ao carrinho"
-            className="h-11 shrink-0 px-4 rounded-full flex items-center justify-center gap-1.5 border border-ink text-ink text-[13px] font-semibold hover:bg-warm active:scale-[0.98] transition-all disabled:opacity-40 disabled:pointer-events-none"
+            className="border flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-all hover:bg-warm active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
           >
             {/* Só o ícone parecia "ir para o carrinho" ao lado do Comprar agora. */}
             {adding ? (
@@ -614,7 +614,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
               input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
               input?.focus({ preventScroll: true });
             }}
-            className="flex-1 h-11 rounded-full text-[14px] font-semibold border border-ink text-ink active:scale-[0.98] transition-transform duration-150"
+            className="border h-11 flex-1 rounded-full border-ink text-[14px] font-semibold text-ink transition-transform duration-150 active:scale-[0.98]"
           >
             Avise-me quando chegar
           </button>
@@ -637,7 +637,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
       {/* ── Modal: item adicionado ── */}
       {added.mounted && createPortal(
         <div
-          className="overlay-backdrop fixed inset-0 z-[80] flex items-end sm:items-center justify-center"
+          className="overlay-backdrop fixed inset-0 z-[80] flex items-end justify-center sm:items-center"
           data-state={added.state}
           onClick={closeAdded}
         >
@@ -648,29 +648,29 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
             aria-modal="true"
             aria-labelledby="added-title"
             data-variant="responsive"
-            className="overlay-panel w-full sm:max-w-sm bg-paper sm:mx-4 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-modal pb-[env(safe-area-inset-bottom)] sm:pb-0"
+            className="bg-paper overlay-panel w-full overflow-hidden rounded-t-3xl pb-[env(safe-area-inset-bottom)] shadow-modal sm:mx-4 sm:max-w-sm sm:rounded-3xl sm:pb-0"
             onClick={e => e.stopPropagation()}
           >
             {/* Alça do bottom sheet no celular */}
-            <span aria-hidden="true" className="sm:hidden mx-auto mt-2.5 block h-1 w-10 rounded-full bg-mist-d" />
-            <div className="px-6 pt-5 sm:pt-6 pb-5">
-              <div className="flex items-center gap-2.5 mb-4">
-                <span className="w-7 h-7 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 flex items-center justify-center shrink-0 animate-heart-pop">
+            <span aria-hidden="true" className="mx-auto mt-2.5 block h-1 w-10 rounded-full bg-mist-d sm:hidden" />
+            <div className="px-6 pt-5 pb-5 sm:pt-6">
+              <div className="mb-4 flex items-center gap-2.5">
+                <span className="animate-heart-pop flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
                 </span>
-                <h3 id="added-title" className="font-display font-normal text-ink text-[1.25rem] leading-none">Adicionado ao carrinho</h3>
+                <h3 id="added-title" className="font-display text-[1.25rem] leading-none font-normal text-ink">Adicionado ao carrinho</h3>
               </div>
               {/* O que entrou: foto, variação e valor */}
               <div className="flex items-center gap-3.5 rounded-2xl bg-warm/60 p-3">
-                <span className="relative w-14 h-[70px] shrink-0 rounded-xl overflow-hidden bg-warm">
+                <span className="relative h-[70px] w-14 shrink-0 overflow-hidden rounded-xl bg-warm">
                   {product.images[0] && <Image src={product.images[0]} alt="" fill sizes="56px" className="object-cover" />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13.5px] font-medium text-ink leading-snug line-clamp-2">{product.name}</p>
+                  <p className="line-clamp-2 text-[13.5px] leading-snug font-medium text-ink">{product.name}</p>
                   {selectedVariant && (
-                    <p className="text-[12px] text-mid mt-0.5 truncate">{SIZE_LABEL[selectedVariant.size] ?? selectedVariant.size}{selectedVariant.colorName ? ` · ${selectedVariant.colorName}` : ''}</p>
+                    <p className="mt-0.5 truncate text-[12px] text-mid">{SIZE_LABEL[selectedVariant.size] ?? selectedVariant.size}{selectedVariant.colorName ? ` · ${selectedVariant.colorName}` : ''}</p>
                   )}
-                  <p className="text-[12.5px] text-ink mt-1 tabular-nums">{addedQty} × {formatCurrency(product.price)}</p>
+                  <p className="tabular-nums mt-1 text-[12.5px] text-ink">{addedQty} × {formatCurrency(product.price)}</p>
                 </div>
               </div>
             </div>
@@ -680,14 +680,14 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
                 type="button"
                 autoFocus
                 onClick={() => { startNavigation('/carrinho'); router.push('/carrinho'); }}
-                className="w-full h-12 rounded-full text-[14px] font-semibold bg-ink text-paper border border-ink hover:bg-clay hover:border-clay active:scale-[0.98] transition-[background-color,border-color,transform] duration-150"
+                className="border h-12 w-full rounded-full border-ink bg-ink text-[14px] font-semibold text-paper transition-[background-color,border-color,transform] duration-150 hover:border-clay hover:bg-clay active:scale-[0.98]"
               >
                 Ver carrinho{cartCount > 0 ? ` (${cartCount} ${cartCount === 1 ? 'item' : 'itens'})` : ''}
               </button>
               <button
                 type="button"
                 onClick={closeAdded}
-                className="w-full h-12 rounded-full text-[14px] font-semibold text-mid border border-mist hover:border-ink/50 hover:text-ink active:scale-[0.98] transition-[border-color,color,transform] duration-150"
+                className="border border-mist h-12 w-full rounded-full text-[14px] font-semibold text-mid transition-[border-color,color,transform] duration-150 hover:border-ink/50 hover:text-ink active:scale-[0.98]"
               >
                 Continuar comprando
               </button>

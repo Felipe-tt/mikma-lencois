@@ -79,10 +79,10 @@ export function ColetaUberCard({ returnId, coleta, saving = false }: { returnId:
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-mist bg-warm/40 px-4 py-3 flex flex-col gap-2">
+    <div className="border border-mist mt-3 flex flex-col gap-2 rounded-xl bg-warm/40 px-4 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-faint">Coleta pela Uber</p>
+          <p className="text-[10px] font-bold tracking-[0.12em] text-faint uppercase">Coleta pela Uber</p>
           <p className="text-[14px] font-semibold text-ink">{coleta.entregueEm ? STATUS.delivered : STATUS[coleta.status ?? 'pending'] ?? 'Em andamento'}</p>
           <p className="text-[11.5px] text-mid">
             {coleta.entregueEm ? `Chegou em ${hora(coleta.entregueEm)}. Confira as peças e conclua.`
@@ -112,8 +112,8 @@ export function ColetaUberCard({ returnId, coleta, saving = false }: { returnId:
 export function LojaCard({ recebidaEm, onReceber, busy = false }: { recebidaEm?: string; onReceber: () => void; busy?: boolean }) {
   if (recebidaEm) {
     return (
-      <div className="mt-3 rounded-xl border border-mist bg-warm/40 px-4 py-3">
-        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-faint">Entrega na loja</p>
+      <div className="border border-mist mt-3 rounded-xl bg-warm/40 px-4 py-3">
+        <p className="text-[10px] font-bold tracking-[0.12em] text-faint uppercase">Entrega na loja</p>
         <p className="text-[13px] text-ink">Peças recebidas em {hora(recebidaEm)}. Confira e conclua.</p>
       </div>
     );

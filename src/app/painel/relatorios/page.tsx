@@ -161,14 +161,14 @@ export default function RelatoriosPage() {
   const periodLabel = PERIODS.find(p => p.id === period)!.label;
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <div className="mb-6 flex items-start justify-between gap-4 flex-wrap">
+    <div className="mx-auto max-w-6xl">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display font-normal text-ink text-2xl">Relatórios</h1>
-          <p className="text-[13px] text-faint mt-1">Como a loja se saiu nos últimos {periodLabel}.</p>
+          <h1 className="font-display text-2xl font-normal text-ink">Relatórios</h1>
+          <p className="mt-1 text-[13px] text-faint">Como a loja se saiu nos últimos {periodLabel}.</p>
         </div>
         {stats && stats.orders > 0 && !loading && (
-          <button onClick={() => exportCsv(stats.rows, periodLabel)} className="btn-outline !rounded-full h-10 text-[12px] px-4">
+          <button onClick={() => exportCsv(stats.rows, periodLabel)} className="btn-outline h-10 !rounded-full px-4 text-[12px]">
             Baixar planilha (CSV)
           </button>
         )}
@@ -177,14 +177,14 @@ export default function RelatoriosPage() {
       <div
         role="group"
         aria-label="Período do relatório"
-        className="inline-flex items-center gap-1 p-1 mb-6 bg-warm/70 border border-mist/70 rounded-xl"
+        className="border mb-6 inline-flex items-center gap-1 rounded-xl border-mist/70 bg-warm/70 p-1"
       >
         {PERIODS.map(p => (
           <button
             key={p.id}
             onClick={() => setPeriod(p.id)}
             aria-pressed={period === p.id}
-            className={`px-4 py-2 text-[12.5px] font-semibold rounded-lg transition-colors duration-150 ${
+            className={`rounded-lg px-4 py-2 text-[12.5px] font-semibold transition-colors duration-150 ${
               period === p.id ? 'bg-paper text-ink shadow-card' : 'text-mid hover:text-ink'
             }`}
           >
@@ -195,29 +195,29 @@ export default function RelatoriosPage() {
 
       {loading ? (
         <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {[1, 2, 3].map(i => <div key={i} className={`h-28 skeleton rounded-2xl ${i === 1 ? 'col-span-2 sm:col-span-1' : ''}`} />)}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {[1, 2, 3].map(i => <div key={i} className={`skeleton h-28 rounded-2xl ${i === 1 ? 'col-span-2 sm:col-span-1' : ''}`} />)}
           </div>
-          <div className="h-48 skeleton rounded-2xl" />
+          <div className="skeleton h-48 rounded-2xl" />
         </div>
       ) : error ? (
         <div className="panel-card panel-empty">
           <span className="panel-empty-icon"><IconAlert size={20} /></span>
           <p className="text-[13px] text-mid">{error}</p>
-          <button onClick={load} className="mt-4 btn-outline text-[12px] px-4 py-2">Tentar de novo</button>
+          <button onClick={load} className="btn-outline mt-4 px-4 py-2 text-[12px]">Tentar de novo</button>
         </div>
       ) : !stats ? null : stats.orders === 0 ? (
         <div className="panel-card panel-empty">
           <span className="panel-empty-icon"><IconReports size={20} /></span>
           <p className="text-[13px] font-medium text-ink">Nenhuma venda nos últimos {periodLabel}</p>
-          <p className="text-[12px] text-faint mt-1">Escolha um período maior para ver mais histórico.</p>
+          <p className="mt-1 text-[12px] text-faint">Escolha um período maior para ver mais histórico.</p>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
 
           {/* No celular: faturamento na largura toda, pedidos e ticket lado a
               lado (antes eram três cartões de 150px empilhados). */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
               { Icon: IconMoney,   label: 'Faturamento', value: fmt(stats.revenue),   desc: 'pedidos pagos, menos devoluções' },
               { Icon: IconBox,     label: 'Pedidos',     value: String(stats.orders), desc: 'pedidos no período' },
@@ -226,32 +226,32 @@ export default function RelatoriosPage() {
             ].map((k, i) => (
               <div key={k.label} className={`panel-stat min-w-0 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}>
                 <span className="panel-stat-icon mb-3"><k.Icon size={17} /></span>
-                <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-faint mb-1">{k.label}</p>
-                <p className="font-display text-2xl text-ink leading-none">{k.value}</p>
-                <p className="text-[10.5px] text-faint mt-1">{k.desc}</p>
+                <p className="mb-1 text-[10px] font-semibold tracking-[0.12em] text-faint uppercase">{k.label}</p>
+                <p className="font-display text-2xl leading-none text-ink">{k.value}</p>
+                <p className="mt-1 text-[10.5px] text-faint">{k.desc}</p>
               </div>
             ))}
           </div>
 
-          <section className="panel-card px-5 py-4 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6">
+          <section className="panel-card grid grid-cols-1 gap-3 px-5 py-4 sm:grid-cols-3 sm:gap-6">
             {[
               { label: 'Produtos', value: stats.productsCents, hint: 'o que a loja vendeu' },
               { label: 'Frete cobrado', value: stats.shippingCents, hint: 'repassado às transportadoras' },
               { label: 'Descontos', value: -stats.discountCents, hint: 'cupons usados' },
             ].map(r => (
-              <div key={r.label} className="flex sm:flex-col items-baseline sm:items-start justify-between gap-1">
+              <div key={r.label} className="flex items-baseline justify-between gap-1 sm:flex-col sm:items-start">
                 <span className="text-[11px] font-semibold text-faint">{r.label}</span>
-                <span className="text-[15px] font-semibold text-ink tabular-nums">{r.value < 0 ? `− ${fmt(-r.value)}` : fmt(Math.abs(r.value))}</span>
-                <span className="hidden sm:block text-[10.5px] text-faint">{r.hint}</span>
+                <span className="tabular-nums text-[15px] font-semibold text-ink">{r.value < 0 ? `− ${fmt(-r.value)}` : fmt(Math.abs(r.value))}</span>
+                <span className="hidden text-[10.5px] text-faint sm:block">{r.hint}</span>
               </div>
             ))}
           </section>
 
           <section className="panel-card overflow-hidden">
             <header className="panel-card-header">
-              <IconTrophy size={14} className="text-clay shrink-0" />
+              <IconTrophy size={14} className="shrink-0 text-clay" />
               <div>
-                <p className="text-[13px] font-bold text-ink leading-tight">Produtos mais vendidos</p>
+                <p className="text-[13px] leading-tight font-bold text-ink">Produtos mais vendidos</p>
                 <p className="text-[11px] text-faint">Por receita gerada no período</p>
               </div>
             </header>
@@ -261,23 +261,23 @@ export default function RelatoriosPage() {
                 const pct = maxRevenue > 0 ? Math.round((p.revenue / maxRevenue) * 100) : 0;
                 return (
                   <div key={i} className="px-5 py-4">
-                    <div className="flex items-center justify-between gap-3 mb-2">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="text-[12px] font-bold text-faint/70 w-4 shrink-0 tabular-nums">{i + 1}</span>
-                        <span className="text-[13px] text-ink font-medium truncate">{p.name}</span>
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="tabular-nums w-4 shrink-0 text-[12px] font-bold text-faint/70">{i + 1}</span>
+                        <span className="truncate text-[13px] font-medium text-ink">{p.name}</span>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="text-[11px] text-faint tabular-nums">{plural(p.qty, 'unidade', 'unidades')}</span>
-                        <span className="text-[13px] font-semibold text-ink tabular-nums">{fmt(p.revenue)}</span>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span className="tabular-nums text-[11px] text-faint">{plural(p.qty, 'unidade', 'unidades')}</span>
+                        <span className="tabular-nums text-[13px] font-semibold text-ink">{fmt(p.revenue)}</span>
                       </div>
                     </div>
                     <div
-                      className="h-1.5 bg-mist/70 rounded-full overflow-hidden"
+                      className="h-1.5 overflow-hidden rounded-full bg-mist/70"
                       role="img"
                       aria-label={`${pct}% da receita do produto mais vendido`}
                     >
                       <div
-                        className="h-full bg-clay-l rounded-full transition-[width] duration-500 ease-out w-[var(--w)]"
+                        className="h-full w-[var(--w)] rounded-full bg-clay-l transition-[width] duration-500 ease-out"
                         style={{ '--w': `${pct}%` } as React.CSSProperties}
                       />
                     </div>
@@ -290,17 +290,17 @@ export default function RelatoriosPage() {
           {stats.byCarrier.length > 0 && (
             <section className="panel-card overflow-hidden">
               <header className="panel-card-header">
-                <IconTruck size={14} className="text-clay shrink-0" />
+                <IconTruck size={14} className="shrink-0 text-clay" />
                 <div>
-                  <p className="text-[13px] font-bold text-ink leading-tight">Formas de entrega</p>
+                  <p className="text-[13px] leading-tight font-bold text-ink">Formas de entrega</p>
                   <p className="text-[11px] text-faint">Quantos pedidos por transportadora</p>
                 </div>
               </header>
               <div className="divide-y divide-mist/70">
                 {stats.byCarrier.map((c, i) => (
-                  <div key={i} className="flex justify-between items-center px-5 py-3.5">
+                  <div key={i} className="flex items-center justify-between px-5 py-3.5">
                     <span className="text-[13px] text-ink">{c.name}</span>
-                    <span className="text-[13px] font-semibold text-mid tabular-nums">
+                    <span className="tabular-nums text-[13px] font-semibold text-mid">
                       {c.count} pedido{c.count !== 1 ? 's' : ''}
                     </span>
                   </div>

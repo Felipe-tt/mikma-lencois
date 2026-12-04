@@ -85,7 +85,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
 
   if (loading) return (
     <div className="flex items-center gap-3 py-4">
-      <div className="w-4 h-4 border-2 border-clay-l/30 border-t-clay-l rounded-full animate-spin" />
+      <div className="h-4 w-4 animate-spin rounded-full border-2 border-clay-l/30 border-t-clay-l" />
       <span className="text-[13px] text-faint">Buscando atualizações{carrierName ? ` da ${carrierName}` : ''}…</span>
     </div>
   );
@@ -93,7 +93,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
   if (error) return (
     <div className="flex flex-col gap-2 py-3">
       <p className="text-[13px] text-mid">{error}</p>
-      <button onClick={fetch_} className="-ml-3 px-3 min-h-10 rounded-full text-[12px] font-semibold text-clay hover:text-clay-d hover:bg-clay/5 transition-colors self-start">
+      <button onClick={fetch_} className="-ml-3 min-h-10 self-start rounded-full px-3 text-[12px] font-semibold text-clay transition-colors hover:bg-clay/5 hover:text-clay-d">
         Tentar novamente
       </button>
     </div>
@@ -103,7 +103,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
   if (!result || result.events.length === 0) {
     if (result?.trackingUrl) {
       return (
-        <div className="py-3 flex flex-col gap-3">
+        <div className="flex flex-col gap-3 py-3">
           <p className="text-[13px] text-mid">
             Rastreie diretamente no site da transportadora para ver os eventos detalhados.
           </p>
@@ -111,7 +111,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
             href={result.trackingUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-[13px] font-semibold text-clay hover:text-clay-d transition-colors"
+            className="inline-flex items-center gap-2 text-[13px] font-semibold text-clay transition-colors hover:text-clay-d"
           >
             Rastrear{carrierName ? ` na ${carrierName}` : ''}
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -120,7 +120,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
       );
     }
     return (
-      <p className="text-[13px] text-faint py-3">
+      <p className="py-3 text-[13px] text-faint">
         Ainda sem movimentações registradas. Pode levar até 24h após a postagem.
       </p>
     );
@@ -134,7 +134,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
           {new Date(result.expectedDate).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })}
         </p>
       )}
-      <div className="flex items-center justify-between mb-4">
+      <div className="mb-4 flex items-center justify-between">
         {result.service && <p className="text-[11px] text-faint">{result.service}</p>}
         <div className="ml-auto flex items-center gap-3">
           {result.trackingUrl && (
@@ -142,40 +142,40 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
               href={result.trackingUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[11px] font-semibold text-mid hover:text-ink transition-colors inline-flex items-center gap-1"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-mid transition-colors hover:text-ink"
             >
               Ver no site
               <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </a>
           )}
-          <button onClick={fetch_} className="text-[11px] font-semibold text-clay hover:text-clay-d transition-colors">
+          <button onClick={fetch_} className="text-[11px] font-semibold text-clay transition-colors hover:text-clay-d">
             Atualizar
           </button>
         </div>
       </div>
 
       <div className="relative">
-        <div className="absolute left-[18px] top-5 bottom-5 w-px bg-mist" />
+        <div className="absolute top-5 bottom-5 left-[18px] w-px bg-mist" />
         <div className="flex flex-col gap-5">
           {result.events.map((ev, i) => (
             <div key={i} className="flex items-start gap-4">
-              <div className={`w-9 h-9 shrink-0 flex items-center justify-center relative z-10 ${statusColor(ev.status, i === 0)}`}>
+              <div className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center ${statusColor(ev.status, i === 0)}`}>
                 <StatusIcon status={ev.status} active={i === 0} />
               </div>
               <div className="flex-1 pt-1.5">
-                <p className={`text-[13px] font-semibold leading-snug ${i === 0 ? 'text-ink' : 'text-mid'}`}>
+                <p className={`text-[13px] leading-snug font-semibold ${i === 0 ? 'text-ink' : 'text-mid'}`}>
                   {ev.status}
                 </p>
                 {ev.subStatus && ev.subStatus.length > 0 && (
-                  <p className="text-[12px] text-faint mt-0.5 leading-relaxed">
+                  <p className="mt-0.5 text-[12px] leading-relaxed text-faint">
                     {ev.subStatus.join(' · ')}
                   </p>
                 )}
                 {(ev.location || ev.date) && (
-                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
                     {ev.location && <span className="text-[11px] text-faint">{ev.location}</span>}
                     {ev.location && ev.date && <span className="text-mist">·</span>}
-                    {ev.date && <span className="text-[11px] text-faint tabular-nums">{ev.date}{ev.time ? ` às ${ev.time}` : ''}</span>}
+                    {ev.date && <span className="tabular-nums text-[11px] text-faint">{ev.date}{ev.time ? ` às ${ev.time}` : ''}</span>}
                   </div>
                 )}
               </div>
@@ -185,7 +185,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
       </div>
 
       {result.source === 'cache' && (
-        <p className="text-[10px] text-faint mt-4 text-right">
+        <p className="mt-4 text-right text-[10px] text-faint">
           Cache · {new Date(result.updatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
         </p>
       )}

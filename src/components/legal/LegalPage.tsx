@@ -34,11 +34,11 @@ export function LegalPage({
 }) {
   return (
     <div>
-      <div className="container-shop pt-8 sm:pt-12 pb-8 sm:pb-10">
+      <div className="container-shop pt-8 pb-8 sm:pt-12 sm:pb-10">
         <nav aria-label="Você está em" className="mb-6">
           <ol className="flex items-center gap-2 text-[12px] text-faint">
             <li>
-              <Link href="/" className="hover:text-ink transition-colors">
+              <Link href="/" className="transition-colors hover:text-ink">
                 Início
               </Link>
             </li>
@@ -48,18 +48,18 @@ export function LegalPage({
             </li>
           </ol>
         </nav>
-        <h1 className="font-display font-normal text-ink text-4xl sm:text-5xl leading-tight">
+        <h1 className="font-display text-4xl leading-tight font-normal text-ink sm:text-5xl">
           {title}
         </h1>
         <p className="mt-3 text-[13px] text-faint">Última atualização: {LEGAL_UPDATED_LABEL}</p>
       </div>
 
-      <div className="border-t border-mist">
-        <div className="container-shop py-10 pb-20 grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
+      <div className="border-mist border-t">
+        <div className="container-shop grid gap-8 py-10 pb-20 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
           {/* Mobile: atalhos para as outras políticas */}
           <nav
             aria-label="Políticas e termos"
-            className="lg:hidden flex flex-wrap gap-2"
+            className="flex flex-wrap gap-2 lg:hidden"
           >
             {LEGAL_PAGES.map(p => {
               const active = p.href === current;
@@ -68,7 +68,7 @@ export function LegalPage({
                   key={p.href}
                   href={p.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex items-center min-h-10 rounded-full border px-4 py-2 text-[13px] transition-colors ${
+                  className={`border inline-flex min-h-10 items-center rounded-full px-4 py-2 text-[13px] transition-colors ${
                     active
                       ? 'border-ink bg-ink text-paper'
                       : 'border-mist text-mid hover:border-ink hover:text-ink'
@@ -112,7 +112,7 @@ export function LegalPage({
                 <ol className="flex flex-col gap-1.5 text-[13px] leading-snug">
                   {sections.map(s => (
                     <li key={s.id}>
-                      <a href={`#${s.id}`} className="text-mid hover:text-ink transition-colors">
+                      <a href={`#${s.id}`} className="text-mid transition-colors hover:text-ink">
                         {s.title}
                       </a>
                     </li>
@@ -122,11 +122,11 @@ export function LegalPage({
             </div>
           </aside>
 
-          <article className="max-w-3xl min-w-0 flex flex-col gap-10">
+          <article className="flex max-w-3xl min-w-0 flex-col gap-10">
             <p className="text-[16px] leading-[1.75] text-mid">{intro}</p>
 
             {summary && summary.length > 0 && (
-              <aside aria-label="Em poucas palavras" className="rounded-3xl border border-mist bg-warm/50 p-5 sm:p-7">
+              <aside aria-label="Em poucas palavras" className="border border-mist rounded-3xl bg-warm/50 p-5 sm:p-7">
                 <p className="eyebrow mb-4">Em poucas palavras</p>
                 <ul className="flex flex-col gap-3">
                   {summary.map((it, k) => (
@@ -141,7 +141,7 @@ export function LegalPage({
 
             {sections.map(s => (
               <section key={s.id} id={s.id} className="scroll-mt-24">
-                <h2 className="font-display font-normal text-ink text-[24px] leading-snug mb-4">
+                <h2 className="font-display mb-4 text-[24px] leading-snug font-normal text-ink">
                   {s.title}
                 </h2>
                 <div className="flex flex-col gap-4">
@@ -196,7 +196,7 @@ export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
     // Rola para o lado no celular: com foco, dá para rolar pelo teclado.
     <div role="region" aria-label={`Tabela: ${head.join(', ')}`} tabIndex={0}
-      className="overflow-x-auto border border-mist rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay">
+      className="border border-mist overflow-x-auto rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay">
       <table className="w-full min-w-[34rem] text-left text-[13.5px] leading-snug">
         <thead className="bg-warm/60 text-ink">
           <tr>
@@ -209,7 +209,7 @@ export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-t border-mist align-top">
+            <tr key={i} className="border-mist border-t align-top">
               {r.map((cell, j) => (
                 <td key={j} className="px-4 py-3 text-mid">
                   {cell}

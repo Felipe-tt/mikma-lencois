@@ -27,9 +27,9 @@ export function SizeMeasures({ line, note }: { line: PackageLine; note?: string 
   const pillow = line.pieces.find(p => p.kind === 'fronha');
 
   return (
-    <div className="mt-3 @container rounded-2xl border border-mist bg-warm/40" data-testid="medidas">
+    <div className="border border-mist @container mt-3 rounded-2xl bg-warm/40" data-testid="medidas">
       {/* --k: px por cm do desenho. Cresce quando o cartão é largo (computador). */}
-      <div className="flex flex-col items-center gap-4 p-4 [--k:0.62] @min-[300px]:flex-row @min-[300px]:gap-5 @md:[--k:0.78] @md:gap-7 @md:px-5">
+      <div className="flex flex-col items-center gap-4 p-4 [--k:0.62] @min-[300px]:flex-row @min-[300px]:gap-5 @md:gap-7 @md:px-5 @md:[--k:0.78]">
         <div aria-hidden="true" className="shrink-0">
           {sheet ? <BedDrawing sheet={sheet} pillow={pillow} /> : pillow ? <PillowDrawing pillow={pillow} /> : null}
         </div>
@@ -38,7 +38,7 @@ export function SizeMeasures({ line, note }: { line: PackageLine; note?: string 
           {line.pieces.map((p, i) => <Spec key={i} piece={p} />)}
         </dl>
       </div>
-      {(note || sheet) && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-mist px-4 py-2.5 @md:px-5">
+      {(note || sheet) && <div className="border-mist flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t px-4 py-2.5 @md:px-5">
         {note && <p className="min-w-0 flex-1 basis-[220px] text-[11px] leading-snug text-faint">{note}</p>}
         {sheet && <Link href="/guia-de-tamanhos" className="group inline-flex shrink-0 items-center gap-1 py-1 text-[11.5px] font-medium text-clay hover:text-clay-d">
           Qual é o meu tamanho?
@@ -56,16 +56,16 @@ function Spec({ piece }: { piece: PackagePiece }) {
     : `${piece.qty ? `${piece.qty} ` : ''}${piece.label}`;
   return (
     <div className="py-2.5 first:pt-0 last:pb-0">
-      <dt className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.09em] text-faint">
+      <dt className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.09em] text-faint uppercase">
         <Swatch kind={piece.kind} />
         {name}
       </dt>
       <dd className="mt-1">
-        <span className="whitespace-nowrap text-[18px] font-semibold leading-none text-ink tabular-nums">{pair(dims.l, dims.c)}</span>
+        <span className="tabular-nums text-[18px] leading-none font-semibold whitespace-nowrap text-ink">{pair(dims.l, dims.c)}</span>
         <span className="text-[12px] text-mid"> cm</span>
         {piece.kind === 'lencol' && dims.a ? (
           <span className="mt-1 block text-[12px] leading-snug text-mid">
-            com elástico, para colchão de até <span className="whitespace-nowrap font-semibold text-ink">{fmt(dims.a)} cm</span> de altura
+            com elástico, para colchão de até <span className="font-semibold whitespace-nowrap text-ink">{fmt(dims.a)} cm</span> de altura
           </span>
         ) : null}
       </dd>
@@ -76,8 +76,8 @@ function Spec({ piece }: { piece: PackagePiece }) {
 /** A mesma marca da peça no desenho, para ligar a ficha à figura. */
 function Swatch({ kind }: { kind: PackagePiece['kind'] }) {
   return kind === 'fronha'
-    ? <span aria-hidden="true" className="h-[8px] w-[11px] shrink-0 rounded-[3px] border border-ink/25 bg-white dark:bg-warm-d" />
-    : <span aria-hidden="true" className="h-[11px] w-[11px] shrink-0 rounded-[3px] border-[1.5px] border-clay/60 bg-paper dark:bg-warm-d" />;
+    ? <span aria-hidden="true" className="border bg-white h-[8px] w-[11px] shrink-0 rounded-[3px] border-ink/25 dark:bg-warm-d" />
+    : <span aria-hidden="true" className="bg-paper h-[11px] w-[11px] shrink-0 rounded-[3px] border-[1.5px] border-clay/60 dark:bg-warm-d" />;
 }
 
 // Tudo é medido em cm e multiplicado por --k (px por cm, ver SizeMeasures):
@@ -148,9 +148,9 @@ function PillowDrawing({ pillow }: { pillow: PackagePiece }) {
     <div className="relative flex items-end justify-center pt-2">
       <div className="relative" style={box}>
         {/* A segunda fronha, atrás */}
-        {many && <span className={`${PILLOW} absolute -right-[6px] -top-[8px] bottom-[8px] left-[6px] rounded-[11px] opacity-70`} />}
+        {many && <span className={`${PILLOW} absolute -top-[8px] -right-[6px] bottom-[8px] left-[6px] rounded-[11px] opacity-70`} />}
         <span className={`${PILLOW} absolute inset-0 rounded-[11px]`} />
-        {many && <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-paper">×{pillow.qty}</span>}
+        {many && <span className="absolute top-2 left-2 rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-paper">×{pillow.qty}</span>}
         <Dimension orientation="h" label={`${fmt(long)} cm`} />
         <Dimension orientation="v" label={`${fmt(short)} cm`} />
       </div>
@@ -172,7 +172,7 @@ function Dimension({ orientation, label }: { orientation: 'h' | 'v'; label: stri
   }
   return (
     <div className="absolute inset-y-0 left-full ml-[7px] flex items-center gap-[5px]">
-      <span className={`relative block h-full w-px ${line} before:-left-[3px] before:top-0 before:h-px before:w-[7px] after:-left-[3px] after:bottom-0 after:h-px after:w-[7px]`} />
+      <span className={`relative block h-full w-px ${line} before:top-0 before:-left-[3px] before:h-px before:w-[7px] after:bottom-0 after:-left-[3px] after:h-px after:w-[7px]`} />
       <span className={text} style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{label}</span>
     </div>
   );

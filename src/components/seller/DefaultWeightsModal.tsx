@@ -77,19 +77,19 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
     <Overlay
       onClose={onClose}
       labelledBy="weights-title"
-      className="bg-paper w-full max-w-sm rounded-2xl shadow-xl p-5 flex flex-col gap-4 max-h-[85dvh] overflow-y-auto overscroll-contain"
+      className="bg-paper flex max-h-[85dvh] w-full max-w-sm flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl p-5 shadow-xl"
     >
       {close => (<>
         <div>
           <h2 id="weights-title" className="text-[14px] font-bold text-ink">Pesos padrão por tamanho</h2>
-          <p className="text-[12px] text-faint mt-1">
+          <p className="mt-1 text-[12px] text-faint">
             Usado pra sugerir o peso automaticamente ao cadastrar um produto novo.
             Você sempre pode ajustar o peso de um produto específico depois.
           </p>
         </div>
 
         {error && (
-          <div role="alert" className="border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600 rounded-xl">
+          <div role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">
             {error}
           </div>
         )}
@@ -97,7 +97,7 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
         <div className="flex flex-col gap-2.5">
           {SIZES.map(s => (
             <div key={s} className="flex items-center justify-between gap-3">
-              <label htmlFor={`weight-${s}`} className="text-[13px] text-mid font-medium">{SIZE_LABEL[s]}</label>
+              <label htmlFor={`weight-${s}`} className="text-[13px] font-medium text-mid">{SIZE_LABEL[s]}</label>
               <div className="relative w-28">
                 <input
                   id={`weight-${s}`}
@@ -109,7 +109,7 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
                   onChange={e => setValue(s, e.target.value)}
                   className="input-sm w-full pr-9 text-right"
                 />
-                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-faint pointer-events-none">kg</span>
+                <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] text-faint">kg</span>
               </div>
             </div>
           ))}
@@ -119,7 +119,7 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
           <button type="button" onClick={() => handleSave(close)} disabled={saving} className="btn-primary flex-1 py-2.5 text-[13px]">
             {saving ? <><span className="spinner" />Salvando…</> : 'Salvar padrões'}
           </button>
-          <button type="button" onClick={close} className="border border-mist px-4 py-2.5 text-[13px] font-medium text-mid hover:bg-warm hover:text-ink active:scale-[0.98] transition-[background-color,color,transform] duration-150 rounded-xl">
+          <button type="button" onClick={close} className="border border-mist rounded-xl px-4 py-2.5 text-[13px] font-medium text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.98]">
             Cancelar
           </button>
         </div>

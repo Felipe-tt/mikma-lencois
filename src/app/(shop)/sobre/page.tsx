@@ -80,19 +80,19 @@ export default async function SobrePage() {
       {/* Foto real da fábrica, nítida, com degradê escuro pro texto. Antes
           ficava com 18% de opacidade atrás do título, lavada e sem leitura. */}
       <div className="theme-locked relative overflow-hidden bg-ink">
-        <div className="absolute inset-0 pointer-events-none select-none">
+        <div className="pointer-events-none absolute inset-0 select-none">
           <Image src="/sobre-bg.jpg" alt="Fachada da fábrica da Mikma em Blumenau" fill priority sizes="100vw" className="object-cover object-center" />
           <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(30,18,8,0.88)_0%,rgba(30,18,8,0.7)_42%,rgba(30,18,8,0.15)_100%)]" />
         </div>
         <div className="container-shop relative z-10 pt-24 pb-16 sm:pt-36 sm:pb-24 lg:pt-44 lg:pb-28">
-          <div className="flex flex-col gap-6 max-w-2xl animate-fade-up">
-            <p className="flex items-center gap-3 font-semibold text-[10px] tracking-[0.26em] uppercase text-paper/70">
+          <div className="flex max-w-2xl animate-fade-up flex-col gap-6">
+            <p className="flex items-center gap-3 text-[10px] font-semibold tracking-[0.26em] text-paper/70 uppercase">
               <span className="h-px w-8 bg-clay-l" aria-hidden="true" />
               Sobre nós
             </p>
-            <h1 className="font-display font-normal leading-[1.02] tracking-[-0.02em]">
-              <span className="text-paper text-[2.8rem] sm:text-6xl lg:text-[5.5rem] block">{heroLine1}</span>
-              <em className="text-clay-l text-[1.9rem] sm:text-4xl lg:text-[3.4rem] block mt-1">{heroLine2}</em>
+            <h1 className="font-display leading-[1.02] font-normal tracking-[-0.02em]">
+              <span className="block text-[2.8rem] text-paper sm:text-6xl lg:text-[5.5rem]">{heroLine1}</span>
+              <em className="mt-1 block text-[1.9rem] text-clay-l sm:text-4xl lg:text-[3.4rem]">{heroLine2}</em>
             </h1>
           </div>
         </div>
@@ -100,7 +100,7 @@ export default async function SobrePage() {
 
       {/* ── Corpo ── */}
       <div className="container-shop section-md">
-        <div className="grid lg:grid-cols-[1fr_340px] gap-16 lg:gap-24 items-start">
+        <div className="grid items-start gap-16 lg:grid-cols-[1fr_340px] lg:gap-24">
 
           {/* Texto + Timeline */}
           <div className="flex flex-col gap-12">
@@ -116,17 +116,17 @@ export default async function SobrePage() {
               <div>
                 <p className="page-label mb-8">{timelineTitle}</p>
                 <div className="relative">
-                  <div className="absolute left-[25px] top-3 bottom-3 w-px bg-mist" />
+                  <div className="absolute top-3 bottom-3 left-[25px] w-px bg-mist" />
                   <div className="flex flex-col gap-7">
                     {timeline.map((item, i) => (
-                      <div key={i} className="flex gap-7 items-start [&:last-child>div:last-child]:border-0">
-                        <div className="shrink-0 w-[50px] flex flex-col items-center pt-0.5">
-                          <div className="w-2.5 h-2.5 rounded-full bg-clay shrink-0 relative z-10 ring-4 ring-paper" />
-                          <span className="relative z-10 bg-paper px-1 py-0.5 font-display text-[1.05rem] text-clay leading-none mt-2 font-normal tabular-nums">{item.year}</span>
+                      <div key={i} className="flex items-start gap-7 [&:last-child>div:last-child]:border-0">
+                        <div className="flex w-[50px] shrink-0 flex-col items-center pt-0.5">
+                          <div className="relative z-10 h-2.5 w-2.5 shrink-0 rounded-full bg-clay ring-4 ring-paper" />
+                          <span className="bg-paper font-display tabular-nums relative z-10 mt-2 px-1 py-0.5 text-[1.05rem] leading-none font-normal text-clay">{item.year}</span>
                         </div>
-                        <div className="pb-7 border-b border-mist/60 flex-1">
-                          <p className="text-[11px] font-bold tracking-[0.12em] uppercase text-ink mb-1.5">{item.label}</p>
-                          <p className="text-[14px] text-mid leading-relaxed">{item.desc}</p>
+                        <div className="flex-1 border-b border-mist/60 pb-7">
+                          <p className="mb-1.5 text-[11px] font-bold tracking-[0.12em] text-ink uppercase">{item.label}</p>
+                          <p className="text-[14px] leading-relaxed text-mid">{item.desc}</p>
                         </div>
                       </div>
                     ))}
@@ -138,11 +138,11 @@ export default async function SobrePage() {
 
           {/* Sidebar */}
           <div className="flex flex-col gap-4 lg:sticky lg:top-24">
-            <div className="border border-mist rounded-2xl overflow-hidden divide-y divide-mist">
+            <div className="border border-mist divide-y divide-mist overflow-hidden rounded-2xl">
               {stats.map(({ label, value }) => (
-                <div key={label} className="px-6 py-5 flex flex-col gap-1.5">
-                  <p className="text-[10.5px] font-bold tracking-[0.18em] uppercase text-faint">{label}</p>
-                  <p className="font-display text-[1.65rem] text-ink font-normal leading-tight">{value}</p>
+                <div key={label} className="flex flex-col gap-1.5 px-6 py-5">
+                  <p className="text-[10.5px] font-bold tracking-[0.18em] text-faint uppercase">{label}</p>
+                  <p className="font-display text-[1.65rem] leading-tight font-normal text-ink">{value}</p>
                 </div>
               ))}
             </div>
@@ -151,8 +151,8 @@ export default async function SobrePage() {
 
             {s.storeAddress && (
               <div className="border border-mist rounded-2xl px-6 py-5">
-                <p className="text-[10.5px] font-bold tracking-[0.18em] uppercase text-faint mb-3">Endereço</p>
-                <address className="text-[14px] text-mid leading-relaxed not-italic">
+                <p className="mb-3 text-[10.5px] font-bold tracking-[0.18em] text-faint uppercase">Endereço</p>
+                <address className="text-[14px] leading-relaxed text-mid not-italic">
                   {s.storeAddress}{s.storeNumber && `, ${s.storeNumber}`}{s.storeComplement && `, ${s.storeComplement}`}<br />
                   {s.storeNeighborhood && <>{s.storeNeighborhood} · </>}{s.storeCity}<br />
                   {s.storeCep && <>CEP {s.storeCep}</>}
@@ -161,9 +161,9 @@ export default async function SobrePage() {
             )}
 
             {whatsappHref && <a href={whatsappHref} target="_blank" rel="noopener noreferrer"
-              className="flex items-center justify-between rounded-2xl px-6 py-4 bg-ink text-paper hover:bg-clay transition-colors duration-200 group">
+              className="group flex items-center justify-between rounded-2xl bg-ink px-6 py-4 text-paper transition-colors duration-200 hover:bg-clay">
               <span className="text-[14px] font-semibold">{whatsappLabel}</span>
-              <svg aria-hidden="true" className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-4 w-4 opacity-60 transition-opacity group-hover:opacity-100" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
               </svg>
             </a>}

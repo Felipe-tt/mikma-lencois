@@ -66,32 +66,32 @@ export function DesistirCard({ order, user }: {
 
   if (order.cancelRequest) {
     return (
-      <section role="status" className="rounded-2xl border border-clay/30 bg-clay/5 p-5">
-        <h2 className="font-display font-normal text-ink text-[1.15rem] leading-tight mb-2">Você pediu para desistir</h2>
-        <p className="text-[13px] text-mid leading-relaxed">
+      <section role="status" className="border rounded-2xl border-clay/30 bg-clay/5 p-5">
+        <h2 className="font-display mb-2 text-[1.15rem] leading-tight font-normal text-ink">Você pediu para desistir</h2>
+        <p className="text-[13px] leading-relaxed text-mid">
           Recebemos o pedido em {formatTsDateTime(order.cancelRequest.at)}. Vamos cancelar e devolver {total}; você recebe um e-mail quando o cancelamento for feito.
           {saiu && ' O pedido já saiu: se ele chegar, você pode recusar o recebimento.'}
         </p>
         <button onClick={manter} disabled={sending}
-          className="mt-2 inline-flex items-center min-h-10 text-[12.5px] font-semibold text-clay hover:text-clay-d underline underline-offset-2 disabled:opacity-50 transition-colors">
+          className="mt-2 inline-flex min-h-10 items-center text-[12.5px] font-semibold text-clay underline underline-offset-2 transition-colors hover:text-clay-d disabled:opacity-50">
           {sending ? 'Enviando…' : 'Desistiu por engano? Manter o pedido'}
         </button>
-        {error && <p role="alert" className="text-[12px] text-red-600 mt-1">{error}</p>}
+        {error && <p role="alert" className="mt-1 text-[12px] text-red-600">{error}</p>}
       </section>
     );
   }
 
   return (
-    <section className="rounded-2xl border border-mist p-5">
-      <h2 className="font-display font-normal text-ink text-[1.15rem] leading-tight mb-2">Mudou de ideia?</h2>
-      <p className="text-[13px] text-mid leading-relaxed mb-3">
+    <section className="border border-mist rounded-2xl p-5">
+      <h2 className="font-display mb-2 text-[1.15rem] leading-tight font-normal text-ink">Mudou de ideia?</h2>
+      <p className="mb-3 text-[13px] leading-relaxed text-mid">
         Você pode desistir da compra, sem custo, até 7 dias depois de receber. Se ainda não chegou, é só pedir aqui.
       </p>
       <button onClick={desistir} disabled={sending}
-        className="inline-flex items-center min-h-10 px-4 rounded-full border border-mist text-[13px] font-semibold text-ink hover:bg-warm disabled:opacity-50 transition-colors">
+        className="border border-mist inline-flex min-h-10 items-center rounded-full px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-warm disabled:opacity-50">
         {sending ? 'Enviando…' : 'Desistir da compra'}
       </button>
-      {error && <p role="alert" className="text-[12px] text-red-600 mt-2">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-[12px] text-red-600">{error}</p>}
     </section>
   );
 }

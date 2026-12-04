@@ -279,15 +279,15 @@ export function AuthModal() {
         aria-modal="true"
         aria-label={mode === 'login' ? 'Entrar na sua conta' : mode === 'signup' ? 'Criar conta' : 'Recuperar senha'}
         data-variant="dialog"
-        className="overlay-panel relative w-full max-w-[420px] bg-paper shadow-2xl rounded-3xl p-7 sm:p-9 max-h-[90dvh] overflow-y-auto overscroll-contain"
+        className="bg-paper overlay-panel relative max-h-[90dvh] w-full max-w-[420px] overflow-y-auto overscroll-contain rounded-3xl p-7 shadow-2xl sm:p-9"
       >
-        <button type="button" onClick={close} aria-label="Fechar" className="absolute top-3 right-3 w-10 h-10 rounded-full flex items-center justify-center text-faint hover:text-ink hover:bg-warm active:scale-90 transition-[color,background-color,transform] duration-150">
+        <button type="button" onClick={close} aria-label="Fechar" className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
           </svg>
         </button>
 
-        <Link href="/" className="flex mb-6">
+        <Link href="/" className="mb-6 flex">
           <BrandLogo alt="Mikma Lençóis – início" className="h-7 w-auto object-contain" />
         </Link>
 
@@ -295,7 +295,7 @@ export function AuthModal() {
             favoritar...): sem isso a pessoa via só "Entrar" e não ligava
             o pedido de login ao botão que tinha tocado. */}
         {reason && mode !== 'forgot' && (
-          <p className="mb-5 -mt-1 inline-flex items-center gap-2 rounded-full bg-clay/10 text-clay px-3.5 py-1.5 text-[12.5px] font-medium leading-snug">
+          <p className="-mt-1 mb-5 inline-flex items-center gap-2 rounded-full bg-clay/10 px-3.5 py-1.5 text-[12.5px] leading-snug font-medium text-clay">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
             {reason}
           </p>
@@ -308,13 +308,13 @@ export function AuthModal() {
               type="button"
               onClick={handleGuest}
               disabled={guestLoading}
-              className="w-full h-12 rounded-full bg-ink text-paper text-[14px] font-semibold hover:bg-mid active:scale-[0.99] transition-[background-color,transform] duration-150 disabled:opacity-60 flex items-center justify-center gap-2"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-mid active:scale-[0.99] disabled:opacity-60"
             >
               {guestLoading ? <span className="spinner" /> : 'Continuar sem cadastro'}
             </button>
-            <p className="text-[12px] text-faint text-center mt-2">Só o e-mail no checkout. Dá para criar a conta depois.</p>
-            {guestError && <p role="alert" className="text-[12.5px] text-red-600 text-center mt-2">{guestError}</p>}
-            <div className="flex items-center gap-3 mt-6 text-[11px] uppercase tracking-[0.14em] text-faint">
+            <p className="mt-2 text-center text-[12px] text-faint">Só o e-mail no checkout. Dá para criar a conta depois.</p>
+            {guestError && <p role="alert" className="mt-2 text-center text-[12.5px] text-red-600">{guestError}</p>}
+            <div className="mt-6 flex items-center gap-3 text-[11px] tracking-[0.14em] text-faint uppercase">
               <span className="h-px flex-1 bg-mist" />ou entre na sua conta<span className="h-px flex-1 bg-mist" />
             </div>
           </div>
@@ -322,49 +322,49 @@ export function AuthModal() {
 
         {mode === 'login' ? (
           <>
-            <h2 className="font-display font-normal text-ink text-[1.7rem] mb-1">Entrar</h2>
-            <p className="text-[13px] text-mid mb-6">
+            <h2 className="font-display mb-1 text-[1.7rem] font-normal text-ink">Entrar</h2>
+            <p className="mb-6 text-[13px] text-mid">
               Não tem conta?{' '}
-              <button type="button" onClick={() => setMode('signup')} className="text-clay font-medium hover:text-clay-d transition-colors">
+              <button type="button" onClick={() => setMode('signup')} className="font-medium text-clay transition-colors hover:text-clay-d">
                 Criar conta grátis
               </button>
             </p>
 
             {challengeExpired && (
-              <div className="mb-5 px-4 py-3 bg-amber-50 border border-amber-200 text-sm text-amber-700 flex items-center gap-2 rounded-xl">
+              <div className="border mb-5 flex items-center gap-2 rounded-xl border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
                 <IconAlert size={16} className="shrink-0" />
                 O link de confirmação expirou. Tente entrar novamente.
               </div>
             )}
 
             {loginError && (
-              <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 text-sm text-red-700 flex items-center gap-2 rounded-xl">
+              <div className="border mb-5 flex items-center gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 <IconAlert size={16} className="shrink-0" />
                 {loginError}
               </div>
             )}
 
             {awaitingChallenge ? (
-              <div className="border border-mist bg-warm rounded-2xl px-6 py-8 text-center">
-                <div className="w-14 h-14 rounded-full bg-clay/10 flex items-center justify-center mx-auto mb-5">
+              <div className="border border-mist rounded-2xl bg-warm px-6 py-8 text-center">
+                <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
                   <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-clay">
                     <path d="M22 6l-10 7L2 6" /><rect x="2" y="4" width="20" height="16" rx="2" />
                   </svg>
                 </div>
-                <p className="font-display text-xl text-ink mb-1">Confirme por e-mail</p>
-                <p className="text-sm text-mid mb-6 leading-relaxed">
+                <p className="font-display mb-1 text-xl text-ink">Confirme por e-mail</p>
+                <p className="mb-6 text-sm leading-relaxed text-mid">
                   Por segurança, enviamos um link de confirmação para{' '}
                   <strong className="text-ink">{email}</strong>. Clique nele — esta tela
                   continua sozinha assim que você confirmar.
                 </p>
-                <div className="flex items-center justify-center gap-2 text-xs text-faint mb-4">
+                <div className="mb-4 flex items-center justify-center gap-2 text-xs text-faint">
                   <span className="spinner-dark" style={{ width: 14, height: 14 }} />
                   Aguardando confirmação…
                 </div>
                 <button
                   type="button"
                   onClick={() => { setAwaitingChallenge(false); setLoginError(''); }}
-                  className="text-sm text-clay font-medium hover:underline"
+                  className="text-sm font-medium text-clay hover:underline"
                 >
                   Cancelar e voltar
                 </button>
@@ -378,12 +378,12 @@ export function AuthModal() {
                       className="input" placeholder="seu@email.com" autoComplete="email" autoFocus={finePointer} />
                   </div>
                   <div>
-                    <div className="flex items-center justify-between mb-1.5">
+                    <div className="mb-1.5 flex items-center justify-between">
                       <label htmlFor="modal-login-senha" className="label !mb-0">Senha</label>
                       <button
                         type="button"
                         onClick={() => { setForgotEmail(email); setForgotStep('email'); setMode('forgot'); }}
-                        className="text-xs text-clay hover:text-clay-d transition-colors py-2 -my-2"
+                        className="-my-2 py-2 text-xs text-clay transition-colors hover:text-clay-d"
                       >
                         Esqueci minha senha
                       </button>
@@ -392,13 +392,13 @@ export function AuthModal() {
                       placeholder="Sua senha" autoComplete="current-password" />
                   </div>
                   <button type="submit" disabled={loginLoading}
-                    className="btn-primary w-full h-12 text-[13px] font-semibold tracking-wide flex items-center justify-center gap-2 mt-1">
+                    className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide">
                     {loginLoading ? <><span className="spinner" /><span>Entrando…</span></> : 'Entrar na minha conta'}
                   </button>
                 </form>
 
-                <div className="flex items-center gap-3 my-5">
-                  <div className="flex-1 divider" /><span className="text-xs text-faint uppercase tracking-wider">ou</span><div className="flex-1 divider" />
+                <div className="my-5 flex items-center gap-3">
+                  <div className="divider flex-1" /><span className="text-xs tracking-wider text-faint uppercase">ou</span><div className="divider flex-1" />
                 </div>
                 <div className="flex flex-col gap-3">
                   <PasskeySignInButton onError={setLoginError} />
@@ -411,16 +411,16 @@ export function AuthModal() {
           <>
             {signupStep === 'form' && (
               <>
-                <h2 className="font-display font-normal text-ink text-[1.7rem] mb-1">Criar conta</h2>
-                <p className="text-[13px] text-mid mb-6">
+                <h2 className="font-display mb-1 text-[1.7rem] font-normal text-ink">Criar conta</h2>
+                <p className="mb-6 text-[13px] text-mid">
                   Já tem conta?{' '}
-                  <button type="button" onClick={() => setMode('login')} className="text-clay font-medium hover:text-clay-d transition-colors">
+                  <button type="button" onClick={() => setMode('login')} className="font-medium text-clay transition-colors hover:text-clay-d">
                     Entrar
                   </button>
                 </p>
 
                 {signupError && (
-                  <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 text-sm text-red-700 flex items-center gap-2 rounded-xl">
+                  <div className="border mb-5 flex items-center gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                     <IconAlert size={16} className="shrink-0" />
                     {signupError}
                   </div>
@@ -429,8 +429,8 @@ export function AuthModal() {
                 {/* Google primeiro: entra na hora, sem ir até o e-mail confirmar. */}
                 <GoogleSignInButton onError={setSignupError} />
                 <p className="mt-2 text-center text-[11.5px] text-faint">Mais rápido: sem senha e sem e-mail de confirmação.</p>
-                <div className="flex items-center gap-3 my-5">
-                  <div className="flex-1 divider" /><span className="text-xs text-faint uppercase tracking-wider">ou com e-mail</span><div className="flex-1 divider" />
+                <div className="my-5 flex items-center gap-3">
+                  <div className="divider flex-1" /><span className="text-xs tracking-wider text-faint uppercase">ou com e-mail</span><div className="divider flex-1" />
                 </div>
 
                 <form onSubmit={sendVerification} noValidate className="flex flex-col gap-4">
@@ -458,13 +458,13 @@ export function AuthModal() {
                       <p className="mt-1.5 text-xs text-mid">
                         Você quis dizer{' '}
                         <button type="button" onClick={() => setSignupEmail(emailSuggestion)}
-                          className="text-clay font-medium underline underline-offset-2">{emailSuggestion}</button>?
+                          className="font-medium text-clay underline underline-offset-2">{emailSuggestion}</button>?
                       </p>
                     )}
                     <p className="mt-1.5 text-xs text-mid">Vamos te enviar um e-mail com um botão para confirmar.</p>
                   </div>
                   <button type="submit" disabled={signupLoading}
-                    className="btn-primary w-full h-12 text-[13px] font-semibold tracking-wide flex items-center justify-center gap-2 mt-1">
+                    className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide">
                     {signupLoading ? <><span className="spinner" /> Enviando…</> : 'Continuar'}
                   </button>
                 </form>
@@ -473,35 +473,35 @@ export function AuthModal() {
 
             {signupStep === 'awaiting' && (
               <>
-                <div className="w-14 h-14 rounded-full bg-clay/10 flex items-center justify-center mx-auto mb-5">
+                <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
                   <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-clay">
                     <path d="M22 6l-10 7L2 6" /><rect x="2" y="4" width="20" height="16" rx="2" />
                   </svg>
                 </div>
-                <h2 className="font-display font-normal text-ink text-[1.5rem] mb-2 text-center">Veja seu e-mail</h2>
-                <p className="text-[13px] text-mid mb-5 leading-relaxed text-center">
+                <h2 className="font-display mb-2 text-center text-[1.5rem] font-normal text-ink">Veja seu e-mail</h2>
+                <p className="mb-5 text-center text-[13px] leading-relaxed text-mid">
                   Enviamos um link para <strong className="text-ink">{signupEmail}</strong>. Abra o e-mail e clique no botão{' '}
                   <strong className="text-ink">&ldquo;Confirmar meu e-mail&rdquo;</strong>. Você volta para cá exatamente de onde saiu.
                 </p>
                 {hasPendingPurchase && (
-                  <p className="mb-5 rounded-2xl bg-clay/10 text-clay px-4 py-3 text-[13px] font-medium leading-snug text-center">
+                  <p className="mb-5 rounded-2xl bg-clay/10 px-4 py-3 text-center text-[13px] leading-snug font-medium text-clay">
                     Assim que você confirmar o e-mail, o produto entra no carrinho.
                   </p>
                 )}
 
                 {signupError && (
-                  <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 text-sm text-red-700 rounded-xl">{signupError}</div>
+                  <div className="border mb-5 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{signupError}</div>
                 )}
 
                 <div className="text-center">
-                  <p className="text-sm text-mid mb-2">Não recebeu o e-mail?</p>
+                  <p className="mb-2 text-sm text-mid">Não recebeu o e-mail?</p>
                   <button onClick={handleResend} disabled={resendCooldown > 0 || signupLoading}
-                    className="text-sm text-clay font-medium hover:underline disabled:text-faint disabled:no-underline transition-colors">
+                    className="text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline">
                     {signupLoading ? 'Enviando…' : resendCooldown > 0 ? `Reenviar em ${resendCooldown}s` : 'Enviar novamente'}
                   </button>
-                  <p className="text-xs text-faint mt-2">Verifique também a caixa de spam.</p>
+                  <p className="mt-2 text-xs text-faint">Verifique também a caixa de spam.</p>
                   <button onClick={() => { setSignupStep('form'); setSignupError(''); }}
-                    className="block mx-auto mt-4 text-xs text-faint hover:text-mid underline underline-offset-2">
+                    className="mx-auto mt-4 block text-xs text-faint underline underline-offset-2 hover:text-mid">
                     Usar outro e-mail
                   </button>
                 </div>
@@ -513,8 +513,8 @@ export function AuthModal() {
           <>
             {forgotStep === 'email' && (
               <>
-                <h2 className="font-display font-normal text-ink text-[1.5rem] mb-1">Esqueceu a senha?</h2>
-                <p className="text-[13px] text-mid mb-6 leading-relaxed">
+                <h2 className="font-display mb-1 text-[1.5rem] font-normal text-ink">Esqueceu a senha?</h2>
+                <p className="mb-6 text-[13px] leading-relaxed text-mid">
                   Informe seu e-mail e enviaremos um link com um botão para criar uma nova senha.
                 </p>
                 <form onSubmit={sendForgotLink} className="flex flex-col gap-4">
@@ -524,12 +524,12 @@ export function AuthModal() {
                       className="input" placeholder="seu@email.com" autoComplete="email" autoFocus={finePointer} />
                   </div>
                   <button type="submit" disabled={forgotLoading}
-                    className="btn-primary w-full h-12 text-[13px] font-semibold tracking-wide flex items-center justify-center gap-2 mt-1">
+                    className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide">
                     {forgotLoading ? <><span className="spinner" /> Enviando…</> : 'Enviar link'}
                   </button>
                 </form>
                 <button type="button" onClick={() => setMode('login')}
-                  className="block mx-auto mt-5 text-xs text-faint hover:text-mid underline underline-offset-2">
+                  className="mx-auto mt-5 block text-xs text-faint underline underline-offset-2 hover:text-mid">
                   Voltar para o login
                 </button>
               </>
@@ -537,26 +537,26 @@ export function AuthModal() {
 
             {forgotStep === 'sent' && (
               <>
-                <div className="w-14 h-14 rounded-full bg-clay/10 flex items-center justify-center mb-5">
+                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
                   <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-clay">
                     <path d="M22 6l-10 7L2 6" /><rect x="2" y="4" width="20" height="16" rx="2" />
                   </svg>
                 </div>
-                <h2 className="font-display font-normal text-ink text-[1.5rem] mb-2">Veja seu e-mail</h2>
-                <p className="text-[13px] text-mid mb-6 leading-relaxed">
+                <h2 className="font-display mb-2 text-[1.5rem] font-normal text-ink">Veja seu e-mail</h2>
+                <p className="mb-6 text-[13px] leading-relaxed text-mid">
                   Se este e-mail estiver cadastrado, enviamos um link para <strong className="text-ink">{forgotEmail}</strong>. Clique no botão{' '}
                   <strong className="text-ink">&ldquo;Criar nova senha&rdquo;</strong> no e-mail para continuar.
                 </p>
                 <div className="text-center">
-                  <p className="text-xs text-faint mb-1">Não recebeu? Verifique o spam.</p>
+                  <p className="mb-1 text-xs text-faint">Não recebeu? Verifique o spam.</p>
                   <button onClick={handleForgotResend} disabled={forgotResendCooldown > 0 || forgotLoading}
-                    className="text-sm text-clay font-medium hover:underline disabled:text-faint transition-colors">
+                    className="text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint">
                     {forgotLoading ? 'Enviando…' : forgotResendCooldown > 0 ? `Reenviar em ${forgotResendCooldown}s` : 'Reenviar link'}
                   </button>
-                  {forgotResent && <p className="text-xs text-green-600 mt-2">E-mail reenviado.</p>}
+                  {forgotResent && <p className="mt-2 text-xs text-green-600">E-mail reenviado.</p>}
                 </div>
                 <button type="button" onClick={() => setMode('login')}
-                  className="block mx-auto mt-5 text-xs text-faint hover:text-mid underline underline-offset-2">
+                  className="mx-auto mt-5 block text-xs text-faint underline underline-offset-2 hover:text-mid">
                   Voltar para o login
                 </button>
               </>

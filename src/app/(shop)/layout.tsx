@@ -50,7 +50,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <JsonLd data={storeJsonLd} />
       <MaintenanceGate />
       {/* Atalho de teclado: primeiro Tab da página pula o menu */}
-      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-ink focus:text-paper focus:px-5 focus:py-2.5 focus:text-[13px] focus:font-medium">
+      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-2.5 focus:text-[13px] focus:font-medium focus:text-paper">
         Pular para o conteúdo
       </a>
       <Header topbarText={pauseNotice(s) ?? s.topbarText} freeShippingThresholdCents={s.freeShippingThresholdCents} />

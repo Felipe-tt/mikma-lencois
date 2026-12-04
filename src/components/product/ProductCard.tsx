@@ -70,14 +70,14 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
             a foto do cartão cresce até virar a foto da página (e volta ao
             retornar), em vez de uma sumir e a outra aparecer. */}
         <ViewTransition name={`produto-${product.id}`} share="morph" default="none">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-warm [transform:translateZ(0)]">
+        <div className="relative aspect-[4/5] [transform:translateZ(0)] overflow-hidden rounded-2xl bg-warm">
           {img0 && !imgError ? (
             <>
               <Image
                 src={img0} alt={product.name} fill priority={priority}
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 className={`object-cover transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] ${
-                  img1 && hovered ? 'opacity-0 scale-[1.03]' : hovered ? 'scale-[1.04]' : 'scale-100'
+                  img1 && hovered ? 'scale-[1.03] opacity-0' : hovered ? 'scale-[1.04]' : 'scale-100'
                 }`}
                 onError={() => setImgError(true)}
               />
@@ -86,27 +86,27 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
                   src={img1} alt="" fill
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                   className={`object-cover transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] ${
-                    hovered ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.03]'
+                    hovered ? 'scale-100 opacity-100' : 'scale-[1.03] opacity-0'
                   }`}
                 />
               )}
             </>
           ) : (
             <div className="flex h-full items-center justify-center bg-warm">
-              <BrandLogo alt="" className="w-28 h-auto opacity-[0.12]" />
+              <BrandLogo alt="" className="h-auto w-28 opacity-[0.12]" />
             </div>
           )}
 
           {/* Selos: theme-locked porque ficam sobre a foto (no escuro o "Destaque" virava creme e sumia) */}
           {(badge || lowStock) && (
-            <div className="theme-locked absolute top-3 left-3 flex flex-col items-start gap-1.5 z-10">
+            <div className="theme-locked absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5">
               {badge && (
-                <span className={`text-[10px] font-semibold tracking-[0.14em] uppercase px-2.5 py-[5px] leading-none rounded-full ${
+                <span className={`rounded-full px-2.5 py-[5px] text-[10px] leading-none font-semibold tracking-[0.14em] uppercase ${
                   isNew ? 'bg-paper/95 text-ink' : 'bg-ink text-paper'
                 }`}>{badge}</span>
               )}
               {lowStock && (
-                <span className="bg-paper/95 text-clay text-[10px] font-semibold tracking-[0.14em] uppercase px-2.5 py-[5px] leading-none rounded-full">
+                <span className="rounded-full bg-paper/95 px-2.5 py-[5px] text-[10px] leading-none font-semibold tracking-[0.14em] text-clay uppercase">
                   Últimas peças
                 </span>
               )}
@@ -114,7 +114,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
           )}
 
           {/* "Ver produto" que sobe no hover (só em quem tem mouse) */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-3 bottom-3 hidden [@media(hover:hover)]:flex items-center justify-between bg-paper/90 backdrop-blur-sm rounded-full px-4 py-2.5 text-[10px] font-semibold tracking-[0.16em] uppercase text-ink opacity-0 translate-y-2 transition-[opacity,transform] duration-300 ease-out group-hover:opacity-100 group-hover:translate-y-0">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-3 bottom-3 hidden translate-y-2 items-center justify-between rounded-full bg-paper/90 px-4 py-2.5 text-[10px] font-semibold tracking-[0.16em] text-ink uppercase opacity-0 backdrop-blur-sm transition-[opacity,transform] duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:hover)]:flex">
             Ver produto
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </div>
@@ -126,13 +126,13 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
         {/* Info */}
         <div className="pt-3.5 pb-1">
           {meta && (
-            <p className="text-[10px] font-medium tracking-[0.14em] uppercase text-faint mb-1.5 truncate">{meta}</p>
+            <p className="mb-1.5 truncate text-[10px] font-medium tracking-[0.14em] text-faint uppercase">{meta}</p>
           )}
-          <p className="text-[13.5px] sm:text-[14px] text-ink leading-snug line-clamp-2 min-h-[2lh] underline-offset-[5px] decoration-mist-d decoration-1 group-hover:underline">
+          <p className="line-clamp-2 min-h-[2lh] text-[13.5px] leading-snug text-ink decoration-mist-d decoration-1 underline-offset-[5px] group-hover:underline sm:text-[14px]">
             {product.name}
           </p>
           <div className="mt-2.5 flex items-center justify-between gap-2">
-            <p className="font-display text-[1.15rem] text-ink font-normal leading-none tracking-[-0.01em] tabular-nums">
+            <p className="font-display tabular-nums text-[1.15rem] leading-none font-normal tracking-[-0.01em] text-ink">
               <StaffPriceInsight productId={product.id}>{formatCurrency(product.price)}</StaffPriceInsight>
             </p>
           </div>
@@ -145,8 +145,8 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
         onClick={handleFavoriteClick}
         aria-label={favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
         aria-pressed={favorite}
-        className={`theme-locked absolute top-2.5 right-2.5 z-10 w-10 h-10 flex items-center justify-center bg-paper/85 backdrop-blur-sm rounded-full transition-[opacity,transform] duration-200 hover:scale-110 active:scale-90 focus-visible:opacity-100 ${
-          favorite ? '' : '[@media(hover:hover)]:opacity-0 group-hover:opacity-100'
+        className={`theme-locked absolute top-2.5 right-2.5 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-paper/85 backdrop-blur-sm transition-[opacity,transform] duration-200 hover:scale-110 focus-visible:opacity-100 active:scale-90 ${
+          favorite ? '' : 'group-hover:opacity-100 [@media(hover:hover)]:opacity-0'
         }`}
       >
         <svg aria-hidden="true" key={pops} width="16" height="16" viewBox="0 0 24 24"
@@ -169,8 +169,8 @@ function TapPending() {
   const { pending } = useLinkStatus();
   if (!pending) return null;
   return (
-    <span aria-hidden="true" className="theme-locked absolute inset-x-0 top-0 aspect-[4/5] rounded-2xl bg-ink/10 flex items-center justify-center pointer-events-none animate-fade-in">
-      <span className="w-10 h-10 rounded-full bg-paper/90 flex items-center justify-center shadow-sm">
+    <span aria-hidden="true" className="theme-locked pointer-events-none absolute inset-x-0 top-0 flex aspect-[4/5] animate-fade-in items-center justify-center rounded-2xl bg-ink/10">
+      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-paper/90 shadow-sm">
         <span className="spinner-dark" />
       </span>
     </span>

@@ -483,36 +483,36 @@ export default function ImportarCsvPage() {
   const publishedDrafts = drafts.filter((d) => d.status === 'published');
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="mx-auto max-w-6xl">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>
-          <h1 className="font-display font-normal text-ink text-2xl">Importar catálogo de um CSV</h1>
-          <p className="text-[13px] text-faint mt-1 max-w-2xl">
+          <h1 className="font-display text-2xl font-normal text-ink">Importar catálogo de um CSV</h1>
+          <p className="mt-1 max-w-2xl text-[13px] text-faint">
             Suba qualquer CSV (nome/categoria, tamanho, cor, preço...), revise e edite as linhas, e salve como
             rascunho. Rascunhos ficam guardados aqui, não viram produto na loja até você adicionar as fotos e
             clicar em publicar.
           </p>
         </div>
-        <Link href="/painel/produtos" className="text-[12px] font-semibold text-mid hover:text-ink shrink-0 whitespace-nowrap">Voltar</Link>
+        <Link href="/painel/produtos" className="shrink-0 text-[12px] font-semibold whitespace-nowrap text-mid hover:text-ink">Voltar</Link>
       </div>
 
       {/* ── Passo 1: upload + edição antes de salvar ── */}
-      <section className="bg-paper border border-mist p-5 mb-6 rounded-xl">
-        <div className="flex items-baseline gap-2.5 mb-3">
-          <span className="w-5 h-5 bg-ink text-paper flex items-center justify-center text-[10px] font-bold shrink-0 rounded-full">1</span>
-          <h2 className="text-[13px] font-bold text-ink tracking-[0.02em]">Suba o CSV</h2>
+      <section className="bg-paper border border-mist mb-6 rounded-xl p-5">
+        <div className="mb-3 flex items-baseline gap-2.5">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-[10px] font-bold text-paper">1</span>
+          <h2 className="text-[13px] font-bold tracking-[0.02em] text-ink">Suba o CSV</h2>
         </div>
 
-        <p className="ml-[30px] text-[13px] text-ink max-w-lg">
+        <p className="ml-[30px] max-w-lg text-[13px] text-ink">
           Aceita qualquer cabeçalho comum (nome, categoria, tamanho, cor, preço, observação, tecido, peso) -
           não precisa ser um formato específico.
         </p>
 
-        <div className="ml-[30px] mt-4 flex flex-col gap-3 max-w-sm">
+        <div className="mt-4 ml-[30px] flex max-w-sm flex-col gap-3">
           <input ref={fileInputRef} type="file" accept=".csv,text/csv" onChange={handleCsvUpload} className="hidden" aria-label="Arquivo CSV" />
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="btn-primary py-2.5 px-5 text-[11px] tracking-[0.08em] uppercase self-start"
+            className="btn-primary self-start px-5 py-2.5 text-[11px] tracking-[0.08em] uppercase"
           >
             Enviar CSV
           </button>
@@ -520,42 +520,42 @@ export default function ImportarCsvPage() {
             <p className="text-[12px] text-faint">Arquivo: <strong>{csvFileName}</strong></p>
           )}
           {csvError && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-[12px] px-3 py-2 flex items-start gap-2 rounded-xl">
-              <IconAlert size={12} className="shrink-0 mt-0.5" /> {csvError}
+            <div className="border flex items-start gap-2 rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">
+              <IconAlert size={12} className="mt-0.5 shrink-0" /> {csvError}
             </div>
           )}
         </div>
 
         {staging.length > 0 && (
           <div className="mt-5">
-            <div className="flex items-center justify-between mb-3">
+            <div className="mb-3 flex items-center justify-between">
               <p className="text-[12px] font-semibold text-ink">{staging.length} linha{staging.length !== 1 ? 's' : ''} pra revisar antes de salvar</p>
               <button
                 onClick={saveStagingAsDrafts}
                 disabled={savingBatch}
-                className="btn-primary py-2 px-4 text-[11px] tracking-[0.08em] uppercase disabled:opacity-50"
+                className="btn-primary px-4 py-2 text-[11px] tracking-[0.08em] uppercase disabled:opacity-50"
               >
                 {savingBatch ? 'Salvando...' : `Salvar ${staging.length} como rascunho`}
               </button>
             </div>
-            <div className="overflow-x-auto border border-mist rounded-xl">
+            <div className="border border-mist overflow-x-auto rounded-xl">
               <table className="w-full text-[12px]">
                 <thead>
-                  <tr className="bg-warm text-left text-faint uppercase text-[10px] tracking-wide">
-                    <th className="p-2 min-w-[180px]">Nome</th>
-                    <th className="p-2 min-w-[130px]">Categoria</th>
-                    <th className="p-2 min-w-[110px]">Tamanho</th>
-                    <th className="p-2 min-w-[130px]">Tecido</th>
-                    <th className="p-2 min-w-[120px]">Cor</th>
-                    <th className="p-2 min-w-[90px]">Preço R$</th>
-                    <th className="p-2 min-w-[80px]">Peso (kg)</th>
-                    <th className="p-2 min-w-[70px]">Peças</th>
-                    <th className="p-2 w-8"></th>
+                  <tr className="bg-warm text-left text-[10px] tracking-wide text-faint uppercase">
+                    <th className="min-w-[180px] p-2">Nome</th>
+                    <th className="min-w-[130px] p-2">Categoria</th>
+                    <th className="min-w-[110px] p-2">Tamanho</th>
+                    <th className="min-w-[130px] p-2">Tecido</th>
+                    <th className="min-w-[120px] p-2">Cor</th>
+                    <th className="min-w-[90px] p-2">Preço R$</th>
+                    <th className="min-w-[80px] p-2">Peso (kg)</th>
+                    <th className="min-w-[70px] p-2">Peças</th>
+                    <th className="w-8 p-2"></th>
                   </tr>
                 </thead>
                 <tbody>
                   {staging.map((it, idx) => (
-                    <tr key={it.localId} className="border-t border-mist align-top">
+                    <tr key={it.localId} className="border-mist border-t align-top">
                       <td className="p-1.5">
                         <input className={inputSm} value={it.name} onChange={(e) => updateStaging(idx, { name: e.target.value })} />
                       </td>
@@ -618,10 +618,10 @@ export default function ImportarCsvPage() {
 
       {/* ── Passo 2: rascunhos salvos, editar, adicionar imagens, publicar ── */}
       <section className="mb-10">
-        <div className="flex items-baseline justify-between gap-2.5 mb-3">
+        <div className="mb-3 flex items-baseline justify-between gap-2.5">
           <div className="flex items-baseline gap-2.5">
-            <span className="w-5 h-5 bg-ink text-paper flex items-center justify-center text-[10px] font-bold shrink-0 rounded-full">2</span>
-            <h2 className="text-[13px] font-bold text-ink tracking-[0.02em]">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-[10px] font-bold text-paper">2</span>
+            <h2 className="text-[13px] font-bold tracking-[0.02em] text-ink">
               Rascunhos salvos {pendingDrafts.length > 0 && `(${pendingDrafts.length} pendente${pendingDrafts.length !== 1 ? 's' : ''})`}
             </h2>
           </div>
@@ -629,7 +629,7 @@ export default function ImportarCsvPage() {
             <button
               onClick={deleteAllDrafts}
               disabled={deletingAll}
-              className="text-[11px] font-semibold text-faint hover:text-red-600 flex items-center gap-1 disabled:opacity-50"
+              className="flex items-center gap-1 text-[11px] font-semibold text-faint hover:text-red-600 disabled:opacity-50"
             >
               <IconTrash size={12} /> {deletingAll ? 'Apagando...' : 'Apagar todos os rascunhos'}
             </button>
@@ -638,24 +638,24 @@ export default function ImportarCsvPage() {
 
         {loadingDrafts && <div className="ml-[30px]"><div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">{Array.from({ length: 2 }).map((_, i) => <div key={i} className="skeleton h-10 !rounded-lg" />)}</div></div>}
         {draftsError && (
-          <div className="ml-[30px] bg-red-50 border border-red-200 text-red-700 text-[12px] px-3 py-2 flex items-start gap-2 max-w-lg rounded-xl">
-            <IconAlert size={12} className="shrink-0 mt-0.5" /> {draftsError}
+          <div className="border ml-[30px] flex max-w-lg items-start gap-2 rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">
+            <IconAlert size={12} className="mt-0.5 shrink-0" /> {draftsError}
           </div>
         )}
         {!loadingDrafts && pendingDrafts.length === 0 && (
           <p className="ml-[30px] text-[13px] text-faint">Nenhum rascunho pendente. Suba um CSV acima pra começar.</p>
         )}
 
-        <div className="flex flex-col gap-3 mt-3">
+        <div className="mt-3 flex flex-col gap-3">
           {pendingDrafts.map((d) => {
             const busy = !!rowBusy[d.id];
             const err = rowError[d.id];
             return (
-              <div key={d.id} className="border border-mist bg-paper p-4 rounded-xl">
+              <div key={d.id} className="border border-mist bg-paper rounded-xl p-4">
                 <div className="flex gap-4">
                   <div
                     className={
-                      'flex flex-wrap gap-2 shrink-0 p-2 border rounded-sm transition-colors ' +
+                      'border flex shrink-0 flex-wrap gap-2 rounded-sm p-2 transition-colors ' +
                       (dragOverId === d.id ? 'border-ink bg-warm' : 'border-transparent')
                     }
                     style={{ maxWidth: 240 }}
@@ -677,12 +677,12 @@ export default function ImportarCsvPage() {
                     }}
                   >
                     {d.images.map((img, i) => (
-                      <div key={img.path} className="group relative w-20 h-20 border border-mist overflow-hidden bg-white rounded-xl">
-                        <img src={img.url} alt="" className="w-full h-full object-cover" />
+                      <div key={img.path} className="border border-mist bg-white group relative h-20 w-20 overflow-hidden rounded-xl">
+                        <img src={img.url} alt="" className="h-full w-full object-cover" />
                         <button
                           onClick={() => removeImage(d, i)}
                           disabled={busy}
-                          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-[12px] leading-none flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80"
+                          className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-[12px] leading-none text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/80"
                           aria-label="Remover imagem"
                         >
                           ×
@@ -691,13 +691,13 @@ export default function ImportarCsvPage() {
                     ))}
                     <label
                       className={
-                        'w-20 h-20 border border-dashed rounded-sm flex flex-col items-center justify-center gap-1 text-[10px] text-faint text-center px-1 transition-colors ' +
-                        (busy ? 'opacity-50 cursor-wait' : 'cursor-pointer hover:bg-warm hover:border-ink') +
+                        'border flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-sm border-dashed px-1 text-center text-[10px] text-faint transition-colors ' +
+                        (busy ? 'cursor-wait opacity-50' : 'cursor-pointer hover:border-ink hover:bg-warm') +
                         (dragOverId === d.id ? ' border-ink' : ' border-mist')
                       }
                     >
                       {busy ? (
-                        <span className="w-4 h-4 border-2 border-mist border-t-ink rounded-full animate-spin" aria-hidden />
+                        <span className="border-mist h-4 w-4 animate-spin rounded-full border-2 border-t-ink" aria-hidden />
                       ) : (
                         <IconCamera size={16} className="shrink-0" />
                       )}
@@ -713,7 +713,7 @@ export default function ImportarCsvPage() {
                     </label>
                   </div>
 
-                  <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="grid flex-1 grid-cols-2 gap-2.5 sm:grid-cols-4">
                     <div className="col-span-2 sm:col-span-4">
                       <label className="label">Nome</label>
                       <input className={inputSm} value={d.name} onChange={(e) => updateDraftLocal(d.id, { name: e.target.value })} onBlur={() => saveDraftField(d)} />
@@ -786,7 +786,7 @@ export default function ImportarCsvPage() {
                     <div>
                       <label className="label">Tamanho</label>
                       {isSizelessCategory(d.category) ? (
-                        <p className={`${inputSm} text-faint italic bg-warm`}>Único (fronha não tem tamanho)</p>
+                        <p className={`${inputSm} bg-warm text-faint italic`}>Único (fronha não tem tamanho)</p>
                       ) : (
                         <Select
                           ariaLabel="Tamanho"
@@ -808,7 +808,7 @@ export default function ImportarCsvPage() {
                       />
                     </div>
                     <div className="col-span-2">
-                      <label className="label">Cor <span className="font-normal normal-case text-faint">(opcional)</span></label>
+                      <label className="label">Cor <span className="font-normal text-faint normal-case">(opcional)</span></label>
                       <div className="flex gap-2">
                         <input className={inputSm} value={d.colorHex} onChange={(e) => updateDraftLocal(d.id, { colorHex: e.target.value })} onBlur={() => saveDraftField(d)} placeholder="#1a1a2e" />
                         <input className={inputSm} value={d.colorName} onChange={(e) => updateDraftLocal(d.id, { colorName: e.target.value })} onBlur={() => saveDraftField(d)} placeholder="Azul marinho" />
@@ -823,21 +823,21 @@ export default function ImportarCsvPage() {
                   <button
                     onClick={() => publishDraft(d.id)}
                     disabled={busy}
-                    className="btn-primary py-2 px-4 text-[11px] tracking-[0.08em] uppercase disabled:opacity-50"
+                    className="btn-primary px-4 py-2 text-[11px] tracking-[0.08em] uppercase disabled:opacity-50"
                   >
                     {busy ? 'Aguarde...' : 'Publicar'}
                   </button>
                   <button
                     onClick={() => deleteDraft(d.id)}
                     disabled={busy}
-                    className="text-[11px] font-semibold text-faint hover:text-red-600 flex items-center gap-1"
+                    className="flex items-center gap-1 text-[11px] font-semibold text-faint hover:text-red-600"
                   >
                     <IconTrash size={12} /> Apagar rascunho
                   </button>
                   {d.sourceRaw && (
                     <details className="text-[11px] text-faint">
                       <summary className="cursor-pointer select-none">Ver linha original do CSV</summary>
-                      <pre className="mt-1 whitespace-pre-wrap break-all bg-warm p-2 border border-mist rounded-xl">{d.sourceRaw}</pre>
+                      <pre className="border border-mist mt-1 rounded-xl bg-warm p-2 break-all whitespace-pre-wrap">{d.sourceRaw}</pre>
                     </details>
                   )}
                 </div>
@@ -850,12 +850,12 @@ export default function ImportarCsvPage() {
       {/* ── Já publicados a partir de rascunho (histórico rápido) ── */}
       {publishedDrafts.length > 0 && (
         <section className="mb-10">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[13px] font-bold text-ink tracking-[0.02em]">Publicados recentemente</h2>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-[13px] font-bold tracking-[0.02em] text-ink">Publicados recentemente</h2>
           </div>
           <div className="flex flex-col gap-2">
             {publishedDrafts.map((d) => (
-              <div key={d.id} className="border border-mist bg-warm/40 p-3 flex items-center justify-between text-[12px] rounded-xl">
+              <div key={d.id} className="border border-mist flex items-center justify-between rounded-xl bg-warm/40 p-3 text-[12px]">
                 <span className="flex items-center gap-2 text-ink"><IconCheck size={12} className="text-green-600" /> {d.name}</span>
                 {d.publishedProductId && (
                   <Link href="/painel/produtos" className="font-semibold text-clay hover:text-clay-d">Ver na lista de produtos</Link>

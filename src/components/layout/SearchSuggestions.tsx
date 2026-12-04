@@ -51,15 +51,15 @@ export function SearchSuggestions({ query, onPick, className = '' }: { query: st
           {matches.map(p => (
             <li key={p.id}>
               <Link href={`/produtos/${p.id}`} onClick={onPick}
-                className="flex items-center gap-3 px-4 py-2 hover:bg-warm focus-visible:bg-warm transition-colors">
-                <span className="relative w-11 h-11 shrink-0 rounded-lg overflow-hidden bg-warm">
+                className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-warm focus-visible:bg-warm">
+                <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-warm">
                   {p.images?.[0] && <Image src={p.images[0]} alt="" fill sizes="44px" className="object-cover" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-medium text-ink truncate">{p.name}</span>
+                  <span className="block truncate text-[13.5px] font-medium text-ink">{p.name}</span>
                   <span className="block text-[11px] text-faint">{p.category}</span>
                 </span>
-                <span className="shrink-0 text-[13px] font-semibold text-ink tabular-nums">{formatCurrency(p.price)}</span>
+                <span className="tabular-nums shrink-0 text-[13px] font-semibold text-ink">{formatCurrency(p.price)}</span>
               </Link>
             </li>
           ))}

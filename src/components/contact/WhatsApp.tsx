@@ -54,7 +54,7 @@ export function WhatsAppInline({ label = 'Dúvida? Fale no WhatsApp', message, c
   if (!href) return null;
   return (
     <a href={whatsappWithText(href, message)} target="_blank" rel="noopener noreferrer"
-      className={`inline-flex items-center gap-1.5 text-[12.5px] text-mid hover:text-ink underline-offset-4 hover:underline transition-colors ${className}`}>
+      className={`inline-flex items-center gap-1.5 text-[12.5px] text-mid underline-offset-4 transition-colors hover:text-ink hover:underline ${className}`}>
       <WhatsAppIcon size={14} />
       {label}
     </a>
@@ -94,12 +94,12 @@ export function WhatsAppFloat() {
       aria-hidden={!shown}
       tabIndex={shown ? undefined : -1}
       data-no-print
-      className={`wa-float group fixed z-30 right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:right-6 sm:bottom-6 flex items-center h-11 rounded-full border border-mist bg-paper/90 backdrop-blur-md text-mid hover:text-ink shadow-[0_6px_20px_-10px_rgba(40,24,12,0.45)] transition-[opacity,transform,color] duration-300 ${shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'}`}
+      className={`border border-mist wa-float group fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex h-11 items-center rounded-full bg-paper/90 text-mid shadow-[0_6px_20px_-10px_rgba(40,24,12,0.45)] backdrop-blur-md transition-[opacity,transform,color] duration-300 hover:text-ink sm:right-6 sm:bottom-6 ${shown ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'}`}
     >
-      <span className="w-11 h-11 flex items-center justify-center shrink-0"><WhatsAppIcon size={19} /></span>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center"><WhatsAppIcon size={19} /></span>
       {/* No computador, o texto abre ao passar o mouse. */}
-      <span className="hidden sm:block max-w-0 group-hover:max-w-[16rem] group-focus-visible:max-w-[16rem] overflow-hidden whitespace-nowrap text-[12.5px] transition-[max-width] duration-300 ease-out">
-        <span className="pr-4 block">{hint || 'Falar no WhatsApp'}</span>
+      <span className="hidden max-w-0 overflow-hidden text-[12.5px] whitespace-nowrap transition-[max-width] duration-300 ease-out group-hover:max-w-[16rem] group-focus-visible:max-w-[16rem] sm:block">
+        <span className="block pr-4">{hint || 'Falar no WhatsApp'}</span>
       </span>
     </a>
     </aside>

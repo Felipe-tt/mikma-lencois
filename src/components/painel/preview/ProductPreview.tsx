@@ -6,7 +6,7 @@ import type { StoreSettings } from '@/lib/store-settings';
 
 function EmptyTableHint({ label }: { label: string }) {
   return (
-    <p className="text-[12px] text-faint italic py-6 text-center border border-dashed border-[#E4DED5]">
+    <p className="border border-dashed border-[#E4DED5] py-6 text-center text-[12px] text-faint italic">
       {label}
     </p>
   );
@@ -21,14 +21,14 @@ export function ProductTrustPreview({ s }: { s: StoreSettings }) {
   ];
 
   return (
-    <div className="bg-white dark:bg-warm px-6 sm:px-10 py-10 sm:py-14">
-      <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-faint mb-5">
+    <div className="bg-white px-6 py-10 sm:px-10 sm:py-14 dark:bg-warm">
+      <p className="mb-5 text-[10px] font-bold tracking-[0.2em] text-faint uppercase">
         Como aparece na página do produto
       </p>
-      <div className="flex flex-col gap-2.5 border-t border-mist pt-5 max-w-[420px]">
+      <div className="border-mist flex max-w-[420px] flex-col gap-2.5 border-t pt-5">
         {items.map(({ text, Icon }, i) => (
           <div key={i} className="flex items-center gap-3 text-[13px] text-mid">
-            <span className="text-clay/80 shrink-0"><Icon /></span>
+            <span className="shrink-0 text-clay/80"><Icon /></span>
             <span>{text}</span>
           </div>
         ))}
@@ -43,13 +43,13 @@ export function SizeGuidePreview({ s }: { s: StoreSettings }) {
   const lines = packageContents(columns, rows);
 
   return (
-    <div className="bg-white dark:bg-warm px-6 sm:px-10 py-10 sm:py-14">
-      <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-faint mb-2">
+    <div className="bg-white px-6 py-10 sm:px-10 sm:py-14 dark:bg-warm">
+      <p className="mb-2 text-[10px] font-bold tracking-[0.2em] text-faint uppercase">
         Como aparece embaixo do tamanho, na compra
       </p>
-      <p className="text-[12px] text-faint mb-6">O cliente vê só o tamanho que escolheu; aqui aparecem todos.</p>
+      <p className="mb-6 text-[12px] text-faint">O cliente vê só o tamanho que escolheu; aqui aparecem todos.</p>
       {lines.length > 0 ? (
-        <div className="max-w-[420px] flex flex-col gap-6">
+        <div className="flex max-w-[420px] flex-col gap-6">
           {lines.map(line => (
             <div key={line.size}>
               <p className="text-[13px] font-semibold text-ink">{line.size}</p>

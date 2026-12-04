@@ -20,7 +20,7 @@ export default function EditarProdutoPage({ params }: { params: Promise<{ id: st
 
   if (loading) return (
     <div className="flex flex-col gap-3">
-      {[1,2,3,4].map(i => <div key={i} className="h-14 skeleton border border-mist rounded-xl" />)}
+      {[1,2,3,4].map(i => <div key={i} className="skeleton border border-mist h-14 rounded-xl" />)}
     </div>
   );
 
@@ -29,8 +29,8 @@ export default function EditarProdutoPage({ params }: { params: Promise<{ id: st
   return (
     <div>
       <div className="mb-6">
-        <h1 className="font-display font-normal text-ink text-2xl">Editar produto</h1>
-        <p className="text-xs text-faint mt-1">{product.name}</p>
+        <h1 className="font-display text-2xl font-normal text-ink">Editar produto</h1>
+        <p className="mt-1 text-xs text-faint">{product.name}</p>
       </div>
       <ProductForm initial={product} />
     </div>

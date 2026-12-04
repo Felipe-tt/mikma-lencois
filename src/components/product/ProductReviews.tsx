@@ -84,50 +84,50 @@ export function ProductReviews({ productId, initialReviews }: Props) {
   }));
 
   return (
-    <section id="avaliacoes" className="border-t border-mist py-16 sm:py-20">
+    <section id="avaliacoes" className="border-mist border-t py-16 sm:py-20">
       <div className="container-shop">
         <div className="mb-10">
           <span className="eyebrow mb-3 block">Depoimentos</span>
-          <h2 className="font-display font-normal text-ink text-[2rem] sm:text-[2.4rem] leading-none tracking-[-0.015em]">Avaliações</h2>
+          <h2 className="font-display text-[2rem] leading-none font-normal tracking-[-0.015em] text-ink sm:text-[2.4rem]">Avaliações</h2>
         </div>
 
-        <div className="grid lg:grid-cols-[300px_1fr] gap-10 lg:gap-16 items-start">
+        <div className="grid items-start gap-10 lg:grid-cols-[300px_1fr] lg:gap-16">
           {/* Resumo: média grande, estrelas e distribuição. Antes era uma
               linha solta no canto e a lista ocupava a largura toda. */}
-          <aside aria-label="Resumo das avaliações" className="bg-warm/50 border border-mist rounded-2xl p-6 sm:p-7">
+          <aside aria-label="Resumo das avaliações" className="border border-mist rounded-2xl bg-warm/50 p-6 sm:p-7">
             {count > 0 ? (
               <>
                 <div className="flex items-end gap-3">
-                  <p className="font-display text-[3.4rem] leading-[0.85] text-ink tabular-nums">{average.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</p>
+                  <p className="font-display tabular-nums text-[3.4rem] leading-[0.85] text-ink">{average.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</p>
                   <div className="pb-1">
                     <StarRating value={average} size={15} />
-                    <p className="text-[12px] text-faint mt-1">{count} avaliaç{count === 1 ? 'ão' : 'ões'}</p>
+                    <p className="mt-1 text-[12px] text-faint">{count} avaliaç{count === 1 ? 'ão' : 'ões'}</p>
                   </div>
                 </div>
                 <ul className="mt-6 flex flex-col gap-2" aria-label="Distribuição das notas">
                   {distribution.map(({ n, total }) => (
                     <li key={n} className="flex items-center gap-3 text-[12px] text-mid">
-                      <span className="w-3 tabular-nums text-right">{n}</span>
-                      <span className="flex-1 h-1.5 bg-mist rounded-full overflow-hidden">
-                        <span className="block h-full bg-clay rounded-full" style={{ width: `${count ? (total / count) * 100 : 0}%` }} />
+                      <span className="tabular-nums w-3 text-right">{n}</span>
+                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-mist">
+                        <span className="block h-full rounded-full bg-clay" style={{ width: `${count ? (total / count) * 100 : 0}%` }} />
                       </span>
-                      <span className="w-5 tabular-nums text-faint">{total}</span>
+                      <span className="tabular-nums w-5 text-faint">{total}</span>
                     </li>
                   ))}
                 </ul>
               </>
             ) : (
               <>
-                <p className="font-display text-[1.4rem] text-ink leading-tight">Ainda sem avaliações</p>
-                <p className="text-[13px] text-mid mt-2 leading-relaxed">Quem compra e recebe o produto pode contar o que achou aqui.</p>
+                <p className="font-display text-[1.4rem] leading-tight text-ink">Ainda sem avaliações</p>
+                <p className="mt-2 text-[13px] leading-relaxed text-mid">Quem compra e recebe o produto pode contar o que achou aqui.</p>
               </>
             )}
 
             {/* CTA de avaliar (só se comprou, recebeu e ainda não avaliou) */}
             {eligibleOrderId && !formOpen && (
-              <div className="mt-6 pt-6 border-t border-mist">
-                <p className="text-[13px] text-mid leading-relaxed mb-3">Você recebeu este produto. Conte para outros clientes o que achou.</p>
-                <button onClick={() => setFormOpen(true)} className="btn-clay w-full justify-center text-xs py-3 font-semibold tracking-wide">
+              <div className="border-mist mt-6 border-t pt-6">
+                <p className="mb-3 text-[13px] leading-relaxed text-mid">Você recebeu este produto. Conte para outros clientes o que achou.</p>
+                <button onClick={() => setFormOpen(true)} className="btn-clay w-full justify-center py-3 text-xs font-semibold tracking-wide">
                   Avaliar produto
                 </button>
               </div>
@@ -136,15 +136,15 @@ export function ProductReviews({ productId, initialReviews }: Props) {
 
           <div className="min-w-0">
             {done && (
-              <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-[13px] px-5 py-4 mb-8 animate-fade-in">
+              <div role="status" className="border mb-8 animate-fade-in rounded-2xl border-emerald-200 bg-emerald-50 px-5 py-4 text-[13px] text-emerald-700">
                 Obrigado! Sua avaliação foi publicada.
               </div>
             )}
 
             {formOpen && (
-              <div className="rounded-2xl border border-mist px-5 py-5 sm:px-6 sm:py-6 mb-8 animate-fade-in">
-                <p className="text-[12px] font-semibold text-ink mb-3">Sua nota</p>
-                <div className="flex items-center gap-1 mb-4" onMouseLeave={() => setHoverRating(0)}>
+              <div className="border border-mist mb-8 animate-fade-in rounded-2xl px-5 py-5 sm:px-6 sm:py-6">
+                <p className="mb-3 text-[12px] font-semibold text-ink">Sua nota</p>
+                <div className="mb-4 flex items-center gap-1" onMouseLeave={() => setHoverRating(0)}>
                   {[1, 2, 3, 4, 5].map(n => (
                     <button
                       key={n}
@@ -153,7 +153,7 @@ export function ProductReviews({ productId, initialReviews }: Props) {
                       onMouseEnter={() => setHoverRating(n)}
                       aria-label={`${n} estrela${n > 1 ? 's' : ''}`}
                       aria-pressed={rating === n}
-                      className="p-0.5 active:scale-90 transition-transform duration-150"
+                      className="p-0.5 transition-transform duration-150 active:scale-90"
                     >
                       <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"
                         fill={(hoverRating || rating) >= n ? '#b45744' : 'none'}
@@ -170,14 +170,14 @@ export function ProductReviews({ productId, initialReviews }: Props) {
                   maxLength={1000}
                   rows={3}
                   placeholder="Conte como foi sua experiência com o produto (opcional)"
-                  className="w-full rounded-xl border border-mist-d bg-paper px-4 py-3 text-[14px] text-ink placeholder:text-faint focus:outline-none focus:border-ink transition-colors resize-none"
+                  className="border bg-paper w-full resize-none rounded-xl border-mist-d px-4 py-3 text-[14px] text-ink transition-colors placeholder:text-faint focus:border-ink focus:outline-none"
                 />
-                {error && <p role="alert" className="text-xs text-red-600 mt-2">{error}</p>}
-                <div className="flex items-center gap-4 mt-4">
-                  <button onClick={handleSubmit} disabled={submitting} className="btn-clay text-xs px-5 py-2.5 font-semibold tracking-wide">
-                    {submitting ? <><span className="spinner w-3.5 h-3.5" /> Enviando…</> : 'Publicar avaliação'}
+                {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
+                <div className="mt-4 flex items-center gap-4">
+                  <button onClick={handleSubmit} disabled={submitting} className="btn-clay px-5 py-2.5 text-xs font-semibold tracking-wide">
+                    {submitting ? <><span className="spinner h-3.5 w-3.5" /> Enviando…</> : 'Publicar avaliação'}
                   </button>
-                  <button onClick={() => setFormOpen(false)} className="text-xs text-mid hover:text-ink transition-colors font-medium">
+                  <button onClick={() => setFormOpen(false)} className="text-xs font-medium text-mid transition-colors hover:text-ink">
                     Cancelar
                   </button>
                 </div>
@@ -185,19 +185,19 @@ export function ProductReviews({ productId, initialReviews }: Props) {
             )}
 
             {count > 0 && (
-              <ul className="flex flex-col divide-y divide-mist border-t border-mist">
+              <ul className="border-mist flex flex-col divide-y divide-mist border-t">
                 {reviews.map(r => (
-                  <li key={r.id} className="py-6 flex gap-4">
-                    <span aria-hidden="true" className="w-10 h-10 shrink-0 rounded-full bg-clay/10 text-clay font-display text-[1.05rem] flex items-center justify-center">
+                  <li key={r.id} className="flex gap-4 py-6">
+                    <span aria-hidden="true" className="font-display flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-clay/10 text-[1.05rem] text-clay">
                       {(r.userName || '?').trim().charAt(0).toUpperCase()}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-4">
                         <p className="text-[14px] font-semibold text-ink">{r.userName}</p>
-                        <p className="text-[11px] text-faint shrink-0 tabular-nums">{r.createdAt ? formatDate(r.createdAt) : ''}</p>
+                        <p className="tabular-nums shrink-0 text-[11px] text-faint">{r.createdAt ? formatDate(r.createdAt) : ''}</p>
                       </div>
                       <StarRating value={r.rating} size={13} className="mt-1" />
-                      {r.comment && <p className="text-[14px] text-ink/80 leading-relaxed mt-2.5 max-w-[65ch]">{r.comment}</p>}
+                      {r.comment && <p className="mt-2.5 max-w-[65ch] text-[14px] leading-relaxed text-ink/80">{r.comment}</p>}
                     </div>
                   </li>
                 ))}

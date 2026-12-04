@@ -4,24 +4,24 @@ import { Skeleton } from '@/components/ui/Skeleton';
 export function LegalSkeleton() {
   return (
     <div aria-busy="true" aria-label="Carregando">
-      <div className="container-shop pt-8 sm:pt-12 pb-8 sm:pb-10">
-        <Skeleton className="h-3 w-32 mb-6" />
-        <Skeleton className="h-10 sm:h-12 w-3/4 max-w-xl" />
-        <Skeleton className="h-3 w-44 mt-4" />
+      <div className="container-shop pt-8 pb-8 sm:pt-12 sm:pb-10">
+        <Skeleton className="mb-6 h-3 w-32" />
+        <Skeleton className="h-10 w-3/4 max-w-xl sm:h-12" />
+        <Skeleton className="mt-4 h-3 w-44" />
       </div>
-      <div className="border-t border-mist">
-        <div className="container-shop py-10 pb-20 grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
-          <div className="lg:hidden flex flex-wrap gap-2">
+      <div className="border-mist border-t">
+        <div className="container-shop grid gap-8 py-10 pb-20 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
+          <div className="flex flex-wrap gap-2 lg:hidden">
             {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-10 w-28 !rounded-full" />)}
           </div>
-          <div className="hidden lg:flex flex-col gap-2">
-            <Skeleton className="h-2.5 w-20 mb-2" />
+          <div className="hidden flex-col gap-2 lg:flex">
+            <Skeleton className="mb-2 h-2.5 w-20" />
             {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-4 w-40" />)}
           </div>
-          <div className="flex flex-col gap-3 max-w-[70ch]">
+          <div className="flex max-w-[70ch] flex-col gap-3">
             {[0, 1, 2].map(s => (
-              <div key={s} className="flex flex-col gap-2 mb-6">
-                <Skeleton className="h-6 w-1/2 mb-2" />
+              <div key={s} className="mb-6 flex flex-col gap-2">
+                <Skeleton className="mb-2 h-6 w-1/2" />
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-5/6" />

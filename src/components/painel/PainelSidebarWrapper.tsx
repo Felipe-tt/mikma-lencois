@@ -118,7 +118,7 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
   return (
     <div className="painel-scope flex min-h-screen bg-warm" data-typing={typing ? '' : undefined}>
       {/* Sidebar desktop */}
-      <div data-no-print className="hidden lg:block sticky top-0 h-screen self-start overflow-hidden">
+      <div data-no-print className="sticky top-0 hidden h-screen self-start overflow-hidden lg:block">
         <PainelSidebar />
       </div>
 
@@ -142,19 +142,19 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
         inert={!open}
         data-variant="drawer-left"
         data-state={open ? 'open' : 'closed'}
-        className="overlay-panel fixed top-0 left-0 z-50 h-full lg:hidden shadow-modal rounded-r-3xl overflow-hidden"
+        className="overlay-panel fixed top-0 left-0 z-50 h-full overflow-hidden rounded-r-3xl shadow-modal lg:hidden"
       >
         <PainelSidebar onClose={() => setOpen(false)} />
       </div>
 
       {/* Content */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile topbar — vidro fosco, gruda no topo */}
-        <header data-no-print className="panel-topbar lg:hidden flex items-center gap-3 px-4 h-14">
+        <header data-no-print className="panel-topbar flex h-14 items-center gap-3 px-4 lg:hidden">
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="w-10 h-10 -ml-2 flex items-center justify-center text-mid hover:text-ink hover:bg-warm active:scale-90 transition-[color,background-color,transform] duration-150 rounded-xl"
+            className="-ml-2 flex h-10 w-10 items-center justify-center rounded-xl text-mid transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
             aria-label="Abrir menu"
             aria-expanded={open}
           >
@@ -172,7 +172,7 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
             um main com overflow virava o contêiner das barras "sticky"
             (Confirmar venda, Salvar contagem), que por isso nunca grudavam.
             O clip só corta sobra horizontal sem criar contêiner de rolagem. */}
-        <main className="flex-1 p-5 sm:p-8 pb-[calc(var(--panel-tabbar-h)+env(safe-area-inset-bottom)+1rem)] lg:pb-8 overflow-x-clip animate-fade-in">
+        <main className="flex-1 animate-fade-in overflow-x-clip p-5 pb-[calc(var(--panel-tabbar-h)+env(safe-area-inset-bottom)+1rem)] sm:p-8 lg:pb-8">
           {children}
         </main>
 
@@ -183,21 +183,21 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
           data-no-print
           aria-label="Navegação principal"
           inert={open}
-          className={`panel-tabbar lg:hidden transition-[opacity,translate] duration-200 ${open ? 'opacity-0 translate-y-3 pointer-events-none' : ''}`}
+          className={`panel-tabbar transition-[opacity,translate] duration-200 lg:hidden ${open ? 'pointer-events-none translate-y-3 opacity-0' : ''}`}
         >
             {TABBAR_NAV.map(({ href, label, exact, Icon }) => {
               const active = isActive({ href, exact });
               return (
                 <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`panel-tabbar-item ${active ? 'is-active' : ''}`}>
                   <Icon size={19} />
-                  <span className="text-[10px] font-semibold leading-none">{label}</span>
+                  <span className="text-[10px] leading-none font-semibold">{label}</span>
                   <span className="panel-tabbar-dot" />
                 </Link>
               );
             })}
             <button onClick={() => setOpen(true)} className={`panel-tabbar-item ${moreActive ? 'is-active' : ''}`} aria-label="Mais opções">
               <IconSettings size={19} />
-              <span className="text-[10px] font-semibold leading-none">Mais</span>
+              <span className="text-[10px] leading-none font-semibold">Mais</span>
               <span className="panel-tabbar-dot" />
             </button>
         </nav>

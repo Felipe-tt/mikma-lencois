@@ -134,14 +134,14 @@ export function NotificationBell() {
         ref={btnRef}
         onClick={toggleOpen}
         aria-label="Notificações"
-        className="relative w-10 h-10 flex items-center justify-center text-mid hover:text-ink hover:bg-warm transition-colors rounded-xl"
+        className="relative flex h-10 w-10 items-center justify-center rounded-xl text-mid transition-colors hover:bg-warm hover:text-ink"
       >
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.73 21a2 2 0 01-3.46 0" />
         </svg>
         {unread.length > 0 && (
-          <span className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-[3px] rounded-full bg-clay-l text-paper text-[9px] font-bold leading-[15px] text-center">
+          <span className="absolute top-0.5 right-0.5 h-[15px] min-w-[15px] rounded-full bg-clay-l px-[3px] text-center text-[9px] leading-[15px] font-bold text-paper">
             {unread.length > 9 ? '9+' : unread.length}
           </span>
         )}
@@ -151,39 +151,39 @@ export function NotificationBell() {
         <div
           ref={panelRef}
           style={{ position: 'fixed', top: pos.top, left: pos.left, width: PANEL_WIDTH }}
-          className="max-w-[calc(100vw-24px)] bg-white dark:bg-warm border border-mist/80 shadow-modal z-[100] max-h-[70vh] flex flex-col overflow-hidden rounded-xl"
+          className="bg-white border z-[100] flex max-h-[70vh] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border-mist/80 shadow-modal dark:bg-warm"
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-mist bg-warm/50">
-            <p className="text-[12px] font-bold text-ink uppercase tracking-wide">Notificações</p>
+          <div className="border-mist flex items-center justify-between border-b bg-warm/50 px-4 py-3">
+            <p className="text-[12px] font-bold tracking-wide text-ink uppercase">Notificações</p>
             {unread.length > 0 && (
-              <button onClick={markAllRead} className="text-[11px] font-semibold text-clay hover:text-clay-d transition-colors">
+              <button onClick={markAllRead} className="text-[11px] font-semibold text-clay transition-colors hover:text-clay-d">
                 Marcar todas como lidas
               </button>
             )}
           </div>
-          <div className="overflow-y-auto flex-1">
+          <div className="flex-1 overflow-y-auto">
             {items.length === 0 ? (
-              <p className="text-[12px] text-faint text-center py-8">Nenhuma notificação ainda.</p>
+              <p className="py-8 text-center text-[12px] text-faint">Nenhuma notificação ainda.</p>
             ) : items.map(n => {
               const { Icon: NotifIcon, tone } = NOTIF_STYLE[n.type] ?? NOTIF_STYLE_DEFAULT;
               return (
                 <button
                   key={n.id}
                   onClick={() => handleClick(n)}
-                  className={`w-full text-left px-4 py-3 border-b border-warm last:border-0 hover:bg-warm transition-colors flex items-start gap-3 ${!n.read ? 'bg-[#FDF6EF]' : ''}`}
+                  className={`flex w-full items-start gap-3 border-b border-warm px-4 py-3 text-left transition-colors last:border-0 hover:bg-warm ${!n.read ? 'bg-[#FDF6EF]' : ''}`}
                 >
-                  <span className={`w-7 h-7 rounded-full shrink-0 flex items-center justify-center ${tone}`}>
+                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${tone}`}>
                     <NotifIcon size={13} />
                   </span>
-                  <span className="flex-1 min-w-0 pt-0.5">
+                  <span className="min-w-0 flex-1 pt-0.5">
                     <span className={`block text-[12.5px] leading-snug ${!n.read ? 'font-semibold text-ink' : 'text-mid'}`}>
                       {n.message}
                     </span>
                     {n.createdAt && (
-                      <span className="block text-[10.5px] text-faint mt-0.5">{timeAgo(n.createdAt.toMillis())}</span>
+                      <span className="mt-0.5 block text-[10.5px] text-faint">{timeAgo(n.createdAt.toMillis())}</span>
                     )}
                   </span>
-                  {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-clay-l shrink-0 mt-2" />}
+                  {!n.read && <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-clay-l" />}
                 </button>
               );
             })}

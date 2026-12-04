@@ -48,33 +48,33 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
         aria-modal="true"
         aria-label={`Pré-visualização: ${title}`}
         data-variant="dialog"
-        className={`overlay-panel bg-paper w-full max-h-full flex flex-col shadow-2xl rounded-2xl overflow-hidden ${viewport === 'mobile' ? 'max-w-[480px]' : 'max-w-[1180px]'}`}
+        className={`bg-paper overlay-panel flex max-h-full w-full flex-col overflow-hidden rounded-2xl shadow-2xl ${viewport === 'mobile' ? 'max-w-[480px]' : 'max-w-[1180px]'}`}
         onClick={e => e.stopPropagation()}
       >
         {/* ── Toolbar ── */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3 bg-ink shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="flex items-center gap-1.5 shrink-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#E6553C]/70" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#E8B339]/70" />
-              <span className="w-2.5 h-2.5 rounded-full bg-[#4FAE6E]/70" />
+        <div className="flex shrink-0 items-center justify-between gap-3 bg-ink px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex shrink-0 items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#E6553C]/70" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#E8B339]/70" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#4FAE6E]/70" />
             </span>
             <div className="min-w-0">
-              <p className="text-[12px] font-semibold text-paper truncate">{title}</p>
-              <p className="text-[10px] text-paper/40 font-mono truncate">mikma.com.br{routeLabel}</p>
+              <p className="truncate text-[12px] font-semibold text-paper">{title}</p>
+              <p className="truncate font-mono text-[10px] text-paper/40">mikma.com.br{routeLabel}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             {/* Viewport toggle */}
-            <div className="flex items-center bg-paper/10 p-0.5 rounded-lg">
+            <div className="flex items-center rounded-lg bg-paper/10 p-0.5">
               {VIEWPORTS.map(({ id, label, icon }) => (
                 <button
                   key={id}
                   type="button"
                   aria-pressed={viewport === id}
                   onClick={() => setViewport(id)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium rounded-md transition-[background-color,color] duration-150 ${
+                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition-[background-color,color] duration-150 ${
                     viewport === id ? 'bg-paper text-ink' : 'text-paper/60 hover:text-paper'
                   }`}
                 >
@@ -87,7 +87,7 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
             <button
               onClick={onClose}
               type="button"
-              className="w-8 h-8 flex items-center justify-center text-paper/60 hover:text-paper hover:bg-paper/10 active:scale-90 rounded-lg transition-[color,background-color,transform] duration-150"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-paper/60 transition-[color,background-color,transform] duration-150 hover:bg-paper/10 hover:text-paper active:scale-90"
               aria-label="Fechar pré-visualização"
             >
               <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -96,18 +96,18 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
         </div>
 
         {/* ── Frame ── */}
-        <div className="flex-1 overflow-auto bg-mist max-h-[78vh]">
+        <div className="max-h-[78vh] flex-1 overflow-auto bg-mist">
           <div
-            className={`mx-auto bg-white dark:bg-warm transition-[max-width] duration-200 ${viewport === 'mobile' ? 'max-w-[420px]' : 'max-w-full'}`}
+            className={`bg-white mx-auto transition-[max-width] duration-200 dark:bg-warm ${viewport === 'mobile' ? 'max-w-[420px]' : 'max-w-full'}`}
           >
             {children}
           </div>
         </div>
 
         {/* ── Footer hint ── */}
-        <div className="px-4 py-2.5 bg-paper border-t border-mist flex items-center justify-between shrink-0">
+        <div className="bg-paper border-mist flex shrink-0 items-center justify-between border-t px-4 py-2.5">
           <p className="text-[10px] text-faint">Pré-visualização ao vivo, reflete o que você digitou, ainda não salvo</p>
-          <button type="button" onClick={onClose} className="text-[11px] font-semibold text-mid hover:text-ink transition-colors">
+          <button type="button" onClick={onClose} className="text-[11px] font-semibold text-mid transition-colors hover:text-ink">
             Fechar
           </button>
         </div>
@@ -124,7 +124,7 @@ export function PreviewButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-1.5 text-[11px] font-semibold text-clay hover:text-ink transition-colors shrink-0"
+      className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-clay transition-colors hover:text-ink"
     >
       <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />

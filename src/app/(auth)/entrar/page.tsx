@@ -68,9 +68,9 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
   }
 
   return (
-    <Overlay onClose={onClose} labelledBy="forgot-title" className="relative w-full max-w-sm bg-paper shadow-2xl p-8 rounded-3xl">
+    <Overlay onClose={onClose} labelledBy="forgot-title" className="bg-paper relative w-full max-w-sm rounded-3xl p-8 shadow-2xl">
       {close => (<>
-        <button type="button" onClick={close} aria-label="Fechar" className="absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center text-faint hover:text-ink hover:bg-warm active:scale-90 transition-[color,background-color,transform] duration-150">
+        <button type="button" onClick={close} aria-label="Fechar" className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
@@ -78,11 +78,11 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
 
         {step === 'email' && (
           <>
-            <p id="forgot-title" className="font-display text-xl text-ink mb-1">Esqueceu a senha?</p>
-            <p className="text-sm text-mid mb-6 leading-relaxed">
+            <p id="forgot-title" className="font-display mb-1 text-xl text-ink">Esqueceu a senha?</p>
+            <p className="mb-6 text-sm leading-relaxed text-mid">
               Informe seu e-mail e enviaremos um link com um botão para criar uma nova senha.
             </p>
-            {error && <p role="alert" className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{error}</p>}
+            {error && <p role="alert" className="border mb-4 rounded-xl border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
             <form onSubmit={sendLink} className="flex flex-col gap-4">
               <div>
                 <label htmlFor="forgot-email" className="label">Seu e-mail</label>
@@ -90,7 +90,7 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
                   className="input text-base" placeholder="seu@email.com" autoComplete="email" />
               </div>
               <button type="submit" disabled={loading}
-                className="btn-primary w-full h-12 text-sm font-semibold flex items-center justify-center gap-2">
+                className="btn-primary flex h-12 w-full items-center justify-center gap-2 text-sm font-semibold">
                 {loading ? <><span className="spinner"/> Enviando…</> : 'Enviar link'}
               </button>
             </form>
@@ -99,23 +99,23 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
 
         {step === 'sent' && (
           <>
-            <div className="w-14 h-14 rounded-full bg-clay/10 flex items-center justify-center mb-5">
+            <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
               <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-clay">
                 <path d="M22 6l-10 7L2 6" /><rect x="2" y="4" width="20" height="16" rx="2" />
               </svg>
             </div>
-            <p id="forgot-title" className="font-display text-xl text-ink mb-1">Veja seu e-mail</p>
-            <p className="text-sm text-mid mb-6 leading-relaxed">
+            <p id="forgot-title" className="font-display mb-1 text-xl text-ink">Veja seu e-mail</p>
+            <p className="mb-6 text-sm leading-relaxed text-mid">
               Se este e-mail estiver cadastrado, enviamos um link para <strong className="text-ink">{email}</strong>. Clique no botão{' '}
               <strong className="text-ink">&ldquo;Criar nova senha&rdquo;</strong> no e-mail para continuar.
             </p>
             <div className="text-center">
-              <p className="text-xs text-faint mb-1">Não recebeu? Verifique o spam.</p>
+              <p className="mb-1 text-xs text-faint">Não recebeu? Verifique o spam.</p>
               <button onClick={handleResend} disabled={resendCooldown > 0 || loading}
-                className="text-sm text-clay font-medium hover:underline disabled:text-faint transition-colors">
+                className="text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint">
                 {loading ? 'Enviando…' : resendCooldown > 0 ? `Reenviar em ${resendCooldown}s` : 'Reenviar link'}
               </button>
-              {resent && <p role="status" className="text-xs text-green-600 mt-2">E-mail reenviado.</p>}
+              {resent && <p role="status" className="mt-2 text-xs text-green-600">E-mail reenviado.</p>}
             </div>
           </>
         )}
@@ -269,16 +269,16 @@ export default function LoginPage() {
         />
       )}
 
-      <div className="min-h-screen bg-paper flex">
+      <div className="bg-paper flex min-h-screen">
         {/* Painel esquerdo, logo em destaque */}
-        <div className="hidden lg:flex w-[45%] xl:w-1/2 flex-col justify-between p-12 xl:p-16 bg-warm border-r border-mist relative overflow-hidden">
+        <div className="border-mist relative hidden w-[45%] flex-col justify-between overflow-hidden border-r bg-warm p-12 lg:flex xl:w-1/2 xl:p-16">
           <Image
             src="/logo-moon-transparent.png"
             alt=""
             width={400}
             height={400}
             aria-hidden="true"
-            className="pointer-events-none select-none absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[72%] max-w-[460px] h-auto object-contain opacity-[0.07] dark:opacity-[0.06]"
+            className="pointer-events-none absolute top-[42%] left-1/2 h-auto w-[72%] max-w-[460px] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.07] select-none dark:opacity-[0.06]"
           />
           <Link href="/" className="relative z-10">
             <BrandLogo alt="Mikma Lençóis – início" className="h-9 w-auto object-contain" />
@@ -287,68 +287,68 @@ export default function LoginPage() {
           <div className="relative z-10">
             {/* Texto no pé do painel: no meio ele caía em cima da lua e
                 colidia com o "Mikma" dentro dela. */}
-            <p className="font-display text-ink font-normal leading-[1.04] tracking-[-0.015em] mb-4 text-[clamp(2.2rem,3vw,3.2rem)]">
+            <p className="font-display mb-4 text-[clamp(2.2rem,3vw,3.2rem)] leading-[1.04] font-normal tracking-[-0.015em] text-ink">
               Bem-vindo<br />de <em className="text-clay">volta.</em>
             </p>
-            <p className="text-[14px] text-mid leading-relaxed max-w-[30ch]">Lençóis de qualidade direto de fábrica.</p>
-            <p className="mt-10 pt-6 border-t border-mist-d/60 text-[11px] text-faint tracking-[0.2em] uppercase">Blumenau · SC · Brasil</p>
+            <p className="max-w-[30ch] text-[14px] leading-relaxed text-mid">Lençóis de qualidade direto de fábrica.</p>
+            <p className="mt-10 border-t border-mist-d/60 pt-6 text-[11px] tracking-[0.2em] text-faint uppercase">Blumenau · SC · Brasil</p>
           </div>
         </div>
 
         {/* Formulário */}
-        <div className="flex-1 flex items-center justify-center p-6 sm:p-12 bg-paper">
+        <div className="bg-paper flex flex-1 items-center justify-center p-6 sm:p-12">
           <div className="w-full max-w-[400px]">
-            <Link href="/" className="flex mb-10 lg:hidden">
+            <Link href="/" className="mb-10 flex lg:hidden">
               <BrandLogo alt="Mikma Lençóis – início" className="h-8 w-auto object-contain" />
             </Link>
 
             {returnReason && (
-              <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-clay/10 text-clay px-3.5 py-1.5 text-[12.5px] font-medium animate-fade-in">
+              <p className="mb-5 inline-flex animate-fade-in items-center gap-2 rounded-full bg-clay/10 px-3.5 py-1.5 text-[12.5px] font-medium text-clay">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
                 {returnReason}
               </p>
             )}
-            <h1 className="font-display font-normal text-ink text-[2.2rem] mb-2 leading-tight">Entrar</h1>
-            <p className="text-[14px] text-mid mb-8">
+            <h1 className="font-display mb-2 text-[2.2rem] leading-tight font-normal text-ink">Entrar</h1>
+            <p className="mb-8 text-[14px] text-mid">
               Não tem conta?{' '}
-              <Link href="/cadastro" className="text-clay font-medium hover:text-clay-d transition-colors">Criar conta grátis</Link>
+              <Link href="/cadastro" className="font-medium text-clay transition-colors hover:text-clay-d">Criar conta grátis</Link>
             </p>
 
             {challengeExpired && (
-              <div className="mb-6 px-4 py-3 bg-amber-50 border border-amber-200 text-sm text-amber-700 flex items-center gap-2 rounded-xl">
+              <div className="border mb-6 flex items-center gap-2 rounded-xl border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
                 <IconAlert size={16} className="shrink-0" />
                 O link de confirmação expirou. Tente entrar novamente.
               </div>
             )}
 
             {error && (
-              <div className="mb-6 px-4 py-3 bg-red-50 border border-red-200 text-sm text-red-700 flex items-center gap-2 rounded-xl">
+              <div className="border mb-6 flex items-center gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                 <IconAlert size={16} className="shrink-0" />
                 {error}
               </div>
             )}
 
             {awaitingChallenge ? (
-              <div className="border border-mist bg-warm rounded-2xl px-6 py-8 text-center">
-                <div className="w-14 h-14 rounded-full bg-clay/10 flex items-center justify-center mx-auto mb-5">
+              <div className="border border-mist rounded-2xl bg-warm px-6 py-8 text-center">
+                <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
                   <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-clay">
                     <path d="M22 6l-10 7L2 6" /><rect x="2" y="4" width="20" height="16" rx="2" />
                   </svg>
                 </div>
-                <p className="font-display text-xl text-ink mb-1">Confirme por e-mail</p>
-                <p className="text-sm text-mid mb-6 leading-relaxed">
+                <p className="font-display mb-1 text-xl text-ink">Confirme por e-mail</p>
+                <p className="mb-6 text-sm leading-relaxed text-mid">
                   Por segurança, enviamos um link de confirmação para{' '}
                   <strong className="text-ink">{email}</strong>. Clique nele — esta tela
                   continua sozinha assim que você confirmar.
                 </p>
-                <div className="flex items-center justify-center gap-2 text-xs text-faint mb-4">
+                <div className="mb-4 flex items-center justify-center gap-2 text-xs text-faint">
                   <span className="spinner-dark" style={{ width: 14, height: 14 }} />
                   Aguardando confirmação…
                 </div>
                 <button
                   type="button"
                   onClick={() => { setAwaitingChallenge(false); setError(''); }}
-                  className="text-sm text-clay font-medium hover:underline"
+                  className="text-sm font-medium text-clay hover:underline"
                 >
                   Cancelar e voltar
                 </button>
@@ -363,10 +363,10 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="mb-1.5 flex items-center justify-between">
                   <label htmlFor="login-senha" className="label !mb-0">Senha</label>
                   <button type="button" onClick={() => setShowForgot(true)}
-                    className="text-xs text-clay hover:text-clay-d transition-colors py-2 -my-2">
+                    className="-my-2 py-2 text-xs text-clay transition-colors hover:text-clay-d">
                     Esqueci minha senha
                   </button>
                 </div>
@@ -376,7 +376,7 @@ export default function LoginPage() {
               </div>
 
               <button type="submit" disabled={loading}
-                className="btn-primary w-full h-12 text-[13px] font-semibold tracking-wide flex items-center justify-center gap-2">
+                className="btn-primary flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide">
                 {loading ? <><span className="spinner" /><span>Entrando…</span></> : 'Entrar na minha conta'}
               </button>
             </form>
@@ -384,10 +384,10 @@ export default function LoginPage() {
 
             {!awaitingChallenge && (
               <>
-                <div className="flex items-center gap-3 my-6">
-                  <div className="flex-1 divider" />
-                  <span className="text-xs text-faint uppercase tracking-wider">ou</span>
-                  <div className="flex-1 divider" />
+                <div className="my-6 flex items-center gap-3">
+                  <div className="divider flex-1" />
+                  <span className="text-xs tracking-wider text-faint uppercase">ou</span>
+                  <div className="divider flex-1" />
                 </div>
 
                 <div className="flex flex-col gap-3">

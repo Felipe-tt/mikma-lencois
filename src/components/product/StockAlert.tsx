@@ -38,9 +38,9 @@ export function StockAlert({ productId, options, defaultVariantId }: { productId
 
   if (state === 'done') {
     return (
-      <div role="status" className="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/[0.07] px-4 py-3.5 flex items-start gap-3 animate-fade-in">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true" className="text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5"><polyline points="20 6 9 17 4 12"/></svg>
-        <p className="text-[13px] text-ink leading-snug">
+      <div role="status" className="border flex animate-fade-in items-start gap-3 rounded-2xl border-emerald-200 bg-emerald-50/70 px-4 py-3.5 dark:border-emerald-500/30 dark:bg-emerald-500/[0.07]">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-400"><polyline points="20 6 9 17 4 12"/></svg>
+        <p className="text-[13px] leading-snug text-ink">
           Pronto! Avisamos em <strong className="font-semibold break-all">{value.trim()}</strong> assim que
           {options.length > 1 ? <> o <strong className="font-semibold">{options.find(o => o.id === variantId)?.label}</strong> voltar.</> : ' voltar.'}
         </p>
@@ -49,10 +49,10 @@ export function StockAlert({ productId, options, defaultVariantId }: { productId
   }
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-2xl border border-mist bg-warm/40 p-4 flex flex-col gap-2.5">
+    <form onSubmit={submit} noValidate className="border border-mist flex flex-col gap-2.5 rounded-2xl bg-warm/40 p-4">
       <div>
         <p className="text-[14px] font-semibold text-ink">Avise-me quando chegar</p>
-        <p className="text-[12.5px] text-mid mt-0.5">Mandamos um e-mail assim que voltar ao estoque. É um aviso só.</p>
+        <p className="mt-0.5 text-[12.5px] text-mid">Mandamos um e-mail assim que voltar ao estoque. É um aviso só.</p>
       </div>
       {options.length > 1 && (
         <div role="radiogroup" aria-label="Qual você quer" className="flex flex-wrap gap-1.5">
@@ -63,7 +63,7 @@ export function StockAlert({ productId, options, defaultVariantId }: { productId
               role="radio"
               aria-checked={variantId === o.id}
               onClick={() => setVariantId(o.id)}
-              className={`h-9 px-3.5 rounded-full border text-[12.5px] font-medium transition-colors ${variantId === o.id ? 'border-ink bg-ink text-paper' : 'border-mist-d text-mid hover:border-ink hover:text-ink'}`}
+              className={`border h-9 rounded-full px-3.5 text-[12.5px] font-medium transition-colors ${variantId === o.id ? 'border-ink bg-ink text-paper' : 'border-mist-d text-mid hover:border-ink hover:text-ink'}`}
             >
               {o.label}
             </button>
@@ -82,10 +82,10 @@ export function StockAlert({ productId, options, defaultVariantId }: { productId
           onChange={e => { setTouched(true); setEmail(e.target.value); setError(''); }}
           aria-invalid={!!error}
           aria-describedby={error ? `alerta-${productId}-err` : undefined}
-          className={`input flex-1 min-w-0 ${error ? '!border-red-400' : ''}`}
+          className={`input min-w-0 flex-1 ${error ? '!border-red-400' : ''}`}
         />
         <button type="submit" disabled={state === 'sending'} className="btn-primary shrink-0">
-          {state === 'sending' ? <span className="spinner w-3.5 h-3.5" /> : 'Avisar'}
+          {state === 'sending' ? <span className="spinner h-3.5 w-3.5" /> : 'Avisar'}
         </button>
       </div>
       {error && <p id={`alerta-${productId}-err`} role="alert" className="text-[12px] text-red-600">{error}</p>}

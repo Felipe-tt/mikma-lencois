@@ -238,35 +238,35 @@ export default async function ProductPage({ params }: Props) {
       <TrackViewItem id={product.id} name={product.name} priceCents={product.price} category={product.category} />
       <JsonLd data={productJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
-      <div className="border-b border-mist bg-warm/40">
+      <div className="border-mist border-b bg-warm/40">
         <div className="container-shop py-4">
           {/* Breadcrumb */}
           <nav aria-label="Trilha">
-            <ol className="flex items-center gap-1.5 font-medium text-[11.5px] text-faint overflow-x-auto whitespace-nowrap scrollbar-none">
-              <li className="shrink-0"><Link href="/" className="hover:text-clay transition-colors">Início</Link></li>
-              <li aria-hidden="true" className="text-faint-l mx-1">/</li>
-              <li className="shrink-0"><Link href="/produtos" className="hover:text-clay transition-colors">Produtos</Link></li>
+            <ol className="scrollbar-none flex items-center gap-1.5 overflow-x-auto text-[11.5px] font-medium whitespace-nowrap text-faint">
+              <li className="shrink-0"><Link href="/" className="transition-colors hover:text-clay">Início</Link></li>
+              <li aria-hidden="true" className="mx-1 text-faint-l">/</li>
+              <li className="shrink-0"><Link href="/produtos" className="transition-colors hover:text-clay">Produtos</Link></li>
               {product.category && (
                 <>
-                  <li aria-hidden="true" className="text-faint-l mx-1">/</li>
+                  <li aria-hidden="true" className="mx-1 text-faint-l">/</li>
                   <li className="shrink-0">
                     <Link href={`/produtos?categoria=${encodeURIComponent(product.category)}`}
-                      className="hover:text-clay transition-colors">
+                      className="transition-colors hover:text-clay">
                       {/* Só a primeira letra: "capitalize" virava "Jogos De Cama". */}
                       {product.category.charAt(0).toUpperCase() + product.category.slice(1)}
                     </Link>
                   </li>
                 </>
               )}
-              <li aria-hidden="true" className="text-faint-l mx-1">/</li>
-              <li aria-current="page" className="text-mid truncate max-w-[200px]">{product.name}</li>
+              <li aria-hidden="true" className="mx-1 text-faint-l">/</li>
+              <li aria-current="page" className="max-w-[200px] truncate text-mid">{product.name}</li>
             </ol>
           </nav>
         </div>
       </div>
 
       <div className="container-shop py-8 pb-28 sm:pb-16">
-        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px] gap-8 md:gap-8 lg:gap-12 items-start">
+        <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_420px]">
 
           {/* Ordem: no celular foto → nome/compra → detalhes; no desktop foto
               e detalhes à esquerda, nome + compra fixos à direita. Antes o
@@ -276,26 +276,26 @@ export default async function ProductPage({ params }: Props) {
             <ProductGallery images={product.images} name={product.name} tag={product.tags?.[0]} productId={product.id} />
           </div>
 
-          <div className="flex flex-col gap-5 md:col-start-2 md:row-start-1 md:row-span-2 md:sticky md:top-24">
+          <div className="flex flex-col gap-5 md:sticky md:top-24 md:col-start-2 md:row-span-2 md:row-start-1">
             <div>
               {product.category && (
                 <Link
                   href={`/produtos?categoria=${encodeURIComponent(product.category)}`}
-                  className="eyebrow text-clay hover:text-ink transition-colors mb-2 inline-block"
+                  className="eyebrow mb-2 inline-block text-clay transition-colors hover:text-ink"
                 >
                   {product.category}
                 </Link>
               )}
-              <h1 className="font-display font-normal text-ink leading-[1.1] text-[1.75rem] sm:text-[2rem]">
+              <h1 className="font-display text-[1.75rem] leading-[1.1] font-normal text-ink sm:text-[2rem]">
                 {product.name}
               </h1>
               {reviews.length > 0 && (() => {
                 const avg = reviews.reduce((n, r) => n + r.rating, 0) / reviews.length;
                 return (
-                  <a href="#avaliacoes" className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-mid hover:text-ink transition-colors">
+                  <a href="#avaliacoes" className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-mid transition-colors hover:text-ink">
                     <span className="text-clay" aria-hidden="true">★</span>
-                    <span className="font-medium text-ink tabular-nums">{avg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
-                    <span className="underline underline-offset-4 decoration-mist-d">({reviews.length} {reviews.length === 1 ? 'avaliação' : 'avaliações'})</span>
+                    <span className="tabular-nums font-medium text-ink">{avg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
+                    <span className="underline decoration-mist-d underline-offset-4">({reviews.length} {reviews.length === 1 ? 'avaliação' : 'avaliações'})</span>
                   </a>
                 );
               })()}
@@ -325,7 +325,7 @@ export default async function ProductPage({ params }: Props) {
             )}
           </div>
 
-          <div className="flex flex-col gap-8 min-w-0 md:col-start-1 md:row-start-2">
+          <div className="flex min-w-0 flex-col gap-8 md:col-start-1 md:row-start-2">
             {/* Detalhes: antes eram blocos soltos com larguras diferentes
                 (texto 60ch, tabela e selos 520px, sanfona na coluna toda).
                 Agora tudo segue a largura da coluna, com título de seção. */}
@@ -335,7 +335,7 @@ export default async function ProductPage({ params }: Props) {
               <div className="sd-rise">
                 <span className="eyebrow mb-3 block">Sobre o produto</span>
                 {product.description && (
-                  <p className="text-[15px] text-ink/80 leading-relaxed max-w-[62ch] whitespace-pre-line">
+                  <p className="max-w-[62ch] text-[15px] leading-relaxed whitespace-pre-line text-ink/80">
                     {product.description}
                   </p>
                 )}
@@ -349,10 +349,10 @@ export default async function ProductPage({ params }: Props) {
                   lado da compra e o texto quebrava uma palavra por linha. */}
               {productTrusts.length > 0 && (
                 <div className="@container">
-                <ul className="grid @xl:grid-cols-3 rounded-2xl border border-mist bg-warm/30 divide-y @xl:divide-y-0 @xl:divide-x divide-mist">
+                <ul className="border border-mist grid divide-y divide-mist rounded-2xl bg-warm/30 @xl:grid-cols-3 @xl:divide-x @xl:divide-y-0">
                   {productTrusts.map((text, i) => (
-                    <li key={i} className="sd-rise flex items-center gap-3 px-4 py-4 @xl:px-5 text-[13px] text-mid leading-snug min-w-0">
-                      <span aria-hidden="true" className="w-9 h-9 rounded-full bg-clay/10 text-clay flex items-center justify-center shrink-0">
+                    <li key={i} className="sd-rise flex min-w-0 items-center gap-3 px-4 py-4 text-[13px] leading-snug text-mid @xl:px-5">
+                      <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-clay/10 text-clay">
                         {i === 0 ? <TruckIcon /> : i === 1 ? <PackageIcon /> : <PixIcon />}
                       </span>
                       <span className="min-w-0 break-words">{text}</span>
@@ -370,11 +370,11 @@ export default async function ProductPage({ params }: Props) {
                   <span className="eyebrow mb-3 block">Especificações do tecido</span>
                   {/* Duas colunas só com mais de uma linha: com uma, ela ocupava
                       meia largura e a divisória ficava desencontrada. */}
-                  <dl className={`grid gap-x-10 border-t border-mist ${specRows.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+                  <dl className={`border-mist grid gap-x-10 border-t ${specRows.length > 1 ? 'sm:grid-cols-2' : ''}`}>
                     {specRows.map((row, i) => (
-                      <div key={i} className="sd-rise flex items-baseline justify-between gap-4 py-3 border-b border-mist">
+                      <div key={i} className="border-mist sd-rise flex items-baseline justify-between gap-4 border-b py-3">
                         <dt className="text-[12px] text-mid">{row.k}</dt>
-                        <dd className={`text-[13px] font-semibold text-right ${row.clay ? 'text-clay' : 'text-ink'}`}>{row.v}</dd>
+                        <dd className={`text-right text-[13px] font-semibold ${row.clay ? 'text-clay' : 'text-ink'}`}>{row.v}</dd>
                       </div>
                     ))}
                   </dl>
@@ -391,11 +391,11 @@ export default async function ProductPage({ params }: Props) {
 
       {/* ── Produtos relacionados ── */}
       {related.length > 0 && (
-        <section className="border-t border-mist section-md">
+        <section className="border-mist section-md border-t">
           <div className="container-shop">
             <div className="mb-10">
               <span className="eyebrow mb-3 block">Você também pode gostar</span>
-              <h2 className="font-display font-normal text-ink text-3xl">{relatedSameCategory ? `Mais em ${product.category}` : 'Mais da Mikma'}</h2>
+              <h2 className="font-display text-3xl font-normal text-ink">{relatedSameCategory ? `Mais em ${product.category}` : 'Mais da Mikma'}</h2>
             </div>
             <ProductCarousel products={related} />
           </div>

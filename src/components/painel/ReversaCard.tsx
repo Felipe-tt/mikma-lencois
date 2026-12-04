@@ -63,21 +63,21 @@ export function ReversaCard({ returnId, reversa, saving = false }: {
     return (
       <div className="mt-3 flex flex-col gap-2">
         <button type="button" onClick={generate} disabled={!!busy || saving}
-          className="self-start border border-ink text-ink text-[11px] font-bold uppercase tracking-wide px-3.5 py-2 hover:bg-ink hover:text-paper transition-colors disabled:opacity-50 rounded-full">
+          className="border self-start rounded-full border-ink px-3.5 py-2 text-[11px] font-bold tracking-wide text-ink uppercase transition-colors hover:bg-ink hover:text-paper disabled:opacity-50">
           {busy === 'gerar' ? 'Falando com os Correios…' : 'Gerar código de devolução (Correios)'}
         </button>
         <p className="text-[11px] text-faint">O cliente posta de graça em qualquer agência; o frete sai do contrato da loja.</p>
-        {error && <p role="alert" className="text-[12px] text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-xl">{error}</p>}
+        {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{error}</p>}
       </div>
     );
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-mist bg-warm/40 px-4 py-3 flex flex-col gap-2">
+    <div className="border border-mist mt-3 flex flex-col gap-2 rounded-xl bg-warm/40 px-4 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-faint">Código de devolução dos Correios</p>
-          <p className="font-mono text-[15px] font-bold text-ink tracking-wide">{reversa.codigoObjeto}</p>
+          <p className="text-[10px] font-bold tracking-[0.12em] text-faint uppercase">Código de devolução dos Correios</p>
+          <p className="font-mono text-[15px] font-bold tracking-wide text-ink">{reversa.codigoObjeto}</p>
           <p className="text-[11.5px] text-mid">
             {reversa.entregueEm
               ? `O pacote chegou na loja em ${dia(reversa.entregueEm)}.`
@@ -97,7 +97,7 @@ export function ReversaCard({ returnId, reversa, saving = false }: {
           {copied ? 'Mensagem copiada, é só colar no WhatsApp' : 'Copiar mensagem para o cliente'}
         </button>
       )}
-      {error && <p role="alert" className="text-[12px] text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-xl">{error}</p>}
+      {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{error}</p>}
     </div>
   );
 }

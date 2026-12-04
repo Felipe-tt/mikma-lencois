@@ -148,9 +148,9 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
   }, []);
 
   return (
-    <aside aria-label="Menu do painel" className="w-64 shrink-0 flex flex-col bg-paper h-full border-r border-mist/70">
+    <aside aria-label="Menu do painel" className="bg-paper flex h-full w-64 shrink-0 flex-col border-r border-mist/70">
       {/* Brand */}
-      <div className="h-16 flex items-center justify-between px-4">
+      <div className="flex h-16 items-center justify-between px-4">
         {/* <a> normal (não <Link>) de propósito: sair do painel precisa de
             um reload de página completo, não uma navegação client-side do
             Next.js. Se o site estiver em manutenção e o cookie de bypass
@@ -163,16 +163,16 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
             do middleware, então na pior das hipóteses cai em /manutencao
             (nunca fica parado sem reação). */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/" className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 -ml-2 hover:bg-warm transition-colors">
+        <a href="/" className="-ml-2 flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-warm">
           <BrandLogo alt="Mikma" className="h-7 w-auto object-contain" />
-          <div className="w-px h-4 bg-mist" />
-          <span className="font-mono text-[9px] text-clay tracking-[0.22em] uppercase">Painel</span>
+          <div className="h-4 w-px bg-mist" />
+          <span className="font-mono text-[9px] tracking-[0.22em] text-clay uppercase">Painel</span>
         </a>
         <NotificationBell />
       </div>
 
       {/* Nav */}
-      <nav aria-label="Navegação principal" data-nav-editing={editing ? '' : undefined} className="flex-1 px-3 py-2 overflow-y-auto scrollbar-none">
+      <nav aria-label="Navegação principal" data-nav-editing={editing ? '' : undefined} className="scrollbar-none flex-1 overflow-y-auto px-3 py-2">
         {editing && (
           <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-clay/10 px-3 py-2">
             <span className="text-[11.5px] font-medium text-ink">Arraste para mudar a ordem</span>
@@ -194,9 +194,9 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
                 onPointerUp={endPress}
                 onPointerCancel={endPress}
                 onContextMenu={e => e.preventDefault()}
-                className={`select-none [-webkit-touch-callout:none] rounded-xl transition-[transform,box-shadow] duration-150 ${
-                  editing ? 'touch-none cursor-grab' : ''
-                } ${isDragged ? 'relative z-10 scale-[1.03] shadow-lg bg-paper cursor-grabbing' : ''}`}
+                className={`rounded-xl transition-[transform,box-shadow] duration-150 select-none [-webkit-touch-callout:none] ${
+                  editing ? 'cursor-grab touch-none' : ''
+                } ${isDragged ? 'bg-paper relative z-10 scale-[1.03] cursor-grabbing shadow-lg' : ''}`}
               >
                 <Link
                   href={href}
@@ -208,21 +208,21 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
                   aria-current={active ? 'page' : undefined}
                   className={`panel-nav-item ${active ? 'is-active' : ''}`}
                 >
-                  <span className={`shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-lg transition-colors ${
+                  <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
                     active ? 'bg-clay/15 text-clay' : 'text-mid'
                   }`}>
                     <Icon size={15} />
                   </span>
-                  <span className="flex flex-col flex-1 min-w-0">
-                    <span className="text-[13px] font-semibold leading-tight flex items-center gap-2">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="flex items-center gap-2 text-[13px] leading-tight font-semibold">
                       {label}
                       {href === '/painel/mensagens' && unreadCount > 0 && (
-                        <span className="text-[10px] font-bold leading-none px-1.5 py-0.5 rounded-full bg-clay-l text-paper">
+                        <span className="rounded-full bg-clay-l px-1.5 py-0.5 text-[10px] leading-none font-bold text-paper">
                           {unreadCount}
                         </span>
                       )}
                     </span>
-                    <span className="text-[10px] leading-tight truncate text-faint">{desc}</span>
+                    <span className="truncate text-[10px] leading-tight text-faint">{desc}</span>
                   </span>
                   {editing && (
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-faint">
@@ -237,23 +237,23 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
       </nav>
 
       {/* Footer */}
-      <div className="px-3 pb-4 pt-2 space-y-1">
-        <div className="rounded-xl bg-warm/60 px-3 py-2.5 mb-2">
-          <p className="text-[10px] font-semibold tracking-[0.1em] uppercase text-faint mb-0.5">Sessão</p>
-          <p className="text-[11.5px] text-ink font-medium truncate">{user?.email}</p>
+      <div className="space-y-1 px-3 pt-2 pb-4">
+        <div className="mb-2 rounded-xl bg-warm/60 px-3 py-2.5">
+          <p className="mb-0.5 text-[10px] font-semibold tracking-[0.1em] text-faint uppercase">Sessão</p>
+          <p className="truncate text-[11.5px] font-medium text-ink">{user?.email}</p>
         </div>
         {/* <a> normal, não <Link>, mesmo motivo do logo acima. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
           href="/"
-          className="flex items-center gap-2 min-h-10 px-3 py-2 text-[12px] text-mid hover:text-ink hover:bg-warm transition-colors rounded-xl"
+          className="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-[12px] text-mid transition-colors hover:bg-warm hover:text-ink"
         >
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           Ver loja
         </a>
         <button
           onClick={logout}
-          className="flex items-center gap-2 w-full px-3 py-2 text-[12px] text-mid hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors rounded-xl text-left"
+          className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[12px] text-mid transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
         >
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           Sair da conta

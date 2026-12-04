@@ -22,7 +22,7 @@ export function PasswordInput({ className = '', ...props }: Omit<InputHTMLAttrib
       <input {...props} type={show ? 'text' : 'password'} className={`input pr-12 ${className}`} />
       <button type="button" onClick={() => setShow(s => !s)}
         aria-label={show ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={show}
-        className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center text-faint hover:text-mid transition-colors">
+        className="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-faint transition-colors hover:text-mid">
         <EyeIcon open={show} />
       </button>
     </div>

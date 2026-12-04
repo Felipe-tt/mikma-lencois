@@ -65,16 +65,16 @@ const TAG: Record<string, { label: string; cls: string }> = {
 // ── Field components ─────────────────────────────────────────────────────────
 function Label({ children, optional, htmlFor }: { children: React.ReactNode; optional?: boolean; htmlFor?: string }) {
   return (
-    <label htmlFor={htmlFor} className="block text-xs font-semibold text-mid mb-1.5 tracking-[0.03em]">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-semibold tracking-[0.03em] text-mid">
       {children}
-      {optional && <span className="ml-1.5 text-faint font-normal">opcional</span>}
+      {optional && <span className="ml-1.5 font-normal text-faint">opcional</span>}
     </label>
   );
 }
 function Err({ msg, id }: { msg?: string; id?: string }) {
   if (!msg) return null;
   return (
-    <p id={id} className="mt-1 flex items-center gap-1.5 text-[11px] text-red-600 font-medium">
+    <p id={id} className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-red-600">
       <svg aria-hidden="true" width="10" height="10" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/></svg>
       {msg}
     </p>
@@ -110,16 +110,16 @@ function Input({
         placeholder={placeholder}
         onChange={e => onChange(e.target.value)}
         onBlur={onBlur}
-        className={`w-full rounded-xl border px-3.5 py-3 text-sm text-ink placeholder:text-faint focus:outline-none transition-[border-color,box-shadow,background-color] duration-150 ${
+        className={`border w-full rounded-xl px-3.5 py-3 text-sm text-ink transition-[border-color,box-shadow,background-color] duration-150 placeholder:text-faint focus:outline-none ${
           hasError
             ? 'border-red-400 bg-red-50/40 focus:border-red-400 focus:ring-2 focus:ring-red-100'
             : valid
-              ? 'border-emerald-400 bg-white dark:bg-warm focus:border-ink/40 focus:ring-2 focus:ring-ink/5'
-              : 'border-mist bg-white dark:bg-warm focus:border-ink/40 focus:ring-2 focus:ring-ink/5'
+              ? 'bg-white border-emerald-400 focus:border-ink/40 focus:ring-2 focus:ring-ink/5 dark:bg-warm'
+              : 'border-mist bg-white focus:border-ink/40 focus:ring-2 focus:ring-ink/5 dark:bg-warm'
         } disabled:bg-paper disabled:text-faint`}
       />
       {valid && (
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500 pointer-events-none">
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-emerald-500">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
       )}
@@ -138,32 +138,32 @@ function Section({
   const editable = !!done && !open && !!onEdit;
   const HeaderTag = editable ? 'button' : 'div';
   return (
-    <div className={`scroll-mt-36 rounded-2xl overflow-hidden border transition-colors ${open ? 'border-ink/20' : 'border-mist'}`}>
+    <div className={`border scroll-mt-36 overflow-hidden rounded-2xl transition-colors ${open ? 'border-ink/20' : 'border-mist'}`}>
       <HeaderTag
         {...(editable ? { type: 'button' as const, onClick: onEdit } : {})}
-        className={`flex items-center gap-3 px-5 py-4 w-full text-left ${editable ? 'cursor-pointer hover:bg-paper/60 transition-colors' : ''}`}
+        className={`flex w-full items-center gap-3 px-5 py-4 text-left ${editable ? 'cursor-pointer transition-colors hover:bg-paper/60' : ''}`}
       >
-        <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-colors ${
+        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${
           done && !open ? 'bg-clay text-paper' :
           open          ? 'bg-ink text-paper' :
-                          'border-2 border-mist text-faint'
+                          'border-mist border-2 text-faint'
         }`}>
           {done && !open
             ? <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>
             : num
           }
         </span>
-        <div className="flex-1 min-w-0">
-          <h2 id={`co-step-${num}`} tabIndex={-1} className={`font-display font-normal text-[1.15rem] leading-none transition-colors focus:outline-none ${open ? 'text-ink' : done ? 'text-mid' : 'text-faint'}`}>
+        <div className="min-w-0 flex-1">
+          <h2 id={`co-step-${num}`} tabIndex={-1} className={`font-display text-[1.15rem] leading-none font-normal transition-colors focus:outline-none ${open ? 'text-ink' : done ? 'text-mid' : 'text-faint'}`}>
             {label}
           </h2>
           {/* Etapa concluída e fechada: mostra o que foi preenchido, pra
               conferir sem abrir (principalmente quando veio do perfil). */}
-          {editable && summary && <p className="text-[12.5px] text-faint mt-1.5 truncate">{summary}</p>}
+          {editable && summary && <p className="mt-1.5 truncate text-[12.5px] text-faint">{summary}</p>}
         </div>
         {editable && (
           // Sem aria-label no botão: o nome dele é o título + o resumo + "Editar".
-          <span className="text-xs font-semibold text-clay hover:text-clay-d transition-colors shrink-0">
+          <span className="shrink-0 text-xs font-semibold text-clay transition-colors hover:text-clay-d">
             Editar
           </span>
         )}
@@ -677,23 +677,23 @@ export default function CheckoutPage() {
     <div key={item.note ? `${item.sku}::${item.note}` : item.sku} className="flex items-start gap-4">
       {/* Badge de quantidade fora do overflow-hidden da foto: dentro dele
           o canto era cortado e o número sumia. */}
-      <div className="relative shrink-0 w-14 h-[68px]">
-        <div className="absolute inset-0 rounded-xl bg-paper border border-mist overflow-hidden">
+      <div className="relative h-[68px] w-14 shrink-0">
+        <div className="bg-paper border border-mist absolute inset-0 overflow-hidden rounded-xl">
           {item.image
             ? <Image src={item.image} alt={item.productName} fill sizes="56px" className="object-cover" />
-            : <div className="h-full flex items-center justify-center text-faint text-xs font-display">M</div>
+            : <div className="font-display flex h-full items-center justify-center text-xs text-faint">M</div>
           }
         </div>
-        <span className="absolute -top-2 -right-2 min-w-5 h-5 px-1 bg-ink text-paper text-[10px] font-bold tabular-nums flex items-center justify-center rounded-full ring-2 ring-paper">
+        <span className="tabular-nums absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-bold text-paper ring-2 ring-paper">
           {item.quantity}
         </span>
       </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-[13px] font-medium text-ink leading-snug line-clamp-2 pr-2">{item.productName}</p>
-        {item.variant?.size && <p className="text-[11.5px] text-faint mt-0.5">{[SIZE_LABEL[item.variant.size] ?? item.variant.size, item.variant.colorName].filter(Boolean).join(' · ')}</p>}
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 pr-2 text-[13px] leading-snug font-medium text-ink">{item.productName}</p>
+        {item.variant?.size && <p className="mt-0.5 text-[11.5px] text-faint">{[SIZE_LABEL[item.variant.size] ?? item.variant.size, item.variant.colorName].filter(Boolean).join(' · ')}</p>}
         <SwapNote note={item.note} image={item.swapImage} small />
       </div>
-      <span className="font-display text-[0.98rem] text-ink shrink-0 tabular-nums pt-0.5">{formatCurrency(item.unitPrice * item.quantity)}</span>
+      <span className="font-display tabular-nums shrink-0 pt-0.5 text-[0.98rem] text-ink">{formatCurrency(item.unitPrice * item.quantity)}</span>
     </div>
   ));
   const totalRows = (
@@ -702,12 +702,12 @@ export default function CheckoutPage() {
         <span>Subtotal</span><span>{formatCurrency(subtotal)}</span>
       </div>
       {pixDiscount > 0 && payMethod === 'pix' && (
-        <div className="flex justify-between text-sm text-emerald-700 font-medium">
+        <div className="flex justify-between text-sm font-medium text-emerald-700">
           <span>Desconto PIX ({pixDiscountPct}%)</span><span>-{formatCurrency(pixDiscount)}</span>
         </div>
       )}
       {couponDiscount > 0 && (
-        <div className="flex justify-between text-sm text-emerald-700 font-medium">
+        <div className="flex justify-between text-sm font-medium text-emerald-700">
           <span>Cupom {couponApplied?.code}</span><span>-{formatCurrency(couponDiscount)}</span>
         </div>
       )}
@@ -724,12 +724,12 @@ export default function CheckoutPage() {
       <div className="flex justify-between text-sm">
         <span className="text-faint">Frete</span>
         {shippingLoading
-          ? <span className="text-faint text-xs animate-pulse">calculando…</span>
+          ? <span className="animate-pulse text-xs text-faint">calculando…</span>
           : selectedShipping
-            ? <span className={selectedShipping.priceCents === 0 ? 'text-emerald-700 font-semibold text-xs' : 'text-ink'}>
+            ? <span className={selectedShipping.priceCents === 0 ? 'text-xs font-semibold text-emerald-700' : 'text-ink'}>
                 {selectedShipping.priceCents === 0 ? 'Grátis' : formatCurrency(selectedShipping.priceCents)}
               </span>
-            : <span className="text-faint text-xs">a calcular</span>
+            : <span className="text-xs text-faint">a calcular</span>
         }
       </div>
       {selectedShipping && (
@@ -744,13 +744,13 @@ export default function CheckoutPage() {
   // Abaixo de lg o resumo lateral some: esta barra mostra o que está sendo
   // comprado (antes, no celular, só se via o total no último passo).
   const mobileSummary = (
-    <div className="lg:hidden w-full rounded-2xl border border-mist bg-white dark:bg-warm overflow-hidden">
+    <div className="border border-mist bg-white w-full overflow-hidden rounded-2xl lg:hidden dark:bg-warm">
       <button
         type="button"
         onClick={() => setSummaryOpen(o => !o)}
         aria-expanded={summaryOpen}
         aria-controls="co-mobile-summary"
-        className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-paper/60 transition-colors"
+        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-paper/60"
       >
         <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
           {summaryOpen ? 'Ocultar resumo' : 'Ver resumo'}
@@ -759,7 +759,7 @@ export default function CheckoutPage() {
             <polyline points="6 9 12 15 18 9"/>
           </svg>
         </span>
-        <span className="text-[13px] text-mid tabular-nums">
+        <span className="tabular-nums text-[13px] text-mid">
           {totalItems} {totalItems === 1 ? 'item' : 'itens'} · <span className="font-semibold text-ink">{formatCurrency(total)}</span>
         </span>
       </button>
@@ -769,13 +769,13 @@ export default function CheckoutPage() {
         className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${summaryOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
       >
         <div className="overflow-hidden">
-          <div className="px-5 pt-1 pb-4 flex flex-col gap-4 border-t border-mist">
-            <div className="pt-4 flex flex-col gap-4">{itemRows}</div>
-            <div className="pt-4 border-t border-mist flex flex-col gap-2.5">
+          <div className="border-mist flex flex-col gap-4 border-t px-5 pt-1 pb-4">
+            <div className="flex flex-col gap-4 pt-4">{itemRows}</div>
+            <div className="border-mist flex flex-col gap-2.5 border-t pt-4">
               {totalRows}
-              <div className="flex justify-between items-baseline pt-2.5 border-t border-mist">
+              <div className="border-mist flex items-baseline justify-between border-t pt-2.5">
                 <span className="text-sm font-bold text-ink">Total</span>
-                <span className="font-display text-xl text-ink tabular-nums">{formatCurrency(total)}</span>
+                <span className="font-display tabular-nums text-xl text-ink">{formatCurrency(total)}</span>
               </div>
             </div>
           </div>
@@ -785,19 +785,19 @@ export default function CheckoutPage() {
   );
 
   return (
-    <div className="min-h-screen bg-paper">
+    <div className="bg-paper min-h-screen">
 
       {/* ── Top bar ── */}
       {/* Fica logo abaixo do header (60px): com top-0 sumia atrás dele ao rolar. */}
-      <div className="bg-paper/90 backdrop-blur-md border-b border-mist sticky top-[60px] z-30">
-        <div className="container-shop h-14 flex items-center justify-between gap-4">
+      <div className="border-mist sticky top-[60px] z-30 border-b bg-paper/90 backdrop-blur-md">
+        <div className="container-shop flex h-14 items-center justify-between gap-4">
           {/* Celular: etapa atual + barra de progresso. As 4 etapas com
               rótulo não cabem e só sobravam barras soltas. */}
-          <div className="sm:hidden flex items-center justify-between gap-4 w-full">
-            <span key={step} className="text-[13px] font-semibold text-ink animate-fade-in">{STEP_LABELS[step - 1]}</span>
-            <span className="flex items-center gap-2.5 shrink-0">
+          <div className="flex w-full items-center justify-between gap-4 sm:hidden">
+            <span key={step} className="animate-fade-in text-[13px] font-semibold text-ink">{STEP_LABELS[step - 1]}</span>
+            <span className="flex shrink-0 items-center gap-2.5">
               <span className="sr-only">Etapa {step} de 3</span>
-              <span className="font-semibold text-[11px] text-faint tabular-nums" aria-hidden="true">{step}/3</span>
+              <span className="tabular-nums text-[11px] font-semibold text-faint" aria-hidden="true">{step}/3</span>
               <span className="flex gap-1" aria-hidden="true">
                 {[1, 2, 3].map(n => (
                   <span key={n} className={`h-1 w-6 rounded-full transition-colors duration-300 ${n <= step ? 'bg-ink' : 'bg-mist'}`} />
@@ -805,7 +805,7 @@ export default function CheckoutPage() {
               </span>
             </span>
           </div>
-          <div className="hidden sm:flex items-center gap-3">
+          <div className="hidden items-center gap-3 sm:flex">
             <Crumb state="done" label="Carrinho" />
             <CrumbDivider />
             {STEP_LABELS.map((label, i) => {
@@ -823,26 +823,26 @@ export default function CheckoutPage() {
       </div>
 
       <div className="container-shop py-6 sm:py-10">
-        <h1 className="font-display font-normal text-ink text-[1.9rem] sm:text-[2.4rem] leading-tight mb-5 sm:mb-7">Finalizar compra</h1>
+        <h1 className="font-display mb-5 text-[1.9rem] leading-tight font-normal text-ink sm:mb-7 sm:text-[2.4rem]">Finalizar compra</h1>
         {openPix && (
-          <div role="status" className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-amber-900 animate-fade-in">
+          <div role="status" className="border mb-6 flex animate-fade-in flex-col justify-between gap-3 rounded-2xl border-amber-200 bg-amber-50 px-5 py-4 text-amber-900 sm:flex-row sm:items-center">
             <p className="text-[13.5px] leading-snug">
               Você já tem um PIX aguardando pagamento ({formatCurrency(openPix.totalCents)}). Pague esse pedido para não gerar outro.
             </p>
-            <Link href={`/pedidos/${openPix.id}`} className="shrink-0 self-start sm:self-auto inline-flex items-center h-10 px-5 rounded-full bg-amber-900 text-amber-50 text-[13px] font-semibold hover:bg-amber-800 transition-colors">
+            <Link href={`/pedidos/${openPix.id}`} className="inline-flex h-10 shrink-0 items-center self-start rounded-full bg-amber-900 px-5 text-[13px] font-semibold text-amber-50 transition-colors hover:bg-amber-800 sm:self-auto">
               Ver PIX do pedido
             </Link>
           </div>
         )}
-        <div className="flex flex-col lg:grid lg:grid-cols-[1fr_400px] gap-6 lg:gap-12 items-start">
+        <div className="flex flex-col items-start gap-6 lg:grid lg:grid-cols-[1fr_400px] lg:gap-12">
 
           {/* ── Formulário accordion ── */}
-          <form onSubmit={submit} onInput={() => { formTouched.current = true; }} className="flex flex-col gap-3 w-full">
+          <form onSubmit={submit} onInput={() => { formTouched.current = true; }} className="flex w-full flex-col gap-3">
 
             {mobileSummary}
 
             {priceChanges.length > 0 && (
-              <p role="status" className="rounded-2xl border border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30 text-sm px-4 py-3">
+              <p role="status" className="border rounded-2xl border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
                 {priceChanges.length === 1
                   ? <>O preço de <strong>{priceChanges[0].productName}</strong> mudou de {formatCurrency(priceChanges[0].from)} para {formatCurrency(priceChanges[0].to)}. O total abaixo já está atualizado.</>
                   : <>Alguns preços mudaram desde que você adicionou: {priceChanges.map(c => `${c.productName} (agora ${formatCurrency(c.to)})`).join(', ')}. O total abaixo já está atualizado.</>}
@@ -850,8 +850,8 @@ export default function CheckoutPage() {
             )}
 
             {apiError && (
-              <div ref={apiErrorRef} role="alert" className="scroll-mt-20 flex items-start gap-3 border border-red-200 bg-red-50 text-red-700 px-4 py-3.5 text-sm rounded-2xl">
-                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="shrink-0 mt-px text-red-500"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/></svg>
+              <div ref={apiErrorRef} role="alert" className="border flex scroll-mt-20 items-start gap-3 rounded-2xl border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-700">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="mt-px shrink-0 text-red-500"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/></svg>
                 {apiError}
               </div>
             )}
@@ -876,7 +876,7 @@ export default function CheckoutPage() {
                       Já tem conta? Entrar
                     </button>
                     {' · '}
-                    <button type="button" onClick={() => { void logout().then(() => router.push('/')); }} className="underline underline-offset-4 decoration-mist-d hover:text-ink">
+                    <button type="button" onClick={() => { void logout().then(() => router.push('/')); }} className="underline decoration-mist-d underline-offset-4 hover:text-ink">
                       Não é você? Sair
                     </button>
                   </p>
@@ -894,13 +894,13 @@ export default function CheckoutPage() {
                       <p className="mt-1.5 text-[12px] text-mid">
                         Você quis dizer{' '}
                         <button type="button" onClick={() => setCustomer(c => ({ ...c, email: emailSuggestion }))}
-                          className="text-clay font-medium underline underline-offset-2">{emailSuggestion}</button>?
+                          className="font-medium text-clay underline underline-offset-2">{emailSuggestion}</button>?
                       </p>
                     )}
-                    {!shownErrors.email && <p className="text-[11.5px] text-faint mt-1.5">Para o comprovante e o acompanhamento do pedido.</p>}
+                    {!shownErrors.email && <p className="mt-1.5 text-[11.5px] text-faint">Para o comprovante e o acompanhamento do pedido.</p>}
                   </div>
                 )}
-                <div className="grid grid-cols-1 min-[440px]:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
                   <div>
                     <Label htmlFor="co-cpf">CPF</Label>
                     <Input id="co-cpf" value={customer.cpf} onChange={v => setCustomer(c => ({ ...c, cpf: maskCpf(v) }))}
@@ -918,17 +918,17 @@ export default function CheckoutPage() {
                 </div>
                 {isGuest && (
                   <div>
-                    <label className="flex items-start gap-3 py-2 -my-2 text-[12.5px] text-mid leading-relaxed cursor-pointer">
+                    <label className="-my-2 flex cursor-pointer items-start gap-3 py-2 text-[12.5px] leading-relaxed text-mid">
                       <input id="co-terms" type="checkbox" checked={termsOk} onChange={e => setTermsOk(e.target.checked)}
                         aria-invalid={!!shownErrors.terms} aria-describedby={shownErrors.terms ? 'co-terms-err' : undefined}
-                        className={`mt-px w-5 h-5 accent-clay shrink-0 rounded ${shownErrors.terms ? 'outline outline-2 outline-red-400 outline-offset-1' : ''}`} />
+                        className={`mt-px h-5 w-5 shrink-0 rounded-sm accent-clay ${shownErrors.terms ? 'outline-2 outline-offset-1 outline-red-400' : ''}`} />
                       <span>Li e aceito os <Link href="/termos" target="_blank" className="text-clay underline underline-offset-2">termos de uso</Link> e a <Link href="/privacidade" target="_blank" className="text-clay underline underline-offset-2">política de privacidade</Link>.</span>
                     </label>
                     <Err id="co-terms-err" msg={shownErrors.terms} />
                   </div>
                 )}
                 <button type="button" onClick={advanceToStep2}
-                  className="w-full h-12 rounded-full bg-ink text-paper text-[15px] font-semibold hover:bg-mid transition-colors mt-1">
+                  className="mt-1 h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-paper transition-colors hover:bg-mid">
                   Continuar para endereço
                 </button>
               </div>
@@ -949,7 +949,7 @@ export default function CheckoutPage() {
                     }} inputMode="numeric" maxLength={9} placeholder="00000-000"
                       required hasError={!!shownErrors.cep} isValid={isValidCep(addr.cep)} autoComplete="postal-code" />
                     {(cepLoading || shippingLoading) && (
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"><span className="spinner" /></span>
+                      <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"><span className="spinner" /></span>
                     )}
                   </div>
                   <Err id="co-cep-err" msg={shownErrors.cep} />
@@ -1004,7 +1004,7 @@ export default function CheckoutPage() {
                   </div>
                 </div>
                 <button type="button" onClick={advanceToStep3}
-                  className="w-full h-12 rounded-full bg-ink text-paper text-[15px] font-semibold hover:bg-mid transition-colors mt-1">
+                  className="mt-1 h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-paper transition-colors hover:bg-mid">
                   Continuar para entrega
                 </button>
               </div>
@@ -1016,22 +1016,22 @@ export default function CheckoutPage() {
 
                 {/* Opções de frete */}
                 <div>
-                  <p className="text-xs font-bold text-mid tracking-[0.05em] uppercase mb-3">Opção de entrega</p>
+                  <p className="mb-3 text-xs font-bold tracking-[0.05em] text-mid uppercase">Opção de entrega</p>
                   {shippingLoading ? (
-                    <div className="flex items-center gap-3 rounded-2xl border border-mist bg-white dark:bg-warm px-4 py-4 text-sm text-faint">
+                    <div className="border border-mist bg-white flex items-center gap-3 rounded-2xl px-4 py-4 text-sm text-faint dark:bg-warm">
                       <span className="spinner shrink-0" />
                       Calculando opções para o CEP {addr.cep}…
                     </div>
                   ) : shippingError ? (
-                    <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-600 flex items-center justify-between">
+                    <div className="border flex items-center justify-between rounded-2xl border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-600">
                       {shippingError}
                       <button type="button" onClick={() => { setQuotedCep(''); quoteShipping(addr.cep); }}
-                        className="ml-3 text-red-700 font-semibold underline text-xs shrink-0">
+                        className="ml-3 shrink-0 text-xs font-semibold text-red-700 underline">
                         Tentar novamente
                       </button>
                     </div>
                   ) : shippingOptions.length > 0 ? (
-                    <div role="radiogroup" aria-label="Opção de entrega" className="flex flex-col divide-y divide-mist rounded-2xl border border-mist bg-white dark:bg-warm overflow-hidden">
+                    <div role="radiogroup" aria-label="Opção de entrega" className="border border-mist bg-white flex flex-col divide-y divide-mist overflow-hidden rounded-2xl dark:bg-warm">
                       {shippingOptions.map(opt => {
                         const sel = selectedShipping?.carrier === opt.carrier;
                         return (
@@ -1041,23 +1041,23 @@ export default function CheckoutPage() {
                             role="radio"
                             aria-checked={sel}
                             onClick={() => setSelShip(opt)}
-                            className={`flex items-center gap-4 w-full px-4 py-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 ${sel ? 'bg-warm' : 'hover:bg-paper'}`}
+                            className={`flex w-full items-center gap-4 px-4 py-4 text-left transition-all focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none ${sel ? 'bg-warm' : 'hover:bg-paper'}`}
                           >
                             {/* Radio */}
-                            <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${sel ? 'border-ink' : 'border-faint-l'}`}>
-                              {sel && <span className="w-2.5 h-2.5 rounded-full bg-ink" />}
+                            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all ${sel ? 'border-ink' : 'border-faint-l'}`}>
+                              {sel && <span className="h-2.5 w-2.5 rounded-full bg-ink" />}
                             </span>
                             {/* Icon */}
-                            <span className="text-faint shrink-0">
+                            <span className="shrink-0 text-faint">
                               <CarrierIcon carrier={opt.carrier} />
                             </span>
                             {/* Info */}
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
                                 <span className="text-[13px] font-semibold text-ink">{opt.label}</span>
-                                {opt.tag && opt.tag !== 'local' && <span className={`whitespace-nowrap text-[10px] font-bold tracking-[0.06em] uppercase rounded-full px-2.5 py-0.5 ${TAG[opt.tag]?.cls}`}>{TAG[opt.tag]?.label}</span>}
+                                {opt.tag && opt.tag !== 'local' && <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-[0.06em] whitespace-nowrap uppercase ${TAG[opt.tag]?.cls}`}>{TAG[opt.tag]?.label}</span>}
                               </div>
-                              <p className="text-[11px] text-faint mt-0.5">
+                              <p className="mt-0.5 text-[11px] text-faint">
                                 {opt.whenLabel
                                   ? opt.whenLabel
                                   : opt.carrier === 'pickup'
@@ -1068,7 +1068,7 @@ export default function CheckoutPage() {
                               </p>
                             </div>
                             {/* Preço */}
-                            <span className={`text-sm font-bold shrink-0 ${opt.priceCents === 0 ? 'text-emerald-700' : 'text-ink'}`}>
+                            <span className={`shrink-0 text-sm font-bold ${opt.priceCents === 0 ? 'text-emerald-700' : 'text-ink'}`}>
                               {opt.priceCents === 0 ? 'Grátis' : formatCurrency(opt.priceCents)}
                             </span>
                           </button>
@@ -1082,30 +1082,30 @@ export default function CheckoutPage() {
 
                 {/* Pagamento */}
                 <div>
-                  <p className="text-xs font-bold text-mid tracking-[0.05em] uppercase mb-3">Forma de pagamento</p>
-                  <div role="radiogroup" aria-label="Forma de pagamento" className="flex flex-col divide-y divide-mist rounded-2xl border border-mist bg-white dark:bg-warm overflow-hidden">
+                  <p className="mb-3 text-xs font-bold tracking-[0.05em] text-mid uppercase">Forma de pagamento</p>
+                  <div role="radiogroup" aria-label="Forma de pagamento" className="border border-mist bg-white flex flex-col divide-y divide-mist overflow-hidden rounded-2xl dark:bg-warm">
 
                     {/* PIX */}
                     <button type="button" role="radio" aria-checked={payMethod === 'pix'} onClick={() => setPayMethod('pix')}
-                      className={`flex items-center gap-4 w-full px-4 py-4 text-left transition-all ${payMethod === 'pix' ? 'bg-warm' : 'hover:bg-paper'}`}>
-                      <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${payMethod === 'pix' ? 'border-ink' : 'border-faint-l'}`}>
-                        {payMethod === 'pix' && <span className="w-2.5 h-2.5 rounded-full bg-ink" />}
+                      className={`flex w-full items-center gap-4 px-4 py-4 text-left transition-all ${payMethod === 'pix' ? 'bg-warm' : 'hover:bg-paper'}`}>
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${payMethod === 'pix' ? 'border-ink' : 'border-faint-l'}`}>
+                        {payMethod === 'pix' && <span className="h-2.5 w-2.5 rounded-full bg-ink" />}
                       </span>
-                      <div className="w-8 h-8 rounded-full bg-[#32BCAD]/10 flex items-center justify-center shrink-0">
-                        <svg aria-hidden="true" viewBox="0 0 512 512" className="w-5 h-5 fill-[#32BCAD]">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#32BCAD]/10">
+                        <svg aria-hidden="true" viewBox="0 0 512 512" className="h-5 w-5 fill-[#32BCAD]">
                           <path d="M242.4 292.5C247.8 287.1 257.1 287.1 262.5 292.5L339.5 369.5C353.7 383.7 372.6 391.5 392.6 391.5H407.7L310.6 488.6C280.3 518.1 231.1 518.1 200.8 488.6L103.3 391.2H112.6C132.6 391.2 151.5 383.4 165.7 369.2L242.4 292.5zM262.5 218.9C256.1 224.4 247.9 224.5 242.4 218.9L165.7 142.2C151.5 127.1 132.6 120.2 112.6 120.2H103.3L200.7 22.76C231.1-7.586 280.3-7.586 310.6 22.76L407.8 119.9H392.6C372.6 119.9 353.7 127.7 339.5 141.9L262.5 218.9zM112.6 142.7C126.4 142.7 139.1 148.3 149.7 158.1L226.4 234.8C233.6 241.1 243 245.6 252.5 245.6C261.9 245.6 271.3 241.1 278.5 234.8L355.5 157.8C365.3 148.1 378.8 142.5 392.6 142.5H430.3L488.6 200.8C518.9 231.1 518.9 280.3 488.6 310.6L430.3 368.9H392.6C378.8 368.9 365.3 363.3 355.5 353.5L278.5 276.5C264.6 262.6 240.3 262.6 226.4 276.6L149.7 353.2C139.1 363 126.4 368.6 112.6 368.6H80.78L22.76 310.6C-7.586 280.3-7.586 231.1 22.76 200.8L80.78 142.7H112.6z"/>
                         </svg>
                       </div>
                       <div className="flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-bold text-ink">PIX</p>
                           {pixDiscount > 0 && (
-                            <span className="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                               {pixDiscountPct}% de desconto
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-faint mt-0.5">
+                        <p className="mt-0.5 text-xs text-faint">
                           {pixDiscount > 0
                             ? `${formatCurrency(pixTotal)} no PIX · você economiza ${formatCurrency(pixDiscount)}`
                             : 'Aprovação na hora'}
@@ -1123,19 +1123,19 @@ export default function CheckoutPage() {
                     {cardAllowed && (
                       <div className={`transition-colors ${payMethod === 'credit' ? 'bg-warm' : ''}`}>
                       <button type="button" role="radio" aria-checked={payMethod === 'credit'} onClick={() => setPayMethod('credit')}
-                        className={`flex flex-col w-full px-4 py-4 text-left transition-colors ${payMethod === 'credit' ? '' : 'hover:bg-paper'}`}>
-                        <div className="flex items-center gap-4 w-full">
-                          <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${payMethod === 'credit' ? 'border-ink' : 'border-faint-l'}`}>
-                            {payMethod === 'credit' && <span className="w-2.5 h-2.5 rounded-full bg-ink" />}
+                        className={`flex w-full flex-col px-4 py-4 text-left transition-colors ${payMethod === 'credit' ? '' : 'hover:bg-paper'}`}>
+                        <div className="flex w-full items-center gap-4">
+                          <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${payMethod === 'credit' ? 'border-ink' : 'border-faint-l'}`}>
+                            {payMethod === 'credit' && <span className="h-2.5 w-2.5 rounded-full bg-ink" />}
                           </span>
-                          <div className="w-8 h-8 rounded-full bg-mist flex items-center justify-center shrink-0">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist">
                             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#705A48" strokeWidth="1.8" strokeLinecap="round">
                               <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
                             </svg>
                           </div>
                           <div className="flex-1">
                             <p className="text-sm font-bold text-ink">Cartão de crédito</p>
-                            <p className="text-xs text-faint mt-0.5">
+                            <p className="mt-0.5 text-xs text-faint">
                               {noFeeInstall >= 2
                                 ? `Até ${noFeeInstall}x de ${formatCurrency(Math.round(cardTotalFor(noFeeInstall) / noFeeInstall))} sem juros`
                                 : `Qualquer bandeira · até ${maxInstall}x`}
@@ -1146,11 +1146,11 @@ export default function CheckoutPage() {
 
                         {/* Seletor de parcelas: fora do botão do cartão (botão dentro de botão é inválido) */}
                         {payMethod === 'credit' && maxInstall > 1 && (
-                          <div className="pb-4 px-4 sm:ml-9 sm:pl-4">
-                            <p id="installments-label" className="text-[11px] font-semibold text-mid mb-2">Em quantas vezes?</p>
+                          <div className="px-4 pb-4 sm:ml-9 sm:pl-4">
+                            <p id="installments-label" className="mb-2 text-[11px] font-semibold text-mid">Em quantas vezes?</p>
                             {/* Lista em vez de chips: cada linha mostra a parcela, o total
                                 pago e os juros, sem conta de cabeça para comparar. */}
-                            <div role="radiogroup" aria-labelledby="installments-label" className="flex flex-col rounded-2xl border border-mist bg-paper overflow-hidden divide-y divide-mist">
+                            <div role="radiogroup" aria-labelledby="installments-label" className="border border-mist bg-paper flex flex-col divide-y divide-mist overflow-hidden rounded-2xl">
                               {Array.from({ length: maxInstall }, (_, i) => i + 1).map(n => {
                                 const totalN = cardTotalFor(n);
                                 const val = Math.round(totalN / n);
@@ -1159,33 +1159,33 @@ export default function CheckoutPage() {
                                 return (
                                   <button key={n} type="button" role="radio" aria-checked={selected}
                                     onClick={() => setInstall(n)}
-                                    className={`flex items-center gap-3 w-full min-h-12 px-4 py-2.5 text-left transition-colors ${selected ? 'bg-warm' : 'hover:bg-warm/50'}`}
+                                    className={`flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${selected ? 'bg-warm' : 'hover:bg-warm/50'}`}
                                   >
-                                    <span className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${selected ? 'border-ink' : 'border-faint-l'}`}>
-                                      {selected && <span className="w-2 h-2 rounded-full bg-ink" />}
+                                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-ink' : 'border-faint-l'}`}>
+                                      {selected && <span className="h-2 w-2 rounded-full bg-ink" />}
                                     </span>
-                                    <span className="flex-1 min-w-0 text-[13px] text-ink">
-                                      <strong className="font-semibold tabular-nums">{n}x {formatCurrency(val)}</strong>
-                                      <span className="block text-[11px] text-faint tabular-nums">
+                                    <span className="min-w-0 flex-1 text-[13px] text-ink">
+                                      <strong className="tabular-nums font-semibold">{n}x {formatCurrency(val)}</strong>
+                                      <span className="tabular-nums block text-[11px] text-faint">
                                         {n === 1 ? 'à vista' : fee > 0 ? `total ${formatCurrency(totalN)} · juros de ${formatCurrency(fee)} (${rateLabel(n)})` : `total ${formatCurrency(totalN)}`}
                                       </span>
                                     </span>
                                     {n > 1 && fee === 0 && (
-                                      <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">sem juros</span>
+                                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">sem juros</span>
                                     )}
                                   </button>
                                 );
                               })}
                             </div>
                             {cardFeeCents > 0 && (
-                              <p className="text-[11px] text-faint mt-2 leading-relaxed">No cartão o total inclui a taxa da operadora. No PIX não tem.</p>
+                              <p className="mt-2 text-[11px] leading-relaxed text-faint">No cartão o total inclui a taxa da operadora. No PIX não tem.</p>
                             )}
                           </div>
                         )}
 
                         {payMethod === 'credit' && cardKey && creditTotal >= 100 && (
-                          <div className="pb-4 px-4 sm:ml-9 sm:pl-4">
-                            <p className="text-[11px] font-semibold text-mid mb-2">Dados do cartão</p>
+                          <div className="px-4 pb-4 sm:ml-9 sm:pl-4">
+                            <p className="mb-2 text-[11px] font-semibold text-mid">Dados do cartão</p>
                             <CardFields
                               ref={cardRef}
                               publicKey={cardKey}
@@ -1205,10 +1205,10 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* Resumo de valores (mobile repetition) */}
-                <div className="rounded-2xl border border-mist bg-white dark:bg-warm p-4 lg:hidden">
+                <div className="border border-mist bg-white rounded-2xl p-4 lg:hidden dark:bg-warm">
                   <div className="flex flex-col gap-2 text-sm">
                     {/* O que está sendo pago, logo acima do botão: antes só havia os valores. */}
-                    <ul className="flex flex-col gap-1.5 pb-3 mb-1 border-b border-mist" aria-label="Itens do pedido">
+                    <ul className="border-mist mb-1 flex flex-col gap-1.5 border-b pb-3" aria-label="Itens do pedido">
                       {items.map(item => (
                         <li key={item.note ? `${item.sku}::${item.note}` : item.sku} className="flex justify-between gap-3 text-[13px]">
                           <span className="min-w-0 text-ink">
@@ -1216,7 +1216,7 @@ export default function CheckoutPage() {
                             {item.productName}
                             {item.variant?.size && <span className="text-faint"> · {SIZE_LABEL[item.variant.size] ?? item.variant.size}</span>}
                           </span>
-                          <span className="shrink-0 tabular-nums text-mid">{formatCurrency(item.unitPrice * item.quantity)}</span>
+                          <span className="tabular-nums shrink-0 text-mid">{formatCurrency(item.unitPrice * item.quantity)}</span>
                         </li>
                       ))}
                     </ul>
@@ -1224,12 +1224,12 @@ export default function CheckoutPage() {
                       <span>Subtotal</span><span>{formatCurrency(subtotal)}</span>
                     </div>
                     {pixDiscount > 0 && payMethod === 'pix' && (
-                      <div className="flex justify-between text-emerald-700 font-medium">
+                      <div className="flex justify-between font-medium text-emerald-700">
                         <span>Desconto PIX ({pixDiscountPct}%)</span><span>-{formatCurrency(pixDiscount)}</span>
                       </div>
                     )}
                     {couponDiscount > 0 && (
-                      <div className="flex justify-between text-emerald-700 font-medium">
+                      <div className="flex justify-between font-medium text-emerald-700">
                         <span>Cupom {couponApplied?.code}</span><span>-{formatCurrency(couponDiscount)}</span>
                       </div>
                     )}
@@ -1245,15 +1245,15 @@ export default function CheckoutPage() {
                     )}
                     <div className="flex justify-between text-mid">
                       <span>Frete</span>
-                      <span className={selectedShipping?.priceCents === 0 ? 'text-emerald-700 font-semibold' : ''}>
+                      <span className={selectedShipping?.priceCents === 0 ? 'font-semibold text-emerald-700' : ''}>
                         {selectedShipping ? (selectedShipping.priceCents === 0 ? 'Grátis' : formatCurrency(selectedShipping.priceCents)) : '-'}
                       </span>
                     </div>
-                    <div className="flex justify-between font-bold text-ink pt-2 border-t border-mist mt-1">
+                    <div className="border-mist mt-1 flex justify-between border-t pt-2 font-bold text-ink">
                       <span>Total</span><span>{formatCurrency(total)}</span>
                     </div>
                     {payMethod === 'credit' && installments > 1 && (
-                      <p className="text-[11px] text-faint text-right">{installments}x de {formatCurrency(installVal)}</p>
+                      <p className="text-right text-[11px] text-faint">{installments}x de {formatCurrency(installVal)}</p>
                     )}
                   </div>
                 </div>
@@ -1269,15 +1269,15 @@ export default function CheckoutPage() {
                   </div>
 
                   {pausedNotice && (
-                    <div role="status" className="rounded-2xl border border-mist bg-warm/60 px-4 py-3.5">
+                    <div role="status" className="border border-mist rounded-2xl bg-warm/60 px-4 py-3.5">
                       <p className="text-[13px] font-semibold text-ink">Compras pausadas no momento</p>
-                      <p className="text-[12.5px] text-mid mt-1 leading-relaxed">{pausedNotice}</p>
+                      <p className="mt-1 text-[12.5px] leading-relaxed text-mid">{pausedNotice}</p>
                     </div>
                   )}
                   <button
                     type="submit"
                     disabled={!!pausedNotice || submitting || !selectedShipping || (payMethod === 'credit' && !!cardKey && !cardCanPay)}
-                    className="flex items-center justify-center gap-2.5 w-full h-14 rounded-full bg-ink text-paper text-[15px] font-bold tracking-[0.03em] hover:bg-mid disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 active:scale-[0.99]"
+                    className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-ink text-[15px] font-bold tracking-[0.03em] text-paper transition-colors duration-200 hover:bg-mid active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {submitting
                       ? <><span className="spinner mr-1" />{payMethod === 'credit' ? (cardKey ? 'Processando pagamento…' : 'Redirecionando…') : 'Gerando PIX…'}</>
@@ -1303,26 +1303,26 @@ export default function CheckoutPage() {
           </form>
 
           {/* ── Order summary sticky ── */}
-          <div className="w-full hidden lg:block lg:sticky lg:top-[72px]">
-            <div className="bg-white dark:bg-warm border border-mist rounded-2xl overflow-hidden">
+          <div className="hidden w-full lg:sticky lg:top-[72px] lg:block">
+            <div className="bg-white border border-mist overflow-hidden rounded-2xl dark:bg-warm">
               {/* Header */}
-              <div className="px-5 py-4 border-b border-mist flex items-center justify-between">
-                <h2 className="font-sans text-[10px] font-bold tracking-[0.2em] uppercase text-faint">Seu pedido</h2>
+              <div className="border-mist flex items-center justify-between border-b px-5 py-4">
+                <h2 className="font-sans text-[10px] font-bold tracking-[0.2em] text-faint uppercase">Seu pedido</h2>
                 <span className="text-xs text-faint">{totalItems} {totalItems === 1 ? 'item' : 'itens'}</span>
               </div>
 
               {/* Items */}
-              <div className="px-5 py-4 flex flex-col gap-4">
+              <div className="flex flex-col gap-4 px-5 py-4">
                 {itemRows}
               </div>
 
               {/* Totais */}
-              <div className="px-5 py-4 border-t border-mist flex flex-col gap-2.5">
+              <div className="border-mist flex flex-col gap-2.5 border-t px-5 py-4">
                 {totalRows}
               </div>
 
               {/* Total */}
-              <div className="px-5 py-4 border-t border-mist flex justify-between items-center">
+              <div className="border-mist flex items-center justify-between border-t px-5 py-4">
                 <span className="text-sm font-bold text-ink">Total</span>
                 <div className="text-right">
                   <span className="font-display text-2xl text-ink">{formatCurrency(total)}</span>
@@ -1335,7 +1335,7 @@ export default function CheckoutPage() {
               </div>
 
               {/* Info objetiva, prazo e política */}
-              <div className="px-5 pb-5 border-t border-mist pt-4 flex flex-col gap-2">
+              <div className="border-mist flex flex-col gap-2 border-t px-5 pt-4 pb-5">
                 <div className="flex items-center gap-2 text-[11px] text-faint">
                   <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
                   Troca e devolução em até 7 dias
@@ -1358,7 +1358,7 @@ const STEP_LABELS = ['Identificação', 'Endereço', 'Entrega e pagamento'] as c
 
 function Crumb({ state, label }: { state: 'done' | 'active' | 'pending'; label: string }) {
   return (
-    <span aria-current={state === 'active' ? 'step' : undefined} className={`flex items-center gap-1.5 shrink-0 transition-opacity duration-200 ${state === 'pending' ? 'opacity-40' : ''}`}>
+    <span aria-current={state === 'active' ? 'step' : undefined} className={`flex shrink-0 items-center gap-1.5 transition-opacity duration-200 ${state === 'pending' ? 'opacity-40' : ''}`}>
       {state === 'done' && (
         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="text-emerald-700">
           <polyline points="20 6 9 17 4 12"/>
@@ -1371,5 +1371,5 @@ function Crumb({ state, label }: { state: 'done' | 'active' | 'pending'; label: 
   );
 }
 function CrumbDivider() {
-  return <span className="text-mist text-xs shrink-0">/</span>;
+  return <span className="shrink-0 text-xs text-mist">/</span>;
 }
