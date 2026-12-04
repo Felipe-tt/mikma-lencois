@@ -4,6 +4,7 @@ import { PixPayBlock, PaidCheck } from '@/components/checkout/PIXModal';
 import { groupConsecutiveDays, parseBusinessHours } from '@/lib/business-hours';
 
 import { useEffect, useRef, useState } from 'react';
+import { useNow } from '@/lib/hooks/useClientOnly';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { SwapNote } from '@/components/cart/SwapNote';
@@ -134,6 +135,7 @@ export default function OrderDetailPage() {
     user,
   );
   const [pixTimeUp, setPixTimeUp] = useState(false);
+  const now = useNow();
   // Tempo do PIX acabou com a página aberta: pede para o servidor conferir na
   // AbacatePay. Se não foi pago, o pedido expira e o estoque volta na hora
   // (antes ficava reservado até a limpeza de 48h).
@@ -319,7 +321,7 @@ export default function OrderDetailPage() {
     const d = typeof raw === 'string' ? new Date(raw) : raw?.toDate?.();
     return d && !Number.isNaN(d.getTime()) ? d.toISOString() : undefined;
   })();
-  const pixExpired = pixTimeUp || (!!pixExpiresIso && new Date(pixExpiresIso).getTime() <= Date.now());
+  const pixExpired = pixTimeUp || (!!pixExpiresIso && now !== null && new Date(pixExpiresIso).getTime() <= now);
 
   const trackingIsPriority = !!carrier && (order.status === 'shipped' || order.status === 'delivered');
   // Pedido a caminho com rastreio dos Correios/Jadlog: código, "Rastrear" e

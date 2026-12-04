@@ -312,10 +312,7 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
   // Duração total do PIX (o maior valor visto; um PIX novo reinicia) para a
   // barra de tempo.
   const [totalSecs, setTotalSecs] = useState<number | null>(null);
-  useEffect(() => {
-    if (secondsLeft === null) return;
-    setTotalSecs(t => (t === null || secondsLeft > t ? secondsLeft : t));
-  }, [secondsLeft]);
+  if (secondsLeft !== null && (totalSecs === null || secondsLeft > totalSecs)) setTotalSecs(secondsLeft);
   const fraction = secondsLeft !== null && totalSecs ? secondsLeft / totalSecs : null;
   const [justCopied, setJustCopied] = useState(false);
 

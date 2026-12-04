@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useNow } from '@/lib/hooks/useClientOnly';
 import { parseBusinessHours, getOpenStatus, groupConsecutiveDays } from '@/lib/business-hours';
 
 interface Props {
@@ -23,15 +23,9 @@ export function BusinessHoursCard({ businessHours, timezone = 'America/Sao_Paulo
   // "Aberto" e o outro "Fechado", e o React acusa erro de hidratação
   // (e a badge pisca errado na tela por um instante).
   // Com null, servidor e o primeiro render do cliente mostram o mesmo
-  // placeholder neutro; só depois de montar (useEffect, só roda no
+  // placeholder neutro; só depois de montar (useNow, só no
   // cliente) é que calculamos o horário de verdade.
-  const [now, setNow] = useState<number | null>(null);
-
-  useEffect(() => {
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(id);
-  }, []);
+  const now = useNow();
 
   const hours = parseBusinessHours(businessHours);
   const status = now !== null ? getOpenStatus(hours, timezone) : null;

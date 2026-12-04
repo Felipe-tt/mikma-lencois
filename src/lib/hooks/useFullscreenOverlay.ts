@@ -1,4 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+
+function subscribeViewport(onChange: () => void) {
+  window.visualViewport?.addEventListener('resize', onChange);
+  window.visualViewport?.addEventListener('scroll', onChange);
+  window.addEventListener('resize', onChange);
+  return () => {
+    window.visualViewport?.removeEventListener('resize', onChange);
+    window.visualViewport?.removeEventListener('scroll', onChange);
+    window.removeEventListener('resize', onChange);
+  };
+}
+
+const noSubscribe = () => () => {};
+
+function readViewportHeight() {
+  return window.visualViewport?.height ?? window.innerHeight;
+}
+
+const noHeight = () => null;
 
 /**
  * Trava o scroll do body e calcula a altura real da viewport visível
@@ -20,10 +39,14 @@ import { useEffect, useState } from 'react';
  * um componente que também tem um modo de tela cheia).
  */
 export function useFullscreenOverlay(enabled: boolean = true): number | null {
-  const [height, setHeight] = useState<number | null>(null);
+  const height = useSyncExternalStore(
+    enabled ? subscribeViewport : noSubscribe,
+    enabled ? readViewportHeight : noHeight,
+    noHeight,
+  );
 
   useEffect(() => {
-    if (!enabled) { setHeight(null); return; }
+    if (!enabled) return;
 
     const prevOverflow = document.body.style.overflow;
     const prevPosition = document.body.style.position;
@@ -38,15 +61,6 @@ export function useFullscreenOverlay(enabled: boolean = true): number | null {
     document.body.style.width = '100%';
     document.body.style.top = `-${scrollY}px`;
 
-    function update() {
-      const vv = window.visualViewport;
-      setHeight(vv ? vv.height : window.innerHeight);
-    }
-    update();
-
-    window.visualViewport?.addEventListener('resize', update);
-    window.visualViewport?.addEventListener('scroll', update);
-    window.addEventListener('resize', update);
 
     return () => {
       document.body.style.overflow = prevOverflow;
@@ -54,9 +68,6 @@ export function useFullscreenOverlay(enabled: boolean = true): number | null {
       document.body.style.width = prevWidth;
       document.body.style.top = '';
       window.scrollTo(0, scrollY);
-      window.visualViewport?.removeEventListener('resize', update);
-      window.visualViewport?.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
     };
   }, [enabled]);
 

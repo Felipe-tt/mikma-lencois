@@ -12,6 +12,7 @@ import type { Product } from '@/types';
 import { formatCurrency } from '@/lib/utils/format';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { readDraftName } from '@/lib/productDraft';
+import { useClientValue } from '@/lib/hooks/useClientOnly';
 
 export default function PainelProdutosPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -21,8 +22,7 @@ export default function PainelProdutosPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [loadError, setLoadError] = useState(false);
   // Cadastro que ficou pela metade neste aparelho (rascunho salvo sozinho).
-  const [draftName, setDraftName] = useState<string | null>(null);
-  useEffect(() => { setDraftName(readDraftName()); }, []);
+  const draftName = useClientValue(readDraftName, null);
 
   useEffect(() => {
     return onSnapshot(

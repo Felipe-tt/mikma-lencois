@@ -163,9 +163,10 @@ export default function ProductForm({ initial }: Props) {
   // preferência mesmo tamanho) já cadastrados e sugere a média. Só uma
   // sugestão clicável, nunca preenche sozinho — preço é decisão de
   // negócio, não algo pra automatizar sem confirmação.
-  const [priceSuggestion, setPriceSuggestion] = useState<number | null>(null);
+  const [suggestionState, setPriceSuggestion] = useState<number | null>(null);
+  const priceSuggestion = isEdit || !category ? null : suggestionState;
   useEffect(() => {
-    if (isEdit || !category) { setPriceSuggestion(null); return; }
+    if (isEdit || !category) return;
     let cancelled = false;
     const t = setTimeout(async () => {
       try {
@@ -255,6 +256,9 @@ export default function ProductForm({ initial }: Props) {
     if (weightEditedManually) return;
     const suggested = defaultWeightsBySize[size as keyof typeof defaultWeightsBySize];
     if (!suggested) return;
+    // Preenchimento automático com destaque de 900 ms, encadeado com o
+    // effect acima (tamanho trocado destrava o peso): fica no effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setWeightKg(String(suggested));
     setJustAutoUpdatedWeight(true);
     const t = setTimeout(() => setJustAutoUpdatedWeight(false), 900);
@@ -421,6 +425,8 @@ export default function ProductForm({ initial }: Props) {
   const [justAutoUpdated, setJustAutoUpdated] = useState(false);
   useEffect(() => {
     if (nameEditedManually) return;
+    // Nome sugerido entra com destaque de 900 ms (mesmo padrão do peso).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setName(currentNameSuggestion);
     setJustAutoUpdated(true);
     const t = setTimeout(() => setJustAutoUpdated(false), 900);
@@ -445,6 +451,8 @@ export default function ProductForm({ initial }: Props) {
     if (isEdit) return;
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
+      // localStorage só existe no navegador; lido uma vez ao abrir.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (raw) setPendingDraft(JSON.parse(raw));
     } catch { /* localStorage indisponível ou JSON corrompido, ignora */ }
     if (new URLSearchParams(window.location.search).has('continuar')) autoRestoreRef.current = true;
@@ -592,11 +600,10 @@ export default function ProductForm({ initial }: Props) {
   const weightKgValid = parseDecimal(weightKg) > 0;
 
   // O aviso some sozinho assim que o campo fica certo.
-  useEffect(() => {
-    if (!fieldError) return;
+  if (fieldError) {
     const ok = { fotos: images.length > 0, nome: !!name.trim(), preco: priceValid, peso: weightKgValid, cor: rows.length > 0 && !colorUnchosen && !colorPending }[fieldError.field];
     if (ok) setFieldError(null);
-  }, [fieldError, images.length, name, priceValid, weightKgValid, rows.length, colorUnchosen, colorPending]);
+  }
 
   function failField(field: FieldKey, msg: string, elementId: string) {
     setError('');

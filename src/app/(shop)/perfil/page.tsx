@@ -22,8 +22,11 @@ import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCep, isValidPhone, BR_S
 export default function PerfilPage() {
   const { user, userData, loading, logout } = useAuth();
   const router = useRouter();
-  const [name, setName] = useState('');
+  const [typedName, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
+  // O nome chega depois do primeiro render (userData carrega à parte):
+  // até a pessoa mexer no campo, ele mostra o nome salvo.
+  const name = nameTouched ? typedName : (userData?.name ?? user?.displayName ?? '');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
@@ -47,12 +50,6 @@ export default function PerfilPage() {
   const [resetSent, setResetSent] = useState(false);
   const [sendingReset, setSendingReset] = useState(false);
   const [exporting, setExporting] = useState(false);
-
-  // O nome chega depois do primeiro render (userData carrega à parte):
-  // antes o campo nascia vazio e ficava vazio.
-  useEffect(() => {
-    if (!nameTouched) setName(userData?.name ?? user?.displayName ?? '');
-  }, [userData?.name, user?.displayName, nameTouched]);
 
   useEffect(() => {
     if (!loading && !user) { setReturnTo('/perfil'); router.replace('/entrar'); }

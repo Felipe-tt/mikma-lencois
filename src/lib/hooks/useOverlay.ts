@@ -144,9 +144,11 @@ export function useOverlay({ open, ...rest }: OverlayOptions) {
   const [mounted, setMounted] = useState(open);
   const [state, setState] = useState<'open' | 'closed'>('closed');
 
+  // Abriu: monta já no render; fechar desmonta só depois da animação.
+  if (open && !mounted) setMounted(true);
+
   useEffect(() => {
     if (open) {
-      setMounted(true);
       // Dois frames: o primeiro pinta o estado fechado, o segundo dispara
       // a transição de entrada (sem isso o navegador pula direto pro fim).
       let inner = 0;
@@ -155,12 +157,13 @@ export function useOverlay({ open, ...rest }: OverlayOptions) {
       });
       return () => { cancelAnimationFrame(outer); cancelAnimationFrame(inner); };
     }
-    setState('closed');
-    const t = setTimeout(() => setMounted(false), OVERLAY_EXIT_MS);
+    // Fechado já devolve 'closed' (ver retorno); o estado interno volta
+    // junto com a desmontagem, pronto pra animar a próxima abertura.
+    const t = setTimeout(() => { setMounted(false); setState('closed'); }, OVERLAY_EXIT_MS);
     return () => clearTimeout(t);
   }, [open]);
 
   useOverlayBehavior({ active: open, ...rest });
 
-  return { mounted, state };
+  return { mounted, state: open ? state : 'closed' };
 }

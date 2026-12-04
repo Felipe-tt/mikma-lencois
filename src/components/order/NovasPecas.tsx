@@ -43,6 +43,8 @@ export function NovasPecas({ order, qty, defeito, getToken, onChange }: {
   const chave = JSON.stringify(novos);
 
   // Cotação no servidor: preço da peça nova e frete até o endereço do pedido.
+  // Mostra "calculando" na hora e busca depois de 350 ms sem mudança.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (defeito) { onChange({ novos: novos.map(n => ({ ...n, productId: order.items.find(i => i.sku === n.no)!.productId, variantId: order.items.find(i => i.sku === n.no)!.variant.id })), cotacao: null, pronto: true }); return; }
     if (!novos.length) { setCotacao(null); onChange({ novos, cotacao: null, pronto: false }); return; }
@@ -66,6 +68,7 @@ export function NovasPecas({ order, qty, defeito, getToken, onChange }: {
     return () => { vivo = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave, defeito]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   if (!linhas.length) return null;
 

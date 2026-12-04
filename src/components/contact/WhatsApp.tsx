@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
+import { useNow } from '@/lib/hooks/useClientOnly';
 import { usePathname } from 'next/navigation';
 import { whatsappWithText } from '@/lib/whatsapp';
 import { getOpenStatus, parseBusinessHours } from '@/lib/business-hours';
@@ -24,17 +25,18 @@ export function useWhatsApp() {
 
 /** "respondemos a partir das 8h" fora do horário (só depois de montar: o horário é do aparelho). */
 function useClosedHint(hours?: string, timeZone?: string) {
-  const [hint, setHint] = useState('');
-  useEffect(() => {
-    if (!hours) return;
-    try {
-      const st = getOpenStatus(parseBusinessHours(hours), timeZone);
-      const label = st.nextChangeLabel ?? '';
-      const today = label.match(/^Abre hoje às (.+)$/);
-      setHint(st.isOpen ? '' : today ? `Respondemos a partir das ${today[1]}` : label ? `Respondemos quando abrir (${label.charAt(0).toLowerCase()}${label.slice(1)})` : '');
-    } catch { setHint(''); }
-  }, [hours, timeZone]);
-  return hint;
+  const now = useNow();
+  if (!hours || now === null) return '';
+  try {
+    const st = getOpenStatus(parseBusinessHours(hours), timeZone);
+    if (st.isOpen) return '';
+    const label = st.nextChangeLabel ?? '';
+    const today = label.match(/^Abre hoje às (.+)$/);
+    if (today) return `Respondemos a partir das ${today[1]}`;
+    return label ? `Respondemos quando abrir (${label.charAt(0).toLowerCase()}${label.slice(1)})` : '';
+  } catch {
+    return '';
+  }
 }
 
 export function WhatsAppIcon({ size = 15, className = '' }: { size?: number; className?: string }) {

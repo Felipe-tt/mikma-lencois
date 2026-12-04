@@ -258,6 +258,8 @@ export default function ImportarCsvPage() {
     }
   }, []);
 
+  // Busca os dados ao abrir (e quando o filtro muda): carregar do servidor é o uso certo de um effect.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { fetchDrafts(); }, [fetchDrafts]);
 
   function handleCsvUpload(e: React.ChangeEvent<HTMLInputElement>) {

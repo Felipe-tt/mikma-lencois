@@ -36,7 +36,12 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
   const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { setOpen(false); }, [pathname]);
+  // Trocou de página: fecha o menu (ajuste no render, sem effect).
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setOpen(false);
+  }
   // Drawer fica sempre montado (desliza com transform); aqui só trava o
   // scroll, fecha com Esc e prende o foco enquanto está aberto.
   useOverlayBehavior({ active: open, onClose: () => setOpen(false), panelRef: drawerRef });

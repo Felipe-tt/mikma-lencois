@@ -45,6 +45,16 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, pathname }: Pr
   // No celular a lupa abre o menu já com o campo de busca focado (a
   // busca inline do header só existe do md pra cima).
   const [focusSearch, setFocusSearch] = useState(false);
+  // Trocou de página: fecha menu e busca. Ajustado no render (padrão do
+  // React para "resetar quando a prop muda"), sem um render a mais.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setMenuOpen(false);
+    setSearchOpen(false);
+    setQuery('');
+  }
+  if (!menuOpen && focusSearch) setFocusSearch(false);
   const drawer = useOverlay({
     open: menuOpen,
     onClose: () => setMenuOpen(false),
@@ -58,9 +68,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, pathname }: Pr
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  useEffect(() => { setMenuOpen(false); setSearchOpen(false); setQuery(''); }, [pathname]);
   useEffect(() => { if (searchOpen) setTimeout(() => searchRef.current?.focus(), 80); }, [searchOpen]);
-  useEffect(() => { if (!menuOpen) setFocusSearch(false); }, [menuOpen]);
 
   // Entrar/Cadastrar pelo header volta pra página onde a pessoa estava
   // (antes sempre caía na home depois do login).
