@@ -5,8 +5,17 @@ export function formatCurrency(cents: number): string {
   }).format(cents / 100);
 }
 
+/**
+ * Datas sempre no horário de Brasília. Sem o fuso, o servidor (UTC) e o
+ * navegador formatavam diferente: avaliação feita depois das 21h aparecia
+ * com o dia seguinte no HTML do servidor e o React reclamava da diferença
+ * ao hidratar.
+ */
+const TIME_ZONE = 'America/Sao_Paulo';
+
 export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: TIME_ZONE,
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -15,6 +24,7 @@ export function formatDate(iso: string): string {
 
 export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: TIME_ZONE,
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
