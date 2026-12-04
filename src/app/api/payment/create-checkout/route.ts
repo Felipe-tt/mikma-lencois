@@ -13,7 +13,7 @@ import { notifyInApp } from '@/lib/push/notifyInApp';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { computeCardTotalCents, installmentFeeRate, cardMinCents, maxInstallments } from '@/lib/orderPricing';
 import { createCheckoutSchema } from './schema';
-import { loadVerifiedCart, quoteCartCoupon, chooseShipping, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
+import { quoteOrder, recentPendingOrder, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abacatepayApi';
 import { cardFeeFor } from '@/lib/gatewayFees';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
@@ -39,15 +39,11 @@ export async function POST(req: NextRequest) {
     if (!parsedBody.ok) return parsedBody.response;
     const { address, installments: parsedInstallments, shipping, cardToken, expectedTotalCents, customer } = parsedBody.data;
 
-    const cart = await loadVerifiedCart(uid, decoded, settings);
-    if (cart instanceof NextResponse) return cart;
+    const quote = await quoteOrder(uid, decoded, settings, address.cep, shipping.carrier);
+    if (quote instanceof NextResponse) return quote;
+    const { cart, coupon, shippingChoice } = quote;
     const { verifiedItems, productsCents } = cart;
-
-    const coupon = await quoteCartCoupon(cart.cartCouponCode, uid, productsCents);
     const { couponDiscountCents, couponCode } = coupon;
-
-    const shippingChoice = await chooseShipping(address.cep, shipping.carrier, settings, cart, couponDiscountCents);
-    if (shippingChoice instanceof NextResponse) return shippingChoice;
     const { matchedShipping } = shippingChoice;
     const shippingCents = matchedShipping.priceCents;
 
@@ -91,24 +87,16 @@ export async function POST(req: NextRequest) {
     // Ver mesmo mecanismo em create-pix/route.ts. Só reaproveita se: mesmo
     // usuário, cartão, criado há pouco, e com o MESMO valor calculado agora.
     if (!cardToken) {
-      const recentCutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-      const existingSnap = await adminDb.collection('orders')
-        .where('userId', '==', uid)
-        .where('status', '==', 'pending_payment')
-        .where('payment.method', '==', 'card')
-        .orderBy('createdAt', 'desc')
-        .limit(1)
-        .get();
-      const existing = existingSnap.docs[0]?.data();
+      const recent = await recentPendingOrder(uid, 'card');
+      const existing = recent?.data;
       if (
-        existing &&
-        existing.createdAt > recentCutoff &&
+        recent && existing &&
         existing.totalCents === totalCents &&
         existing.payment?.installments === parsedInstallments &&
         existing.payment?.checkoutUrl
       ) {
         return NextResponse.json({
-          orderId: existingSnap.docs[0].id,
+          orderId: recent.id,
           checkoutUrl: existing.payment.checkoutUrl,
           totalCents: existing.totalCents,
           installments: existing.payment.installments,

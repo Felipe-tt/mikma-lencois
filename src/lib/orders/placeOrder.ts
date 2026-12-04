@@ -203,6 +203,40 @@ export function deliveryFields({ matchedShipping: s, uberSandbox }: ChosenShippi
 }
 
 /**
+ * Carrinho conferido, cupom e frete escolhido: os três passos que
+ * create-pix e create-checkout fazem antes de calcular o total.
+ */
+export async function quoteOrder(
+  uid: string, decoded: DecodedIdToken, settings: Settings, cep: string, carrier: string,
+): Promise<NextResponse | { cart: VerifiedCart; coupon: CouponQuote; shippingChoice: ChosenShipping }> {
+  const cart = await loadVerifiedCart(uid, decoded, settings);
+  if (cart instanceof NextResponse) return cart;
+  const coupon = await quoteCartCoupon(cart.cartCouponCode, uid, cart.productsCents);
+  const shippingChoice = await chooseShipping(cep, carrier, settings, cart, coupon.couponDiscountCents);
+  if (shippingChoice instanceof NextResponse) return shippingChoice;
+  return { cart, coupon, shippingChoice };
+}
+
+/**
+ * Pedido do mesmo cliente e meio de pagamento criado nos últimos 2 minutos
+ * e ainda aguardando pagamento: duplo clique ou duas abas. Sem isso, cada
+ * clique criava um pedido e reservava o estoque do mesmo carrinho até o
+ * cron de expiração rodar. Quem chama confere se o valor é o mesmo.
+ */
+export async function recentPendingOrder(uid: string, method: 'pix' | 'card') {
+  const snap = await adminDb.collection('orders')
+    .where('userId', '==', uid)
+    .where('status', '==', 'pending_payment')
+    .where('payment.method', '==', method)
+    .orderBy('createdAt', 'desc')
+    .limit(1)
+    .get();
+  const doc = snap.docs[0];
+  const recentCutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+  return doc && doc.data().createdAt > recentCutoff ? { id: doc.id, data: doc.data() } : null;
+}
+
+/**
  * Teto de pedidos aguardando pagamento por cliente. Cada um reserva estoque
  * até pagar ou expirar (48h): sem teto, uma conta segura o estoque inteiro
  * da loja sem pagar. Cliente real tem 1, no máximo 2.
