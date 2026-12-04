@@ -324,12 +324,13 @@ export async function POST(req: NextRequest) {
         extra: { orderId, responseBody: checkText.slice(0, 1000) },
       });
       await rollbackUnpaidOrder(orderId);
-      // Clean up temp product (best-effort)
-      fetch(`${ABACATEPAY_BASE}/products/delete`, {
+      // Apaga o produto temporário (best-effort). Com await: no Cloud Run a
+      // CPU para depois da resposta e uma chamada solta podia nem sair.
+      await fetch(`${ABACATEPAY_BASE}/products/delete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ABACATEPAY_KEY}` },
         body: JSON.stringify({ id: abacateProduct.id }),
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(3_000),
       }).catch(() => {});
       return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });
     }
