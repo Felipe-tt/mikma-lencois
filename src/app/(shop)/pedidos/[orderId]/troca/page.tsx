@@ -39,7 +39,7 @@ type Troca = ReturnRequest & {
 interface Loja { endereco: string; mapa: string; horario?: string; fuso?: string }
 
 const dataLonga = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
-const dataCurta = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
+const dataCurta = (iso?: string) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
 
 /**
  * Página da troca ou devolução: em que pé está e como as peças voltam.
