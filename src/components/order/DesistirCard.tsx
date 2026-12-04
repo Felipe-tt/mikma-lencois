@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import type { Order } from '@/types';
+import { callApi } from '@/lib/callApi';
 
 /**
  * "Desistir da compra" no pedido pago que ainda não chegou (CDC, art. 49;
@@ -26,11 +27,7 @@ export function DesistirCard({ order, user }: {
     setSending(true);
     setError('');
     try {
-      const res = await fetch(`/api/orders/${order.id}/desistir`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-      });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi(`/api/orders/${order.id}/desistir`, { method: 'DELETE' });
       if (!res.ok) setError(data.error ?? 'Não foi possível agora. Tente de novo.');
     } catch {
       setError('Erro de conexão. Verifique sua internet e tente de novo.');
@@ -50,11 +47,7 @@ export function DesistirCard({ order, user }: {
     setSending(true);
     setError('');
     try {
-      const res = await fetch(`/api/orders/${order.id}/desistir`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-      });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi(`/api/orders/${order.id}/desistir`, { method: 'POST' });
       // Deu certo: o pedido (ao vivo na página) passa a mostrar o aviso abaixo.
       if (!res.ok) setError(data.error ?? 'Não foi possível enviar agora. Tente de novo.');
     } catch {

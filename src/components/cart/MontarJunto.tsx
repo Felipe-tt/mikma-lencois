@@ -6,6 +6,7 @@ import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
 import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { CHAT_MAX } from '@/lib/sharedCart';
+import { callApi } from '@/lib/callApi';
 
 /**
  * "Montar junto": link secreto pra outras pessoas mexerem neste carrinho
@@ -40,7 +41,7 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
     const ping = () => {
       setNow(Date.now());
       if (document.visibilityState !== 'visible') return;
-      user.getIdToken().then(t => fetch('/api/cart/share', { method: 'PUT', headers: { Authorization: `Bearer ${t}` } })).catch(() => {});
+      callApi('/api/cart/share', { method: 'PUT' }).catch(() => {});
     };
     ping();
     const t = setInterval(ping, 45_000);
@@ -71,8 +72,8 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
   async function call(method: 'POST' | 'DELETE' | 'PATCH') {
     setBusy(true); setError('');
     try {
-      const res = await fetch('/api/cart/share', { method, headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
-      if (!res.ok) setError((await res.json().catch(() => ({}))).error ?? 'Não deu certo. Tente de novo.');
+      const { res, data } = await callApi('/api/cart/share', { method });
+      if (!res.ok) setError(data.error ?? 'Não deu certo. Tente de novo.');
     } catch { setError('Sem conexão. Tente de novo.'); }
     finally { setBusy(false); }
   }

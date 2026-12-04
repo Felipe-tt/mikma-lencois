@@ -8,6 +8,7 @@ import { MOTIVOS, devolucaoPadrao, motivoFinal, motivoPedeTexto, opcoesDevolucao
 import { formatCurrency } from '@/lib/utils/format';
 import { NovasPecas, type Cotacao, type NovaEscolhida } from './NovasPecas';
 import type { Order, ReturnRequest } from '@/types';
+import { callApi } from '@/lib/callApi';
 
 type Devolucao = ReturnRequest & {
   defeito?: boolean;
@@ -125,12 +126,10 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
     try {
       let caminhos: string[];
       try { caminhos = await enviarFotos(); } catch { setError('Não deu para enviar as fotos. Confira a conexão e tente de novo.'); return; }
-      const res = await fetch(`/api/orders/${order.id}/troca`, {
+      const { res, data } = await callApi(`/api/orders/${order.id}/troca`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
-        body: JSON.stringify({ type: tipo === 'devolucao' ? 'devolucao' : 'troca', defeito: tipo === 'defeito', semUso: tipo !== 'defeito' && semUso, motivo, reason: reason.trim(), devolverPor: por, items, ...(tipo !== 'devolucao' ? { novos: troca.novos } : {}), ...(caminhos.length ? { fotos: caminhos } : {}) }),
+        body: { type: tipo === 'devolucao' ? 'devolucao' : 'troca', defeito: tipo === 'defeito', semUso: tipo !== 'defeito' && semUso, motivo, reason: reason.trim(), devolverPor: por, items, ...(tipo !== 'devolucao' ? { novos: troca.novos } : {}), ...(caminhos.length ? { fotos: caminhos } : {}) },
       });
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) setError(data.error ?? 'Não foi possível enviar agora. Tente de novo.');
       else setOpen(false);
     } catch {
