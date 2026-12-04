@@ -9,7 +9,7 @@ import isEmail from 'validator/lib/isEmail';
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { isValidCpf as isValidCpfLib, isValidPhone as isValidBrPhone } from '@brazilian-utils/brazilian-utils';
 
-export type FieldResult = { ok: true; value: string } | { ok: false; error: string };
+type FieldResult = { ok: true; value: string } | { ok: false; error: string };
 
 const ok = (value: string): FieldResult => ({ ok: true, value });
 const fail = (error: string): FieldResult => ({ ok: false, error });

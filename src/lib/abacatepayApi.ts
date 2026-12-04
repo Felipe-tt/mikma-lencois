@@ -9,13 +9,13 @@
  *   novo (o estorno é sempre do valor total e a AbacatePay recusa o segundo).
  */
 
-export const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
+const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 
-export function abacatePayKey(sandbox: boolean): string {
+function abacatePayKey(sandbox: boolean): string {
   return (sandbox ? process.env.ABACATEPAY_SANDBOX_API_KEY : process.env.ABACATEPAY_API_KEY) ?? '';
 }
 
-export type AbacateResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
+type AbacateResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
 async function request<T>(path: string, sandbox: boolean, init: { method?: 'GET' | 'POST'; body?: unknown; timeoutMs?: number } = {}): Promise<AbacateResult<T>> {
   const key = abacatePayKey(sandbox);
@@ -43,7 +43,7 @@ async function request<T>(path: string, sandbox: boolean, init: { method?: 'GET'
   return last;
 }
 
-export type ChargeStatus = 'PENDING' | 'EXPIRED' | 'CANCELLED' | 'PAID' | 'APPROVED' | 'UNDER_DISPUTE' | 'REFUNDED' | 'REDEEMED' | 'FAILED' | 'ACTIVE';
+type ChargeStatus = 'PENDING' | 'EXPIRED' | 'CANCELLED' | 'PAID' | 'APPROVED' | 'UNDER_DISPUTE' | 'REFUNDED' | 'REDEEMED' | 'FAILED' | 'ACTIVE';
 
 /** Status do PIX transparente (`pix_char_...`). Sem cache, feito para polling. */
 export function checkPixStatus(txId: string, sandbox: boolean) {
@@ -55,7 +55,7 @@ export function getCheckoutStatus(checkoutId: string, sandbox: boolean) {
   return request<{ id: string; status: ChargeStatus; externalId: string | null }>(`/checkouts/get?id=${encodeURIComponent(checkoutId)}`, sandbox);
 }
 
-export interface AbacateRefund { id: string; status: string; amount: number; reason: string | null; originalId: string }
+interface AbacateRefund { id: string; status: string; amount: number; reason: string | null; originalId: string }
 
 /**
  * Estorno total. Cobrança transparente (PIX `pix_char_` ou cartão `card_`):
@@ -73,7 +73,7 @@ export function refundCharge(kind: 'transparent' | 'checkout', id: string, reaso
 // taxa sai do próprio valor; quem chama soma a taxa para o cliente receber
 // o valor cheio. Uma transferência por loja a cada 30 s; o externalId é a
 // chave de idempotência (repetir devolve a mesma transferência).
-export interface AbacateTransfer { id: string; status: string; amount: number; platformFee: number; receiptUrl?: string; externalId?: string }
+interface AbacateTransfer { id: string; status: string; amount: number; platformFee: number; receiptUrl?: string; externalId?: string }
 
 export function sendPixTransfer(body: { amount: number; externalId: string; description?: string; cpf: string }, sandbox: boolean) {
   return request<AbacateTransfer>('/pix/send', sandbox, {
@@ -89,7 +89,7 @@ export function getPixTransfer(id: string, sandbox: boolean) {
 
 // ── Cartão no próprio site (checkout transparente) ──────────────────────────
 
-export interface CardCharge {
+interface CardCharge {
   id: string;             // card_...
   amount: number;
   status: ChargeStatus;

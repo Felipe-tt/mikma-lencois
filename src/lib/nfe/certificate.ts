@@ -10,7 +10,7 @@ import { adminDb } from '@/lib/firebase/admin';
  * Sem certificado, nenhuma nota é gerada.
  */
 
-export interface CertInfo {
+interface CertInfo {
   titular: string;
   cnpj: string | null;
   validFrom: string;
@@ -27,14 +27,14 @@ function key(): Buffer {
   return Buffer.from(hkdfSync('sha256', secret, 'mikma-nfe', 'certificado-a1', 32));
 }
 
-export function seal(data: Buffer): string {
+function seal(data: Buffer): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key(), iv);
   const enc = Buffer.concat([cipher.update(data), cipher.final()]);
   return [iv, cipher.getAuthTag(), enc].map(b => b.toString('base64')).join('.');
 }
 
-export function unseal(sealed: string): Buffer {
+function unseal(sealed: string): Buffer {
   const [iv, tag, enc] = sealed.split('.').map(s => Buffer.from(s, 'base64'));
   const decipher = createDecipheriv('aes-256-gcm', key(), iv);
   decipher.setAuthTag(tag);

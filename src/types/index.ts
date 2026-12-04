@@ -324,17 +324,6 @@ export interface Coupon {
   firstPurchaseOnly?: boolean
 }
 
-// ─── Delivery ────────────────────────────────────────────────────────────────
-export type DeliveryCarrier = 'uber_direct' | 'melhor_envio' | 'disk_tenha'
-
-export interface DeliveryQuote {
-  carrier: DeliveryCarrier
-  label: string
-  priceCents: number
-  estimatedDays: number
-  available: boolean
-}
-
 // ─── Mensagens (caixa de e-mail no painel) ──────────────────────────────────
 export interface EmailAttachment {
   filename: string

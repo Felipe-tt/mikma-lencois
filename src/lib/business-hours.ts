@@ -79,7 +79,7 @@ function timeToMinutes(t: string): number {
  * horário local do servidor, por isso o fuso deve sempre ser passado
  * a partir das configurações da loja.
  */
-export interface OpenStatus {
+interface OpenStatus {
   isOpen: boolean;
   // Próxima mudança de estado, em texto pronto para exibir.
   nextChangeLabel: string;
@@ -160,7 +160,7 @@ export function getOpenStatus(hours: BusinessHours, timeZone = 'America/Sao_Paul
 }
 
 /** Formata os intervalos de um dia em texto curto, ex: "07:00–12:00, 13:00–17:00" */
-export function formatDayRanges(day: DayHours): string {
+function formatDayRanges(day: DayHours): string {
   if (day.closed || day.ranges.length === 0) return 'Fechado';
   return day.ranges.map(r => `${r.open}–${r.close}`).join(', ');
 }
@@ -190,7 +190,7 @@ export function groupConsecutiveDays(hours: BusinessHours): { label: string; tex
   return groups;
 }
 
-export interface DispatchWindow {
+interface DispatchWindow {
   /** Dá para sair hoje. */
   today: boolean;
   /** "hoje", "amanhã" ou o dia da semana ("sábado"). */

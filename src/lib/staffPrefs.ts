@@ -12,7 +12,7 @@ import { db } from '@/lib/firebase/db';
  * o campo `role` não mude, ver firestore.rules, então não precisa de
  * coleção nova nem regra nova.
  */
-export interface StaffPrefs {
+interface StaffPrefs {
   lastYarnCount?: string;
   lastCategory?: string;
   lastSize?: string;

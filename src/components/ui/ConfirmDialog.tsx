@@ -32,7 +32,7 @@ import { useOverlay } from '@/lib/hooks/useOverlay';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-export type ConfirmOptions = {
+type ConfirmOptions = {
   /** Texto principal, a pergunta ou aviso */
   message: string;
   /** Subtexto opcional, menor, abaixo do message */

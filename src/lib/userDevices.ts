@@ -81,7 +81,7 @@ async function rememberDevice(db: Firestore, uid: string, deviceId: string, labe
   });
 }
 
-export interface LoginAccess {
+interface LoginAccess {
   deviceId: string;
   userAgent: string | null;
   ip: string;
@@ -107,7 +107,7 @@ export interface DeviceAlertDeps {
   confirmedByEmail?: () => Promise<boolean>;
 }
 
-export type DeviceOutcome = 'skipped' | 'known' | 'remembered' | 'limited' | 'alerted';
+type DeviceOutcome = 'skipped' | 'known' | 'remembered' | 'limited' | 'alerted';
 
 /** Registra o aparelho deste login de cliente e avisa a dona da conta se for novo. */
 export async function noteCustomerLogin(

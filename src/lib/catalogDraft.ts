@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { SIZES } from '@/lib/productOptions';
 import { formatColorName } from '@/lib/colorNameMatch';
 
-export const DraftImageSchema = z.object({
+const DraftImageSchema = z.object({
   url: z.string().url().max(500),
   // Caminho no Storage, pra permitir apagar depois. Restrito ao padrão
   // exato gerado pela rota sign-upload (products/AAAA/MM/draft_*.webp) -

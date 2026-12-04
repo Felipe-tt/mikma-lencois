@@ -47,7 +47,7 @@ export interface PackageDimensions {
   lengthCm: number;
 }
 
-export interface ShippingQuoteResult {
+interface ShippingQuoteResult {
   options: ShippingOption[];
   distKm: number;
   isLocal: boolean;

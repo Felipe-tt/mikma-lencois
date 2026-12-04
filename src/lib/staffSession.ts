@@ -25,7 +25,7 @@ export const STAFF_SESSION_COOKIE = '__session';
 // rota de API o aceita) e o logout o apaga.
 export const STAFF_SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
-export interface StaffSessionPayload {
+interface StaffSessionPayload {
   uid: string;
   role: 'seller' | 'admin';
   exp: number; // epoch seconds

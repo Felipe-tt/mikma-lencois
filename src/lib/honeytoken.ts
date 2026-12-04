@@ -25,7 +25,7 @@ export const HONEY_LOGIN_EMAILS = new Set([
 ]);
 
 /** Documento com a chave falsa (coleção sem acesso pelas regras do Firestore). */
-export const HONEY_DOC = { collection: 'integracoes', id: 'parceiros' } as const;
+const HONEY_DOC = { collection: 'integracoes', id: 'parceiros' } as const;
 
 /** Chave falsa derivada do segredo da equipe: estável, sem segredo novo. */
 export function honeyApiKey(secret: string): string {
@@ -53,7 +53,7 @@ export async function ensureHoneyDoc(secret: string | undefined): Promise<void> 
   });
 }
 
-export interface HoneyHit {
+interface HoneyHit {
   kind: 'login-isca' | 'chave-api';
   ip: string;
   userAgent?: string | null;

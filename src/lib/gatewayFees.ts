@@ -10,7 +10,7 @@
  * valor cobrado em platformFee). Mudou, o painel atualiza sozinho e avisa.
  */
 
-export interface GatewayFeeSettings {
+interface GatewayFeeSettings {
   abacateFeePixCents: number;
   abacateFeePixInPrice: boolean;
   abacateFeeCardFixedCents: number;
@@ -62,13 +62,13 @@ export function cardFeePct(f: GatewayFeeSettings, installments: number): number 
   return f.abacateFeeCardPct7a12;
 }
 
-export interface CardFee {
+interface CardFee {
   fixedCents: number;
   /** Fração, ex: 0.035 para 3,5%. */
   rate: number;
 }
 
-export const NO_CARD_FEE: CardFee = { fixedCents: 0, rate: 0 };
+const NO_CARD_FEE: CardFee = { fixedCents: 0, rate: 0 };
 
 /** Taxa do cartão que o cliente paga nesse parcelamento (zero se a loja absorve). */
 export function cardFeeFor(s: Partial<Record<keyof GatewayFeeSettings, unknown>> | undefined, installments: number): CardFee {

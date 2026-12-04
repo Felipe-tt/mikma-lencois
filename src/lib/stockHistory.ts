@@ -11,7 +11,7 @@
  */
 export type OrderStockSource = 'online_sale' | 'order_cancel';
 
-export interface OrderStockLog {
+interface OrderStockLog {
   type: 'in' | 'out';
   quantity: number;
   reason: string;

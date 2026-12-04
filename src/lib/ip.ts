@@ -12,7 +12,7 @@ export function isPlausibleIp(value: string): boolean {
 }
 
 /** Header que a Cloudflare injeta (Transform Rule) com o segredo compartilhado. */
-export const EDGE_HEADER = 'x-mikma-edge';
+const EDGE_HEADER = 'x-mikma-edge';
 
 type Headers = { get(name: string): string | null };
 

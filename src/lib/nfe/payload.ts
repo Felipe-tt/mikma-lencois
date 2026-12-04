@@ -40,7 +40,7 @@ export interface NfeOrder {
   delivery?: { carrier?: string };
 }
 
-export interface NfeCustomer {
+interface NfeCustomer {
   name: string;
   cpf: string;
   email?: string;
@@ -329,7 +329,7 @@ export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConf
   return { chave, nfe: { indSinc: 1, idLote: id.numero, NFe: { infNFe } } };
 }
 
-export interface NfeDevolucaoInput {
+interface NfeDevolucaoInput {
   /** Peças que voltaram, com o preço da venda. */
   items: NfeOrderItem[];
   /** Valor devolvido ao cliente (centavos). */

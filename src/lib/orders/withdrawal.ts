@@ -2,7 +2,7 @@
  * Desistência pelo site (CDC, art. 49): pedido pago que ainda não chegou.
  * Antes de pagar, o cliente só cancela; depois de entregue, pede a devolução.
  */
-export const WITHDRAWAL_STATUSES = ['paid', 'preparing', 'shipped'] as const;
+const WITHDRAWAL_STATUSES = ['paid', 'preparing', 'shipped'] as const;
 
 /** Por que este pedido não aceita "Desistir da compra", ou null. */
 export function withdrawalBlockReason(status: string): string | null {

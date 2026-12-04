@@ -19,9 +19,9 @@ import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Espera depois da entrega: tempo de usar os lençóis. */
-export const REMINDER_AFTER_DAYS = 5;
+const REMINDER_AFTER_DAYS = 5;
 /** Entrega mais antiga que isso não recebe lembrete (evita mandar para pedidos velhos). */
-export const REMINDER_WINDOW_DAYS = 21;
+const REMINDER_WINDOW_DAYS = 21;
 const MAX_PER_RUN = 100;
 /** Erros do Resend que dizem respeito ao destinatário: marca o pedido e segue. */
 const RECIPIENT_ERRORS = new Set(['validation_error', 'missing_required_field', 'invalid_to_address']);
@@ -33,7 +33,7 @@ const googleBlock = (url: string) =>
   + emailCta('Avaliar a loja no Google', url, { secondary: true });
 
 /** Para quem comprou sem cadastro: só o convite para avaliar a loja no Google. */
-export function googleReviewEmail(name: string, orderId: string, url: string): { subject: string; html: string; text: string } {
+function googleReviewEmail(name: string, orderId: string, url: string): { subject: string; html: string; text: string } {
   const id = shortOrderId(orderId);
   const html = emailLayout(
     emailSection({

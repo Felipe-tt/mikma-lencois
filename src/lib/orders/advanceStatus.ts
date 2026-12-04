@@ -16,7 +16,7 @@ import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
  * e-mail ao cliente. Usado pelo painel (update-status) e pelo rastreio
  * automático dos Correios (cron correios-rastreio).
  */
-export const ALLOWED: Partial<Record<OrderStatus, OrderStatus>> = {
+const ALLOWED: Partial<Record<OrderStatus, OrderStatus>> = {
   paid: 'preparing',
   preparing: 'shipped',
   shipped: 'delivered',

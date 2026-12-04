@@ -8,11 +8,11 @@
 import type { Order } from '@/types';
 import { isBusinessDay } from '@/lib/deliveryDate';
 
-export const DIAS_TROCA = 7;
-export const DIAS_DEFEITO = 90;
+const DIAS_TROCA = 7;
+const DIAS_DEFEITO = 90;
 
 /** Data da entrega (ou, sem ela, do despacho ou da compra). */
-export function deliveredDate(order: Pick<Order, 'delivery' | 'createdAt'>): Date | null {
+function deliveredDate(order: Pick<Order, 'delivery' | 'createdAt'>): Date | null {
   const raw = (order.delivery as { deliveredAt?: unknown; dispatchedAt?: unknown } | undefined)?.deliveredAt
     ?? (order.delivery as { dispatchedAt?: unknown } | undefined)?.dispatchedAt ?? order.createdAt;
   const d = typeof raw === 'string' ? new Date(raw)
@@ -40,7 +40,7 @@ export function fimDoPrazo(entrega: Date, dias: number): Date {
 
 export const TROCA_FORA_DO_PRAZO = `Troca e devolução valem até ${DIAS_TROCA} dias depois da entrega. Se veio com defeito, escolha "Defeito".`;
 
-export type ReturnWindow =
+type ReturnWindow =
   | { ok: true; /** Ainda dá troca ou devolução (7 dias). */ troca: boolean; trocaAte: Date; defeitoAte: Date }
   | { ok: false; reason: string };
 
@@ -62,7 +62,7 @@ export const MOTIVOS = {
   devolucao: ['Não coube no colchão', 'Cor diferente da foto', 'Não gostei do tecido', 'Desisti da compra', 'Outro motivo'],
   defeito: ['Costura aberta ou furo', 'Mancha ou sujeira', 'Elástico com problema', 'Peça errada ou faltando', 'Outro defeito'],
 } as const;
-export type TipoPedido = keyof typeof MOTIVOS;
+type TipoPedido = keyof typeof MOTIVOS;
 
 /** "Outro motivo" e "Outro defeito" pedem que o cliente escreva. */
 export const motivoPedeTexto = (motivo: string) => motivo.startsWith('Outro');

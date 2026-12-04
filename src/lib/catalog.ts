@@ -4,7 +4,7 @@ import { publicProduct } from '@/lib/utils/serialize';
 import type { Product } from '@/types';
 
 /** Teto do catálogo lido de uma vez (10 páginas de 48 em /produtos). */
-export const MAX_CATALOG = 480;
+const MAX_CATALOG = 480;
 
 /**
  * Catálogo ativo inteiro, em cache no servidor por 10 min. O painel limpa

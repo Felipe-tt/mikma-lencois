@@ -80,7 +80,7 @@ export async function verifyRecaptcha(
   return v.score === undefined || v.score >= minScore;
 }
 
-export type RecaptchaOutcome = 'pass' | 'challenge' | 'block';
+type RecaptchaOutcome = 'pass' | 'challenge' | 'block';
 
 /**
  * Versão em degraus da verificação, para fluxos que sabem lidar com um

@@ -14,7 +14,7 @@ const LiveDeliveryMap = dynamic(() => import('./LiveDeliveryMap').then(m => m.Li
 type Delivery = Order['delivery'];
 
 /** Fase da corrida a partir do último status da Uber. */
-export function uberPhase(d: Delivery): DeliveryPhase {
+function uberPhase(d: Delivery): DeliveryPhase {
   const s = d.uberLastStatus;
   if (s === 'pickup_complete' || s === 'dropoff') return 'to_customer';
   if (s === 'pickup' || d.courierName) return 'to_store';

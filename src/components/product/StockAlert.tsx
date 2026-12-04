@@ -3,7 +3,7 @@ import { userMessage } from '@/lib/userMessage';
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth/AuthContext';
 
-export interface RestockOption { id: string; label: string }
+interface RestockOption { id: string; label: string }
 
 // "Avise-me quando chegar": aparece quando a variação está esgotada. O aviso
 // é da variação (tamanho e cor) que o cliente quer; com mais de uma esgotada,

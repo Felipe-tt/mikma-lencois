@@ -16,7 +16,7 @@ import type { StoreSettings } from '@/lib/store-settings';
 
 const API = 'https://api.correios.com.br/prepostagem/v1/prepostagens';
 
-export const SERVICO_CORREIOS: Record<string, string> = { correios_pac: '03298', correios_sedex: '03220' };
+const SERVICO_CORREIOS: Record<string, string> = { correios_pac: '03298', correios_sedex: '03220' };
 
 export interface Remetente {
   nome: string;

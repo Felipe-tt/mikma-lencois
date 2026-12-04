@@ -72,7 +72,7 @@ function matchQuality(term: string, token: string): number {
 
 type Searchable = Pick<Product, 'name' | 'category' | 'description' | 'tags' | 'variants'>;
 
-export interface SearchOptions<T> {
+interface SearchOptions<T> {
   /** Medidas em cm de cada produto (lençol e fronha), para "158x198" achar o Queen. */
   measuresOf?: (p: T) => number[];
 }
@@ -102,7 +102,7 @@ function termScore(term: string, fields: Field[]): number {
   return best;
 }
 
-export interface SearchResult<T> {
+interface SearchResult<T> {
   products: T[];
   /** Nada bateu com todas as palavras: são os mais parecidos. */
   approximate: boolean;

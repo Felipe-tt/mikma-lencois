@@ -10,15 +10,15 @@ import { GA_ID, META_PIXEL_ID } from '@/lib/analytics';
  * (ver components/Analytics.tsx). Sem escolha ('unset') ou com recusa
  * ('denied'), nada de terceiros é carregado.
  */
-export type ConsentStatus = 'granted' | 'denied' | 'unset';
+type ConsentStatus = 'granted' | 'denied' | 'unset';
 
-export const CONSENT_KEY = 'mikma-cookie-consent';
+const CONSENT_KEY = 'mikma-cookie-consent';
 /** Subir só quando as categorias de cookies mudarem (força nova pergunta). */
 export const CONSENT_VERSION = 1;
 /** A escolha vale 12 meses; depois perguntamos de novo. */
 export const CONSENT_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 
-export const CONSENT_EVENT = 'mikma:cookie-consent';
+const CONSENT_EVENT = 'mikma:cookie-consent';
 export const OPEN_PREFERENCES_EVENT = 'mikma:cookie-preferences';
 
 /** Sem GA nem Pixel configurados, não há nada opcional a consentir. */
@@ -63,7 +63,7 @@ export function trackingCookieDomains(hostname: string): string[] {
 // logo após o clique.
 let memoryStatus: ConsentStatus | null = null;
 
-export function readConsent(): ConsentStatus {
+function readConsent(): ConsentStatus {
   try {
     const fromStorage = parseConsent(localStorage.getItem(CONSENT_KEY));
     if (fromStorage !== 'unset') return fromStorage;

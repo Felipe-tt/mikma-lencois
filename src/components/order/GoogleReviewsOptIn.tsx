@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { addBusinessDays } from '@/lib/deliveryDate';
 
 /** ID da loja no Merchant Center (Google Avaliações do Consumidor). */
-export const MERCHANT_ID = 5900898574;
+const MERCHANT_ID = 5900898574;
 
 declare global {
   interface Window {

@@ -12,7 +12,7 @@
 import { promises as dns } from 'node:dns';
 import MailChecker from 'mailchecker';
 
-export type DeliverabilityResult = { ok: true } | { ok: false; error: string };
+type DeliverabilityResult = { ok: true } | { ok: false; error: string };
 
 const DNS_TIMEOUT_MS = 3000;
 const CACHE_TTL_MS = 10 * 60 * 1000;

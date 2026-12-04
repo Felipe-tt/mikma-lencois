@@ -126,7 +126,7 @@ export function tooManyRequests(retryAfterMs: number): NextResponse {
 
 
 
-export type AuthResult =
+type AuthResult =
   | { ok: true; decoded: DecodedIdToken }
   | { ok: false; response: NextResponse };
 
@@ -177,7 +177,7 @@ export async function verifyAuth(
  * na hora de excluir o produto/rascunho, o delete usa o Admin SDK, que
  * ignora storage.rules.
  */
-export function isValidProductImageUrl(url: string): boolean {
+function isValidProductImageUrl(url: string): boolean {
   try {
     const u = new URL(url);
     if (u.hostname !== 'firebasestorage.googleapis.com') return false;

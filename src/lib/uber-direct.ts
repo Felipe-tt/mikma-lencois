@@ -121,7 +121,7 @@ export async function getUberToken(sandbox: boolean): Promise<string> {
 // Exemplo: "{\"street_address\":[\"Rua XV de Novembro, 234\"],\"city\":\"Blumenau\",
 //            \"state\":\"SC\",\"zip_code\":\"89010400\",\"country\":\"BR\"}"
 
-export interface UberAddressInput {
+interface UberAddressInput {
   street:       string;   // logradouro
   number?:      string;
   complement?:  string;
@@ -152,7 +152,7 @@ export function formatPhone(phone: string): string {
 
 // ── Quote ─────────────────────────────────────────────────────────────────────
 
-export interface UberQuoteResult {
+interface UberQuoteResult {
   quoteId:      string;
   feeCents:     number;  // sempre em centavos (integer)
   expiresAt:    string;  // ISO
@@ -208,7 +208,7 @@ export interface UberManifestItem {
   weight?:   number;   // gramas
 }
 
-export interface UberCreateParams {
+interface UberCreateParams {
   orderId:              string;
   /**
    * Tentativa de despacho do pedido (1, 2, ...). A Uber guarda a chave de
@@ -229,7 +229,7 @@ export interface UberCreateParams {
   manifestTotalValue?:  number;  // centavos, valor total dos itens
 }
 
-export interface UberCreateResult {
+interface UberCreateResult {
   deliveryId:   string;
   trackingUrl:  string;
   feeCents:     number;
@@ -314,23 +314,10 @@ export async function uberCreateDelivery(params: UberCreateParams, sandbox: bool
   };
 }
 
-// ── Consultar status ──────────────────────────────────────────────────────────
-
-export interface UberDeliveryStatus {
-  status:            string;
-  trackingUrl:       string;
-  courierName?:      string;
-  courierPhone?:     string;
-  courierVehicle?:   string;
-  pickupEta?:        string;
-  dropoffEta?:       string;
-  complete:          boolean;
-}
-
 type LatLng = { lat?: number; lng?: number };
 
 /** Corrida como a Uber devolve em GET /deliveries/{id} (só o que usamos). */
-export interface UberDelivery {
+interface UberDelivery {
   id:            string;
   status?:       string;
   tracking_url?: string;

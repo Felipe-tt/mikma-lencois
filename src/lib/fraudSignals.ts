@@ -5,7 +5,7 @@ import type { Address, Order } from '@/types';
 // perder venda boa), só sinaliza no painel pra o vendedor decidir com
 // mais informação antes de despachar. Nunca visível pro cliente.
 
-export interface FraudSignal {
+interface FraudSignal {
   reason: string;
   relatedOrderIds: string[];
 }
@@ -104,7 +104,7 @@ export interface OrderRisk extends RiskAssessment {
   releasedAt?: string;
 }
 
-export const RISK_ATTENTION = 30;
+const RISK_ATTENTION = 30;
 export const RISK_HIGH = 60;
 
 // Domínios de e-mail temporário mais comuns (lista curta e conservadora).

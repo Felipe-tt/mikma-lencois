@@ -3,7 +3,7 @@
  * CPF e telefone ficam criptografados no banco (ver lib/piiCrypto.ts): o
  * navegador lê e grava pela API, nunca direto no Firestore.
  */
-export interface Pii { cpf: string; phone: string }
+interface Pii { cpf: string; phone: string }
 
 /** Qualquer usuário logado (Firebase ou o do AuthContext). */
 type Signed = { getIdToken(): Promise<string> };

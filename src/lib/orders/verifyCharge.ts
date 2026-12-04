@@ -1,6 +1,6 @@
 import { checkPixStatus, getCheckoutStatus, getTransparent } from '@/lib/abacatepayApi';
 
-export type ChargeVerdict =
+type ChargeVerdict =
   | { kind: 'paid' }
   | { kind: 'pending' }          // ainda não consta como paga: o gateway reenvia o aviso
   | { kind: 'rejected'; reason: string }

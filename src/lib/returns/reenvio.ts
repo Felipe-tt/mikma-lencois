@@ -14,17 +14,17 @@ import { computeShippingOptions } from '@/lib/shipping-pricing';
 import type { StoreSettings } from '@/lib/store-settings';
 import type { OrderItem, ProductVariant } from '@/types';
 
-export interface NovoEscolhido { productId: string; variantId: string; quantity: number }
+interface NovoEscolhido { productId: string; variantId: string; quantity: number }
 
 /** Saldo da troca: positivo, o cliente paga; negativo, a loja devolve. */
 export function saldoDaTroca(devolvidosCents: number, novosCents: number, freteCents: number): number {
   return novosCents - devolvidosCents + freteCents;
 }
 
-export const somaItens = (items: { unitPrice: number; quantity: number }[]) => items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+const somaItens = (items: { unitPrice: number; quantity: number }[]) => items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
 
 /** Confere as peças novas no catálogo (ativas, variante existe) e monta os itens do pedido. */
-export async function resolverNovos(novos: NovoEscolhido[]): Promise<{ ok: true; items: OrderItem[]; pesoKg: number } | { ok: false; error: string }> {
+async function resolverNovos(novos: NovoEscolhido[]): Promise<{ ok: true; items: OrderItem[]; pesoKg: number } | { ok: false; error: string }> {
   const ids = [...new Set(novos.map(n => n.productId))];
   const snaps = await Promise.all(ids.map(id => adminDb.collection('products').doc(id).get()));
   const prods = new Map(snaps.filter(s => s.exists).map(s => [s.id, s.data() as {
@@ -53,7 +53,7 @@ export interface FreteReenvio { carrier: string; label: string; priceCents: numb
  * pedido chegou (se ainda estiver disponível), senão o mais barato. Sem
  * frete grátis: troca não conta para o mínimo do frete grátis.
  */
-export async function cotarReenvio(cep: string, carrierOriginal: string | undefined, novosCents: number, pesoKg: number, settings: StoreSettings): Promise<FreteReenvio | null> {
+async function cotarReenvio(cep: string, carrierOriginal: string | undefined, novosCents: number, pesoKg: number, settings: StoreSettings): Promise<FreteReenvio | null> {
   const r = await computeShippingOptions(cep, settings, novosCents, pesoKg, undefined, 0);
   const ok = r.options.filter(o => o.available && o.carrier !== 'pickup');
   const escolhida = ok.find(o => o.carrier === carrierOriginal) ?? [...ok].sort((a, b) => a.priceCents - b.priceCents)[0];
@@ -64,7 +64,7 @@ export async function cotarReenvio(cep: string, carrierOriginal: string | undefi
   };
 }
 
-export interface CalculoTroca {
+interface CalculoTroca {
   novos: OrderItem[];
   frete: FreteReenvio;
   /** O que o cliente paga de frete (0 em defeito). */

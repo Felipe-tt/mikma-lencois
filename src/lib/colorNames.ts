@@ -5,7 +5,7 @@
 // genéricas do color-name-list (a maioria delas nomes de tinta industrial
 // sem nenhum sentido pra esse catálogo).
 
-export interface NamedColor {
+interface NamedColor {
   name: string;
   hex: string;
 }

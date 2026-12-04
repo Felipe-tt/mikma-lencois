@@ -14,7 +14,7 @@ import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 import { staffActor } from '@/lib/staffActor';
 
-export type InventoryItem = {
+type InventoryItem = {
   id: string; productId: string; productName?: string; sku: string;
   variant: { size: string; fabric: string; color: string; colorName?: string };
   quantity: number; reserved: number; lowStockThreshold: number; history?: MovementLog[];

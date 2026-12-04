@@ -23,7 +23,7 @@ import type { Firestore } from 'firebase-admin/firestore';
  */
 const STAMPS = 'auth_stamps';
 
-export type StampCheck =
+type StampCheck =
   | { status: 'ok' }
   /** Senha trocada (ou sessões encerradas) fora do site. */
   | { status: 'changed'; email: string }

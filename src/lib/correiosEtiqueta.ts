@@ -12,7 +12,7 @@ import {
 } from '@/lib/correiosPrepostagem';
 import type { Order } from '@/types';
 
-export type OrderWithLabel = Order & { delivery: Order['delivery'] & { prePostagem?: PrePostagemInfo; prePostagemLock?: number } };
+type OrderWithLabel = Order & { delivery: Order['delivery'] & { prePostagem?: PrePostagemInfo; prePostagemLock?: number } };
 
 export async function loadOrder(orderId: string) {
   const ref = adminDb.collection('orders').doc(orderId);
