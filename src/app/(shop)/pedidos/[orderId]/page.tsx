@@ -35,6 +35,7 @@ import { GuestOrderAccess } from '@/components/order/GuestOrderAccess';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccessClient';
 import { storeWhatsapp } from '@/lib/whatsapp';
 import { Thumb } from '@/components/ui/Thumb';
+import { maskCep } from '@/lib/masks';
 
 // ─── Status steps ─────────────────────────────────────────────────────────────
 
@@ -154,7 +155,7 @@ export default function OrderDetailPage() {
       const city = [d.storeNeighborhood, [d.storeCity, d.storeState].filter(Boolean).join(' · ')].filter(Boolean).join(', ');
       setStore({
         address: street,
-        city: [city, d.storeCep ? `CEP ${String(d.storeCep).replace(/\D/g, '').replace(/^(\d{5})(\d{3})$/, '$1-$2')}` : ''].filter(Boolean).join(' · '),
+        city: [city, d.storeCep ? `CEP ${maskCep(d.storeCep)}` : ''].filter(Boolean).join(' · '),
         hours: d.businessHours ? groupConsecutiveDays(parseBusinessHours(d.businessHours)) : [],
       });
     }).catch(() => {});
@@ -790,7 +791,7 @@ export default function OrderDetailPage() {
                 {order.address.street}, {order.address.number}
                 {order.address.complement && ` · ${order.address.complement}`}<br />
                 {order.address.neighborhood}, {order.address.city} · {order.address.state}<br />
-                CEP {order.address.cep.replace(/\D/g, '').replace(/^(\d{5})(\d{3})$/, '$1-$2')}
+                CEP {maskCep(order.address.cep)}
               </address>
             </section>
             )}
