@@ -13,9 +13,9 @@ export async function GET() {
       pixDiscountPct: s.pixDiscountPct,
       cardMinCents: cardMinCents(s.creditMinOrderCents),
       cardFees: publicCardFees(s),
-    });
+    }, { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' } });
   } catch {
     // fallback para os valores padrão caso algo falhe
-    return NextResponse.json({ pixDiscountThresholdCents: 180000, pixDiscountPct: 10, cardMinCents: cardMinCents(), cardFees: publicCardFees(undefined) });
+    return NextResponse.json({ pixDiscountThresholdCents: 180000, pixDiscountPct: 10, cardMinCents: cardMinCents(), cardFees: publicCardFees(undefined) }, { headers: { 'Cache-Control': 'no-store' } });
   }
 }
