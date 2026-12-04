@@ -5,7 +5,7 @@ import { userMessage } from '@/lib/userMessage';
 import Link from 'next/link';
 import { Fragment, useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { doc, onSnapshot, getDoc, setDoc, updateDoc, collection, query, where, getDocs, documentId, orderBy, limit } from 'firebase/firestore';
+import { doc, onSnapshot, getDoc, setDoc, updateDoc, runTransaction, collection, query, where, getDocs, documentId, orderBy, limit } from 'firebase/firestore';
 import { CHECKOUT_LOCK_MS } from '@/lib/sharedCart';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
@@ -14,7 +14,7 @@ import { useAuth } from '@/lib/auth/AuthContext';
 import { useAuthModal } from '@/lib/auth/AuthModalContext';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { formatCurrency } from '@/lib/utils/format';
-import type { Cart, Address, Order } from '@/types';
+import type { Cart, CartItem, Address, Order } from '@/types';
 import { PIXModal } from '@/components/checkout/PIXModal';
 import { CardFields, cardFieldsErrorMessage, type CardFieldsHandle } from '@/components/checkout/CardFields';
 import { CheckoutSkeleton } from '@/components/ui/Skeleton';
@@ -398,7 +398,14 @@ export default function CheckoutPage() {
         const synced = withCurrentPrices(items, prices);
         if (synced && user) {
           setPriceChanges(synced.changes);
-          updateDoc(doc(db, 'carts', user.uid), { items: synced.items }).catch(() => {});
+          // Sobre o carrinho atual: quem tem o link pode ter mexido nele
+          // agora, e gravar a lista desta tela apagaria a mudança.
+          const ref = doc(db, 'carts', user.uid);
+          runTransaction(db, async tx => {
+            const fresh = await tx.get(ref);
+            const next = withCurrentPrices((fresh.data()?.items ?? []) as CartItem[], prices);
+            if (next) tx.update(ref, { items: next.items });
+          }).catch(() => {});
         }
       })
       .catch(() => { /* falha na checagem não deve travar o checkout */ });
