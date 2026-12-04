@@ -31,15 +31,19 @@ export function isChunkError(reason: unknown): boolean {
 }
 
 export function reloadOnce(): boolean {
-  const already = window.sessionStorage.getItem(RELOAD_KEY);
-  if (already) return false; // já tentamos nessa sessão de aba, não insiste pra não loopar
-  window.sessionStorage.setItem(RELOAD_KEY, '1');
+  // Sem sessionStorage (dados do site bloqueados) não dá para marcar a
+  // tentativa: recarregar ali podia entrar em loop, então não recarrega.
+  try {
+    if (window.sessionStorage.getItem(RELOAD_KEY)) return false; // já tentamos nessa aba, não insiste
+    window.sessionStorage.setItem(RELOAD_KEY, '1');
+  } catch { return false; }
   window.location.reload();
   return true;
 }
 
 export function clearReloadAttempt(): void {
-  window.sessionStorage.removeItem(RELOAD_KEY);
+  // Roda no layout raiz: um erro aqui derrubava o site inteiro.
+  try { window.sessionStorage.removeItem(RELOAD_KEY); } catch { /* sem storage */ }
 }
 
 // Depois de um deploy, uma aba aberta antes dele pode carregar arquivos
