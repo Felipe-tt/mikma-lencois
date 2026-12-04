@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
 import { z } from 'zod';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, safeJson, extractBearer, tooManyRequests, verifyAuth } from '@/lib/security';
+import { requireTrustedUser, getClientIp, safeJson, tooManyRequests, verifyAuth } from '@/lib/security';
 import { sanitizeDisplayName } from '@/lib/html';
 import { revalidateTag } from 'next/cache';
 import { publicReviewId, shortReviewerName } from '@/lib/reviews';
-import type { DecodedIdToken } from 'firebase-admin/auth';
-import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 
 const schema = z.object({
   orderId: z.string().min(1).max(128),
@@ -19,20 +17,10 @@ const schema = z.object({
 // ── POST /api/reviews, cria avaliação (só compra entregue, 1x por pedido+produto) ──
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-
-  let decoded: DecodedIdToken;
-  try {
-    decoded = await adminAuth.verifyIdToken(bearer.token, true);
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
+  const decoded = await requireTrustedUser(req);
+  if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
   let name = sanitizeDisplayName(decoded.name as string | undefined) || 'Cliente';
-  // Senha usada direto no Firebase, sem a checagem do site: não avalia em nome da pessoa.
-  const untrusted = await requireTrustedLogin(adminDb, decoded);
-  if (untrusted) return untrusted;
 
   if (!await rateLimit(`reviews:ip:${ip}`, 20, 60 * 60 * 1000) || !await rateLimit(`reviews:uid:${uid}`, 10, 60 * 60 * 1000)) {
     return tooManyRequests(rateLimitRetryAfter(`reviews:uid:${uid}`));

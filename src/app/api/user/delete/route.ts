@@ -1,42 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 import { FieldValue } from 'firebase-admin/firestore';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { forgetTrustedLogins, requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
 import { forgetUserDevices } from '@/lib/userDevices';
 import { forgetStaffDevices } from '@/lib/staffDevices';
-import type { DecodedIdToken } from 'firebase-admin/auth';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { deleteUserReviews, deletionBlocker } from '@/lib/accountDeletion';
 import { forgetAuthStamp } from '@/lib/auth/authStamp';
 
 export async function DELETE(req: NextRequest) {
-  const token = req.headers.get('authorization')?.split('Bearer ')[1];
-  if (!token) return NextResponse.json({ error: 'Sua sessão expirou. Entre de novo.' }, { status: 401 });
-
-  let uid: string;
-  let decoded: DecodedIdToken;
-  try {
-    decoded = await adminAuth.verifyIdToken(token, true); // checkRevoked=true
-    uid = decoded.uid;
-  } catch {
-    return NextResponse.json({ error: 'Sua sessão expirou. Entre de novo.' }, { status: 401 });
-  }
-
-  // Senha usada direto no Firebase, sem a checagem do site: não deixa.
-  const untrusted = await requireTrustedLogin(adminDb, decoded);
-  if (untrusted) return untrusted;
+  const decoded = await requireTrustedUser(req);
+  if (decoded instanceof NextResponse) return decoded;
+  const uid = decoded.uid;
 
   // Rate limit: 3 tentativas por usuário por hora (evita loop de delete/recriação)
   const key = `delete:${uid}`;
-  if (!await rateLimit(key, 3, 60 * 60 * 1000)) {
-    const retryAfter = Math.ceil(rateLimitRetryAfter(key) / 1000);
-    return NextResponse.json(
-      { error: 'Muitas tentativas.' },
-      { status: 429, headers: { 'Retry-After': String(retryAfter) } }
-    );
-  }
+  if (!await rateLimit(key, 3, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
 
   try {
     // Pedido a caminho ou troca em aberto: a conta fica até terminar.

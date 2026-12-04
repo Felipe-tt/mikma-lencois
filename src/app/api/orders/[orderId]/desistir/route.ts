@@ -1,14 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer, tooManyRequests } from '@/lib/security';
+import { adminDb } from '@/lib/firebase/admin';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { notifyWithdrawalReceived } from '@/lib/email/cancelledEmail';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { withdrawalBlockReason } from '@/lib/orders/withdrawal';
 import { effectiveRole } from '@/lib/staffMfa';
-import type { DecodedIdToken } from 'firebase-admin/auth';
-import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 
 /**
  * POST /api/orders/[orderId]/desistir
@@ -25,19 +23,9 @@ import { requireTrustedLogin } from '@/lib/auth/loginTicket';
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-
-  let decoded: DecodedIdToken;
-  try {
-    decoded = await adminAuth.verifyIdToken(bearer.token, true);
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
+  const decoded = await requireTrustedUser(req);
+  if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
-  // Senha usada direto no Firebase, sem a checagem do site: não mexe nos pedidos.
-  const untrusted = await requireTrustedLogin(adminDb, decoded);
-  if (untrusted) return untrusted;
   if (!await rateLimit(`desistir:${uid}`, 10, 60 * 60_000)) return tooManyRequests(rateLimitRetryAfter(`desistir:${uid}`));
 
   const ref = adminDb.collection('orders').doc(orderId);
@@ -97,21 +85,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
  */
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-
-  let decoded: DecodedIdToken;
-  try {
-    decoded = await adminAuth.verifyIdToken(bearer.token, true);
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
+  const decoded = await requireTrustedUser(req);
+  if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
   const role = effectiveRole(decoded);
   const staff = role === 'seller' || role === 'admin';
-  // Senha usada direto no Firebase, sem a checagem do site: não mexe nos pedidos.
-  const untrusted = await requireTrustedLogin(adminDb, decoded);
-  if (untrusted) return untrusted;
   if (!await rateLimit(`desistir:${uid}`, 10, 60 * 60_000)) return tooManyRequests(rateLimitRetryAfter(`desistir:${uid}`));
 
   const ref = adminDb.collection('orders').doc(orderId);

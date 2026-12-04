@@ -1,29 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { extractBearer, tooManyRequests } from '@/lib/security';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
-import type { DecodedIdToken } from 'firebase-admin/auth';
-import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-
-  let decoded: DecodedIdToken;
-  try {
-    decoded = await adminAuth.verifyIdToken(bearer.token, true);
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
+  const decoded = await requireTrustedUser(req);
+  if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
-  // Senha usada direto no Firebase, sem a checagem do site: não mexe nos pedidos.
-  const untrusted = await requireTrustedLogin(adminDb, decoded);
-  if (untrusted) return untrusted;
 
   if (!await rateLimit(`cancel:${uid}`, 10, 60 * 60 * 1000)) {
     return tooManyRequests(rateLimitRetryAfter(`cancel:${uid}`));

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { clientIpFromHeaders, isPlausibleIp } from '@/lib/ip';
 export { isPlausibleIp };
-import { adminAuth } from '@/lib/firebase/admin';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { z, type ZodType, type ZodError } from 'zod';
 import { hasSecondFactor } from '@/lib/staffMfa';
@@ -170,6 +171,17 @@ export async function verifyAuth(
 export async function requireStaff(req: NextRequest): Promise<DecodedIdToken | NextResponse> {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   return auth.ok ? auth.decoded : auth.response;
+}
+
+/**
+ * Cliente logado pelo site (login confiável, ver lib/auth/loginTicket.ts):
+ * devolve o token conferido ou a resposta de erro pronta. Quem usou a senha
+ * direto no Firebase, sem a checagem do site, não mexe em pedidos nem dados.
+ */
+export async function requireTrustedUser(req: NextRequest): Promise<DecodedIdToken | NextResponse> {
+  const auth = await verifyAuth(req);
+  if (!auth.ok) return NextResponse.json({ error: 'Sua sessão expirou. Entre de novo.' }, { status: 401 });
+  return (await requireTrustedLogin(adminDb, auth.decoded)) ?? auth.decoded;
 }
 
 /**
