@@ -20,7 +20,7 @@ function routes(dir: string): string[] {
 
 // Lê o papel do token da sessão (não de dados salvos ou do corpo).
 const READS_ROLE_FROM_TOKEN = /(decoded|auth\.decoded)\s*(as\s*\{[^}]*\})?\)?\s*\.role\b/;
-const ENFORCES_SECOND_FACTOR = /effectiveRole\(|hasSecondFactor\(|verifyAuth\([^)]*roles/;
+const ENFORCES_SECOND_FACTOR = /effectiveRole\(|hasSecondFactor\(|requireStaff\(|verifyAuth\([^)]*roles/;
 // Leitura do papel só para exibir/registrar, depois de verifyAuth sem 2FA de propósito.
 const ALLOWED = new Set(['auth/session/route.ts', 'auth/passkey/register/route.ts', 'painel/push-token/route.ts']);
 

@@ -18,6 +18,7 @@ import type { Address } from '@/types';
 import { Select } from '@/components/ui/Select';
 import { EMPTY_ADDRESS, toAddress, streetLine } from '@/lib/address';
 import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCep, isValidPhone, BR_STATES } from '@/lib/masks';
+import { fetchViaCep } from '@/lib/viaCep';
 
 export default function PerfilPage() {
   const { user, userData, loading, logout } = useAuth();
@@ -441,16 +442,16 @@ function AddressForm({ initial, onSave, onCancel }: { initial: Address; onSave: 
     lastCep.current = c;
     setCepLoading(true); setCepMsg('');
     try {
-      const d = await (await fetch(`https://viacep.com.br/ws/${c}/json/`, { signal: AbortSignal.timeout(6_000) })).json();
+      const d = await fetchViaCep(c);
       if (lastCep.current !== c) return;
-      if (d.erro) { setCepMsg('CEP não encontrado. Confira ou preencha o endereço à mão.'); return; }
+      if (!d) { setCepMsg('CEP não encontrado. Confira ou preencha o endereço à mão.'); return; }
       // CEP de cidade inteira vem sem rua e bairro: limpa os antigos em vez
       // de manter a rua de outra cidade.
-      setAddr(a => ({ ...a, street: d.logradouro ?? '', neighborhood: d.bairro ?? '', city: d.localidade || a.city, state: d.uf || a.state }));
-      if (!d.logradouro) setCepMsg('Esse CEP é da cidade toda. Preencha a rua e o bairro.');
+      setAddr(a => ({ ...a, street: d.street, neighborhood: d.neighborhood, city: d.city || a.city, state: d.state || a.state }));
+      if (!d.street) setCepMsg('Esse CEP é da cidade toda. Preencha a rua e o bairro.');
       setErrors({});
       // Rua veio do CEP: o próximo campo útil é o número.
-      if (d.logradouro) document.getElementById('perfil-number')?.focus();
+      if (d.street) document.getElementById('perfil-number')?.focus();
     } catch {
       if (lastCep.current === c) setCepMsg('Não deu para buscar o CEP agora. Preencha o endereço à mão.');
     } finally {

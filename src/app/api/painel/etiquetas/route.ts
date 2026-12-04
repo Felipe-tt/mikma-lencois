@@ -14,17 +14,11 @@ import { generateLabel, loadOrder } from '@/lib/correiosEtiqueta';
  */
 const MAX = 30;
 
-async function staff(req: NextRequest): Promise<{ uid: string } | NextResponse> {
-  const decoded = await requireStaff(req);
-  if (decoded instanceof NextResponse) return decoded;
-  return { uid: decoded.uid };
-}
-
 const orderId = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/);
 const postSchema = z.object({ orderIds: z.array(orderId).min(1).max(MAX), coleta: z.boolean().default(true) });
 
 export async function POST(req: NextRequest) {
-  const who = await staff(req);
+  const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   if (!await rateLimit(`etiquetas-lote:${who.uid}`, 6, 60_000)) return tooManyRequests(rateLimitRetryAfter(`etiquetas-lote:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const parsed = await validateBody(req, postSchema);
@@ -47,7 +41,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
-  const who = await staff(req);
+  const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   if (!await rateLimit(`etiquetas-pdf:${who.uid}`, 20, 60_000)) return tooManyRequests(rateLimitRetryAfter(`etiquetas-pdf:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
   const ids = [...new Set((req.nextUrl.searchParams.get('pedidos') ?? '').split(',').filter(Boolean))];

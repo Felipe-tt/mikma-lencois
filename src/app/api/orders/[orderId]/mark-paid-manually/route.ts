@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer, getClientIp } from '@/lib/security';
+import { adminDb } from '@/lib/firebase/admin';
+import { requireStaff, getClientIp } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { confirmOrderPaid, InsufficientStockError } from '@/lib/orders/confirmPayment';
-import { effectiveRole } from '@/lib/staffMfa';
 import { readJson } from '@/lib/body';
 
 const bodySchema = z.object({
@@ -37,22 +36,9 @@ const bodySchema = z.object({
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
 
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-
-  let role: string;
-  let uid: string;
-  try {
-    const decoded = await adminAuth.verifyIdToken(bearer.token, true);
-    role = effectiveRole(decoded);
-    uid = decoded.uid;
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
-
-  if (role !== 'seller' && role !== 'admin') {
-    return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-  }
+  const staff = await requireStaff(req);
+  if (staff instanceof NextResponse) return staff;
+  const uid = staff.uid;
 
   const ip = getClientIp(req);
   const key = `mark-paid-manually:${uid}`;

@@ -1,9 +1,9 @@
 import { handleNfeOnOrderCancel } from '@/lib/nfe/service';
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { adminDb } from '@/lib/firebase/admin';
 import { recordShippingCollected } from '@/lib/shipping-ledger';
-import { extractBearer, getClientIp, validateBody } from '@/lib/security';
+import { requireStaff, getClientIp, validateBody } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { adminCancelSchema } from './schema';
 import { expandStockLines } from '@/lib/orderStockLines';
@@ -12,7 +12,6 @@ import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { uberCancelDelivery } from '@/lib/uber-direct';
 import { cancelPrePostagem } from '@/lib/correiosPrepostagem';
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
-import { effectiveRole } from '@/lib/staffMfa';
 import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
 
 // Statuses que ainda não tiveram o estoque debitado (só reservado)
@@ -26,27 +25,9 @@ export async function POST(
 ) {
   const { orderId } = await params;
 
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-
-  let role: string;
-  let uid: string;
-  try {
-    const decoded = await adminAuth.verifyIdToken(bearer.token, true);
-    // IMPORTANTE: role vem do custom claim do token, não do documento
-    // Firestore /users/{uid}, esse campo pode ser escrito pelo próprio
-    // usuário (regra allow update: if isSelf(uid)), então usá-lo aqui
-    // permitiria qualquer comprador se autopromover e cancelar pedidos
-    // de qualquer cliente.
-    role = effectiveRole(decoded);
-    uid = decoded.uid;
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
-
-  if (role !== 'seller' && role !== 'admin') {
-    return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
-  }
+  const staff = await requireStaff(req);
+  if (staff instanceof NextResponse) return staff;
+  const uid = staff.uid;
 
   const ip = getClientIp(req);
   const key = `admin-cancel:${uid}`;

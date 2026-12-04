@@ -32,6 +32,7 @@ import { getRecaptchaToken } from '@/lib/recaptcha-client';
 import { withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
 import { readTypedCep } from '@/lib/cartCep';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
+import { fetchViaCep } from '@/lib/viaCep';
 import { fetchPublicSettings } from '@/lib/publicSettings';
 
 interface CustomerData { name: string; cpf: string; phone: string; email: string }
@@ -323,8 +324,8 @@ export default function CheckoutPage() {
       const typed = norm ? '' : readTypedCep();
       if (typed) {
         setAddr(a => (a.cep ? a : { ...a, cep: maskCep(typed) }));
-        fetch(`https://viacep.com.br/ws/${typed}/json/`, { signal: AbortSignal.timeout(6_000) }).then(r => r.json()).then(v => {
-          if (!v.erro) setAddr(a => (onlyDigits(a.cep) !== typed ? a : { ...a, street: a.street || v.logradouro || '', neighborhood: a.neighborhood || v.bairro || '', city: a.city || v.localidade || '', state: a.state || v.uf || '' }));
+        fetchViaCep(typed).then(v => {
+          if (v) setAddr(a => (onlyDigits(a.cep) !== typed ? a : { ...a, street: a.street || v.street, neighborhood: a.neighborhood || v.neighborhood, city: a.city || v.city, state: a.state || v.state }));
         }).catch(() => { /* ViaCEP fora: a pessoa completa à mão */ });
       }
       // A pessoa já começou a digitar (rede lenta): não sobrescreve nem pula etapa.
@@ -409,8 +410,10 @@ export default function CheckoutPage() {
     if (c.length !== 8) return;
     setCepL(true);
     try {
-      const d = await (await fetch(`https://viacep.com.br/ws/${c}/json/`, { signal: AbortSignal.timeout(6_000) })).json();
-      if (!d.erro) setAddr(a => ({ ...a, street: d.logradouro ?? a.street, neighborhood: d.bairro ?? a.neighborhood, city: d.localidade ?? a.city, state: d.uf ?? a.state }));
+      const d = await fetchViaCep(c);
+      // Só aplica se o CEP no campo ainda é este: a resposta de um CEP
+      // digitado antes não sobrescreve o endereço do atual.
+      if (d) setAddr(a => (onlyDigits(a.cep) !== c ? a : { ...a, street: d.street, neighborhood: d.neighborhood, city: d.city || a.city, state: d.state || a.state }));
     } catch {
       // ViaCEP fora do ar ou sem internet: a pessoa preenche o endereço à mão.
     } finally { setCepL(false); }

@@ -4,7 +4,7 @@ import { StaffPriceInsight } from './StaffPriceInsight';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { WhatsAppInline } from '@/components/contact/WhatsApp';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { formatColorName } from '@/lib/colorNameMatch';
 import Image from 'next/image';
@@ -27,6 +27,7 @@ import { savePendingPurchase, readPendingPurchase, clearPendingPurchase, type Pe
 import { SizeMeasures, lineForSize } from '@/components/product/SizeMeasures';
 import { saveTypedCep } from '@/lib/cartCep';
 import type { PackageLine } from '@/lib/packageContents';
+import { maskCep, onlyDigits } from '@/lib/masks';
 
 interface Props {
   product: Product;
@@ -266,7 +267,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
   }
 
   async function calcShipping() {
-    const clean = cep.replace(/\D/g, '');
+    const clean = onlyDigits(cep);
     if (clean.length !== 8) { setShipError('Digite um CEP válido'); return; }
     setShipLoading(true); setShipError(null); setShipOptions(null);
     try {
@@ -287,10 +288,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
     }
   }
 
-  const cepMasked = useMemo(() => {
-    const d = cep.replace(/\D/g, '').slice(0, 8);
-    return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
-  }, [cep]);
+  const cepMasked = maskCep(cep);
 
   if (product.variants.length === 0) {
     return <p className="text-[13px] text-faint">Nenhuma variação cadastrada para este produto.</p>;

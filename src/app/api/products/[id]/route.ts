@@ -1,23 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminDb, adminAuth, adminStorage } from '@/lib/firebase/admin';
+import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { safeJson, tooManyRequests, productImageUrlSchema } from '@/lib/security';
+import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema } from '@/lib/security';
 import { revalidateProduct } from '@/lib/revalidateProduct';
-import { hasSecondFactor } from '@/lib/staffMfa';
 import { publicProduct } from '@/lib/utils/serialize';
-
-async function getSeller(req: NextRequest) {
-  const auth = req.headers.get('authorization');
-  if (!auth?.startsWith('Bearer ')) return null;
-  try {
-    const decoded = await adminAuth.verifyIdToken(auth.slice(7), true); // checkRevoked
-    if (decoded.role !== 'seller' && decoded.role !== 'admin') return null;
-    if (!hasSecondFactor(decoded)) return null;
-    return decoded;
-  } catch { return null; }
-}
 
 // ID de documento simples: barra ou ".." viraria outro caminho no Firestore.
 const VALID_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -30,16 +18,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const data = snap.data()!;
   // Produto inativo/rascunho não é público, só quem tem o link do painel (autenticado) pode ver.
   if (data.active !== true) {
-    const seller = await getSeller(req);
-    if (!seller) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
+    if (await requireStaff(req) instanceof NextResponse) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
   }
   // Sem o preço da loja física (só a equipe vê, por /api/painel/preco/[id]).
   return NextResponse.json(publicProduct({ id: snap.id, ...data }));
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const seller = await getSeller(req);
-  if (!seller) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+  const seller = await requireStaff(req);
+  if (seller instanceof NextResponse) return seller;
 
   const key = `products:update:${seller.uid}`;
   if (!await rateLimit(key, 60, 60 * 60 * 1000)) {
@@ -72,8 +59,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const seller = await getSeller(req);
-  if (!seller) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+  const seller = await requireStaff(req);
+  if (seller instanceof NextResponse) return seller;
 
   const key = `products:delete:${seller.uid}`;
   if (!await rateLimit(key, 20, 60 * 60 * 1000)) {

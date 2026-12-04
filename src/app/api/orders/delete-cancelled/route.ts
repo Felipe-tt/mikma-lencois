@@ -1,33 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer } from '@/lib/security';
+import { adminDb } from '@/lib/firebase/admin';
+import { requireStaff, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { effectiveRole } from '@/lib/staffMfa';
 
 export async function DELETE(req: NextRequest) {
   // Verificar autenticação
-  const bearer = extractBearer(req);
-  if ('response' in bearer) return bearer.response;
-
-  let role: string | undefined;
-  try {
-    const decoded = await adminAuth.verifyIdToken(bearer.token, true);
-    role = effectiveRole(decoded);
-  } catch {
-    return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
-  }
-
-  // Somente seller ou admin podem excluir pedidos
-  if (role !== 'seller' && role !== 'admin') {
-    return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
-  }
+  const staff = await requireStaff(req);
+  if (staff instanceof NextResponse) return staff;
 
   // Rate limit: 10 chamadas por hora por usuário
-  const key = `delete-cancelled:${bearer.token.slice(-8)}`;
-  if (!await rateLimit(key, 10, 60 * 60 * 1000)) {
-    const retryAfter = Math.ceil(rateLimitRetryAfter(key) / 1000);
-    return NextResponse.json({ error: 'Muitas tentativas.' }, { status: 429, headers: { 'Retry-After': String(retryAfter) } });
-  }
+  const key = `delete-cancelled:${staff.uid}`;
+  if (!await rateLimit(key, 10, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
 
   // Buscar todos os pedidos cancelados
   const snap = await adminDb
