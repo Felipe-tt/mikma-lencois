@@ -22,22 +22,11 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { guardGuestPayment, isUnverifiedAccount } from '@/lib/guestGuard';
 import { guestOrderLink } from '@/lib/guestAccess';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
-import { abacatePayKey } from '@/lib/abacatepayApi';
+import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
 import { loadVerifiedCart, quoteCartCoupon, chooseShipping, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 
 
-const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 
-async function createPixWithRetry(call: () => Promise<Response>): Promise<Response> {
-  try {
-    const res = await call();
-    if (res.status < 500 && res.status !== 429) return res;
-  } catch { /* timeout/rede: tenta de novo abaixo */ }
-  await new Promise(r => setTimeout(r, 800));
-  // Segunda falha de rede vira resposta de erro: quem chama já sabe desfazer
-  // o pedido (liberar estoque e cupom) em vez de deixar tudo reservado.
-  return call().catch(() => new Response(JSON.stringify({ error: 'timeout' }), { status: 504 }));
-}
 // Ambiente da AbacatePay é decidido por qual API key é usada (chave de Dev
 // Mode vs produção), não por outra base URL. settings.abacatePaySandboxMode
 // (editável em /painel/configuracoes) escolhe qual env var usar, sem
@@ -266,7 +255,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });
     }
 
-    const pix = JSON.parse(pixText).data;
+    const pix = parseAbacateData<{ id?: string; brCode?: string; brCodeBase64?: string; expiresAt?: string; platformFee?: number }>(pixText);
+    if (!pix?.id || !pix.brCode) {
+      Sentry.captureMessage('AbacatePay respondeu PIX sem o código', {
+        level: 'error',
+        tags: { route: 'create-pix', abacatePayStatus: String(pixRes.status) },
+        extra: { orderId, responseBody: pixText.slice(0, 300) },
+      });
+      await rollbackUnpaidOrder(orderId);
+      return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });
+    }
 
     await orderRef.update({
       'payment.txId': pix.id,

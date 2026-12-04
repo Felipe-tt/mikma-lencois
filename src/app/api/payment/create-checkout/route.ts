@@ -17,13 +17,12 @@ import { computeCardTotalCents, installmentFeeRate, cardMinCents, maxInstallment
 import { createCheckoutSchema } from './schema';
 import { guardGuestPayment } from '@/lib/guestGuard';
 import { loadVerifiedCart, quoteCartCoupon, chooseShipping, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
-import { createCardCharge, abacatePayKey } from '@/lib/abacatepayApi';
+import { ABACATEPAY_BASE, createCardCharge, abacatePayKey, parseAbacateData } from '@/lib/abacatepayApi';
 import { cardFeeFor } from '@/lib/gatewayFees';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { returnOrigin } from './returnOrigin';
 
-const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 // Ver nota equivalente em create-pix/route.ts.
 
 // Timeout ou erro de rede viram uma resposta 504: os ramos de erro do POST já
@@ -251,12 +250,11 @@ export async function POST(req: NextRequest) {
     // ia para o log a cada compra.
     if (!productRes.ok) console.error('AbacatePay product status:', productRes.status, 'body:', productText.slice(0, 1000));
 
-    if (!productRes.ok) {
+    const abacateProduct = productRes.ok ? parseAbacateData<{ id?: string }>(productText) : null;
+    if (!abacateProduct?.id) {
       await rollbackUnpaidOrder(orderId);
       return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });
     }
-
-    const abacateProduct = JSON.parse(productText).data;
 
     // ── Upsert customer on AbacatePay ─────────────────────────────────────────
     let customerId: string | undefined;
@@ -318,24 +316,24 @@ export async function POST(req: NextRequest) {
     // Idem: no sucesso a resposta pode trazer os dados do cliente.
     if (!checkRes.ok) console.error('AbacatePay checkout status:', checkRes.status, 'body:', checkText.slice(0, 1000));
 
-    if (!checkRes.ok) {
+    const checkout = checkRes.ok ? parseAbacateData<{ id?: string; url?: string }>(checkText) : null;
+    if (!checkout?.id || !checkout.url) {
       Sentry.captureMessage('AbacatePay recusou create checkout', {
         level: 'error',
         tags: { route: 'create-checkout', abacatePayStatus: String(checkRes.status) },
         extra: { orderId, responseBody: checkText.slice(0, 1000) },
       });
       await rollbackUnpaidOrder(orderId);
-      // Clean up temp product (best-effort)
-      fetch(`${ABACATEPAY_BASE}/products/delete`, {
+      // Apaga o produto temporário (best-effort). Com await: no Cloud Run a
+      // CPU para depois da resposta e uma chamada solta podia nem sair.
+      await fetch(`${ABACATEPAY_BASE}/products/delete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ABACATEPAY_KEY}` },
         body: JSON.stringify({ id: abacateProduct.id }),
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(3_000),
       }).catch(() => {});
       return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });
     }
-
-    const checkout = JSON.parse(checkText).data;
 
     await orderRef.update({
       'payment.checkoutId': checkout.id,
