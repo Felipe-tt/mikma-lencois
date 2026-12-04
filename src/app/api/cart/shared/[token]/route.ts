@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
 import { getClientIp, validateBody, verifyAuth, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { applySharedOp, CHAT_MAX, CHAT_TEXT_MAX, LOG_MAX, TOKEN_RE, VIEWER_TTL_MS, withMember, type SharedOp } from '@/lib/sharedCart';
+import { activeViewers, applySharedOp, CHAT_MAX, CHAT_TEXT_MAX, LOG_MAX, TOKEN_RE, withMember, type SharedOp } from '@/lib/sharedCart';
 import type { CartItem } from '@/types';
 
 const id = z.string().min(1).max(120);
@@ -59,9 +59,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       }
       if (share.paidAt) return { error: 'Esse pedido já foi finalizado.' };
       // Online: quem mandou sinal nos últimos minutos (os antigos saem).
-      const viewers = Object.fromEntries(Object.entries((share.viewers ?? {}) as Record<string, { at: number }>)
-        .filter(([, v]) => now - v.at < VIEWER_TTL_MS));
-      if (viewer) viewers[viewer] = { name: who, at: now } as { at: number };
+      const viewers = activeViewers(share.viewers, viewer, who, now);
       // Primeira vez que alguém entra pelo link: só daí o dono vê o painel completo.
       const joined = share.joinedAt ? {} : { 'share.joinedAt': now };
       if (change.op === 'ping') {

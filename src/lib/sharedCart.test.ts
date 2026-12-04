@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { CartItem } from '@/types';
-import { applySharedOp, lineKey, MAX_SHARED_LINES, MAX_SHARED_QTY, MEMBERS_MAX, TOKEN_RE, withMember } from './sharedCart';
+import { activeViewers, applySharedOp, lineKey, MAX_SHARED_LINES, MAX_SHARED_QTY, MEMBERS_MAX, TOKEN_RE, VIEWER_TTL_MS, VIEWERS_MAX, withMember } from './sharedCart';
 
 type Docs = Record<string, Record<string, Record<string, unknown>>>;
 
@@ -153,5 +153,29 @@ describe('withMember: quem entrou pelo link', () => {
     expect(depois.novo).toBe(1000);
     expect(depois.u0).toBeUndefined();
     expect(depois[`u${MEMBERS_MAX - 1}`]).toBe(MEMBERS_MAX - 1);
+  });
+});
+
+describe('activeViewers: quem está com o link aberto', () => {
+  const TTL = VIEWER_TTL_MS;
+  it('tira quem sumiu, renova quem mandou sinal', () => {
+    const now = 10 * TTL;
+    const out = activeViewers({ velho: { name: 'A', at: now - TTL }, b: { name: 'B', at: now - 1000 } }, 'c', 'C', now);
+    expect(out).toEqual({ c: { name: 'C', at: now }, b: { name: 'B', at: now - 1000 } });
+  });
+
+  it('guarda só os mais recentes, sem tirar o dono', () => {
+    const now = 10 * TTL;
+    const many = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`v${i}`, { at: now - 1000 - i }]));
+    const out = activeViewers({ ...many, owner: { name: 'Dono', at: now - 60_000 } }, 'novo', 'N', now);
+    expect(Object.keys(out)).toHaveLength(VIEWERS_MAX);
+    expect(out.novo).toEqual({ name: 'N', at: now });
+    expect(out.owner).toBeDefined();
+    expect(out.v0).toBeDefined();
+    expect(out.v99).toBeUndefined();
+  });
+
+  it('sem id novo só limpa a lista', () => {
+    expect(activeViewers(undefined, undefined, 'X', 1)).toEqual({});
   });
 });

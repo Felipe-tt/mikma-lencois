@@ -34,6 +34,29 @@ export function withMember(members: Record<string, number> | undefined, uid: str
   return Object.fromEntries([[uid, now], ...list.slice(0, MEMBERS_MAX - 1)]);
 }
 
+/** Teto da lista de online: cada id novo é um campo a mais no carrinho do dono. */
+export const VIEWERS_MAX = 30;
+
+type Viewer = { name?: string; at: number };
+
+/**
+ * Lista de quem está com o link aberto: tira quem não manda sinal há
+ * VIEWER_TTL_MS, põe ou renova quem mandou agora e guarda só os VIEWERS_MAX
+ * mais recentes. Sem o teto, ids de navegador inventados faziam o
+ * documento do carrinho crescer até o limite do Firestore.
+ */
+export function activeViewers(
+  viewers: Record<string, Viewer> | undefined, viewer: string | undefined, name: string, now: number,
+): Record<string, Viewer> {
+  const list = Object.entries(viewers ?? {})
+    .filter(([k, v]) => k !== viewer && typeof v?.at === 'number' && now - v.at < VIEWER_TTL_MS)
+    .sort((a, b) => b[1].at - a[1].at);
+  // O dono (id "owner", gravado por /api/cart/share) nunca sai pelo teto.
+  const owner = list.filter(([k]) => k === 'owner');
+  const others = list.filter(([k]) => k !== 'owner').slice(0, VIEWERS_MAX - owner.length - (viewer ? 1 : 0));
+  return Object.fromEntries([...(viewer ? [[viewer, { name, at: now }]] : []), ...owner, ...others]);
+}
+
 export type SharedOp =
   | { op: 'add'; productId: string; variantId: string; swapSku?: string | null; quantity?: number }
   | { op: 'qty'; line: string; quantity: number }
