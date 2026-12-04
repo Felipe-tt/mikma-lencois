@@ -78,34 +78,26 @@ function findColumn(headers: string[], aliases: string[]): string | null {
   return null;
 }
 
+/**
+ * Número do CSV no formato brasileiro ("1.299,90", "R$ 49", "0,275"):
+ * com vírgula, o ponto é milhar. Devolve NaN se não houver número.
+ */
+function readDecimalBR(raw: string | undefined): number {
+  const cleaned = (raw ?? '').replace(/[^\d.,]/g, '').trim();
+  if (!cleaned) return NaN;
+  if (!cleaned.includes(',')) return parseFloat(cleaned);
+  return parseFloat(cleaned.includes('.') ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned.replace(',', '.'));
+}
+
 function parsePriceBR(raw: string | undefined): string {
-  if (!raw) return '';
-  const cleaned = raw.replace(/[^\d.,]/g, '').trim();
-  if (!cleaned) return '';
-  let normalized = cleaned;
-  if (cleaned.includes(',') && cleaned.includes('.')) {
-    normalized = cleaned.replace(/\./g, '').replace(',', '.');
-  } else if (cleaned.includes(',')) {
-    normalized = cleaned.replace(',', '.');
-  }
-  const value = parseFloat(normalized);
+  const value = readDecimalBR(raw);
   return Number.isFinite(value) && value > 0 ? value.toFixed(2).replace('.', ',') : '';
 }
 
-// Peso em kg precisa de até 3 casas decimais (ex.: 0,275 kg = 275 g).
-// Não reusa parsePriceBR aqui porque ela força 2 casas fixas e
-// arredondaria 0,275 pra 0,28, perdendo a precisão de gramas.
+// Peso em kg precisa de até 3 casas decimais (ex.: 0,275 kg = 275 g), sem
+// as 2 casas fixas do preço, que arredondariam 0,275 para 0,28.
 function parseWeightBR(raw: string | undefined): string {
-  if (!raw) return '';
-  const cleaned = raw.replace(/[^\d.,]/g, '').trim();
-  if (!cleaned) return '';
-  let normalized = cleaned;
-  if (cleaned.includes(',') && cleaned.includes('.')) {
-    normalized = cleaned.replace(/\./g, '').replace(',', '.');
-  } else if (cleaned.includes(',')) {
-    normalized = cleaned.replace(',', '.');
-  }
-  const value = parseFloat(normalized);
+  const value = readDecimalBR(raw);
   return Number.isFinite(value) && value > 0 ? String(value).replace('.', ',') : '';
 }
 
