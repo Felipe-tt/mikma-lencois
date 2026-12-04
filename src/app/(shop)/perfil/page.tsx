@@ -19,6 +19,7 @@ import { Select } from '@/components/ui/Select';
 import { EMPTY_ADDRESS, toAddress, streetLine } from '@/lib/address';
 import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCep, isValidPhone, BR_STATES } from '@/lib/masks';
 import { fetchViaCep } from '@/lib/viaCep';
+import { callApi } from '@/lib/callApi';
 
 export default function PerfilPage() {
   const { user, userData, loading, logout } = useAuth();
@@ -134,12 +135,8 @@ export default function PerfilPage() {
   const handleDelete = async () => {
     setDeleting(true); setDeleteError('');
     try {
-      const res = await fetch('/api/user/delete', {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
-      });
+      const { res, data } = await callApi('/api/user/delete', { method: 'DELETE' });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
         throw new Error(data.error ?? 'Não foi possível excluir a conta agora. Tente de novo em alguns minutos.');
       }
       await logout().catch(() => {});

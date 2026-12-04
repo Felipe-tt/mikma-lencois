@@ -23,6 +23,7 @@ import { LikeButton } from '@/components/cart/montarUi';
 import { withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
 import { CartShipping } from '@/components/cart/CartShipping';
 import { fetchPublicSettings } from '@/lib/publicSettings';
+import { callApi } from '@/lib/callApi';
 
 export default function CartPage() {
   // 0 = loja sem frete grátis. Antes começava em R$ 250 e só trocava se a
@@ -173,13 +174,11 @@ export default function CartPage() {
     const saved = cart?.couponCode;
     if (!user || !saved || subtotalForCoupon <= 0) return;
     let cancelled = false;
-    user.getIdToken().then(token => fetch('/api/checkout/validate-coupon', {
+    callApi<{ discountCents: number }>('/api/checkout/validate-coupon', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ code: saved, orderCents: subtotalForCoupon }),
-    })).then(async res => {
+      body: { code: saved, orderCents: subtotalForCoupon },
+    }).then(({ res, data }) => {
       if (cancelled) return;
-      const data = await res.json().catch(() => ({}));
       if (res.ok) setCouponApplied({ code: saved, discount: data.discountCents ?? 0 });
       else {
         // Cupom deixou de valer (expirou, esgotou): tira do carrinho e avisa.
@@ -241,15 +240,12 @@ export default function CartPage() {
     if (!couponCode.trim() || !user) return;
     setCouponLoading(true); setCouponError('');
     try {
-      const token = await user.getIdToken();
-      const res = await fetch('/api/checkout/validate-coupon', {
+      const { res, data } = await callApi<{ discountCents: number }>('/api/checkout/validate-coupon', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ code: couponCode.trim(), orderCents: subtotal }),
+        body: { code: couponCode.trim(), orderCents: subtotal },
       });
-      const data = await res.json();
       if (!res.ok) { setCouponError(data.error ?? 'Cupom inválido.'); return; }
-      const { discountCents } = data;
+      const discountCents = data.discountCents ?? 0;
       setCouponApplied({ code: couponCode.toUpperCase().trim(), discount: discountCents });
       // Persiste no carrinho para o checkout e backend lerem
       await updateDoc(doc(db, 'carts', user.uid), { couponCode: couponCode.toUpperCase().trim() });

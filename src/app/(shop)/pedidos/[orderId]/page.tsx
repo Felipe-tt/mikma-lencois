@@ -38,6 +38,7 @@ import { storeWhatsapp } from '@/lib/whatsapp';
 import { Thumb } from '@/components/ui/Thumb';
 import { maskCep } from '@/lib/masks';
 import { fetchPublicSettings } from '@/lib/publicSettings';
+import { callApi } from '@/lib/callApi';
 
 // ─── Status steps ─────────────────────────────────────────────────────────────
 
@@ -177,7 +178,7 @@ export default function OrderDetailPage() {
   useEffect(() => {
     if (!pixTimeUp || !order || order.status !== 'pending_payment' || askedExpiry.current || !user) return;
     askedExpiry.current = true;
-    user.getIdToken().then(token => fetch(`/api/orders/${order.id}/check-payment`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } })).catch(() => {});
+    callApi(`/api/orders/${order.id}/check-payment`, { method: 'POST' }).catch(() => {});
   }, [pixTimeUp, order, user]);
 
   const [confirmingReceived, setConfirmingReceived] = useState(false);
@@ -274,12 +275,7 @@ export default function OrderDetailPage() {
     setConfirmingReceived(true);
     setConfirmReceivedError(null);
     try {
-      const token = await user.getIdToken();
-      const res = await fetch(`/api/orders/${order.id}/confirm-received`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json().catch(() => ({}));
+      const { res, data } = await callApi(`/api/orders/${order.id}/confirm-received`, { method: 'POST' });
       if (!res.ok) {
         setConfirmReceivedError(data.error ?? 'Não foi possível confirmar. Tente de novo.');
         return;

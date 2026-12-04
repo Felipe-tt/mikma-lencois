@@ -2,7 +2,6 @@
 import { userMessage } from '@/lib/userMessage';
 import { useEffect, useState } from 'react';
 import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
-import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useRouter } from 'next/navigation';
@@ -20,6 +19,7 @@ import { requestNewPix } from '@/lib/orders/requestNewPix';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
+import { callApi } from '@/lib/callApi';
 
 const BADGES: Record<string, string> = {
   pending_payment: 'badge-pending',
@@ -91,12 +91,8 @@ export default function PedidosPage() {
     setActionOId(order.id);
     setActionError(e => ({ ...e, [order.id]: '' }));
     try {
-      const token = await auth.currentUser!.getIdToken();
-      const res = await fetch(`/api/orders/${order.id}/cancel`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'Não foi possível cancelar. Tente de novo.');
+      const { res, data } = await callApi(`/api/orders/${order.id}/cancel`, { method: 'POST' });
+      if (!res.ok) throw new Error(data.error ?? 'Não foi possível cancelar. Tente de novo.');
     } catch (err) {
       setActionError(e => ({ ...e, [order.id]: userMessage(err) }));
     } finally {
