@@ -4,6 +4,7 @@ import { escapeXml } from '@/lib/html';
 import { getSettings, getPauseNoticeNow } from '@/lib/settings';
 import { linesForProduct, packageContents, packageLineText, parseTable, type PackageLine } from '@/lib/packageContents';
 import { feedDescription, feedTitle } from '@/lib/feedText';
+import { foldText } from '@/lib/text';
 
 // Merchant Center aceita até 150 caracteres no título e 5000 na descrição.
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -14,7 +15,7 @@ const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…`
  * Shopping e os assistentes do Google. Cadastro: Merchant Center >
  * Produtos > Fontes de dados > adicionar por URL.
  */
-const plain = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const plain = (t: string) => foldText(t).trim();
 
 /** A linha da tabela deste tamanho. Sem linha do tamanho certo, nada (melhor que medida errada). */
 function contentsLine(lines: PackageLine[], p: { category: string; fronhaCount?: number }, v: { size: string; sizeKey: string }): PackageLine | undefined {

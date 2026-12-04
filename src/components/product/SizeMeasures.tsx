@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import type { PackageLine, PackagePiece } from '@/lib/packageContents';
+import { foldText } from '@/lib/text';
 
 const fmt = (n?: number) => (n === undefined ? '' : String(n).replace('.', ','));
 // "138 × 188" com espaço que não quebra: o número nunca se parte em duas linhas.
 const pair = (a?: number, b?: number) => `${fmt(a)} × ${fmt(b)}`;
-const norm = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const norm = (s: string) => foldText(s.trim());
 
 /** A linha do tamanho escolhido; com uma linha só (ex.: fronha avulsa), ela. */
 export function lineForSize(lines: PackageLine[], sizeLabel: string | undefined): PackageLine | undefined {

@@ -11,7 +11,7 @@
 
 const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 
-function abacatePayKey(sandbox: boolean): string {
+export function abacatePayKey(sandbox: boolean): string {
   return (sandbox ? process.env.ABACATEPAY_SANDBOX_API_KEY : process.env.ABACATEPAY_API_KEY) ?? '';
 }
 

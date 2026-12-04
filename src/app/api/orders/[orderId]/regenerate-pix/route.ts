@@ -10,6 +10,8 @@ import { StockError } from '@/lib/errors';
 import { getPauseNoticeNow } from '@/lib/settings';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { abacatePayKey } from '@/lib/abacatepayApi';
+
 
 /** Mesmo prazo do cron expire-orders: depois disso o pedido é cancelado. */
 const ORDER_PAYMENT_WINDOW_MS = 48 * 60 * 60 * 1000;
@@ -33,9 +35,6 @@ async function createPixWithRetry(call: () => Promise<Response>): Promise<Respon
 // um PIX de teste com a key de produção (ou vice-versa) criaria uma
 // cobrança no ambiente errado, e o webhook de confirmação nunca bateria
 // (o txId novo pertenceria a um ambiente diferente do resto do pedido).
-function abacatePayKey(sandbox: boolean): string {
-  return (sandbox ? process.env.ABACATEPAY_SANDBOX_API_KEY : process.env.ABACATEPAY_API_KEY) ?? '';
-}
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;

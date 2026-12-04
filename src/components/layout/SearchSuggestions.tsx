@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { loadFirestore } from '@/lib/firebase/lazyDb';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
+import { foldText } from '@/lib/text';
 
 /**
  * Sugestões enquanto a pessoa digita na busca do cabeçalho: produtos que
@@ -21,11 +22,10 @@ function loadProducts() {
   return cache;
 }
 
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export function SearchSuggestions({ query, onPick, className = '' }: { query: string; onPick: () => void; className?: string }) {
   const [products, setProducts] = useState<Product[] | null>(null);
-  const term = fold(query.trim());
+  const term = foldText(query.trim());
 
   useEffect(() => {
     if (!term || products) return;
@@ -37,7 +37,7 @@ export function SearchSuggestions({ query, onPick, className = '' }: { query: st
   if (!term) return null;
   const words = term.split(/\s+/);
   const matches = (products ?? [])
-    .filter(p => { const hay = fold(`${p.name} ${p.category}`); return words.every(w => hay.includes(w)); })
+    .filter(p => { const hay = foldText(`${p.name} ${p.category}`); return words.every(w => hay.includes(w)); })
     .slice(0, 5);
 
   return (

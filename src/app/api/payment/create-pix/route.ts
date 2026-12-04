@@ -32,6 +32,8 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { guardGuestPayment, guestUnitsBlock, isUnverifiedAccount } from '@/lib/guestGuard';
 import { guestOrderLink } from '@/lib/guestAccess';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { abacatePayKey } from '@/lib/abacatepayApi';
+
 
 const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 
@@ -49,9 +51,6 @@ async function createPixWithRetry(call: () => Promise<Response>): Promise<Respon
 // Mode vs produção), não por outra base URL. settings.abacatePaySandboxMode
 // (editável em /painel/configuracoes) escolhe qual env var usar, sem
 // precisar de novo deploy — mesmo padrão do toggle uberDirectSandboxMode.
-function abacatePayKey(sandbox: boolean): string {
-  return (sandbox ? process.env.ABACATEPAY_SANDBOX_API_KEY : process.env.ABACATEPAY_API_KEY) ?? '';
-}
 
 export async function POST(req: NextRequest) {
   // Rate limit duplo: por IP e por usuário (aplicado após auth)
