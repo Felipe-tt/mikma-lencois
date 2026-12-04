@@ -2,6 +2,7 @@ import { NextResponse, connection } from 'next/server';
 import { googleUrl } from '@/lib/googleProfile';
 import { getSettings, getPauseNoticeNow, withPublicOffer } from '@/lib/settings';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
+import type { PublicSettings } from '@/lib/publicSettings';
 
 // Expõe apenas campos públicos (sem dados sensíveis de logística/admin)
 export async function GET() {
@@ -31,7 +32,7 @@ export async function GET() {
       businessHoursTimezone: s.businessHoursTimezone,
       // Vendas pausadas: o carrinho e o checkout mostram o aviso e não deixam pagar.
       salesPausedNotice: pausedNotice,
-    }, {
+    } satisfies PublicSettings, {
       headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
     });
   } catch {

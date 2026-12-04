@@ -22,6 +22,7 @@ import { LOG_MAX } from '@/lib/sharedCart';
 import { LikeButton } from '@/components/cart/montarUi';
 import { withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
 import { CartShipping } from '@/components/cart/CartShipping';
+import { fetchPublicSettings } from '@/lib/publicSettings';
 
 export default function CartPage() {
   // 0 = loja sem frete grátis. Antes começava em R$ 250 e só trocava se a
@@ -63,10 +64,10 @@ export default function CartPage() {
   const [shipCents, setShipCents] = useState<number | null>(null);
 
   useEffect(() => {
-    fetch('/api/settings/public').then(r => r.json()).then(d => {
+    void fetchPublicSettings().then(d => {
       setThreshold(Math.max(0, Number(d.freeShippingThresholdCents) || 0));
       setPausedNotice(typeof d.salesPausedNotice === 'string' ? d.salesPausedNotice : null);
-    }).catch(() => {});
+    });
     fetch('/api/checkout/pix-discount').then(r => r.ok ? r.json() : null).then(d => {
       if (d) setPixRule({ thresholdCents: Number(d.pixDiscountThresholdCents) || 0, pct: Number(d.pixDiscountPct) || 0 });
       if (d?.cardFees) setCardFees(publicCardFees(d.cardFees));
