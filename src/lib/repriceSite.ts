@@ -1,5 +1,5 @@
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldPath, FieldValue, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
 
@@ -33,11 +33,32 @@ export async function repriceSite(): Promise<{ products: number; carts: number }
   if (pending) await batch.commit();
 
   // Carrinhos guardam o preço de quando o item entrou.
+  const carts = changed ? await repriceCarts(newPrice) : 0;
+
+  revalidatePath('/', 'layout');
+  revalidateTag('products', { expire: 0 });
+  return { products: changed, carts };
+}
+
+const CART_PAGE = 500;
+
+/**
+ * Atualiza o preço guardado nos carrinhos, em páginas: todo visitante que
+ * põe algo no carrinho tem um documento, e ler a coleção inteira de uma vez
+ * (isto também roda dentro do webhook do PIX, por gatewayFeeWatch) estourava
+ * memória e tempo. Cada carrinho só é gravado se não mudou desde a leitura
+ * (lastUpdateTime): senão um item posto pelo cliente nesse meio tempo sumia.
+ * Quem mudou fica com o preço antigo até a próxima mudança de preço; o
+ * checkout cobra o preço do produto de qualquer jeito.
+ */
+async function repriceCarts(newPrice: Map<string, number>): Promise<number> {
   let carts = 0;
-  if (changed) {
-    const cartSnap = await adminDb.collection('carts').get();
-    batch = adminDb.batch(); pending = 0;
-    for (const c of cartSnap.docs) {
+  let last: QueryDocumentSnapshot | undefined;
+  for (;;) {
+    const base = adminDb.collection('carts').orderBy(FieldPath.documentId());
+    const page = await (last ? base.startAfter(last) : base).limit(CART_PAGE).get();
+    const writes: Promise<number>[] = [];
+    for (const c of page.docs) {
       const items = (c.data().items ?? []) as Array<{ productId?: string; unitPrice?: number }>;
       let touched = false;
       const next = items.map(i => {
@@ -46,14 +67,10 @@ export async function repriceSite(): Promise<{ products: number; carts: number }
         return i;
       });
       if (!touched) continue;
-      batch.update(c.ref, { items: next });
-      carts++;
-      if (++pending === 400) { await batch.commit(); batch = adminDb.batch(); pending = 0; }
+      writes.push(c.ref.update({ items: next }, { lastUpdateTime: c.updateTime }).then(() => 1, () => 0));
     }
-    if (pending) await batch.commit();
+    carts += (await Promise.all(writes)).reduce((a, b) => a + b, 0);
+    if (page.size < CART_PAGE) return carts;
+    last = page.docs[page.docs.length - 1];
   }
-
-  revalidatePath('/', 'layout');
-  revalidateTag('products', { expire: 0 });
-  return { products: changed, carts };
 }
