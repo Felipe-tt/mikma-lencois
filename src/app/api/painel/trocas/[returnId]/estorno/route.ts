@@ -188,12 +188,23 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ retu
   const r = await getPixTransfer(e.transferId, !!e.sandbox);
   if (r.ok && r.data.status === 'FAILED') {
     const falhou: Estorno = { ...e, status: 'falhou', motivo: 'O banco recusou o PIX para o CPF do cliente. Devolva por fora e registre.' };
-    await ref.update({ estorno: falhou, refundCents: FieldValue.delete() });
-    await adminDb.collection('orders').doc(String(snap.get('orderId'))).update({
-      'payment.partialRefundCents': FieldValue.increment(-e.cents),
-      timeline: FieldValue.arrayUnion({ status: 'delivered', at: new Date().toISOString(), note: `PIX da devolução (${formatCurrency(e.cents)}) recusado pelo banco do cliente` }),
-    }).catch(() => {});
-    return NextResponse.json({ estorno: falhou });
+    // Transação: duas abas conferindo juntas descontavam o valor duas vezes
+    // do pedido. Só quem ainda vê esta transferência como feita desconta.
+    const orderRef = adminDb.collection('orders').doc(String(snap.get('orderId')));
+    const atual = await adminDb.runTransaction(async tx => {
+      const agora = (await tx.get(ref)).get('estorno') as Estorno | undefined;
+      if (agora?.status !== 'feito' || agora.transferId !== e.transferId) return agora ?? null;
+      const order = await tx.get(orderRef);
+      tx.update(ref, { estorno: falhou, refundCents: FieldValue.delete() });
+      if (order.exists) {
+        tx.update(orderRef, {
+          'payment.partialRefundCents': FieldValue.increment(-e.cents),
+          timeline: FieldValue.arrayUnion({ status: 'delivered', at: new Date().toISOString(), note: `PIX da devolução (${formatCurrency(e.cents)}) recusado pelo banco do cliente` }),
+        });
+      }
+      return falhou;
+    });
+    return NextResponse.json({ estorno: atual });
   }
   return NextResponse.json({ estorno: e });
 }
