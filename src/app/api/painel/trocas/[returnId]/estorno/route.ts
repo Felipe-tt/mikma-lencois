@@ -73,7 +73,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
     const cobranca = cobrancaAbacate(order.payment);
     const estornoTotal = valor.inteira && !trocaComSobra && cobranca.ok && order.payment?.refundStatus !== 'done';
-    const tentativa = (d.pixTentativas ?? 0) + (estornoTotal ? 0 : 1);
+    // Tentativa anterior sem resposta (ainda "processando", trava vencida):
+    // o PIX pode ter saído, então repete o mesmo externalId, que a AbacatePay
+    // trata como a mesma transferência. Só uma falha confirmada (trava
+    // liberada) abre um externalId novo; antes cada nova tentativa abria um,
+    // e um PIX que tinha saído no timeout era pago de novo.
+    const semResposta = d.estorno?.status === 'processando' && (d.pixTentativas ?? 0) > 0;
+    const tentativa = (d.pixTentativas ?? 0) + (estornoTotal || semResposta ? 0 : 1);
     tx.update(retRef, {
       estorno: { status: 'processando', cents: valor.cents, claimAt: Date.now() },
       ...(estornoTotal ? {} : { pixTentativas: tentativa }),
