@@ -222,7 +222,10 @@ export default function OrderDetailPage() {
   useEffect(() => {
     if (!user || !orderId) return;
     return onSnapshot(doc(db, 'orders', orderId), snap => {
-      if (!snap.exists()) { setNotFound(true); return; }
+      // Pedido recém-criado no servidor ainda não está no cache do aparelho:
+      // só diz que não achou com a resposta do servidor (antes piscava a
+      // tela de acesso ao pedido logo depois de comprar).
+      if (!snap.exists()) { if (!snap.metadata.fromCache) setNotFound(true); return; }
       setNotFound(false);
       const data = { id: snap.id, ...snap.data() } as Order;
       // Pago com a página aberta: mostra a confirmação animada no lugar do PIX.
