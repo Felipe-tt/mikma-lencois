@@ -227,7 +227,8 @@ export async function applyUberStatus(
       update['delivery.dropoffPoint']         = null;
       // Entregador da corrida cancelada não pode aparecer na próxima.
       for (const f of ['courierName', 'courierPhone', 'courierPhoto', 'courierVehicle', 'courierCar', 'courierCarColor',
-        'courierPlate', 'courierRating', 'courierLocationAt', 'pickupEta', 'dropoffEta', 'uberLastStatus']) {
+        'courierPlate', 'courierRating', 'courierLocationAt', 'pickupEta', 'dropoffEta', 'uberLastStatus',
+        'pickupImminentAt', 'dropoffImminentAt']) {
         update[`delivery.${f}`] = null;
       }
     }
@@ -413,5 +414,31 @@ export async function recordUberRefund(orderRef: DocRef, data: Record<string, un
     + (refund.partnerCents ? `, loja devolve ${brl(refund.partnerCents)} ao cliente.` : '.');
   await notifySeller({ title, body, url: `/painel/pedidos/${orderRef.id}`, data: { orderId: orderRef.id, event: 'uber_refund' } });
   await notifyInApp({ type: 'uber_problem', message: `${title}: ${body}`, orderId: orderRef.id, url: `/painel/pedidos/${orderRef.id}` });
+  return true;
+}
+
+/**
+ * A Uber marca courier_imminent quando o entregador está a 1 minuto da loja
+ * (status pickup) ou do cliente (status dropoff). Guarda a hora no pedido e,
+ * na loja, avisa a equipe para deixar o pacote na porta. Uma vez por corrida
+ * e por parada. Devolve true se era novo.
+ */
+export async function markCourierImminent(orderRef: DocRef, deliveryId: string, uberStatus: string): Promise<boolean> {
+  const field = uberStatus === 'pickup' ? 'pickupImminentAt' : uberStatus === 'dropoff' ? 'dropoffImminentAt' : null;
+  if (!field) return false;
+  const order = await adminDb.runTransaction(async tx => {
+    const cur = (await tx.get(orderRef)).data();
+    if (!cur || cur.delivery?.uberDirectDeliveryId !== deliveryId || cur.delivery?.[field]) return null;
+    if (cur.status === 'delivered' || cur.status === 'cancelled') return null;
+    tx.update(orderRef, { [`delivery.${field}`]: new Date().toISOString() });
+    return cur;
+  });
+  if (!order) return false;
+  if (field === 'pickupImminentAt') {
+    const items = summarizeOrderItems((order.items ?? []) as { productName: string; quantity: number }[]);
+    const title = 'Motoboy chegando na loja 🛵';
+    const body = `Falta 1 minuto. Deixa pronto: ${items}`;
+    await notifySeller({ title, body, url: `/painel/pedidos/${orderRef.id}`, data: { orderId: orderRef.id, event: 'uber_pickup_imminent' } });
+  }
   return true;
 }
