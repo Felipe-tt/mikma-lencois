@@ -211,6 +211,20 @@ export interface UberManifestItem {
   size?:     'small' | 'medium' | 'large' | 'xlarge'; // padrão: small
   price?:    number;   // centavos
   weight?:   number;   // gramas
+  /** Centímetros. A Uber prefere medidas a "size" e exige o peso junto. */
+  dimensions?: { length: number; height: number; depth: number };
+}
+
+/**
+ * Peso e caixa de uma unidade para a Uber escolher o veículo certo (a doc
+ * prefere medidas a "size"; com medidas, o peso é obrigatório). A caixa é a
+ * mesma faixa por peso usada na cotação dos Correios. Sem peso cadastrado,
+ * vai como "medium" (sacola), como antes.
+ */
+export function uberItemSize(weightKg: number | undefined): Pick<UberManifestItem, 'size' | 'weight' | 'dimensions'> {
+  if (!weightKg || !Number.isFinite(weightKg) || weightKg <= 0) return { size: 'medium' };
+  const box = weightKg <= 2 ? [30, 25, 10] : weightKg <= 4 ? [40, 30, 15] : [50, 40, 20];
+  return { weight: Math.max(1, Math.round(weightKg * 1000)), dimensions: { length: box[0], depth: box[1], height: box[2] } };
 }
 
 interface UberCreateParams {
@@ -455,6 +469,10 @@ type LatLng = { lat?: number; lng?: number };
 interface UberDelivery {
   id:            string;
   status?:       string;
+  /** Custo da corrida em centavos (o valor final, depois de concluída). */
+  fee?:          number;
+  /** Corrida de volta criada quando ninguém recebe (doc: related_deliveries). */
+  related_deliveries?: { id?: string; relationship?: string }[] | null;
   tracking_url?: string;
   pickup_eta?:   string;
   dropoff_eta?:  string;
@@ -470,6 +488,8 @@ interface UberDelivery {
     rating?:       number | string;
     location?:     LatLng;
     public_phone_info?: { phone_number?: string; pin_code?: string; formatted_phone_number?: string };
+    /** Onde o entregador diz que parou ("parei ao lado da árvore"). */
+    unmarked_location_description?: string;
   } | null;
   pickup?:  { location?: LatLng };
   dropoff?: { location?: LatLng; verification?: UberDropoffVerification; verification_requirements?: { pincode?: { value?: unknown } } };
@@ -546,5 +566,60 @@ export async function uberCancelDelivery(
   if (!res.ok) {
     const err = await res.text().catch(() => '');
     throw new Error(`Uber Direct cancel falhou: ${res.status} ${err.slice(0, 200)}`);
+  }
+}
+
+/** Id da corrida de volta (ret_...) que a Uber cria quando o pacote não é entregue. */
+export function uberReturnId(d: { related_deliveries?: { id?: unknown; relationship?: unknown }[] | null } | null | undefined): string | undefined {
+  const r = (Array.isArray(d?.related_deliveries) ? d.related_deliveries : []).find(x => x?.relationship === 'return');
+  return typeof r?.id === 'string' && /^ret_[\w-]{4,80}$/.test(r.id) ? r.id : undefined;
+}
+
+// ── Pedido de reembolso ───────────────────────────────────────────────────────
+
+/** Motivos aceitos (doc: Refund Submission API, RefundReason) que cabem numa loja de enxoval. */
+export const UBER_REFUND_REASONS = {
+  uber_never_received_order: 'O cliente não recebeu, mas aparece como entregue',
+  uber_entire_order_wrong: 'O cliente recebeu um pedido completamente errado',
+  uber_missing_items: 'Faltou item na entrega',
+  uber_damaged_item: 'Item chegou danificado',
+  uber_order_delivered_late: 'Entregue fora do horário previsto',
+  uber_never_pick_up: 'O entregador nunca buscou na loja',
+  uber_courier_cancelled: 'O entregador cancelou e não houve volta',
+  uber_return_trip_issue: 'O pacote de volta nunca chegou na loja',
+} as const;
+export type UberRefundReason = keyof typeof UBER_REFUND_REASONS;
+
+/**
+ * POST /direct/{customer_id}/submit_refund
+ * Pede à Uber o reembolso de uma corrida. Exige acordo com a Uber: sem ele a
+ * resposta é 403. O valor vai no formato e5 da doc (R$ 10,99 => 1099000).
+ */
+export async function uberSubmitRefund(p: {
+  deliveryId: string; reason: UberRefundReason; amountCents: number; requesterEmail: string;
+  notes?: string; items?: string[];
+}, sandbox: boolean): Promise<void> {
+  const { customerId } = credentials(sandbox);
+  if (!customerId) {
+    throw new Error(sandbox ? 'UBER_DIRECT_SANDBOX_CUSTOMER_ID não configurado' : 'UBER_DIRECT_CUSTOMER_ID não configurado');
+  }
+  const token = await getUberToken(sandbox);
+  const body: Record<string, unknown> = {
+    delivery_id: p.deliveryId,
+    requester_email_id: p.requesterEmail,
+    refund_reason: p.reason,
+    total_refund_amount: { amount: Math.round(p.amountCents) * 1000, currency_code: 'BRL' },
+  };
+  if (p.notes) body.notes = p.notes.slice(0, 1000);
+  if (p.reason === 'uber_missing_items' && p.items?.length) body.items_missing = p.items.slice(0, 30).map(i => i.slice(0, 120));
+  const res = await fetch(`${apiBase(sandbox)}/direct/${customerId}/submit_refund`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) {
+    const err = await res.text().catch(() => '');
+    throw new Error(`Uber Direct refund falhou: ${res.status} ${err.slice(0, 300)}`);
   }
 }

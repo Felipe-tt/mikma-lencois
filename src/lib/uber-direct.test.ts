@@ -5,7 +5,7 @@ vi.mock('@/lib/firebase/admin', () => ({
 }));
 
 process.env.UBER_DIRECT_SANDBOX_CREDS = JSON.stringify({ clientId: 'c', clientSecret: 's', customerId: 'cust' });
-const { uberCreateDelivery, buildUberAddress, uberErrorMessage, uberDropoffRules, uberPincode } = await import('./uber-direct');
+const { uberCreateDelivery, buildUberAddress, uberErrorMessage, uberDropoffRules, uberPincode, uberItemSize, uberReturnId, uberSubmitRefund } = await import('./uber-direct');
 
 const base = {
   orderId: 'ord_1', pickupName: 'Loja', pickupAddress: '{}', pickupPhoneNumber: '+5547999999999',
@@ -123,5 +123,45 @@ describe('uberCreateDelivery: exigências da entrega', () => {
     const body = JSON.parse((fetchMock.mock.calls.at(-1) as unknown as [string, { body: string }])[1].body);
     expect(body).toMatchObject({ dropoff_verification: { pincode: { enabled: true } }, undeliverable_action: 'return' });
     expect(r.pincode).toBe('4827');
+  });
+});
+
+describe('uberItemSize', () => {
+  it('peso em gramas e caixa pela faixa de peso', () => {
+    expect(uberItemSize(1.5)).toEqual({ weight: 1500, dimensions: { length: 30, depth: 25, height: 10 } });
+    expect(uberItemSize(3)).toMatchObject({ dimensions: { length: 40, depth: 30, height: 15 } });
+    expect(uberItemSize(6)).toMatchObject({ weight: 6000, dimensions: { length: 50, depth: 40, height: 20 } });
+  });
+  it('sem peso, sacola (medium) como antes', () => {
+    expect(uberItemSize(undefined)).toEqual({ size: 'medium' });
+    expect(uberItemSize(0)).toEqual({ size: 'medium' });
+  });
+});
+
+describe('uberReturnId', () => {
+  it('acha a corrida de volta', () => {
+    expect(uberReturnId({ related_deliveries: [{ id: 'del_x', relationship: 'original' }, { id: 'ret_BiymjKtjTwKpoS2kSIuxlv', relationship: 'return' }] }))
+      .toBe('ret_BiymjKtjTwKpoS2kSIuxlv');
+    expect(uberReturnId({ related_deliveries: null })).toBeUndefined();
+    expect(uberReturnId({ related_deliveries: [{ id: 'ret_<script>', relationship: 'return' }] })).toBeUndefined();
+  });
+});
+
+describe('uberSubmitRefund', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('manda o valor no formato e5 da doc, em reais', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ code: 'OK' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await uberSubmitRefund({ deliveryId: 'del_1', reason: 'uber_missing_items', amountCents: 1099, requesterEmail: 'loja@x.com', items: ['Fronha'] }, true);
+    const [url, init] = fetchMock.mock.calls.at(-1) as unknown as [string, { body: string }];
+    expect(url).toMatch(/\/v1\/direct\/cust\/submit_refund$/);
+    expect(JSON.parse(init.body)).toMatchObject({
+      delivery_id: 'del_1', refund_reason: 'uber_missing_items', items_missing: ['Fronha'],
+      total_refund_amount: { amount: 1099000, currency_code: 'BRL' },
+    });
+  });
+  it('403 sem acordo vira erro com o status', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 403 })));
+    await expect(uberSubmitRefund({ deliveryId: 'del_1', reason: 'uber_damaged_item', amountCents: 100, requesterEmail: 'a@b.c' }, true)).rejects.toThrow(/refund falhou: 403/);
   });
 });
