@@ -116,6 +116,7 @@ async function buildDropoffAddress(cep: string): Promise<string> {
     }
     return buildUberAddress({
       street:  d.logradouro ?? '',
+      neighborhood: d.bairro ?? '',
       city:    d.localidade ?? '',
       state:   d.uf ?? '',
       zipCode: clean,
@@ -367,6 +368,8 @@ export async function computeShippingOptions(
         const pickupAddr = buildUberAddress({
           street:  settings.storeAddress ?? '',
           number:  settings.storeNumber  ?? '',
+          complement:   settings.storeComplement,
+          neighborhood: settings.storeNeighborhood,
           city:    settings.storeCity    ?? '',
           state:   settings.storeState   ?? '',
           zipCode: fromCep,

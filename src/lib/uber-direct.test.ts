@@ -5,7 +5,7 @@ vi.mock('@/lib/firebase/admin', () => ({
 }));
 
 process.env.UBER_DIRECT_SANDBOX_CREDS = JSON.stringify({ clientId: 'c', clientSecret: 's', customerId: 'cust' });
-const { uberCreateDelivery } = await import('./uber-direct');
+const { uberCreateDelivery, buildUberAddress } = await import('./uber-direct');
 
 const base = {
   orderId: 'ord_1', pickupName: 'Loja', pickupAddress: '{}', pickupPhoneNumber: '+5547999999999',
@@ -50,5 +50,16 @@ describe('uberCreateDelivery: 409 duplicate_delivery', () => {
       ? new Response(JSON.stringify({ data: [] }), { status: 200 })
       : new Response(JSON.stringify({ code: 'duplicate_delivery' }), { status: 409 })));
     await expect(uberCreateDelivery(base, true)).rejects.toThrow(/falhou: 409/);
+  });
+});
+
+describe('buildUberAddress', () => {
+  it('rua e número na linha 1, complemento e bairro na linha 2', () => {
+    expect(JSON.parse(buildUberAddress({ street: 'Rua XV', number: '234', complement: 'Apto 5', neighborhood: 'Centro', city: 'Blumenau', state: 'SC', zipCode: '89010-400' })))
+      .toEqual({ street_address: ['Rua XV, 234', 'Apto 5 - Centro'], city: 'Blumenau', state: 'SC', zip_code: '89010400', country: 'BR' });
+  });
+  it('sem complemento nem bairro, uma linha só', () => {
+    expect(JSON.parse(buildUberAddress({ street: 'Rua XV', number: ' ', city: 'Blumenau', state: 'SC', zipCode: '89010400' })).street_address)
+      .toEqual(['Rua XV']);
   });
 });
