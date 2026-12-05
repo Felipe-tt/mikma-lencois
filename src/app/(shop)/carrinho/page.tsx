@@ -8,7 +8,7 @@ import { SwapNote } from '@/components/cart/SwapNote';
 import { SwipeToDismiss } from '@/components/ui/SwipeToDismiss';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { doc, getDoc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, runTransaction, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { formatCurrency } from '@/lib/utils/format';
@@ -152,7 +152,12 @@ export default function CartPage() {
       const synced = withCurrentPrices(items, prices);
       if (synced && user) {
         setPriceChanges(synced.changes);
-        updateDoc(doc(db, 'carts', user.uid), { items: synced.items }).catch(() => {});
+        // Aplica sobre o carrinho de agora: a busca dos preços leva tempo, e
+        // gravar a lista de antes apagava item posto nesse meio-tempo.
+        changeCart(user.uid, c => {
+          const now = withCurrentPrices(c.items ?? [], prices);
+          return now ? { items: now.items } : null;
+        }).catch(() => {});
       }
     }).catch(() => {});
   }, [cart, user]);
@@ -197,7 +202,10 @@ export default function CartPage() {
     try {
       focusAfterRemove.current = index;
       const gone = cart.items[index];
-      await updateDoc(doc(db, 'carts', user.uid), { items: cart.items.filter(i => !(i.sku === sku && i.note === note)), ...shareLog(cart?.share, gone ? `tirou ${gone.productName}` : '') });
+      await changeCart(user.uid, c => ({
+        items: (c.items ?? []).filter(i => !(i.sku === sku && i.note === note)),
+        ...shareLog(c.share, gone ? `tirou ${gone.productName}` : ''),
+      }));
       if (index >= 0) setLastRemoved({ item: cart.items[index], index });
     } catch {
       focusAfterRemove.current = null;
@@ -210,13 +218,15 @@ export default function CartPage() {
     if (!user || !lastRemoved) return;
     const { item, index } = lastRemoved;
     setLastRemoved(null);
-    const current = cart?.items ?? [];
-    // Já voltou por outro caminho (outra aba): não duplica.
-    if (current.some(i => i.sku === item.sku && i.note === item.note)) return;
-    const next = [...current];
-    next.splice(Math.min(index, next.length), 0, item);
     try {
-      await updateDoc(doc(db, 'carts', user.uid), { items: next, ...shareLog(cart?.share, `devolveu ${item.productName}`) });
+      await changeCart(user.uid, c => {
+        const current = c.items ?? [];
+        // Já voltou por outro caminho (outra aba): não duplica.
+        if (current.some(i => i.sku === item.sku && i.note === item.note)) return null;
+        const next = [...current];
+        next.splice(Math.min(index, next.length), 0, item);
+        return { items: next, ...shareLog(c.share, `devolveu ${item.productName}`) };
+      });
     } catch {
       setItemError('Não foi possível devolver o item. Adicione de novo pela página do produto.');
     }
@@ -227,9 +237,12 @@ export default function CartPage() {
     if (qty < 1) { await removeItem(sku, note); return; }
     setItemError('');
     try {
-      await updateDoc(doc(db, 'carts', user.uid), {
-        items: cart.items.map(i => (i.sku === sku && i.note === note) ? { ...i, quantity: qty } : i),
-        ...shareLog(cart?.share, `mudou a quantidade de ${cart.items.find(i => i.sku === sku && i.note === note)?.productName ?? 'um item'}`),
+      await changeCart(user.uid, c => {
+        const items = c.items ?? [];
+        return {
+          items: items.map(i => (i.sku === sku && i.note === note) ? { ...i, quantity: qty } : i),
+          ...shareLog(c.share, `mudou a quantidade de ${items.find(i => i.sku === sku && i.note === note)?.productName ?? 'um item'}`),
+        };
       });
     } catch {
       setItemError('Não foi possível atualizar a quantidade. Verifique sua conexão e tente de novo.');
@@ -648,6 +661,21 @@ function PaymentHint({ total, subtotal, pixRule, cardFees }: { total: number; su
 
 // Com o "Montar junto" ligado, o que o dono muda também entra no
 // histórico que as outras pessoas veem.
+/**
+ * Muda o carrinho a partir do que está gravado agora, numa transação. Gravar
+ * a lista da tela sobrescrevia o que outra aba ou quem monta junto tinha
+ * acabado de pôr. `change` devolve null quando não há nada a gravar.
+ */
+async function changeCart(uid: string, change: (cart: Cart) => Record<string, unknown> | null) {
+  const ref = doc(db, 'carts', uid);
+  await runTransaction(db, async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const update = change(snap.data() as Cart);
+    if (update) tx.update(ref, update);
+  });
+}
+
 function shareLog(share: Cart['share'], text: string) {
   if (!share || !text) return {};
   const entry = { by: share.ownerName || 'Dono', text, at: Date.now() };
