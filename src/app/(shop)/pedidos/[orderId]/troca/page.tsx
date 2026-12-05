@@ -65,7 +65,11 @@ export default function TrocaPage() {
     const offOrder = onSnapshot(doc(db, 'orders', orderId), s => setOrder(s.exists() ? ({ id: s.id, ...s.data() } as Order) : null), () => setOrder(null));
     const offTrocas = onSnapshot(
       query(collection(db, 'returns'), where('orderId', '==', orderId), where('userId', '==', user.uid)),
-      s => setTrocas(s.docs.map(d => ({ id: d.id, ...d.data() }) as Troca).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))),
+      s => {
+        // Troca recém-pedida vem pela API: o cache local ainda não a tem.
+        if (s.empty && s.metadata.fromCache) return;
+        setTrocas(s.docs.map(d => ({ id: d.id, ...d.data() }) as Troca).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)));
+      },
       () => setTrocas([]),
     );
     return () => { offOrder(); offTrocas(); };
