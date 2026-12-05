@@ -45,7 +45,8 @@ export async function aplicarStatusColeta(deliveryId: string, uberStatus: string
       if (trackingUrl) update['coletaUber.trackingUrl'] = trackingUrl;
       tx.update(ref, update);
     } else if (e.tipo === 'cancelada') {
-      tx.update(ref, { coletaUber: FieldValue.delete(), 'avisos.coleta': FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() });
+      // A próxima chamada precisa de referência nova (a mesma devolveria a corrida cancelada).
+      tx.update(ref, { coletaUber: FieldValue.delete(), 'avisos.coleta': FieldValue.delete(), coletaTentativas: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() });
     }
     return e;
   });

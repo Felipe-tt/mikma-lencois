@@ -57,7 +57,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     const cur = (await tx.get(ref)).data() as Devolucao;
     if (cur.coletaUber) return 'existe' as const;
     if ((cur.coletaLock ?? 0) > Date.now() - 60_000) return 'chamando' as const;
-    const n = (cur.coletaTentativas ?? 0) + 1;
+    // A referência da corrida só muda quando a anterior foi cancelada (pela
+    // loja ou pela Uber). Uma tentativa que caiu sem resposta repete a mesma
+    // referência, e a Uber devolve a corrida já criada em vez de chamar um
+    // segundo entregador (e cobrar duas vezes).
+    const n = cur.coletaTentativas ?? 1;
     tx.update(ref, { coletaLock: Date.now(), coletaTentativas: n });
     return n;
   });
@@ -90,6 +94,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       dropoffNotes: `Troca do pedido ${short}.`,
       manifestItems: devolucao.items.map(i => ({ name: i.productName.slice(0, 80), quantity: i.quantity, size: 'medium' as const })),
     }, sandbox);
+    if (created.status === 'canceled' || created.status === 'returned') {
+      // Referência de uma corrida já cancelada (de antes de a referência
+      // passar a mudar só no cancelamento): avança e pede para tentar de novo.
+      await ref.update({ coletaLock: FieldValue.delete(), coletaTentativas: FieldValue.increment(1) });
+      return NextResponse.json({ error: 'A corrida anterior estava cancelada. Toque de novo para chamar o entregador.' }, { status: 409 });
+    }
     const coletaUber: Coleta = {
       deliveryId: created.deliveryId,
       trackingUrl: created.trackingUrl,
@@ -124,6 +134,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
     return fail(err);
   }
   // Novo entregador depois: o cliente precisa receber o aviso de novo.
-  await ref.update({ coletaUber: FieldValue.delete(), 'avisos.coleta': FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() });
+  // Corrida cancelada: a próxima chamada usa uma referência nova.
+  await ref.update({ coletaUber: FieldValue.delete(), 'avisos.coleta': FieldValue.delete(), coletaTentativas: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() });
   return NextResponse.json({ ok: true });
 }
