@@ -5,7 +5,7 @@ vi.mock('@/lib/firebase/admin', () => ({
 }));
 
 process.env.UBER_DIRECT_SANDBOX_CREDS = JSON.stringify({ clientId: 'c', clientSecret: 's', customerId: 'cust' });
-const { uberCreateDelivery, uberErrorMessage } = await import('./uber-direct');
+const { uberCreateDelivery, buildUberAddress, uberErrorMessage } = await import('./uber-direct');
 
 const base = {
   orderId: 'ord_1', pickupName: 'Loja', pickupAddress: '{}', pickupPhoneNumber: '+5547999999999',
@@ -67,5 +67,16 @@ describe('uberErrorMessage', () => {
     expect(uberErrorMessage(e('Uber Direct quote falhou: 400 {"code":"weird","message":"Pickup window too small"}'))).toBe('Pickup window too small');
     expect(uberErrorMessage(e('Uber Direct quote falhou: 500 '))).toBe('erro 500 da Uber');
     expect(uberErrorMessage(e('fetch failed'))).toBe('sem resposta da Uber');
+  });
+});
+
+describe('buildUberAddress', () => {
+  it('rua e número na linha 1, complemento e bairro na linha 2', () => {
+    expect(JSON.parse(buildUberAddress({ street: 'Rua XV', number: '234', complement: 'Apto 5', neighborhood: 'Centro', city: 'Blumenau', state: 'SC', zipCode: '89010-400' })))
+      .toEqual({ street_address: ['Rua XV, 234', 'Apto 5 - Centro'], city: 'Blumenau', state: 'SC', zip_code: '89010400', country: 'BR' });
+  });
+  it('sem complemento nem bairro, uma linha só', () => {
+    expect(JSON.parse(buildUberAddress({ street: 'Rua XV', number: ' ', city: 'Blumenau', state: 'SC', zipCode: '89010400' })).street_address)
+      .toEqual(['Rua XV']);
   });
 });

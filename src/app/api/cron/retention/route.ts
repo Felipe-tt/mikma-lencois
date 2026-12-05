@@ -4,6 +4,7 @@ import { runRetention } from '@/lib/retention';
 import { storageFiles } from '@/lib/storageFiles';
 import { cronUnauthorized } from '@/lib/cronAuth';
 import { archiveInventoryHistory } from '@/lib/inventoryHistoryArchive';
+import { retryPendingUberProofs } from '@/lib/uberProof';
 
 // Prazos de retenção da LGPD (ver lib/retention.ts). Uma vez por dia, pelo
 // Worker de rotinas (workers/cron/schedule.mjs).
@@ -20,5 +21,12 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error('[retention] arquivo do histórico de estoque', err);
   }
-  return NextResponse.json({ ok: true, ...result, inventoryHistoryArchived });
+  // Comprovantes de entrega Uber que não foram copiados na hora.
+  let uberProofsSaved = 0;
+  try {
+    uberProofsSaved = await retryPendingUberProofs(adminDb);
+  } catch (err) {
+    console.error('[retention] comprovantes da Uber', err);
+  }
+  return NextResponse.json({ ok: true, ...result, inventoryHistoryArchived, uberProofsSaved });
 }

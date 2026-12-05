@@ -17,6 +17,7 @@ import { getSettings } from '@/lib/settings';
 import { geocodeCep } from '@/lib/shipping-pricing';
 import { fetchRoute, type RoutePoint } from '@/lib/routing';
 import { uberGetDelivery } from '@/lib/uber-direct';
+import { saveUberProof } from '@/lib/uberProof';
 
 type DocRef = FirebaseFirestore.DocumentReference;
 type DocData = FirebaseFirestore.DocumentData;
@@ -178,8 +179,12 @@ export async function applyUberStatus(
     // Reenvio do mesmo status (a Uber reenvia em caso de timeout) ou
     // "entregue" que chega depois do cliente já ter confirmado: antes
     // repetia e-mail, push, notificação e linha na timeline.
-    if (uberStatus === order.delivery?.uberLastStatus || (order.status === 'delivered' && uberStatus === 'delivered')) {
-      return null;
+    if (uberStatus === order.delivery?.uberLastStatus) return null;
+    if (order.status === 'delivered' && uberStatus === 'delivered') {
+      // Cliente confirmou antes da Uber: sem avisos repetidos, mas o
+      // comprovante da entrega ainda é guardado.
+      tx.update(orderRef, { 'delivery.uberLastStatus': uberStatus, 'delivery.proofPending': true });
+      return 'proof' as const;
     }
 
     const update: Record<string, unknown> = {
@@ -195,7 +200,11 @@ export async function applyUberStatus(
     if (newStatus !== order.status) update.status = newStatus;
     if (extra.trackingUrl)          update['delivery.trackingUrl'] = extra.trackingUrl;
     if (extra.dropoffEta)           update['delivery.dropoffEta']  = extra.dropoffEta;
-    if (uberStatus === 'delivered') update['delivery.deliveredAt'] = FieldValue.serverTimestamp();
+    if (uberStatus === 'delivered') {
+      update['delivery.deliveredAt'] = FieldValue.serverTimestamp();
+      // Foto e assinatura da entrega vão para o nosso Storage (lib/uberProof.ts).
+      update['delivery.proofPending'] = true;
+    }
     // Preenche o entregador se vier junto (nem sempre vem).
     if (extra.courier?.name)         update['delivery.courierName']    = extra.courier.name;
     if (extra.courier?.img_href)     update['delivery.courierPhoto']   = extra.courier.img_href;
@@ -226,6 +235,10 @@ export async function applyUberStatus(
     tx.update(orderRef, update);
     return { order, newStatus };
   });
+  if (before === 'proof') {
+    await saveUberProof(orderRef);
+    return false;
+  }
   if (!before) return false;
 
   const { order, newStatus } = before;
@@ -234,6 +247,7 @@ export async function applyUberStatus(
   if (uberStatus === 'pickup') {
     await ensureRoutePoints(orderRef, order, { vehicleType: extra.courier?.vehicle_type });
   }
+  if (uberStatus === 'delivered') await saveUberProof(orderRef);
 
   const pushBuilder = PUSH_ON_STATUS.get(uberStatus);
   if (typeof pushBuilder === 'function') {
@@ -338,4 +352,66 @@ export async function syncUberDelivery(orderId: string): Promise<string | null> 
     });
   }
   return status || null;
+}
+
+const cents = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : 0);
+
+/** Reembolso que a Uber registrou na corrida (event.refund_request), já resumido. */
+export interface UberRefund {
+  id: string;
+  at: string;
+  currency?: string;
+  /** O que a Uber devolve para a loja (frete e itens), em centavos. */
+  uberCents: number;
+  /** O que fica por conta da loja devolver ao cliente, em centavos. */
+  partnerCents: number;
+  reasons: { reason: string; faultOf?: string; items: string[] }[];
+}
+
+export function parseUberRefund(data: Record<string, unknown> | undefined): UberRefund | null {
+  const id = typeof data?.id === 'string' ? data.id.slice(0, 80) : '';
+  if (!id) return null;
+  const rows = Array.isArray(data?.refund_order_items) ? data.refund_order_items as Record<string, unknown>[] : [];
+  return {
+    id,
+    at: typeof data?.created_at === 'string' ? data.created_at.slice(0, 40) : new Date().toISOString(),
+    ...(typeof data?.currency_code === 'string' ? { currency: data.currency_code.slice(0, 3) } : {}),
+    uberCents: cents(data?.total_uber_refund),
+    partnerCents: cents(data?.total_partner_refund),
+    reasons: rows.slice(0, 20).map(r => ({
+      reason: text(r?.reason, 60) ?? 'desconhecido',
+      ...(text(r?.party_at_fault, 30) ? { faultOf: text(r?.party_at_fault, 30) } : {}),
+      items: (Array.isArray(r?.refund_items) ? r.refund_items as { name?: unknown; quantity?: unknown }[] : [])
+        .slice(0, 20).map(i => `${cents(i?.quantity) || 1}x ${text(i?.name, 80) ?? 'item'}`),
+    })),
+  };
+}
+
+const brl = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+/**
+ * Guarda no pedido o reembolso que a Uber registrou (item danificado,
+ * extraviado...) e avisa a equipe, uma vez por reembolso. Devolve true se
+ * era novo.
+ */
+export async function recordUberRefund(orderRef: DocRef, data: Record<string, unknown> | undefined): Promise<boolean> {
+  const refund = parseUberRefund(data);
+  if (!refund) return false;
+  const fresh = await adminDb.runTransaction(async tx => {
+    const order = (await tx.get(orderRef)).data();
+    if (!order) return false;
+    const list = (order.delivery?.uberRefunds ?? []) as UberRefund[];
+    if (list.some(r => r.id === refund.id)) return false;
+    tx.update(orderRef, { 'delivery.uberRefunds': [...list, refund].slice(-10), updatedAt: FieldValue.serverTimestamp() });
+    return true;
+  });
+  if (!fresh) return false;
+
+  const why = refund.reasons.map(r => r.reason).join(', ') || 'sem motivo informado';
+  const title = 'Reembolso registrado pela Uber ⚠️';
+  const body = `Pedido ${orderRef.id.slice(0, 8)}: ${why}. Uber devolve ${brl(refund.uberCents)}`
+    + (refund.partnerCents ? `, loja devolve ${brl(refund.partnerCents)} ao cliente.` : '.');
+  await notifySeller({ title, body, url: `/painel/pedidos/${orderRef.id}`, data: { orderId: orderRef.id, event: 'uber_refund' } });
+  await notifyInApp({ type: 'uber_problem', message: `${title}: ${body}`, orderId: orderRef.id, url: `/painel/pedidos/${orderRef.id}` });
+  return true;
 }

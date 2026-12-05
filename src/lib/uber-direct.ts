@@ -125,6 +125,7 @@ interface UberAddressInput {
   street:       string;   // logradouro
   number?:      string;
   complement?:  string;
+  neighborhood?: string;  // bairro
   city:         string;
   state:        string;   // sigla, ex: "SC"
   zipCode:      string;
@@ -132,9 +133,13 @@ interface UberAddressInput {
 }
 
 export function buildUberAddress(a: UberAddressInput): string {
-  const streetLine = [a.street, a.number, a.complement].filter(Boolean).join(', ');
+  // Linha 1: rua e número (o que a Uber geocodifica). Linha 2, como no
+  // exemplo da doc ("Apt. 5"): complemento e bairro, que o entregador lê.
+  const clean = (v?: string) => v?.trim() || '';
+  const streetLine = [clean(a.street), clean(a.number)].filter(Boolean).join(', ');
+  const line2 = [clean(a.complement), clean(a.neighborhood)].filter(Boolean).join(' - ');
   return JSON.stringify({
-    street_address: [streetLine],
+    street_address: line2 ? [streetLine, line2] : [streetLine],
     city:           a.city,
     state:          a.state,
     zip_code:       a.zipCode.replace(/\D/g, ''),
@@ -412,7 +417,17 @@ interface UberDelivery {
     location?:     LatLng;
   } | null;
   pickup?:  { location?: LatLng };
-  dropoff?: { location?: LatLng };
+  dropoff?: { location?: LatLng; verification?: UberDropoffVerification };
+}
+
+type UberImage = { image_url?: string; signer_name?: string };
+
+/** O que o entregador registrou na entrega (dropoff.verification). */
+export interface UberDropoffVerification {
+  picture?: UberImage;
+  signature?: UberImage;
+  /** Nome do campo no guia de comprovante; o webhook usa "signature". */
+  signature_proof?: UberImage;
 }
 
 /**

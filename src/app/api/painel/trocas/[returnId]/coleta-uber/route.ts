@@ -70,11 +70,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
   try {
     const pickupAddress = buildUberAddress({
-      street: addr.street, number: addr.number, complement: addr.complement,
+      street: addr.street, number: addr.number, complement: addr.complement, neighborhood: addr.neighborhood,
       city: addr.city ?? '', state: addr.state ?? '', zipCode: addr.cep ?? '',
     });
     const dropoffAddress = buildUberAddress({
       street: settings.storeAddress, number: settings.storeNumber,
+      complement: settings.storeComplement, neighborhood: settings.storeNeighborhood,
       city: settings.storeCity ?? '', state: settings.storeState ?? '', zipCode: settings.originCep ?? '',
     });
     const quote = await uberQuote(pickupAddress, dropoffAddress, sandbox);
