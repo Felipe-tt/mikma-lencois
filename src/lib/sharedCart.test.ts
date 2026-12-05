@@ -81,6 +81,14 @@ describe('applySharedOp: qty', () => {
     expect(await applySharedOp(db, [item({ quantity: 1 })], { op: 'qty', line: 'lencol_v1', quantity: 2 })).toEqual({ error: 'Sem mais unidades em estoque.' });
     expect('items' in await applySharedOp(db, [item({ quantity: 3 })], { op: 'qty', line: 'lencol_v1', quantity: 2 })).toBe(true);
   });
+
+  it('confere a fronha trocada ao aumentar', async () => {
+    const db = fakeDb({ ...base, inventory: { ...stock, fronha_f1: { quantity: 4 } } });
+    const comFronha = item({ productId: 'jogo', sku: 'jogo_v1', swapSku: 'fronha_f1', swapQtyPerUnit: 2, note: 'Fronha Rosa', quantity: 2 });
+    const line = lineKey(comFronha);
+    expect(await applySharedOp(db, [comFronha], { op: 'qty', line, quantity: 3 })).toEqual({ error: 'Essa fronha está sem estoque.' });
+    expect('items' in await applySharedOp(db, [comFronha], { op: 'qty', line, quantity: 1 })).toBe(true);
+  });
 });
 
 describe('applySharedOp: swap', () => {
