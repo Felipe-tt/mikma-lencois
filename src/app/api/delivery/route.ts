@@ -32,6 +32,7 @@ import {
   type UberManifestItem,
   uberCreateRejectedStatus,
   uberErrorMessage,
+  uberDropoffRules,
 } from '@/lib/uber-direct';
 import { staffName } from '@/lib/staffName';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
@@ -240,6 +241,8 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Este pedido já está sendo despachado. Atualize a página em instantes.' }, { status: 409 });
       }
 
+      const itemsCents = order.items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
+      const dropoffRules = uberDropoffRules(settings, itemsCents);
       let uberDelivery: Awaited<ReturnType<typeof uberCreateDelivery>>;
       try {
       uberDelivery = await uberCreateDelivery({
@@ -253,7 +256,11 @@ export async function POST(req: NextRequest) {
         dropoffPhoneNumber:  customerPhone,
         manifestItems,
         // Valor dos itens (doc: manifest_total_value), sem frete nem desconto.
-        manifestTotalValue:  order.items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0),
+        manifestTotalValue:  itemsCents,
+        // Foto, assinatura e código na entrega, e o que fazer sem ninguém em
+        // casa, conforme as configurações (Uber Direct, entrega).
+        dropoffVerification: dropoffRules.verification,
+        undeliverableAction: dropoffRules.undeliverableAction,
         dropoffNotes:        `Pedido ${orderId.slice(-8).toUpperCase()} da ${settings.storeName || 'Mikma Lençóis'}.`
           + (addr.complement ? ` Complemento: ${addr.complement}.` : ''),
         // Usa a cotação FRESCA feita agora mesmo (linhas acima), não a do
@@ -309,6 +316,10 @@ export async function POST(req: NextRequest) {
         'delivery.dispatchedAt':          FieldValue.serverTimestamp(),
         'delivery.dispatchLockAt':        FieldValue.delete(),
         'delivery.shippingCostCents':     uberDelivery.feeCents,
+        // Código que o cliente fala para o entregador (null quando a corrida
+        // não pede; se a Uber não devolveu ainda, a sincronização preenche).
+        'delivery.pinRequired':           dropoffRules.pin,
+        'delivery.pin':                   uberDelivery.pincode ?? null,
         updatedAt:                        FieldValue.serverTimestamp(),
         timeline: FieldValue.arrayUnion({
           status: 'shipped',

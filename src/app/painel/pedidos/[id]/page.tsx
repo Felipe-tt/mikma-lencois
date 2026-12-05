@@ -18,6 +18,7 @@ import type { Order, User } from '@/types';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { useUberSync } from '@/components/tracking/useUberSync';
 import { UberTracking } from '@/components/tracking/UberTracking';
+import { UberDeliveryProof, UberRefunds } from '@/components/tracking/UberDeliveryProof';
 import { toAddress, streetLine } from '@/lib/address';
 
 import { carrierNameVendor, trackingUrl, isCorreios, isManualDispatch, isValidTrackingCodeFor } from '@/lib/carriers';
@@ -1067,6 +1068,14 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             </div>
           );
         })()}
+
+        {/* Entrega Uber concluída: foto e assinatura guardadas; reembolsos da Uber. */}
+        {order.delivery?.carrier === 'uber_direct' && (!!order.delivery.proof || !!order.delivery.uberRefunds?.length) && (
+          <div className="flex flex-col gap-3">
+            {order.status === 'delivered' && <UberDeliveryProof orderId={order.id} delivery={order.delivery} audience="loja" />}
+            <UberRefunds delivery={order.delivery} />
+          </div>
+        )}
 
         {order.status === 'shipped' && (
           <div className="border border-mist flex flex-col gap-3 rounded-xl px-5 py-4">

@@ -196,6 +196,17 @@ export interface Order {
     courierPlate?: string
     courierRating?: number
     uberLastStatus?: string     // último status da corrida (pending, pickup, pickup_complete, dropoff…)
+    pickupImminentAt?: string   // ISO, entregador a 1 minuto da loja (courier_imminent)
+    dropoffImminentAt?: string  // ISO, entregador a 1 minuto do cliente
+    pinRequired?: boolean       // a corrida pede o código de entrega
+    pin?: string                // código de 4 números que o cliente fala ao entregador
+    courierCallPhone?: string   // número anônimo da Uber para a loja ligar ao entregador
+    courierCallPin?: string     // código que esse número pede para conectar ao entregador
+    // Foto e assinatura copiadas para o Storage (lib/uberProof.ts), só a equipe lê o arquivo
+    proof?: { deliveryId: string; picture?: string; signature?: string; signerName?: string; savedAt: string }
+    // Reembolsos registrados pela Uber (lib/uberDeliverySync.ts, recordUberRefund)
+    uberRefunds?: { id: string; at: string; currency?: string; uberCents: number; partnerCents: number;
+      reasons: { reason: string; faultOf?: string; items: string[] }[] }[]
   }
   address: Address
   totalCents: number

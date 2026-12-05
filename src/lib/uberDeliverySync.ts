@@ -16,7 +16,7 @@ import { notifyCustomerDeliveryStatus } from '@/lib/email/deliveryStatusEmail';
 import { getSettings } from '@/lib/settings';
 import { geocodeCep } from '@/lib/shipping-pricing';
 import { fetchRoute, type RoutePoint } from '@/lib/routing';
-import { uberGetDelivery } from '@/lib/uber-direct';
+import { uberGetDelivery, uberPincode } from '@/lib/uber-direct';
 import { saveUberProof } from '@/lib/uberProof';
 
 type DocRef = FirebaseFirestore.DocumentReference;
@@ -84,6 +84,8 @@ export interface CourierInfo {
   vehicle_color?: string;
   vehicle_license_plate?: string;
   rating?: number | string;
+  /** Número anônimo da Uber e o código que liga ao entregador (doc: FAQ). */
+  public_phone_info?: { phone_number?: string; pin_code?: string; formatted_phone_number?: string };
 }
 
 const text = (v: unknown, max = 60) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
@@ -228,7 +230,7 @@ export async function applyUberStatus(
       // Entregador da corrida cancelada não pode aparecer na próxima.
       for (const f of ['courierName', 'courierPhone', 'courierPhoto', 'courierVehicle', 'courierCar', 'courierCarColor',
         'courierPlate', 'courierRating', 'courierLocationAt', 'pickupEta', 'dropoffEta', 'uberLastStatus',
-        'pickupImminentAt', 'dropoffImminentAt']) {
+        'pickupImminentAt', 'dropoffImminentAt', 'courierCallPhone', 'courierCallPin', 'pin', 'pinRequired']) {
         update[`delivery.${f}`] = null;
       }
     }
@@ -272,7 +274,7 @@ export async function applyUberStatus(
   // Cliente só precisa saber quando sai pra entrega, chega, ou dá problema;
   // "pending"/"pickup"/"dropoff" ainda estão dentro do fluxo esperado.
   if (uberStatus === 'pickup_complete' || uberStatus === 'delivered' || uberStatus === 'canceled' || uberStatus === 'returned') {
-    await notifyCustomerDeliveryStatus(orderRef.id, order as { userId?: string; customerName?: string; customerEmail?: string }, uberStatus);
+    await notifyCustomerDeliveryStatus(orderRef.id, order as { userId?: string; customerName?: string; customerEmail?: string; delivery?: { pin?: string } }, uberStatus);
   }
   return true;
 }
@@ -294,6 +296,11 @@ export function courierUpdate(
   if (make || model) update['delivery.courierCar'] = [make, model].filter(Boolean).join(' ');
   if (color)         update['delivery.courierCarColor'] = color;
   if (plate)         update['delivery.courierPlate'] = plate.toUpperCase();
+  // Ligação da loja: número anônimo da Uber + código que conecta ao entregador.
+  const callPhone = text(courier?.public_phone_info?.phone_number, 20);
+  const callPin = text(courier?.public_phone_info?.pin_code, 12);
+  if (callPhone && /^\+?\d{8,15}$/.test(callPhone)) update['delivery.courierCallPhone'] = callPhone;
+  if (callPin && /^\d{4,12}$/.test(callPin)) update['delivery.courierCallPin'] = callPin;
   const rating = Number(courier?.rating);
   if (Number.isFinite(rating) && rating > 0 && rating <= 5) update['delivery.courierRating'] = Math.round(rating * 10) / 10;
   if (isCoord(location)) {
@@ -332,6 +339,8 @@ export async function syncUberDelivery(orderId: string): Promise<string | null> 
   if (ACTIVE_STATUSES.has(status)) {
     const update = courierUpdate(d.courier, d.courier?.location, { pickupEta: d.pickup_eta, dropoffEta: d.dropoff_eta });
     if (d.tracking_url && d.tracking_url !== order.delivery?.trackingUrl) update['delivery.trackingUrl'] = d.tracking_url;
+    const pin = uberPincode(d);
+    if (pin && pin !== order.delivery?.pin) update['delivery.pin'] = pin;
     // Pinos da loja e do cliente exatamente onde a Uber vai coletar e entregar.
     if (isCoord(d.pickup?.location) && !order.delivery?.pickupPoint) {
       update['delivery.pickupPoint'] = { lat: d.pickup.location.lat, lng: d.pickup.location.lng };

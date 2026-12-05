@@ -129,6 +129,7 @@ export function UberTracking({ delivery, audience, addressLabel }: Props) {
   let title: string;
   if (phase === 'searching') title = 'Procurando entregador…';
   else if (phase === 'to_store') title = audience === 'loja' ? 'Entregador a caminho da loja' : 'Retirando seu pedido…';
+  else if (audience === 'cliente' && delivery.dropoffImminentAt) title = 'Seu pedido está chegando';
   else if (minutes !== null && minutes <= 2) title = 'Chegando…';
   else title = audience === 'loja' ? 'A caminho do cliente' : 'A caminho';
   const etaLine = etaValid
@@ -145,8 +146,25 @@ export function UberTracking({ delivery, audience, addressLabel }: Props) {
   const colorLabel = color && isMoto && /o$/.test(color.label) && color.label !== 'Vinho' ? color.label.replace(/o$/, 'a') : color?.label;
   const carName = [delivery.courierCar, colorLabel].filter(Boolean).join(' ');
 
+  // A Uber avisa quando o entregador está a 1 minuto (courier_imminent): da
+  // loja, para a equipe, e do cliente, para quem vai receber.
+  const near = audience === 'loja'
+    ? (phase === 'to_store' && !!delivery.pickupImminentAt ? 'Motoboy chegando na loja · 1 min' : null)
+    : (phase === 'to_customer' && !!delivery.dropoffImminentAt ? 'O entregador está a 1 minuto' : null);
+  // Ligação da loja: número anônimo da Uber, que pede um código para chegar
+  // ao entregador. A vírgula no tel: faz o celular digitar o código sozinho.
+  const callPin = audience === 'loja' && delivery.courierCallPhone && delivery.courierCallPin ? delivery.courierCallPin : null;
+  const callPhone = callPin ? delivery.courierCallPhone! : delivery.courierPhone;
+  const callHref = callPhone ? `tel:${callPhone.replace(/[^\d+]/g, '')}${callPin ? `,${callPin}` : ''}` : null;
+
   return (
     <div className="border border-mist bg-paper overflow-hidden rounded-2xl">
+      {near && (
+        <p className="flex items-center gap-2 px-5 py-2.5 text-[13px] font-semibold text-[#05733f] dark:text-[#5fe3a1]" style={{ background: 'color-mix(in srgb, #06C167 14%, transparent)' }} role="status">
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: UBER_GREEN }} aria-hidden="true" />
+          {near}
+        </p>
+      )}
       <div className="px-5 pt-5 pb-4">
         <h3 className="text-[21px] leading-tight font-bold tracking-tight text-ink" aria-live="polite">{title}</h3>
         {etaLine && <p className="tabular-nums mt-1 text-[13px] text-mid">{etaLine}</p>}
@@ -159,6 +177,17 @@ export function UberTracking({ delivery, audience, addressLabel }: Props) {
           ))}
         </div>
       </div>
+
+      {audience === 'cliente' && delivery.pin && (
+        <div className="mx-5 mb-4 rounded-xl border-[1.5px] border-dashed border-ink px-3 py-3 text-center">
+          <p className="text-[12px] text-mid">Código de entrega</p>
+          <p className="tabular-nums my-1 font-mono text-[30px] leading-none font-bold tracking-[0.3em] text-ink">{delivery.pin}</p>
+          <p className="text-[12px] text-mid">Fale este código para o entregador. Sem ele, ele não entrega.</p>
+        </div>
+      )}
+      {audience === 'cliente' && !delivery.pin && delivery.pinRequired && (
+        <p className="mx-5 mb-4 text-[12px] text-mid">O código de entrega aparece aqui em instantes.</p>
+      )}
 
       <div className="px-3">
         <LiveDeliveryMap
@@ -206,11 +235,12 @@ export function UberTracking({ delivery, audience, addressLabel }: Props) {
             {delivery.courierPlate && (
               <p className="border mt-1 inline-block rounded-sm border-ink/60 px-1.5 font-mono text-[12px] font-bold tracking-wider text-ink">{delivery.courierPlate}</p>
             )}
-            {delivery.courierPhone && <p className="tabular-nums mt-0.5 text-[12px] text-mid">{formatPhone(delivery.courierPhone)}</p>}
+            {callPhone && <p className="tabular-nums mt-0.5 text-[12px] text-mid">{formatPhone(callPhone)}</p>}
+            {callPin && <p className="tabular-nums text-[11.5px] text-faint">Código {callPin.replace(/(\d{4})(?=\d)/g, '$1 ')}, digitado sozinho</p>}
           </div>
-          {delivery.courierPhone && (
+          {callHref && (
             <a
-              href={`tel:${delivery.courierPhone.replace(/[^\d+]/g, '')}`}
+              href={callHref}
               aria-label={`Ligar para ${name ?? 'o entregador'}`}
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-warm text-ink transition-colors hover:bg-mist"
             >

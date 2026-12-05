@@ -7,6 +7,8 @@ interface OrderLike {
   userId?: string;
   customerName?: string;
   customerEmail?: string;
+  /** Código de entrega da Uber (PIN), quando a corrida pede. */
+  delivery?: { pin?: string | null };
 }
 
 /**
@@ -67,7 +69,12 @@ export async function notifyCustomerDeliveryStatus(
       },
     };
 
-    const copy = COPY[uberStatus];
+    const copy = { ...COPY[uberStatus] };
+    // Corrida com código: sem ele o motoboy não conclui a entrega.
+    const pin = typeof order.delivery?.pin === 'string' && /^\d{4,8}$/.test(order.delivery.pin) ? order.delivery.pin : null;
+    if (uberStatus === 'pickup_complete' && pin) {
+      copy.body += ` Seu código de entrega é ${pin}: fale este código para o motoboy na hora de receber.`;
+    }
 
     await sendEmail({
       to: email,
