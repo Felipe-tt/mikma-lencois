@@ -283,42 +283,42 @@ export async function confirmOrderPaid(
   // uma falha aqui (rede instável, etc.) não pode fazer a função inteira
   // lançar e o chamador (mark-paid-manually, simulate-payment) devolver
   // um 500 pro vendedor como se o pagamento não tivesse sido confirmado.
+  // Numa transação, sobre o carrinho atual: o cliente (ou quem tem o link
+  // do Montar junto) pode estar mexendo nele agora.
   try {
-    const batch = adminDb.batch();
     const cartRef = adminDb.collection('carts').doc(order.userId as string);
-    // "Montar junto" ligado: quem estava montando vê que o pedido saiu.
-    const cartData = (await cartRef.get()).data();
-    const share = cartData?.share;
-    const finished = share?.token && !share.paidAt
-      ? { 'share.paidAt': Date.now(), 'share.paidItems': ((order.items ?? []) as { quantity?: number }[]).reduce((a, i) => a + (i.quantity ?? 0), 0) }
-      : {};
-    // Tira só o que foi comprado: o que o cliente pôs no carrinho depois de
-    // gerar o PIX continua lá (antes o carrinho era esvaziado inteiro).
-    const items = remainingCartItems((cartData?.items ?? []) as CartLine[], (order.items ?? []) as CartLine[]);
-    // Cupom usado neste pedido sai do carrinho: com limite por cliente ele
-    // não vale de novo, e ficava lá parecendo aplicado na próxima compra.
-    const usedCoupon = order.couponCode && cartData?.couponCode === order.couponCode ? { couponCode: FieldValue.delete() } : {};
-    batch.update(cartRef, { items, updatedAt: FieldValue.serverTimestamp(), ...finished, ...usedCoupon });
-
-    const notifRef = adminDb
-      .collection('notifications')
-      .doc('seller')
-      .collection('items')
-      .doc();
-    batch.set(notifRef, {
-      type: 'new_order',
-      orderId,
-      message: manual
-        ? `Pedido marcado como pago manualmente: #${orderId.slice(-8).toUpperCase()}`
-        : `Novo pedido pago: #${orderId.slice(-8).toUpperCase()}`,
-      read: false,
-      createdAt: FieldValue.serverTimestamp(),
+    await adminDb.runTransaction(async tx => {
+      const snap = await tx.get(cartRef);
+      if (!snap.exists) return;
+      const cartData = snap.data()!;
+      // "Montar junto" ligado: quem estava montando vê que o pedido saiu.
+      const share = cartData.share;
+      const finished = share?.token && !share.paidAt
+        ? { 'share.paidAt': Date.now(), 'share.paidItems': ((order.items ?? []) as { quantity?: number }[]).reduce((a, i) => a + (i.quantity ?? 0), 0) }
+        : {};
+      // Tira só o que foi comprado: o que o cliente pôs no carrinho depois de
+      // gerar o PIX continua lá (antes o carrinho era esvaziado inteiro).
+      const items = remainingCartItems((cartData.items ?? []) as CartLine[], (order.items ?? []) as CartLine[]);
+      // Cupom usado neste pedido sai do carrinho: com limite por cliente ele
+      // não vale de novo, e ficava lá parecendo aplicado na próxima compra.
+      const usedCoupon = order.couponCode && cartData.couponCode === order.couponCode ? { couponCode: FieldValue.delete() } : {};
+      tx.update(cartRef, { items, updatedAt: FieldValue.serverTimestamp(), ...finished, ...usedCoupon });
     });
-
-    await batch.commit();
   } catch (err) {
-    console.warn('[confirm-order-paid] falha ao limpar carrinho/notificar (best-effort), pedido %s já confirmado:', orderId, err);
+    console.warn('[confirm-order-paid] falha ao limpar o carrinho (best-effort), pedido %s já confirmado:', orderId, err);
   }
+
+  // Separado do carrinho: sem carrinho (ou com erro nele) o aviso ao
+  // vendedor não pode sumir junto.
+  await adminDb.collection('notifications').doc('seller').collection('items').doc().set({
+    type: 'new_order',
+    orderId,
+    message: manual
+      ? `Pedido marcado como pago manualmente: #${orderId.slice(-8).toUpperCase()}`
+      : `Novo pedido pago: #${orderId.slice(-8).toUpperCase()}`,
+    read: false,
+    createdAt: FieldValue.serverTimestamp(),
+  }).catch(err => console.warn('[confirm-order-paid] falha ao avisar o vendedor, pedido %s já confirmado:', orderId, err));
   console.log(`Order ${orderId} confirmed, ${note}`);
 
   // Pedido velho com o PIX vencido que este substitui (o cliente refez a
