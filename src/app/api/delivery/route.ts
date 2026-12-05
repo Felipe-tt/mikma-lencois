@@ -160,6 +160,8 @@ export async function POST(req: NextRequest) {
       const pickupAddress = buildUberAddress({
         street:  settings.storeAddress ?? '',
         number:  settings.storeNumber  ?? '',
+        complement:   settings.storeComplement,
+        neighborhood: settings.storeNeighborhood,
         city:    settings.storeCity    ?? '',
         state:   settings.storeState   ?? '',
         zipCode: settings.originCep    ?? '',
@@ -169,6 +171,7 @@ export async function POST(req: NextRequest) {
         street:     addr.street      ?? '',
         number:     addr.number      ?? '',
         complement: addr.complement,
+        neighborhood: addr.neighborhood,
         city:       addr.city        ?? '',
         state:      addr.state       ?? '',
         zipCode:    addr.cep         ?? '',
@@ -257,7 +260,10 @@ export async function POST(req: NextRequest) {
         dropoffAddress,
         dropoffPhoneNumber:  customerPhone,
         manifestItems,
-        manifestTotalValue:  order.totalCents,
+        // Valor dos itens (doc: manifest_total_value), sem frete nem desconto.
+        manifestTotalValue:  order.items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0),
+        dropoffNotes:        `Pedido ${orderId.slice(-8).toUpperCase()} da ${settings.storeName || 'Mikma Lençóis'}.`
+          + (addr.complement ? ` Complemento: ${addr.complement}.` : ''),
         // Usa a cotação FRESCA feita agora mesmo (linhas acima), não a do
         // checkout, essa já expirou. Garante que o valor cobrado é
         // exatamente o que acabamos de checar contra a margem tolerada.
