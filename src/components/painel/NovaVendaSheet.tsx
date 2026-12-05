@@ -209,6 +209,8 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
         await undoBatch.commit();
       } catch (err) {
         console.error('[nova-venda] falha ao desfazer', err);
+        // Sem o aviso o vendedor achava que tinha desfeito e o estoque ficava baixado.
+        onDone('Não deu para desfazer. O estoque continua com a venda, confira esses produtos.');
       }
     });
     setDeltas({});
