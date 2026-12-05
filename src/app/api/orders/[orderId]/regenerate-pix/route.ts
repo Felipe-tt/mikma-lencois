@@ -92,8 +92,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     const invSnaps = await Promise.all(stockLines.map(l => adminDb.collection('inventory').doc(l.sku).get()));
     for (let i = 0; i < stockLines.length; i++) {
       const inv = invSnaps[i];
-      if (!inv.exists) continue;
-      const available = (inv.data()!.quantity ?? 0) - (inv.data()!.reserved ?? 0);
+      // Sem documento de estoque = opção apagada: indisponível, como ao
+      // fazer o pedido (placeOrder). Antes passava e cobrava um item que a
+      // loja não vende mais.
+      const available = inv.exists ? (inv.data()!.quantity ?? 0) - (inv.data()!.reserved ?? 0) : 0;
       if (available < stockLines[i].quantity) {
         return NextResponse.json(
           { error: 'Um dos itens deste pedido não tem mais estoque. Faça um novo pedido.' },
@@ -173,14 +175,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
         const invRefs = stockLines.map(l => adminDb.collection('inventory').doc(l.sku));
         const invSnaps = await Promise.all(invRefs.map(r => tx.get(r)));
         for (let i = 0; i < stockLines.length; i++) {
-          if (!invSnaps[i].exists) continue; // item sem controle de estoque
-          const inv = invSnaps[i].data()!;
-          if ((inv.quantity ?? 0) - (inv.reserved ?? 0) < stockLines[i].quantity) {
+          const inv = invSnaps[i].data();
+          if (!inv || (inv.quantity ?? 0) - (inv.reserved ?? 0) < stockLines[i].quantity) {
             throw new StockError('Um dos itens deste pedido não tem mais estoque. Faça um novo pedido.');
           }
         }
         for (let i = 0; i < stockLines.length; i++) {
-          if (!invSnaps[i].exists) continue;
           tx.update(invRefs[i], {
             reserved: FieldValue.increment(stockLines[i].quantity),
             updatedAt: FieldValue.serverTimestamp(),
