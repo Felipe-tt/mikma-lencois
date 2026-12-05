@@ -17,7 +17,11 @@ export async function GET(req: NextRequest) {
   const skus = [...new Set((req.nextUrl.searchParams.get('skus') ?? '').split(',').map(s => s.trim()).filter(s => SKU.test(s)))].slice(0, 30);
   if (!skus.length) return NextResponse.json({});
 
-  const snaps = await adminDb.getAll(...skus.map(sku => adminDb.collection('inventory').doc(sku)));
+  // Só os dois números: o documento também tem o histórico de movimentações.
+  const snaps = await adminDb.getAll(
+    ...skus.map(sku => adminDb.collection('inventory').doc(sku)),
+    { fieldMask: ['quantity', 'reserved'] },
+  );
   const out: Record<string, number> = {};
   snaps.forEach((snap, i) => {
     const inv = snap.data();

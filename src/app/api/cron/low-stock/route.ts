@@ -34,7 +34,9 @@ export async function GET(req: NextRequest) {
   // (ver lib/honeytoken.ts). Falha aqui não atrapalha o resto da rotina.
   await ensureHoneyDoc(process.env.STAFF_SESSION_SECRET).catch(err => console.error('honeytoken:', err));
 
-  const invSnap = await adminDb.collection('inventory').get();
+  // Sem o histórico de movimentações, que esta rotina não usa.
+  const invSnap = await adminDb.collection('inventory')
+    .select('productId', 'sku', 'variant', 'quantity', 'reserved', 'lowStockThreshold').get();
   results.checked = invSnap.size;
 
   const productCache = new Map<string, { name: string; active: boolean }>();
