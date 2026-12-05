@@ -7,7 +7,7 @@ import { withPii } from '@/lib/piiCrypto';
 import { recordShippingSpent } from '@/lib/shipping-ledger';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
 import type { ColetaUber } from '@/lib/returns/returnSteps';
-import { buildUberAddress, formatPhone, uberCancelDelivery, uberCreateDelivery, uberDirectConfigured, uberQuote, uberCreateRejectedStatus } from '@/lib/uber-direct';
+import { buildUberAddress, formatPhone, uberCancelDelivery, uberCreateDelivery, uberDirectConfigured, uberQuote, uberCreateRejectedStatus, uberErrorMessage } from '@/lib/uber-direct';
 import type { Order, ReturnRequest } from '@/types';
 
 /**
@@ -22,7 +22,7 @@ type Devolucao = ReturnRequest & { devolverPor?: string; coletaUber?: Coleta; co
 
 const fail = (err: unknown) => {
   console.error('[coleta-uber]', err instanceof Error ? err.message : err);
-  return NextResponse.json({ error: 'Não foi possível chamar a Uber agora. Tente de novo em instantes.' }, { status: 502 });
+  return NextResponse.json({ error: `Não foi possível chamar a Uber agora: ${uberErrorMessage(err)}. Tente de novo em instantes.` }, { status: 502 });
 };
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {

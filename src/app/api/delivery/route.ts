@@ -31,18 +31,10 @@ import {
   formatPhone,
   type UberManifestItem,
   uberCreateRejectedStatus,
+  uberErrorMessage,
 } from '@/lib/uber-direct';
 import { staffName } from '@/lib/staffName';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
-
-/** Motivo legível da recusa da Uber (sem dados do cliente). */
-function uberMotivo(err: unknown): string {
-  const msg = err instanceof Error ? err.message : String(err);
-  const m = msg.match(/"message"\s*:\s*"([^"]{1,160})"/) ?? msg.match(/"code"\s*:\s*"([^"]{1,80})"/);
-  if (m) return m[1];
-  const status = msg.match(/falhou: (\d{3})/)?.[1];
-  return status ? `erro ${status} da Uber` : 'sem resposta da Uber';
-}
 
 async function getStoreSettings(): Promise<StoreSettings> {
   const snap = await adminDb.collection('settings').doc('store').get();
@@ -200,7 +192,7 @@ export async function POST(req: NextRequest) {
         currentFeeCents = freshQuote.feeCents;
       } catch (err) {
         return NextResponse.json(
-          { error: `Não foi possível recotar o frete Uber Direct antes do despacho: ${err instanceof Error ? err.message : String(err)}` },
+          { error: `Não foi possível recotar o frete Uber Direct antes do despacho: ${uberErrorMessage(err)}.` },
           { status: 502 }
         );
       }
@@ -279,7 +271,7 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: 'A Uber diz que já existe uma corrida para este pedido. Confira no painel da Uber antes de chamar de novo.' }, { status: 409 });
         }
         return NextResponse.json(
-          { error: `A Uber não aceitou a corrida agora: ${uberMotivo(err)}. Tente de novo em instantes.` },
+          { error: `A Uber não aceitou a corrida agora: ${uberErrorMessage(err)}. Tente de novo em instantes.` },
           { status: 502 },
         );
       }
