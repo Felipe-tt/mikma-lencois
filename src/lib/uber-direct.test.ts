@@ -5,7 +5,7 @@ vi.mock('@/lib/firebase/admin', () => ({
 }));
 
 process.env.UBER_DIRECT_SANDBOX_CREDS = JSON.stringify({ clientId: 'c', clientSecret: 's', customerId: 'cust' });
-const { uberCreateDelivery } = await import('./uber-direct');
+const { uberCreateDelivery, uberErrorMessage } = await import('./uber-direct');
 
 const base = {
   orderId: 'ord_1', pickupName: 'Loja', pickupAddress: '{}', pickupPhoneNumber: '+5547999999999',
@@ -50,5 +50,22 @@ describe('uberCreateDelivery: 409 duplicate_delivery', () => {
       ? new Response(JSON.stringify({ data: [] }), { status: 200 })
       : new Response(JSON.stringify({ code: 'duplicate_delivery' }), { status: 409 })));
     await expect(uberCreateDelivery(base, true)).rejects.toThrow(/falhou: 409/);
+  });
+});
+
+describe('uberErrorMessage', () => {
+  const e = (m: string) => new Error(m);
+  it('traduz o código da Uber', () => {
+    expect(uberErrorMessage(e('Uber Direct quote falhou: 400 {"code":"address_undeliverable","message":"The specified location is not in a deliverable area."}')))
+      .toBe('a Uber não entrega nesse endereço');
+  });
+  it('sem código conhecido, usa o status da doc', () => {
+    expect(uberErrorMessage(e('Uber Direct create delivery falhou: 403 {"message":"tax_form_required"}'))).toMatch(/formulário de imposto/);
+    expect(uberErrorMessage(e('Uber Direct create delivery falhou: 429 '))).toMatch(/limitou/);
+  });
+  it('senão a mensagem, o código ou o status', () => {
+    expect(uberErrorMessage(e('Uber Direct quote falhou: 400 {"code":"weird","message":"Pickup window too small"}'))).toBe('Pickup window too small');
+    expect(uberErrorMessage(e('Uber Direct quote falhou: 500 '))).toBe('erro 500 da Uber');
+    expect(uberErrorMessage(e('fetch failed'))).toBe('sem resposta da Uber');
   });
 });

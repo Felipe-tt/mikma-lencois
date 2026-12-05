@@ -256,6 +256,38 @@ export function uberCreateRejectedStatus(err: unknown): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** Códigos de erro da Uber (doc da API) com o que a equipe precisa fazer. */
+const UBER_ERRORS: Record<string, string> = {
+  customer_suspended: 'a conta da Uber Direct está suspensa (confira o pagamento no painel da Uber)',
+  customer_blocked: 'a conta da Uber Direct está bloqueada (pode faltar o formulário de imposto no painel da Uber)',
+  customer_not_found: 'o Customer ID da Uber está errado nas configurações',
+  customer_limited: 'a Uber limitou os pedidos por alguns instantes',
+  unauthorized: 'as credenciais da Uber foram recusadas',
+  request_timeout: 'a Uber demorou para responder',
+  address_undeliverable: 'a Uber não entrega nesse endereço',
+  address_undeliverable_limited_couriers: 'não há entregadores da Uber para esse endereço agora',
+  couriers_busy: 'todos os entregadores da Uber estão ocupados agora',
+  duplicate_delivery: 'já existe uma corrida para este pedido',
+  noncancelable_delivery: 'a corrida já não pode ser cancelada',
+};
+
+/**
+ * Motivo legível de um erro da Uber, sem dados do cliente: o código conhecido
+ * traduzido, senão a mensagem da Uber, senão o status.
+ */
+export function uberErrorMessage(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  const code = msg.match(/"code"\s*:\s*"([a-z_]{1,80})"/)?.[1];
+  if (code && Object.hasOwn(UBER_ERRORS, code)) return UBER_ERRORS[code];
+  const status = msg.match(/falhou: (\d{3})/)?.[1];
+  const byStatus: Record<string, string> = { '401': 'unauthorized', '402': 'customer_suspended', '403': 'customer_blocked', '408': 'request_timeout', '429': 'customer_limited' };
+  if (status && byStatus[status]) return UBER_ERRORS[byStatus[status]];
+  const m = msg.match(/"message"\s*:\s*"([^"]{1,160})"/);
+  if (m) return m[1];
+  if (code) return code;
+  return status ? `erro ${status} da Uber` : 'sem resposta da Uber';
+}
+
 export async function uberCreateDelivery(params: UberCreateParams, sandbox: boolean): Promise<UberCreateResult> {
   const { customerId } = credentials(sandbox);
   if (!customerId) {
