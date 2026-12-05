@@ -27,3 +27,28 @@ describe('uberCreateDelivery: chave por tentativa', () => {
     expect(await corpo(2)).toMatchObject({ idempotency_key: 'ord_1-2', external_id: 'ord_1-2', manifest_reference: 'ord_1' });
   });
 });
+
+describe('uberCreateDelivery: 409 duplicate_delivery', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('devolve a corrida que já existe com a mesma chave', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.includes('/deliveries?')) {
+        return new Response(JSON.stringify({ data: [
+          { id: 'del_outro', external_id: 'ord_9', status: 'pending' },
+          { id: 'del_1', external_id: 'ord_1-2', tracking_url: 'u', fee: 900, status: 'pickup' },
+        ] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ code: 'duplicate_delivery' }), { status: 409 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(uberCreateDelivery({ ...base, attempt: 2 }, true)).resolves.toMatchObject({ deliveryId: 'del_1', feeCents: 900, status: 'pickup' });
+  });
+
+  it('sem achar a corrida, continua falhando com o 409', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/deliveries?')
+      ? new Response(JSON.stringify({ data: [] }), { status: 200 })
+      : new Response(JSON.stringify({ code: 'duplicate_delivery' }), { status: 409 })));
+    await expect(uberCreateDelivery(base, true)).rejects.toThrow(/falhou: 409/);
+  });
+});

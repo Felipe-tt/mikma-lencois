@@ -310,10 +310,23 @@ export async function uberCreateDelivery(params: UberCreateParams, sandbox: bool
 
   if (!res.ok) {
     const err = await res.text().catch(() => '');
+    // Chave já usada (doc da Uber: 409 duplicate_delivery): a corrida desta
+    // tentativa já existe, criada por uma chamada que caiu sem resposta.
+    // Devolve essa corrida em vez de falhar: nada de segundo entregador e
+    // nada de pedido ou troca travado.
+    if (res.status === 409 && /duplicate_delivery/.test(err)) {
+      const existing = await findDeliveryByExternalId(customerId, token, String(body.external_id), sandbox).catch(() => null);
+      if (existing) return existing;
+    }
     throw new Error(`Uber Direct create delivery falhou: ${res.status} ${err.slice(0, 400)}`);
   }
 
-  const data = await res.json();
+  return toCreateResult(await res.json());
+}
+
+type UberDeliveryJson = { id: string; tracking_url?: string; fee?: number; status?: string; pickup_eta?: string; dropoff_eta?: string; external_id?: string };
+
+function toCreateResult(data: UberDeliveryJson): UberCreateResult {
   return {
     deliveryId:  data.id,
     trackingUrl: data.tracking_url ?? '',
@@ -322,6 +335,27 @@ export async function uberCreateDelivery(params: UberCreateParams, sandbox: bool
     pickupEta:   data.pickup_eta,
     dropoffEta:  data.dropoff_eta,
   };
+}
+
+/**
+ * GET /customers/{customer_id}/deliveries (List Deliveries): procura, nas
+ * corridas dos últimos 2 dias, a que tem este external_id. A lista não filtra
+ * por external_id, então pagina até 5 páginas de 100.
+ */
+async function findDeliveryByExternalId(customerId: string, token: string, externalId: string, sandbox: boolean): Promise<UberCreateResult | null> {
+  const start = new Date(Date.now() - 2 * 86_400_000).toISOString();
+  for (let page = 0; page < 5; page++) {
+    const qs = new URLSearchParams({ start_dt: start, limit: '100', offset: String(page * 100) });
+    const res = await fetch(`${apiBase(sandbox)}/customers/${customerId}/deliveries?${qs}`, {
+      headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000), cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const json = await res.json() as { data?: UberDeliveryJson[]; next_href?: string };
+    const hit = (json.data ?? []).find(d => d.external_id === externalId);
+    if (hit) return toCreateResult(hit);
+    if (!json.next_href || !json.data?.length) return null;
+  }
+  return null;
 }
 
 type LatLng = { lat?: number; lng?: number };
