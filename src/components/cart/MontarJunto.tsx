@@ -1,11 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 import type { Cart } from '@/types';
-import { VIEWER_TTL_MS } from '@/lib/sharedCart';
 import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, runTransaction, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
-import { CHAT_MAX } from '@/lib/sharedCart';
+import { CHAT_MAX, VIEWER_TTL_MS } from '@/lib/sharedCart';
 import { callApi } from '@/lib/callApi';
 
 /**
@@ -59,12 +58,18 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
   }, [locked, user.uid]);
 
   // Recado do dono: escreve direto no próprio carrinho (a regra deixa).
+  // Numa transação: quem tem o link pode mandar recado no mesmo instante, e
+  // gravar a lista da tela apagaria o dele.
   const me = share?.ownerName || 'Dono';
   useTabBadge(active ? [...log, ...(share?.chat ?? [])] : [], me);
   async function sendMsg(text: string): Promise<true | string> {
     try {
       const msg = { by: me, text: text.slice(0, 200), at: Date.now() };
-      await updateDoc(doc(db, 'carts', user.uid), { 'share.chat': [...(share?.chat ?? []), msg].slice(-CHAT_MAX) });
+      const ref = doc(db, 'carts', user.uid);
+      await runTransaction(db, async tx => {
+        const chat = ((await tx.get(ref)).data() as Cart | undefined)?.share?.chat ?? [];
+        tx.update(ref, { 'share.chat': [...chat, msg].slice(-CHAT_MAX) });
+      });
       return true;
     } catch { return 'Não deu para enviar. Tente de novo.'; }
   }
