@@ -7,7 +7,7 @@ import { withPii } from '@/lib/piiCrypto';
 import { recordShippingSpent } from '@/lib/shipping-ledger';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
 import type { ColetaUber } from '@/lib/returns/returnSteps';
-import { buildUberAddress, formatPhone, uberCancelDelivery, uberCreateDelivery, uberDirectConfigured, uberQuote } from '@/lib/uber-direct';
+import { buildUberAddress, formatPhone, uberCancelDelivery, uberCreateDelivery, uberDirectConfigured, uberQuote, uberCreateRejectedStatus } from '@/lib/uber-direct';
 import type { Order, ReturnRequest } from '@/types';
 
 /**
@@ -58,9 +58,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     if (cur.coletaUber) return 'existe' as const;
     if ((cur.coletaLock ?? 0) > Date.now() - 60_000) return 'chamando' as const;
     // A referência da corrida só muda quando a anterior foi cancelada (pela
-    // loja ou pela Uber). Uma tentativa que caiu sem resposta repete a mesma
-    // referência, e a Uber devolve a corrida já criada em vez de chamar um
-    // segundo entregador (e cobrar duas vezes).
+    // loja ou pela Uber) ou recusada pela Uber (4xx, ver o catch). Uma
+    // tentativa que caiu sem resposta repete a mesma referência, para não
+    // chamar um segundo entregador (e pagar duas vezes).
     const n = cur.coletaTentativas ?? 1;
     tx.update(ref, { coletaLock: Date.now(), coletaTentativas: n });
     return n;
@@ -113,7 +113,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     await avisarCliente(returnId, 'coleta');
     return NextResponse.json({ coletaUber });
   } catch (err) {
-    await ref.update({ coletaLock: FieldValue.delete() }).catch(() => {});
+    // Recusa clara da Uber (4xx): nada foi criado, a próxima chamada usa
+    // referência nova. Sem resposta ou 5xx: pode ter sido criada, repete a mesma.
+    const recusa = uberCreateRejectedStatus(err);
+    await ref.update({ coletaLock: FieldValue.delete(), ...(recusa ? { coletaTentativas: FieldValue.increment(1) } : {}) }).catch(() => {});
+    if (recusa === 409) return NextResponse.json({ error: 'A Uber diz que já existe uma corrida para esta troca. Confira no painel da Uber antes de chamar de novo.' }, { status: 409 });
     return fail(err);
   }
 }

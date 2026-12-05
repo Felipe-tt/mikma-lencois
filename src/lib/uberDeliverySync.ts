@@ -204,6 +204,8 @@ export async function applyUberStatus(
     if (uberStatus === 'canceled' || uberStatus === 'returned') {
       update['delivery.carrier']              = null;
       update['delivery.uberDirectDeliveryId'] = null;
+      // Próximo despacho usa uma chave nova (a mesma devolveria esta corrida).
+      update['delivery.uberAttempts']         = FieldValue.increment(1);
       update['delivery.trackingUrl']          = null;
       update['delivery.dispatchedAt']         = null;
       update['delivery.courierLat']           = null;

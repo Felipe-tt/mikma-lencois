@@ -232,8 +232,11 @@ export async function POST(req: NextRequest) {
         if (!['paid', 'preparing'].includes(data.status)) return 0;
         const d = (data.delivery ?? {}) as { dispatchLockAt?: number; uberAttempts?: number };
         if (Date.now() - (d.dispatchLockAt ?? 0) < LOCK_MS) return 0;
-        // Cada despacho é uma tentativa nova (depois de cancelar a corrida).
-        const attempt = (d.uberAttempts ?? 0) + 1;
+        // A tentativa só avança quando a corrida anterior é cancelada (aqui
+        // embaixo ou pelo webhook). Um despacho que caiu sem resposta repete a
+        // mesma chave, e a Uber devolve a corrida já criada em vez de chamar
+        // um segundo motoboy (e cobrar duas vezes).
+        const attempt = d.uberAttempts ?? 1;
         tx.update(orderRef, { 'delivery.dispatchLockAt': Date.now(), 'delivery.uberAttempts': attempt });
         return attempt;
       });
@@ -266,6 +269,13 @@ export async function POST(req: NextRequest) {
           { error: `A Uber não aceitou a corrida agora: ${uberMotivo(err)}. Tente de novo em instantes.` },
           { status: 502 },
         );
+      }
+
+      if (uberDelivery.status === 'canceled' || uberDelivery.status === 'returned') {
+        // Chave de uma corrida já cancelada (de antes de a tentativa passar a
+        // avançar só no cancelamento): avança e pede para despachar de novo.
+        await orderRef.update({ 'delivery.dispatchLockAt': FieldValue.delete(), 'delivery.uberAttempts': FieldValue.increment(1) }).catch(() => {});
+        return NextResponse.json({ error: 'A corrida anterior deste pedido estava cancelada. Toque de novo para chamar o motoboy.' }, { status: 409 });
       }
 
       // Transação: o pedido pode ter sido cancelado durante a chamada à Uber
@@ -399,6 +409,8 @@ export async function DELETE(req: NextRequest) {
       'delivery.trackingUrl':          null,
       'delivery.melhorEnvioOrderId':   null,
       'delivery.uberDirectDeliveryId': null,
+      // Próximo despacho pela Uber usa uma chave nova (a mesma devolveria a corrida cancelada).
+      ...(order.delivery?.uberDirectDeliveryId ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}),
       'delivery.labelUrl':             null,
       'delivery.dispatchedAt':         null,
       updatedAt: FieldValue.serverTimestamp(),

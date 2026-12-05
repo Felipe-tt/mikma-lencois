@@ -246,6 +246,16 @@ interface UberCreateResult {
  */
 const attemptKey = (p: Pick<UberCreateParams, 'orderId' | 'attempt'>) => (p.attempt && p.attempt > 1 ? `${p.orderId}-${p.attempt}` : p.orderId);
 
+/**
+ * Status 4xx de uma criação de corrida recusada: a Uber respondeu que não
+ * criou nada, então a próxima tentativa pode usar uma chave nova. null quando
+ * o resultado é incerto (timeout, rede, 5xx) e a corrida pode ter sido criada.
+ */
+export function uberCreateRejectedStatus(err: unknown): number | null {
+  const m = (err instanceof Error ? err.message : String(err)).match(/create delivery falhou: (4\d\d)\b/);
+  return m ? Number(m[1]) : null;
+}
+
 export async function uberCreateDelivery(params: UberCreateParams, sandbox: boolean): Promise<UberCreateResult> {
   const { customerId } = credentials(sandbox);
   if (!customerId) {
