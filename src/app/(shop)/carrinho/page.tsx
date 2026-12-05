@@ -14,6 +14,7 @@ import { useAuth } from '@/lib/auth/AuthContext';
 import { formatCurrency } from '@/lib/utils/format';
 import { useRouter } from 'next/navigation';
 import type { Cart, CartItem } from '@/types';
+import { lineAvailable } from '@/lib/cartLine';
 import { CartSkeleton } from '@/components/ui/Skeleton';
 import { getStockUrgency } from '@/lib/stockUrgency';
 import { setReturnTo } from '@/lib/auth/returnTo';
@@ -164,11 +165,10 @@ export default function CartPage() {
 
   // Item esgotado ou com quantidade acima do estoque também trava o botão:
   // antes passava daqui e o erro só aparecia no último passo do checkout.
-  const hasUnavailableItem = (cart?.items ?? []).some(item =>
-    activeMap[item.productId] === false ||
-    (stockMap[item.sku] !== undefined && Math.floor(stockMap[item.sku]) < item.quantity) ||
-    (!!item.swapSku && stockMap[item.swapSku] !== undefined && stockMap[item.swapSku] < item.quantity * (item.swapQtyPerUnit ?? 1))
-  );
+  const hasUnavailableItem = (cart?.items ?? []).some(item => {
+    const avail = lineAvailable(item, stockMap);
+    return activeMap[item.productId] === false || (avail !== undefined && avail < item.quantity);
+  });
 
   const subtotalForCoupon = (cart?.items ?? []).reduce((a, i) => a + i.unitPrice * i.quantity, 0);
 
@@ -412,8 +412,8 @@ export default function CartPage() {
                     </button>
                     <span className="tabular-nums w-9 text-center text-sm font-semibold text-ink">{item.quantity}</span>
                     <button
-                      onClick={() => { const avail = stockMap[item.sku] ?? 99; if (item.quantity < avail) updateQty(item.sku, item.quantity + 1, item.note); }}
-                      disabled={(stockMap[item.sku] ?? 99) <= item.quantity}
+                      onClick={() => { const avail = lineAvailable(item, stockMap) ?? 99; if (item.quantity < avail) updateQty(item.sku, item.quantity + 1, item.note); }}
+                      disabled={(lineAvailable(item, stockMap) ?? 99) <= item.quantity}
                       className="flex h-11 w-11 items-center justify-center text-mid transition-colors hover:bg-warm hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                       aria-label="Aumentar"
                     >
@@ -454,9 +454,9 @@ export default function CartPage() {
                       if (activeMap[item.productId] === false) {
                         return <p className="text-xs font-semibold text-red-600">Produto não está mais disponível, remova do carrinho</p>;
                       }
-                      // Meio par de fronha (sobra da troca no solteiro) não se vende sozinho:
-                      // para o cliente conta só o que dá para levar inteiro.
-                      const avail = stockMap[item.sku] !== undefined ? Math.floor(stockMap[item.sku]) : undefined;
+                      // Com fronha trocada, conta também o estoque dela: sem isso o
+                      // checkout travava sem dizer qual linha estava em falta.
+                      const avail = lineAvailable(item, stockMap);
                       if (avail === 0) return <p className="text-xs font-semibold text-red-600">Fora de estoque, remova do carrinho</p>;
                       if (avail !== undefined && avail < item.quantity) {
                         return <p className="text-xs font-semibold text-red-600">Só {avail} disponíve{avail === 1 ? 'l' : 'is'}, diminua a quantidade</p>;
