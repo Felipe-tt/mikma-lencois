@@ -30,6 +30,7 @@ import {
   buildUberAddress,
   formatPhone,
   type UberManifestItem,
+  uberCreateRejectedStatus,
 } from '@/lib/uber-direct';
 import { staffName } from '@/lib/staffName';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
@@ -232,8 +233,11 @@ export async function POST(req: NextRequest) {
         if (!['paid', 'preparing'].includes(data.status)) return 0;
         const d = (data.delivery ?? {}) as { dispatchLockAt?: number; uberAttempts?: number };
         if (Date.now() - (d.dispatchLockAt ?? 0) < LOCK_MS) return 0;
-        // Cada despacho é uma tentativa nova (depois de cancelar a corrida).
-        const attempt = (d.uberAttempts ?? 0) + 1;
+        // A tentativa só avança quando a corrida anterior é cancelada (aqui
+        // embaixo ou pelo webhook) ou recusada pela Uber (4xx, ver o catch).
+        // Um despacho que caiu sem resposta repete a mesma chave, para não
+        // chamar um segundo motoboy (e pagar duas vezes).
+        const attempt = d.uberAttempts ?? 1;
         tx.update(orderRef, { 'delivery.dispatchLockAt': Date.now(), 'delivery.uberAttempts': attempt });
         return attempt;
       });
@@ -260,12 +264,25 @@ export async function POST(req: NextRequest) {
         quoteId:             freshQuoteId,
       }, uberSandbox);
       } catch (err) {
-        await orderRef.update({ 'delivery.dispatchLockAt': FieldValue.delete() }).catch(() => {});
+        // Recusa clara (4xx): nada foi criado, o próximo despacho usa chave
+        // nova. Sem resposta ou 5xx: pode ter sido criada, repete a mesma.
+        const recusa = uberCreateRejectedStatus(err);
+        await orderRef.update({ 'delivery.dispatchLockAt': FieldValue.delete(), ...(recusa ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}) }).catch(() => {});
         console.error('[delivery] Uber recusou a corrida:', err);
+        if (recusa === 409) {
+          return NextResponse.json({ error: 'A Uber diz que já existe uma corrida para este pedido. Confira no painel da Uber antes de chamar de novo.' }, { status: 409 });
+        }
         return NextResponse.json(
           { error: `A Uber não aceitou a corrida agora: ${uberMotivo(err)}. Tente de novo em instantes.` },
           { status: 502 },
         );
+      }
+
+      if (uberDelivery.status === 'canceled' || uberDelivery.status === 'returned') {
+        // Chave de uma corrida já cancelada (de antes de a tentativa passar a
+        // avançar só no cancelamento): avança e pede para despachar de novo.
+        await orderRef.update({ 'delivery.dispatchLockAt': FieldValue.delete(), 'delivery.uberAttempts': FieldValue.increment(1) }).catch(() => {});
+        return NextResponse.json({ error: 'A corrida anterior deste pedido estava cancelada. Toque de novo para chamar o motoboy.' }, { status: 409 });
       }
 
       // Transação: o pedido pode ter sido cancelado durante a chamada à Uber
@@ -399,6 +416,8 @@ export async function DELETE(req: NextRequest) {
       'delivery.trackingUrl':          null,
       'delivery.melhorEnvioOrderId':   null,
       'delivery.uberDirectDeliveryId': null,
+      // Próximo despacho pela Uber usa uma chave nova (a mesma devolveria a corrida cancelada).
+      ...(order.delivery?.uberDirectDeliveryId ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}),
       'delivery.labelUrl':             null,
       'delivery.dispatchedAt':         null,
       updatedAt: FieldValue.serverTimestamp(),

@@ -7,7 +7,7 @@ import { withPii } from '@/lib/piiCrypto';
 import { recordShippingSpent } from '@/lib/shipping-ledger';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
 import type { ColetaUber } from '@/lib/returns/returnSteps';
-import { buildUberAddress, formatPhone, uberCancelDelivery, uberCreateDelivery, uberDirectConfigured, uberQuote } from '@/lib/uber-direct';
+import { buildUberAddress, formatPhone, uberCancelDelivery, uberCreateDelivery, uberDirectConfigured, uberQuote, uberCreateRejectedStatus } from '@/lib/uber-direct';
 import type { Order, ReturnRequest } from '@/types';
 
 /**
@@ -57,7 +57,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     const cur = (await tx.get(ref)).data() as Devolucao;
     if (cur.coletaUber) return 'existe' as const;
     if ((cur.coletaLock ?? 0) > Date.now() - 60_000) return 'chamando' as const;
-    const n = (cur.coletaTentativas ?? 0) + 1;
+    // A referência da corrida só muda quando a anterior foi cancelada (pela
+    // loja ou pela Uber) ou recusada pela Uber (4xx, ver o catch). Uma
+    // tentativa que caiu sem resposta repete a mesma referência, para não
+    // chamar um segundo entregador (e pagar duas vezes).
+    const n = cur.coletaTentativas ?? 1;
     tx.update(ref, { coletaLock: Date.now(), coletaTentativas: n });
     return n;
   });
@@ -90,6 +94,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       dropoffNotes: `Troca do pedido ${short}.`,
       manifestItems: devolucao.items.map(i => ({ name: i.productName.slice(0, 80), quantity: i.quantity, size: 'medium' as const })),
     }, sandbox);
+    if (created.status === 'canceled' || created.status === 'returned') {
+      // Referência de uma corrida já cancelada (de antes de a referência
+      // passar a mudar só no cancelamento): avança e pede para tentar de novo.
+      await ref.update({ coletaLock: FieldValue.delete(), coletaTentativas: FieldValue.increment(1) });
+      return NextResponse.json({ error: 'A corrida anterior estava cancelada. Toque de novo para chamar o entregador.' }, { status: 409 });
+    }
     const coletaUber: Coleta = {
       deliveryId: created.deliveryId,
       trackingUrl: created.trackingUrl,
@@ -103,7 +113,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     await avisarCliente(returnId, 'coleta');
     return NextResponse.json({ coletaUber });
   } catch (err) {
-    await ref.update({ coletaLock: FieldValue.delete() }).catch(() => {});
+    // Recusa clara da Uber (4xx): nada foi criado, a próxima chamada usa
+    // referência nova. Sem resposta ou 5xx: pode ter sido criada, repete a mesma.
+    const recusa = uberCreateRejectedStatus(err);
+    await ref.update({ coletaLock: FieldValue.delete(), ...(recusa ? { coletaTentativas: FieldValue.increment(1) } : {}) }).catch(() => {});
+    if (recusa === 409) return NextResponse.json({ error: 'A Uber diz que já existe uma corrida para esta troca. Confira no painel da Uber antes de chamar de novo.' }, { status: 409 });
     return fail(err);
   }
 }
@@ -124,6 +138,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
     return fail(err);
   }
   // Novo entregador depois: o cliente precisa receber o aviso de novo.
-  await ref.update({ coletaUber: FieldValue.delete(), 'avisos.coleta': FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() });
+  // Corrida cancelada: a próxima chamada usa uma referência nova.
+  await ref.update({ coletaUber: FieldValue.delete(), 'avisos.coleta': FieldValue.delete(), coletaTentativas: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() });
   return NextResponse.json({ ok: true });
 }
