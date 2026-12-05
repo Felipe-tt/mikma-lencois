@@ -296,6 +296,10 @@ export default function CheckoutPage() {
     if (!user) { router.replace('/carrinho'); return; }
     const unsub = onSnapshot(doc(db, 'carts', user.uid), snap => {
       if (!snap.exists() || !snap.data()?.items?.length) {
+        // Só com a resposta do servidor: o item que acabou de entrar (numa
+        // transação, que não passa pelo cache) ainda não está no cache do
+        // aparelho, e o "Comprar agora" voltava para o carrinho vazio.
+        if (snap.metadata.fromCache) return;
         if (!pixShownRef.current) router.replace('/carrinho');
         return;
       }
