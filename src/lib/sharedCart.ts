@@ -127,6 +127,9 @@ export async function applySharedOp(db: Firestore, items: CartItem[], o: SharedO
     if (!Number.isInteger(o.quantity) || o.quantity < 0 || o.quantity > MAX_SHARED_QTY) return { error: 'Quantidade inválida.' };
     if (o.quantity === 0) return { items: items.filter(i => i !== current), text: `tirou ${current.productName}` };
     if (o.quantity > current.quantity && o.quantity > await available(db, current.sku)) return { error: 'Sem mais unidades em estoque.' };
+    // Linha com fronha trocada: cada unidade a mais leva fronhas também.
+    if (o.quantity > current.quantity && current.swapSku
+      && o.quantity * (current.swapQtyPerUnit ?? 1) > await available(db, current.swapSku)) return { error: 'Essa fronha está sem estoque.' };
     return { items: items.map(i => (i === current ? { ...i, quantity: o.quantity } : i)), text: `mudou a quantidade de ${current.productName}` };
   }
 
