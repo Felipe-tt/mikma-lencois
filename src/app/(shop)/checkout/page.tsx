@@ -669,8 +669,11 @@ export default function CheckoutPage() {
     })).then(async res => {
       if (cancelled) return;
       const data = await res.json().catch(() => ({}));
-      setCouponApplied(res.ok ? { code: cartCoupon, discount: data.discountCents ?? 0 } : null);
-    }).catch(() => { if (!cancelled) setCouponApplied(null); });
+      if (res.ok) setCouponApplied({ code: cartCoupon, discount: data.discountCents ?? 0 });
+      // Limite de tentativas ou falha do servidor não dizem que o cupom caiu.
+      else if (res.status === 400 || res.status === 404) setCouponApplied(null);
+      else setCouponApplied(c => (c?.code === cartCoupon ? c : null));
+    }).catch(() => { if (!cancelled) setCouponApplied(c => (c?.code === cartCoupon ? c : null)); });
     return () => { cancelled = true; };
   }, [user, cartCoupon, subtotal]);
 

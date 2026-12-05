@@ -35,8 +35,11 @@ export async function POST(req: NextRequest) {
     return tooManyRequests(rateLimitRetryAfter(`coupon:${ip}`), 'Muitas tentativas. Aguarde alguns minutos.');
   }
 
+  let body: unknown;
+  try { body = await readJson(req); } catch {
+    return NextResponse.json({ error: 'Requisição inválida' }, { status: 400 });
+  }
   try {
-    const body = await readJson(req);
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: 'Requisição inválida' }, { status: 400 });
@@ -61,6 +64,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ discountCents: result.discountCents });
   } catch {
-    return NextResponse.json({ error: 'Requisição inválida' }, { status: 400 });
+    // JSON malformado já sai como 400 acima; aqui é falha do servidor, e o
+    // carrinho não deve descartar o cupom por isso.
+    return NextResponse.json({ error: 'Não deu para verificar o cupom agora.' }, { status: 500 });
   }
 }

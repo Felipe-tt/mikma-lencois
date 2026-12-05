@@ -179,19 +179,24 @@ export default function CartPage() {
     const saved = cart?.couponCode;
     if (!user || !saved || subtotalForCoupon <= 0) return;
     let cancelled = false;
-    callApi<{ discountCents: number }>('/api/checkout/validate-coupon', {
-      method: 'POST',
-      body: { code: saved, orderCents: subtotalForCoupon },
-    }).then(({ res, data }) => {
-      if (cancelled) return;
-      if (res.ok) setCouponApplied({ code: saved, discount: data.discountCents ?? 0 });
-      else {
-        // Cupom deixou de valer (expirou, esgotou): tira do carrinho e avisa.
-        setCouponError(data.error ?? `O cupom ${saved} não é mais válido.`);
-        updateDoc(doc(db, 'carts', user.uid), { couponCode: null }).catch(() => {});
-      }
-    }).catch(() => {});
-    return () => { cancelled = true; };
+    // Espera os cliques de quantidade pararem: cada consulta conta no limite
+    // de tentativas de cupom da conta.
+    const timer = setTimeout(() => {
+      callApi<{ discountCents: number }>('/api/checkout/validate-coupon', {
+        method: 'POST',
+        body: { code: saved, orderCents: subtotalForCoupon },
+      }).then(({ res, data }) => {
+        if (cancelled) return;
+        if (res.ok) setCouponApplied({ code: saved, discount: data.discountCents ?? 0 });
+        else if (res.status === 400 || res.status === 404) {
+          // Cupom deixou de valer (expirou, esgotou): tira do carrinho e avisa.
+          // Limite de tentativas ou falha do servidor não dizem nada do cupom.
+          setCouponError(data.error ?? `O cupom ${saved} não é mais válido.`);
+          updateDoc(doc(db, 'carts', user.uid), { couponCode: null }).catch(() => {});
+        }
+      }).catch(() => {});
+    }, 500);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [cart?.couponCode, user, subtotalForCoupon]);
 
   async function removeItem(sku: string, note?: string) {
