@@ -7,6 +7,7 @@ import { tooManyRequests } from '@/lib/security';
  * Eventos configurados no painel:
  *   event.delivery_status  → atualiza status do pedido (o principal)
  *   event.courier_update   → atualiza info do entregador (nome, ETA)
+ *   event.refund_request   → guarda o reembolso da Uber e avisa a equipe
  *
  * UBER_DIRECT_WEBHOOK_SECRET configurada como variável de ambiente
  * (painel do Uber Direct → Webhooks → Signing key). Nunca hardcode
@@ -21,7 +22,7 @@ import { FieldValue }                   from 'firebase-admin/firestore';
 import { getClientIp }                  from '@/lib/security';
 import { rateLimit }                    from '@/lib/rateLimit';
 import { uberDirectWebhookSecret }      from '@/lib/uber-direct';
-import { applyUberStatus, courierUpdate, ensureRoutePoints, type CourierInfo } from '@/lib/uberDeliverySync';
+import { applyUberStatus, courierUpdate, ensureRoutePoints, recordUberRefund, type CourierInfo } from '@/lib/uberDeliverySync';
 import { uberWebhookSchema } from './schema';
 import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
 import { readBodyBytes } from '@/lib/body';
@@ -121,6 +122,18 @@ export async function POST(req: NextRequest) {
 
   const orderRef  = snap.docs[0].ref;
   const orderData = snap.docs[0].data();
+
+  // Evento de teste (sandbox) não mexe em pedido de produção.
+  if (payload.live_mode === false && !orderData.delivery?.uberSandbox) {
+    console.warn('[uber-webhook] evento de teste para corrida de produção, ignorado:', deliveryId);
+    return NextResponse.json({ ok: true });
+  }
+
+  // ── event.refund_request ──────────────────────────────────────────────────
+  if (eventType === 'event.refund_request') {
+    await recordUberRefund(orderRef, data);
+    return NextResponse.json({ ok: true });
+  }
 
   // ── event.delivery_status ─────────────────────────────────────────────────
   if (eventType === 'event.delivery_status') {
