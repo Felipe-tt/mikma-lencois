@@ -36,6 +36,12 @@ describe('buildReversa', () => {
       observacao: 'Troca pedido ABC123DE',
     });
   });
+
+  it('validade é o dia de Brasília, igual ao mandado aos Correios, mesmo depois das 21h', () => {
+    const { body, validade } = buildReversa(devolucao, order, cliente, loja, { weightKg: 1.5, now: new Date('2026-11-12T01:30:00Z') });
+    expect(validade).toBe('2026-11-26');
+    expect(JSON.stringify(body)).toContain('26/11/2026');
+  });
 });
 
 describe('reversaProblems', () => {

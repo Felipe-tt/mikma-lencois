@@ -100,6 +100,8 @@ export function buildReversa(
       observacao: cut(`${devolucao.type === 'troca' ? 'Troca' : 'Devolucao'} pedido ${devolucao.orderId.replace(/^ord_/, '').slice(0, 8).toUpperCase()}`, 50),
       pedidoExternoOrigem: cut(devolucao.id, 25),
     },
-    validade: validade.toISOString().slice(0, 10),
+    // O mesmo dia mandado aos Correios (Brasília). Em UTC, depois das 21h
+    // virava o dia seguinte e o cliente chegava na agência com o código vencido.
+    validade: validade.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }),
   };
 }
