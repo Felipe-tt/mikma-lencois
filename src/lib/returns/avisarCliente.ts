@@ -66,3 +66,38 @@ export async function avisarCliente(returnId: string, kind: AvisoTroca): Promise
     return 'erro';
   }
 }
+
+const ESPERA_MS = 10 * 60_000;
+const JANELA_MS = 3 * 24 * 60 * 60_000;
+
+/**
+ * Trocas que ficaram sem o e-mail de "recebida": o envio falhou ou o painel
+ * estava sem rede na hora. Espera 10 min (o envio normal vem logo) e não
+ * olha além de 3 dias, para não mandar a confirmação de algo antigo.
+ */
+export function trocasSemConfirmacao(
+  trocas: Array<{ id: string; createdAt?: string; avisos?: Partial<Record<AvisoTroca, string>> }>,
+  agora = Date.now(),
+): string[] {
+  return trocas
+    .filter(t => {
+      if (t.avisos?.recebida) return false;
+      const criada = Date.parse(t.createdAt ?? '');
+      return Number.isFinite(criada) && agora - criada >= ESPERA_MS && agora - criada <= JANELA_MS;
+    })
+    .map(t => t.id);
+}
+
+/** Manda a confirmação que faltou (Decreto 7.962/2013, art. 5º, § 4º). Roda de hora em hora. */
+export async function confirmarTrocasPendentes(): Promise<{ enviados: number; erros: number }> {
+  const snap = await adminDb.collection('returns').where('status', '==', 'solicitada').limit(100).get();
+  const ids = trocasSemConfirmacao(snap.docs.map(d => ({ id: d.id, ...(d.data() as Pick<Devolucao, 'createdAt' | 'avisos'>) })));
+  let enviados = 0;
+  let erros = 0;
+  for (const id of ids) {
+    const r = await avisarCliente(id, 'recebida');
+    if (r === 'enviado') enviados++;
+    else if (r === 'erro') erros++;
+  }
+  return { enviados, erros };
+}

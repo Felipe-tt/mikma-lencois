@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { notifyRestockRequests } from '@/lib/restockRequests';
 import { cronUnauthorized } from '@/lib/cronAuth';
+import { confirmarTrocasPendentes } from '@/lib/returns/avisarCliente';
 
 // Avisa quem pediu "avise-me quando chegar" das variações que voltaram ao
-// estoque. Workflow próprio, de hora em hora (restock-requests.yml).
+// estoque, e manda a confirmação de troca que falhou. De hora em hora.
 export async function GET(req: NextRequest) {
   const unauthorized = cronUnauthorized(req);
   if (unauthorized) return unauthorized;
 
   const result = await notifyRestockRequests();
-  return NextResponse.json({ ok: true, ...result });
+  // Aproveita a rodada: confirmação de troca que não saiu na hora.
+  const trocas = await confirmarTrocasPendentes().catch(err => {
+    console.error('[cron] confirmação de trocas', err);
+    return { enviados: 0, erros: 1 };
+  });
+  return NextResponse.json({ ok: true, ...result, trocas });
 }
