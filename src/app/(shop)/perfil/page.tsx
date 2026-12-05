@@ -19,6 +19,7 @@ import { Select } from '@/components/ui/Select';
 import { EMPTY_ADDRESS, toAddress, streetLine } from '@/lib/address';
 import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCep, isValidPhone, BR_STATES } from '@/lib/masks';
 import { fetchViaCep } from '@/lib/viaCep';
+import { downloadBlob } from '@/lib/download';
 import { callApi } from '@/lib/callApi';
 
 export default function PerfilPage() {
@@ -115,13 +116,7 @@ export default function PerfilPage() {
         const data = await res.json().catch(() => ({}));
         throw new Error(data.code === 'login_check' ? data.error : '');
       }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'meus-dados.json';
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(await res.blob(), 'meus-dados.json');
     } catch (err) {
       setError((err instanceof Error && err.message) || 'Não foi possível exportar seus dados agora. Tente de novo em alguns minutos.');
     } finally {

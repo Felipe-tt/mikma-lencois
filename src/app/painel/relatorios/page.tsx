@@ -9,6 +9,7 @@ import { carrierNameVendor, type CarrierKey } from '@/lib/carriers';
 import type { Order } from '@/types';
 import { refundedCents } from '@/lib/orders/refunded';
 import { formatCurrency } from '@/lib/utils/format';
+import { downloadBlob } from '@/lib/download';
 
 type Period = '7d' | '30d' | '90d';
 type Stats = {
@@ -64,12 +65,7 @@ function exportCsv(rows: Order[], periodLabel: string) {
     ].map(v => cell(String(v))).join(';');
   });
   const blob = new Blob(['\uFEFF' + [header.join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `vendas-mikma-${periodLabel.replace(' ', '-')}-${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(blob, `vendas-mikma-${periodLabel.replace(' ', '-')}-${new Date().toISOString().slice(0, 10)}.csv`);
 }
 
 export default function RelatoriosPage() {
