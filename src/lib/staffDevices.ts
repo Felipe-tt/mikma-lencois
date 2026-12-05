@@ -77,6 +77,9 @@ export async function noteStaffDevice(a: Access): Promise<boolean> {
  */
 export async function forgetStaffDevices(uid: string): Promise<void> {
   await adminDb.collection('staffDevices').doc(uid).delete();
+  // Sem isso quem saiu da equipe seguia recebendo o push de cada pedido.
+  const push = await adminDb.collection('pushTokens').where('uid', '==', uid).get();
+  await Promise.all(push.docs.map(d => d.ref.delete()));
 }
 
 /** A própria pessoa e, se for da equipe, os admins. */

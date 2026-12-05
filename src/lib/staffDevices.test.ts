@@ -12,7 +12,11 @@ const listUsers = vi.fn(async () => ({
 const deleted: string[] = [];
 const collection = vi.fn((col: string) => ({
   doc: (id: string) => ({ delete: async () => { deleted.push(`${col}/${id}`); } }),
-  where: () => ({ get: async () => ({ docs: [] }) }),
+  where: (_f: string, _op: string, v: string) => ({
+    get: async () => ({
+      docs: col === 'pushTokens' ? [`tok-${v}`].map(id => ({ ref: { delete: async () => { deleted.push(`${col}/${id}`); } } })) : [],
+    }),
+  }),
 }));
 vi.mock('@/lib/email', () => ({ sendEmail }));
 vi.mock('@/lib/firebase/admin', () => ({ adminAuth: { listUsers }, adminDb: { collection } }));
@@ -63,8 +67,8 @@ describe('aviso de muitos CPFs abertos', () => {
 });
 
 describe('lista de aparelhos da equipe', () => {
-  it('sai inteira quando a pessoa deixa a equipe ou apaga a conta', async () => {
+  it('sai inteira, com o push do painel, quando a pessoa deixa a equipe ou apaga a conta', async () => {
     await forgetStaffDevices('v1');
-    expect(deleted).toEqual(['staffDevices/v1']);
+    expect(deleted).toEqual(['staffDevices/v1', 'pushTokens/tok-v1']);
   });
 });
