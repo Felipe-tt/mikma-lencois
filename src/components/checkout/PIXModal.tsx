@@ -13,6 +13,7 @@ import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
 import { formatCurrency } from '@/lib/utils/format';
 import { vibrate } from '@/lib/haptics';
 import { callApi } from '@/lib/callApi';
+import { useFlash } from '@/lib/useFlash';
 
 interface Props {
   qrCode: string;
@@ -306,7 +307,7 @@ export function PaidCheck({ size = 80 }: { size?: number }) {
 
 export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode: string; copyPaste: string; expiresAt?: string; orderId?: string }) {
   const { checking, hint, checkNow } = usePixStatusPolling(orderId);
-  const [copied, setCopied] = useState(false);
+  const [copied, flashCopied] = useFlash(2500);
   const [copyFailed, setCopyFailed] = useState(false);
   const copyInputRef = useRef<HTMLInputElement>(null);
   const secondsLeft = useCountdown(expiresAt);
@@ -328,9 +329,8 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
       return;
     }
     setCopyFailed(false);
-    setCopied(true);
+    flashCopied();
     setJustCopied(true);
-    setTimeout(() => setCopied(false), 2500);
   }
 
   const timeLabel = secondsLeft === null ? null

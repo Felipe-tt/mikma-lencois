@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { callApi } from '@/lib/callApi';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { useFlash } from '@/lib/useFlash';
 
 export interface ReversaView {
   codigoObjeto: string;
@@ -25,7 +26,7 @@ export function ReversaCard({ returnId, reversa, saving = false }: {
 }) {
   const [busy, setBusy] = useState<'' | 'gerar' | 'cancelar'>('');
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copied, flashCopied] = useFlash(2500);
   const url = `/api/painel/trocas/${returnId}/reversa`;
 
   async function call(method: 'POST' | 'DELETE') {
@@ -53,7 +54,7 @@ export function ReversaCard({ returnId, reversa, saving = false }: {
   async function copy() {
     if (!reversa) return;
     const texto = `Seu código de devolução dos Correios é ${reversa.codigoObjeto}. Leve o pacote a qualquer agência até ${dia(reversa.validade)} e informe esse código: o envio é por nossa conta.`;
-    try { await navigator.clipboard.writeText(texto); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* sem permissão */ }
+    try { await navigator.clipboard.writeText(texto); flashCopied(); } catch { /* sem permissão */ }
   }
 
   if (!reversa) {

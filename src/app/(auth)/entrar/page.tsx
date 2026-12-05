@@ -19,6 +19,7 @@ import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
 import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
 import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
+import { useFlash } from '@/lib/useFlash';
 
 
 // ── Modal recuperação de senha ────────────────────────────────────────────────
@@ -28,7 +29,7 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [resent, setResent]   = useState(false);
+  const [resent, flashResent, clearResent] = useFlash(4000);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -40,7 +41,7 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
   async function sendLink(e?: React.FormEvent) {
     e?.preventDefault();
     if (!email.trim()) return;
-    setLoading(true); setError(''); setResent(false);
+    setLoading(true); setError(''); clearResent();
     try {
       const recaptchaToken = await getRecaptchaToken('send_reset');
       const res = await fetch('/api/auth/send-reset', {
@@ -63,10 +64,9 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
 
   async function handleResend() {
     if (resendCooldown > 0) return;
-    setResent(false);
+    clearResent();
     await sendLink();
-    setResent(true);
-    setTimeout(() => setResent(false), 4000);
+    flashResent();
   }
 
   return (

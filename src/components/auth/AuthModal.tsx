@@ -21,6 +21,7 @@ import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
 import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
 import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
+import { useFlash } from '@/lib/useFlash';
 
 type SignupStep = 'form' | 'awaiting';
 type ForgotStep = 'email' | 'sent';
@@ -63,7 +64,7 @@ export function AuthModal() {
   const [forgotStep, setForgotStep] = useState<ForgotStep>('email');
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotResendCooldown, setForgotResendCooldown] = useState(0);
-  const [forgotResent, setForgotResent] = useState(false);
+  const [forgotResent, flashForgotResent, clearForgotResent] = useFlash(4000);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const { mounted, state } = useOverlay({ open: isOpen, onClose: close, panelRef: dialogRef });
@@ -78,7 +79,7 @@ export function AuthModal() {
       setEmail(''); setPassword(''); setLoginError('');
       setAwaitingChallenge(false); setChallengeExpired(false);
       setName(''); setSignupEmail(''); setSignupStep('form'); setSignupError(''); setSignupFieldErrors({});
-      setForgotEmail(''); setForgotStep('email'); setForgotResent(false);
+      setForgotEmail(''); setForgotStep('email'); clearForgotResent();
     }
   }
 
@@ -201,7 +202,7 @@ export function AuthModal() {
   async function sendForgotLink(e?: React.FormEvent) {
     e?.preventDefault();
     if (!forgotEmail.trim()) return;
-    setForgotLoading(true); setForgotResent(false);
+    setForgotLoading(true); clearForgotResent();
     try {
       const recaptchaToken = await getRecaptchaToken('send_reset');
       await fetch('/api/auth/send-reset', {
@@ -219,10 +220,9 @@ export function AuthModal() {
 
   async function handleForgotResend() {
     if (forgotResendCooldown > 0) return;
-    setForgotResent(false);
+    clearForgotResent();
     await sendForgotLink();
-    setForgotResent(true);
-    setTimeout(() => setForgotResent(false), 4000);
+    flashForgotResent();
   }
 
   return (

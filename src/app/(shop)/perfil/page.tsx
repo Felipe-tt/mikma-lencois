@@ -21,6 +21,7 @@ import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCep, isValidPhone, BR_S
 import { fetchViaCep } from '@/lib/viaCep';
 import { downloadBlob } from '@/lib/download';
 import { callApi } from '@/lib/callApi';
+import { useFlash } from '@/lib/useFlash';
 
 export default function PerfilPage() {
   const { user, userData, loading, logout } = useAuth();
@@ -31,7 +32,7 @@ export default function PerfilPage() {
   // até a pessoa mexer no campo, ele mostra o nome salvo.
   const name = nameTouched ? typedName : (userData?.name ?? user?.displayName ?? '');
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, flashSaved, clearSaved] = useFlash(2000);
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -97,8 +98,7 @@ export default function PerfilPage() {
       setSavedName(clean);
       // Atualiza também o nome do login, que é o que aparece em "Olá, X".
       if (auth.currentUser) await updateProfile(auth.currentUser, { displayName: clean }).catch(() => {});
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
+      flashSaved();
     } catch {
       setError('Não foi possível salvar. Verifique sua conexão e tente de novo.');
     } finally {
@@ -207,7 +207,7 @@ export default function PerfilPage() {
             <div className="flex flex-col gap-4">
               <div>
                 <label htmlFor="perfil-nome" className="label">Nome completo</label>
-                <input id="perfil-nome" maxLength={100} value={name} onChange={e => { setNameTouched(true); setName(e.target.value); setSaved(false); }} autoComplete="name" className="input" />
+                <input id="perfil-nome" maxLength={100} value={name} onChange={e => { setNameTouched(true); setName(e.target.value); clearSaved(); }} autoComplete="name" className="input" />
               </div>
               <div>
                 <label htmlFor="perfil-email" className="label">E-mail</label>
@@ -219,7 +219,7 @@ export default function PerfilPage() {
               </div>
               <div>
                 <label htmlFor="perfil-phone" className="label">Celular / WhatsApp</label>
-                <input id="perfil-phone" value={phone} onChange={e => { phoneTouched.current = true; setPhone(maskPhone(e.target.value)); setSaved(false); setPhoneErr(''); }}
+                <input id="perfil-phone" value={phone} onChange={e => { phoneTouched.current = true; setPhone(maskPhone(e.target.value)); clearSaved(); setPhoneErr(''); }}
                   type="tel" maxLength={15} placeholder="(47) 99999-0000" autoComplete="tel"
                   aria-invalid={!!phoneErr} aria-describedby={phoneErr ? 'perfil-phone-err' : 'perfil-phone-dica'}
                   className={`input ${phoneErr ? '!border-red-400' : ''}`} />
