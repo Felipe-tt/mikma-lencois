@@ -33,7 +33,9 @@ import {
   uberCreateRejectedStatus,
   uberErrorMessage,
   uberDropoffRules,
+  uberItemSize,
 } from '@/lib/uber-direct';
+import { productWeights } from '@/lib/productWeights';
 import { staffName } from '@/lib/staffName';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 
@@ -171,11 +173,14 @@ export async function POST(req: NextRequest) {
       });
 
       // manifest_items é OBRIGATÓRIO, array com cada item do pedido
+      // Peso e caixa de cada peça (do cadastro do produto), para a Uber
+      // mandar um veículo que caiba o pedido (doc: dimensions + weight).
+      const weights = await productWeights(order.items.map(i => i.productId));
       const manifestItems: UberManifestItem[] = order.items.map(i => ({
         name:     `${i.productName}${i.variant ? ` (${i.variant.size} ${i.variant.colorName ?? i.variant.color})` : ''}`.slice(0, 80),
         quantity: i.quantity,
-        size:     'medium' as const,
         price:    i.unitPrice,
+        ...uberItemSize(weights.get(i.productId)),
       }));
 
       // ── Recotação obrigatória no momento do despacho ──────────────────────

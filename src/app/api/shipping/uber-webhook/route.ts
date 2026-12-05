@@ -21,8 +21,8 @@ import { adminDb }                      from '@/lib/firebase/admin';
 import { FieldValue }                   from 'firebase-admin/firestore';
 import { getClientIp }                  from '@/lib/security';
 import { rateLimit }                    from '@/lib/rateLimit';
-import { uberDirectWebhookSecret, uberPincode } from '@/lib/uber-direct';
-import { applyUberStatus, courierUpdate, ensureRoutePoints, markCourierImminent, recordUberRefund, type CourierInfo } from '@/lib/uberDeliverySync';
+import { uberDirectWebhookSecret, uberPincode, uberReturnId } from '@/lib/uber-direct';
+import { applyUberStatus, courierUpdate, ensureRoutePoints, markCourierImminent, recordUberRefund, applyUberReturnStatus, type CourierInfo } from '@/lib/uberDeliverySync';
 import { uberWebhookSchema } from './schema';
 import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
 import { readBodyBytes } from '@/lib/body';
@@ -110,8 +110,18 @@ export async function POST(req: NextRequest) {
     .get();
 
   if (snap.empty) {
-    // Corrida de coleta de troca (o entregador busca na casa do cliente).
     const uberStatus = (data?.status ?? payload.status) as string | undefined;
+    // Corrida de volta (ret_...): o pacote que ninguém recebeu voltando à loja.
+    if (deliveryId.startsWith('ret_')) {
+      const back = await adminDb.collection('orders').where('delivery.uberReturn.id', '==', deliveryId).limit(1).get();
+      if (!back.empty) {
+        if (eventType === 'event.delivery_status' && uberStatus) {
+          await applyUberReturnStatus(back.docs[0].ref, deliveryId, uberStatus, data?.tracking_url as string | undefined);
+        }
+        return NextResponse.json({ ok: true });
+      }
+    }
+    // Corrida de coleta de troca (o entregador busca na casa do cliente).
     if (eventType === 'event.delivery_status' && uberStatus
       && await aplicarStatusColeta(deliveryId, uberStatus, data?.tracking_url as string | undefined)) {
       return NextResponse.json({ ok: true });
@@ -146,6 +156,7 @@ export async function POST(req: NextRequest) {
       trackingUrl: data?.tracking_url as string | undefined,
       dropoffEta:  data?.dropoff_eta as string | undefined,
       courier:     data?.courier as CourierInfo | undefined,
+      returnId:    uberReturnId(data as Parameters<typeof uberReturnId>[0]),
     });
     // Código da entrega (PIN), quando a criação da corrida não o devolveu.
     const pin = uberPincode(data as Parameters<typeof uberPincode>[0]);

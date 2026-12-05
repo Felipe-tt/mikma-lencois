@@ -6,8 +6,9 @@ import { getSettings } from '@/lib/settings';
 import { withPii } from '@/lib/piiCrypto';
 import { recordShippingSpent } from '@/lib/shipping-ledger';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
+import { productWeights } from '@/lib/productWeights';
 import type { ColetaUber } from '@/lib/returns/returnSteps';
-import { buildUberAddress, formatPhone, uberCancelDelivery, uberCreateDelivery, uberDirectConfigured, uberQuote, uberCreateRejectedStatus, uberErrorMessage } from '@/lib/uber-direct';
+import { buildUberAddress, formatPhone, uberCancelDelivery, uberCreateDelivery, uberDirectConfigured, uberQuote, uberCreateRejectedStatus, uberErrorMessage, uberItemSize } from '@/lib/uber-direct';
 import type { Order, ReturnRequest } from '@/types';
 
 /**
@@ -79,6 +80,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       city: settings.storeCity ?? '', state: settings.storeState ?? '', zipCode: settings.originCep ?? '',
     });
     const quote = await uberQuote(pickupAddress, dropoffAddress, sandbox);
+    const weights = await productWeights(devolucao.items.map(i => i.productId));
     const short = devolucao.orderId.slice(-8).toUpperCase();
     const created = await uberCreateDelivery({
       // Referência única por tentativa: depois de um cancelamento, a
@@ -93,7 +95,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       dropoffAddress,
       dropoffPhoneNumber: formatPhone(settings.storePhone || ''),
       dropoffNotes: `Troca do pedido ${short}.`,
-      manifestItems: devolucao.items.map(i => ({ name: i.productName.slice(0, 80), quantity: i.quantity, size: 'medium' as const })),
+      manifestItems: devolucao.items.map(i => ({ name: i.productName.slice(0, 80), quantity: i.quantity, ...uberItemSize(weights.get(i.productId)) })),
     }, sandbox);
     if (created.status === 'canceled' || created.status === 'returned') {
       // Referência de uma corrida já cancelada (de antes de a referência

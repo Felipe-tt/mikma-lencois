@@ -204,6 +204,14 @@ export interface Order {
     courierCallPin?: string     // código que esse número pede para conectar ao entregador
     // Foto e assinatura copiadas para o Storage (lib/uberProof.ts), só a equipe lê o arquivo
     proof?: { deliveryId: string; picture?: string; signature?: string; signerName?: string; savedAt: string }
+    courierSpot?: string        // onde o entregador diz que parou (unmarked_location_description)
+    // Corrida de volta quando ninguém recebe (lib/uberDeliverySync.ts, applyUberReturnStatus)
+    uberReturn?: { id: string; fromDeliveryId: string; status: string; startedAt: string; updatedAt?: string; deliveredAt?: string;
+      trackingUrl?: string; feeCents?: number; fromFeeCents?: number; fromShippingCostCents?: number }
+    uberFinalFeeCents?: number  // custo final que a Uber cobrou pela corrida entregue
+    uberFeeCheckedFor?: string  // corrida cujo custo final já foi conferido
+    // Pedidos de reembolso feitos à Uber pelo painel (api/painel/pedidos/[id]/uber-reembolso)
+    uberRefundRequests?: { deliveryId: string; reason: string; amountCents: number; at: string; by: string; ok: boolean; message: string }[]
     // Reembolsos registrados pela Uber (lib/uberDeliverySync.ts, recordUberRefund)
     uberRefunds?: { id: string; at: string; currency?: string; uberCents: number; partnerCents: number;
       reasons: { reason: string; faultOf?: string; items: string[] }[] }[]
