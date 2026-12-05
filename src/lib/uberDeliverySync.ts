@@ -339,3 +339,65 @@ export async function syncUberDelivery(orderId: string): Promise<string | null> 
   }
   return status || null;
 }
+
+const cents = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : 0);
+
+/** Reembolso que a Uber registrou na corrida (event.refund_request), já resumido. */
+export interface UberRefund {
+  id: string;
+  at: string;
+  currency?: string;
+  /** O que a Uber devolve para a loja (frete e itens), em centavos. */
+  uberCents: number;
+  /** O que fica por conta da loja devolver ao cliente, em centavos. */
+  partnerCents: number;
+  reasons: { reason: string; faultOf?: string; items: string[] }[];
+}
+
+export function parseUberRefund(data: Record<string, unknown> | undefined): UberRefund | null {
+  const id = typeof data?.id === 'string' ? data.id.slice(0, 80) : '';
+  if (!id) return null;
+  const rows = Array.isArray(data?.refund_order_items) ? data.refund_order_items as Record<string, unknown>[] : [];
+  return {
+    id,
+    at: typeof data?.created_at === 'string' ? data.created_at.slice(0, 40) : new Date().toISOString(),
+    ...(typeof data?.currency_code === 'string' ? { currency: data.currency_code.slice(0, 3) } : {}),
+    uberCents: cents(data?.total_uber_refund),
+    partnerCents: cents(data?.total_partner_refund),
+    reasons: rows.slice(0, 20).map(r => ({
+      reason: text(r?.reason, 60) ?? 'desconhecido',
+      ...(text(r?.party_at_fault, 30) ? { faultOf: text(r?.party_at_fault, 30) } : {}),
+      items: (Array.isArray(r?.refund_items) ? r.refund_items as { name?: unknown; quantity?: unknown }[] : [])
+        .slice(0, 20).map(i => `${cents(i?.quantity) || 1}x ${text(i?.name, 80) ?? 'item'}`),
+    })),
+  };
+}
+
+const brl = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+/**
+ * Guarda no pedido o reembolso que a Uber registrou (item danificado,
+ * extraviado...) e avisa a equipe, uma vez por reembolso. Devolve true se
+ * era novo.
+ */
+export async function recordUberRefund(orderRef: DocRef, data: Record<string, unknown> | undefined): Promise<boolean> {
+  const refund = parseUberRefund(data);
+  if (!refund) return false;
+  const fresh = await adminDb.runTransaction(async tx => {
+    const order = (await tx.get(orderRef)).data();
+    if (!order) return false;
+    const list = (order.delivery?.uberRefunds ?? []) as UberRefund[];
+    if (list.some(r => r.id === refund.id)) return false;
+    tx.update(orderRef, { 'delivery.uberRefunds': [...list, refund].slice(-10), updatedAt: FieldValue.serverTimestamp() });
+    return true;
+  });
+  if (!fresh) return false;
+
+  const why = refund.reasons.map(r => r.reason).join(', ') || 'sem motivo informado';
+  const title = 'Reembolso registrado pela Uber ⚠️';
+  const body = `Pedido ${orderRef.id.slice(0, 8)}: ${why}. Uber devolve ${brl(refund.uberCents)}`
+    + (refund.partnerCents ? `, loja devolve ${brl(refund.partnerCents)} ao cliente.` : '.');
+  await notifySeller({ title, body, url: `/painel/pedidos/${orderRef.id}`, data: { orderId: orderRef.id, event: 'uber_refund' } });
+  await notifyInApp({ type: 'uber_problem', message: `${title}: ${body}`, orderId: orderRef.id, url: `/painel/pedidos/${orderRef.id}` });
+  return true;
+}

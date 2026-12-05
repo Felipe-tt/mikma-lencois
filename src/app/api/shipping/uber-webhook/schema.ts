@@ -9,6 +9,7 @@ export const uberWebhookSchema = z.object({
   delivery_id: z.string().optional(),
   resource_id: z.union([z.string(), z.number()]).optional(),
   status: z.string().optional(),
+  live_mode: z.boolean().optional(),
   location: z.object({ lat: z.number().optional(), lng: z.number().optional() }).optional(),
   data: z.record(z.string(), z.unknown()).optional(),
 }).passthrough();
