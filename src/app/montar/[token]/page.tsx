@@ -125,7 +125,11 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
       if (!alive) return;
       unsub = onSnapshot(doc(db, 'carts', uid), snap => {
         const c = snap.data() as Cart | undefined;
-        if (!c || c.share?.token !== token) { setStatus('off'); return; }
+        if (!c || c.share?.token !== token) {
+          // Link novo ainda não chegou ao cache local: espera o servidor.
+          if (snap.metadata.fromCache) return;
+          setStatus('off'); return;
+        }
         setCart(c);
         setStatus('ok');
       }, () => setStatus('off'));
