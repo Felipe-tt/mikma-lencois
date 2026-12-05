@@ -380,7 +380,17 @@ interface UberDelivery {
     location?:     LatLng;
   } | null;
   pickup?:  { location?: LatLng };
-  dropoff?: { location?: LatLng };
+  dropoff?: { location?: LatLng; verification?: UberDropoffVerification };
+}
+
+type UberImage = { image_url?: string; signer_name?: string };
+
+/** O que o entregador registrou na entrega (dropoff.verification). */
+export interface UberDropoffVerification {
+  picture?: UberImage;
+  signature?: UberImage;
+  /** Nome do campo no guia de comprovante; o webhook usa "signature". */
+  signature_proof?: UberImage;
 }
 
 /**

@@ -43,6 +43,11 @@ service firebase.storage {
       allow read: if isStaff();
     }
 
+    // Foto e assinatura da entrega Uber, copiadas pelo servidor (lib/uberProof.ts).
+    match /entregas-uber/{orderId}/{file} {
+      allow read: if isStaff();
+    }
+
     // Bloquear tudo mais
     match /{allPaths=**} {
       allow read, write: if false;
