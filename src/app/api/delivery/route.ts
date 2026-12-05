@@ -30,6 +30,7 @@ import {
   buildUberAddress,
   formatPhone,
   type UberManifestItem,
+  uberCreateRejectedStatus,
 } from '@/lib/uber-direct';
 import { staffName } from '@/lib/staffName';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
@@ -233,9 +234,9 @@ export async function POST(req: NextRequest) {
         const d = (data.delivery ?? {}) as { dispatchLockAt?: number; uberAttempts?: number };
         if (Date.now() - (d.dispatchLockAt ?? 0) < LOCK_MS) return 0;
         // A tentativa só avança quando a corrida anterior é cancelada (aqui
-        // embaixo ou pelo webhook). Um despacho que caiu sem resposta repete a
-        // mesma chave, e a Uber devolve a corrida já criada em vez de chamar
-        // um segundo motoboy (e cobrar duas vezes).
+        // embaixo ou pelo webhook) ou recusada pela Uber (4xx, ver o catch).
+        // Um despacho que caiu sem resposta repete a mesma chave, para não
+        // chamar um segundo motoboy (e pagar duas vezes).
         const attempt = d.uberAttempts ?? 1;
         tx.update(orderRef, { 'delivery.dispatchLockAt': Date.now(), 'delivery.uberAttempts': attempt });
         return attempt;
@@ -263,8 +264,14 @@ export async function POST(req: NextRequest) {
         quoteId:             freshQuoteId,
       }, uberSandbox);
       } catch (err) {
-        await orderRef.update({ 'delivery.dispatchLockAt': FieldValue.delete() }).catch(() => {});
+        // Recusa clara (4xx): nada foi criado, o próximo despacho usa chave
+        // nova. Sem resposta ou 5xx: pode ter sido criada, repete a mesma.
+        const recusa = uberCreateRejectedStatus(err);
+        await orderRef.update({ 'delivery.dispatchLockAt': FieldValue.delete(), ...(recusa ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}) }).catch(() => {});
         console.error('[delivery] Uber recusou a corrida:', err);
+        if (recusa === 409) {
+          return NextResponse.json({ error: 'A Uber diz que já existe uma corrida para este pedido. Confira no painel da Uber antes de chamar de novo.' }, { status: 409 });
+        }
         return NextResponse.json(
           { error: `A Uber não aceitou a corrida agora: ${uberMotivo(err)}. Tente de novo em instantes.` },
           { status: 502 },
