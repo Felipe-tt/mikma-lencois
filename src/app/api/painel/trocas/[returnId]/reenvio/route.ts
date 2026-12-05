@@ -42,7 +42,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     const snap = await tx.get(retRef);
     if (!snap.exists) return { error: 'Troca não encontrada', status: 404 } as const;
     const t = { id: snap.id, ...snap.data() } as Troca;
-    if (t.reenvioOrderId) return { existe: t.reenvioOrderId } as const;
+    const jaCriado = t.reenvioOrderId;
+    if (jaCriado) return { existe: jaCriado, saldo: t.saldoCents ?? 0, short: t.orderId.slice(-8).toUpperCase() } as const;
     if (t.type !== 'troca' || !t.novos?.length || !t.freteNovo) return { error: 'Esta troca não tem peça nova escolhida.', status: 400 } as const;
     if (t.status !== 'aprovada') return { error: 'Aprove a troca antes.', status: 409 } as const;
     const original = (await tx.get(adminDb.collection('orders').doc(t.orderId))).data() as Order | undefined;
@@ -93,13 +94,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   });
 
   if ('error' in r) return NextResponse.json({ error: r.error }, { status: r.status });
-  if ('existe' in r) return NextResponse.json({ orderId: r.existe });
+  const id = 'existe' in r ? String(r.existe) : r.criado;
 
   // Nada a pagar: o pedido já entra como pago (debita o estoque reservado).
+  // Também na repetição: se a confirmação falhou depois de criar o pedido,
+  // ele ficava aguardando pagamento e o cron cancelava em 48 h. Pedido já
+  // pago não muda (confirmOrderPaid ignora quem não está aguardando).
   if (r.saldo <= 0) {
-    await confirmOrderPaid(r.criado, `troca-${returnId}`, `Troca do pedido #${r.short}: nada a pagar`, { uid: who.uid, note: 'Troca sem valor a pagar' });
+    await confirmOrderPaid(id, `troca-${returnId}`, `Troca do pedido #${r.short}: nada a pagar`, { uid: who.uid, note: 'Troca sem valor a pagar' });
   }
-  return NextResponse.json({ orderId: r.criado, aPagarCents: Math.max(0, r.saldo) });
+  return NextResponse.json({ orderId: id, aPagarCents: Math.max(0, r.saldo) });
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
