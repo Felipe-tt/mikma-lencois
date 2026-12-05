@@ -559,6 +559,46 @@ export default function ConfiguracoesPage() {
             </p>
           </Card>
 
+          <Card icon="shield" title="Uber Direct, entrega" desc="O que o entregador precisa fazer ao entregar. Vale para as próximas corridas.">
+            <Toggle
+              label="Código na entrega (PIN)"
+              checked={!!settings.uberPinEnabled}
+              onChange={v => set('uberPinEnabled', v)}
+              hint="O cliente vê um código de 4 números no pedido e no e-mail de saída para entrega. O entregador só conclui a entrega com ele."
+            />
+            {settings.uberPinEnabled && (
+              <Num label="Pedir o código a partir de (R$)" reais
+                value={(settings.uberPinMinCents ?? 0) / 100}
+                onChange={v => set('uberPinMinCents', Math.round(v * 100))}
+                hint="Valor dos itens do pedido. Use 0 para pedir em todas as entregas."
+                min={0} step={10} />
+            )}
+            <Toggle
+              label="Foto obrigatória na entrega"
+              checked={!!settings.uberPictureRequired}
+              onChange={v => set('uberPictureRequired', v)}
+              hint="O entregador fotografa o pacote entregue. A foto fica no pedido como prova e o cliente vê no site."
+            />
+            <Toggle
+              label="Assinatura de quem recebe"
+              checked={!!settings.uberSignatureRequired}
+              onChange={v => set('uberSignatureRequired', v)}
+              hint="Nome e assinatura no app do entregador. Fica no pedido como prova."
+            />
+            <div>
+              <label htmlFor="uber-undeliverable" className="mb-1.5 block text-[13px] font-semibold text-mid">Se não tiver ninguém em casa</label>
+              <select id="uber-undeliverable" className="panel-input"
+                value={settings.uberUndeliverableAction === 'leave_at_door' ? 'leave_at_door' : 'return'}
+                onChange={e => set('uberUndeliverableAction', e.target.value === 'leave_at_door' ? 'leave_at_door' : 'return')}>
+                <option value="return">Voltar para a loja (padrão da Uber)</option>
+                <option value="leave_at_door">Deixar na porta, com foto</option>
+              </select>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-faint">
+                Deixar na porta não combina com código nem assinatura: quando um dos dois vale para o pedido, o pacote volta para a loja.
+              </p>
+            </div>
+          </Card>
+
           <Card icon="gift" title="Frete grátis" desc="A partir de qual valor o frete passa a ser gratuito">
             <Num label="Valor mínimo para frete grátis (R$)" reais
               value={settings.freeShippingThresholdCents / 100}

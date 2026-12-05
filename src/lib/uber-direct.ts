@@ -232,6 +232,55 @@ interface UberCreateParams {
   dropoffNotes?:        string;
   manifestItems:        UberManifestItem[];
   manifestTotalValue?:  number;  // centavos, valor total dos itens
+  /** Exigências na entrega (doc: dropoff_verification). */
+  dropoffVerification?: UberDropoffVerificationRequest;
+  /** O que fazer se ninguém receber (doc: undeliverable_action). */
+  undeliverableAction?: UberUndeliverableAction;
+}
+
+export type UberUndeliverableAction = 'return' | 'leave_at_door';
+
+export interface UberDropoffVerificationRequest {
+  picture?: boolean;
+  signature_requirement?: { enabled: true; collect_signer_name: boolean; collect_signer_relationship: boolean };
+  pincode?: { enabled: true };
+}
+
+/** Opções da loja para as exigências da entrega Uber (configurações do painel). */
+export interface UberDropoffSettings {
+  uberPinEnabled?: boolean;
+  uberPinMinCents?: number;
+  uberPictureRequired?: boolean;
+  uberSignatureRequired?: boolean;
+  uberUndeliverableAction?: string;
+}
+
+/**
+ * Exigências da entrega de um pedido conforme as configurações. Pela doc da
+ * Uber, código (PIN) e assinatura não combinam com deixar na porta: com
+ * qualquer um dos dois, quem não estiver em casa faz o pacote voltar à loja.
+ */
+export function uberDropoffRules(s: UberDropoffSettings, itemsCents: number): {
+  verification?: UberDropoffVerificationRequest; undeliverableAction: UberUndeliverableAction; pin: boolean;
+} {
+  const pin = !!s.uberPinEnabled && itemsCents >= Math.max(0, s.uberPinMinCents ?? 0);
+  const signature = !!s.uberSignatureRequired;
+  const verification: UberDropoffVerificationRequest = {};
+  if (s.uberPictureRequired) verification.picture = true;
+  if (signature) verification.signature_requirement = { enabled: true, collect_signer_name: true, collect_signer_relationship: false };
+  if (pin) verification.pincode = { enabled: true };
+  const leave = s.uberUndeliverableAction === 'leave_at_door' && !pin && !signature;
+  return {
+    ...(Object.keys(verification).length ? { verification } : {}),
+    undeliverableAction: leave ? 'leave_at_door' : 'return',
+    pin,
+  };
+}
+
+/** Código de 4 números que a Uber gerou para a entrega (verification_requirements.pincode). */
+export function uberPincode(d: { dropoff?: { verification_requirements?: { pincode?: { value?: unknown } } } } | null | undefined): string | undefined {
+  const v = d?.dropoff?.verification_requirements?.pincode?.value;
+  return typeof v === 'string' && /^\d{4,8}$/.test(v) ? v : undefined;
 }
 
 interface UberCreateResult {
@@ -241,6 +290,7 @@ interface UberCreateResult {
   status:       string;
   pickupEta?:   string;
   dropoffEta?:  string;
+  pincode?:     string;
 }
 
 /**
@@ -325,6 +375,8 @@ export async function uberCreateDelivery(params: UberCreateParams, sandbox: bool
   if (params.pickupNotes)         body.pickup_notes        = params.pickupNotes.slice(0, 280);
   if (params.dropoffNotes)        body.dropoff_notes       = params.dropoffNotes.slice(0, 280);
   if (params.manifestTotalValue)  body.manifest_total_value = params.manifestTotalValue;
+  if (params.dropoffVerification) body.dropoff_verification = params.dropoffVerification;
+  if (params.undeliverableAction) body.undeliverable_action = params.undeliverableAction;
 
   // Sandbox nunca despacha um entregador de verdade, sem isso a entrega
   // ficaria parada em "pending" pra sempre. O Robo Courier (feature oficial
@@ -361,7 +413,8 @@ export async function uberCreateDelivery(params: UberCreateParams, sandbox: bool
   return toCreateResult(await res.json());
 }
 
-type UberDeliveryJson = { id: string; tracking_url?: string; fee?: number; status?: string; pickup_eta?: string; dropoff_eta?: string; external_id?: string };
+type UberDeliveryJson = { id: string; tracking_url?: string; fee?: number; status?: string; pickup_eta?: string; dropoff_eta?: string; external_id?: string;
+  dropoff?: { verification_requirements?: { pincode?: { value?: unknown } } } };
 
 function toCreateResult(data: UberDeliveryJson): UberCreateResult {
   return {
@@ -371,6 +424,7 @@ function toCreateResult(data: UberDeliveryJson): UberCreateResult {
     status:      data.status ?? 'pending',
     pickupEta:   data.pickup_eta,
     dropoffEta:  data.dropoff_eta,
+    pincode:     uberPincode(data),
   };
 }
 
@@ -415,9 +469,10 @@ interface UberDelivery {
     vehicle_license_plate?: string;
     rating?:       number | string;
     location?:     LatLng;
+    public_phone_info?: { phone_number?: string; pin_code?: string; formatted_phone_number?: string };
   } | null;
   pickup?:  { location?: LatLng };
-  dropoff?: { location?: LatLng; verification?: UberDropoffVerification };
+  dropoff?: { location?: LatLng; verification?: UberDropoffVerification; verification_requirements?: { pincode?: { value?: unknown } } };
 }
 
 type UberImage = { image_url?: string; signer_name?: string };

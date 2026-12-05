@@ -124,6 +124,13 @@ export type StoreSettings = {
   // valor fixo (centavos) e o percentual sobre o frete cobrado.
   uberOverspendMarginCents: number; // ex: 500 = R$5,00 fixo
   uberOverspendMarginPct: number;   // ex: 20 = 20% do frete cobrado
+  // Exigências na entrega Uber (doc: dropoff_verification e
+  // undeliverable_action). Ver uberDropoffRules em lib/uber-direct.ts.
+  uberPinEnabled: boolean;          // código de 4 números que o cliente fala ao entregador
+  uberPinMinCents: number;          // a partir de quanto em itens o código vale
+  uberPictureRequired: boolean;     // foto do pacote entregue
+  uberSignatureRequired: boolean;   // nome e assinatura de quem recebe
+  uberUndeliverableAction: 'return' | 'leave_at_door'; // ninguém em casa
   lowStockThreshold: number;
   // Horário de funcionamento (JSON serializado, ver src/lib/business-hours.ts)
   businessHours: string;
@@ -226,6 +233,11 @@ export const STORE_DEFAULTS: StoreSettings = {
   abacateFeeNotice: '',
   uberOverspendMarginCents: 500, // R$5,00 fixo
   uberOverspendMarginPct: 0,     // 0 = só usa a margem fixa por padrão
+  uberPinEnabled: false,
+  uberPinMinCents: 30000,        // R$ 300,00
+  uberPictureRequired: false,
+  uberSignatureRequired: false,
+  uberUndeliverableAction: 'return', // padrão da Uber: volta para a loja
   lowStockThreshold: 3,
   businessHours: JSON.stringify(DEFAULT_BUSINESS_HOURS),
   businessHoursTimezone: 'America/Sao_Paulo',

@@ -21,7 +21,7 @@ import { adminDb }                      from '@/lib/firebase/admin';
 import { FieldValue }                   from 'firebase-admin/firestore';
 import { getClientIp }                  from '@/lib/security';
 import { rateLimit }                    from '@/lib/rateLimit';
-import { uberDirectWebhookSecret }      from '@/lib/uber-direct';
+import { uberDirectWebhookSecret, uberPincode } from '@/lib/uber-direct';
 import { applyUberStatus, courierUpdate, ensureRoutePoints, markCourierImminent, recordUberRefund, type CourierInfo } from '@/lib/uberDeliverySync';
 import { uberWebhookSchema } from './schema';
 import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
@@ -147,6 +147,11 @@ export async function POST(req: NextRequest) {
       dropoffEta:  data?.dropoff_eta as string | undefined,
       courier:     data?.courier as CourierInfo | undefined,
     });
+    // Código da entrega (PIN), quando a criação da corrida não o devolveu.
+    const pin = uberPincode(data as Parameters<typeof uberPincode>[0]);
+    if (pin && pin !== orderData.delivery?.pin && orderData.delivery?.uberDirectDeliveryId === deliveryId) {
+      await orderRef.update({ 'delivery.pin': pin }).catch(() => {});
+    }
     // Mesmo status, agora com o entregador a 1 minuto (doc: courier_imminent).
     if (data?.courier_imminent === true) await markCourierImminent(orderRef, deliveryId, uberStatus);
     return NextResponse.json({ ok: true });

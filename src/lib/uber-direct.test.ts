@@ -5,7 +5,7 @@ vi.mock('@/lib/firebase/admin', () => ({
 }));
 
 process.env.UBER_DIRECT_SANDBOX_CREDS = JSON.stringify({ clientId: 'c', clientSecret: 's', customerId: 'cust' });
-const { uberCreateDelivery, buildUberAddress, uberErrorMessage } = await import('./uber-direct');
+const { uberCreateDelivery, buildUberAddress, uberErrorMessage, uberDropoffRules, uberPincode } = await import('./uber-direct');
 
 const base = {
   orderId: 'ord_1', pickupName: 'Loja', pickupAddress: '{}', pickupPhoneNumber: '+5547999999999',
@@ -78,5 +78,50 @@ describe('buildUberAddress', () => {
   it('sem complemento nem bairro, uma linha só', () => {
     expect(JSON.parse(buildUberAddress({ street: 'Rua XV', number: ' ', city: 'Blumenau', state: 'SC', zipCode: '89010400' })).street_address)
       .toEqual(['Rua XV']);
+  });
+});
+
+describe('uberDropoffRules', () => {
+  it('sem nada ligado, só volta para a loja', () => {
+    expect(uberDropoffRules({}, 50000)).toEqual({ undeliverableAction: 'return', pin: false });
+  });
+  it('código só a partir do valor configurado', () => {
+    expect(uberDropoffRules({ uberPinEnabled: true, uberPinMinCents: 30000 }, 29999).pin).toBe(false);
+    expect(uberDropoffRules({ uberPinEnabled: true, uberPinMinCents: 30000 }, 30000))
+      .toMatchObject({ pin: true, verification: { pincode: { enabled: true } } });
+  });
+  it('foto e assinatura entram na verificação', () => {
+    expect(uberDropoffRules({ uberPictureRequired: true, uberSignatureRequired: true }, 100).verification).toEqual({
+      picture: true,
+      signature_requirement: { enabled: true, collect_signer_name: true, collect_signer_relationship: false },
+    });
+  });
+  it('deixar na porta só sem código e sem assinatura (doc da Uber)', () => {
+    expect(uberDropoffRules({ uberUndeliverableAction: 'leave_at_door' }, 100).undeliverableAction).toBe('leave_at_door');
+    expect(uberDropoffRules({ uberUndeliverableAction: 'leave_at_door', uberSignatureRequired: true }, 100).undeliverableAction).toBe('return');
+    expect(uberDropoffRules({ uberUndeliverableAction: 'leave_at_door', uberPinEnabled: true }, 100).undeliverableAction).toBe('return');
+    expect(uberDropoffRules({ uberUndeliverableAction: 'discard' }, 100).undeliverableAction).toBe('return');
+  });
+});
+
+describe('uberPincode', () => {
+  it('lê o código da corrida e ignora valor estranho', () => {
+    expect(uberPincode({ dropoff: { verification_requirements: { pincode: { value: '6066' } } } })).toBe('6066');
+    expect(uberPincode({ dropoff: { verification_requirements: { pincode: { value: '<b>' } } } })).toBeUndefined();
+    expect(uberPincode(undefined)).toBeUndefined();
+  });
+});
+
+describe('uberCreateDelivery: exigências da entrega', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('manda a verificação e devolve o código', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      id: 'del_1', status: 'pending', dropoff: { verification_requirements: { pincode: { enabled: true, value: '4827' } } },
+    }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const r = await uberCreateDelivery({ ...base, dropoffVerification: { pincode: { enabled: true } }, undeliverableAction: 'return' }, true);
+    const body = JSON.parse((fetchMock.mock.calls.at(-1) as unknown as [string, { body: string }])[1].body);
+    expect(body).toMatchObject({ dropoff_verification: { pincode: { enabled: true } }, undeliverable_action: 'return' });
+    expect(r.pincode).toBe('4827');
   });
 });

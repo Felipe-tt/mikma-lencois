@@ -23,6 +23,7 @@ import { OrderDetailSkeleton } from '@/components/ui/Skeleton';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { useUberSync } from '@/components/tracking/useUberSync';
 import { UberTracking } from '@/components/tracking/UberTracking';
+import { UberDeliveryProof } from '@/components/tracking/UberDeliveryProof';
 import { toAddress, streetLine } from '@/lib/address';
 import { customerTimeline, customerCancelReason } from '@/lib/orders/customerTimeline';
 import { variantLabel } from '@/lib/variantLabel';
@@ -404,6 +405,16 @@ export default function OrderDetailPage() {
             Acompanhe a entrega
           </h2>
           <UberTracking delivery={order.delivery} audience="cliente" addressLabel={(() => { const a = toAddress(order.address); return a ? streetLine(a) || undefined : undefined; })()} />
+        </section>
+      )}
+
+      {/* Foto da entrega Uber (a Uber pede que a loja mostre ao cliente). */}
+      {carrier === 'uber_direct' && order.status === 'delivered' && !!order.delivery?.proof?.picture && (
+        <section>
+          <h2 className="mb-3 font-sans text-xs font-bold tracking-[0.15em] text-faint uppercase">
+            Foto da entrega
+          </h2>
+          <UberDeliveryProof orderId={order.id} delivery={order.delivery} audience="cliente" user={user} />
         </section>
       )}
     </>
