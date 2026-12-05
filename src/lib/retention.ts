@@ -85,6 +85,8 @@ function anonymizedOrderPatch(address: { city?: string; state?: string } | undef
     customerEmail: FieldValue.delete(),
     clientIp: FieldValue.delete(),
     addressKey: FieldValue.delete(),
+    // Foto e assinatura da entrega Uber (lib/uberProof.ts): os arquivos saem junto.
+    'delivery.proof': FieldValue.delete(),
     address: { cep: '', street: '', number: '', neighborhood: '', city: address?.city ?? '', state: address?.state ?? '' },
     anonymizedAt: nowIso,
   };
@@ -152,6 +154,7 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
     .where('createdAt', '<', anonCut).orderBy('createdAt').limit(BATCH).get();
   for (const doc of old.docs) {
     if (!doc.get('anonymizedAt')) {
+      await files.deletePrefix(`entregas-uber/${doc.id}/`);
       await doc.ref.update(anonymizedOrderPatch(doc.get('address'), nowIso));
       // A avaliação do detector de golpe (outras contas, IPs) sai junto.
       await db.collection('orderRisk').doc(doc.id).delete();

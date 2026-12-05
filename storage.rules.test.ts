@@ -27,6 +27,7 @@ beforeAll(async () => {
   await testEnv.withSecurityRulesDisabled(async ctx => {
     await uploadBytes(ref(ctx.storage(), 'products/p1/foto.webp'), new Uint8Array([1, 2, 3]), { contentType: 'image/webp' });
     await uploadBytes(ref(ctx.storage(), 'email-attachments/e1/1_comprovante.pdf'), new Uint8Array([1, 2, 3]), { contentType: 'application/pdf' });
+    await uploadBytes(ref(ctx.storage(), 'entregas-uber/o1/del_1-picture.jpg'), new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' });
   });
 });
 
@@ -103,6 +104,18 @@ describe('returns/ (fotos da troca)', () => {
   it('só JPEG, sem sobrescrever', async () => {
     await assertFails(uploadBytes(ref(customer(), 'returns/cliente/2.png'), png, { contentType: 'image/png' }));
     await assertFails(uploadBytes(ref(customer(), 'returns/cliente/1.jpg'), png, jpg));
+  });
+});
+
+describe('entregas-uber/ (foto e assinatura da entrega Uber)', () => {
+  it('a equipe lê; cliente e visitante não', async () => {
+    await assertSucceeds(getBytes(ref(seller(), 'entregas-uber/o1/del_1-picture.jpg')));
+    await assertFails(getBytes(ref(customer(), 'entregas-uber/o1/del_1-picture.jpg')));
+    await assertFails(getBytes(ref(anon(), 'entregas-uber/o1/del_1-picture.jpg')));
+  });
+  it('ninguém grava nem apaga pelo navegador, nem a equipe', async () => {
+    await assertFails(uploadBytes(ref(admin(), 'entregas-uber/o1/x.png'), png, { contentType: 'image/png' }));
+    await assertFails(deleteObject(ref(admin(), 'entregas-uber/o1/del_1-picture.jpg')));
   });
 });
 
