@@ -275,6 +275,9 @@ async function recordDispute(orderId: string, chargeStatus: string, reason?: str
     const snap = await tx.get(ref);
     if (!snap.exists) return null;
     const o = snap.data()!;
+    // Mesmo estado já gravado (duas entregas chegando juntas, antes de uma
+    // marcar webhook_deliveries): não repete a linha nem os avisos.
+    if ((o.payment as { dispute?: { state?: string } } | undefined)?.dispute?.state === state) return null;
     tx.update(ref, {
       'payment.dispute': { state, reason: (reason ?? '').slice(0, 300), at: new Date().toISOString() },
       ...(state === 'lost' ? { 'payment.refundStatus': 'done', 'payment.refundedAt': FieldValue.serverTimestamp(), 'payment.refundedBy': 'contestacao' } : {}),
