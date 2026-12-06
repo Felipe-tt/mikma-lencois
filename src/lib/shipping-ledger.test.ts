@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
 
-const { ledgerFromOrders, freeShippingSuspended } = await import('./shipping-ledger');
+const { ledgerFromOrders, freeShippingSuspended, uberSpentCents } = await import('./shipping-ledger');
 
 describe('ledgerFromOrders', () => {
   it('sem pedidos o caixa fica zerado', () => {
@@ -50,5 +50,28 @@ describe('freeShippingSuspended', () => {
   it('teto 0 ou saldo desconhecido nunca suspende', () => {
     expect(freeShippingSuspended({ freeShippingMaxLossCents: 0 }, -999999)).toBe(false);
     expect(freeShippingSuspended({ freeShippingMaxLossCents: 50000 }, undefined)).toBe(false);
+  });
+});
+
+describe('uberSpentCents', () => {
+  it('usa o valor final conferido no lugar do cotado', () => {
+    expect(uberSpentCents({ shippingCostCents: 1740, uberFinalFeeCents: 1910 })).toBe(1910);
+    expect(uberSpentCents({ shippingCostCents: 1740 })).toBe(1740);
+  });
+  it('pacote devolvido sem novo despacho: ida e volta, sem contar o cotado de novo', () => {
+    expect(uberSpentCents({
+      shippingCostCents: 1740, uberDirectDeliveryId: null,
+      uberReturn: { fromDeliveryId: 'del_1', fromShippingCostCents: 1740, fromFeeCents: 1800, feeCents: 1230 },
+    })).toBe(3030);
+  });
+  it('pacote devolvido e despachado de novo: soma as três corridas', () => {
+    expect(uberSpentCents({
+      shippingCostCents: 1500, uberDirectDeliveryId: 'del_2', uberFinalFeeCents: 1600,
+      uberReturn: { fromDeliveryId: 'del_1', fromShippingCostCents: 1740, feeCents: 1230 },
+    })).toBe(1740 + 1230 + 1600);
+  });
+  it('entra na conta do caixa refeito', () => {
+    const r = ledgerFromOrders([{ status: 'delivered', delivery: { carrier: 'uber_direct', shippingCostCents: 1740, uberFinalFeeCents: 1910 } }]);
+    expect(r.spentCents).toBe(1910);
   });
 });

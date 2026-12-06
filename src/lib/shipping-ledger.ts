@@ -81,7 +81,30 @@ interface LedgerOrder {
   status?: string;
   shippingCents?: number;
   payment?: { abacateSandbox?: boolean };
-  delivery?: { carrier?: string; shippingCostCents?: number; realPriceCents?: number; uberSandbox?: boolean };
+  delivery?: {
+    carrier?: string; shippingCostCents?: number; realPriceCents?: number; uberSandbox?: boolean;
+    uberDirectDeliveryId?: string | null; uberFinalFeeCents?: number;
+    uberReturn?: { fromDeliveryId?: string; fromShippingCostCents?: number; fromFeeCents?: number; feeCents?: number };
+  };
+}
+
+const cents = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : undefined);
+
+/**
+ * Quanto a Uber cobrou no pedido: o valor final de cada corrida quando já
+ * conferido (lib/uberDeliverySync.ts, reconcileUberFees), senão o cotado.
+ * Outras transportadoras não têm esses campos e ficam com o cotado.
+ * Pacote devolvido e entregue de novo: soma a ida que voltou, a volta e a
+ * nova corrida. Sem novo despacho, o cotado gravado ainda é o da ida.
+ */
+export function uberSpentCents(d: NonNullable<LedgerOrder['delivery']>): number {
+  const quoted = cents(d.shippingCostCents) ?? 0;
+  const ret = d.uberReturn;
+  if (!ret?.fromDeliveryId) return cents(d.uberFinalFeeCents) ?? quoted;
+  const first = cents(ret.fromFeeCents) ?? cents(ret.fromShippingCostCents) ?? 0;
+  const back = cents(ret.feeCents) ?? 0;
+  const redispatched = !!d.uberDirectDeliveryId && d.uberDirectDeliveryId !== ret.fromDeliveryId;
+  return first + back + (redispatched ? cents(d.uberFinalFeeCents) ?? quoted : 0);
 }
 
 /**
@@ -99,7 +122,7 @@ export function ledgerFromOrders(orders: LedgerOrder[]): { collectedCents: numbe
     if (!d || d.uberSandbox) continue;
     if (typeof d.shippingCostCents === 'number') {
       // Gravado no despacho: a transportadora cobrou, mesmo se cancelou depois.
-      spentCents += Math.max(0, d.shippingCostCents);
+      spentCents += uberSpentCents(d);
     } else if (SHIPPED_STATUSES.has(o.status ?? '') && isManualDispatch((d.carrier ?? '') as CarrierKey)) {
       // Pedidos antigos, de antes do campo: o valor cotado era o custo estimado.
       spentCents += Math.max(0, d.realPriceCents ?? 0);
@@ -111,7 +134,8 @@ export function ledgerFromOrders(orders: LedgerOrder[]): { collectedCents: numbe
 /** Refaz o caixa de frete lendo os pedidos (chamado ao apagar pedido e ao abrir o painel). */
 export async function recomputeShippingLedger(): Promise<ShippingLedger> {
   const snap = await adminDb.collection('orders')
-    .select('status', 'shippingCents', 'payment.abacateSandbox', 'delivery.carrier', 'delivery.shippingCostCents', 'delivery.realPriceCents', 'delivery.uberSandbox')
+    .select('status', 'shippingCents', 'payment.abacateSandbox', 'delivery.carrier', 'delivery.shippingCostCents', 'delivery.realPriceCents', 'delivery.uberSandbox',
+      'delivery.uberDirectDeliveryId', 'delivery.uberFinalFeeCents', 'delivery.uberReturn')
     .get();
   const { collectedCents, spentCents } = ledgerFromOrders(snap.docs.map(d => d.data() as LedgerOrder));
   await LEDGER_REF().set({ collectedCents, spentCents, updatedAt: FieldValue.serverTimestamp() });
