@@ -558,8 +558,16 @@ export async function reconcileUberFees(orderRef: DocRef): Promise<void> {
       }
     }
     if (!Object.keys(update).length) return;
-    await orderRef.update(update);
-    if (extraSpent !== 0) await recordShippingSpent(extraSpent);
+    // Webhook e sincronização podem rodar juntos: só grava (e soma no caixa)
+    // quem ainda encontra a corrida sem conferência.
+    const claimed = await adminDb.runTransaction(async tx => {
+      const cur = (await tx.get(orderRef)).data()?.delivery ?? {};
+      if ('delivery.uberFeeCheckedFor' in update && cur.uberFeeCheckedFor === mainId) return false;
+      if ('delivery.uberReturn.feeCents' in update && (cur.uberReturn?.id !== ret?.id || typeof cur.uberReturn?.feeCents === 'number')) return false;
+      tx.update(orderRef, update);
+      return true;
+    });
+    if (claimed && extraSpent !== 0) await recordShippingSpent(extraSpent);
   } catch (err) {
     console.warn(`[uber] custo final de ${orderRef.id} não conferido (best-effort):`, err);
   }
