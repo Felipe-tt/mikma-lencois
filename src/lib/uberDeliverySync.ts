@@ -216,6 +216,11 @@ export async function applyUberStatus(
     if (extra.courier?.vehicle_type) update['delivery.courierVehicle'] = extra.courier.vehicle_type;
 
     if (uberStatus === 'canceled' || uberStatus === 'returned') {
+      // Corrida cancelada ainda pode render reembolso (entregador cancelou):
+      // o id fica guardado para o pedido de reembolso do painel.
+      if (uberStatus === 'canceled') {
+        update['delivery.uberCanceledRides'] = FieldValue.arrayUnion({ id: deliveryId, at: new Date().toISOString() });
+      }
       update['delivery.carrier']              = null;
       update['delivery.uberDirectDeliveryId'] = null;
       // Próximo despacho usa uma chave nova (a mesma devolveria esta corrida).

@@ -160,7 +160,10 @@ export function UberRefundRequest({ orderId, delivery, items, totalCents, user }
   const rides = [
     delivery.uberDirectDeliveryId ? { id: delivery.uberDirectDeliveryId, label: delivery.uberReturn ? 'Nova entrega' : 'Entrega' } : null,
     delivery.uberReturn?.fromDeliveryId ? { id: delivery.uberReturn.fromDeliveryId, label: 'Entrega que voltou' } : null,
+    ...(delivery.uberCanceledRides ?? []).slice(-3).reverse().map(r => ({ id: r.id, label: `Corrida cancelada${when(r.at) ? `, ${when(r.at)}` : ''}` })),
   ].filter((r): r is { id: string; label: string } => !!r);
+  // Sempre manda a corrida escolhida (a primeira da lista quando ninguém mudou).
+  const chosenRide = rides.some(r => r.id === rideId) ? rideId : rides[0]?.id ?? '';
   const history = delivery.uberRefundRequests ?? [];
   if (!rides.length && !history.length) return null;
 
@@ -180,7 +183,7 @@ export function UberRefundRequest({ orderId, delivery, items, totalCents, user }
           reason, amountCents: cents,
           ...(notes.trim() ? { notes: notes.trim() } : {}),
           ...(picked.length ? { items: picked } : {}),
-          ...(rideId ? { deliveryId: rideId } : {}),
+          ...(chosenRide ? { deliveryId: chosenRide } : {}),
         }),
       });
       const data = await res.json().catch(() => ({})) as { ok?: boolean; message?: string; error?: string };
@@ -220,8 +223,8 @@ export function UberRefundRequest({ orderId, delivery, items, totalCents, user }
             {rides.length > 1 && (
               <label className={label}>
                 Corrida
-                <select className={field} value={rideId} onChange={e => setRideId(e.target.value)}>
-                  {rides.map((r, i) => <option key={r.id} value={i === 0 ? '' : r.id}>{r.label}</option>)}
+                <select className={field} value={chosenRide} onChange={e => setRideId(e.target.value)}>
+                  {rides.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
                 </select>
               </label>
             )}
