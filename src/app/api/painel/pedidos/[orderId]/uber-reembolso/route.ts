@@ -37,8 +37,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const order = (await ref.get()).data();
   if (!order) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   const d = order.delivery ?? {};
-  // Só corridas deste pedido: a atual ou a que foi devolvida.
-  const allowed = [d.uberDirectDeliveryId, d.uberReturn?.fromDeliveryId].filter((x): x is string => typeof x === 'string');
+  // Só corridas deste pedido: a atual, a que foi devolvida ou uma cancelada.
+  const canceled = Array.isArray(d.uberCanceledRides) ? d.uberCanceledRides.map((r: { id?: unknown }) => r?.id) : [];
+  const allowed = [d.uberDirectDeliveryId, d.uberReturn?.fromDeliveryId, ...canceled].filter((x): x is string => typeof x === 'string');
   const deliveryId = body.deliveryId ?? allowed[0];
   if (!deliveryId || !allowed.includes(deliveryId)) {
     return NextResponse.json({ error: 'Este pedido não tem corrida da Uber para pedir reembolso.' }, { status: 400 });

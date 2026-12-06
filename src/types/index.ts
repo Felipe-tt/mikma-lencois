@@ -212,6 +212,7 @@ export interface Order {
     uberFinalFeeCents?: number  // custo final que a Uber cobrou pela corrida entregue
     uberFeeCheckedFor?: string  // corrida cujo custo final já foi conferido
     // Pedidos de reembolso feitos à Uber pelo painel (api/painel/pedidos/[id]/uber-reembolso)
+    uberCanceledRides?: { id: string; at: string }[]  // corridas canceladas pela Uber (reembolso de entregador que cancelou)
     uberRefundRequests?: { deliveryId: string; reason: string; amountCents: number; at: string; by: string; ok: boolean; message: string }[]
     // Reembolsos registrados pela Uber (lib/uberDeliverySync.ts, recordUberRefund)
     uberRefunds?: { id: string; at: string; currency?: string; uberCents: number; partnerCents: number;

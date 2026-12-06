@@ -1080,11 +1080,11 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
 
         {/* Uber: volta do pacote, custo final e pedido de reembolso. Ficam
             depois da volta também, quando a corrida já saiu do pedido. */}
-        {(order.delivery?.carrier === 'uber_direct' || !!order.delivery?.uberReturn || !!order.delivery?.uberRefundRequests?.length) && (
+        {(order.delivery?.carrier === 'uber_direct' || !!order.delivery?.uberReturn || !!order.delivery?.uberRefundRequests?.length || !!order.delivery?.uberCanceledRides?.length) && (
           <div className="flex flex-col gap-3 empty:hidden">
             <UberReturnCard delivery={order.delivery} />
             <UberCostCard delivery={order.delivery} />
-            {(order.status === 'delivered' || !!order.delivery.uberReturn || !!order.delivery.uberRefundRequests?.length) && (
+            {(order.status === 'delivered' || !!order.delivery.uberReturn || !!order.delivery.uberRefundRequests?.length || !!order.delivery.uberCanceledRides?.length) && (
               <UberRefundRequest orderId={order.id} delivery={order.delivery} items={order.items} totalCents={order.totalCents} user={user} />
             )}
           </div>
