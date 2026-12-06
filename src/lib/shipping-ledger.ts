@@ -87,7 +87,6 @@ interface LedgerOrder {
   delivery?: UberCostFields & { carrier?: string; realPriceCents?: number; uberSandbox?: boolean };
 }
 
-
 /**
  * Caixa de frete a partir dos pedidos que existem. Pedido apagado some da
  * conta sozinho; pedido de teste (Dev Mode / sandbox da Uber) não entra.

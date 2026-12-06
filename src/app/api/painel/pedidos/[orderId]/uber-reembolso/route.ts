@@ -43,6 +43,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!deliveryId || !allowed.includes(deliveryId)) {
     return NextResponse.json({ error: 'Este pedido não tem corrida da Uber para pedir reembolso.' }, { status: 400 });
   }
+  // Um erro de digitação (189000 no lugar de 18900) ia para a Uber como está.
+  const totalCents = Number(order.totalCents) || 0;
+  if (totalCents > 0 && body.amountCents > totalCents) {
+    return NextResponse.json({ error: 'O valor passa do total do pedido.' }, { status: 400 });
+  }
   if ((d.uberRefundRequests ?? []).some((r: { deliveryId?: string; reason?: string; ok?: boolean }) => r.deliveryId === deliveryId && r.reason === body.reason && r.ok)) {
     return NextResponse.json({ error: 'Já existe um pedido de reembolso com esse motivo para esta corrida.' }, { status: 409 });
   }
