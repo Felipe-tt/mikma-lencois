@@ -16,6 +16,7 @@
  */
 
 import { adminDb } from '@/lib/firebase/admin';
+import type { UberRefundReason } from '@/lib/uberRefundReasons';
 
 // Auth URL conforme securitySchemes.direct_auth.flows.clientCredentials.tokenUrl
 // do OpenAPI, a Uber usa o MESMO endpoint de auth para teste e produção;
@@ -577,18 +578,7 @@ export function uberReturnId(d: { related_deliveries?: { id?: unknown; relations
 
 // ── Pedido de reembolso ───────────────────────────────────────────────────────
 
-/** Motivos aceitos (doc: Refund Submission API, RefundReason) que cabem numa loja de enxoval. */
-export const UBER_REFUND_REASONS = {
-  uber_never_received_order: 'O cliente não recebeu, mas aparece como entregue',
-  uber_entire_order_wrong: 'O cliente recebeu um pedido completamente errado',
-  uber_missing_items: 'Faltou item na entrega',
-  uber_damaged_item: 'Item chegou danificado',
-  uber_order_delivered_late: 'Entregue fora do horário previsto',
-  uber_never_pick_up: 'O entregador nunca buscou na loja',
-  uber_courier_cancelled: 'O entregador cancelou e não houve volta',
-  uber_return_trip_issue: 'O pacote de volta nunca chegou na loja',
-} as const;
-export type UberRefundReason = keyof typeof UBER_REFUND_REASONS;
+export { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/uberRefundReasons';
 
 /**
  * POST /direct/{customer_id}/submit_refund

@@ -258,6 +258,13 @@ export function UberTracking({ delivery, audience, addressLabel }: Props) {
         </div>
       )}
 
+      {delivery.courierName && delivery.courierSpot && (
+        <p className="mx-5 mb-4 rounded-xl bg-warm px-3 py-2 text-[13px] text-ink">
+          <span className="block text-[11.5px] font-semibold text-mid">Recado do entregador</span>
+          &ldquo;{delivery.courierSpot}&rdquo;
+        </p>
+      )}
+
       {delivery.trackingUrl && (
         <a
           href={delivery.trackingUrl}

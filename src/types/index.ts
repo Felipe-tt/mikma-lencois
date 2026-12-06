@@ -208,6 +208,7 @@ export interface Order {
     // Corrida de volta quando ninguém recebe (lib/uberDeliverySync.ts, applyUberReturnStatus)
     uberReturn?: { id: string; fromDeliveryId: string; status: string; startedAt: string; updatedAt?: string; deliveredAt?: string;
       trackingUrl?: string; feeCents?: number; fromFeeCents?: number; fromShippingCostCents?: number }
+    shippingCostCents?: number  // custo cotado pela transportadora no despacho (caixa de frete)
     uberFinalFeeCents?: number  // custo final que a Uber cobrou pela corrida entregue
     uberFeeCheckedFor?: string  // corrida cujo custo final já foi conferido
     // Pedidos de reembolso feitos à Uber pelo painel (api/painel/pedidos/[id]/uber-reembolso)

@@ -19,6 +19,7 @@ import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { useUberSync } from '@/components/tracking/useUberSync';
 import { UberTracking } from '@/components/tracking/UberTracking';
 import { UberDeliveryProof, UberRefunds } from '@/components/tracking/UberDeliveryProof';
+import { UberReturnCard, UberCostCard, UberRefundRequest } from '@/components/tracking/UberPanelCards';
 import { toAddress, streetLine } from '@/lib/address';
 
 import { carrierNameVendor, trackingUrl, isCorreios, isManualDispatch, isValidTrackingCodeFor } from '@/lib/carriers';
@@ -1074,6 +1075,18 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           <div className="flex flex-col gap-3">
             {order.status === 'delivered' && <UberDeliveryProof orderId={order.id} delivery={order.delivery} audience="loja" />}
             <UberRefunds delivery={order.delivery} />
+          </div>
+        )}
+
+        {/* Uber: volta do pacote, custo final e pedido de reembolso. Ficam
+            depois da volta também, quando a corrida já saiu do pedido. */}
+        {(order.delivery?.carrier === 'uber_direct' || !!order.delivery?.uberReturn || !!order.delivery?.uberRefundRequests?.length) && (
+          <div className="flex flex-col gap-3 empty:hidden">
+            <UberReturnCard delivery={order.delivery} />
+            <UberCostCard delivery={order.delivery} />
+            {(order.status === 'delivered' || !!order.delivery.uberReturn || !!order.delivery.uberRefundRequests?.length) && (
+              <UberRefundRequest orderId={order.id} delivery={order.delivery} items={order.items} totalCents={order.totalCents} user={user} />
+            )}
           </div>
         )}
 

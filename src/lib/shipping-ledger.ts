@@ -15,6 +15,9 @@
 import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
+import { uberSpentCents, type UberCostFields } from '@/lib/uberCost';
+
+export { uberSpentCents };
 
 const LEDGER_REF = () => adminDb.collection('stats').doc('shipping-ledger');
 
@@ -81,30 +84,7 @@ interface LedgerOrder {
   status?: string;
   shippingCents?: number;
   payment?: { abacateSandbox?: boolean };
-  delivery?: {
-    carrier?: string; shippingCostCents?: number; realPriceCents?: number; uberSandbox?: boolean;
-    uberDirectDeliveryId?: string | null; uberFinalFeeCents?: number;
-    uberReturn?: { fromDeliveryId?: string; fromShippingCostCents?: number; fromFeeCents?: number; feeCents?: number };
-  };
-}
-
-const cents = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : undefined);
-
-/**
- * Quanto a Uber cobrou no pedido: o valor final de cada corrida quando já
- * conferido (lib/uberDeliverySync.ts, reconcileUberFees), senão o cotado.
- * Outras transportadoras não têm esses campos e ficam com o cotado.
- * Pacote devolvido e entregue de novo: soma a ida que voltou, a volta e a
- * nova corrida. Sem novo despacho, o cotado gravado ainda é o da ida.
- */
-export function uberSpentCents(d: NonNullable<LedgerOrder['delivery']>): number {
-  const quoted = cents(d.shippingCostCents) ?? 0;
-  const ret = d.uberReturn;
-  if (!ret?.fromDeliveryId) return cents(d.uberFinalFeeCents) ?? quoted;
-  const first = cents(ret.fromFeeCents) ?? cents(ret.fromShippingCostCents) ?? 0;
-  const back = cents(ret.feeCents) ?? 0;
-  const redispatched = !!d.uberDirectDeliveryId && d.uberDirectDeliveryId !== ret.fromDeliveryId;
-  return first + back + (redispatched ? cents(d.uberFinalFeeCents) ?? quoted : 0);
+  delivery?: UberCostFields & { carrier?: string; realPriceCents?: number; uberSandbox?: boolean };
 }
 
 /**

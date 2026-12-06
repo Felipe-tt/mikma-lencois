@@ -51,3 +51,12 @@ export function formatTs(val: unknown): string {
 export function formatTsDateTime(val: unknown): string {
   return formatDateTime(tsToDate(val).toISOString());
 }
+
+/** "189,90" ou "189.90" ou "R$ 189,90" para centavos; null se não for valor. */
+export function parseBrlToCents(raw: string): number | null {
+  const t = raw.replace(/[R$\s]/g, '');
+  if (!/^\d{1,3}(\.?\d{3})*(,\d{1,2})?$|^\d+([.,]\d{1,2})?$/.test(t)) return null;
+  const norm = /,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  const n = Math.round(Number(norm) * 100);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
