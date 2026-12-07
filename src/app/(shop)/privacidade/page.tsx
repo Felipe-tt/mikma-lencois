@@ -148,6 +148,12 @@ export default async function PrivacidadePage() {
               <B>Endereço e frete:</B> serviços que completam o endereço pelo CEP e calculam o
               frete.
             </>,
+            <>
+              <B>Avaliações da loja:</B> os selos de avaliação do rodapé vêm das próprias
+              plataformas de avaliação, que recebem dados técnicos do acesso (como IP e navegador).
+              Se você aceitar a pesquisa de satisfação depois da compra, a plataforma recebe o seu
+              e-mail e o número do pedido para enviá-la.
+            </>,
             ...(hasAnalytics
               ? [
                   <>

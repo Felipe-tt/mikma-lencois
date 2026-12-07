@@ -1,8 +1,9 @@
 import { GoogleReviewsBadge } from '@/components/layout/GoogleReviewsBadge';
+import { TrustpilotWidget } from '@/components/layout/TrustpilotWidget';
 
 /**
  * Faixa de confiança do rodapé: as formas de pagamento aceitas e o selo
- * oficial do Google Avaliações do Consumidor. Só selo de verdade, dado por
+ * oficial do Google Avaliações do Consumidor e o widget do Trustpilot. Só selo de verdade, dado por
  * quem verifica a loja: desenho de selo sem ninguém por trás é propaganda
  * enganosa (CDC, art. 37).
  */
@@ -57,7 +58,10 @@ export function FooterTrust() {
   return (
     <div className="flex flex-col items-center gap-7 border-b border-paper/[0.07] py-8 lg:flex-row lg:justify-between">
       <PaymentMarks />
-      <GoogleReviewsBadge />
+      <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
+        <TrustpilotWidget />
+        <GoogleReviewsBadge />
+      </div>
     </div>
   );
 }
