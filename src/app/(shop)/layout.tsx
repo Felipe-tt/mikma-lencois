@@ -11,6 +11,7 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { WhatsAppProvider, WhatsAppFloat } from '@/components/contact/WhatsApp';
 import { storeWhatsapp } from '@/lib/whatsapp';
 import { pauseNotice } from '@/lib/salesPause';
+import { Snowfall } from '@/components/christmas/Snowfall';
 
 // Prerender parcial (cacheComponents): o layout sai no HTML estático com as
 // configurações em cache (getStoreSettings). A checagem de manutenção "de
@@ -46,14 +47,15 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   };
   return (
     <WhatsAppProvider href={storeWhatsapp(s)} hours={s.businessHours} timeZone={s.businessHoursTimezone}>
-    <div className="flex min-h-screen flex-col">
+    {/* data-natal: tema de Natal ligado no painel (cores no globals.css). */}
+    <div className="flex min-h-screen flex-col" data-natal={s.christmasMode ? '' : undefined}>
       <JsonLd data={storeJsonLd} />
       <MaintenanceGate />
       {/* Atalho de teclado: primeiro Tab da página pula o menu */}
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-2.5 focus:text-[13px] focus:font-medium focus:text-paper">
         Pular para o conteúdo
       </a>
-      <Header topbarText={pauseNotice(s) ?? s.topbarText} freeShippingThresholdCents={s.freeShippingThresholdCents} />
+      <Header topbarText={pauseNotice(s) ?? s.topbarText} freeShippingThresholdCents={s.freeShippingThresholdCents} christmas={s.christmasMode} />
       <LoginCheckBanner />
       <main id="conteudo" tabIndex={-1} className="flex-1 focus:outline-none">
         <PageTransition>{children}</PageTransition>
@@ -72,7 +74,9 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         businessHours={s.businessHours}
         businessHoursTimezone={s.businessHoursTimezone}
         salesPaused={!!pauseNotice(s)}
+        christmas={s.christmasMode}
       />
+      {s.christmasMode && <Snowfall />}
       <WhatsAppFloat />
       <CookieBanner />
     </div>

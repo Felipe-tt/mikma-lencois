@@ -1182,3 +1182,100 @@ html:has(.painel-scope), html:has(.painel-scope) body { overscroll-behavior-x: n
 @media (prefers-reduced-motion: reduce) {
   .nav-progress.is-on > span { animation: none; transform: scaleX(0.6); }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   MODO NATALINO (settings.christmasMode, chave no painel)
+   O layout da loja põe data-natal no invólucro da página; tudo daqui
+   só vale dentro dele. Desligado, nada disso aparece.
+═══════════════════════════════════════════════════════════════ */
+
+/* Destaque da loja vira vermelho de Natal (botões, links, preços em destaque). */
+[data-natal] {
+  --c-clay:   172 32 50;   /* #AC2032, contraste 6,4:1 sobre o papel */
+  --c-clay-d: 138 22 38;
+  --c-clay-l: 214 74 86;
+}
+html.dark [data-natal] {
+  --c-clay:   240 112 120;
+  --c-clay-d: 220 88 98;
+  --c-clay-l: 246 146 152;
+}
+/* Faixas de tema fixo continuam com a paleta delas. */
+[data-natal] .theme-locked { --c-clay: 172 32 50; }
+
+/* Faixa do topo: vinho com listras sutis de bengala doce. */
+.natal-topbar {
+  background:
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.05) 0 10px, transparent 10px 20px),
+    linear-gradient(90deg, #5E1621, #8E2333 50%, #5E1621);
+}
+
+/* Pisca-pisca do cabeçalho. */
+.natal-bulb {
+  transform-origin: 50% 0;
+  animation: natal-blink 2.4s ease-in-out infinite, natal-sway 5s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px var(--bulb)) drop-shadow(0 0 1px var(--bulb));
+}
+@keyframes natal-blink {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 0.45; filter: none; }
+}
+@keyframes natal-sway {
+  0%, 100% { rotate: -6deg; }
+  50% { rotate: 6deg; }
+}
+
+/* Gorro no logo: balança devagar. */
+.natal-hat {
+  transform-origin: 30% 90%;
+  animation: natal-hat 6s ease-in-out infinite;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.18));
+}
+@keyframes natal-hat {
+  0%, 100% { rotate: -16deg; }
+  50% { rotate: -9deg; }
+}
+
+/* Banner da home: o rosa da arte desce para vinho, onde fica o texto. */
+.natal-hero {
+  background:
+    radial-gradient(60% 50% at 50% 30%, rgb(255 236 230 / 0.16), transparent 70%),
+    linear-gradient(180deg, #A35E62 0%, #AC6A6E 30%, #BD7D82 44%, #9C4552 66%, #6E2230 100%);
+}
+.natal-hero-art {
+  /* Junta a arte com o fundo sem emenda: some nas laterais e embaixo. */
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(180deg, #000 78%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(180deg, #000 78%, transparent);
+  mask-composite: intersect;
+}
+.natal-pill {
+  background: rgb(110 22 38 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(6px);
+}
+.natal-twinkle {
+  display: inline-block;
+  color: #FFD27A;
+  animation: natal-twinkle 2.2s ease-in-out infinite;
+}
+@keyframes natal-twinkle {
+  0%, 100% { opacity: 1; scale: 1; }
+  50% { opacity: 0.35; scale: 0.7; }
+}
+
+/* Chamada final: vinho com brilho dourado. */
+.natal-cta {
+  background:
+    radial-gradient(50% 80% at 85% 0%, rgb(244 194 79 / 0.18), transparent 70%),
+    radial-gradient(45% 70% at 10% 100%, rgb(47 168 102 / 0.16), transparent 70%),
+    linear-gradient(180deg, #7A1F2B, #561420);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .natal-bulb, .natal-hat, .natal-twinkle { animation: none; }
+}
