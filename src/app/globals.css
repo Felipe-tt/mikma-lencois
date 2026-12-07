@@ -1236,22 +1236,15 @@ html.dark [data-natal] {
   50% { rotate: -9deg; }
 }
 
-/* Banner da home: o rosa da arte desce para vinho, onde fica o texto. */
+/* Banner da home: vinho escuro, com a arte apagada por baixo do texto. */
 .natal-hero {
-  background:
-    radial-gradient(60% 50% at 50% 30%, rgb(255 236 230 / 0.16), transparent 70%),
-    linear-gradient(180deg, #A35E62 0%, #AC6A6E 30%, #BD7D82 44%, #9C4552 66%, #6E2230 100%);
+  background: linear-gradient(180deg, #7A2A36 0%, #5E1A27 60%, #4A1420 100%);
 }
-.natal-hero-art {
-  /* Junta a arte com o fundo sem emenda: some nas laterais e embaixo. */
-  -webkit-mask-image:
-    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
-    linear-gradient(180deg, #000 78%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
-    linear-gradient(180deg, #000 78%, transparent);
-  mask-composite: intersect;
+/* Escurece o miolo (onde fica o texto) e as bordas, sem esconder a arte. */
+.natal-hero-veil {
+  background:
+    radial-gradient(55% 60% at 50% 55%, rgb(40 6 14 / 0.45), transparent 75%),
+    linear-gradient(180deg, rgb(40 6 14 / 0.25), transparent 30%, transparent 70%, rgb(40 6 14 / 0.35));
 }
 .natal-pill {
   background: rgb(110 22 38 / 0.55);

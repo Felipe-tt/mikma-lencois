@@ -105,8 +105,8 @@ export function Snowfall() {
     const pointer = { x: -9999, y: -9999 };
 
     const make = (top: boolean): Flake => {
-      const isCrystal = Math.random() < 0.14;
-      const r = isCrystal ? 5 + Math.random() * 6 : 1.2 + Math.random() * 2.8;
+      const isCrystal = Math.random() < 0.1;
+      const r = isCrystal ? 4 + Math.random() * 5 : 1 + Math.random() * 2.2;
       return {
         x: Math.random() * w,
         y: top ? -20 - Math.random() * h * 0.3 : Math.random() * h,
@@ -115,7 +115,7 @@ export function Snowfall() {
         vx: 0,
         phase: Math.random() * Math.PI * 2,
         sway: 8 + Math.random() * 18,
-        alpha: 0.55 + Math.random() * 0.45,
+        alpha: 0.35 + Math.random() * 0.4,
         crystal: isCrystal,
         spin: (Math.random() - 0.5) * 0.8,
         angle: Math.random() * Math.PI,
@@ -128,7 +128,7 @@ export function Snowfall() {
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // Celular com menos flocos: a tela é menor e a bateria agradece.
-      const target = Math.round(Math.min(w < 640 ? 55 : 130, (w * h) / 9_000));
+      const target = Math.round(Math.min(w < 640 ? 28 : 65, (w * h) / 18_000));
       if (flakes.length < target) for (let i = flakes.length; i < target; i++) flakes.push(make(false));
       else flakes = flakes.slice(0, target);
     };
@@ -183,7 +183,7 @@ export function Snowfall() {
     const onLeave = () => { pointer.x = pointer.y = -9999; };
     const onBurst = (e: Event) => {
       const { x, y } = (e as CustomEvent<{ x: number; y: number }>).detail;
-      for (let i = 0; i < 36; i++) {
+      for (let i = 0; i < 24; i++) {
         const a = Math.random() * Math.PI * 2;
         const speed = 60 + Math.random() * 160;
         const f = make(false);
