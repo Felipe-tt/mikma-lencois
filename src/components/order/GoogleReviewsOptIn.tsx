@@ -4,12 +4,17 @@ import { useEffect } from 'react';
 import { addBusinessDays } from '@/lib/deliveryDate';
 
 /** ID da loja no Merchant Center (Google Avaliações do Consumidor). */
-const MERCHANT_ID = 5900898574;
+export const MERCHANT_ID = 5900898574;
 
 declare global {
   interface Window {
     renderOptIn?: () => void;
-    gapi?: { load: (lib: string, cb: () => void) => void; surveyoptin?: { render: (opts: Record<string, unknown>) => void } };
+    renderBadge?: () => void;
+    gapi?: {
+      load: (lib: string, cb: () => void) => void;
+      surveyoptin?: { render: (opts: Record<string, unknown>) => void };
+      ratingbadge?: { render: (el: HTMLElement, opts: Record<string, unknown>) => void };
+    };
   }
 }
 
