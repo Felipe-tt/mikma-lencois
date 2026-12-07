@@ -99,6 +99,8 @@ export type StoreSettings = {
   // Preço do site = preço da loja física + acréscimo (troca e frete do
   // site custam mais). 'exato' (103,95) ou '90' (104,90).
   // Pausa de vendas: navega e monta carrinho, mas não compra.
+  // Modo natalino da loja (cores, neve, luzes, banner de Natal). Ver src/components/christmas.
+  christmasMode: boolean;
   salesPaused: boolean;
   salesPausedMessage: string;
   salesPausedUntil: string; // AAAA-MM-DD, opcional
@@ -223,6 +225,7 @@ export const STORE_DEFAULTS: StoreSettings = {
   dispatchCutoffTime: '17:00',
   freeShippingThresholdCents: 0,
   freeShippingMaxLossCents: 50000, // R$500 de prejuízo acumulado tolerado por padrão
+  christmasMode: false,
   salesPaused: false,
   salesPausedMessage: '',
   salesPausedUntil: '',

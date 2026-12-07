@@ -7,6 +7,8 @@ import { CookiePreferencesButton } from '@/components/layout/CookiePreferencesBu
 import { storeWhatsapp } from '@/lib/whatsapp';
 import { displayPhone } from '@/lib/masks';
 import { useNow } from '@/lib/hooks/useClientOnly';
+import { HollySprig, SnowDrift } from '@/components/christmas/ChristmasDecor';
+import { SnowToggle } from '@/components/christmas/Snowfall';
 
 const BUILD_YEAR = Number(process.env.NEXT_PUBLIC_BUILD_YEAR) || 2026;
 
@@ -27,6 +29,8 @@ interface Props {
   businessHoursTimezone?: string;
   /** Vendas pausadas no painel: não promete "pedidos 24h". */
   salesPaused?: boolean;
+  /** Modo natalino (settings.christmasMode). */
+  christmas?: boolean;
 }
 
 const FOOTER_LINK = 'inline-block py-1.5 text-[13px] text-paper/70 transition-colors duration-150 hover:text-paper';
@@ -67,6 +71,7 @@ function FooterView({
   businessHours,
   businessHoursTimezone,
   salesPaused = false,
+  christmas = false,
 }: Props & { pathname: string }) {
   // Ano e "aberto agora" dependem da hora: calculados só no navegador.
   // Ler a hora durante o prerender abre um trecho dinâmico no HTML estático
@@ -100,6 +105,7 @@ function FooterView({
 
   return (
     <footer className="theme-locked mt-auto overflow-hidden bg-ink text-paper">
+      {christmas && <SnowDrift />}
 
       {/* ── Corpo ── */}
       <div className="container-shop py-14">
@@ -207,6 +213,13 @@ function FooterView({
         {/* ── Rodapé legal ── */}
         <div className="flex flex-wrap items-center justify-between gap-4 pt-7">
           <div className="text-[11px] leading-relaxed text-paper/55">
+            {christmas && (
+              <p className="mb-2 flex items-center gap-2 text-[12.5px] text-paper/80">
+                <HollySprig className="h-4 w-6" />
+                Boas festas da família Mikma
+                <SnowToggle className="ml-1 inline-flex items-center gap-1.5 rounded-full bg-paper/[0.07] px-2.5 py-1 text-[11px] text-paper/70 transition-colors hover:bg-paper/[0.12] hover:text-paper" />
+              </p>
+            )}
             <p>© {year} {storeName}{legal} · Todos os direitos reservados</p>
             {address && <p>{address}</p>}
           </div>

@@ -7,6 +7,8 @@ import type { Product } from '@/types';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import { ChristmasHero } from '@/components/christmas/ChristmasHero';
+import { HollySprig, SnowDrift } from '@/components/christmas/ChristmasDecor';
 
 // Prerender parcial: a página sai pronta do cache; o catálogo e as
 // configurações vêm de funções 'use cache' que o painel limpa ao salvar.
@@ -47,9 +49,11 @@ export default async function HomePage() {
   const ctaLine2 = s.ctaSloganLine2 || 'Dorme bem.';
   const ctaBtn1  = s.ctaBtn1 || 'Comprar agora';
   const ctaBtn2  = s.ctaBtn2 || 'Nossa história';
+  const xmas = s.christmasMode;
 
   return (
     <>
+      {xmas ? <ChristmasHero subtitle={heroSubtitle} /> : (<>
       {/* ═══════════════════════════════════════════════════════════
           HERO: a foto do quarto em tela cheia, texto claro por cima.
           Antes a foto ficava com 22% de opacidade atrás de um texto escuro
@@ -103,6 +107,7 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+      </>)}
 
       {/* Faixa de confiança logo abaixo da foto, sobre o fundo da página. */}
       <section aria-label="Vantagens" className="border-mist bg-paper border-b">
@@ -156,8 +161,9 @@ export default async function HomePage() {
       <section className="bg-paper">
         {/* Header da seção, minimal */}
         <div className="container-shop flex items-end justify-between gap-6 pt-14 pb-7 sm:pt-20">
-          <h2 className="font-display text-[1.85rem] leading-[1.05] font-normal tracking-[-0.015em] text-ink sm:text-[2.75rem]">
-            {s.featuredTitle || 'Destaques'}
+          <h2 className="font-display flex items-center gap-3 text-[1.85rem] leading-[1.05] font-normal tracking-[-0.015em] text-ink sm:text-[2.75rem]">
+            {xmas ? 'Presentes de Natal' : s.featuredTitle || 'Destaques'}
+            {xmas && <HollySprig className="h-7 w-10 shrink-0 sm:h-9 sm:w-12" />}
           </h2>
           <Link href="/produtos"
             className="relative mb-1 shrink-0 border-b border-transparent pb-px text-[11px] font-semibold tracking-[0.14em] whitespace-nowrap text-faint uppercase transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:border-ink hover:text-ink">
@@ -209,24 +215,25 @@ export default async function HomePage() {
           PROPOSTA, uma frase e dois botões. Sem stats, sem grade.
           Fundo escuro como ponto final da página.
       ═══════════════════════════════════════════════════════════ */}
-      <section className="border-mist border-t bg-warm">
+      <section className={xmas ? 'natal-cta theme-locked relative text-white' : 'border-mist border-t bg-warm'}>
+        {xmas && <SnowDrift />}
         {/* Centralizado: alinhado à esquerda sobrava metade da faixa vazia. */}
         <div className="container-shop py-14 text-center sm:py-20">
-          <p className="mb-6 text-[11px] font-semibold tracking-[0.24em] text-faint uppercase">
-            {s.foundedYear ? `${city} · Desde ${s.foundedYear}` : `${city} · Fábrica própria`}
+          <p className={`mb-6 text-[11px] font-semibold tracking-[0.24em] uppercase ${xmas ? 'text-white/70' : 'text-faint'}`}>
+            {xmas ? 'Feliz Natal e um ano novo bem dormido' : s.foundedYear ? `${city} · Desde ${s.foundedYear}` : `${city} · Fábrica própria`}
           </p>
           <h2
-            className="font-display mx-auto mb-8 max-w-2xl text-[clamp(2.4rem,5.5vw,4.5rem)] leading-[1.04] font-normal tracking-[-0.02em] text-ink sm:mb-10"
+            className={`font-display mx-auto mb-8 max-w-2xl text-[clamp(2.4rem,5.5vw,4.5rem)] leading-[1.04] font-normal tracking-[-0.02em] sm:mb-10 ${xmas ? 'text-white' : 'text-ink'}`}
           >
-            {ctaLine1}<br /><em className="text-clay">{ctaLine2}</em>
+            {xmas ? <>Feliz Natal<br /><em className="text-[#FFD9A8]">da família Mikma.</em></> : <>{ctaLine1}<br /><em className="text-clay">{ctaLine2}</em></>}
           </h2>
           <div className="flex flex-col gap-4 sm:flex-row sm:justify-center">
             <Link href="/produtos"
-              className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-7 text-[14px] font-semibold text-paper transition-[background-color,transform] duration-200 hover:bg-clay active:scale-[0.98]">
-              {ctaBtn1}
+              className={`inline-flex h-12 items-center justify-center rounded-full px-7 text-[14px] font-semibold transition-[background-color,transform] duration-200 active:scale-[0.98] ${xmas ? 'bg-white text-[#7A1F2B] hover:bg-[#FFF3E6]' : 'bg-ink text-paper hover:bg-clay'}`}>
+              {xmas ? 'Escolher presentes' : ctaBtn1}
             </Link>
             <Link href="/sobre"
-              className="border inline-flex h-12 items-center justify-center rounded-full border-ink/20 px-7 text-[14px] font-medium text-ink transition-colors duration-200 hover:border-ink/50 hover:bg-paper">
+              className={`border inline-flex h-12 items-center justify-center rounded-full px-7 text-[14px] font-medium transition-colors duration-200 ${xmas ? 'border-white/35 text-white hover:border-white/70 hover:bg-white/10' : 'border-ink/20 text-ink hover:border-ink/50 hover:bg-paper'}`}>
               {ctaBtn2}
             </Link>
           </div>

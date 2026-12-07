@@ -244,6 +244,15 @@ export default function ConfiguracoesPage() {
             )}
           </Card>
 
+          <Card icon="gift" title="Modo Natal" desc="Deixa o site inteiro com cara de Natal: cores vermelhas, neve caindo, pisca-pisca no topo, gorro no logo, contagem para o Natal e o banner com a arte de Natal na página inicial">
+            <Toggle
+              label="Ligar o modo Natal"
+              checked={!!settings.christmasMode}
+              onChange={v => set('christmasMode', v)}
+              hint="Muda na hora, para todos os clientes, assim que você salvar. Desligue depois das festas e o site volta ao normal. O cliente pode parar a neve pelo rodapé, e quem pede menos movimento no celular não vê neve caindo."
+            />
+          </Card>
+
           <Card
             icon="edit"
             title="Nome e slogan"

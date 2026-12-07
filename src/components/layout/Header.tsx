@@ -16,8 +16,11 @@ import { useOverlay } from '@/lib/hooks/useOverlay';
 import { SearchSuggestions } from '@/components/layout/SearchSuggestions';
 import { CATEGORIES } from '@/lib/productOptions';
 import { setReturnTo } from '@/lib/auth/returnTo';
+import { ChristmasLights, SantaHat } from '@/components/christmas/ChristmasDecor';
+import { christmasCountdownText } from '@/lib/christmas';
+import { useNow } from '@/lib/hooks/useClientOnly';
 
-interface Props { topbarText?: string; freeShippingThresholdCents?: number }
+interface Props { topbarText?: string; freeShippingThresholdCents?: number; christmas?: boolean }
 
 const NAV_LINKS = [
   { href: '/produtos',         label: 'Produtos' },
@@ -29,7 +32,8 @@ export function Header(props: Props) {
   return <WithPathname>{pathname => <HeaderView {...props} pathname={pathname} />}</WithPathname>;
 }
 
-function HeaderView({ topbarText, freeShippingThresholdCents = 0, pathname }: Props & { pathname: string }) {
+function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = false, pathname }: Props & { pathname: string }) {
+  const now = useNow();
   const { href: waHref } = useWhatsApp();
   const { user, isGuest, logout, loading: authLoading } = useAuth();
   const count      = useCartCount();
@@ -104,7 +108,15 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, pathname }: Pr
   return (
     <>
       {/* ── Topbar ──────────────────────────────────────────────── */}
-      {topbarText && (
+      {christmas ? (
+        // Natal: contagem para o Natal na frente do aviso da loja.
+        <div className="natal-topbar theme-locked px-4 py-2 text-center text-[10px] font-semibold tracking-[0.2em] text-white/90 uppercase">
+          <span aria-hidden="true" className="natal-twinkle mr-2">✦</span>
+          {now === null ? 'Natal Mikma' : christmasCountdownText(now)}
+          {topbarText && <span className="text-white/65"> · {topbarText}</span>}
+          <span aria-hidden="true" className="natal-twinkle ml-2 [animation-delay:1.1s]">✦</span>
+        </div>
+      ) : topbarText && (
         <div className="theme-locked bg-ink py-2 text-center text-[10px] font-medium tracking-[0.22em] text-paper/55 uppercase">
           {topbarText}
         </div>
@@ -126,8 +138,9 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, pathname }: Pr
           </button>
 
           {/* Logo */}
-          <NavLink href="/" className="mr-auto shrink-0 md:mr-0">
+          <NavLink href="/" className="relative mr-auto shrink-0 md:mr-0">
             <BrandLogo alt="Mikma Lençóis – início" className="h-8 w-auto object-contain" />
+            {christmas && <SantaHat className="top-[-13px] left-[22px] w-[30px]" />}
           </NavLink>
 
           {/* Desktop nav, right next to the logo */}
@@ -280,6 +293,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, pathname }: Pr
           </div>
         )}
 
+        {christmas && <ChristmasLights />}
       </header>
 
       {/* ── Mobile drawer ──────────────────────────────────────────── */}
