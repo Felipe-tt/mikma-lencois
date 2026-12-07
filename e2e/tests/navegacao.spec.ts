@@ -24,6 +24,14 @@ test('visitante navega pela loja sem erros', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('rodapé mostra a nota do Google Maps com link para o Google', async ({ page }) => {
+  await page.goto('/sobre');
+  const selo = page.getByRole('link', { name: /Nota 4,9 de 5 no Google Maps, 37 avaliações/ });
+  await expect(selo).toBeVisible();
+  await expect(selo).toHaveAttribute('href', 'https://maps.google.com/?cid=1');
+  await expect(selo).toHaveAttribute('rel', 'noopener noreferrer');
+});
+
 test('páginas de máquina respondem (feed, llms.txt, catálogo, security.txt)', async ({ request }) => {
   for (const [path, type] of [['/feed/google.xml', 'xml'], ['/llms.txt', 'text/plain'], ['/catalogo.json', 'json'], ['/.well-known/security.txt', 'text/plain']]) {
     const res = await request.get(path);

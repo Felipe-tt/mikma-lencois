@@ -249,8 +249,11 @@ service cloud.firestore {
               'abacateFeePixCents', 'abacateFeePixInPrice', 'abacateFeeCardFixedCents', 'abacateFeeCardPct1x',
               'abacateFeeCardPct2a6', 'abacateFeeCardPct7a12', 'abacateFeeCardToCustomer', 'abacateFeeCheckedAt']);
       }
-      allow create, delete: if hasRole('admin');
-      allow update: if hasRole('admin') || (hasRole('seller') && moneyAndSandboxUnchanged());
+      // googleRating: nota do Google gravada só pelo workflow (Admin SDK);
+      // ninguém da equipe edita a nota que aparece no selo do rodapé.
+      allow create, delete: if doc != 'googleRating' && hasRole('admin');
+      allow update: if doc != 'googleRating'
+                    && (hasRole('admin') || (hasRole('seller') && moneyAndSandboxUnchanged()));
     }
 
     // ── Stock Alerts ─────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@ import { LoginCheckBanner } from '@/components/layout/LoginCheckBanner';
 import { PageTransition } from '@/components/ui/PageTransition';
 import { MaintenanceGate } from '@/components/layout/MaintenanceGate';
 import { getStoreSettings } from '@/lib/settings';
+import { getGoogleRating } from '@/lib/googleRating';
 import { storeIdentity } from '@/lib/legal';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { WhatsAppProvider, WhatsAppFloat } from '@/components/contact/WhatsApp';
@@ -21,7 +22,7 @@ import { ChristmasProvider } from '@/components/christmas/ChristmasContext';
 // dinâmico, e redireciona pra /manutencao se necessário.
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
-  const s = await getStoreSettings();
+  const [s, googleRating] = await Promise.all([getStoreSettings(), getGoogleRating()]);
   const identity = storeIdentity(s);
   const siteUrl = 'https://mikma.com.br';
   // Endereço, telefone e perfis da loja, do painel. Completa a loja do layout
@@ -76,6 +77,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         businessHoursTimezone={s.businessHoursTimezone}
         salesPaused={!!pauseNotice(s)}
         christmas={s.christmasMode}
+        googleRating={googleRating}
       />
       {s.christmasMode && <Snowfall />}
       <WhatsAppFloat />

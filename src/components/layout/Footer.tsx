@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { FooterTrust } from '@/components/layout/FooterTrust';
+import type { GoogleRating } from '@/lib/googleRating';
 import { WithPathname } from '@/components/ui/Pathname';
 import Image from 'next/image';
 import { parseBusinessHours, getOpenStatus } from '@/lib/business-hours';
@@ -32,6 +33,8 @@ interface Props {
   salesPaused?: boolean;
   /** Modo natalino (settings.christmasMode). */
   christmas?: boolean;
+  /** Nota da loja no Google Maps (settings/googleRating), se houver. */
+  googleRating?: GoogleRating | null;
 }
 
 const FOOTER_LINK = 'inline-block py-1.5 text-[13px] text-paper/70 transition-colors duration-150 hover:text-paper';
@@ -73,6 +76,7 @@ function FooterView({
   businessHoursTimezone,
   salesPaused = false,
   christmas = false,
+  googleRating = null,
 }: Props & { pathname: string }) {
   // Ano e "aberto agora" dependem da hora: calculados só no navegador.
   // Ler a hora durante o prerender abre um trecho dinâmico no HTML estático
@@ -212,7 +216,7 @@ function FooterView({
         </div>
 
         {/* ── Pagamento e selos ── */}
-        <FooterTrust />
+        <FooterTrust googleRating={googleRating} />
 
         {/* ── Rodapé legal ── */}
         <div className="flex flex-wrap items-center justify-between gap-4 pt-7">

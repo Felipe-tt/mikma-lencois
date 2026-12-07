@@ -2,7 +2,7 @@
  * Dados dos testes ponta a ponta (emuladores do Firebase). Idempotente.
  */
 import { initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 
 export const USERS = {
@@ -69,6 +69,11 @@ export async function seed() {
     });
   }
   await db.collection('maintenance').doc('status').set({ active: false });
+  // Nota do Google como o workflow "Google · nota da loja" grava (selo do rodapé).
+  await db.collection('settings').doc('googleRating').set({
+    placeId: 'e2e', name: 'Mikma Lençóis', rating: 4.9, userRatingCount: 37,
+    mapsUri: 'https://maps.google.com/?cid=1', updatedAt: FieldValue.serverTimestamp(),
+  });
   await db.collection('settings').doc('store').set({
     storeName: 'Mikma Lençóis', storeCity: 'Blumenau', storeState: 'SC', storeCep: '89010100', storePhone: '47999990000', originCep: '89042300',
     storeCnpj: '05.338.341/0001-95', storeAddress: 'Rua da Fábrica', storeNumber: '100', storeNeighborhood: 'Itoupava Central', storeEmail: 'contato@e2e.mikma',
