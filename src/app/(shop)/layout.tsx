@@ -12,6 +12,7 @@ import { WhatsAppProvider, WhatsAppFloat } from '@/components/contact/WhatsApp';
 import { storeWhatsapp } from '@/lib/whatsapp';
 import { pauseNotice } from '@/lib/salesPause';
 import { Snowfall } from '@/components/christmas/Snowfall';
+import { ChristmasProvider } from '@/components/christmas/ChristmasContext';
 
 // Prerender parcial (cacheComponents): o layout sai no HTML estático com as
 // configurações em cache (getStoreSettings). A checagem de manutenção "de
@@ -58,7 +59,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <Header topbarText={pauseNotice(s) ?? s.topbarText} freeShippingThresholdCents={s.freeShippingThresholdCents} christmas={s.christmasMode} />
       <LoginCheckBanner />
       <main id="conteudo" tabIndex={-1} className="flex-1 focus:outline-none">
-        <PageTransition>{children}</PageTransition>
+        <ChristmasProvider on={s.christmasMode}><PageTransition>{children}</PageTransition></ChristmasProvider>
       </main>
       <Footer
         storeName={s.storeName}

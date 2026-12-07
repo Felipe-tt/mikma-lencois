@@ -8,7 +8,16 @@ import { Skeleton } from '@/components/ui/Skeleton';
 export default function ShopLoading() {
   return (
     <div aria-busy="true" aria-label="Carregando">
-      <section className="border-mist bg-paper border-b">
+      {/* Modo Natal: o topo da home é o banner de Natal (arte de fundo e
+          texto por cima), então o esqueleto também tem a mesma altura. */}
+      <section aria-hidden="true" className="natal-hero natal-only theme-locked">
+        <div className="container-shop flex min-h-[clamp(440px,68vh,640px)] flex-col items-center justify-center gap-5 py-16 sm:py-20">
+          <div className="h-7 w-36 animate-pulse rounded-full bg-white/15" />
+          <div className="h-[clamp(5rem,13vw,10rem)] w-[80%] max-w-[640px] animate-pulse rounded-xl bg-white/15" />
+          <div className="h-12 w-52 animate-pulse rounded-full bg-white/20" />
+        </div>
+      </section>
+      <section className="border-mist bg-paper natal-off border-b">
         <div className="container-shop pt-16 pb-14 sm:pt-24 sm:pb-20">
           <Skeleton className="mb-10 h-3 w-56 sm:mb-14" />
           <Skeleton className="mb-3 h-[clamp(2.4rem,8.5vw,8rem)] w-[85%]" />

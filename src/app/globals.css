@@ -1236,6 +1236,11 @@ html.dark [data-natal] {
   50% { rotate: -9deg; }
 }
 
+/* Partes que só existem com o modo Natal ligado (ou desligado). */
+.natal-only { display: none; }
+[data-natal] .natal-only { display: block; }
+[data-natal] .natal-off { display: none; }
+
 /* Banner da home: vinho escuro, com a arte apagada por baixo do texto. */
 .natal-hero {
   background: linear-gradient(180deg, #7A2A36 0%, #5E1A27 60%, #4A1420 100%);
