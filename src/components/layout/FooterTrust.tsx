@@ -1,10 +1,13 @@
 import Image from 'next/image';
 import { GoogleReviewsBadge } from '@/components/layout/GoogleReviewsBadge';
 import { TrustpilotWidget } from '@/components/layout/TrustpilotWidget';
+import { GoogleRatingBadge } from '@/components/layout/GoogleRatingBadge';
+import type { GoogleRating } from '@/lib/googleRating';
 
 /**
  * Faixa de confiança do rodapé: as formas de pagamento aceitas e o selo
- * oficial do Google Avaliações do Consumidor e o widget do Trustpilot. Só selo de verdade, dado por
+ * oficial do Google Avaliações do Consumidor, a nota do perfil no Google
+ * Maps e o widget do Trustpilot. Só selo de verdade, dado por
  * quem verifica a loja: desenho de selo sem ninguém por trás é propaganda
  * enganosa (CDC, art. 37).
  */
@@ -32,12 +35,13 @@ function PaymentMarks() {
   );
 }
 
-export function FooterTrust() {
+export function FooterTrust({ googleRating }: { googleRating?: GoogleRating | null }) {
   return (
     <div className="flex flex-col items-center gap-7 border-b border-paper/[0.07] py-8 lg:flex-row lg:justify-between">
       <PaymentMarks />
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
         <TrustpilotWidget />
+        {googleRating && <GoogleRatingBadge rating={googleRating} />}
         <GoogleReviewsBadge />
       </div>
     </div>

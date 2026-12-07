@@ -450,6 +450,19 @@ describe('settings/store: parâmetros de dinheiro e sandbox só o admin altera',
     await assertFails(setDoc(doc(owner.firestore(), 'webauthnChallenges/c1'), { challenge: 'x', kind: 'login' }));
   });
 
+  it('CRÍTICO: nota do Google só o workflow grava, nem o admin edita', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'settings/googleRating'), { rating: 4.8, userRatingCount: 10 });
+    });
+    const admin = testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA });
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    await assertSucceeds(getDoc(doc(testEnv.unauthenticatedContext().firestore(), 'settings/googleRating')));
+    await assertFails(updateDoc(doc(admin.firestore(), 'settings/googleRating'), { rating: 5 }));
+    await assertFails(updateDoc(doc(seller.firestore(), 'settings/googleRating'), { rating: 5 }));
+    await assertFails(deleteDoc(doc(admin.firestore(), 'settings/googleRating')));
+    await assertFails(setDoc(doc(admin.firestore(), 'settings/googleRating'), { rating: 5, userRatingCount: 999 }));
+  });
+
   it('comprador não escreve configurações', async () => {
     await seed();
     const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
