@@ -28,9 +28,11 @@ export function GoogleReviewsBadge() {
       s.async = true;
       document.head.appendChild(s);
     }, { rootMargin: '400px' });
-    io.observe(el);
+    // Vazio, o selo fica escondido (sem espaço sobrando no rodapé): observa a
+    // faixa em volta, que está sempre na tela.
+    io.observe(el.parentElement ?? el);
     return () => io.disconnect();
   }, []);
 
-  return <div ref={ref} className="min-h-[54px] min-w-[150px]" />;
+  return <div ref={ref} className="empty:hidden" />;
 }
