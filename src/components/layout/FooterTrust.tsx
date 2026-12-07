@@ -39,7 +39,7 @@ export function FooterTrust({ googleRating }: { googleRating?: GoogleRating | nu
   return (
     <div className="flex flex-col items-center gap-7 border-b border-paper/[0.07] py-8 lg:flex-row lg:justify-between">
       <PaymentMarks />
-      <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         <TrustpilotWidget />
         {googleRating && <GoogleRatingBadge rating={googleRating} />}
         <GoogleReviewsBadge />

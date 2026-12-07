@@ -40,11 +40,11 @@ export function TrustpilotWidget() {
   return (
     <div
       ref={ref}
-      className="min-h-[52px] w-[240px]"
+      className="flex h-10 w-[190px] items-center justify-center"
       data-locale="pt-BR"
       data-template-id={REVIEW_COLLECTOR}
       data-businessunit-id={BUSINESS_UNIT}
-      data-style-height="52px"
+      data-style-height="40px"
       data-style-width="100%"
       data-theme="dark"
     >
