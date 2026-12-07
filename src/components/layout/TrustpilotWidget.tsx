@@ -37,10 +37,12 @@ export function TrustpilotWidget() {
     return () => io.disconnect();
   }, []);
 
+  // 240px: mais estreito, o botão do Trustpilot quebra em duas linhas em
+  // alguns celulares (fonte mais larga) e é cortado na altura de 40px.
   return (
     <div
       ref={ref}
-      className="flex h-10 w-[190px] items-center justify-center"
+      className="flex h-10 w-[240px] items-center justify-center"
       data-locale="pt-BR"
       data-template-id={REVIEW_COLLECTOR}
       data-businessunit-id={BUSINESS_UNIT}
