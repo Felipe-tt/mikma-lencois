@@ -8,18 +8,20 @@ import { SwapNote } from '@/components/cart/SwapNote';
 import { SwipeToDismiss } from '@/components/ui/SwipeToDismiss';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { doc, getDoc, onSnapshot, runTransaction, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, onSnapshot, query, runTransaction, updateDoc, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { formatCurrency } from '@/lib/utils/format';
 import { useRouter } from 'next/navigation';
-import type { Cart, CartItem } from '@/types';
+import type { Cart, CartItem, Product } from '@/types';
 import { lineAvailable } from '@/lib/cartLine';
 import { CartSkeleton } from '@/components/ui/Skeleton';
 import { getStockUrgency } from '@/lib/stockUrgency';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { MontarJunto } from '@/components/cart/MontarJunto';
-import { LOG_MAX } from '@/lib/sharedCart';
+import { LOG_MAX, lineKey as cartLineKey, swapFieldsFrom, withSwappedLine } from '@/lib/sharedCart';
+import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
+import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
 import { LikeButton } from '@/components/cart/montarUi';
 import { withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
 import { CartShipping } from '@/components/cart/CartShipping';
@@ -41,6 +43,12 @@ export default function CartPage() {
   const cartLoading = !!user && cartLoadingState;
   const [stockMap, setStockMap] = useState<Record<string, number>>({}); // sku → disponível
   const [activeMap, setActiveMap] = useState<Record<string, boolean>>({}); // productId → ativo
+  // Produto de cada linha (para a troca de fronha do jogo de cama).
+  const [productMap, setProductMap] = useState<Record<string, Product>>({});
+  // Fronhas avulsas do catálogo e o estoque delas, só com jogo de cama no carrinho.
+  const [fronhas, setFronhas] = useState<Product[]>([]);
+  const [fronhaStock, setFronhaStock] = useState<Record<string, number>>({});
+  const [swapping, setSwapping] = useState<string | null>(null);
   // Preço que mudou desde que o item entrou no carrinho (o carrinho já foi atualizado).
   const [priceChanges, setPriceChanges] = useState<PriceChange[]>([]);
   const [couponCode, setCouponCode] = useState('');
@@ -144,9 +152,11 @@ export default function CartPage() {
         id,
         active: snap.exists() ? snap.data().active !== false : false,
         price: snap.exists() ? snap.data().price as unknown : undefined,
+        product: snap.exists() ? ({ id, ...snap.data() } as Product) : null,
       })))
     ).then(results => {
       setActiveMap(Object.fromEntries(results.map(r => [r.id, r.active])));
+      setProductMap(Object.fromEntries(results.flatMap(r => (r.product ? [[r.id, r.product]] : []))));
       // Preço mudou desde que o item entrou: o carrinho passa a mostrar (e o
       // resumo a somar) o preço que o servidor vai cobrar.
       const prices = new Map(results.flatMap(r => typeof r.price === 'number' ? [[r.id, r.price] as [string, number]] : []));
@@ -162,6 +172,21 @@ export default function CartPage() {
       }
     }).catch(() => {});
   }, [cart, user]);
+
+  // Jogo de cama no carrinho: o dono também troca a fronha aqui (antes só
+  // dava na página do produto e no link do "Montar junto").
+  const hasJogo = Object.values(productMap).some(p => p.category === 'Jogos de cama');
+  useEffect(() => {
+    if (!hasJogo) return;
+    getDocs(query(collection(db, 'products'), where('active', '==', true), where('category', '==', 'Fronhas')))
+      .then(s => setFronhas(s.docs.map(d => ({ id: d.id, ...d.data() }) as Product)))
+      .catch(() => {});
+  }, [hasJogo]);
+  const fronhaKey = fronhas.flatMap(f => (f.variants ?? []).slice(0, 1).map(v => `${f.id}_${v.id}`)).slice(0, 30).join(',');
+  useEffect(() => {
+    if (!fronhaKey) return;
+    fetch(`/api/stock?skus=${encodeURIComponent(fronhaKey)}`).then(r => (r.ok ? r.json() : {})).then(setFronhaStock).catch(() => {});
+  }, [fronhaKey, cart]);
 
   // Item esgotado ou com quantidade acima do estoque também trava o botão:
   // antes passava daqui e o erro só aparecia no último passo do checkout.
@@ -251,6 +276,32 @@ export default function CartPage() {
       });
     } catch {
       setItemError('Não foi possível atualizar a quantidade. Verifique sua conexão e tente de novo.');
+    }
+  }
+
+  async function swapFronha(item: CartItem, swapSku: string | null) {
+    if (!user) return;
+    const main = productMap[item.productId];
+    const fronha = swapSku ? fronhas.find(f => (f.variants ?? []).some(v => `${f.id}_${v.id}` === swapSku)) : undefined;
+    if (!main || (swapSku && !fronha)) return;
+    const swap = swapSku && fronha ? swapFieldsFrom(main, fronha, swapSku) : null;
+    const key = cartLineKey(item);
+    setSwapping(key);
+    setItemError('');
+    try {
+      await changeCart(user.uid, c => {
+        const items = c.items ?? [];
+        const current = items.find(i => cartLineKey(i) === key);
+        if (!current) return null;
+        return {
+          items: withSwappedLine(items, current, swap),
+          ...shareLog(c.share, swap ? `trocou a fronha de ${current.productName}` : `voltou a fronha padrão de ${current.productName}`),
+        };
+      });
+    } catch {
+      setItemError('Não foi possível trocar a fronha. Verifique sua conexão e tente de novo.');
+    } finally {
+      setSwapping(null);
     }
   }
 
@@ -445,7 +496,22 @@ export default function CartPage() {
                         {variantLabel({ size: item.variant.size, color: item.variant.color, colorName: item.variant.colorName })}
                       </p>
                     )}
-                    <SwapNote note={item.note} image={item.swapImage} />
+                    {(() => {
+                      const product = productMap[item.productId];
+                      if (product?.category !== 'Jogos de cama' || fronhas.length === 0) return <SwapNote note={item.note} image={item.swapImage} />;
+                      const size = { fronhaCount: product.fronhaCount, variantSize: product.variants?.[0]?.size };
+                      // A fronha precisa cobrir todos os jogos da linha (mesma conta do servidor).
+                      const perUnit = swapPairsPerUnit(size);
+                      const options = fronhaOptionsFrom(fronhas, sku => (fronhaStock[sku] ?? 99) - (item.quantity - 1) * perUnit, perUnit);
+                      return (
+                        <div className="mt-1 max-w-sm">
+                          <FronhaChooser compact options={options} value={item.swapSku ?? null}
+                            fronhaCount={getFronhaCount(size)} defaultImage={product.images?.[0]}
+                            disabled={swapping === lineKey}
+                            onChange={sku => swapFronha(item, sku)} />
+                        </div>
+                      );
+                    })()}
                     {cart?.share && !cart.share.paidAt && cart.share.addedBy?.[item.sku] && (
                       <p className="text-xs text-mid">Colocado por {cart.share.addedBy[item.sku]}</p>
                     )}

@@ -77,15 +77,18 @@ async function activeProduct(db: Firestore, id: string): Promise<Product | null>
   return p && p.active !== false ? p : null;
 }
 
+export type SwapFields = { note: string; swapSku: string; swapQtyPerUnit: number; swapImage?: string };
+
 /**
- * Campos da troca de fronha de um jogo de cama: só por uma Fronha ativa
- * (mesma regra de sanitizeSwaps, que o checkout ainda reaplica).
+ * Campos da troca de fronha de um jogo de cama a partir dos produtos (o
+ * jogo e a fronha avulsa): mesma conta no servidor, no carrinho do dono e
+ * no checkout (sanitizeSwaps).
  */
-async function swapFields(db: Firestore, main: Product, swapSku: string): Promise<{ note: string; swapSku: string; swapQtyPerUnit: number; swapImage?: string } | { error: string }> {
-  if (main.category !== 'Jogos de cama') return { error: 'Esse item não tem troca de fronha.' };
-  const [fid, vid] = swapSku.split('_');
-  const fronha = await activeProduct(db, fid ?? '');
-  if (fronha?.category !== 'Fronhas' || !fronha.variants?.some(v => v.id === vid)) return { error: 'Fronha indisponível.' };
+export function swapFieldsFrom(
+  main: Pick<Product, 'fronhaCount' | 'variants'>,
+  fronha: Pick<Product, 'name' | 'images' | 'variants'>,
+  swapSku: string,
+): SwapFields {
   const size = { fronhaCount: main.fronhaCount, variantSize: main.variants?.[0]?.size };
   return {
     note: `Fronha trocada: ${fronhaDisplayName({ name: fronha.name, colorName: fronha.variants?.[0]?.colorName }, getFronhaCount(size))}`,
@@ -93,6 +96,31 @@ async function swapFields(db: Firestore, main: Product, swapSku: string): Promis
     swapQtyPerUnit: swapPairsPerUnit(size),
     ...(fronha.images?.[0] ? { swapImage: fronha.images[0] } : {}),
   };
+}
+
+/**
+ * Itens com a fronha da linha trocada (ou de volta a do jogo, com null).
+ * Se já existe uma linha igual, junta as quantidades.
+ */
+export function withSwappedLine(items: CartItem[], current: CartItem, swap: SwapFields | null): CartItem[] {
+  const { swapSku: _s, swapQtyPerUnit: _q, note: _n, swapImage: _i, ...base } = current;
+  const next: CartItem = swap ? { ...base, ...swap } : base;
+  const twin = items.find(i => i !== current && lineKey(i) === lineKey(next));
+  return twin
+    ? items.filter(i => i !== current).map(i => (i === twin ? { ...i, quantity: Math.min(MAX_SHARED_QTY, i.quantity + current.quantity) } : i))
+    : items.map(i => (i === current ? next : i));
+}
+
+/**
+ * Campos da troca de fronha de um jogo de cama: só por uma Fronha ativa
+ * (mesma regra de sanitizeSwaps, que o checkout ainda reaplica).
+ */
+async function swapFields(db: Firestore, main: Product, swapSku: string): Promise<SwapFields | { error: string }> {
+  if (main.category !== 'Jogos de cama') return { error: 'Esse item não tem troca de fronha.' };
+  const [fid, vid] = swapSku.split('_');
+  const fronha = await activeProduct(db, fid ?? '');
+  if (fronha?.category !== 'Fronhas' || !fronha.variants?.some(v => v.id === vid)) return { error: 'Fronha indisponível.' };
+  return swapFieldsFrom(main, fronha, swapSku);
 }
 
 /** Aplica uma alteração e devolve os itens novos e o texto do aviso. */
@@ -137,22 +165,16 @@ export async function applySharedOp(db: Firestore, items: CartItem[], o: SharedO
   // de sanitizeSwaps, que o checkout ainda reaplica).
   const main = await activeProduct(db, current.productId);
   if (!main) return { error: 'Esse item não tem troca de fronha.' };
-  const { swapSku: _s, swapQtyPerUnit: _q, note: _n, swapImage: _i, ...base } = current;
-  let next: CartItem = base;
+  let swap: SwapFields | null = null;
   let text = `voltou a fronha padrão de ${current.productName}`;
   if (o.swapSku) {
-    const swap = await swapFields(db, main, o.swapSku);
-    if ('error' in swap) return swap;
-    if (current.quantity * swap.swapQtyPerUnit > await available(db, o.swapSku)) return { error: 'Essa fronha está sem estoque.' };
-    next = { ...base, ...swap };
+    const f = await swapFields(db, main, o.swapSku);
+    if ('error' in f) return f;
+    if (current.quantity * f.swapQtyPerUnit > await available(db, o.swapSku)) return { error: 'Essa fronha está sem estoque.' };
+    swap = f;
     text = `trocou a fronha de ${current.productName}`;
   } else if (main.category !== 'Jogos de cama') {
     return { error: 'Esse item não tem troca de fronha.' };
   }
-  // Se já existe uma linha igual, junta as quantidades.
-  const twin = items.find(i => i !== current && lineKey(i) === lineKey(next));
-  const merged = twin
-    ? items.filter(i => i !== current).map(i => (i === twin ? { ...i, quantity: Math.min(MAX_SHARED_QTY, i.quantity + current.quantity) } : i))
-    : items.map(i => (i === current ? next : i));
-  return { items: merged, text };
+  return { items: withSwappedLine(items, current, swap), text };
 }
