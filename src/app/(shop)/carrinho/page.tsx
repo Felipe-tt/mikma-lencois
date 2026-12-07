@@ -27,6 +27,8 @@ import { withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
 import { CartShipping } from '@/components/cart/CartShipping';
 import { fetchPublicSettings } from '@/lib/publicSettings';
 import { callApi } from '@/lib/callApi';
+import { useChristmas } from '@/components/christmas/ChristmasContext';
+import { HollySprig } from '@/components/christmas/ChristmasDecor';
 
 export default function CartPage() {
   // 0 = loja sem frete grátis. Antes começava em R$ 250 e só trocava se a
@@ -35,6 +37,7 @@ export default function CartPage() {
   const [threshold, setThreshold] = useState(0);
   const [cartError, setCartError] = useState(false);
   const { buyer: user, loading } = useAuth();
+  const christmas = useChristmas();
   const router = useRouter();
   const [cartState, setCart] = useState<Cart | null>(null);
   const [cartLoadingState, setCartLoading] = useState(true);
@@ -372,13 +375,15 @@ export default function CartPage() {
   if (items.length === 0) return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
       <div className="border border-mist mb-6 flex h-16 w-16 items-center justify-center rounded-full">
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="text-faint">
-          <path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/>
-          <path d="M16 10a4 4 0 01-8 0"/>
-        </svg>
+        {christmas ? <HollySprig className="h-7 w-10" /> : (
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="text-faint">
+            <path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/>
+            <path d="M16 10a4 4 0 01-8 0"/>
+          </svg>
+        )}
       </div>
-      <h1 id="cart-empty-title" tabIndex={-1} className="font-display mb-3 text-3xl font-normal text-ink focus:outline-none">Carrinho vazio</h1>
-      <p className="mb-8 max-w-[28ch] text-sm leading-relaxed text-mid">Explore nossos produtos e escolha os seus lençóis.</p>
+      <h1 id="cart-empty-title" tabIndex={-1} className="font-display mb-3 text-3xl font-normal text-ink focus:outline-none">{christmas ? 'O saco do Papai Noel está vazio' : 'Carrinho vazio'}</h1>
+      <p className="mb-8 max-w-[28ch] text-sm leading-relaxed text-mid">{christmas ? 'Escolha os lençóis que vão para debaixo da árvore.' : 'Explore nossos produtos e escolha os seus lençóis.'}</p>
       <Link href="/produtos" className="btn-primary px-8 py-3.5 text-sm font-semibold tracking-wide">Ver produtos</Link>
       {!user && (
         <p className="mt-6 text-[13px] text-mid">

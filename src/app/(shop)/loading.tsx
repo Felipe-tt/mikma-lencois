@@ -8,7 +8,19 @@ import { Skeleton } from '@/components/ui/Skeleton';
 export default function ShopLoading() {
   return (
     <div aria-busy="true" aria-label="Carregando">
-      <section className="border-mist bg-paper border-b">
+      {/* Modo Natal: o topo da home é a arte de Natal, então o esqueleto
+          também (sem isso a página pulava quando a arte chegava). */}
+      <section aria-hidden="true" className="natal-hero natal-only theme-locked">
+        <div className="mx-auto max-w-[1180px] pt-4 sm:px-6 sm:pt-6">
+          <div className="aspect-[1254/710] w-full animate-pulse bg-white/10" />
+        </div>
+        <div className="container-shop flex flex-col items-center gap-5 pt-2 pb-14 sm:pt-4 sm:pb-20">
+          <div className="h-7 w-36 animate-pulse rounded-full bg-white/15" />
+          <div className="h-[clamp(2.4rem,6.4vw,5rem)] w-[80%] max-w-[640px] animate-pulse rounded-xl bg-white/15" />
+          <div className="h-12 w-52 animate-pulse rounded-full bg-white/20" />
+        </div>
+      </section>
+      <section className="border-mist bg-paper natal-off border-b">
         <div className="container-shop pt-16 pb-14 sm:pt-24 sm:pb-20">
           <Skeleton className="mb-10 h-3 w-56 sm:mb-14" />
           <Skeleton className="mb-3 h-[clamp(2.4rem,8.5vw,8rem)] w-[85%]" />
