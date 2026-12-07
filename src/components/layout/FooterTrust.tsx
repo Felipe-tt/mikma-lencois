@@ -58,39 +58,67 @@ function PaymentMarks() {
   );
 }
 
-const SEAL = 'group flex items-center gap-2.5 rounded-xl border border-paper/[0.12] px-3 py-2 text-left transition-colors hover:border-paper/30 hover:bg-paper/[0.04]';
+/** Selo branco, sem caixa, como os selos de loja: ícone grande e nome ao lado. */
+const SEAL = 'flex items-center gap-2.5 text-white opacity-90 transition-opacity hover:opacity-100';
 
-function Seal({ icon, title, sub }: { icon: React.ReactNode; title: string; sub: string }) {
+/** "Google Site Seguro": a prova é a consulta do Google Safe Browsing para o domínio. */
+function GoogleSafeSeal() {
   return (
-    <>
-      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper/[0.08] text-paper/85">{icon}</span>
-      <span className="leading-tight">
-        <span className="block text-[12px] font-semibold text-paper/90">{title}</span>
-        <span className="block text-[10.5px] text-paper/55">{sub}</span>
+    <a href={SAFE_BROWSING} target="_blank" rel="noopener noreferrer" className={SEAL}
+      aria-label="Google Site Seguro: ver a verificação do Google Safe Browsing para mikma.com.br">
+      <svg aria-hidden="true" viewBox="0 0 40 46" className="h-11 w-auto">
+        <path d="M20 1 38 7.5v14C38 33 30.5 41.5 20 45 9.5 41.5 2 33 2 21.5v-14z" fill="#fff" />
+        <path d="M11.5 23.5l6 6 11.5-12.5" fill="none" stroke="#1C120D" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span aria-hidden="true" className="leading-none">
+        <span className="block font-sans text-[25px] font-medium tracking-[-0.02em]">Google</span>
+        <span className="mt-0.5 block text-[14px] font-medium">Site Seguro</span>
       </span>
-    </>
+    </a>
   );
 }
 
-const ICON = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+/** Compra segura: o site só abre com conexão criptografada (HTTPS/SSL). */
+function SecureSeal() {
+  return (
+    <div className={SEAL} role="img" aria-label="Compra segura: conexão criptografada com SSL">
+      <svg aria-hidden="true" viewBox="0 0 44 44" className="h-11 w-11">
+        <circle cx="22" cy="22" r="19.5" fill="none" stroke="#fff" strokeWidth="4" />
+        <rect x="13.5" y="20" width="17" height="12.5" rx="2.5" fill="#fff" />
+        <path d="M16.5 20v-3.5a5.5 5.5 0 0 1 11 0V20" fill="none" stroke="#fff" strokeWidth="3.2" />
+      </svg>
+      <span aria-hidden="true" className="flex flex-col items-start leading-none">
+        <span className="text-[19px] font-bold tracking-[-0.01em]">Compra</span>
+        <span className="mt-1 rounded-full border-2 border-white px-2 py-[2px] text-[10.5px] font-bold tracking-[0.14em]">SEGURA SSL</span>
+      </span>
+    </div>
+  );
+}
+
+/** Canal de comunicação LGPD: abre os direitos do titular na política de privacidade. */
+function LgpdSeal() {
+  return (
+    <Link href="/privacidade#seus-direitos" className={SEAL} aria-label="Canal de comunicação LGPD: seus direitos sobre os seus dados">
+      <svg aria-hidden="true" viewBox="0 0 44 48" className="h-11 w-auto">
+        <path d="M22 1.5 41 12.5v23L22 46.5 3 35.5v-23z" fill="#fff" />
+        <circle cx="22" cy="19" r="5.2" fill="#1C120D" />
+        <path d="M12.5 35c1.6-5.4 5-8.2 9.5-8.2s7.9 2.8 9.5 8.2z" fill="#1C120D" />
+      </svg>
+      <span aria-hidden="true" className="text-[12.5px] leading-[1.05] font-extrabold tracking-[0.01em] uppercase">
+        Canal de<br />comunicação<br />LGPD
+      </span>
+    </Link>
+  );
+}
 
 export function FooterTrust() {
   return (
-    <div className="flex flex-col items-center gap-6 border-b border-paper/[0.07] py-8 lg:flex-row lg:justify-between">
+    <div className="flex flex-col items-center gap-7 border-b border-paper/[0.07] py-8 lg:flex-row lg:justify-between">
       <PaymentMarks />
-      <div className="grid w-full max-w-sm grid-cols-1 gap-2.5 sm:flex sm:w-auto sm:max-w-none sm:flex-wrap sm:items-center sm:justify-center sm:gap-3">
-        <div className={SEAL}>
-          <Seal title="Conexão segura" sub="Dados criptografados (HTTPS)"
-            icon={<svg {...ICON}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>} />
-        </div>
-        <a href={SAFE_BROWSING} target="_blank" rel="noopener noreferrer" className={SEAL}>
-          <Seal title="Site verificado" sub="Google Safe Browsing"
-            icon={<svg {...ICON}><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg>} />
-        </a>
-        <Link href="/privacidade#seus-direitos" className={SEAL}>
-          <Seal title="Canal LGPD" sub="Seus dados, seus direitos"
-            icon={<svg {...ICON}><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5" /></svg>} />
-        </Link>
+      <div className="flex flex-wrap items-center justify-center gap-x-9 gap-y-6">
+        <GoogleSafeSeal />
+        <SecureSeal />
+        <LgpdSeal />
       </div>
     </div>
   );
