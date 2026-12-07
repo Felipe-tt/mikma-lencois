@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { CartItem } from '@/types';
-import { activeViewers, applySharedOp, lineKey, MAX_SHARED_LINES, MAX_SHARED_QTY, MEMBERS_MAX, TOKEN_RE, VIEWER_TTL_MS, VIEWERS_MAX, withMember } from './sharedCart';
+import { activeViewers, applySharedOp, lineKey, MAX_SHARED_LINES, MAX_SHARED_QTY, MEMBERS_MAX, swapFieldsFrom, TOKEN_RE, VIEWER_TTL_MS, VIEWERS_MAX, withMember, withSwappedLine } from './sharedCart';
 
 type Docs = Record<string, Record<string, Record<string, unknown>>>;
 
@@ -185,5 +185,28 @@ describe('activeViewers: quem está com o link aberto', () => {
 
   it('sem id novo só limpa a lista', () => {
     expect(activeViewers(undefined, undefined, 'X', 1)).toEqual({});
+  });
+});
+
+describe('withSwappedLine e swapFieldsFrom', () => {
+  const jogo = { fronhaCount: 4, variants: [{ id: 'v1', size: 'king' }] } as unknown as Parameters<typeof swapFieldsFrom>[0];
+  const azul = { name: 'Par de Fronhas Azul', images: ['/a.jpg'], variants: [{ id: 'v1', colorName: 'Azul' }] } as unknown as Parameters<typeof swapFieldsFrom>[1];
+  const line = { productId: 'j', productName: 'Jogo', sku: 'j_v1', quantity: 2, unitPrice: 100, image: '', variant: { id: 'v1' } } as unknown as CartItem;
+
+  it('troca a fronha e volta para a do jogo', () => {
+    const swap = swapFieldsFrom(jogo, azul, 'f_v1');
+    expect(swap).toEqual({ note: 'Fronha trocada: Fronhas Azul', swapSku: 'f_v1', swapQtyPerUnit: 2, swapImage: '/a.jpg' });
+    const [swapped] = withSwappedLine([line], line, swap);
+    expect(swapped).toMatchObject({ swapSku: 'f_v1', quantity: 2 });
+    const [back] = withSwappedLine([swapped], swapped, null);
+    expect(back).toEqual(line);
+  });
+
+  it('junta com a linha igual que já existe', () => {
+    const swap = swapFieldsFrom(jogo, azul, 'f_v1');
+    const twin = { ...line, ...swap, quantity: 1 };
+    const out = withSwappedLine([line, twin], line, swap);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ swapSku: 'f_v1', quantity: 3 });
   });
 });

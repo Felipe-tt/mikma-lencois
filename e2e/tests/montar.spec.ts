@@ -57,3 +57,35 @@ test('montar junto: quem abre o link vê o carrinho, e o link trocado corta quem
   await expect(friend.getByText(/expirou|desligado/i).first()).toBeVisible();
   await other.close();
 });
+
+test('montar junto: a fronha que a amiga troca aparece para o dono, que também troca', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await emptyCart('junto@e2e.mikma');
+  await login(page, 'junto@e2e.mikma', 'senha-e2e-123');
+  await addToCart(page, 'p3');
+  await page.goto('/carrinho');
+  const path = await createLink(page);
+
+  const other = await browser.newContext();
+  await prepare(other);
+  const friend = await other.newPage();
+  await friend.goto(path);
+  await friend.getByPlaceholder('Seu nome').fill('Rita');
+  await friend.getByRole('button', { name: 'Entrar no carrinho' }).click();
+  await friend.getByRole('button', { name: 'Trocar a estampa' }).filter({ visible: true }).first().click();
+  await friend.getByRole('radio', { name: 'Azul' }).click();
+  await expect(friend.getByRole('button', { name: 'Trocar a estampa (Azul)' }).filter({ visible: true }).first()).toBeVisible();
+  await other.close();
+
+  // O dono vê a fronha escolhida pela amiga na linha do jogo...
+  const escolhida = page.getByRole('button', { name: 'Trocar a estampa (Azul)' });
+  await expect(escolhida).toBeVisible();
+  // ...e volta para a que vem no jogo pelo próprio carrinho.
+  await escolhida.click();
+  await page.getByRole('radio', { name: 'A que vem no jogo' }).click();
+  await expect(page.getByRole('button', { name: 'Trocar a estampa', exact: true })).toBeVisible();
+  const uid = (await db().collection('sharedCarts').doc(path.split('/').pop()!).get()).get('uid') as string;
+  const items = (await db().collection('carts').doc(uid).get()).get('items') as { swapSku?: string }[];
+  expect(items).toHaveLength(1);
+  expect(items[0].swapSku).toBeUndefined();
+});
