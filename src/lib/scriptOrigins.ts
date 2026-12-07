@@ -15,6 +15,8 @@ export const SCRIPT_ORIGINS = [
   'https://challenges.cloudflare.com',
   // Web Analytics da Cloudflare: a própria Cloudflare injeta o beacon nas páginas.
   'https://static.cloudflareinsights.com',
+  // Selo do Trustpilot no rodapé (components/layout/TrustpilotWidget.tsx).
+  'https://widget.trustpilot.com',
 ] as const;
 
 /** Checkout: o cartão da AbacatePay carrega scripts de domínios que ela não publica. */

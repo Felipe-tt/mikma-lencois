@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { FooterTrust } from '@/components/layout/FooterTrust';
 import { WithPathname } from '@/components/ui/Pathname';
 import Image from 'next/image';
 import { parseBusinessHours, getOpenStatus } from '@/lib/business-hours';
@@ -210,6 +211,9 @@ function FooterView({
           </FooterColumn>
         </div>
 
+        {/* ── Pagamento e selos ── */}
+        <FooterTrust />
+
         {/* ── Rodapé legal ── */}
         <div className="flex flex-wrap items-center justify-between gap-4 pt-7">
           <div className="text-[11px] leading-relaxed text-paper/55">
@@ -224,12 +228,8 @@ function FooterView({
             {address && <p>{address}</p>}
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-[10px] font-semibold tracking-[0.1em] text-paper/55 uppercase">PIX · Cartão de crédito</span>
             {storeCity && (
-              <>
-                <span aria-hidden className="text-paper/25">·</span>
-                <span className="text-[10px] tracking-[0.16em] text-paper/55 uppercase">{storeCity.toUpperCase().replace(', ', '\u00a0·\u00a0')}</span>
-              </>
+              <span className="text-[10px] tracking-[0.16em] text-paper/55 uppercase">{storeCity.toUpperCase().replace(', ', '\u00a0·\u00a0')}</span>
             )}
           </div>
         </div>
