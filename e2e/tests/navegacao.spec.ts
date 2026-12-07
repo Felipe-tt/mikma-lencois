@@ -26,7 +26,7 @@ test('visitante navega pela loja sem erros', async ({ page }) => {
 
 test('rodapé mostra a nota do Google Maps com link para o Google', async ({ page }) => {
   await page.goto('/sobre');
-  const selo = page.getByRole('link', { name: /Nota 4,9 de 5 no Google Maps, 37 avaliações/ });
+  const selo = page.getByRole('link', { name: /4,9 de 5, 37 avaliações · Google Maps/ });
   await expect(selo).toBeVisible();
   await expect(selo).toHaveAttribute('href', 'https://maps.google.com/?cid=1');
   await expect(selo).toHaveAttribute('rel', 'noopener noreferrer');

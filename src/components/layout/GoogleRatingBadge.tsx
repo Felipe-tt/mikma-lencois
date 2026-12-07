@@ -47,16 +47,15 @@ export function GoogleRatingBadge({ rating }: { rating: GoogleRating }) {
       href={rating.url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Nota ${nota(rating.rating)} de 5 no Google Maps, ${avaliacoes}. Abre o perfil da loja no Google Maps.`}
       className="bg-white flex min-h-[54px] items-center gap-3 rounded-lg px-3.5 py-2 text-[#202124] shadow-[0_1px_2px_rgb(0_0_0/0.25)] transition-shadow hover:shadow-[0_2px_8px_rgb(0_0_0/0.35)]"
     >
       <GoogleG />
       <span className="flex flex-col leading-tight">
         <span className="flex items-center gap-1.5">
-          <span className="text-[15px] font-medium">{nota(rating.rating)}</span>
+          <span className="text-[15px] font-medium">{nota(rating.rating)}<span className="sr-only"> de 5,</span></span>
           <Stars rating={rating.rating} />
         </span>
-        <span className="text-[11px] text-[#5F6368]">{avaliacoes} · Google Maps</span>
+        <span className="text-[11px] text-[#5F6368]">{avaliacoes} · Google Maps<span className="sr-only"> (abre o perfil da loja)</span></span>
       </span>
     </a>
   );
