@@ -58,6 +58,7 @@ jobs:
             nodejs.org:443
             mikma.com.br:443
             *.googleapis.com:443
+            api.cloudflare.com:443
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -70,9 +71,34 @@ jobs:
 
       # O App Hosting publica a main sozinho, em paralelo com os testes do
       # GitHub, e leva alguns minutos para pôr a versão nova no ar.
-      - name: Esperar a versão nova entrar no ar
+      - name: Entrar no Google Cloud (acompanhar o rollout)
         if: github.event_name == 'workflow_run'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: mikma-lencois
+          workload_identity_provider: projects/915579306587/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: firebase-adminsdk-fbsvc@mikma-lencois.iam.gserviceaccount.com
+
+      - name: Esperar a versão nova entrar no ar
+        id: wait
+        if: github.event_name == 'workflow_run'
+        env:
+          PROJECT_ID: mikma-lencois
+          SINCE: ${{ github.event.workflow_run.created_at }}
+        run: |
+          export ACCESS_TOKEN="$(gcloud auth print-access-token)" || true
+          node scripts/apphosting-wait-rollout.mjs
+
+      - name: Esperar o tempo de sempre (rollout não acompanhado)
+        if: github.event_name == 'workflow_run' && steps.wait.outputs.live != '1'
         run: sleep 720
+
+      # O HTML antigo na borda aponta para JS que o build novo não tem.
+      - name: Limpar o HTML da borda
+        if: github.event_name == 'workflow_run'
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bash scripts/cloudflare-purge-html.sh
 
       - name: Testar o site
         id: health
@@ -105,9 +131,11 @@ jobs:
         if: steps.rollback.outputs.action == 'rollback'
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           # O App Hosting leva alguns minutos para trocar a versão.
           sleep 300
+          bash scripts/cloudflare-purge-html.sh
           node scripts/site-health.mjs 3 45 || true
 
       - name: Avisar nas Issues
