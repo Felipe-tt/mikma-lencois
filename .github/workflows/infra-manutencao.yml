@@ -11,6 +11,9 @@ name: Infra · manutenção do Google Cloud
 #   GitHub (se ainda não existir) e dá acesso aos backends do App Hosting.
 # Com "chave_teste_abacatepay": copia ABACATEPAY_SANDBOX_API_KEY do GitHub
 #   para o Secret Manager (Dev Mode da AbacatePay) e dá acesso ao site.
+# Com "chave_producao_abacatepay": copia ABACATEPAY_API_KEY e
+#   ABACATEPAY_WEBHOOK_SECRET do GitHub para o Secret Manager (nova versão,
+#   mesmas permissões) e pede um rollout novo para o site passar a usá-las.
 
 on:
   workflow_dispatch:
@@ -53,6 +56,10 @@ on:
         default: false
       chave_teste_abacatepay:
         description: 'Copiar a chave de teste (Dev Mode) da AbacatePay do GitHub para o Secret Manager'
+        type: boolean
+        default: false
+      chave_producao_abacatepay:
+        description: 'Copiar a chave de produção e o secret do webhook da AbacatePay do GitHub para o Secret Manager'
         type: boolean
         default: false
       app_check:
@@ -255,6 +262,30 @@ jobs:
           echo "Permissões copiadas de ABACATEPAY_API_KEY:"
           gcloud secrets get-iam-policy "$NOME" --format='yaml(bindings)'
           gcloud secrets versions list "$NOME" --limit=1 --format='value(name,state)'
+
+      # Chave de produção nova (conta aprovada): o site só lê o Secret
+      # Manager, e o App Hosting só pega a versão nova num rollout novo.
+      - name: Chave de produção da AbacatePay
+        if: inputs.chave_producao_abacatepay
+        env:
+          API_KEY: ${{ secrets.ABACATEPAY_API_KEY }}
+          WEBHOOK_SECRET: ${{ secrets.ABACATEPAY_WEBHOOK_SECRET }}
+        run: |
+          set -eo pipefail
+          [ -n "$API_KEY" ] || { echo "::error::O secret ABACATEPAY_API_KEY do GitHub está vazio ou não existe."; exit 1; }
+          [ -n "$WEBHOOK_SECRET" ] || { echo "::error::O secret ABACATEPAY_WEBHOOK_SECRET do GitHub está vazio ou não existe."; exit 1; }
+          case "$API_KEY" in abc_dev_*) echo "::error::ABACATEPAY_API_KEY é uma chave de teste (abc_dev_), não de produção."; exit 1;; esac
+          for par in "ABACATEPAY_API_KEY:API_KEY" "ABACATEPAY_WEBHOOK_SECRET:WEBHOOK_SECRET"; do
+            nome=${par%%:*}; var=${par#*:}
+            printf '%s' "${!var}" | gcloud secrets versions add "$nome" --data-file=- >/dev/null
+            # A versão antiga fica ativa: a versão do site no ar ainda a usa
+            # até o rollout novo terminar.
+            echo "Nova versão de $nome: $(gcloud secrets versions list "$nome" --limit=1 --format='value(name,state)')"
+          done
+          # Rollout novo da main com as versões novas.
+          b=$(npx -y firebase-tools@14 apphosting:backends:list --project "$PROJECT_ID" --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s).result||[];console.log(String(r[0]?.name??"").split("/").pop())}catch{}})')
+          [ -n "$b" ] || { echo "::warning::backend não encontrado: o próximo deploy da main pega a chave nova."; exit 0; }
+          npx -y firebase-tools@14 apphosting:rollouts:create "$b" --git-branch main --force --project "$PROJECT_ID" && echo "Rollout novo pedido no backend $b"
 
       - name: Quem serve mikma.com.br e servidor antigo
         run: |
