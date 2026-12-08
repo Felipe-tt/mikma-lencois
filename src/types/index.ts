@@ -156,6 +156,9 @@ export interface Order {
     // Pagamento que chegou com o pedido já cancelado/expirado.
     lateCaptureTxId?: string
     lateCaptureAt?: string
+    // Cobranças pagas a mais (o mesmo pedido pago duas vezes) e as já estornadas.
+    duplicateTxIds?: string[]
+    duplicateRefundedTxIds?: string[]
     // Pedido pago e cancelado: 'pending' até o lojista marcar o estorno.
     refundStatus?: 'pending' | 'processing' | 'done'
     refundedAt?: string
