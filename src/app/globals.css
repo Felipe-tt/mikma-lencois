@@ -1211,18 +1211,41 @@ html.dark [data-natal] {
 }
 
 /* Pisca-pisca do cabeçalho. */
+/* Desempenho (celular fraco): as animações do Natal só mexem em opacity e
+   transform, que o navegador anima na placa de vídeo sem repintar. Medido
+   com o processador 6x mais lento: rotate/scale soltos (em vez de
+   transform) e filter animado ocupavam mais da metade do processador; com
+   transform, menos de 4%. O brilho das lâmpadas era drop-shadow duplo e
+   agora é um degradê pintado uma vez. Não troque por rotate:/scale:. */
 .natal-bulb {
   transform-origin: 50% 0;
-  animation: natal-blink 2.4s ease-in-out infinite, natal-sway 5s ease-in-out infinite;
-  filter: drop-shadow(0 0 4px var(--bulb)) drop-shadow(0 0 1px var(--bulb));
+  /* Uma animação só: piscar e balançar em duas animações no mesmo elemento
+     tirava o trabalho da placa de vídeo (19% do processador contra 2%). */
+  animation: natal-bulb 4.8s ease-in-out infinite;
 }
-@keyframes natal-blink {
-  0%, 100% { opacity: 1; }
-  45% { opacity: 0.45; filter: none; }
+.natal-bulb::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 9px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--bulb) 55%, transparent) 0%, transparent 70%);
+  pointer-events: none;
 }
-@keyframes natal-sway {
-  0%, 100% { rotate: -6deg; }
-  50% { rotate: 6deg; }
+.natal-bulb > svg { position: relative; }
+/* Balança de um lado ao outro e pisca duas vezes por volta. */
+@keyframes natal-bulb {
+  0%, 100% { transform: rotate(-6deg); opacity: 1; }
+  22% { opacity: 0.45; }
+  25% { transform: rotate(0deg); }
+  45% { opacity: 1; }
+  50% { transform: rotate(6deg); }
+  72% { opacity: 0.45; }
+  75% { transform: rotate(0deg); }
+  95% { opacity: 1; }
 }
 
 /* Gorro no logo: balança devagar. */
@@ -1232,8 +1255,8 @@ html.dark [data-natal] {
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.18));
 }
 @keyframes natal-hat {
-  0%, 100% { rotate: -16deg; }
-  50% { rotate: -9deg; }
+  0%, 100% { transform: rotate(-16deg); }
+  50% { transform: rotate(-9deg); }
 }
 
 /* Partes que só existem com o modo Natal ligado (ou desligado). */
@@ -1262,8 +1285,8 @@ html.dark [data-natal] {
   animation: natal-twinkle 2.2s ease-in-out infinite;
 }
 @keyframes natal-twinkle {
-  0%, 100% { opacity: 1; scale: 1; }
-  50% { opacity: 0.35; scale: 0.7; }
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.7); }
 }
 
 /* Chamada final: vinho com brilho dourado. */

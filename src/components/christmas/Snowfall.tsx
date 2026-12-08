@@ -7,6 +7,10 @@ import { SNOW_BURST_EVENT } from '@/lib/christmasBurst';
  * Neve do modo natalino: um canvas fixo por cima da página, que não pega
  * clique nem toque. Leve de propósito:
  * - começa depois que a página carregou (não atrasa a primeira tela);
+ * - 20 a 30 quadros por segundo, canvas em resolução reduzida e teto de flocos pelo aparelho
+ *   (celular fraco ou com economia de dados recebe o mínimo);
+ * - um vigia mede o custo real e corta flocos se pesar, até parar a neve
+ *   na visita se nem o mínimo couber (muitas abas, pouca memória);
  * - para quando a aba fica em segundo plano;
  * - quem pede menos movimento no sistema não vê neve caindo;
  * - o cliente desliga no rodapé (fica guardado no navegador).
@@ -91,6 +95,25 @@ function sprite(crystal: boolean): HTMLCanvasElement {
   return c;
 }
 
+/**
+ * Quanto o aparelho aguenta, pelo que o navegador conta dele. Celular fraco
+ * (pouca memória, poucos núcleos, economia de dados) recebe a neve mínima,
+ * e o vigia de desempenho dentro do Snowfall corta mais se ainda pesar.
+ */
+function snowBudget(w: number): { max: number; fps: number; crystals: boolean; res: number } {
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+  const mem = nav.deviceMemory ?? 8;
+  const cores = nav.hardwareConcurrency ?? 8;
+  // res: resolução do canvas. Floco é borrão macio: pintar menos pixels quase
+  // não muda o visual e é o que mais pesa num celular sem folga.
+  if (nav.connection?.saveData || mem <= 2 || cores <= 2) return { max: 18, fps: 20, crystals: false, res: 0.5 };
+  if (w < 640 || mem <= 4 || cores <= 4) return { max: 40, fps: 24, crystals: true, res: 0.75 };
+  return { max: 110, fps: 30, crystals: true, res: 1 };
+}
+
+/** O aparelho não deu conta nesta visita: não volta a tentar até fechar a aba. */
+const SLOW_KEY = 'mikma-neve-lenta';
+
 export function Snowfall() {
   const ref = useRef<HTMLCanvasElement>(null);
   const [on] = useSnowSetting();
@@ -101,18 +124,25 @@ export function Snowfall() {
     if (!canvas) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (reduce.matches) return;
-    const ctx = canvas.getContext('2d');
+    try { if (sessionStorage.getItem(SLOW_KEY) === '1') return; } catch { /* sem storage: segue */ }
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
     const dot = sprite(false);
     const crystal = sprite(true);
-    let w = 0, h = 0, dpr = 1;
+    let w = 0, h = 0;
+    let budget = snowBudget(window.innerWidth);
+    // Resolução do canvas abaixo da tela (nunca a densidade de pixels dela):
+    // em tela 3x, a 0,75 o celular pinta 16x menos pixels por quadro.
+    let dpr = budget.res;
+    let cap = budget.max;
     let flakes: Flake[] = [];
     let raf = 0;
-    let last = 0;
+    let lastDraw = 0;
     let started = false;
-    let scrollY = window.scrollY;
-    const pointer = { x: -9999, y: -9999 };
+    let pendingScroll = 0;
+    let lastScrollY = window.scrollY;
+    const pointer = { x: -9999, y: -9999, active: false };
 
     // Vento: brisa lenta que muda de lado e de força (soma de senos, sem
     // padrão visível). Perto sente mais que o fundo, e isso dá profundidade.
@@ -123,8 +153,8 @@ export function Snowfall() {
       // Três camadas: muito floco pequeno no fundo, poucos grandes na frente.
       const roll = Math.random();
       const z = roll < 0.55 ? Math.random() * 0.35 : roll < 0.9 ? 0.35 + Math.random() * 0.35 : 0.7 + Math.random() * 0.3;
-      const isCrystal = z > 0.45 && Math.random() < 0.12;
-      const r = isCrystal ? 3.5 + z * 5 + Math.random() * 1.5 : 0.6 + z * 2.6 + Math.random() * 0.6;
+      const isCrystal = budget.crystals && z > 0.45 && Math.random() < 0.12;
+      const r = isCrystal ? 3.5 + z * 5 + Math.random() * 1.5 : 0.8 + z * 2.6 + Math.random() * 0.6;
       return {
         // Nasce um pouco além das bordas: com vento, o lado de onde ele sopra não fica vazio.
         x: -60 + Math.random() * (w + 120),
@@ -143,29 +173,59 @@ export function Snowfall() {
       };
     };
 
+    const fill = () => {
+      // Densidade pela área da tela, até o teto do aparelho.
+      const target = Math.round(Math.min(cap, (w * h) / 7_000));
+      if (flakes.length < target) for (let i = flakes.length; i < target; i++) flakes.push(make(false));
+      else if (flakes.length > target) flakes = flakes.slice(0, target);
+    };
+
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const oldW = w, oldH = h;
       w = window.innerWidth; h = window.innerHeight;
+      budget = snowBudget(w);
+      dpr = budget.res;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // Janela mudou de tamanho: os flocos se espalham pela tela nova. Antes
       // ficavam onde estavam e a faixa nova (ao alargar) ficava sem neve.
       if (oldW && oldH) for (const f of flakes) { f.x = f.x * (w / oldW); f.y = f.y * (h / oldH); }
-      // Densidade pela área da tela; celular com menos (bateria).
-      const target = Math.round(Math.min(w < 640 ? 70 : 190, (w * h) / 7_000));
-      if (flakes.length < target) for (let i = flakes.length; i < target; i++) flakes.push(make(false));
-      else flakes = flakes.slice(0, target);
+      cap = Math.min(cap, budget.max) || budget.max;
+      fill();
     };
 
-    const frame = (t: number) => {
-      const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
-      last = t;
+    // Vigia de desempenho: mede o tempo do próprio desenho e o atraso entre
+    // quadros. Pesou (celular fraco, muitas abas, pouca memória): corta um
+    // terço dos flocos; se nem o mínimo cabe, a neve para nesta visita.
+    let costAvg = 0, lagAvg = 0, frames = 0;
+    const MIN_FLAKES = 10;
+    const stopForGood = () => {
+      try { sessionStorage.setItem(SLOW_KEY, '1'); } catch { /* sem storage */ }
+      pause();
       ctx.clearRect(0, 0, w, h);
-      // Quanto a página rolou desde o último quadro: os flocos vão junto.
-      const now = window.scrollY;
-      const scrolled = now - scrollY;
-      scrollY = now;
+      flakes = [];
+    };
+    const govern = (cost: number, gap: number, interval: number) => {
+      frames++;
+      costAvg = costAvg ? costAvg * 0.9 + cost * 0.1 : cost;
+      lagAvg = lagAvg ? lagAvg * 0.9 + gap * 0.1 : gap;
+      // Espera 2 s de amostras (a página pode estar terminando de carregar).
+      if (frames < budget.fps * 2 || frames % budget.fps) return;
+      // Meta: a neve gastar no máximo uns 4% do tempo do processador, e os
+      // quadros chegarem sem atraso grande (o aparelho não está engasgando).
+      const heavy = costAvg * budget.fps > 40 || lagAvg > interval * 2.5;
+      if (!heavy) return;
+      if (flakes.length <= MIN_FLAKES) { stopForGood(); return; }
+      cap = Math.max(MIN_FLAKES, Math.floor(flakes.length * 0.66));
+      flakes = flakes.slice(0, cap);
+      costAvg = 0; lagAvg = 0; frames = 0;
+    };
+
+    const draw = (dt: number) => {
+      ctx.clearRect(0, 0, w, h);
+      // Rolagem desde o último quadro (contada pelo evento, sem ler layout aqui).
+      const scrolled = pendingScroll;
+      pendingScroll = 0;
       if (Math.abs(scrolled) > h) {
         // Pulo grande (âncora, "voltar ao topo"): neve nova espalhada pela tela.
         for (const f of flakes) if (f.life === undefined) Object.assign(f, make(false));
@@ -181,28 +241,24 @@ export function Snowfall() {
       }
       windT += dt;
       const wind = windAt(windT);
+      const px = pointer.x, py = pointer.y, near = pointer.active;
       for (let i = flakes.length - 1; i >= 0; i--) {
         const f = flakes[i];
         f.phase += dt * (0.8 + f.z);
-        f.tumble += dt * (0.6 + Math.abs(f.spin) * 2);
         // Desvia do ponteiro: empurra para os lados com força que cai com a distância.
-        const dx = f.x - pointer.x, dy = f.y - pointer.y;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < 12_000) f.vx += (dx / Math.sqrt(d2 + 1)) * 260 * dt;
-        f.vx *= 0.94;
+        if (near) {
+          const dx = f.x - px, dy = f.y - py;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 12_000) f.vx += (dx / Math.sqrt(d2 + 1)) * 260 * dt;
+        }
+        if (f.vx) { f.vx *= 0.94; if (Math.abs(f.vx) < 0.05) f.vx = 0; }
         f.x += (Math.sin(f.phase) * f.sway + f.vx + wind * (0.35 + f.z)) * dt;
-        // Rajada de lado também tira um pouco da queda, como na neve de verdade.
-        f.y += (f.vy + Math.cos(f.phase * 0.7) * 4) * dt;
-        f.angle += f.spin * dt;
+        f.y += f.vy * dt;
         if (f.life !== undefined) {
           f.life -= dt;
           if (f.life <= 0) { flakes.splice(i, 1); continue; }
-        }
-        if (f.life === undefined) {
-          // Saiu por um lado (vento): entra pelo outro na mesma altura.
-          if (f.x < -60) f.x += w + 120;
-          else if (f.x > w + 60) f.x -= w + 120;
-        }
+        } else if (f.x < -60) f.x += w + 120; // saiu por um lado (vento): entra pelo outro
+        else if (f.x > w + 60) f.x -= w + 120;
         if (f.y > h + 20 || (f.life !== undefined && (f.x < -60 || f.x > w + 60))) {
           if (f.life !== undefined) { flakes.splice(i, 1); continue; }
           Object.assign(f, make(true));
@@ -210,34 +266,51 @@ export function Snowfall() {
         const size = f.r * 2;
         ctx.globalAlpha = f.life !== undefined ? Math.min(f.alpha, f.life) : f.alpha;
         if (f.crystal) {
-          ctx.save();
-          ctx.translate(f.x, f.y);
-          ctx.rotate(f.angle);
-          // Gira no próprio eixo: o cristal achata e volta enquanto cai.
-          ctx.scale(0.35 + 0.65 * Math.abs(Math.cos(f.tumble)), 1);
+          // Gira e "tomba" no próprio eixo com uma matriz só (sem save/restore).
+          f.angle += f.spin * dt;
+          f.tumble += dt * (0.6 + Math.abs(f.spin) * 2);
+          const c = Math.cos(f.angle), s = Math.sin(f.angle);
+          const k = 0.35 + 0.65 * Math.abs(Math.cos(f.tumble));
+          ctx.setTransform(c * k * dpr, s * k * dpr, -s * dpr, c * dpr, f.x * dpr, f.y * dpr);
           ctx.drawImage(crystal, -size, -size, size * 2, size * 2);
-          ctx.restore();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         } else {
           ctx.drawImage(dot, f.x - size, f.y - size, size * 2, size * 2);
         }
       }
       ctx.globalAlpha = 1;
+    };
+
+    const frame = (t: number) => {
       raf = requestAnimationFrame(frame);
+      // Quadros limitados (20 a 30 por segundo): neve cai devagar, o olho não
+      // vê diferença, e o processador trabalha metade (ou menos) do tempo.
+      const interval = 1000 / budget.fps;
+      const gap = lastDraw ? t - lastDraw : interval;
+      if (gap < interval - 2) return;
+      lastDraw = t;
+      const t0 = performance.now();
+      draw(Math.min(0.1, gap / 1000));
+      govern(performance.now() - t0, gap, interval);
     };
 
     const play = () => {
       if (!started || document.hidden || raf) return;
-      last = 0;
-      scrollY = window.scrollY;
+      lastDraw = 0;
+      pendingScroll = 0;
+      lastScrollY = window.scrollY;
       raf = requestAnimationFrame(frame);
     };
-    const pause = () => { cancelAnimationFrame(raf); raf = 0; };
+    function pause() { cancelAnimationFrame(raf); raf = 0; }
     const onVisibility = () => (document.hidden ? pause() : play());
-    const onMove = (e: PointerEvent) => { pointer.x = e.clientX; pointer.y = e.clientY; };
-    const onLeave = () => { pointer.x = pointer.y = -9999; };
+    const onScroll = () => { const y = window.scrollY; pendingScroll += y - lastScrollY; lastScrollY = y; };
+    const onMove = (e: PointerEvent) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true; };
+    const onLeave = () => { pointer.x = pointer.y = -9999; pointer.active = false; };
     const onBurst = (e: Event) => {
+      if (!raf) return;
       const { x, y } = (e as CustomEvent<{ x: number; y: number }>).detail;
-      for (let i = 0; i < 24; i++) {
+      const n = Math.min(24, Math.round(budget.max / 4));
+      for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2;
         const speed = 60 + Math.random() * 160;
         const f = make(false);
@@ -248,7 +321,8 @@ export function Snowfall() {
     const onReduce = () => { if (reduce.matches) { pause(); ctx.clearRect(0, 0, w, h); } else play(); };
 
     resize();
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pointermove', onMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onLeave);
@@ -258,12 +332,13 @@ export function Snowfall() {
     // Só depois da página pronta: a neve não disputa a primeira tela.
     const begin = () => { started = true; play(); };
     const hasIdle = typeof window.requestIdleCallback === 'function';
-    const idle = hasIdle ? window.requestIdleCallback(begin, { timeout: 2500 }) : setTimeout(begin, 1200);
+    const idle = hasIdle ? window.requestIdleCallback(begin, { timeout: 3000 }) : setTimeout(begin, 1500);
 
     return () => {
       pause();
       if (hasIdle) window.cancelIdleCallback(idle as number); else clearTimeout(idle);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('pointerleave', onLeave);
