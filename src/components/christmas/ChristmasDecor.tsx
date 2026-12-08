@@ -27,7 +27,7 @@ export function ChristmasLights() {
           style={{
             left: `${((i + 0.5) / N) * 100}%`,
             '--bulb': BULB_COLORS[i % BULB_COLORS.length],
-            animationDelay: `${((i * 0.37) % 2.4).toFixed(2)}s`,
+            animationDelay: `${((i * 0.53) % 4.8).toFixed(2)}s`,
           } as React.CSSProperties}
         >
           <svg viewBox="0 0 10 16" className="h-[15px] w-[9px]">
