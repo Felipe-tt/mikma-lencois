@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { addToCart, charges, expirePix, goToPayment, login, payPix, prepare, staffLogin } from './helpers';
+import { addToCart, charges, expirePix, goToPayment, login, payPix, prepare, signedWebhook, staffLogin } from './helpers';
 import { db, emptyCart, readOrder } from './db';
 
 test.beforeEach(async ({ context }) => { await prepare(context); });
@@ -53,6 +53,38 @@ test('cliente compra com PIX, o pagamento confirma e a loja vê o pedido pago', 
   await panel.goto(`/painel/pedidos/${orderId}`);
   await expect(panel.getByText('Pago', { exact: true }).first()).toBeVisible();
   await staff.close();
+});
+
+test('estorno da cobrança paga em dobro não estorna o pedido', async ({ page, baseURL }) => {
+  test.setTimeout(180_000);
+  await emptyCart('cliente@e2e.mikma');
+  await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+  await addToCart(page, 'p1');
+  const before = (await charges()).length;
+  await (await goToPayment(page)).click();
+  await expect.poll(async () => (await charges()).length).toBeGreaterThan(before);
+  const charge = (await charges()).at(-1)!;
+  const orderId = charge.externalId!;
+  expect((await payPix(baseURL!, charge.id, orderId, charge.amount)).status).toBe(200);
+  await expect.poll(async () => (await readOrder(orderId)).status).toBe('paid');
+
+  // O cliente pagou o pedido duas vezes; a loja estorna a segunda cobrança.
+  await db().collection('orders').doc(orderId).update({ 'payment.duplicateTxIds': ['pix_char_dobro'] });
+  const dobro = await signedWebhook(baseURL!, 'transparent.refunded', { transparent: { id: 'pix_char_dobro', externalId: orderId, status: 'REFUNDED' } });
+  expect(dobro.status).toBe(200);
+  let order = await readOrder(orderId);
+  expect(order.status).toBe('paid');
+  expect(order.payment?.refundStatus).toBeUndefined();
+  expect(order.timeline?.some(t => /Cobrança em dobro estornada/.test(t.note ?? ''))).toBe(true);
+
+  // Aviso do ambiente de teste para um pedido de produção: ignorado.
+  expect((await signedWebhook(baseURL!, 'transparent.refunded', { transparent: { id: charge.id, externalId: orderId, status: 'REFUNDED' } }, true)).status).toBe(200);
+  expect((await readOrder(orderId)).payment?.refundStatus).toBeUndefined();
+
+  // Estorno da cobrança que pagou o pedido: aí sim fica estornado.
+  expect((await signedWebhook(baseURL!, 'transparent.refunded', { transparent: { id: charge.id, externalId: orderId, status: 'REFUNDED' } })).status).toBe(200);
+  order = await readOrder(orderId);
+  expect(order.payment?.refundStatus).toBe('done');
 });
 
 test('webhook com assinatura falsa é recusado e não paga nada', async ({ request }) => {
