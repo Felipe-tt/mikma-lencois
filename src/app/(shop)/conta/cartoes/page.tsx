@@ -112,7 +112,7 @@ export default function CartoesPage() {
         {cards && cards.length > 0 && (
           <p className="flex items-start gap-2 text-[12px] leading-relaxed text-faint">
             <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="mt-0.5 shrink-0"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-            Para trocar um cartão, salve o novo numa compra e remova o antigo aqui. Cartão vencido ou bloqueado é recusado no pagamento, e você escolhe outro na hora.
+            Para trocar um cartão, salve o novo numa compra e remova o antigo aqui. Cartão vencido ou bloqueado é recusado no pagamento, e você escolhe outro na hora. Por segurança, entregar num endereço novo pede o cartão digitado uma vez.
           </p>
         )}
       </div>

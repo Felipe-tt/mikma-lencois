@@ -648,6 +648,9 @@ export default function CheckoutPage() {
       setSavedCards(list => list.filter(c => c.id !== card.savedCardId));
       setCardChoice('new');
     }
+    // Endereço novo: o cartão é digitado uma vez (com o 3DS do banco) e o
+    // salvo fica liberado para este endereço.
+    if (d.code === 'SAVED_CARD_NEW_ADDRESS') setCardChoice('new');
     if (res.ok && d.orderId) {
       // Aprovado: confirmação no pedido. Em análise: o pedido mostra o status
       // e muda sozinho quando a AbacatePay responder.

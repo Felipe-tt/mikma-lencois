@@ -1,6 +1,5 @@
-import { randomBytes } from 'crypto';
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'crypto';
 import type { Firestore } from 'firebase-admin/firestore';
-import { decryptPii, encryptPii } from '@/lib/piiCrypto';
 
 /**
  * Cartões salvos do cliente (one click buy da AbacatePay): a primeira
@@ -9,10 +8,17 @@ import { decryptPii, encryptPii } from '@/lib/piiCrypto';
  *
  * - Só com autorização: o checkout pergunta ("Salvar este cartão"), e a
  *   caixa vem desmarcada.
- * - O cardToken nunca vai para o navegador: fica criptografado
- *   (AES-256-GCM, mesma chave do CPF) em savedCards/{id}, coleção que as
- *   regras do Firestore fecham para o cliente. O navegador só vê bandeira,
- *   final e apelido, pelas rotas /api/user/cards.
+ * - O cardToken nunca vai para o navegador: fica criptografado em
+ *   savedCards/{id} (AES-256-GCM com chave própria, derivada por HKDF, e
+ *   amarrado ao id, ao dono e ao ambiente: copiado para outro documento
+ *   não abre). As regras do Firestore fecham a coleção para o cliente e a
+ *   equipe; o navegador só vê bandeira, final e apelido (/api/user/cards).
+ * - Compra com um toque só para endereços onde o cartão já pagou. Endereço
+ *   novo pede o cartão digitado de novo (com 3DS do banco): quem roubar a
+ *   sessão não manda compra no cartão salvo para outro lugar.
+ * - Uma cobrança por vez em cada cartão (trava curta): clique duplo ou duas
+ *   abas não cobram duas vezes. Sem resposta da AbacatePay, a trava fica
+ *   até vencer: a cobrança pode ter passado (docs: não repetir).
  * - Cada cartão é do ambiente em que foi salvo (teste ou produção): um
  *   cardToken do Modo Teste não vale na chave de produção.
  * - A ligação cliente e cartão é nossa (a AbacatePay aceita qualquer
@@ -20,7 +26,68 @@ import { decryptPii, encryptPii } from '@/lib/piiCrypto';
  */
 
 export const MAX_SAVED_CARDS = 5;
+/** Endereços liberados por cartão (os mais recentes ficam). */
+const MAX_ADDRESSES = 20;
 const COLLECTION = 'savedCards';
+const LOCK_MS = 2 * 60_000;
+
+// ── Criptografia própria dos cartões ───────────────────────────────────────
+// Chaves derivadas (HKDF-SHA256) da PII_ENCRYPTION_KEY, uma para cada uso:
+// vazar uma não abre a outra, e o CPF nunca divide chave com o cartão.
+const PREFIX = 'card1:';
+const derived = new Map<string, Buffer>();
+function subKey(info: string): Buffer {
+  const raw = process.env.PII_ENCRYPTION_KEY;
+  if (!raw) throw new Error('PII_ENCRYPTION_KEY não configurada');
+  const ikm = Buffer.from(raw, 'base64');
+  if (ikm.length !== 32) throw new Error('PII_ENCRYPTION_KEY precisa ter 32 bytes (base64)');
+  const cacheKey = `${raw}|${info}`;
+  let k = derived.get(cacheKey);
+  if (!k) {
+    k = Buffer.from(hkdfSync('sha256', ikm, 'mikma-saved-cards', info, 32));
+    derived.set(cacheKey, k);
+  }
+  return k;
+}
+
+type TokenContext = { id: string; uid: string; env: CardEnv };
+const aad = (c: TokenContext) => Buffer.from(`savedCards/${c.id}|${c.uid}|${c.env}`);
+
+/** Cifra o cardToken amarrado ao documento (id, dono e ambiente). */
+export function sealCardToken(token: string, ctx: TokenContext): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', subKey('card-token:v1'), iv);
+  cipher.setAAD(aad(ctx));
+  const data = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()]);
+  return `${PREFIX}${iv.toString('base64url')}.${data.toString('base64url')}.${cipher.getAuthTag().toString('base64url')}`;
+}
+
+/** '' se não abrir (outra chave, outro documento, adulterado). */
+export function openCardToken(value: unknown, ctx: TokenContext): string {
+  if (typeof value !== 'string' || !value.startsWith(PREFIX)) return '';
+  const [iv, data, tag] = value.slice(PREFIX.length).split('.');
+  if (!iv || !data || !tag) return '';
+  try {
+    const decipher = createDecipheriv('aes-256-gcm', subKey('card-token:v1'), Buffer.from(iv, 'base64url'));
+    decipher.setAAD(aad(ctx));
+    decipher.setAuthTag(Buffer.from(tag, 'base64url'));
+    return Buffer.concat([decipher.update(Buffer.from(data, 'base64url')), decipher.final()]).toString('utf8');
+  } catch {
+    return '';
+  }
+}
+
+/** Endereço de entrega para a liberação do cartão: CEP (só dígitos), número e complemento. */
+export function cardAddressKey(a: { cep: string; number: string; complement?: string }): string {
+  const norm = (v: string) => v.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+  return [a.cep.replace(/\D/g, ''), norm(a.number), norm(a.complement ?? '')].join('|');
+}
+
+/** Marca do endereço de entrega (HMAC): o documento não guarda o endereço. */
+export function cardAddressTag(uid: string, addressKey: string): string {
+  return createHmac('sha256', subKey('address:v1')).update(`${uid}|${addressKey}`).digest('base64url');
+}
+const sameTag = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 export type CardEnv = 'test' | 'live';
 export const cardEnv = (sandbox: boolean): CardEnv => (sandbox ? 'test' : 'live');
@@ -46,6 +113,10 @@ type SavedCardDoc = {
   isDefault: boolean;
   createdAt: string;
   lastUsedAt: string | null;
+  /** Endereços (cardAddressTag) onde este cartão já pagou. */
+  addressTags?: string[];
+  /** Cobrança em andamento até esta hora (ISO). */
+  chargingUntil?: string | null;
 };
 
 const BRANDS = ['VISA', 'MASTERCARD', 'ELO', 'AMEX', 'HIPERCARD', 'DINERS', 'DISCOVER', 'JCB'] as const;
@@ -57,6 +128,13 @@ export function normalizeBrand(raw: unknown): string {
   if (b === 'HIPER') return 'HIPERCARD';
   return (BRANDS as readonly string[]).includes(b) ? b : 'OTHER';
 }
+
+const BRAND_LABELS: Record<string, string> = {
+  VISA: 'Visa', MASTERCARD: 'Mastercard', ELO: 'Elo', AMEX: 'American Express', HIPERCARD: 'Hipercard',
+  DINERS: 'Diners', DISCOVER: 'Discover', JCB: 'JCB',
+};
+/** Nome da bandeira para textos do servidor (e-mail). */
+export const brandLabel = (brand: string): string => BRAND_LABELS[brand] ?? 'Cartão';
 
 /** Últimos 4 dígitos, ou '' se não vierem certos. */
 export function normalizeLastFour(raw: unknown): string {
@@ -106,17 +184,20 @@ export async function listSavedCards(db: Firestore, uid: string, env: CardEnv): 
 }
 
 /**
- * Guarda o cartão da cobrança aprovada. O mesmo cartão (bandeira e final)
- * digitado de novo troca o cardToken pelo mais recente (a AbacatePay manda
- * usar sempre o último). Passou do limite: sai o usado há mais tempo.
+ * Guarda o cartão da cobrança aprovada e libera o endereço dela. O mesmo
+ * cartão (bandeira e final) digitado de novo troca o cardToken pelo mais
+ * recente (a AbacatePay manda usar sempre o último) e libera o endereço,
+ * mesmo sem a caixa marcada (`onlyExisting`): passou pelo 3DS do banco.
+ * Passou do limite: sai o usado há mais tempo. `created` diz se é novo.
  */
 export async function saveCardFromCharge(
   db: Firestore,
   uid: string,
   env: CardEnv,
   charge: { cardToken?: unknown; brand?: unknown; lastFour?: unknown },
+  opts: { addressKey: string; onlyExisting?: boolean },
   now = new Date().toISOString(),
-): Promise<SavedCardView | null> {
+): Promise<(SavedCardView & { created: boolean }) | null> {
   const token = typeof charge.cardToken === 'string' ? charge.cardToken.trim() : '';
   const lastFour = normalizeLastFour(charge.lastFour);
   if (!token || token.length > 200 || !lastFour) return null;
@@ -127,10 +208,13 @@ export async function saveCardFromCharge(
     const c = d.data() as SavedCardDoc;
     return c.brand === brand && c.lastFour === lastFour;
   });
+  const tag = cardAddressTag(uid, opts.addressKey);
   if (same) {
-    await same.ref.update({ tokenEnc: encryptPii(token), lastUsedAt: now });
-    return toView(same.id, { ...(same.data() as SavedCardDoc), lastUsedAt: now });
+    const tags = [...((same.data() as SavedCardDoc).addressTags ?? []).filter(t => t !== tag), tag].slice(-MAX_ADDRESSES);
+    await same.ref.update({ tokenEnc: sealCardToken(token, { id: same.id, uid, env }), lastUsedAt: now, addressTags: tags });
+    return { ...toView(same.id, { ...(same.data() as SavedCardDoc), lastUsedAt: now }), created: false };
   }
+  if (opts.onlyExisting) return null;
 
   const batch = db.batch();
   const views = existing.map(d => toView(d.id, d.data() as SavedCardDoc));
@@ -141,28 +225,55 @@ export async function saveCardFromCharge(
   }
   const id = newId();
   const card: SavedCardDoc = {
-    uid, env, tokenEnc: encryptPii(token), brand, lastFour, label: '',
+    uid, env, tokenEnc: sealCardToken(token, { id, uid, env }), brand, lastFour, label: '',
     isDefault: !views.some(v => v.isDefault), createdAt: now, lastUsedAt: now,
+    addressTags: [tag], chargingUntil: null,
   };
   batch.set(db.collection(COLLECTION).doc(id), card);
   await batch.commit();
-  return toView(id, card);
+  return { ...toView(id, card), created: true };
 }
 
-/** cardToken para cobrar, só se o cartão é desta pessoa e deste ambiente. */
+/**
+ * cardToken para cobrar, só se o cartão é desta pessoa e deste ambiente.
+ * `addressKnown`: o cartão já pagou entrega neste endereço.
+ */
 export async function savedCardToken(
-  db: Firestore, uid: string, env: CardEnv, id: string,
-): Promise<{ token: string; card: SavedCardView } | null> {
+  db: Firestore, uid: string, env: CardEnv, id: string, addressKey: string,
+): Promise<{ token: string; card: SavedCardView; addressKnown: boolean } | null> {
   if (!isCardId(id)) return null;
   const snap = await db.collection(COLLECTION).doc(id).get();
   const d = snap.data() as SavedCardDoc | undefined;
   if (!d || d.uid !== uid || d.env !== env) return null;
-  const token = decryptPii(d.tokenEnc);
-  return token ? { token, card: toView(snap.id, d) } : null;
+  const token = openCardToken(d.tokenEnc, { id: snap.id, uid, env });
+  if (!token) return null;
+  const tag = cardAddressTag(uid, addressKey);
+  return { token, card: toView(snap.id, d), addressKnown: (d.addressTags ?? []).some(t => sameTag(t, tag)) };
 }
 
+/**
+ * Trava o cartão para uma cobrança. false: já tem uma em andamento (clique
+ * duplo, outra aba) e esta não pode seguir.
+ */
+export async function lockSavedCard(db: Firestore, id: string, nowMs = Date.now()): Promise<boolean> {
+  const ref = db.collection(COLLECTION).doc(id);
+  return db.runTransaction(async tx => {
+    const d = (await tx.get(ref)).data() as SavedCardDoc | undefined;
+    if (!d) return false;
+    if (d.chargingUntil && Date.parse(d.chargingUntil) > nowMs) return false;
+    tx.update(ref, { chargingUntil: new Date(nowMs + LOCK_MS).toISOString() });
+    return true;
+  });
+}
+
+/** Solta a trava (a cobrança terminou, aprovada ou recusada). */
+export async function unlockSavedCard(db: Firestore, id: string): Promise<void> {
+  await db.collection(COLLECTION).doc(id).update({ chargingUntil: null }).catch(() => {});
+}
+
+/** Pagou: marca o uso e solta a trava. */
 export async function touchSavedCard(db: Firestore, id: string, now = new Date().toISOString()): Promise<void> {
-  await db.collection(COLLECTION).doc(id).update({ lastUsedAt: now });
+  await db.collection(COLLECTION).doc(id).update({ lastUsedAt: now, chargingUntil: null });
 }
 
 /** Muda apelido e/ou padrão. false se o cartão não é desta pessoa. */

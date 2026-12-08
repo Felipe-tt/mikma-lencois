@@ -366,6 +366,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Cartões salvos: cardToken cifrado, endereços e trava de cobrança. Só a
+    // API (Admin SDK) lê e grava; nem o dono nem a equipe acessam direto.
+    match /savedCards/{id} {
+      allow read, write: if false;
+    }
+
     // ── Tudo mais: negar por padrão ──────────────────────────────────────────
     match /{document=**} {
       allow read, write: if false;
