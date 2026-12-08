@@ -9,6 +9,8 @@ describe('shippingBlockReason', () => {
   });
   it('contestação aberta e estorno feito continuam bloqueando', () => {
     expect(shippingBlockReason({ payment: { dispute: { state: 'open' } } })).toMatch(/contestação/);
+    // Contestação da cobrança em dobro não segura o pedido pago uma vez.
+    expect(shippingBlockReason({ payment: { dispute: { state: 'open', chargeId: 'pix_char_dobro' } } })).toBeNull();
     expect(shippingBlockReason({ payment: { refundStatus: 'done' } })).toMatch(/estornado/);
   });
   it('peça nova de troca espera as peças antigas', () => {

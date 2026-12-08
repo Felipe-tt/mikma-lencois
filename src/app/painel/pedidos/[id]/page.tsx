@@ -832,13 +832,15 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           <div role={order.payment.dispute.state === 'open' ? 'alert' : undefined}
             className={`rounded-2xl px-5 py-4 ${order.payment.dispute.state === 'open' ? 'border-2 border-red-400 bg-red-50' : 'border border-mist bg-warm'}`}>
             <p className="mb-1 text-[14px] font-bold text-ink">
-              {order.payment.dispute.state === 'open' ? 'Pagamento contestado pelo cliente'
+              {order.payment.dispute.state === 'open' ? (order.payment.dispute.chargeId ? 'Cobrança em dobro contestada pelo cliente' : 'Pagamento contestado pelo cliente')
                 : order.payment.dispute.state === 'lost' ? 'Contestação perdida: o valor voltou para o cliente'
                 : 'Contestação encerrada a favor da loja'}
             </p>
             <p className="text-[13px] leading-relaxed text-ink/80">
               {order.payment.dispute.state === 'open'
-                ? 'Não envie o pedido até resolver. Responda à contestação pelo painel da AbacatePay, com nota e comprovantes.'
+                ? order.payment.dispute.chargeId
+                  ? `O cliente contestou a cobrança paga a mais (id ${order.payment.dispute.chargeId.slice(-8)}), não a do pedido. O pedido pode ser enviado. Responda pelo painel da AbacatePay mostrando que a cobrança em dobro foi devolvida.`
+                  : 'Não envie o pedido até resolver. Responda à contestação pelo painel da AbacatePay, com nota e comprovantes.'
                 : `Atualizado em ${formatDateTime(order.payment.dispute.at)}.`}
               {order.payment.dispute.reason && order.payment.dispute.reason !== 'Dispute created' ? ` Motivo: ${order.payment.dispute.reason}` : ''}
             </p>

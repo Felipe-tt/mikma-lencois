@@ -160,7 +160,8 @@ export interface Order {
     refundStatus?: 'pending' | 'processing' | 'done'
     refundedAt?: string
     // Contestação aberta pelo cliente no banco/cartão (webhook *.disputed).
-    dispute?: { state: 'open' | 'won' | 'lost'; reason?: string; at: string }
+    // chargeId: só quando a contestação é da cobrança paga em dobro.
+    dispute?: { state: 'open' | 'won' | 'lost'; reason?: string; at: string; chargeId?: string }
   }
   delivery: {
     carrier: 'melhor_envio' | 'correios_pac' | 'correios_sedex' | 'jadlog_package' | 'jadlog_expresso' | 'pickup' | 'uber_direct' | 'manual' | null
