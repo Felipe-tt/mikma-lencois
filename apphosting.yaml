@@ -104,6 +104,13 @@ env:
   - variable: ABACATEPAY_SANDBOX_API_KEY
     secret: ABACATEPAY_SANDBOX_API_KEY
     availability: [RUNTIME]
+  # Chaves públicas (pk_) do cartão no próprio site (abacatepay.js). Não são
+  # segredo: vão para o navegador. Cada uma é do mesmo ambiente da chave de
+  # API ao lado (ver /api/payment/card-config). Sem a de produção, o cartão
+  # usa a página de pagamento da AbacatePay.
+  - variable: ABACATEPAY_SANDBOX_PUBLIC_KEY
+    value: pk_2BAda6d6hW3p55NkEZcRSMnm
+    availability: [RUNTIME]
   # Secret do webhook v2 da AbacatePay (o mesmo valor cadastrado no webhook
   # de https://mikma.com.br/api/payment/webhook). Versão e acesso do backend
   # são cuidados pelo workflow "Infra · manutenção do Google Cloud".
