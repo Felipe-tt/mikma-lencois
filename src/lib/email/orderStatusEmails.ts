@@ -403,6 +403,37 @@ export function buildRefunded(order: Pick<Order, 'id' | 'totalCents'>, name: str
 }
 
 /**
+ * O cliente pagou o mesmo pedido duas vezes e a loja devolveu a cobrança a
+ * mais. O pedido continua pago e segue normal.
+ */
+export function buildDuplicateRefunded(order: Pick<Order, 'id'>, name: string, method: 'card' | 'pix', amountCents?: number): EmailPayload {
+  const id = shortOrderId(order.id);
+  const url = orderUrl(order);
+  const amount = typeof amountCents === 'number' && amountCents > 0 ? formatCurrency(amountCents) : null;
+  const what = amount ? `os <strong>${amount}</strong> pagos a mais` : 'o pagamento feito a mais';
+  const whatText = amount ? `os ${amount} pagos a mais` : 'o pagamento feito a mais';
+  const when = method === 'card'
+    ? 'No cartão, o valor aparece na fatura em até duas faturas, conforme o banco.'
+    : 'No PIX, o valor volta para a conta que fez o pagamento.';
+  const html = emailLayout(`
+    ${emailSection({
+      eyebrow: `Pedido #${id}`,
+      title: 'Devolvemos o pagamento em dobro',
+      html: `
+        ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>. O pedido #${id} foi pago duas vezes, e já devolvemos ${what}.`)}
+        ${emailCallout(`<p style="margin:0;font-size:14px;color:#2C1F14;line-height:1.6;">${when} Seu pedido continua confirmado e segue normalmente.</p>`)}
+        ${emailParagraph('Se tiver qualquer dúvida, é só responder este e-mail.', { muted: true })}
+        ${emailCta('Ver pedido', url)}`,
+    })}
+    ${emailSignature()}`, { preheader: `Devolvemos ${amount ?? 'o pagamento'} pago a mais no pedido #${id}.` });
+  return {
+    subject: `Pedido #${id}: devolvemos o pagamento em dobro`,
+    html,
+    text: [`Olá, ${name}. O pedido #${id} foi pago duas vezes, e já devolvemos ${whatText}.`, when, 'Seu pedido continua confirmado e segue normalmente.', '', 'Dúvidas? Responda este e-mail.', `Pedido: ${url}`].join('\n'),
+  };
+}
+
+/**
  * Link de acesso ao pedido de quem comprou sem cadastro (lib/guestAccess.ts):
  * abre o pedido em qualquer aparelho, sem senha. Vale 24 horas.
  */

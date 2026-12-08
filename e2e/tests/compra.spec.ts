@@ -123,6 +123,8 @@ test('painel estorna a cobrança paga em dobro e o pedido segue pago', async ({ 
   expect(order.status).toBe('paid');
   expect(order.payment?.refundStatus).toBeUndefined();
   expect(order.payment?.duplicateRefundedTxIds).toContain(segunda.data.id);
+  // Valor da cobrança a mais guardado para o e-mail da devolução.
+  expect(order.payment?.duplicateCents?.[segunda.data.id]).toBe(charge.amount);
   expect((await charges()).find(c => c.id === segunda.data.id)?.status).toBe('REFUNDED');
   expect((await charges()).find(c => c.id === charge.id)?.status).toBe('PAID');
   await staff.close();

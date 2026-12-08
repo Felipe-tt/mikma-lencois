@@ -9,7 +9,7 @@ import { getClientIp, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { expirePixOrder } from '@/lib/orders/expirePixOrder';
-import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
+import { notifyDuplicateRefunded, notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { verifyChargePaid } from '@/lib/orders/verifyCharge';
 import { webhookSchema } from './schema';
 import { readBodyText } from '@/lib/body';
@@ -239,6 +239,8 @@ function chargePaidCents(charge: Record<string, unknown> | undefined): number | 
 // pode já ter sido enviado).
 async function markOrderRefunded(orderId: string, chargeId: string, reason?: string) {
   const ref = adminDb.collection('orders').doc(orderId);
+  // Estorno da cobrança em dobro registrado agora: o cliente recebe o aviso dele.
+  let duplicateOrder: FirebaseFirestore.DocumentData | null = null;
   const order = await adminDb.runTransaction(async tx => {
     const snap = await tx.get(ref);
     if (!snap.exists) return null;
@@ -254,6 +256,7 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
           updatedAt: FieldValue.serverTimestamp(),
           timeline: FieldValue.arrayUnion({ status: o.status, at: new Date().toISOString(), note: `Cobrança em dobro estornada (id ${chargeId.slice(-8)}). O pedido continua pago.` }),
         });
+        duplicateOrder = o;
       }
       return null;
     }
@@ -272,6 +275,7 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
     });
     return o;
   });
+  if (duplicateOrder) await notifyDuplicateRefunded(orderId, duplicateOrder, chargeId);
   if (!order) return;
   // Estorno chegou primeiro aqui (feito na AbacatePay): avisa o cliente. Pelo
   // painel o pedido já fica "done" antes, então não sai e-mail em dobro.

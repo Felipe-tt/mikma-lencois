@@ -5,6 +5,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { refundCharge } from '@/lib/abacatepayApi';
 import { staffName } from '@/lib/staffName';
+import { notifyDuplicateRefunded } from '@/lib/email/cancelledEmail';
 
 const bodySchema = z.object({ chargeId: z.string().regex(/^[\w-]{1,100}$/) });
 
@@ -64,7 +65,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     return NextResponse.json({ error: `A AbacatePay recusou o estorno: ${result.error}` }, { status: 502 });
   }
 
-  await adminDb.runTransaction(async tx => {
+  const closedHere = await adminDb.runTransaction(async tx => {
     const snap = await tx.get(ref);
     const done = ((snap.data()?.payment as { duplicateRefundedTxIds?: string[] } | undefined)?.duplicateRefundedTxIds ?? []).includes(chargeId);
     tx.update(ref, {
@@ -76,6 +77,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
         timeline: FieldValue.arrayUnion({ status: snap.data()?.status, at: new Date().toISOString(), note: `Cobrança em dobro estornada pela AbacatePay por ${quem} (id ${chargeId.slice(-8)}). O pedido continua pago.` }),
       }),
     });
+    return done ? null : snap.data() ?? null;
   });
+  // Só quem registrou manda o e-mail (o aviso do estorno pode ter chegado antes).
+  if (closedHere) await notifyDuplicateRefunded(orderId, closedHere, chargeId);
   return NextResponse.json({ ok: true });
 }
