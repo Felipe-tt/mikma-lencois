@@ -71,6 +71,7 @@ export function startAbacatePayMock(port = 4010) {
         return ok(res, c);
       }
       if (p === '/products/create') return ok(res, { id: id('prod_'), ...body });
+      if (p === '/products/delete') return ok(res, { id: body.id, status: 'ARCHIVED' });
       if (p === '/checkouts/create') {
         const c = { id: id('bill_'), status: 'PENDING', url: 'https://abacatepay.example/pay', externalId: body.externalId };
         charges.set(c.id, c);

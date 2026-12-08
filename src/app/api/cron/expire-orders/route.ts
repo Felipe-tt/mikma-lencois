@@ -5,6 +5,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { sendEmail } from '@/lib/email';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import { archiveOrderProduct } from '@/lib/abacatepayApi';
 import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
 import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout';
 import { paidReplacement } from '@/lib/orders/replacedOrder';
@@ -153,6 +154,9 @@ export async function GET(req: NextRequest) {
         }
 
         await releaseCouponUse(order.couponCode as string | undefined, order.userId as string | undefined);
+        // Página de pagamento do cartão: o produto de uso único do pedido sai
+        // do catálogo da AbacatePay (best-effort; se falhar, só fica lá).
+        await archiveOrderProduct(order.payment);
 
         results.cancelled++;
         if (replacedBy) results.replaced++;

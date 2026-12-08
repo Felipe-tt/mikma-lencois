@@ -20,7 +20,8 @@ const PAYMENTS = [
   { file: 'pix', label: 'Pix' },
   { file: 'visa', label: 'Visa' },
   { file: 'mastercard', label: 'Mastercard' },
-  { file: 'elo', label: 'Elo' },
+  // Só as bandeiras que a processadora aceita: Elo e outras eram recusadas
+  // no pagamento, e mostrar o selo prometia o que a loja não aceita.
 ] as const;
 
 function PaymentMarks() {

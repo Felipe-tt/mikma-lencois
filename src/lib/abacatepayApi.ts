@@ -163,6 +163,23 @@ export function createCardCharge(input: {
   });
 }
 
+/**
+ * Arquiva o produto de uso único que a página de pagamento do cartão criou
+ * para o pedido (docs: Excluir produto, fica ARCHIVED; cobranças feitas
+ * continuam no histórico). Sem isso, cada pedido não pago deixava um
+ * "Pedido #..." para sempre no catálogo da AbacatePay.
+ */
+export function archiveProduct(id: string, sandbox: boolean) {
+  return request<{ id: string; status: string }>('/products/delete', sandbox, { method: 'POST', body: { id }, timeoutMs: 8_000 });
+}
+
+/** Pedido não pago cancelado: arquiva o produto dele, se houver (best-effort). */
+export async function archiveOrderProduct(payment: unknown): Promise<void> {
+  const p = payment as { abacateProductId?: unknown; abacateSandbox?: unknown } | undefined;
+  if (typeof p?.abacateProductId !== 'string' || !p.abacateProductId) return;
+  await archiveProduct(p.abacateProductId, !!p.abacateSandbox).catch(() => {});
+}
+
 /** Uma cobrança transparente pelo id (cartão usa esta; /check é só PIX). */
 export function getTransparent(id: string, sandbox: boolean) {
   return request<{ id: string; status: ChargeStatus }>(`/transparents/get?id=${encodeURIComponent(id)}`, sandbox);
