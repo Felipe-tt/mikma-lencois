@@ -1,5 +1,5 @@
 import { sendEmail, emailEnabled } from '@/lib/email';
-import { buildCancelled, buildRefunded, buildWithdrawalReceived } from '@/lib/email/orderStatusEmails';
+import { buildCancelled, buildDuplicateRefunded, buildRefunded, buildWithdrawalReceived } from '@/lib/email/orderStatusEmails';
 import { CONTACT_EMAIL, type EmailItem, type EmailMoney } from '@/lib/email/layout';
 import { customerContact } from '@/lib/email/customerContact';
 
@@ -63,6 +63,27 @@ export async function notifyOrderRefunded(
     await sendEmail({ to: email, subject: payload.subject, text: payload.text, html: payload.html, from: 'noreply', replyTo: CONTACT_EMAIL });
   } catch (err) {
     console.error('[notifyOrderRefunded] falha ao enviar e-mail do pedido %s (ignorado):', orderId, err);
+  }
+}
+
+/**
+ * Cobrança paga em dobro devolvida (o pedido segue pago). Best-effort: nunca lança.
+ */
+export async function notifyDuplicateRefunded(
+  orderId: string,
+  order: { userId?: string; payment?: { duplicateCents?: Record<string, number> } },
+  chargeId: string,
+): Promise<void> {
+  if (!emailEnabled() || !order.userId) return;
+  try {
+    const contact = await customerContact(order.userId);
+    if (!contact) return;
+    // Cartão no site é card_, pela página da AbacatePay é bill_; o resto é PIX.
+    const method = chargeId.startsWith('card_') || chargeId.startsWith('bill_') ? 'card' : 'pix';
+    const payload = buildDuplicateRefunded({ id: orderId }, contact.firstName, method, order.payment?.duplicateCents?.[chargeId]);
+    await sendEmail({ to: contact.email, subject: payload.subject, text: payload.text, html: payload.html, from: 'noreply', replyTo: CONTACT_EMAIL });
+  } catch (err) {
+    console.error('[notifyDuplicateRefunded] falha ao enviar e-mail do pedido %s (ignorado):', orderId, err);
   }
 }
 

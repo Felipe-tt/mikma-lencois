@@ -57,7 +57,7 @@ export interface StoredOrder {
   delivery?: { carrier?: string; priceCents?: number; realPriceCents?: number; trackingCode?: string; shippingCostCents?: number; prePostagem?: { id?: string; codigoObjeto?: string; coleta?: boolean } };
   timeline?: Array<{ status: string; note?: string }>;
   troca?: { returnId?: string; origemOrderId?: string; aguardandoPecas?: boolean };
-  payment?: { refundStatus?: string; duplicateTxIds?: string[]; duplicateRefundedTxIds?: string[] };
+  payment?: { refundStatus?: string; duplicateTxIds?: string[]; duplicateRefundedTxIds?: string[]; duplicateCents?: Record<string, number> };
   items?: Array<{ sku: string; quantity: number }>;
   restockPending?: boolean;
   replacedBy?: string;

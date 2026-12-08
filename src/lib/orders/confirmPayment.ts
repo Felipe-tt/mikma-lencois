@@ -134,6 +134,8 @@ export async function confirmOrderPaid(
           : `Segunda cobrança paga (${note}). Estorne a cobrança em dobro pelo aviso no topo do pedido (id ${txId.slice(-8)}).`;
         tx.update(orderRef, {
           'payment.duplicateTxIds': FieldValue.arrayUnion(txId),
+          // Valor da cobrança a mais, para o e-mail da devolução.
+          ...(typeof paidCents === 'number' && paidCents > 0 ? { [`payment.duplicateCents.${txId}`]: paidCents } : {}),
           updatedAt: FieldValue.serverTimestamp(),
           timeline: FieldValue.arrayUnion({ status: data.status, at: now, note: msg }),
         });
