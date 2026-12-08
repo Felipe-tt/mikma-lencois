@@ -149,19 +149,27 @@ const SCANNER_PATH_PATTERN = /^\/(wp-admin|wp-login|wp-content|wp-includes|wp-js
 // rede; no resto do site continua fechada.
 const CHECKOUT_PAYMENT_SRC = ' https:';
 
+// A lista fechada do cartão, medida antes de valer: abacatepay.js carrega o
+// rinne-js (quem processa o cartão), que monta os campos e o 3DS com o
+// Evervault. Por enquanto vai só como Content-Security-Policy-Report-Only:
+// o que ela bloquearia chega ao Sentry e a política aberta acima segue
+// valendo. Sem relatório depois de pagamentos de verdade (com 3DS), ela
+// troca a aberta.
+const CHECKOUT_PAYMENT_STRICT = [
+  'https://pkgs.rinne.com.br',
+  'https://api.rinne.com.br',
+  'https://api-sandbox.rinne.com.br',
+  'https://t.rinne.com.br',
+  'https://t-sandbox.rinne.com.br',
+  'https://js.evervault.com',
+  'https://*.evervault.com',
+].map(o => ` ${o}`).join('');
+
 // Bloqueios da CSP viram relatório no Sentry (só com DSN, ou seja, produção).
 const CSP_REPORT_URL = cspReportUrl(process.env.NEXT_PUBLIC_SENTRY_DSN);
 
-function applySecurityHeaders(res: NextResponse, pathname = ''): void {
-  const pay = isCheckoutPath(pathname) ? CHECKOUT_PAYMENT_SRC : '';
-  res.headers.set('X-Frame-Options', 'DENY');
-  res.headers.set('X-Content-Type-Options', 'nosniff');
-  res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.headers.set('X-DNS-Prefetch-Control', 'off');
-  res.headers.set('X-Permitted-Cross-Domain-Policies', 'none');
-  res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
-  res.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
-  res.headers.set('Content-Security-Policy', [
+function contentSecurityPolicy(pay: string): string {
+  return [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline' ${SCRIPT_ORIGINS.join(' ')}` + pay,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
@@ -185,7 +193,22 @@ function applySecurityHeaders(res: NextResponse, pathname = ''): void {
     // (src/components/TrustedTypesScript.tsx).
     "require-trusted-types-for 'script'",
     ...(CSP_REPORT_URL ? [`report-uri ${CSP_REPORT_URL}`, 'report-to csp'] : []),
-  ].join('; '));
+  ].join('; ');
+}
+
+function applySecurityHeaders(res: NextResponse, pathname = ''): void {
+  const checkout = isCheckoutPath(pathname);
+  res.headers.set('X-Frame-Options', 'DENY');
+  res.headers.set('X-Content-Type-Options', 'nosniff');
+  res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.headers.set('X-DNS-Prefetch-Control', 'off');
+  res.headers.set('X-Permitted-Cross-Domain-Policies', 'none');
+  res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  res.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  res.headers.set('Content-Security-Policy', contentSecurityPolicy(checkout ? CHECKOUT_PAYMENT_SRC : ''));
+  if (checkout && CSP_REPORT_URL) {
+    res.headers.set('Content-Security-Policy-Report-Only', contentSecurityPolicy(CHECKOUT_PAYMENT_STRICT));
+  }
   if (CSP_REPORT_URL) res.headers.set('Reporting-Endpoints', `csp="${CSP_REPORT_URL}"`);
   res.headers.delete('Server');
   res.headers.delete('X-Powered-By');
