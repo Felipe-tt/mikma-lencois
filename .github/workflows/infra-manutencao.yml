@@ -13,7 +13,7 @@ name: Infra · manutenção do Google Cloud
 #   para o Secret Manager (Dev Mode da AbacatePay) e dá acesso ao site.
 # Com "chave_producao_abacatepay": copia ABACATEPAY_API_KEY e
 #   ABACATEPAY_WEBHOOK_SECRET do GitHub para o Secret Manager (nova versão,
-#   mesmas permissões) e pede um rollout novo para o site passar a usá-las.
+#   mesmas permissões); o próximo deploy da main passa a usá-las.
 
 on:
   workflow_dispatch:
@@ -282,10 +282,10 @@ jobs:
             # até o rollout novo terminar.
             echo "Nova versão de $nome: $(gcloud secrets versions list "$nome" --limit=1 --format='value(name,state)')"
           done
-          # Rollout novo da main com as versões novas.
-          b=$(npx -y firebase-tools@14 apphosting:backends:list --project "$PROJECT_ID" --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s).result||[];console.log(String(r[0]?.name??"").split("/").pop())}catch{}})')
-          [ -n "$b" ] || { echo "::warning::backend não encontrado: o próximo deploy da main pega a chave nova."; exit 0; }
-          npx -y firebase-tools@14 apphosting:rollouts:create "$b" --git-branch main --force --project "$PROJECT_ID" && echo "Rollout novo pedido no backend $b"
+          # O site só passa a usar as versões novas num rollout novo. A conta
+          # do GitHub não pode criar rollout a partir do Git (sem acesso ao
+          # Developer Connect): o próximo merge na main publica com elas.
+          echo "::notice::Chaves salvas. O próximo deploy da main passa a usá-las."
 
       - name: Quem serve mikma.com.br e servidor antigo
         run: |
