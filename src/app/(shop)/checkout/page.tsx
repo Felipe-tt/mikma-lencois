@@ -16,6 +16,7 @@ import { SIZE_LABEL } from '@/lib/productOptions';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Cart, CartItem, Address, Order } from '@/types';
 import { PIXModal } from '@/components/checkout/PIXModal';
+import { CardBrands } from '@/components/checkout/CardBrands';
 import { CardFields, cardFieldsErrorMessage, type CardFieldsHandle } from '@/components/checkout/CardFields';
 import { CheckoutSkeleton } from '@/components/ui/Skeleton';
 import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCpf, isValidPhone, isValidCep, BR_STATES } from '@/lib/masks';
@@ -1177,8 +1178,11 @@ export default function CheckoutPage() {
                               <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
                             </svg>
                           </div>
-                          <div className="flex-1">
-                            <p className="text-sm font-bold text-ink">Cartão de crédito</p>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                              <p className="text-sm font-bold text-ink">Cartão de crédito</p>
+                              <CardBrands />
+                            </div>
                             <p className="mt-0.5 text-xs text-faint">
                               {noFeeInstall >= 2
                                 ? `Até ${noFeeInstall}x de ${formatCurrency(Math.round(cardTotalFor(noFeeInstall) / noFeeInstall))} sem juros`
@@ -1188,71 +1192,68 @@ export default function CheckoutPage() {
                         </div>
                       </button>
 
-                        {/* Escolheu cartão: lembra quanto o PIX economiza, com um toque para trocar. */}
-                        {payMethod === 'credit' && pixSaves > 0 && (
-                          <div className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3.5 py-2.5 sm:ml-13 dark:bg-emerald-500/10">
-                            <p className="text-[12px] leading-snug text-emerald-800 dark:text-emerald-300">
-                              No PIX você paga <strong className="tabular-nums font-bold">{formatCurrency(pixTotal)}</strong>, <strong className="tabular-nums font-bold">{formatCurrency(pixSaves)}</strong> a menos que no cartão.
-                            </p>
-                            <button type="button" onClick={() => setPayMethod('pix')} className="min-h-9 rounded-full bg-emerald-700 px-3.5 text-[12px] font-semibold text-white transition-colors hover:bg-emerald-800">
-                              Pagar com PIX
-                            </button>
-                          </div>
-                        )}
-
-                        {/* Seletor de parcelas: fora do botão do cartão (botão dentro de botão é inválido) */}
-                        {payMethod === 'credit' && maxInstall > 1 && (
-                          <div className="px-4 pb-4 sm:ml-9 sm:pl-4">
-                            <p id="installments-label" className="mb-2 text-[11px] font-semibold text-mid">Em quantas vezes?</p>
-                            {/* Lista em vez de chips: cada linha mostra a parcela, o total
-                                pago e os juros, sem conta de cabeça para comparar. */}
-                            <div role="radiogroup" aria-labelledby="installments-label" className="border border-mist bg-paper flex flex-col divide-y divide-mist overflow-hidden rounded-2xl">
-                              {Array.from({ length: maxInstall }, (_, i) => i + 1).map(n => {
-                                const totalN = cardTotalFor(n);
-                                const val = Math.round(totalN / n);
-                                const fee = interestFor(n) - creditBase;
-                                const selected = installments === n;
-                                return (
-                                  <button key={n} type="button" role="radio" aria-checked={selected}
-                                    onClick={() => setInstall(n)}
-                                    className={`flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${selected ? 'bg-warm' : 'hover:bg-warm/50'}`}
-                                  >
-                                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-ink' : 'border-faint-l'}`}>
-                                      {selected && <span className="h-2 w-2 rounded-full bg-ink" />}
-                                    </span>
-                                    <span className="min-w-0 flex-1 text-[13px] text-ink">
-                                      <strong className="tabular-nums font-semibold">{n}x {formatCurrency(val)}</strong>
-                                      <span className="tabular-nums block text-[11px] text-faint">
-                                        {n === 1 ? 'à vista' : fee > 0 ? `total ${formatCurrency(totalN)} · juros de ${formatCurrency(fee)} (${rateLabel(n)})` : `total ${formatCurrency(totalN)}`}
-                                      </span>
-                                    </span>
-                                    {n > 1 && fee === 0 && (
-                                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">sem juros</span>
-                                    )}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            {cardFeeCents > 0 && (
-                              <p className="mt-2 text-[11px] leading-relaxed text-faint">No cartão o total inclui a taxa da operadora. No PIX não tem.</p>
+                        {payMethod === 'credit' && (
+                          <div className="flex flex-col gap-4 px-4 pb-5 sm:pl-13">
+                            {/* Lembra quanto o PIX economiza, sem tomar a tela. */}
+                            {pixSaves > 0 && (
+                              <p className="text-[12px] leading-snug text-mid">
+                                No PIX sai por <strong className="tabular-nums font-semibold text-ink">{formatCurrency(pixTotal)}</strong>
+                                {' '}(<span className="tabular-nums">{formatCurrency(pixSaves)}</span> a menos).{' '}
+                                <button type="button" onClick={() => setPayMethod('pix')} className="font-semibold text-emerald-700 underline decoration-emerald-700/30 underline-offset-2 transition-colors hover:decoration-emerald-700 dark:text-emerald-400">
+                                  Pagar com PIX
+                                </button>
+                              </p>
                             )}
-                          </div>
-                        )}
 
-                        {payMethod === 'credit' && cardKey && creditTotal >= 100 && (
-                          <div className="px-4 pb-4 sm:ml-9 sm:pl-4">
-                            <p className="mb-2 text-[11px] font-semibold text-mid">Dados do cartão</p>
-                            <CardFields
-                              ref={cardRef}
-                              publicKey={cardKey}
-                              amountCents={creditTotal}
-                              onReadyChange={setCardCanPay}
-                              onUnavailable={() => setCardKey(null)}
-                            />
-                            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-faint">
-                              <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="shrink-0"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-                              Pagamento processado pela AbacatePay. Os dados do cartão não passam pela Mikma.
-                            </p>
+                            {/* Parcelas antes do cartão: mudar as parcelas muda o valor
+                                do token e refaz o formulário (o cartão digitado se perderia). */}
+                            {maxInstall > 1 && (() => {
+                              const feeN = interestFor(installments) - creditBase;
+                              return (
+                                <div>
+                                  <label htmlFor="installments" className="mb-1.5 block text-[12px] font-semibold text-mid">Parcelas</label>
+                                  <div className="relative">
+                                    <select id="installments" value={installments} onChange={e => setInstall(Number(e.target.value))} className="select tabular-nums pr-10 text-[15px] font-medium">
+                                      {Array.from({ length: maxInstall }, (_, i) => i + 1).map(n => {
+                                        const totalN = cardTotalFor(n);
+                                        const fee = interestFor(n) - creditBase;
+                                        return (
+                                          <option key={n} value={n}>
+                                            {`${n}x de ${formatCurrency(Math.round(totalN / n))}${n === 1 ? ' à vista' : fee > 0 ? ` (total ${formatCurrency(totalN)})` : ' sem juros'}`}
+                                          </option>
+                                        );
+                                      })}
+                                    </select>
+                                    <svg aria-hidden="true" viewBox="0 0 20 20" className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-faint"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                                  </div>
+                                  <p className="tabular-nums mt-1.5 text-[11px] leading-relaxed text-faint">
+                                    {installments > 1 && (feeN > 0
+                                      ? <>Total {formatCurrency(creditTotal)} · juros de {formatCurrency(feeN)} ({rateLabel(installments)}). </>
+                                      : <>Total {formatCurrency(creditTotal)}, sem juros. </>)}
+                                    {cardFeeCents > 0 && 'No cartão o total inclui a taxa da operadora; no PIX não tem.'}
+                                  </p>
+                                </div>
+                              );
+                            })()}
+
+                            {cardKey && creditTotal >= 100 && (
+                              <div>
+                                <p className="mb-1.5 text-[12px] font-semibold text-mid">Dados do cartão</p>
+                                <div className="border border-mist bg-white rounded-2xl p-4 shadow-[0_1px_2px_rgb(0_0_0/0.03)] dark:bg-paper">
+                                  <CardFields
+                                    ref={cardRef}
+                                    publicKey={cardKey}
+                                    amountCents={creditTotal}
+                                    onReadyChange={setCardCanPay}
+                                    onUnavailable={() => setCardKey(null)}
+                                  />
+                                </div>
+                                <p className="mt-2 flex items-center gap-1.5 text-[11px] text-faint">
+                                  <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="shrink-0"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                                  Pagamento seguro pela AbacatePay. Os dados do cartão não passam pela Mikma.
+                                </p>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
