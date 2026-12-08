@@ -198,6 +198,9 @@ describe('savedCards/{id}', () => {
     await assertFails(getDocs(collection(buyer.firestore(), 'savedCards')));
     await assertFails(getDoc(doc(admin.firestore(), 'savedCards/sc_1')));
     await assertFails(setDoc(doc(buyer.firestore(), 'savedCards/sc_2'), { uid: 'buyer1', tokenEnc: 'x' }));
+    // Nem liberar um endereço, soltar a trava de cobrança ou apagar por fora da API.
+    await assertFails(updateDoc(doc(buyer.firestore(), 'savedCards/sc_1'), { addressTags: ['x'], chargingUntil: null }));
+    await assertFails(deleteDoc(doc(buyer.firestore(), 'savedCards/sc_1')));
   });
 });
 

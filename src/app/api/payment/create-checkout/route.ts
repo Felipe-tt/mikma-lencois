@@ -19,7 +19,9 @@ import { cardFeeFor } from '@/lib/gatewayFees';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { returnOrigin } from './returnOrigin';
 import { isGuestToken } from '@/lib/guestAccess';
-import { cardEnv, deleteSavedCard, saveCardFromCharge, savedCardToken, touchSavedCard, type CardEnv } from '@/lib/savedCards';
+import { cardAddressKey, cardEnv, deleteSavedCard, lockSavedCard, saveCardFromCharge, savedCardToken, touchSavedCard, unlockSavedCard, type CardEnv } from '@/lib/savedCards';
+import { notifyCardSaved } from '@/lib/savedCardAlert';
+import { requestPlace } from '@/lib/requestPlace';
 
 // Ver nota equivalente em create-pix/route.ts.
 
@@ -30,6 +32,8 @@ const networkError = () => new Response(JSON.stringify({ error: 'timeout' }), { 
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
+  // Cartão salvo travado por esta chamada: solta se algo der errado antes de cobrar.
+  let lockedCard: string | null = null;
 
   try {
     // 10/h por conta: no cartão no site, cada cartão recusado é uma nova tentativa.
@@ -45,10 +49,20 @@ export async function POST(req: NextRequest) {
     const saveCard = !!parsedBody.data.saveCard && !guest;
     const onSite = !!cardToken || !!savedCardId;
     const env = cardEnv(abacateSandbox);
+    const addressKey = cardAddressKey(address);
     // O cardToken do cartão salvo: só se for desta conta e deste ambiente.
-    const saved = savedCardId && !guest ? await savedCardToken(adminDb, uid, env, savedCardId) : null;
+    const saved = savedCardId && !guest ? await savedCardToken(adminDb, uid, env, savedCardId, addressKey) : null;
     if (savedCardId && !saved) {
       return NextResponse.json({ error: 'Esse cartão não está mais salvo na sua conta. Escolha outro.', code: 'SAVED_CARD_GONE' }, { status: 404 });
+    }
+    // Um toque só para onde o cartão já pagou. Endereço novo: o cliente
+    // digita o cartão uma vez (o banco confirma no 3DS) e o endereço fica
+    // liberado. Quem roubar a sessão não manda compra para outro lugar.
+    if (saved && !saved.addressKnown) {
+      return NextResponse.json({
+        error: 'Endereço novo: por segurança, digite o cartão uma vez para entregar aqui. Depois o cartão salvo fica liberado para este endereço.',
+        code: 'SAVED_CARD_NEW_ADDRESS',
+      }, { status: 409 });
     }
 
     const quote = await quoteOrder(uid, decoded, settings, address.cep, shipping.carrier);
@@ -120,6 +134,15 @@ export async function POST(req: NextRequest) {
     const overLimit = await pendingLimitResponse(uid);
     if (overLimit) return overLimit;
 
+    // Uma cobrança por vez no cartão salvo: com o cardToken não há código
+    // de uso único, e clique duplo ou duas abas cobrariam duas vezes.
+    if (saved) {
+      if (!await lockSavedCard(adminDb, savedCardId!)) {
+        return NextResponse.json({ error: 'Já tem um pagamento com este cartão em andamento. Confira em Meus pedidos antes de tentar de novo.', code: 'PAYMENT_IN_PROGRESS' }, { status: 409 });
+      }
+      lockedCard = savedCardId!;
+    }
+
     const { userData, customerName, customerEmail } = await orderCustomer(uid);
 
     const orderId = `ord_${randomBytes(8).toString('hex')}`;
@@ -155,7 +178,10 @@ export async function POST(req: NextRequest) {
       createdAt: now,
       updatedAt: now,
     } });
-    if (reserveError) return reserveError;
+    if (reserveError) {
+      if (lockedCard) await unlockSavedCard(adminDb, lockedCard);
+      return reserveError;
+    }
 
     // Avisa o vendor que alguém iniciou um pagamento (ainda não confirmado).
     // No cartão no site o resultado sai na hora: o aviso é o de pago.
@@ -176,10 +202,14 @@ export async function POST(req: NextRequest) {
     });
 
     if (onSite && customer) {
+      // Daqui em diante quem cuida da trava é a cobrança.
+      lockedCard = null;
       return chargeCardOnSite({
         orderId, orderRef, uid, totalCents, installments: parsedInstallments,
         card: saved ? { saved: { id: savedCardId!, token: saved.token } } : { token: cardToken!, save: saveCard },
         env,
+        addressKey,
+        alert: { email: ((userData.email ?? decoded.email ?? '') as string), ip, place: requestPlace(req.headers) ?? '' },
         customer: { ...customer, email: ((userData.email ?? decoded.email ?? '') as string) },
         sandbox: abacateSandbox,
         rollback: async () => { await rollbackUnpaidOrder(orderId); },
@@ -310,6 +340,7 @@ export async function POST(req: NextRequest) {
       installmentCents,
     });
   } catch (err) {
+    if (lockedCard) await unlockSavedCard(adminDb, lockedCard);
     console.error('create-checkout error:', err);
     Sentry.captureException(err, { tags: { route: 'create-checkout' } });
     return NextResponse.json({ error: 'Não foi possível concluir agora. Tente de novo.' }, { status: 500 });
@@ -334,6 +365,10 @@ async function chargeCardOnSite(input: {
   /** Cartão digitado agora (`ctok_`, e se o cliente pediu para salvar) ou um salvo. */
   card: { token: string; save: boolean } | { saved: { id: string; token: string } };
   env: CardEnv;
+  /** Endereço de entrega (cardAddressKey): o cartão aprovado fica liberado para ele. */
+  addressKey: string;
+  /** Para o e-mail de cartão salvo. */
+  alert: { email: string; ip: string; place: string };
   totalCents: number;
   installments: number;
   customer: { name: string; email: string; taxId: string; cellphone: string };
@@ -371,8 +406,10 @@ async function chargeCardOnSite(input: {
         updatedAt: at,
         timeline: FieldValue.arrayUnion({ status: 'payment_processing', at, note: 'Cartão em análise: sem resposta imediata da AbacatePay' }),
       }).catch(() => {});
+      // A trava do cartão salvo fica até vencer: não cobrar de novo antes de saber.
       return NextResponse.json({ orderId, status: 'processing' }, { status: 202 });
     }
+    if (savedCard) await unlockSavedCard(adminDb, savedCard.id);
     await input.rollback();
     // Cartão salvo que a AbacatePay não conhece mais (outra loja, outro
     // ambiente, apagado): sai da conta para não aparecer de novo.
@@ -408,13 +445,22 @@ async function chargeCardOnSite(input: {
     updatedAt: at,
   }).catch(err => Sentry.captureException(err, { tags: { route: 'create-checkout', step: 'save-charge' }, extra: { orderId } }));
 
-  // Cartão aprovado ou em análise: guarda (se o cliente pediu) ou marca o
-  // uso do salvo. Nunca derruba a resposta: a cobrança já existe.
-  if (charge.status === 'APPROVED' || charge.status === 'PAID' || charge.status === 'PENDING') {
-    if (savedCard) await touchSavedCard(adminDb, savedCard.id).catch(() => {});
-    else if ('save' in input.card && input.card.save && charge.cardToken) {
-      await saveCardFromCharge(adminDb, input.uid, input.env, charge)
-        .catch(err => Sentry.captureException(err, { tags: { route: 'create-checkout', step: 'save-card' }, extra: { orderId } }));
+  // Cobrança criada: solta a trava do salvo e marca o uso.
+  if (savedCard) await touchSavedCard(adminDb, savedCard.id).catch(() => {});
+  // Cartão digitado e aprovado (passou pelo 3DS): guarda se o cliente pediu;
+  // se já estava salvo, troca o cardToken e libera este endereço. Em
+  // análise não guarda: pode ser recusado depois. Nunca derruba a resposta.
+  const approved = charge.status === 'APPROVED' || charge.status === 'PAID';
+  if (approved && !savedCard && charge.cardToken) {
+    const save = 'save' in input.card && input.card.save;
+    try {
+      const stored = await saveCardFromCharge(adminDb, input.uid, input.env, charge, { addressKey: input.addressKey, onlyExisting: !save });
+      if (stored?.created && input.alert.email) {
+        await notifyCardSaved({ to: input.alert.email, brand: stored.brand, lastFour: stored.lastFour, ip: input.alert.ip, place: input.alert.place })
+          .catch(err => console.error('[create-checkout] alerta de cartão salvo falhou:', err));
+      }
+    } catch (err) {
+      Sentry.captureException(err, { tags: { route: 'create-checkout', step: 'save-card' }, extra: { orderId } });
     }
   }
 
