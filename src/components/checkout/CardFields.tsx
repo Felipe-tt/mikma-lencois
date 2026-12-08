@@ -25,7 +25,7 @@ declare global {
         amount: number;
         locale?: 'pt' | 'en' | 'es';
         icons?: boolean;
-        theme?: { styles?: Record<string, Record<string, string>> };
+        theme?: { styles?: Record<string, Record<string, string>>; fonts?: string[] };
         onCardChange?: (state: { canTokenize: boolean; isComplete: boolean; isValid: boolean }) => void;
       }): AbacateCheckout;
     };
@@ -47,6 +47,38 @@ function loadScript(): Promise<void> {
     });
   }
   return scriptPromise;
+}
+
+/**
+ * Aparência dos campos do cartão em produção (iframe do processador): as
+ * mesmas cores, cantos e fonte dos campos do site. No modo de teste a
+ * AbacatePay desenha campos simples na página, arrumados pelo CSS
+ * `[data-card-fields]` (globals.css).
+ */
+function providerTheme() {
+  const css = getComputedStyle(document.documentElement);
+  const rgb = (name: string, alpha = 1) => `rgb(${css.getPropertyValue(name).trim().replace(/\s+/g, ' ')} / ${alpha})`;
+  const dark = document.documentElement.classList.contains('dark');
+  const input = {
+    color: rgb('--c-ink'),
+    backgroundColor: dark ? rgb('--c-paper') : '#ffffff',
+    border: `1px solid ${rgb('--c-mist-d')}`,
+    borderRadius: '12px',
+    padding: '12px 14px',
+    fontSize: '16px',
+    boxShadow: 'none',
+  };
+  return {
+    fonts: ['https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap'],
+    styles: {
+      body: { fontFamily: 'Inter, system-ui, sans-serif', color: rgb('--c-ink') },
+      label: { color: rgb('--c-mid'), fontSize: '12px', fontWeight: '600' },
+      input,
+      'input::placeholder': { color: rgb('--c-faint') },
+      'input:focus': { borderColor: rgb('--c-clay', 0.6), boxShadow: `0 0 0 3px ${rgb('--c-clay', 0.12)}`, outline: 'none' },
+      '.error, [data-error]': { color: '#b42318', fontSize: '12px' },
+    },
+  };
 }
 
 /** Mensagem para o cliente a partir do erro do abacatepay.js (error.code). */
@@ -110,13 +142,12 @@ export const CardFields = forwardRef<CardFieldsHandle, Props>(function CardField
     loadScript()
       .then(async () => {
         if (cancelled || !host || !window.AbacatePay) return;
-        const textColor = getComputedStyle(document.body).color;
         instance = window.AbacatePay.create({
           publicKey,
           amount: amountCents,
           locale: 'pt',
           icons: true,
-          theme: { styles: { input: { color: textColor, fontSize: '16px' } } },
+          theme: providerTheme(),
           onCardChange: ({ canTokenize }) => { if (!cancelled) cbs.current.onReadyChange(canTokenize); },
         });
         checkout.current = instance;
@@ -139,15 +170,24 @@ export const CardFields = forwardRef<CardFieldsHandle, Props>(function CardField
   return (
     <div className="relative">
       {state === 'loading' && (
-        <div aria-hidden className="flex flex-col gap-2.5">
-          <div className="h-11 animate-pulse rounded-xl bg-mist/60" />
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="h-11 animate-pulse rounded-xl bg-mist/60" />
-            <div className="h-11 animate-pulse rounded-xl bg-mist/60" />
+        <div aria-hidden className="flex flex-col gap-3.5">
+          {[0, 1].map(i => (
+            <div key={i} className="flex flex-col gap-1.5">
+              <div className="h-3 w-24 animate-pulse rounded-sm bg-mist/70" />
+              <div className="h-12 animate-pulse rounded-xl bg-mist/50" />
+            </div>
+          ))}
+          <div className="grid grid-cols-2 gap-3">
+            {[0, 1].map(i => (
+              <div key={i} className="flex flex-col gap-1.5">
+                <div className="h-3 w-16 animate-pulse rounded-sm bg-mist/70" />
+                <div className="h-12 animate-pulse rounded-xl bg-mist/50" />
+              </div>
+            ))}
           </div>
         </div>
       )}
-      <div ref={area} className={state === 'loading' ? 'h-0 overflow-hidden' : ''} aria-busy={state === 'loading'} />
+      <div ref={area} data-card-fields className={state === 'loading' ? 'h-0 overflow-hidden' : ''} aria-busy={state === 'loading'} />
       {state === 'loading' && <span className="sr-only">Carregando o formulário do cartão</span>}
     </div>
   );
