@@ -1214,28 +1214,17 @@ html.dark [data-natal] {
 /* Desempenho (celular fraco): as animações do Natal só mexem em opacity e
    transform, que o navegador anima na placa de vídeo sem repintar. Medido
    com o processador 6x mais lento: rotate/scale soltos (em vez de
-   transform) e filter animado ocupavam mais da metade do processador; com
-   transform, menos de 4%. O brilho das lâmpadas era drop-shadow duplo e
-   agora é um degradê pintado uma vez. Não troque por rotate:/scale:. */
+   transform), filter animado e duas animações no mesmo elemento ocupavam
+   mais da metade do processador; assim, menos de 5%. O brilho (drop-shadow)
+   fica, mas fixo: pintado uma vez e só movido. Não anime o filter nem troque
+   por rotate:/scale:. */
 .natal-bulb {
   transform-origin: 50% 0;
   /* Uma animação só: piscar e balançar em duas animações no mesmo elemento
      tirava o trabalho da placa de vídeo (19% do processador contra 2%). */
   animation: natal-bulb 4.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px var(--bulb)) drop-shadow(0 0 1px var(--bulb));
 }
-.natal-bulb::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 9px;
-  width: 18px;
-  height: 18px;
-  margin-left: -9px;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--bulb) 55%, transparent) 0%, transparent 70%);
-  pointer-events: none;
-}
-.natal-bulb > svg { position: relative; }
 /* Balança de um lado ao outro e pisca duas vezes por volta. */
 @keyframes natal-bulb {
   0%, 100% { transform: rotate(-6deg); opacity: 1; }
