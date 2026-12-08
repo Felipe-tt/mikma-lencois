@@ -16,6 +16,7 @@ import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { CATEGORIES, SIZES, SIZE_LABEL } from '@/lib/productOptions';
 import { siteRuleFrom, type SitePriceRule } from '@/lib/sitePrice';
 import { BulkEditModal } from '@/components/seller/BulkEditModal';
+import { Checkbox } from '@/components/ui/Checkbox';
 
 // Onde a lista estava ao abrir um produto: na volta do "Editar", a tela
 // continua no mesmo ponto (antes voltava para o topo), com a mesma busca.
@@ -263,7 +264,7 @@ export default function PainelProdutosPage() {
         )}
         {filtered.length > 0 && (
           <label className="flex min-h-9 w-fit cursor-pointer items-center gap-2.5 text-[12.5px] font-semibold text-mid">
-            <input type="checkbox" checked={allFilteredSelected} onChange={toggleAllFiltered} className="h-4 w-4 accent-ink" />
+            <Checkbox checked={allFilteredSelected} onChange={toggleAllFiltered} />
             {allFilteredSelected ? 'Desmarcar' : 'Selecionar'} {cat || size || search ? 'os filtrados' : 'todos'} ({filtered.length})
           </label>
         )}
@@ -276,9 +277,9 @@ export default function PainelProdutosPage() {
           {!search && <p className="mt-2 text-[12px] font-semibold text-clay">Clique em &quot;+ Novo produto&quot; para começar!</p>}
         </div>
       ) : (
-        <div className="bg-paper border border-mist overflow-x-auto rounded-xl">
+        <div className="bg-paper border border-mist overflow-hidden rounded-xl">
           {/* Header */}
-          <div className="border-mist hidden min-w-[700px] grid-cols-[24px_56px_minmax(160px,1fr)_100px_90px_90px_120px] gap-4 border-b bg-warm px-4 py-3 sm:grid">
+          <div className="border-mist hidden grid-cols-[20px_44px_minmax(0,1fr)_96px_88px_88px_auto] gap-4 border-b bg-warm px-4 py-3 lg:grid">
             <span aria-hidden="true" />
             <span className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase"></span>
             <span className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Produto</span>
@@ -292,12 +293,9 @@ export default function PainelProdutosPage() {
             return (
               <div
                 key={p.id}
-                className={`grid grid-cols-[24px_40px_1fr] items-center gap-x-3 gap-y-2.5 px-4 py-3 transition-colors hover:bg-warm sm:min-w-[700px] sm:grid-cols-[24px_56px_minmax(160px,1fr)_100px_90px_90px_120px] sm:gap-4 ${selected.has(p.id) ? 'bg-clay/5' : ''} ${idx < filtered.length - 1 ? 'border-mist border-b' : ''}`}
+                className={`grid grid-cols-[20px_40px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 px-4 py-3 transition-colors hover:bg-warm lg:grid-cols-[20px_44px_minmax(0,1fr)_96px_88px_88px_auto] lg:gap-4 ${selected.has(p.id) ? 'bg-clay/5' : ''} ${idx < filtered.length - 1 ? 'border-mist border-b' : ''}`}
               >
-                <input
-                  type="checkbox" checked={selected.has(p.id)} onChange={() => toggle(p.id)}
-                  aria-label={`Selecionar ${p.name}`} className="h-4 w-4 cursor-pointer accent-ink"
-                />
+                <Checkbox checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Selecionar ${p.name}`} />
                 {/* Thumb */}
                 <div className="border border-mist relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-warm">
                   {p.images?.[0] ? (
@@ -312,17 +310,17 @@ export default function PainelProdutosPage() {
                 {/* Name */}
                 <div className="min-w-0">
                   <p className="line-clamp-1 text-sm leading-snug font-medium text-ink">{p.name}</p>
-                  <p className="text-[13px] text-faint sm:hidden">{p.category} · <span className="font-semibold text-ink">{formatCurrency(p.price)}</span></p>
+                  <p className="text-[13px] text-faint lg:hidden">{p.category} · <span className="font-semibold text-ink">{formatCurrency(p.price)}</span></p>
                 </div>
 
                 {/* Category, desktop */}
-                <span className="hidden truncate text-[12px] text-mid sm:block">{p.category}</span>
+                <span className="hidden truncate text-[12px] text-mid lg:block">{p.category}</span>
 
                 {/* Price, desktop */}
-                <span className="font-display hidden text-right text-sm text-ink sm:block">{formatCurrency(p.price)}</span>
+                <span className="font-display hidden text-right text-sm text-ink lg:block">{formatCurrency(p.price)}</span>
 
                 {/* Status */}
-                <div className="hidden justify-center sm:flex">
+                <div className="hidden justify-center lg:flex">
                   <button
                     onClick={() => toggleActive(p.id, p.active)}
                     disabled={isBusy}
@@ -334,12 +332,12 @@ export default function PainelProdutosPage() {
 
                 {/* Actions: no celular vão numa segunda linha, senão espremiam
                     o nome do produto até "Len…". */}
-                <div className="col-span-3 flex items-center justify-between gap-3 pl-[88px] sm:col-span-1 sm:justify-end sm:pl-0">
+                <div className="col-span-3 flex items-center justify-between gap-2 pl-8 lg:col-span-1 lg:justify-end lg:pl-0">
                   <button
                     onClick={() => toggleActive(p.id, p.active)}
                     disabled={isBusy}
                     aria-pressed={p.active}
-                    className={`border min-h-10 px-3.5 text-[13px] font-semibold tracking-normal whitespace-nowrap normal-case transition-colors disabled:opacity-50 sm:hidden ${ p.active ? 'border-clay-l text-clay' : 'border-mist text-faint' } rounded-full`}
+                    className={`border min-h-10 px-3.5 text-[13px] font-semibold tracking-normal whitespace-nowrap normal-case transition-colors disabled:opacity-50 lg:hidden ${ p.active ? 'border-clay-l text-clay' : 'border-mist text-faint' } rounded-full`}
                   >
                     {isBusy ? '…' : p.active ? 'Aparece no site' : 'Escondido'}
                   </button>
@@ -373,14 +371,15 @@ export default function PainelProdutosPage() {
       {/* Barra das alterações em massa, enquanto houver produto marcado. */}
       {selected.size > 0 && (
         <div className="above-panel-tabbar border-mist fixed right-0 left-0 z-40 border-t bg-paper/95 shadow-modal backdrop-blur-sm lg:left-64 lg:pb-[env(safe-area-inset-bottom)]">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3 sm:px-8">
-            <p className="text-[13px] font-semibold text-ink">{selected.size} selecionado{selected.size === 1 ? '' : 's'}</p>
-            <div className="flex items-center gap-2">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
+            <p className="text-[13px] font-semibold whitespace-nowrap text-ink">{selected.size} selecionado{selected.size === 1 ? '' : 's'}</p>
+            <div className="flex shrink-0 items-center gap-1.5">
               <button type="button" onClick={() => setSelected(new Set())} className="min-h-10 rounded-xl px-3 text-[13px] font-medium text-mid hover:bg-warm hover:text-ink">
                 Limpar
               </button>
-              <button type="button" onClick={() => { setNotice(''); setBulkOpen(true); }} disabled={!rule} className="min-h-10 rounded-xl bg-ink px-4 text-[13px] font-semibold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50">
-                Alterar selecionados
+              <button type="button" onClick={() => { setNotice(''); setBulkOpen(true); }} disabled={!rule} className="min-h-10 rounded-xl bg-ink px-4 text-[13px] font-semibold whitespace-nowrap text-paper transition-colors hover:bg-ink/80 disabled:opacity-50">
+                {/* No celular só "Alterar": o número já está ao lado. */}
+                Alterar<span className="sr-only sm:not-sr-only"> selecionados</span>
               </button>
             </div>
           </div>
