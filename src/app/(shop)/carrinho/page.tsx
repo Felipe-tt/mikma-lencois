@@ -679,7 +679,10 @@ export default function CartPage() {
                     <p className="mt-1 text-[12.5px] leading-relaxed text-mid">{pausedNotice}</p>
                   </div>
                 ) : (
-                  <Link
+                  // Página inteira, não navegação do React: o checkout tem a
+                  // própria política de segurança (CSP) para o formulário do
+                  // cartão, e ela só vale quando o documento abre nele.
+                  <a
                     href="/checkout"
                     className="flex h-14 w-full items-center justify-center rounded-full bg-ink text-sm font-semibold text-paper transition-colors duration-200 hover:bg-clay active:scale-[0.99]"
                   >
@@ -687,7 +690,7 @@ export default function CartPage() {
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="ml-2 opacity-60">
                       <path d="M5 12h14M12 5l7 7-7 7"/>
                     </svg>
-                  </Link>
+                  </a>
                 )}
               </div>
             </div>

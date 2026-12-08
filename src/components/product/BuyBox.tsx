@@ -267,7 +267,10 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
     try {
       await addItemToCart(variant, amount);
       startNavigation('/checkout');
-      router.push('/checkout');
+      // Página inteira: a política de segurança do checkout (formulário do
+      // cartão) só vale quando o documento abre nele.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign('/checkout');
     } catch (err) {
       console.error('buyNow error:', err);
       setCartError('Não foi possível adicionar ao carrinho. Verifique sua conexão e tente de novo.');

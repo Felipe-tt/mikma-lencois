@@ -5,8 +5,15 @@
 // O SDK (~100 KB) não entra mais no carregamento da página: baixa quando o
 // navegador fica ocioso. Erros que acontecerem antes disso ficam numa fila
 // e são enviados assim que ele inicia.
+import { config as zodConfig } from 'zod/v4/core';
 import { flushErrors, reportError } from '@/lib/errorQueue';
 import { SENTRY_DATA_COLLECTION } from '@/lib/sentryPrivacy';
+
+// O zod testa uma vez se pode usar eval (Function("")) para validar mais
+// rápido. A CSP do site proíbe eval: o teste falhava em silêncio, mas cada
+// tentativa virava um alerta "Blocked unsafe eval()" no Sentry. Sem JIT o
+// zod nem tenta (validação igual, só sem o atalho).
+zodConfig({ jitless: true });
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 

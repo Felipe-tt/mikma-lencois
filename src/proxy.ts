@@ -166,7 +166,7 @@ function applySecurityHeaders(res: NextResponse, pathname = ''): void {
     `script-src 'self' 'unsafe-inline' ${SCRIPT_ORIGINS.join(' ')}` + pay,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
     "font-src 'self' data: https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https://www.google.com https://widget.trustpilot.com https://firebasestorage.googleapis.com https://lh3.googleusercontent.com https://d1w2poirtb3as9.cloudfront.net https://www.googletagmanager.com https://*.tile.openstreetmap.org https://www.facebook.com" + (process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1' ? ' http://127.0.0.1:9199' : ''),
+    "img-src 'self' data: blob: https://www.google.com https://widget.trustpilot.com https://firebasestorage.googleapis.com https://lh3.googleusercontent.com https://d1w2poirtb3as9.cloudfront.net https://www.googletagmanager.com https://*.tile.openstreetmap.org https://www.facebook.com https://csi.gstatic.com" + (process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1' ? ' http://127.0.0.1:9199' : ''),
     // www.google.com também em connect-src (não só script-src): o próprio
     // script do reCAPTCHA faz uma chamada de rede pra /recaptcha/api2/clr,
     // sem isso ela quebrava silenciosamente por CSP (bug preexistente,
