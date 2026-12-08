@@ -15,8 +15,13 @@ const painel = (page: Page) => page.getByRole('region', { name: 'Montar junto' }
 /** Cria o link no carrinho e devolve o caminho /montar/<token>. */
 async function createLink(page: Page) {
   const criar = page.getByRole('button', { name: 'Criar link' });
-  if (!await criar.isVisible()) await page.getByRole('button', { name: 'Montar junto com alguém' }).click();
-  await criar.click();
+  // O carrinho chega depois da primeira pintura e troca o quadro: o que foi
+  // aberto antes some. Espera os itens e tenta de novo se o botão sumir.
+  await page.getByRole('link', { name: 'Finalizar compra' }).first().waitFor();
+  await expect(async () => {
+    if (!await criar.isVisible()) await page.getByRole('button', { name: 'Montar junto com alguém' }).click({ timeout: 3_000 });
+    await criar.click({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
   const href = await painel(page).getByRole('link', { name: 'WhatsApp' }).getAttribute('href');
   return new URL(decodeURIComponent(href!).match(/https?:\/\/\S+\/montar\/[\w-]+/)![0]).pathname;
 }
