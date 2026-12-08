@@ -151,12 +151,15 @@ export async function POST(req: NextRequest) {
   }
 
   // ── Contestação (chargeback/MED): aberta, ganha ou perdida ───────────────
-  if (eventType === 'transparent.disputed' || eventType === 'checkout.disputed') {
-    const charge = (eventType === 'transparent.disputed' ? data.transparent : (data as Record<string, unknown>).checkout) as Record<string, unknown> | undefined;
+  // *.lost: o webhook v2 avisa a contestação perdida num evento próprio, e o
+  // status da cobrança nele pode não ser REFUNDED: vale como perdida.
+  const lost = eventType === 'transparent.lost' || eventType === 'checkout.lost';
+  if (eventType === 'transparent.disputed' || eventType === 'checkout.disputed' || lost) {
+    const charge = (eventType.startsWith('transparent.') ? data.transparent : (data as Record<string, unknown>).checkout) as Record<string, unknown> | undefined;
     const orderId = chargeOrderId(charge);
     if (orderId && !await otherEnvironment(orderId, parsed.devMode)) {
       try {
-        await recordDispute(orderId, String(charge?.status ?? ''), data.reason, String(charge?.id ?? ''));
+        await recordDispute(orderId, lost ? 'REFUNDED' : String(charge?.status ?? ''), data.reason, String(charge?.id ?? ''));
       } catch (err) {
         Sentry.captureException(err, { tags: { route: 'payment-webhook', step: 'disputed' }, extra: { orderId } });
         return NextResponse.json({ error: 'Falha ao registrar contestação' }, { status: 500 });
