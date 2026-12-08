@@ -43,7 +43,10 @@ export function startAbacatePayMock(port = 4010) {
       if (p === '/transparents/create') {
         const d = body.data ?? {};
         if (body.method === 'CARD') {
-          const c = { id: id('card_'), status: 'APPROVED', amount: d.amount, metadata: d.metadata ?? {}, brand: 'VISA', lastFour: '4242' };
+          // Cartão salvo (one click buy): como no Modo Teste, o do 4242 é
+          // dev_card_4242; outro qualquer não existe nesta loja.
+          if (d.cardToken !== undefined && d.cardToken !== 'dev_card_4242') return fail(res, 400, 'Card token not found');
+          const c = { id: id('card_'), status: 'APPROVED', amount: d.amount, metadata: d.metadata ?? {}, brand: 'VISA', lastFour: '4242', cardToken: 'dev_card_4242', paidWith: d.cardToken ? 'saved' : 'token' };
           charges.set(c.id, c);
           return ok(res, c);
         }

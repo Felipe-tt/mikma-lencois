@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 import { conversationIdFor } from '@/lib/email/conversationId';
+import { exportSavedCards } from '@/lib/savedCards';
 import { withPii } from '@/lib/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
     // Tudo o que a loja guarda ligado à conta (LGPD, direito de acesso),
     // não só perfil e pedidos.
     const email = (await adminAuth.getUser(uid).catch(() => null))?.email?.toLowerCase();
-    const [userSnap, ordersSnap, cartSnap, wishSnap, reviewsSnap, returnsSnap, restockSnap, messagesSnap, passkeysSnap] = await Promise.all([
+    const [userSnap, ordersSnap, cartSnap, wishSnap, reviewsSnap, returnsSnap, restockSnap, messagesSnap, passkeysSnap, savedCards] = await Promise.all([
       adminDb.doc(`users/${uid}`).get(),
       adminDb.collection('orders').where('userId', '==', uid).get(),
       adminDb.doc(`carts/${uid}`).get(),
@@ -30,6 +31,7 @@ export async function GET(req: NextRequest) {
       // "mensagens para o atendimento" entre os dados guardados).
       email ? adminDb.collection('conversations').doc(conversationIdFor(email)).collection('messages').limit(500).get() : null,
       adminDb.collection('passkeys').where('uid', '==', uid).get(),
+      exportSavedCards(adminDb, uid),
     ]);
 
     // CPF e telefone abertos (no banco ficam criptografados), sem os campos
@@ -62,6 +64,8 @@ export async function GET(req: NextRequest) {
         const p = d.data();
         return { name: p.name, createdAt: p.createdAt, lastUsedAt: p.lastUsedAt };
       }),
+      // Bandeira, final e apelido: o token que cobra o cartão não sai daqui.
+      savedCards,
     };
 
     const filename = `meus-dados-${Date.now()}.json`; // não expõe uid no filename

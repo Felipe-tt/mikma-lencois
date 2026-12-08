@@ -3,8 +3,9 @@
  * pequenos ao lado de "Cartão de crédito", como nos checkouts grandes.
  */
 
-const BRANDS: { name: string; art: React.ReactNode }[] = [
+const BRANDS: { key: string; name: string; art: React.ReactNode }[] = [
   {
+    key: 'VISA',
     name: 'Visa',
     art: (
       <svg viewBox="0 0 32 20" className="h-full w-full">
@@ -14,6 +15,7 @@ const BRANDS: { name: string; art: React.ReactNode }[] = [
     ),
   },
   {
+    key: 'MASTERCARD',
     name: 'Mastercard',
     art: (
       <svg viewBox="0 0 32 20" className="h-full w-full">
@@ -25,6 +27,7 @@ const BRANDS: { name: string; art: React.ReactNode }[] = [
     ),
   },
   {
+    key: 'ELO',
     name: 'Elo',
     art: (
       <svg viewBox="0 0 32 20" className="h-full w-full">
@@ -34,6 +37,7 @@ const BRANDS: { name: string; art: React.ReactNode }[] = [
     ),
   },
   {
+    key: 'AMEX',
     name: 'American Express',
     art: (
       <svg viewBox="0 0 32 20" className="h-full w-full">
@@ -43,6 +47,7 @@ const BRANDS: { name: string; art: React.ReactNode }[] = [
     ),
   },
   {
+    key: 'HIPERCARD',
     name: 'Hipercard',
     art: (
       <svg viewBox="0 0 32 20" className="h-full w-full">
@@ -63,5 +68,26 @@ export function CardBrands({ className = '' }: { className?: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Nome da bandeira para o cliente ("Visa", "Mastercard"...). */
+export function brandName(brand: string): string {
+  return BRANDS.find(b => b.key === brand)?.name ?? 'Cartão';
+}
+
+/** Selo de uma bandeira (cartão salvo). Bandeira desconhecida: ícone de cartão. */
+export function BrandMark({ brand, className = '' }: { brand: string; className?: string }) {
+  const art = BRANDS.find(b => b.key === brand)?.art;
+  return (
+    <span aria-hidden="true" className={`border-mist border inline-block h-6 w-9 shrink-0 overflow-hidden rounded-[5px] ${className}`}>
+      {art ?? (
+        <svg viewBox="0 0 32 20" className="h-full w-full">
+          <rect width="32" height="20" rx="3" fill="#E6DFD5" />
+          <rect x="4" y="6" width="24" height="2.4" fill="#705A48" />
+          <rect x="4" y="12" width="9" height="2" rx="1" fill="#705A48" />
+        </svg>
+      )}
+    </span>
   );
 }

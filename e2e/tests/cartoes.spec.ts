@@ -1,0 +1,120 @@
+import { test, expect } from '@playwright/test';
+import { addToCart, charges, goToPayment, login, prepare } from './helpers';
+import { db, emptyCart, readOrder } from './db';
+import { encryptPii } from '../../src/lib/piiCrypto';
+
+/**
+ * Cartões salvos (one click buy): a conta paga com um cartão guardado sem
+ * digitar nada, e cuida da lista em Minha conta (apelido, padrão, remover).
+ * O cardToken fica criptografado no servidor; no Modo Teste o do 4242 é
+ * dev_card_4242, e a AbacatePay simulada recusa qualquer outro com
+ * "Card token not found".
+ */
+
+const EMAIL = 'cartao-salvo@e2e.mikma';
+const SENHA = 'senha-e2e-123';
+// Mesma chave do servidor dos testes (e2e/run.mjs).
+process.env.PII_ENCRYPTION_KEY ??= Buffer.alloc(32, 1).toString('base64');
+
+test.beforeEach(async ({ context }) => { await prepare(context); });
+
+async function uid(): Promise<string> {
+  const snap = await db().collection('users').where('email', '==', EMAIL).limit(1).get();
+  return snap.docs[0]!.id;
+}
+
+/** Começa com dois cartões: o Visa 4242 (padrão) e um Master que não vale mais. */
+async function seedCards() {
+  const owner = await uid();
+  const old = await db().collection('savedCards').where('uid', '==', owner).get();
+  await Promise.all(old.docs.map(d => d.ref.delete()));
+  const at = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  await db().collection('savedCards').doc('sc_e2eVisa4242aaaaaaaa').set({
+    uid: owner, env: 'live', tokenEnc: encryptPii('dev_card_4242'), brand: 'VISA', lastFour: '4242',
+    label: '', isDefault: true, createdAt: at(30), lastUsedAt: at(10),
+  });
+  await db().collection('savedCards').doc('sc_e2eMasterVencidobbbb').set({
+    uid: owner, env: 'live', tokenEnc: encryptPii('dev_card_vencido'), brand: 'MASTERCARD', lastFour: '5454',
+    label: 'Cartão antigo', isDefault: false, createdAt: at(60), lastUsedAt: at(40),
+  });
+}
+
+test('compra com o cartão salvo, sem digitar, e o que não vale mais sai da lista', async ({ page }) => {
+  test.setTimeout(180_000);
+  await seedCards();
+  await emptyCart(EMAIL);
+  await login(page, EMAIL, SENHA);
+  await addToCart(page, 'p1');
+  await goToPayment(page);
+  await page.getByRole('radio', { name: /Cartão de crédito/ }).click();
+
+  const pagarCom = page.getByRole('radiogroup', { name: 'Pagar com' });
+  const visa = pagarCom.getByRole('radio', { name: /Visa •••• 4242/ });
+  const master = pagarCom.getByRole('radio', { name: /Mastercard •••• 5454/ });
+  // O padrão vem escolhido; o cartão nunca aparece inteiro.
+  await expect(visa).toHaveAttribute('aria-checked', 'true');
+  await expect(pagarCom.getByRole('radio', { name: 'Usar outro cartão' })).toBeVisible();
+  await expect(page.getByText(/Cobrado no cartão salvo/)).toBeVisible();
+
+  // Cartão vencido na AbacatePay: some da lista e o cliente escolhe outro.
+  await master.click();
+  await page.getByRole('button', { name: /Pagar .* com cartão/ }).first().click();
+  await expect(page.getByText('Esse cartão não está mais disponível. Use outro cartão.').first()).toBeVisible();
+  await expect(master).toHaveCount(0);
+  await expect.poll(async () => (await db().collection('savedCards').doc('sc_e2eMasterVencidobbbb').get()).exists).toBe(false);
+
+  // Volta para o Visa e paga com um clique.
+  await visa.click();
+  await expect(visa).toHaveAttribute('aria-checked', 'true');
+  const before = (await charges()).length;
+  await page.getByRole('button', { name: /Pagar .* com cartão/ }).first().click();
+  await page.waitForURL(/\/pedidos\/ord_/, { timeout: 30_000 });
+  const orderId = new URL(page.url()).pathname.split('/').at(-1)!;
+
+  const charge = (await charges()).at(-1) as unknown as { amount: number; paidWith: string };
+  expect((await charges()).length).toBeGreaterThan(before);
+  expect(charge.paidWith, 'cobrou o cartão salvo (cardToken), não um ctok_').toBe('saved');
+  const order = await readOrder(orderId);
+  expect(order.status).toBe('paid');
+  expect(order.totalCents).toBe(charge.amount);
+  expect(order.timeline?.some(t => /Cartão salvo VISA final 4242/.test(t.note ?? ''))).toBe(true);
+});
+
+test('Minha conta: renomeia, troca o padrão e remove um cartão', async ({ page }) => {
+  test.setTimeout(120_000);
+  await seedCards();
+  await login(page, EMAIL, SENHA);
+  await page.goto('/conta');
+  await page.getByRole('link', { name: /Cartões salvos/ }).click();
+  await expect(page.getByRole('heading', { name: 'Cartões salvos' })).toBeVisible();
+
+  const visa = page.getByRole('listitem').filter({ hasText: 'Visa •••• 4242' });
+  const master = page.getByRole('listitem').filter({ hasText: 'Mastercard •••• 5454' });
+  await expect(visa).toContainText('Padrão');
+  await expect(master).toContainText('Cartão antigo');
+
+  // Apelido
+  await visa.getByRole('button', { name: /Dar um apelido|Editar apelido/ }).click();
+  const apelido = visa.getByRole('textbox');
+  await apelido.fill('Cartão do dia a dia');
+  await visa.getByRole('button', { name: 'Salvar' }).click();
+  await expect(visa).toContainText('Cartão do dia a dia');
+  await expect.poll(async () => (await db().collection('savedCards').doc('sc_e2eVisa4242aaaaaaaa').get()).get('label')).toBe('Cartão do dia a dia');
+
+  // Padrão
+  await master.getByRole('button', { name: 'Usar como padrão' }).click();
+  await expect(master).toContainText('Padrão');
+  await expect(visa).not.toContainText('Padrão');
+  await expect.poll(async () => (await db().collection('savedCards').doc('sc_e2eMasterVencidobbbb').get()).get('isDefault')).toBe(true);
+  expect((await db().collection('savedCards').doc('sc_e2eVisa4242aaaaaaaa').get()).get('isDefault')).toBe(false);
+
+  // Remover o padrão: confirma, sai, e o outro vira o padrão.
+  await master.getByRole('button', { name: 'Remover' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /Remover/ }).click();
+  await expect(master).toHaveCount(0);
+  await expect(visa).toContainText('Padrão');
+  await expect.poll(async () => (await db().collection('savedCards').doc('sc_e2eMasterVencidobbbb').get()).exists).toBe(false);
+
+  // A página não entrega o cardToken: só bandeira, final e apelido.
+  expect(await page.content()).not.toContain('dev_card_4242');
+});

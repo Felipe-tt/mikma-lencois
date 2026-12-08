@@ -76,7 +76,9 @@ export default async function PrivacidadePage() {
           </>,
           <>
             <B>Pagamento:</B> guardamos só o valor e a situação da cobrança. O número do cartão
-            nunca fica com a gente.
+            nunca fica com a gente. Se você pedir para salvar o cartão, guardamos a bandeira, os
+            quatro últimos dígitos, o apelido que você der e um código da empresa de pagamento que
+            só ela usa para cobrar o mesmo cartão. Você remove em Minha conta, Cartões salvos.
           </>,
           <>
             <B>Dados de acesso:</B> endereço IP, data e hora, navegador e páginas visitadas. Servem

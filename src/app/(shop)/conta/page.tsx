@@ -32,6 +32,12 @@ const LINKS = [
     icon: <svg {...ICON}><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>,
   },
   {
+    href: '/conta/cartoes',
+    label: 'Cartões salvos',
+    desc: 'Pague com um toque nas próximas compras',
+    icon: <svg {...ICON}><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>,
+  },
+  {
     href: '/perfil',
     label: 'Meus dados',
     desc: 'Nome, endereço salvo e privacidade',

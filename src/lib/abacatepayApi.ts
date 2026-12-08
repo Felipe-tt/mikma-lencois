@@ -126,6 +126,8 @@ interface CardCharge {
   lastFour?: string;
   installmentCount?: number;
   installmentAmount?: number;
+  /** Cartão salvo (one click buy): cobra de novo sem o cliente digitar. Nunca vai ao navegador. */
+  cardToken?: string;
 }
 
 /**
@@ -135,7 +137,10 @@ interface CardCharge {
  * cobrança pode ter passado (status 0 = sem resposta; quem chama trata).
  */
 export function createCardCharge(input: {
-  token: string;
+  /** `ctok_` do abacatepay.js (cartão digitado agora)... */
+  token?: string;
+  /** ...ou o cardToken de um cartão salvo. Nunca os dois. */
+  cardToken?: string;
   amount: number;
   installments: number;
   customer: { name: string; email: string; taxId: string; cellphone: string };
@@ -149,7 +154,7 @@ export function createCardCharge(input: {
       method: 'CARD',
       data: {
         amount: input.amount,
-        token: input.token,
+        ...(input.cardToken ? { cardToken: input.cardToken } : { token: input.token }),
         installmentCount: input.installments,
         customer: input.customer,
         metadata: input.metadata,
