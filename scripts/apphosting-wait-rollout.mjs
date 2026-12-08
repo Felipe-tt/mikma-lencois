@@ -7,7 +7,8 @@
  *
  * Ambiente: ACCESS_TOKEN (gcloud auth print-access-token), PROJECT_ID,
  * SITE_DOMAIN (padrão mikma.com.br), SINCE (ISO, quando o deploy começou),
- * MAX_WAIT_S (padrão 1500).
+ * MAX_WAIT_S (padrão 1500). Com a versão nova no ar, escreve live=1 em
+ * GITHUB_OUTPUT.
  * Nunca falha: se não der para saber, avisa no log e segue (a conferência
  * vale para a versão que estiver no ar).
  */
@@ -66,7 +67,10 @@ try {
     if (state !== last) { console.log(state); last = state; }
     if (newest && DONE.has(newest.state)) {
       // A troca de versão leva mais um instante depois do rollout concluir.
-      if (newest.state === 'SUCCEEDED') await sleep(45_000);
+      if (newest.state === 'SUCCEEDED') {
+        await sleep(45_000);
+        if (process.env.GITHUB_OUTPUT) (await import('node:fs')).appendFileSync(process.env.GITHUB_OUTPUT, 'live=1\n');
+      }
       break;
     }
     if (!newest && Date.now() - started > NO_ROLLOUT_MS) { console.log('Sem rollout novo: segue com a versão que está no ar.'); break; }

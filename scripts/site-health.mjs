@@ -46,7 +46,17 @@ async function round() {
   const chunk = home.status === 200 ? home.body.match(/\/_next\/static\/chunks\/[\w.-]+\.js/)?.[0] : null;
   if (chunk) {
     const js = await get(chunk);
-    add('asset', blocked(js.status) ? 'inconclusive' : js.status === 200 ? 'ok' : 'fail', `${chunk} HTTP ${js.status}`);
+    if (js.status === 404 && home.cache && home.cache !== 'MISS' && home.cache !== 'DYNAMIC') {
+      // HTML antigo na borda (de antes do deploy) aponta para JS que o build
+      // novo não tem: confere a home direto da origem antes de culpar o deploy.
+      const fresh = await get(`/?saude=${Date.now()}`);
+      const freshChunk = fresh.status === 200 ? fresh.body.match(/\/_next\/static\/chunks\/[\w.-]+\.js/)?.[0] : null;
+      const freshJs = freshChunk ? await get(freshChunk) : { status: 0 };
+      if (freshJs.status === 200) add('asset', 'aviso', `${chunk} HTTP 404 no HTML guardado na borda (${home.cache}); direto da origem ${freshChunk} HTTP 200`);
+      else add('asset', blocked(freshJs.status) ? 'inconclusive' : 'fail', `${chunk} HTTP 404; direto da origem ${freshChunk ?? 'sem JS'} HTTP ${freshJs.status}`);
+    } else {
+      add('asset', blocked(js.status) ? 'inconclusive' : js.status === 200 ? 'ok' : 'fail', `${chunk} HTTP ${js.status}`);
+    }
   }
 
   for (const path of ['/produtos', '/api/products']) {

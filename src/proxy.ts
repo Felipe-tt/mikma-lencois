@@ -323,6 +323,8 @@ export async function proxy(req: NextRequest) {
   // Cache-Control (páginas estáticas) e a Cloudflare guarda o HTML.
   if (!privatePage && !isExempt) {
     res.headers.set('Cloudflare-CDN-Cache-Control', edgeHtmlCache(req, maintenanceActive));
+    // Etiqueta para limpar só o HTML depois de um deploy (scripts/cloudflare-purge-html.sh).
+    res.headers.set('Cache-Tag', 'html');
   }
 
   return res;
