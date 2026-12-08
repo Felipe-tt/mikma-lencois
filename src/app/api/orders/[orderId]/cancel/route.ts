@@ -6,6 +6,7 @@ import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
+import { archiveOrderProduct } from '@/lib/abacatepayApi';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
@@ -60,6 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   // Pedido nunca pago: devolve o uso do cupom.
   await releaseCouponUse(order.couponCode as string | undefined, order.userId as string | undefined);
+  await archiveOrderProduct(order.payment);
 
   // Comprovante do cancelamento (só pedidos não pagos chegam aqui: sem reembolso).
   await notifyOrderCancelled(orderId, order, { refund: false, byCustomer: true });

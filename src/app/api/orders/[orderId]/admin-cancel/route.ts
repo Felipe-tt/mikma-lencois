@@ -12,6 +12,7 @@ import { uberCancelDelivery } from '@/lib/uber-direct';
 import { cancelPrePostagem } from '@/lib/correiosPrepostagem';
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
+import { archiveOrderProduct } from '@/lib/abacatepayApi';
 
 // Statuses que ainda não tiveram o estoque debitado (só reservado)
 const PENDING_STATUSES = new Set(['pending_payment']);
@@ -50,6 +51,8 @@ export async function POST(
   let prePostagemToCancel: { id: string; codigoObjeto: string } | null = null;
   // Dados pro e-mail ao cliente, enviado só depois do commit.
   let cancelled: { userId?: string; items?: unknown; totalCents?: number; wasPaid: boolean; emTransito?: boolean; byCustomer?: boolean } | null = null;
+  // Produto da página de pagamento de um pedido nunca pago: arquiva depois.
+  let unpaidPayment: unknown;
   try {
     await adminDb.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
@@ -93,6 +96,7 @@ export async function POST(
 
       // Pedido que nunca foi pago devolve o uso do cupom (fora da transação).
       unpaidCouponCode = paid ? undefined : (order.couponCode as string | undefined);
+      unpaidPayment = paid ? undefined : order.payment;
       shippingToReverse = paid ? ((order.shippingCents as number | undefined) ?? 0) : 0;
 
       const lines = mode === 'none' || mode === 'await_return'
@@ -136,6 +140,7 @@ export async function POST(
   }
 
   await releaseCouponUse(unpaidCouponCode, (cancelled as { userId?: string } | null)?.userId);
+  await archiveOrderProduct(unpaidPayment);
 
   // Pedido pago cancelado vira estorno integral, frete incluso: sai da caixa
   // de frete o que entrou na confirmação. Sem isso o saldo ficava inflado e
