@@ -187,6 +187,20 @@ describe('team/{uid} e pushTokens/{id} — acesso exclusivo Admin SDK', () => {
   });
 });
 
+describe('savedCards/{id}', () => {
+  it('CRÍTICO: nem o dono lê ou grava o cartão salvo pelo client SDK (o cardToken cobra sem 3DS)', async () => {
+    const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
+    const admin = testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'savedCards/sc_1'), { uid: 'buyer1', env: 'live', tokenEnc: 'enc1:x', brand: 'VISA', lastFour: '4242' });
+    });
+    await assertFails(getDoc(doc(buyer.firestore(), 'savedCards/sc_1')));
+    await assertFails(getDocs(collection(buyer.firestore(), 'savedCards')));
+    await assertFails(getDoc(doc(admin.firestore(), 'savedCards/sc_1')));
+    await assertFails(setDoc(doc(buyer.firestore(), 'savedCards/sc_2'), { uid: 'buyer1', tokenEnc: 'x' }));
+  });
+});
+
 describe('deny-by-default: coleção não listada em nenhuma regra', () => {
   it('CRÍTICO: qualquer coleção desconhecida é bloqueada mesmo pra admin', async () => {
     const admin = testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA });

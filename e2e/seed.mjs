@@ -21,6 +21,8 @@ export const USERS = {
   aparelho: { email: 'aparelho@e2e.mikma', password: 'senha-e2e-123', name: 'Alice Paes', role: 'customer' },
   // "Sair de todos os aparelhos" corta quem lia o endereço direto no banco (entrar.spec.ts).
   sairTodos: { email: 'sair-todos@e2e.mikma', password: 'senha-e2e-123', name: 'Rita Campos', role: 'customer', address: { cep: '01310100', street: 'Avenida Paulista', number: '8000', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP' } },
+  // Cartão salvo: compra com um toque e gerencia em Minha conta (cartoes.spec.ts).
+  cartaoSalvo: { email: 'cartao-salvo@e2e.mikma', password: 'senha-e2e-123', name: 'Carla Teles', role: 'customer', cpf: '52998224725', address: { cep: '01310100', street: 'Avenida Paulista', number: '9100', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP' } },
   // Atendimento: abre a conversa com e-mail em HTML (mensagens.spec.ts).
   atende: { email: 'atende@e2e.mikma', password: 'senha-e2e-123', name: 'Equipe Atendimento', role: 'admin' },
   // Clientes de São Paulo, um por teste dos Correios (sem retirada na loja,

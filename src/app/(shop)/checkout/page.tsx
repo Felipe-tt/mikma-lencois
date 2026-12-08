@@ -16,7 +16,9 @@ import { SIZE_LABEL } from '@/lib/productOptions';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Cart, CartItem, Address, Order } from '@/types';
 import { PIXModal } from '@/components/checkout/PIXModal';
-import { CardBrands } from '@/components/checkout/CardBrands';
+import { BrandMark, CardBrands, brandName } from '@/components/checkout/CardBrands';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { fetchSavedCards, type SavedCard } from '@/lib/savedCardsClient';
 import { CardFields, cardFieldsErrorMessage, type CardFieldsHandle } from '@/components/checkout/CardFields';
 import { CheckoutSkeleton } from '@/components/ui/Skeleton';
 import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCpf, isValidPhone, isValidCep, BR_STATES } from '@/lib/masks';
@@ -237,6 +239,12 @@ export default function CheckoutPage() {
       .then(d => setCardKey(typeof d.publicKey === 'string' ? d.publicKey : null))
       .catch(() => {});
   }, []);
+  // Cartões salvos da conta (convidado não tem). `cardChoice` é o id do
+  // cartão salvo escolhido ou 'new' (digitar outro); `saveCard` é a caixa
+  // "Salvar este cartão", desmarcada por padrão.
+  const [savedCards, setSavedCards]   = useState<SavedCard[]>([]);
+  const [cardChoice, setCardChoice]   = useState<string>('new');
+  const [saveCard, setSaveCard]       = useState(false);
 
   const [shippingOptions, setShipOpts]  = useState<ShippingOption[]>([]);
   const [selectedShipping, setSelShip]  = useState<ShippingOption | null>(null);
@@ -521,6 +529,20 @@ export default function CheckoutPage() {
     return () => { cancelled = true; };
   }, [user]);
 
+  useEffect(() => {
+    if (!user || isGuest) return;
+    let cancelled = false;
+    fetchSavedCards()
+      .then(cards => {
+        if (cancelled) return;
+        setSavedCards(cards);
+        // Já vem escolhido o cartão padrão, como nas lojas grandes.
+        if (cards[0]) setCardChoice(cards[0].id);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [user, isGuest]);
+
   // Voltar do pagamento pelo botão do navegador restaura a página do cache
   // com o botão ainda em "enviando": libera de novo.
   useEffect(() => {
@@ -562,6 +584,9 @@ export default function CheckoutPage() {
         if (!res.ok) throw new Error(data.error ?? 'Erro ao gerar PIX. Tente novamente.');
         pixShownRef.current = true;
         setPixData(data);
+      } else if (savedChosen) {
+        await payOnSite(token, { savedCardId: savedChosen.id });
+        return;
       } else if (cardKey) {
         await payCardOnSite(token);
         return;
@@ -603,16 +628,26 @@ export default function CheckoutPage() {
     } catch (err) {
       throw new Error(cardFieldsErrorMessage(err));
     }
+    await payOnSite(token, { cardToken, ...(saveCard && !isGuest ? { saveCard: true } : {}) });
+  }
+
+  /** Cobra no próprio site: cartão digitado agora (ctok_) ou um salvo. */
+  async function payOnSite(token: string, card: { cardToken: string; saveCard?: true } | { savedCardId: string }) {
     const res = await fetch('/api/payment/create-checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         address: addr, shipping: selectedShipping, installments,
-        cardToken, expectedTotalCents: creditTotal,
-        customer: { name: payer.name, taxId: payer.taxId, cellphone: payer.cellphone },
+        ...card, expectedTotalCents: creditTotal,
+        customer: { name: customer.name.trim(), taxId: onlyDigits(customer.cpf), cellphone: onlyDigits(customer.phone) },
       }),
     });
     const d = await res.json().catch(() => ({}));
+    // Cartão salvo que não vale mais: sai da lista e o formulário aparece.
+    if (d.code === 'SAVED_CARD_GONE' && 'savedCardId' in card) {
+      setSavedCards(list => list.filter(c => c.id !== card.savedCardId));
+      setCardChoice('new');
+    }
     if (res.ok && d.orderId) {
       // Aprovado: confirmação no pedido. Em análise: o pedido mostra o status
       // e muda sozinho quando a AbacatePay responder.
@@ -638,6 +673,8 @@ export default function CheckoutPage() {
   const interestFor  = (n: number) => computeCardTotalCents({ ...cardArgs, feeRate: installmentFeeRate(n) });
   const cardTotalFor = (n: number) => computeCardTotalCents({ ...cardArgs, feeRate: installmentFeeRate(n), cardFee: cardFeeFor(cardFees, n) });
   const creditBase   = computeCardTotalCents({ ...cardArgs, feeRate: 0 });
+  // Cartão salvo escolhido (o mínimo da AbacatePay é R$ 1,00).
+  const savedChosen  = savedCards.find(c => c.id === cardChoice) ?? null;
   const creditTotal  = cardTotalFor(installments);
   const creditFees   = interestFor(installments) - creditBase;
   const cardFeeCents = creditTotal - interestFor(installments);
@@ -1236,9 +1273,49 @@ export default function CheckoutPage() {
                               );
                             })()}
 
-                            {cardKey && creditTotal >= 100 && (
+                            {savedCards.length > 0 && (
                               <div>
-                                <p className="mb-1.5 text-[12px] font-semibold text-mid">Dados do cartão</p>
+                                <p id="saved-cards-label" className="mb-1.5 text-[12px] font-semibold text-mid">Pagar com</p>
+                                <div role="radiogroup" aria-labelledby="saved-cards-label" className="border border-mist bg-white flex flex-col divide-y divide-mist overflow-hidden rounded-2xl dark:bg-paper">
+                                  {[...savedCards.map(c => ({ id: c.id, card: c })), { id: 'new', card: null }].map(({ id, card }) => {
+                                    const selected = cardChoice === id;
+                                    return (
+                                      <button key={id} type="button" role="radio" aria-checked={selected} onClick={() => setCardChoice(id)}
+                                        className={`flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors ${selected ? 'bg-warm/70' : 'hover:bg-warm/40'}`}>
+                                        <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-ink' : 'border-faint-l'}`}>
+                                          {selected && <span className="h-2 w-2 rounded-full bg-ink" />}
+                                        </span>
+                                        {card ? (
+                                          <>
+                                            <BrandMark brand={card.brand} />
+                                            <span className="min-w-0 flex-1">
+                                              <span className="tabular-nums block text-[14px] font-semibold text-ink">{brandName(card.brand)} •••• {card.lastFour}</span>
+                                              {card.label && <span className="block truncate text-[12px] text-faint">{card.label}</span>}
+                                            </span>
+                                            {card.isDefault && <span className="shrink-0 rounded-full bg-mist/70 px-2 py-0.5 text-[10px] font-semibold text-mid">Padrão</span>}
+                                          </>
+                                        ) : (
+                                          <>
+                                            <span aria-hidden="true" className="border inline-flex h-6 w-9 shrink-0 items-center justify-center rounded-[5px] border-dashed border-mist-d text-[14px] leading-none text-mid">+</span>
+                                            <span className="flex-1 text-[14px] font-semibold text-ink">Usar outro cartão</span>
+                                          </>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                                {savedChosen && (
+                                  <p className="mt-2 flex items-center gap-1.5 text-[11px] text-faint">
+                                    <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="shrink-0"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                                    <span>Cobrado no cartão salvo, sem digitar de novo. <Link href="/conta/cartoes" className="underline underline-offset-2 hover:text-ink">Gerenciar cartões</Link></span>
+                                  </p>
+                                )}
+                              </div>
+                            )}
+
+                            {!savedChosen && cardKey && creditTotal >= 100 && (
+                              <div>
+                                <p className="mb-1.5 text-[12px] font-semibold text-mid">{savedCards.length > 0 ? 'Dados do novo cartão' : 'Dados do cartão'}</p>
                                 <div className="border border-mist bg-white rounded-2xl p-4 shadow-[0_1px_2px_rgb(0_0_0/0.03)] dark:bg-paper">
                                   <CardFields
                                     ref={cardRef}
@@ -1248,6 +1325,15 @@ export default function CheckoutPage() {
                                     onUnavailable={() => setCardKey(null)}
                                   />
                                 </div>
+                                {!isGuest && (
+                                  <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug text-ink">
+                                    <Checkbox checked={saveCard} onChange={e => setSaveCard(e.target.checked)} className="mt-px" />
+                                    <span>
+                                      Salvar este cartão para as próximas compras
+                                      <span className="mt-0.5 block text-[11px] text-faint">Fica guardado com a AbacatePay, não com a Mikma. Você remove quando quiser em Minha conta.</span>
+                                    </span>
+                                  </label>
+                                )}
                                 <p className="mt-2 flex items-center gap-1.5 text-[11px] text-faint">
                                   <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="shrink-0"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
                                   Pagamento seguro pela AbacatePay. Os dados do cartão não passam pela Mikma.
@@ -1333,13 +1419,13 @@ export default function CheckoutPage() {
                   )}
                   <button
                     type="submit"
-                    disabled={!!pausedNotice || submitting || !selectedShipping || (payMethod === 'credit' && !!cardKey && !cardCanPay)}
+                    disabled={!!pausedNotice || submitting || !selectedShipping || (payMethod === 'credit' && !savedChosen && !!cardKey && !cardCanPay)}
                     className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-ink text-[15px] font-bold tracking-[0.03em] text-paper transition-colors duration-200 hover:bg-mid active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {submitting
-                      ? <><span className="spinner mr-1" />{payMethod === 'credit' ? (cardKey ? 'Processando pagamento…' : 'Redirecionando…') : 'Gerando PIX…'}</>
+                      ? <><span className="spinner mr-1" />{payMethod === 'credit' ? (cardKey || savedChosen ? 'Processando pagamento…' : 'Redirecionando…') : 'Gerando PIX…'}</>
                       : selectedShipping
-                        ? payMethod === 'credit' && cardKey && !cardCanPay
+                        ? payMethod === 'credit' && !savedChosen && cardKey && !cardCanPay
                           ? 'Preencha os dados do cartão'
                           : payMethod === 'credit'
                           ? <>
