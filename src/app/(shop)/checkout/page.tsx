@@ -1333,13 +1333,13 @@ export default function CheckoutPage() {
                                     <Checkbox checked={saveCard} onChange={e => setSaveCard(e.target.checked)} className="mt-px" />
                                     <span>
                                       Salvar este cartão para as próximas compras
-                                      <span className="mt-0.5 block text-[11px] text-faint">Fica guardado com a AbacatePay, não com a Mikma. Você remove quando quiser em Minha conta.</span>
+                                      <span className="mt-0.5 block text-[11px] text-faint">Guardado com criptografia; a Mikma não vê o número do cartão. Você remove quando quiser em Minha conta.</span>
                                     </span>
                                   </label>
                                 )}
                                 <p className="mt-2 flex items-center gap-1.5 text-[11px] text-faint">
                                   <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="shrink-0"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-                                  Pagamento seguro pela AbacatePay. Os dados do cartão não passam pela Mikma.
+                                  Pagamento seguro e criptografado. Os dados do cartão não passam pela Mikma.
                                 </p>
                               </div>
                             )}

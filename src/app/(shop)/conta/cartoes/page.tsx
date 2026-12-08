@@ -72,7 +72,7 @@ export default function CartoesPage() {
           <BackLink href="/conta">Área do cliente</BackLink>
           <h1 className="font-display text-[1.9rem] leading-[1.05] font-normal tracking-[-0.015em] text-ink sm:text-4xl">Cartões salvos</h1>
           <p className="mt-2 max-w-[56ch] text-[13px] leading-relaxed text-mid">
-            Para pagar com um toque nas próximas compras. Os dados do cartão ficam com a AbacatePay, que processa os pagamentos: a Mikma só vê a bandeira e o final.
+            Para pagar com um toque nas próximas compras. O número do cartão não fica com a Mikma: guardamos só a bandeira e o final.
           </p>
         </div>
       </div>
