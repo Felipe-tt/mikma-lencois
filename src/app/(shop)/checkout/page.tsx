@@ -19,6 +19,7 @@ import { PIXModal } from '@/components/checkout/PIXModal';
 import { BrandMark, CardBrands, brandName } from '@/components/checkout/CardBrands';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { fetchSavedCards, type SavedCard } from '@/lib/savedCardsClient';
+import { isCheckoutPath } from '@/lib/scriptOrigins';
 import { CardFields, cardFieldsErrorMessage, type CardFieldsHandle } from '@/components/checkout/CardFields';
 import { CheckoutSkeleton } from '@/components/ui/Skeleton';
 import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCpf, isValidPhone, isValidCep, BR_STATES } from '@/lib/masks';
@@ -234,6 +235,14 @@ export default function CheckoutPage() {
   const [cardKey, setCardKey]         = useState<string | null>(null);
   const [cardCanPay, setCardCanPay]   = useState(false);
   const cardRef = useRef<CardFieldsHandle>(null);
+  // Chegou por navegação do React (login, link de outra página): o
+  // documento continua com a política de segurança (CSP) da página de onde
+  // veio, que não deixa o formulário do cartão carregar. Abre o checkout
+  // como página inteira, uma vez, antes de qualquer dado ser digitado.
+  useEffect(() => {
+    const first = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (first && !isCheckoutPath(new URL(first.name).pathname)) window.location.replace(window.location.href);
+  }, []);
   useEffect(() => {
     fetch('/api/payment/card-config').then(r => r.json())
       .then(d => setCardKey(typeof d.publicKey === 'string' ? d.publicKey : null))

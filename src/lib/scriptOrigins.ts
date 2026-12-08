@@ -11,7 +11,11 @@ export const SCRIPT_ORIGINS = [
   'https://accounts.google.com',
   'https://www.googletagmanager.com',
   'https://connect.facebook.net',
+  // abacatepay.js redireciona para www e para o CDN deles (assets): a CSP
+  // confere cada endereço do redirecionamento.
   'https://abacatepay.com',
+  'https://www.abacatepay.com',
+  'https://assets.abacatepay.com',
   'https://challenges.cloudflare.com',
   // Web Analytics da Cloudflare: a própria Cloudflare injeta o beacon nas páginas.
   'https://static.cloudflareinsights.com',

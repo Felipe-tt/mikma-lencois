@@ -8,6 +8,15 @@
 import { flushErrors, reportError } from '@/lib/errorQueue';
 import { SENTRY_DATA_COLLECTION } from '@/lib/sentryPrivacy';
 
+// O zod testa uma vez se pode usar eval (Function("")) para validar mais
+// rápido. A CSP do site proíbe eval: o teste falhava em silêncio, mas cada
+// tentativa virava um alerta "Blocked unsafe eval()" no Sentry. Sem JIT o
+// zod nem tenta (validação igual, só sem o atalho). Pelo objeto global que
+// o zod lê ao carregar (globalThis.__zod_globalConfig): importar o config
+// dele punha parte do zod em toda página.
+const zodGlobal = globalThis as { __zod_globalConfig?: { jitless?: boolean } };
+(zodGlobal.__zod_globalConfig ??= {}).jitless = true;
+
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
 if (dsn && typeof window !== 'undefined') {
