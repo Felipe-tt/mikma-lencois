@@ -12,6 +12,9 @@ import { SNOW_BURST_EVENT } from '@/lib/christmasBurst';
  * - o cliente desliga no rodapé (fica guardado no navegador).
  * Os flocos desviam do dedo ou do mouse, e `snowBurst(x, y)`
  * (lib/christmasBurst.ts) solta uma rajada a partir de um ponto.
+ * A neve está "no ar da página": rolar a página leva os flocos junto
+ * (antes ficavam parados na tela, como se a neve seguisse quem rola), e a
+ * parte nova da página que aparece já chega com neve caindo.
  */
 
 const OFF_KEY = 'mikma-neve';
@@ -102,6 +105,7 @@ export function Snowfall() {
     let raf = 0;
     let last = 0;
     let started = false;
+    let scrollY = window.scrollY;
     const pointer = { x: -9999, y: -9999 };
 
     const make = (top: boolean): Flake => {
@@ -137,6 +141,23 @@ export function Snowfall() {
       const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
       last = t;
       ctx.clearRect(0, 0, w, h);
+      // Quanto a página rolou desde o último quadro: os flocos vão junto.
+      const now = window.scrollY;
+      const scrolled = now - scrollY;
+      scrollY = now;
+      if (Math.abs(scrolled) > h) {
+        // Pulo grande (âncora, "voltar ao topo"): neve nova espalhada pela tela.
+        for (const f of flakes) if (f.life === undefined) Object.assign(f, make(false));
+      } else if (scrolled) {
+        for (const f of flakes) {
+          f.y -= scrolled;
+          // Saiu pela borda por causa da rolagem: volta na parte da página
+          // que acabou de aparecer do outro lado, já no meio da queda.
+          if (f.life !== undefined) continue;
+          if (f.y < -30) { f.y += h + 30 + Math.random() * 20; f.x = Math.random() * w; }
+          else if (f.y > h + 30) { f.y -= h + 30 + Math.random() * 20; f.x = Math.random() * w; }
+        }
+      }
       for (let i = flakes.length - 1; i >= 0; i--) {
         const f = flakes[i];
         f.phase += dt * 1.3;
@@ -175,6 +196,7 @@ export function Snowfall() {
     const play = () => {
       if (!started || document.hidden || raf) return;
       last = 0;
+      scrollY = window.scrollY;
       raf = requestAnimationFrame(frame);
     };
     const pause = () => { cancelAnimationFrame(raf); raf = 0; };
