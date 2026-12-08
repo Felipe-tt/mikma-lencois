@@ -77,6 +77,17 @@ export async function payPix(baseURL: string, chargeId: string, orderId: string,
   });
 }
 
+/** Manda um aviso assinado qualquer para o webhook de pagamento. */
+export function signedWebhook(baseURL: string, event: string, data: Record<string, unknown>, devMode = false) {
+  const body = JSON.stringify({ event, devMode, data });
+  const signature = createHmac('sha256', WEBHOOK_SECRET).update(body).digest('base64');
+  return fetch(`${baseURL}/api/payment/webhook`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-abacatepay-signature': signature, 'x-mikma-edge': 'e2e-edge' },
+    body,
+  });
+}
+
 /**
  * Autenticador virtual do Chromium (faz o papel do Face ID/digital) para
  * criar e usar passkey nos testes.

@@ -13,6 +13,7 @@ import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { verifyChargePaid } from '@/lib/orders/verifyCharge';
 import { webhookSchema } from './schema';
 import { readBodyText } from '@/lib/body';
+import { isExtraCharge } from '@/lib/orders/extraCharge';
 
 
 export async function POST(req: NextRequest) {
@@ -139,7 +140,7 @@ export async function POST(req: NextRequest) {
   if (eventType === 'transparent.refunded' || eventType === 'checkout.refunded') {
     const charge = (eventType === 'transparent.refunded' ? data.transparent : (data as Record<string, unknown>).checkout) as Record<string, unknown> | undefined;
     const orderId = chargeOrderId(charge);
-    if (orderId) {
+    if (orderId && !await otherEnvironment(orderId, parsed.devMode)) {
       try {
         await markOrderRefunded(orderId, (charge?.id as string) ?? '', data.reason);
       } catch (err) {
@@ -153,9 +154,9 @@ export async function POST(req: NextRequest) {
   if (eventType === 'transparent.disputed' || eventType === 'checkout.disputed') {
     const charge = (eventType === 'transparent.disputed' ? data.transparent : (data as Record<string, unknown>).checkout) as Record<string, unknown> | undefined;
     const orderId = chargeOrderId(charge);
-    if (orderId) {
+    if (orderId && !await otherEnvironment(orderId, parsed.devMode)) {
       try {
-        await recordDispute(orderId, String(charge?.status ?? ''), data.reason);
+        await recordDispute(orderId, String(charge?.status ?? ''), data.reason, String(charge?.id ?? ''));
       } catch (err) {
         Sentry.captureException(err, { tags: { route: 'payment-webhook', step: 'disputed' }, extra: { orderId } });
         return NextResponse.json({ error: 'Falha ao registrar contestação' }, { status: 500 });
@@ -202,6 +203,19 @@ async function gateCharge(orderId: string, chargeId: string, devMode: unknown): 
   return null; // 'paid' ou consulta indisponível: segue pelo aviso assinado
 }
 
+// Aviso de teste para pedido de produção (ou o contrário): não mexe no
+// pedido. O webhook de teste aponta para a mesma URL da loja.
+async function otherEnvironment(orderId: string, devMode: unknown): Promise<boolean> {
+  if (typeof devMode !== 'boolean') return false;
+  const order = (await adminDb.collection('orders').doc(orderId).get()).data();
+  const sandbox = !!(order?.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
+  if (order && devMode !== sandbox) {
+    console.warn('[webhook] aviso de outro ambiente ignorado: pedido %s', orderId);
+    return true;
+  }
+  return false;
+}
+
 async function alertSuspicious(orderId: string, reason: string) {
   Sentry.captureMessage('payment-webhook: pagamento não confirmado na AbacatePay', { level: 'error', extra: { orderId, reason } });
   await adminDb.collection('notifications').doc('seller').collection('items').doc().set({
@@ -229,6 +243,20 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
     const snap = await tx.get(ref);
     if (!snap.exists) return null;
     const o = snap.data()!;
+    // Estorno da cobrança paga em dobro (o painel manda estornar essa): o
+    // pedido segue pago. Antes virava "estornado", com e-mail de reembolso
+    // ao cliente e alerta de pedido estornado ainda ativo.
+    if (isExtraCharge(o.payment, chargeId)) {
+      const done = ((o.payment as { duplicateRefundedTxIds?: string[] } | undefined)?.duplicateRefundedTxIds ?? []).includes(chargeId);
+      if (!done) {
+        tx.update(ref, {
+          'payment.duplicateRefundedTxIds': FieldValue.arrayUnion(chargeId),
+          updatedAt: FieldValue.serverTimestamp(),
+          timeline: FieldValue.arrayUnion({ status: o.status, at: new Date().toISOString(), note: `Cobrança em dobro estornada (id ${chargeId.slice(-8)}). O pedido continua pago.` }),
+        });
+      }
+      return null;
+    }
     if ((o.payment as { refundStatus?: string } | undefined)?.refundStatus === 'done') return null;
     tx.update(ref, {
       'payment.refundStatus': 'done',
@@ -267,7 +295,7 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
 }
 
 // Contestação: UNDER_DISPUTE (aberta), PAID/APPROVED (ganha), REFUNDED (perdida).
-async function recordDispute(orderId: string, chargeStatus: string, reason?: string) {
+async function recordDispute(orderId: string, chargeStatus: string, reason: string | undefined, chargeId: string) {
   const state = chargeStatus === 'UNDER_DISPUTE' ? 'open' : chargeStatus === 'REFUNDED' ? 'lost' : 'won';
   const label = state === 'open' ? 'Contestação aberta pelo cliente' : state === 'lost' ? 'Contestação perdida: valor devolvido ao cliente' : 'Contestação encerrada a favor da loja';
   const ref = adminDb.collection('orders').doc(orderId);
@@ -278,14 +306,16 @@ async function recordDispute(orderId: string, chargeStatus: string, reason?: str
     // Mesmo estado já gravado (duas entregas chegando juntas, antes de uma
     // marcar webhook_deliveries): não repete a linha nem os avisos.
     if ((o.payment as { dispute?: { state?: string } } | undefined)?.dispute?.state === state) return null;
+    // Contestação da cobrança em dobro: perder devolve só ela, o pedido segue pago.
+    const extra = isExtraCharge(o.payment, chargeId);
     tx.update(ref, {
-      'payment.dispute': { state, reason: (reason ?? '').slice(0, 300), at: new Date().toISOString() },
-      ...(state === 'lost' ? { 'payment.refundStatus': 'done', 'payment.refundedAt': FieldValue.serverTimestamp(), 'payment.refundedBy': 'contestacao' } : {}),
+      'payment.dispute': { state, reason: (reason ?? '').slice(0, 300), at: new Date().toISOString(), ...(extra ? { chargeId } : {}) },
+      ...(state === 'lost' && !extra ? { 'payment.refundStatus': 'done', 'payment.refundedAt': FieldValue.serverTimestamp(), 'payment.refundedBy': 'contestacao' } : {}),
       updatedAt: FieldValue.serverTimestamp(),
       timeline: FieldValue.arrayUnion({
         status: o.status,
         at: new Date().toISOString(),
-        note: `${label}${reason && reason !== 'Dispute created' ? ` · ${reason.slice(0, 200)}` : ''}`,
+        note: `${label}${extra ? ` (cobrança em dobro, id ${chargeId.slice(-8)})` : ''}${reason && reason !== 'Dispute created' ? ` · ${reason.slice(0, 200)}` : ''}`,
       }),
     });
     return o;
