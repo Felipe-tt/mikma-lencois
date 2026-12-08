@@ -18,7 +18,7 @@ export async function notifyCardSaved(a: { to: string; brand: string; lastFour: 
     html: [
       emailParagraph(`O cartão <strong>${escapeHtml(card)}</strong> foi salvo na sua conta da Mikma para as próximas compras.`),
       emailParagraph(`<strong>Quando:</strong> ${escapeHtml(when)}<br><strong>De onde:</strong> ${escapeHtml(place)} (IP ${escapeHtml(a.ip)})`),
-      emailParagraph('O número do cartão não fica com a Mikma: ele está guardado com a AbacatePay, que processa os pagamentos.', { muted: true }),
+      emailParagraph('O número do cartão não fica com a Mikma: ele é guardado com criptografia e só a bandeira e o final aparecem para você.', { muted: true }),
       emailCta('Ver cartões salvos', url),
       emailParagraph('<strong>Não foi você?</strong> Remova o cartão em Minha conta, Cartões salvos, e troque a senha agora.', { muted: true }),
     ].join(''),
