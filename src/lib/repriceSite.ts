@@ -51,7 +51,7 @@ const CART_PAGE = 500;
  * Quem mudou fica com o preço antigo até a próxima mudança de preço; o
  * checkout cobra o preço do produto de qualquer jeito.
  */
-async function repriceCarts(newPrice: Map<string, number>): Promise<number> {
+export async function repriceCarts(newPrice: Map<string, number>): Promise<number> {
   let carts = 0;
   let last: QueryDocumentSnapshot | undefined;
   for (;;) {

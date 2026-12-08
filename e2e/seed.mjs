@@ -68,6 +68,15 @@ export async function seed() {
       quantity: 20, reserved: 0, lowStockThreshold: 3, history: [],
     });
   }
+  // Escondidos da loja, só para a alteração em massa do painel (produtos-massa.spec.ts).
+  for (const [id, name] of [['m1', 'Lençol Solteiro Malha Teste A'], ['m2', 'Lençol Solteiro Malha Teste B']]) {
+    await db.collection('products').doc(id).set({
+      name, category: 'Lençóis', price: 9990, storePrice: 9990, tags: [], active: false, weightKg: 0.6,
+      description: `${name}. Produto de teste do painel.`, images: [],
+      variants: [{ id: 'v1', size: 'solteiro', fabric: 'Malha', color: '#FFFFFF', colorName: 'Branco' }],
+      createdAt: new Date(Date.now() - 86_400_000).toISOString(), updatedAt: new Date().toISOString(),
+    });
+  }
   await db.collection('maintenance').doc('status').set({ active: false });
   // Nota do Google como o workflow "Google · nota da loja" grava (selo do rodapé).
   await db.collection('settings').doc('googleRating').set({

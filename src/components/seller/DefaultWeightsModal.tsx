@@ -20,6 +20,9 @@ import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { Overlay } from '@/components/ui/Overlay';
 import { SIZES, SIZE_LABEL } from '@/lib/productOptions';
+
+// "Único" é o tamanho da fronha avulsa: aqui o nome que a equipe reconhece.
+const weightLabel = (s: string) => (s === 'unico' ? 'Fronha' : SIZE_LABEL[s]);
 import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
 
 type Props = {
@@ -49,7 +52,7 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
     for (const s of SIZES) {
       const n = parseFloat((values[s] ?? '').replace(',', '.'));
       if (!n || n <= 0) {
-        setError(`Informe um peso válido para "${SIZE_LABEL[s]}".`);
+        setError(`Informe um peso válido para "${weightLabel(s)}".`);
         return;
       }
       next[s] = n;
@@ -97,7 +100,7 @@ export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
         <div className="flex flex-col gap-2.5">
           {SIZES.map(s => (
             <div key={s} className="flex items-center justify-between gap-3">
-              <label htmlFor={`weight-${s}`} className="text-[13px] font-medium text-mid">{SIZE_LABEL[s]}</label>
+              <label htmlFor={`weight-${s}`} className="text-[13px] font-medium text-mid">{weightLabel(s)}</label>
               <div className="relative w-28">
                 <input
                   id={`weight-${s}`}

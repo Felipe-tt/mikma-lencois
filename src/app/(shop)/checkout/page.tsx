@@ -247,6 +247,8 @@ export default function CheckoutPage() {
   const [pixThresholdCents, setPixThreshold] = useState(180000);
   const [cardMin, setCardMin] = useState(cardMinCents());
   const [pixDiscountPct, setPixDiscountPct]  = useState(10);
+  // Regra do desconto já veio do servidor (o "falta pouco" não aparece com o valor padrão).
+  const [pixRuleLoaded, setPixRuleLoaded] = useState(false);
   const [cardFees, setCardFees] = useState<PublicCardFees>(() => publicCardFees(undefined));
 
 
@@ -366,6 +368,7 @@ export default function CheckoutPage() {
         if (d) {
           setPixThreshold(d.pixDiscountThresholdCents);
           setPixDiscountPct(d.pixDiscountPct);
+          setPixRuleLoaded(true);
           if (typeof d.cardMinCents === 'number') setCardMin(d.cardMinCents);
           if (d.cardFees) setCardFees(publicCardFees(d.cardFees));
         }
@@ -647,6 +650,12 @@ export default function CheckoutPage() {
   if (payMethod === 'credit' && !cardAllowed && subtotal > 0) setPayMethod('pix');
   if (installments > maxInstall) setInstall(maxInstall);
   const installVal   = Math.round(creditTotal / installments);
+  // Quanto o PIX sai mais barato que o cartão à vista (desconto do PIX e a
+  // taxa da operadora, que só o cartão tem). É o que incentiva o PIX.
+  const pixSaves     = cardAllowed ? Math.max(0, cardTotalFor(1) - pixTotal) : 0;
+  // Falta pouco para ganhar o desconto do PIX (regra: produtos acima do mínimo).
+  const pixMissing   = pixRuleLoaded && pixDiscount === 0 && pixThresholdCents > 0 && pixDiscountPct > 0 && subtotal > 0
+    ? pixThresholdCents - subtotal : 0;
   // Maior parcelamento sem juros (a tabela cobra juros a partir de certa parcela).
   const noFeeInstall = (() => { for (let n = maxInstall; n >= 1; n--) if (installmentFeeRate(n) === 0) return n; return 1; })();
   // Taxa efetiva ao mês e ao ano dos juros do parcelamento (CDC art. 52, II).
@@ -1115,17 +1124,36 @@ export default function CheckoutPage() {
                       <div className="flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-bold text-ink">PIX</p>
-                          {pixDiscount > 0 && (
-                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          {pixDiscount > 0 ? (
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
                               {pixDiscountPct}% de desconto
+                            </span>
+                          ) : pixSaves > 0 && (
+                            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
+                              Mais barato
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-xs text-faint">
-                          {pixDiscount > 0
-                            ? `${formatCurrency(pixTotal)} no PIX · você economiza ${formatCurrency(pixDiscount)}`
-                            : 'Aprovação na hora'}
-                        </p>
+                        {pixSaves > 0 ? (
+                          <p className="mt-1 text-xs text-mid">
+                            <strong className="tabular-nums text-[15px] font-bold text-ink">{formatCurrency(pixTotal)}</strong>
+                            {' '}<span className="tabular-nums text-faint line-through">{formatCurrency(cardTotalFor(1))}</span>
+                            <span className="mt-0.5 block font-semibold text-emerald-700 dark:text-emerald-400">
+                              Você economiza {formatCurrency(pixSaves)} em relação ao cartão
+                            </span>
+                          </p>
+                        ) : (
+                          <p className="mt-0.5 text-xs text-faint">
+                            {pixDiscount > 0
+                              ? `${formatCurrency(pixTotal)} no PIX · você economiza ${formatCurrency(pixDiscount)}`
+                              : 'Aprovação na hora'}
+                          </p>
+                        )}
+                        {pixMissing > 0 && (
+                          <p className="mt-1 text-[11px] text-faint">
+                            Faltam {formatCurrency(pixMissing)} em produtos para ganhar {pixDiscountPct}% de desconto no PIX.
+                          </p>
+                        )}
                       </div>
                     </button>
 
@@ -1159,6 +1187,18 @@ export default function CheckoutPage() {
                           </div>
                         </div>
                       </button>
+
+                        {/* Escolheu cartão: lembra quanto o PIX economiza, com um toque para trocar. */}
+                        {payMethod === 'credit' && pixSaves > 0 && (
+                          <div className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3.5 py-2.5 sm:ml-13 dark:bg-emerald-500/10">
+                            <p className="text-[12px] leading-snug text-emerald-800 dark:text-emerald-300">
+                              No PIX você paga <strong className="tabular-nums font-bold">{formatCurrency(pixTotal)}</strong>, <strong className="tabular-nums font-bold">{formatCurrency(pixSaves)}</strong> a menos que no cartão.
+                            </p>
+                            <button type="button" onClick={() => setPayMethod('pix')} className="min-h-9 rounded-full bg-emerald-700 px-3.5 text-[12px] font-semibold text-white transition-colors hover:bg-emerald-800">
+                              Pagar com PIX
+                            </button>
+                          </div>
+                        )}
 
                         {/* Seletor de parcelas: fora do botão do cartão (botão dentro de botão é inválido) */}
                         {payMethod === 'credit' && maxInstall > 1 && (
