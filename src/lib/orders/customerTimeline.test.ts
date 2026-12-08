@@ -86,7 +86,7 @@ describe('anotações internas da equipe', () => {
     const t = customerTimeline([
       { status: 'paid', at: '2026-01-01T10:00:00Z', note: 'PIX confirmado' },
       { status: 'paid', at: '2026-01-01T11:00:00Z', note: 'Pedido conferido pela equipe: envio liberado' },
-      { status: 'paid', at: '2026-01-01T12:00:00Z', note: 'Segunda cobrança paga (PIX confirmado · txId: x). Estorne esta cobrança no painel da AbacatePay (id y).' },
+      { status: 'paid', at: '2026-01-01T12:00:00Z', note: 'Segunda cobrança paga (PIX confirmado · txId: x). Estorne a cobrança em dobro pelo aviso no topo do pedido (id y).' },
     ]);
     expect(t).toHaveLength(1);
   });

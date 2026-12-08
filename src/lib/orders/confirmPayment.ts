@@ -131,7 +131,7 @@ export async function confirmOrderPaid(
         if ((pay.duplicateTxIds ?? []).includes(txId)) return null;
         const msg = pay.confirmedManuallyBy
           ? `Pagamento pela AbacatePay (${note}) chegou depois de o pedido ser marcado como pago manualmente. Se o cliente também pagou por fora, estorne um dos dois.`
-          : `Segunda cobrança paga (${note}). Estorne esta cobrança no painel da AbacatePay (id ${txId}).`;
+          : `Segunda cobrança paga (${note}). Estorne a cobrança em dobro pelo aviso no topo do pedido (id ${txId.slice(-8)}).`;
         tx.update(orderRef, {
           'payment.duplicateTxIds': FieldValue.arrayUnion(txId),
           updatedAt: FieldValue.serverTimestamp(),

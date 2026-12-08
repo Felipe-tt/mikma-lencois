@@ -586,6 +586,28 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     }
   }
 
+  // Cobrança paga em dobro: estorna só ela, o pedido segue pago.
+  async function refundDuplicate(chargeId: string) {
+    if (!order) return;
+    const { confirmed } = await confirmDialog({
+      message: 'Estornar a cobrança em dobro pela AbacatePay?',
+      detail: 'O valor dessa cobrança volta para o cliente pelo mesmo meio de pagamento. O pedido continua pago. Não tem como desfazer.',
+      confirmLabel: 'Estornar agora',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+    setRefunding(true);
+    setRefundError(null);
+    try {
+      const { res, data } = await callApi(`/api/orders/${order.id}/refund-duplicate`, { method: 'POST', body: { chargeId } });
+      if (!res.ok) setRefundError(data.error ?? 'Não foi possível estornar.');
+    } catch {
+      setRefundError('Erro de conexão. Confira na AbacatePay antes de tentar de novo.');
+    } finally {
+      setRefunding(false);
+    }
+  }
+
   async function markRefunded() {
     if (!order) return;
     const { confirmed, value: note } = await confirmDialog({
@@ -844,6 +866,30 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             </p>
           </div>
         )}
+
+        {/* ── Cliente pagou o mesmo pedido duas vezes ── */}
+        {(() => {
+          const refunded = order.payment.duplicateRefundedTxIds ?? [];
+          const pending = (order.payment.duplicateTxIds ?? []).filter(id => !refunded.includes(id));
+          if (!pending.length) return null;
+          return (
+            <div role="alert" className="rounded-2xl border-2 border-red-400 bg-red-50 px-5 py-4">
+              <p className="mb-1 text-[14px] font-bold text-ink">{pending.length > 1 ? `O cliente pagou este pedido ${pending.length + 1} vezes` : 'O cliente pagou este pedido duas vezes'}</p>
+              <p className="text-[13px] leading-relaxed text-ink/80">
+                O pedido já estava pago quando chegou outro pagamento. Estorne a cobrança a mais: o pedido continua pago e o cliente recebe de volta só o que pagou em dobro.
+              </p>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                {pending.map(id => (
+                  <button key={id} onClick={() => refundDuplicate(id)} disabled={refunding}
+                    className="w-full rounded-full bg-red-600 px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50 sm:w-auto">
+                    {refunding ? 'Estornando…' : `Estornar cobrança em dobro (${id.slice(-8)})`}
+                  </button>
+                ))}
+              </div>
+              {refundError && <p className="mt-2 text-[12px] text-red-600">{refundError}</p>}
+            </div>
+          );
+        })()}
 
         {/* ── Pagamento recebido com o pedido já cancelado/expirado ── */}
         {order.payment.lateCaptureTxId && !order.payment.paidAt && order.payment.refundStatus !== 'done' && (

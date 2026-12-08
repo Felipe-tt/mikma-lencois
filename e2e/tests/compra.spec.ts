@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { addToCart, charges, expirePix, goToPayment, login, payPix, prepare, signedWebhook, staffLogin } from './helpers';
-import { db, emptyCart, readOrder } from './db';
+import { ABACATE, addToCart, charges, expirePix, goToPayment, login, payPix, prepare, signedWebhook, staffLogin } from './helpers';
+import { db, emptyCart, forgetPasskeys, readOrder } from './db';
 
 test.beforeEach(async ({ context }) => { await prepare(context); });
 
@@ -85,6 +85,47 @@ test('estorno da cobrança paga em dobro não estorna o pedido', async ({ page, 
   expect((await signedWebhook(baseURL!, 'transparent.refunded', { transparent: { id: charge.id, externalId: orderId, status: 'REFUNDED' } })).status).toBe(200);
   order = await readOrder(orderId);
   expect(order.payment?.refundStatus).toBe('done');
+});
+
+test('painel estorna a cobrança paga em dobro e o pedido segue pago', async ({ page, browser, baseURL }) => {
+  test.setTimeout(180_000);
+  await emptyCart('cliente@e2e.mikma');
+  await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+  await addToCart(page, 'p1');
+  const before = (await charges()).length;
+  await (await goToPayment(page)).click();
+  await expect.poll(async () => (await charges()).length).toBeGreaterThan(before);
+  const charge = (await charges()).at(-1)!;
+  const orderId = charge.externalId!;
+  expect((await payPix(baseURL!, charge.id, orderId, charge.amount)).status).toBe(200);
+  await expect.poll(async () => (await readOrder(orderId)).status).toBe('paid');
+
+  // Segunda cobrança do mesmo pedido, paga também: a loja registra o dobro.
+  const segunda = await (await fetch(`${ABACATE}/v2/transparents/create`, {
+    method: 'POST', headers: { authorization: 'Bearer e2e', 'content-type': 'application/json' },
+    body: JSON.stringify({ method: 'PIX', data: { amount: charge.amount, externalId: orderId } }),
+  })).json() as { data: { id: string } };
+  expect((await payPix(baseURL!, segunda.data.id, orderId, charge.amount)).status).toBe(200);
+  await expect.poll(async () => (await readOrder(orderId)).payment?.duplicateTxIds ?? []).toContain(segunda.data.id);
+
+  const staff = await browser.newContext();
+  await prepare(staff);
+  const panel = await staff.newPage();
+  await forgetPasskeys('admin@e2e.mikma');
+  await staffLogin(panel, 'admin@e2e.mikma', 'senha-e2e-123');
+  await panel.goto(`/painel/pedidos/${orderId}`);
+  await expect(panel.getByText('O cliente pagou este pedido duas vezes')).toBeVisible();
+  await panel.getByRole('button', { name: /Estornar cobrança em dobro/ }).click();
+  await panel.getByRole('dialog').getByRole('button', { name: 'Estornar agora' }).click();
+  await expect(panel.getByText('O cliente pagou este pedido duas vezes')).toHaveCount(0);
+
+  const order = await readOrder(orderId);
+  expect(order.status).toBe('paid');
+  expect(order.payment?.refundStatus).toBeUndefined();
+  expect(order.payment?.duplicateRefundedTxIds).toContain(segunda.data.id);
+  expect((await charges()).find(c => c.id === segunda.data.id)?.status).toBe('REFUNDED');
+  expect((await charges()).find(c => c.id === charge.id)?.status).toBe('PAID');
+  await staff.close();
 });
 
 test('webhook com assinatura falsa é recusado e não paga nada', async ({ request }) => {
