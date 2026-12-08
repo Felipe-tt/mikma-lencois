@@ -2,10 +2,10 @@
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { IconAlert, IconSearch, IconProducts } from '@/components/ui/Icon';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, query, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import type { Product } from '@/types';
@@ -13,6 +13,30 @@ import { formatCurrency } from '@/lib/utils/format';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { readDraftName } from '@/lib/productDraft';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
+import { CATEGORIES, SIZES, SIZE_LABEL } from '@/lib/productOptions';
+import { siteRuleFrom, type SitePriceRule } from '@/lib/sitePrice';
+import { BulkEditModal } from '@/components/seller/BulkEditModal';
+
+// Onde a lista estava ao abrir um produto: na volta do "Editar", a tela
+// continua no mesmo ponto (antes voltava para o topo), com a mesma busca.
+const RETURN_KEY = 'painel-produtos-volta';
+type ReturnState = { y: number; search: string; cat: string; size: string };
+
+function readReturn(): ReturnState | null {
+  try {
+    const raw = sessionStorage.getItem(RETURN_KEY);
+    sessionStorage.removeItem(RETURN_KEY);
+    const v = raw ? JSON.parse(raw) as Partial<ReturnState> : null;
+    return v && typeof v.y === 'number' ? { y: v.y, search: String(v.search ?? ''), cat: String(v.cat ?? ''), size: String(v.size ?? '') } : null;
+  } catch { return null; }
+}
+
+/** Tamanho do produto (o da primeira variação); fronha avulsa é "unico". */
+const sizeOf = (p: Product) => p.variants?.[0]?.size ?? '';
+const sizeChipLabel = (s: string) => (s === 'unico' ? 'Fronha' : SIZE_LABEL[s] ?? s);
+
+const chip = (on: boolean) =>
+  `border min-h-9 rounded-full px-3.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors ${on ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm'}`;
 
 export default function PainelProdutosPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -23,11 +47,59 @@ export default function PainelProdutosPage() {
   const [loadError, setLoadError] = useState(false);
   // Cadastro que ficou pela metade neste aparelho (rascunho salvo sozinho).
   const draftName = useClientValue(readDraftName, null);
+  const [cat, setCat] = useState('');
+  const [size, setSize] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [rule, setRule] = useState<SitePriceRule | null>(null);
+  const pendingScroll = useRef<number | null>(null);
+
+  // Regra do preço do site (acréscimo das Configurações), para a prévia da alteração em massa.
+  useEffect(() => {
+    getDoc(doc(db, 'settings', 'store'))
+      .then(snap => setRule(siteRuleFrom(snap.data())))
+      .catch(() => setRule(siteRuleFrom(undefined)));
+  }, []);
+
+  // Volta do "Editar": mesma busca e filtros (no primeiro retrato da lista
+  // depois de abrir a tela, abaixo) e a rolagem depois que a lista aparece.
+  const restored = useRef(false);
+  useLayoutEffect(() => {
+    if (pendingScroll.current === null || loading) return;
+    const y = pendingScroll.current;
+    pendingScroll.current = null;
+    // Tenta por alguns quadros: o Next leva a página nova para o topo ao
+    // terminar a navegação, e a lista pode ainda estar crescendo.
+    let tries = 30;
+    const go = () => {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      if (Math.abs(window.scrollY - y) > 2 && --tries > 0) requestAnimationFrame(go);
+    };
+    requestAnimationFrame(go);
+  });
+
+  function rememberPlace() {
+    try {
+      sessionStorage.setItem(RETURN_KEY, JSON.stringify({ y: window.scrollY, search, cat, size } satisfies ReturnState));
+    } catch { /* sem sessionStorage: volta para o topo, como antes */ }
+  }
 
   useEffect(() => {
+    // O Next guarda esta tela escondida enquanto o produto é editado e
+    // refaz os efeitos na volta: cada volta confere de novo onde estava.
+    restored.current = false;
     return onSnapshot(
       query(collection(db, 'products'), orderBy('createdAt', 'desc')),
-      snap => { setProducts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Product))); setLoading(false); setLoadError(false); },
+      snap => {
+        setProducts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Product))); setLoading(false); setLoadError(false);
+        if (restored.current) return;
+        restored.current = true;
+        const back = readReturn();
+        if (!back) return;
+        pendingScroll.current = back.y;
+        setSearch(back.search); setCat(back.cat); setSize(back.size);
+      },
       err => { console.error('[painel/produtos] onSnapshot:', err); setLoading(false); setLoadError(true); }
     );
   }, []);
@@ -79,7 +151,30 @@ export default function PainelProdutosPage() {
 
   const filtered = products.filter(p =>
     p.name.toLowerCase().includes(search.toLowerCase())
+    && (!cat || p.category === cat)
+    && (!size || sizeOf(p) === size)
   );
+  // Tamanhos que existem no catálogo, na ordem do cadastro.
+  const sizesInUse = SIZES.filter(s => products.some(p => sizeOf(p) === s));
+  const selectedProducts = products.filter(p => selected.has(p.id));
+  const allFilteredSelected = filtered.length > 0 && filtered.every(p => selected.has(p.id));
+
+  function toggle(id: string) {
+    setSelected(cur => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+  function toggleAllFiltered() {
+    setSelected(cur => {
+      const next = new Set(cur);
+      for (const p of filtered) {
+        if (allFilteredSelected) next.delete(p.id); else next.add(p.id);
+      }
+      return next;
+    });
+  }
 
   if (loadError) return (
     <div className="mx-auto max-w-6xl"><PanelErrorState onRetry={() => window.location.reload()} /></div>
@@ -116,7 +211,14 @@ export default function PainelProdutosPage() {
         </div>
       )}
 
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row">
+      {notice && (
+        <div role="status" className="border mb-4 flex items-center justify-between gap-3 rounded-lg border-emerald-200 bg-emerald-50 px-4 py-3 text-[12.5px] font-semibold text-emerald-800">
+          {notice}
+          <button type="button" onClick={() => setNotice('')} className="text-[12px] font-medium text-emerald-800/70 hover:text-emerald-900">Fechar</button>
+        </div>
+      )}
+
+      <div className="mb-3 flex flex-col gap-3 sm:flex-row">
         <div className="relative min-w-0 flex-1">
           <svg aria-hidden="true" className="absolute top-1/2 left-3 -translate-y-1/2 text-faint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input
@@ -143,6 +245,30 @@ export default function PainelProdutosPage() {
         </div>
       </div>
 
+      {/* Filtros por categoria e tamanho: servem também para selecionar de uma vez. */}
+      <div className="mb-4 flex flex-col gap-2">
+        <div className="-mx-1 scrollbar-none flex gap-1.5 overflow-x-auto px-1" role="group" aria-label="Filtrar por categoria">
+          <button type="button" aria-pressed={!cat} onClick={() => setCat('')} className={chip(!cat)}>Todas</button>
+          {CATEGORIES.map(c => (
+            <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(cat === c ? '' : c)} className={chip(cat === c)}>{c}</button>
+          ))}
+        </div>
+        {sizesInUse.length > 1 && (
+          <div className="-mx-1 scrollbar-none flex gap-1.5 overflow-x-auto px-1" role="group" aria-label="Filtrar por tamanho">
+            <button type="button" aria-pressed={!size} onClick={() => setSize('')} className={chip(!size)}>Todos os tamanhos</button>
+            {sizesInUse.map(s => (
+              <button key={s} type="button" aria-pressed={size === s} onClick={() => setSize(size === s ? '' : s)} className={chip(size === s)}>{sizeChipLabel(s)}</button>
+            ))}
+          </div>
+        )}
+        {filtered.length > 0 && (
+          <label className="flex min-h-9 w-fit cursor-pointer items-center gap-2.5 text-[12.5px] font-semibold text-mid">
+            <input type="checkbox" checked={allFilteredSelected} onChange={toggleAllFiltered} className="h-4 w-4 accent-ink" />
+            {allFilteredSelected ? 'Desmarcar' : 'Selecionar'} {cat || size || search ? 'os filtrados' : 'todos'} ({filtered.length})
+          </label>
+        )}
+      </div>
+
       {filtered.length === 0 ? (
         <div className="border border-mist bg-paper rounded-xl py-16 text-center">
           {search ? <IconSearch size={36} className="mx-auto mb-3 text-mist" /> : <IconProducts size={36} className="mx-auto mb-3 text-mist" />}
@@ -152,7 +278,8 @@ export default function PainelProdutosPage() {
       ) : (
         <div className="bg-paper border border-mist overflow-x-auto rounded-xl">
           {/* Header */}
-          <div className="border-mist hidden min-w-[700px] grid-cols-[56px_minmax(160px,1fr)_100px_90px_90px_120px] gap-4 border-b bg-warm px-4 py-3 sm:grid">
+          <div className="border-mist hidden min-w-[700px] grid-cols-[24px_56px_minmax(160px,1fr)_100px_90px_90px_120px] gap-4 border-b bg-warm px-4 py-3 sm:grid">
+            <span aria-hidden="true" />
             <span className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase"></span>
             <span className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Produto</span>
             <span className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Categoria</span>
@@ -165,8 +292,12 @@ export default function PainelProdutosPage() {
             return (
               <div
                 key={p.id}
-                className={`grid grid-cols-[40px_1fr] items-center gap-x-3 gap-y-2.5 px-4 py-3 transition-colors hover:bg-warm sm:min-w-[700px] sm:grid-cols-[56px_minmax(160px,1fr)_100px_90px_90px_120px] sm:gap-4 ${idx < filtered.length - 1 ? 'border-mist border-b' : ''}`}
+                className={`grid grid-cols-[24px_40px_1fr] items-center gap-x-3 gap-y-2.5 px-4 py-3 transition-colors hover:bg-warm sm:min-w-[700px] sm:grid-cols-[24px_56px_minmax(160px,1fr)_100px_90px_90px_120px] sm:gap-4 ${selected.has(p.id) ? 'bg-clay/5' : ''} ${idx < filtered.length - 1 ? 'border-mist border-b' : ''}`}
               >
+                <input
+                  type="checkbox" checked={selected.has(p.id)} onChange={() => toggle(p.id)}
+                  aria-label={`Selecionar ${p.name}`} className="h-4 w-4 cursor-pointer accent-ink"
+                />
                 {/* Thumb */}
                 <div className="border border-mist relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-warm">
                   {p.images?.[0] ? (
@@ -203,7 +334,7 @@ export default function PainelProdutosPage() {
 
                 {/* Actions: no celular vão numa segunda linha, senão espremiam
                     o nome do produto até "Len…". */}
-                <div className="col-span-2 flex items-center justify-between gap-3 pl-[52px] sm:col-span-1 sm:justify-end sm:pl-0">
+                <div className="col-span-3 flex items-center justify-between gap-3 pl-[88px] sm:col-span-1 sm:justify-end sm:pl-0">
                   <button
                     onClick={() => toggleActive(p.id, p.active)}
                     disabled={isBusy}
@@ -216,6 +347,7 @@ export default function PainelProdutosPage() {
                   <div className="flex items-center gap-1">
                     <Link
                       href={`/painel/produtos/${p.id}`}
+                      onClick={rememberPlace}
                       className="inline-flex min-h-10 items-center rounded-xl px-3 text-[12.5px] font-semibold text-clay transition-colors hover:bg-warm hover:text-clay-d"
                     >
                       Editar
@@ -236,7 +368,33 @@ export default function PainelProdutosPage() {
         </div>
       )}
 
-      <p className="mt-3 text-[11px] text-faint">{filtered.length} produto{filtered.length !== 1 ? 's' : ''}</p>
+      <p className={`mt-3 text-[11px] text-faint ${selected.size ? 'mb-24' : ''}`}>{filtered.length} produto{filtered.length !== 1 ? 's' : ''}</p>
+
+      {/* Barra das alterações em massa, enquanto houver produto marcado. */}
+      {selected.size > 0 && (
+        <div className="above-panel-tabbar border-mist fixed right-0 left-0 z-40 border-t bg-paper/95 shadow-modal backdrop-blur-sm lg:left-64 lg:pb-[env(safe-area-inset-bottom)]">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3 sm:px-8">
+            <p className="text-[13px] font-semibold text-ink">{selected.size} selecionado{selected.size === 1 ? '' : 's'}</p>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setSelected(new Set())} className="min-h-10 rounded-xl px-3 text-[13px] font-medium text-mid hover:bg-warm hover:text-ink">
+                Limpar
+              </button>
+              <button type="button" onClick={() => { setNotice(''); setBulkOpen(true); }} disabled={!rule} className="min-h-10 rounded-xl bg-ink px-4 text-[13px] font-semibold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50">
+                Alterar selecionados
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {bulkOpen && rule && (
+        <BulkEditModal
+          products={selectedProducts}
+          rule={rule}
+          onClose={() => setBulkOpen(false)}
+          onDone={msg => { setNotice(msg); setSelected(new Set()); }}
+        />
+      )}
     </div>
   );
 }
