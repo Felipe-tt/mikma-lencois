@@ -10,7 +10,9 @@ import { SNOW_BURST_EVENT } from '@/lib/christmasBurst';
  * - para quando a aba fica em segundo plano;
  * - quem pede menos movimento no sistema não vê neve caindo;
  * - o cliente desliga no rodapé (fica guardado no navegador).
- * Os flocos desviam do dedo ou do mouse, e `snowBurst(x, y)`
+ * Três camadas de profundidade (fundo pequeno e lento, frente maior e mais
+ * rápida) e uma brisa que muda de lado; janela redimensionada espalha os
+ * flocos pela tela nova. Os flocos desviam do dedo ou do mouse, e `snowBurst(x, y)`
  * (lib/christmasBurst.ts) solta uma rajada a partir de um ponto.
  * A neve está "no ar da página": rolar a página leva os flocos junto
  * (antes ficavam parados na tela, como se a neve seguisse quem rola), e a
@@ -46,6 +48,10 @@ export function useSnowSetting(): [boolean, (on: boolean) => void] {
 interface Flake {
   x: number; y: number; r: number; vy: number; vx: number;
   phase: number; sway: number; alpha: number; crystal: boolean; spin: number; angle: number;
+  /** Profundidade de 0 (fundo) a 1 (perto): tamanho, velocidade e vento. */
+  z: number;
+  /** Giro do cristal em torno do próprio eixo (achata e volta, como caindo de verdade). */
+  tumble: number;
   life?: number;
 }
 
@@ -108,31 +114,46 @@ export function Snowfall() {
     let scrollY = window.scrollY;
     const pointer = { x: -9999, y: -9999 };
 
+    // Vento: brisa lenta que muda de lado e de força (soma de senos, sem
+    // padrão visível). Perto sente mais que o fundo, e isso dá profundidade.
+    let windT = Math.random() * 100;
+    const windAt = (t: number) => 14 * Math.sin(t * 0.11) + 9 * Math.sin(t * 0.27 + 1.3) + 4 * Math.sin(t * 0.71 + 2.1);
+
     const make = (top: boolean): Flake => {
-      const isCrystal = Math.random() < 0.1;
-      const r = isCrystal ? 4 + Math.random() * 5 : 1 + Math.random() * 2.2;
+      // Três camadas: muito floco pequeno no fundo, poucos grandes na frente.
+      const roll = Math.random();
+      const z = roll < 0.55 ? Math.random() * 0.35 : roll < 0.9 ? 0.35 + Math.random() * 0.35 : 0.7 + Math.random() * 0.3;
+      const isCrystal = z > 0.45 && Math.random() < 0.12;
+      const r = isCrystal ? 3.5 + z * 5 + Math.random() * 1.5 : 0.6 + z * 2.6 + Math.random() * 0.6;
       return {
-        x: Math.random() * w,
-        y: top ? -20 - Math.random() * h * 0.3 : Math.random() * h,
+        // Nasce um pouco além das bordas: com vento, o lado de onde ele sopra não fica vazio.
+        x: -60 + Math.random() * (w + 120),
+        y: top ? -10 - Math.random() * 60 : Math.random() * h,
         r,
-        vy: 18 + r * 7 + Math.random() * 14,
+        vy: 14 + z * 46 + Math.random() * 10,
         vx: 0,
         phase: Math.random() * Math.PI * 2,
-        sway: 8 + Math.random() * 18,
-        alpha: 0.35 + Math.random() * 0.4,
+        sway: 4 + z * 16 + Math.random() * 8,
+        alpha: 0.28 + z * 0.55 + Math.random() * 0.12,
         crystal: isCrystal,
-        spin: (Math.random() - 0.5) * 0.8,
+        spin: (Math.random() - 0.5) * 0.9,
         angle: Math.random() * Math.PI,
+        z,
+        tumble: Math.random() * Math.PI * 2,
       };
     };
 
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const oldW = w, oldH = h;
       w = window.innerWidth; h = window.innerHeight;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      // Celular com menos flocos: a tela é menor e a bateria agradece.
-      const target = Math.round(Math.min(w < 640 ? 28 : 65, (w * h) / 18_000));
+      // Janela mudou de tamanho: os flocos se espalham pela tela nova. Antes
+      // ficavam onde estavam e a faixa nova (ao alargar) ficava sem neve.
+      if (oldW && oldH) for (const f of flakes) { f.x = f.x * (w / oldW); f.y = f.y * (h / oldH); }
+      // Densidade pela área da tela; celular com menos (bateria).
+      const target = Math.round(Math.min(w < 640 ? 70 : 190, (w * h) / 7_000));
       if (flakes.length < target) for (let i = flakes.length; i < target; i++) flakes.push(make(false));
       else flakes = flakes.slice(0, target);
     };
@@ -158,22 +179,31 @@ export function Snowfall() {
           else if (f.y > h + 30) { f.y -= h + 30 + Math.random() * 20; f.x = Math.random() * w; }
         }
       }
+      windT += dt;
+      const wind = windAt(windT);
       for (let i = flakes.length - 1; i >= 0; i--) {
         const f = flakes[i];
-        f.phase += dt * 1.3;
+        f.phase += dt * (0.8 + f.z);
+        f.tumble += dt * (0.6 + Math.abs(f.spin) * 2);
         // Desvia do ponteiro: empurra para os lados com força que cai com a distância.
         const dx = f.x - pointer.x, dy = f.y - pointer.y;
         const d2 = dx * dx + dy * dy;
         if (d2 < 12_000) f.vx += (dx / Math.sqrt(d2 + 1)) * 260 * dt;
         f.vx *= 0.94;
-        f.x += (Math.sin(f.phase) * f.sway + f.vx) * dt;
-        f.y += f.vy * dt;
+        f.x += (Math.sin(f.phase) * f.sway + f.vx + wind * (0.35 + f.z)) * dt;
+        // Rajada de lado também tira um pouco da queda, como na neve de verdade.
+        f.y += (f.vy + Math.cos(f.phase * 0.7) * 4) * dt;
         f.angle += f.spin * dt;
         if (f.life !== undefined) {
           f.life -= dt;
           if (f.life <= 0) { flakes.splice(i, 1); continue; }
         }
-        if (f.y > h + 20 || f.x < -40 || f.x > w + 40) {
+        if (f.life === undefined) {
+          // Saiu por um lado (vento): entra pelo outro na mesma altura.
+          if (f.x < -60) f.x += w + 120;
+          else if (f.x > w + 60) f.x -= w + 120;
+        }
+        if (f.y > h + 20 || (f.life !== undefined && (f.x < -60 || f.x > w + 60))) {
           if (f.life !== undefined) { flakes.splice(i, 1); continue; }
           Object.assign(f, make(true));
         }
@@ -183,6 +213,8 @@ export function Snowfall() {
           ctx.save();
           ctx.translate(f.x, f.y);
           ctx.rotate(f.angle);
+          // Gira no próprio eixo: o cristal achata e volta enquanto cai.
+          ctx.scale(0.35 + 0.65 * Math.abs(Math.cos(f.tumble)), 1);
           ctx.drawImage(crystal, -size, -size, size * 2, size * 2);
           ctx.restore();
         } else {
