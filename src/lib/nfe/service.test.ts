@@ -61,7 +61,15 @@ vi.mock('@/lib/firebase/admin', () => {
       for (const [k, v] of Object.entries(data)) setPath(d, k, v === DELETE ? DELETE : structuredClone(v));
     },
   });
-  const col = (path: string) => ({ doc: (id = Math.random().toString(36).slice(2)) => ref(`${path}/${id}`) });
+  const col = (path: string) => ({
+    doc: (id = Math.random().toString(36).slice(2)) => ref(`${path}/${id}`),
+    // Só igualdade, que é o que o serviço usa nas buscas.
+    where: (field: string, _op: '==', value: unknown) => ({ limit: () => ({ get: async () => ({
+      docs: [...h.docs.keys()]
+        .filter(p => p.startsWith(`${path}/`) && !p.slice(path.length + 1).includes('/') && getPath(h.docs.get(p), field) === value)
+        .map(p => ({ id: p.slice(path.length + 1), ref: ref(p), get: (f: string) => getPath(h.docs.get(p), f) })),
+    }) }) }),
+  });
   type Ref = ReturnType<typeof ref>;
   return {
     adminAuth: { getUser: async () => ({ email: 'cliente@ex.com' }) },
@@ -76,7 +84,7 @@ vi.mock('@/lib/firebase/admin', () => {
   };
 });
 
-const { issueNfe, issueNfeDevolucao, inutilizeNfe } = await import('./service');
+const { issueNfe, issueNfeDevolucao, inutilizeNfe, warnStaleNfeErrors } = await import('./service');
 const { buildNfe, chaveAcesso } = await import('./payload');
 const { nfeConfigFrom } = await import('./config');
 
@@ -189,5 +197,34 @@ describe('nota de devolução espelha o IBS/CBS da venda', () => {
     expect('IBSCBS' in n.det[0].imposto).toBe(false);
     expect(n.det[0].prod.cAtivSN).toBe('01');
     expect(n.total.IBSCBSTot).toBeUndefined();
+  });
+});
+
+describe('aviso de número parado', () => {
+  const DIA = 86_400_000;
+  const velho = new Date(Date.now() - 5 * DIA).toISOString();
+  const novo = new Date(Date.now() - DIA).toISOString();
+  const avisos = () => [...h.docs.keys()].filter(p => p.startsWith('notifications/seller/items/')).map(p => h.docs.get(p)!.message as string);
+  beforeEach(() => h.docs.clear());
+
+  it('avisa da nota de venda e da de devolução rejeitadas há dias, uma vez só', async () => {
+    h.docs.set('orders/ord_venda', { nfe: { status: 'erro', numero: 7, serie: 1, updatedAt: velho } });
+    h.docs.set('orders/ord_troca', {
+      nfeDevErro: true,
+      nfeDev: {
+        ret_a: { status: 'erro', numero: 9, serie: 1, updatedAt: velho },
+        ret_b: { status: 'autorizada', numero: 10, serie: 1, updatedAt: velho },
+      },
+    });
+    expect(await warnStaleNfeErrors()).toBe(2);
+    expect(avisos()).toEqual(expect.arrayContaining([expect.stringMatching(/a nota nº 7/), expect.stringMatching(/nota de devolução nº 9/)]));
+    expect(h.docs.get('orders/ord_troca')).not.toHaveProperty('nfeDevErro');
+    expect(await warnStaleNfeErrors()).toBe(0);
+  });
+
+  it('rejeitada há pouco: espera, e a marca fica para a próxima volta', async () => {
+    h.docs.set('orders/ord_troca', { nfeDevErro: true, nfeDev: { ret_a: { status: 'erro', numero: 9, serie: 1, updatedAt: novo } } });
+    expect(await warnStaleNfeErrors()).toBe(0);
+    expect(h.docs.get('orders/ord_troca')).toHaveProperty('nfeDevErro', true);
   });
 });
