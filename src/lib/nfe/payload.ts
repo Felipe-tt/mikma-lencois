@@ -440,6 +440,24 @@ export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConf
   return { chave, nfe: { indSinc: 1, idLote: id.numero, NFe: { infNFe } } };
 }
 
+/**
+ * Quanto as peças valeram na nota da venda: preço menos a parte do desconto
+ * mais a parte do acréscimo do cartão, por linha, proporcional à quantidade
+ * que voltou (sem o frete). Peça que não está no pedido vai pelo preço.
+ */
+export function valorVendido(order: NfeOrder, pecas: NfeOrderItem[]): number {
+  const a = amounts(order);
+  const discounts = apportion(a.discountCents, a.gross);
+  const others = apportion(Math.max(0, a.otherCents), a.gross);
+  return pecas.reduce((total, p) => {
+    const i = order.items.findIndex(v => v.sku === p.sku);
+    const line = order.items[i];
+    if (!line || line.quantity <= 0) return total + p.unitPrice * p.quantity;
+    const net = a.gross[i] - discounts[i] + others[i];
+    return total + Math.round((net * Math.min(p.quantity, line.quantity)) / line.quantity);
+  }, 0);
+}
+
 interface NfeDevolucaoInput {
   /** Peças que voltaram, com o preço da venda. */
   items: NfeOrderItem[];

@@ -6,7 +6,7 @@ import { withPii } from '@/lib/piiCrypto';
 import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom, type NfeConfig, type NfeEnvironment } from './config';
 import {
-  brasiliaIso, buildNfe, buildNfeDevolucao, chaveAcesso, ibsCbsDaNota, NfeDataError, nfeProblems, randomCNF, rtcSimples, UF_CODE,
+  brasiliaIso, buildNfe, buildNfeDevolucao, valorVendido, chaveAcesso, ibsCbsDaNota, NfeDataError, nfeProblems, randomCNF, rtcSimples, UF_CODE,
   type IbsCbsSN, type NfeOrder, type NfeOrderItem,
 } from './payload';
 import { loadCertificate } from './certificate';
@@ -403,6 +403,30 @@ export async function handleNfeOnOrderCancel(orderId: string): Promise<void> {
   }
 }
 
+// Nota rejeitada sem correção por este tempo: avisa que o número está parado.
+const STALE_ERROR_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * Notas de produção rejeitadas há dias, com o número reservado e sem
+ * correção: o número fica pulado na sequência, e a lei pede que número não
+ * usado seja inutilizado até o dia 10 do mês seguinte (Ajuste SINIEF 07/05).
+ * Avisa a equipe uma vez por tentativa. Para o cron.
+ */
+export async function warnStaleNfeErrors(now = Date.now()): Promise<number> {
+  const snap = await adminDb.collection('orders').where('nfe.status', '==', 'erro').limit(100).get();
+  let warned = 0;
+  for (const doc of snap.docs) {
+    const rec = doc.get('nfe') as NfeRecord | undefined;
+    if (!rec?.numero || rec.numeroUsado || rec.avisoNumero) continue;
+    if (now - Date.parse(rec.updatedAt) < STALE_ERROR_MS) continue;
+    await notify(doc.id, 'producao', `a nota nº ${rec.numero} (série ${rec.serie}) foi rejeitada e o número está parado. `
+      + 'Corrija e emita de novo pelo painel do pedido ou, se o pedido não vai ter nota, inutilize o número até o dia 10 do mês seguinte.');
+    await writeRecord(doc.id, 'producao', { avisoNumero: true });
+    warned++;
+  }
+  return warned;
+}
+
 /** Emissão automática depois do pagamento (se ligada e com certificado). Nunca lança. */
 export async function autoIssueNfe(orderId: string): Promise<void> {
   try {
@@ -463,8 +487,11 @@ export async function issueNfeDevolucao(orderId: string, key: string, env: NfeEn
     if (!dev || dev.orderId !== orderId) throw new NfeError('Troca não encontrada', 404);
     if (dev.status !== 'concluida') throw new NfeError('Conclua a troca ou devolução (peças conferidas) antes da nota de devolução.');
     items = dev.items.map(i => ({ ...i, unitPrice: vendidos.find(v => v.sku === i.sku)?.unitPrice ?? i.unitPrice }));
-    const pecasCents = items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
-    valorCents = dev.type === 'devolucao' && (dev.refundCents ?? dev.estorno?.cents) ? (dev.refundCents ?? dev.estorno!.cents!) : pecasCents;
+    // Troca (ou devolução sem estorno registrado): o valor pelo qual as peças
+    // saíram na nota da venda, já com o desconto, não o preço cheio.
+    valorCents = dev.type === 'devolucao' && (dev.refundCents ?? dev.estorno?.cents)
+      ? (dev.refundCents ?? dev.estorno!.cents!)
+      : valorVendido({ id: orderId, ...order } as NfeOrder, items);
   }
   const inteira = vendidos.every(v => (items.find(i => i.sku === v.sku)?.quantity ?? 0) >= v.quantity);
 

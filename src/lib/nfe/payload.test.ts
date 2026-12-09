@@ -325,3 +325,31 @@ describe('devolução espelha o IBS/CBS da nota da venda', () => {
     expect(ibsCbsDaNota(null).size).toBe(0);
   });
 });
+
+import { valorVendido } from './payload';
+
+describe('valor das peças na nota de devolução da troca', () => {
+  const venda: NfeOrder = {
+    id: 'ord_troca',
+    items: [
+      { sku: 'A', productName: 'Lençol', quantity: 2, unitPrice: 10000 },
+      { sku: 'B', productName: 'Fronha', quantity: 1, unitPrice: 5000 },
+    ],
+    productsCents: 25000, shippingCents: 2000, discountCents: 2500, totalCents: 24500,
+  };
+
+  it('usa o valor da venda com o desconto, sem o frete', () => {
+    // Desconto de 10% rateado: A leva 2000, B 500.
+    expect(valorVendido(venda, [{ sku: 'A', productName: 'Lençol', quantity: 1, unitPrice: 10000 }])).toBe(9000);
+    expect(valorVendido(venda, [{ sku: 'B', productName: 'Fronha', quantity: 1, unitPrice: 5000 }])).toBe(4500);
+  });
+
+  it('acréscimo do cartão entra, como na nota da venda', () => {
+    const cartao = { ...venda, totalCents: 25500 }; // 1000 de juros
+    expect(valorVendido(cartao, [{ sku: 'B', productName: 'Fronha', quantity: 1, unitPrice: 5000 }])).toBe(4700);
+  });
+
+  it('peça que não está no pedido vai pelo preço', () => {
+    expect(valorVendido(venda, [{ sku: 'Z', productName: 'Outra', quantity: 1, unitPrice: 3000 }])).toBe(3000);
+  });
+});
