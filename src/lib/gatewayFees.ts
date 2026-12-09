@@ -1,6 +1,9 @@
 /**
  * Taxas da AbacatePay (tabela pública: PIX R$ 0,80 por cobrança; cartão
- * 3,5% + R$ 0,60 à vista, 4% de 2x a 6x, 4,5% de 7x a 12x).
+ * percentual por número de parcelas + R$ 0,60, sobre o total da venda).
+ * A tabela do cartão é a do prazo de recebimento em 30 dias (sem
+ * antecipação): 3,50% à vista até 15,45% em 12x. Cada parcela a mais custa
+ * cerca de 1 ponto, com um salto de 1,5 no 2x e no 7x (abacatepay.com/pricing).
  *
  * PIX: a taxa entra no preço do site (cada produto), junto do acréscimo.
  * Cartão: a taxa entra no total do pedido no cartão, pela parcela escolhida,
@@ -10,24 +13,27 @@
  * valor cobrado em platformFee). Mudou, o painel atualiza sozinho e avisa.
  */
 
-interface GatewayFeeSettings {
+/** Parcelas que têm taxa própria (1x a 12x). */
+export const CARD_FEE_INSTALLMENTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+type CardPctKey = `abacateFeeCardPct${(typeof CARD_FEE_INSTALLMENTS)[number]}x`;
+export const cardPctKey = (n: number) => `abacateFeeCardPct${n}x` as CardPctKey;
+
+type GatewayFeeSettings = {
   abacateFeePixCents: number;
   abacateFeePixInPrice: boolean;
   abacateFeeCardFixedCents: number;
-  abacateFeeCardPct1x: number;
-  abacateFeeCardPct2a6: number;
-  abacateFeeCardPct7a12: number;
   abacateFeeCardToCustomer: boolean;
-}
+} & Record<CardPctKey, number>;
+
+/** Prazo de 30 dias (sem antecipação), em %. */
+const CARD_PCT_30_DIAS = [3.5, 5, 5.99, 6.99, 7.98, 8.98, 10.47, 11.47, 12.46, 13.46, 14.45, 15.45];
 
 export const GATEWAY_FEE_DEFAULTS: GatewayFeeSettings = {
   abacateFeePixCents: 80,
   abacateFeePixInPrice: true,
   abacateFeeCardFixedCents: 60,
-  abacateFeeCardPct1x: 3.5,
-  abacateFeeCardPct2a6: 4,
-  abacateFeeCardPct7a12: 4.5,
   abacateFeeCardToCustomer: true,
+  ...Object.fromEntries(CARD_FEE_INSTALLMENTS.map(n => [cardPctKey(n), CARD_PCT_30_DIAS[n - 1]])) as Record<CardPctKey, number>,
 };
 
 const num = (v: unknown, fallback: number, max: number) => {
@@ -42,10 +48,8 @@ export function normalizeFees(s: Partial<Record<keyof GatewayFeeSettings, unknow
     abacateFeePixCents: Math.round(num(s?.abacateFeePixCents, d.abacateFeePixCents, 1000)),
     abacateFeePixInPrice: s?.abacateFeePixInPrice === undefined ? d.abacateFeePixInPrice : s.abacateFeePixInPrice === true,
     abacateFeeCardFixedCents: Math.round(num(s?.abacateFeeCardFixedCents, d.abacateFeeCardFixedCents, 1000)),
-    abacateFeeCardPct1x: num(s?.abacateFeeCardPct1x, d.abacateFeeCardPct1x, 20),
-    abacateFeeCardPct2a6: num(s?.abacateFeeCardPct2a6, d.abacateFeeCardPct2a6, 20),
-    abacateFeeCardPct7a12: num(s?.abacateFeeCardPct7a12, d.abacateFeeCardPct7a12, 20),
     abacateFeeCardToCustomer: s?.abacateFeeCardToCustomer === undefined ? d.abacateFeeCardToCustomer : s.abacateFeeCardToCustomer === true,
+    ...Object.fromEntries(CARD_FEE_INSTALLMENTS.map(n => [cardPctKey(n), num(s?.[cardPctKey(n)], d[cardPctKey(n)], 30)])) as Record<CardPctKey, number>,
   };
 }
 
@@ -57,9 +61,8 @@ export function pixFeeInPriceCents(s: Partial<Record<keyof GatewayFeeSettings, u
 
 /** Percentual do cartão (em %) para o número de parcelas. */
 export function cardFeePct(f: GatewayFeeSettings, installments: number): number {
-  if (installments <= 1) return f.abacateFeeCardPct1x;
-  if (installments <= 6) return f.abacateFeeCardPct2a6;
-  return f.abacateFeeCardPct7a12;
+  const n = Math.min(12, Math.max(1, Math.round(installments) || 1));
+  return f[cardPctKey(n)];
 }
 
 interface CardFee {
@@ -83,9 +86,7 @@ export function publicCardFees(s: Partial<Record<keyof GatewayFeeSettings, unkno
   return {
     abacateFeeCardToCustomer: f.abacateFeeCardToCustomer,
     abacateFeeCardFixedCents: f.abacateFeeCardFixedCents,
-    abacateFeeCardPct1x: f.abacateFeeCardPct1x,
-    abacateFeeCardPct2a6: f.abacateFeeCardPct2a6,
-    abacateFeeCardPct7a12: f.abacateFeeCardPct7a12,
+    ...Object.fromEntries(CARD_FEE_INSTALLMENTS.map(n => [cardPctKey(n), f[cardPctKey(n)]])) as Record<CardPctKey, number>,
   };
 }
 export type PublicCardFees = ReturnType<typeof publicCardFees>;

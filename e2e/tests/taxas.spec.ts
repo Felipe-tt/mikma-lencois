@@ -17,8 +17,8 @@ test('carrinho: parcela sem juros já com a taxa do cartão, igual ao checkout',
   const cents = (t: string) => Number(t.replace(/[^\d,]/g, '').replace(',', '.')) * 100;
   const subtotal = Math.round(cents(subtotalText.split('\n').pop() ?? ''));
   const [, n, per] = (await hint.innerText()).match(/até (\d)x de (R\$\s?[\d.,]+)/)!;
-  // Taxa do cartão à vista por padrão: 3,5% + R$ 0,60 (4% de 2x a 6x).
-  const rate = Number(n) === 1 ? 0.035 : 0.04;
+  // Taxa do cartão por padrão: a de cada parcela no prazo de 30 dias + R$ 0,60.
+  const rate = ({ 1: 0.035, 2: 0.05, 3: 0.0599 } as Record<number, number>)[Number(n)];
   const total = Math.ceil((subtotal + 60) / (1 - rate) - 1e-9);
   expect(Math.round(cents(per))).toBe(Math.round(total / Number(n)));
 });

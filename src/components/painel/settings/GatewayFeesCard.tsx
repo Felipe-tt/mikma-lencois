@@ -1,6 +1,6 @@
 'use client';
 import { computeCardTotalCents } from '@/lib/orderPricing';
-import { cardFeeFor, normalizeFees } from '@/lib/gatewayFees';
+import { cardFeeFor, cardPctKey, CARD_FEE_INSTALLMENTS, normalizeFees } from '@/lib/gatewayFees';
 import { useState } from 'react';
 import type { StoreSettings } from '@/lib/store-settings';
 import { formatCurrency } from '@/lib/utils/format';
@@ -20,11 +20,6 @@ export function GatewayFeesCard({ settings, set, isAdmin, onReprice }: {
   const example = 20000;
   const exampleCard = computeCardTotalCents({ productsCents: example, couponDiscountCents: 0, shippingCents: 0, feeRate: 0, cardFee: cardFeeFor(f, 1) });
   const pct = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
-  const tiers: Array<[string, keyof StoreSettings, number]> = [
-    ['À vista', 'abacateFeeCardPct1x', f.abacateFeeCardPct1x],
-    ['2x a 6x', 'abacateFeeCardPct2a6', f.abacateFeeCardPct2a6],
-    ['7x a 12x', 'abacateFeeCardPct7a12', f.abacateFeeCardPct7a12],
-  ];
   return (
     <Card icon="card" title="Taxas da AbacatePay" desc="O que a AbacatePay desconta de cada venda. Repassando, a loja recebe o valor cheio">
       {settings.abacateFeeNotice && (
@@ -56,10 +51,13 @@ export function GatewayFeesCard({ settings, set, isAdmin, onReprice }: {
       <p className="-mt-2 text-[11px] leading-relaxed text-faint">Refaz o preço de todos os produtos com o acréscimo e a taxa salvos. Mudando a taxa ou o interruptor, isso acontece sozinho ao salvar.</p>
 
       <Divider label="Cartão" />
-      <div className="grid grid-cols-3 gap-2">
-        {tiers.map(([label, key, value]) => (
-          <Num key={key} label={label} value={value} min={0} max={20}
-            onChange={v => isAdmin && set(key, Math.min(20, Math.max(0, v)))} />
+      <p className="-mb-1 text-[11.5px] leading-relaxed text-mid">
+        Taxa (%) de cada parcelamento, como no painel da AbacatePay (Financeiro, Cartão). Muda com o prazo de recebimento: os valores de fábrica são os do prazo de 30 dias.
+      </p>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {CARD_FEE_INSTALLMENTS.map(n => (
+          <Num key={n} label={n === 1 ? 'À vista' : `${n}x`} value={f[cardPctKey(n)]} min={0} max={30}
+            onChange={v => isAdmin && set(cardPctKey(n), Math.min(30, Math.max(0, v)))} />
         ))}
       </div>
       <Row>

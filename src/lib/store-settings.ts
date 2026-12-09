@@ -120,9 +120,19 @@ export type StoreSettings = {
   abacateFeePixCents: number;
   abacateFeePixInPrice: boolean;
   abacateFeeCardFixedCents: number;
+  // Taxa do cartão (%) para cada número de parcelas, 1x a 12x.
   abacateFeeCardPct1x: number;
-  abacateFeeCardPct2a6: number;
-  abacateFeeCardPct7a12: number;
+  abacateFeeCardPct2x: number;
+  abacateFeeCardPct3x: number;
+  abacateFeeCardPct4x: number;
+  abacateFeeCardPct5x: number;
+  abacateFeeCardPct6x: number;
+  abacateFeeCardPct7x: number;
+  abacateFeeCardPct8x: number;
+  abacateFeeCardPct9x: number;
+  abacateFeeCardPct10x: number;
+  abacateFeeCardPct11x: number;
+  abacateFeeCardPct12x: number;
   abacateFeeCardToCustomer: boolean;
   // Última conferência da taxa do PIX numa cobrança real, e o aviso de
   // quando ela mudou (o painel mostra até a equipe dispensar).
