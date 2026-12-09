@@ -1262,20 +1262,24 @@ export default function CheckoutPage() {
                               const feeN = jurosFor(installments);
                               return (
                                 <div>
-                                  <label htmlFor="installments" className="mb-1.5 block text-[12px] font-semibold text-mid">Parcelas</label>
-                                  <div className="relative">
-                                    <select id="installments" value={installments} onChange={e => setInstall(Number(e.target.value))} className="select tabular-nums pr-10 text-[15px] font-medium">
-                                      {Array.from({ length: maxInstall }, (_, i) => i + 1).map(n => {
-                                        const totalN = cardTotalFor(n);
-                                        const fee = jurosFor(n);
-                                        return (
-                                          <option key={n} value={n}>
-                                            {`${n}x de ${formatCurrency(Math.round(totalN / n))}${n === 1 ? ' à vista' : fee > 0 ? ` (total ${formatCurrency(totalN)})` : ' sem juros'}`}
-                                          </option>
-                                        );
-                                      })}
-                                    </select>
-                                    <svg aria-hidden="true" viewBox="0 0 20 20" className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-faint"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                                  <p id="installments-label" className="mb-1.5 text-[12px] font-semibold text-mid">Parcelas</p>
+                                  <div role="radiogroup" aria-labelledby="installments-label" className="grid grid-cols-2 gap-2">
+                                    {Array.from({ length: maxInstall }, (_, i) => i + 1).map(n => {
+                                      const totalN = cardTotalFor(n);
+                                      const juros = jurosFor(n) > 0;
+                                      const selected = installments === n;
+                                      return (
+                                        <button key={n} type="button" role="radio" aria-checked={selected} onClick={() => setInstall(n)}
+                                          className={`border flex min-h-14 flex-col justify-center rounded-xl px-3 py-2 text-left transition-colors ${selected ? 'border-ink bg-warm/70 ring-1 ring-ink' : 'border-mist bg-white hover:border-mist-d hover:bg-warm/40 dark:bg-paper'}`}>
+                                          <span className="tabular-nums text-[14px] leading-tight font-semibold whitespace-nowrap text-ink">
+                                            {n}x <span className="hidden font-normal text-mid sm:inline">de </span>{formatCurrency(Math.round(totalN / n))}
+                                          </span>
+                                          <span className={`tabular-nums mt-0.5 text-[11.5px] leading-tight ${juros ? 'text-faint' : 'font-medium text-emerald-700 dark:text-emerald-400'}`}>
+                                            {n === 1 ? 'à vista' : juros ? `total ${formatCurrency(totalN)}` : 'sem juros'}
+                                          </span>
+                                        </button>
+                                      );
+                                    })}
                                   </div>
                                   <p className="tabular-nums mt-1.5 text-[11px] leading-relaxed text-faint">
                                     {installments > 1 && (feeN > 0
@@ -1369,9 +1373,8 @@ export default function CheckoutPage() {
                       {items.map(item => (
                         <li key={item.note ? `${item.sku}::${item.note}` : item.sku} className="flex justify-between gap-3 text-[13px]">
                           <span className="min-w-0 text-ink">
-                            <span className="tabular-nums text-faint">{item.quantity}×</span>{' '}
-                            {item.productName}
-                            {item.variant?.size && <span className="text-faint"> · {SIZE_LABEL[item.variant.size] ?? item.variant.size}</span>}
+                            <span className="block truncate"><span className="tabular-nums text-faint">{item.quantity}×</span> {item.productName}</span>
+                            {item.variant?.size && <span className="block text-[12px] text-faint">{SIZE_LABEL[item.variant.size] ?? item.variant.size}</span>}
                           </span>
                           <span className="tabular-nums shrink-0 text-mid">{formatCurrency(item.unitPrice * item.quantity)}</span>
                         </li>

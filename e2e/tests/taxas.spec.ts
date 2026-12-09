@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { login, prepare, staffLogin } from './helpers';
-import { forgetPasskeys } from './db';
+import { addToCart, goToPayment, login, prepare, staffLogin } from './helpers';
+import { emptyCart, forgetPasskeys } from './db';
 
 test.beforeEach(async ({ context }) => { await prepare(context); });
 
@@ -32,4 +32,28 @@ test('painel: taxas da AbacatePay nas Configurações', async ({ page }) => {
   await expect(page.getByText('Taxas da AbacatePay')).toBeVisible();
   await expect(page.getByRole('switch', { name: /Incluir no preço de cada produto/ })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByText(/sai R\$\s?319,76, e a loja recebe pelo menos R\$\s?300,00/)).toBeVisible();
+});
+
+test('checkout: parcelas em botões, mesmo total de 1x a 3x', async ({ page }) => {
+  test.setTimeout(120_000);
+  await emptyCart('cliente@e2e.mikma');
+  await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
+  for (let i = 0; i < 3; i++) await addToCart(page, 'p2');
+  await goToPayment(page);
+  await page.getByRole('radio', { name: /Cartão de crédito/ }).click();
+  const parcelas = page.getByRole('radiogroup', { name: 'Parcelas' });
+  const total = async (n: number) => {
+    const t = await parcelas.getByRole('radio', { name: new RegExp(`^${n}x `) }).innerText();
+    const [, per] = t.match(/(R\$\s?[\d.,]+)/)!;
+    return Number(per.replace(/[^\d,]/g, '').replace(',', '.')) * n;
+  };
+  await expect(parcelas.getByRole('radio', { name: /^1x .*à vista/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(parcelas.getByRole('radio', { name: /^3x .*sem juros/ })).toBeVisible();
+  expect(Math.abs(await total(3) - await total(1))).toBeLessThan(0.03);
+  const quatro = parcelas.getByRole('radio', { name: /^4x .*total/ });
+  if (await quatro.count()) {
+    await quatro.click();
+    await expect(quatro).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByText(/juros de R\$\s?[\d.,]+ \([\d,]+% ao mês/)).toBeVisible();
+  }
 });
