@@ -353,3 +353,45 @@ describe('valor das peças na nota de devolução da troca', () => {
     expect(valorVendido(venda, [{ sku: 'Z', productName: 'Outra', quantity: 1, unitPrice: 3000 }])).toBe(3000);
   });
 });
+
+import fc from 'fast-check';
+
+describe('somas da nota em qualquer pedido', () => {
+  // Pedido aleatório: itens, frete, desconto (PIX e cupom), acréscimo do
+  // cartão e destino. A SEFAZ rejeita nota cujas somas não fecham (531 a 535,
+  // 564, 610), e um centavo a mais ou a menos no rateio já basta.
+  const pedido = fc.record({
+    items: fc.array(fc.record({ quantity: fc.integer({ min: 1, max: 6 }), unitPrice: fc.integer({ min: 1, max: 150_000 }) }), { minLength: 1, maxLength: 8 }),
+    shipping: fc.integer({ min: 0, max: 9_000 }),
+    discountPct: fc.double({ min: 0, max: 1, noNaN: true }),
+    other: fc.integer({ min: 0, max: 5_000 }),
+    state: fc.constantFrom('SC', 'SP', 'AM'),
+    method: fc.constantFrom('pix', 'credit_card'),
+  });
+
+  it('itens somam os totais, vNF é o total do pedido e o pagamento fecha', () => {
+    fc.assert(fc.property(pedido, p => {
+      const items = p.items.map((it, i) => ({ sku: `p${i}_v1`, productName: `Lençol ${i}`, ...it }));
+      const products = items.reduce((a, it) => a + it.quantity * it.unitPrice, 0);
+      const discount = Math.floor(products * p.discountPct);
+      const order: NfeOrder = {
+        ...base, items, productsCents: products, shippingCents: p.shipping, discountCents: discount,
+        totalCents: products - discount + p.shipping + p.other,
+        address: { ...address, state: p.state }, payment: { method: p.method },
+      };
+      const { inf: x } = inf(order);
+      const det = x.det as Det[];
+      const tot = x.total.ICMSTot;
+      for (const k of ['vProd', 'vFrete', 'vDesc', 'vOutro'] as const) expect(itemSum(det, k)).toBe(cents(tot[k]));
+      expect(cents(tot.vNF)).toBe(order.totalCents);
+      expect(cents(tot.vProd) - cents(tot.vDesc) + cents(tot.vFrete) + cents(tot.vOutro)).toBe(cents(tot.vNF));
+      expect(cents(x.pag.detPag.vPag)).toBe(order.totalCents);
+      for (const d of det) {
+        expect(cents(d.prod.vDesc)).toBeLessThanOrEqual(cents(d.prod.vProd));
+        expect(cents(d.prod.vProd)).toBe(Number(d.prod.qCom) * cents(d.prod.vUnCom));
+        for (const k of ['vFrete', 'vDesc', 'vOutro']) expect(cents(d.prod[k])).toBeGreaterThanOrEqual(0);
+        expect(d.prod.CFOP).toBe(p.state === 'SC' ? 5101 : 6107);
+      }
+    }), { numRuns: 3000 });
+  });
+});

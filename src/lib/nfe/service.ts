@@ -74,6 +74,9 @@ async function writeRecord(orderId: string, env: NfeEnvironment, patch: Partial<
   const field = slot;
   const update: Record<string, unknown> = { [`${field}.updatedAt`]: new Date().toISOString() };
   for (const [k, v] of Object.entries(patch)) update[`${field}.${k}`] = v === undefined ? FieldValue.delete() : v;
+  // Nota de devolução fica num mapa (nfeDev.<troca>), que não dá para buscar:
+  // a marca no pedido deixa o aviso de número parado achar a rejeitada.
+  if (env === 'producao' && slot.startsWith('nfeDev.') && patch.status === 'erro') update.nfeDevErro = true;
   await orderRef(orderId).update(update);
 }
 
@@ -413,16 +416,32 @@ const STALE_ERROR_MS = 3 * 24 * 60 * 60 * 1000;
  * Avisa a equipe uma vez por tentativa. Para o cron.
  */
 export async function warnStaleNfeErrors(now = Date.now()): Promise<number> {
-  const snap = await adminDb.collection('orders').where('nfe.status', '==', 'erro').limit(100).get();
+  const message = (rec: NfeRecord, what: string) => `${what} nº ${rec.numero} (série ${rec.serie}) foi rejeitada e o número está parado. `
+    + 'Corrija e emita de novo pelo painel do pedido ou, se o pedido não vai ter essa nota, inutilize o número até o dia 10 do mês seguinte.';
+  const parado = (rec: NfeRecord | undefined): rec is NfeRecord => !!rec?.numero && rec.status === 'erro' && !rec.numeroUsado && !rec.avisoNumero;
   let warned = 0;
+
+  const snap = await adminDb.collection('orders').where('nfe.status', '==', 'erro').limit(100).get();
   for (const doc of snap.docs) {
     const rec = doc.get('nfe') as NfeRecord | undefined;
-    if (!rec?.numero || rec.numeroUsado || rec.avisoNumero) continue;
-    if (now - Date.parse(rec.updatedAt) < STALE_ERROR_MS) continue;
-    await notify(doc.id, 'producao', `a nota nº ${rec.numero} (série ${rec.serie}) foi rejeitada e o número está parado. `
-      + 'Corrija e emita de novo pelo painel do pedido ou, se o pedido não vai ter nota, inutilize o número até o dia 10 do mês seguinte.');
+    if (!parado(rec) || now - Date.parse(rec.updatedAt) < STALE_ERROR_MS) continue;
+    await notify(doc.id, 'producao', message(rec, 'a nota'));
     await writeRecord(doc.id, 'producao', { avisoNumero: true });
     warned++;
+  }
+
+  // Notas de devolução (uma por troca, dentro do pedido).
+  const devs = await adminDb.collection('orders').where('nfeDevErro', '==', true).limit(100).get();
+  for (const doc of devs.docs) {
+    let pendente = false;
+    for (const [returnId, rec] of Object.entries((doc.get('nfeDev') ?? {}) as Record<string, NfeRecord>)) {
+      if (!parado(rec)) continue;
+      if (now - Date.parse(rec.updatedAt) < STALE_ERROR_MS) { pendente = true; continue; }
+      await notify(doc.id, 'producao', message(rec, 'a nota de devolução'));
+      await writeRecord(doc.id, 'producao', { avisoNumero: true }, nfeDevSlot('producao', returnId));
+      warned++;
+    }
+    if (!pendente) await doc.ref.update({ nfeDevErro: FieldValue.delete() });
   }
   return warned;
 }

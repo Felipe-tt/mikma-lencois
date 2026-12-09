@@ -36,6 +36,7 @@ export async function advanceOrderStatus(
   // Leitura e escrita na mesma transação: antes eram separadas, e dois
   // toques seguidos faziam o pedido pular de "pago" direto pra "enviado"
   // (sem rastreio) com dois e-mails pro cliente.
+  const nfeProducao = (await getSettings()).nfeEnvironment === 'producao';
   const { order, next } = await adminDb.runTransaction(async (tx): Promise<{ order: Order; next: OrderStatus }> => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new StatusError(404, 'Pedido não encontrado');
@@ -46,7 +47,7 @@ export async function advanceOrderStatus(
     const target = ALLOWED[current.status];
     if (!target) throw new StatusError(400, `Não é possível avançar de "${current.status}"`);
     if (target === 'shipped') {
-      const blocked = shippingBlockReason(current);
+      const blocked = shippingBlockReason(current, { nfeProducao });
       if (blocked) throw new StatusError(409, blocked);
     }
 

@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     if (!['paid', 'preparing'].includes(order.status)) {
       return NextResponse.json({ error: `Pedido não pode ser despachado no status "${order.status}"` }, { status: 409 });
     }
-    const blocked = shippingBlockReason(order);
+    const blocked = shippingBlockReason(order, { nfeProducao: settings.nfeEnvironment === 'producao' });
     if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
 
     // Prioridade: body (painel) → selectedShipping (escolha do cliente) → delivery.carrier → fallback

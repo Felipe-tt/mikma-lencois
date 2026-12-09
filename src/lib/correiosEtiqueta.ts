@@ -31,10 +31,10 @@ export async function generateLabel(orderId: string, coleta: boolean): Promise<P
   if (order.status !== 'preparing') {
     throw new CorreiosError('Gere a etiqueta com o pedido em separação (clique em "Comecei a separar o pedido").', 409);
   }
-  const blocked = shippingBlockReason(order);
+  const settings = await getSettings();
+  const blocked = shippingBlockReason(order, { nfeProducao: settings.nfeEnvironment === 'producao' });
   if (blocked) throw new CorreiosError(blocked, 409);
 
-  const settings = await getSettings();
   const remetente = remetenteFrom(settings);
   const problems = prePostagemProblems(order, remetente);
   if (problems.length) throw new CorreiosError(problems.join(' '), 400);

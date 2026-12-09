@@ -20,4 +20,12 @@ describe('shippingBlockReason', () => {
   it('cliente que desistiu da compra: não envia', () => {
     expect(shippingBlockReason({ payment: {}, cancelRequest: { at: '2026-11-20T15:00:00Z' } })).toMatch(/desistir/);
   });
+  it('com a NF-e em produção, só sai com a nota autorizada', () => {
+    expect(shippingBlockReason({ payment: {} }, { nfeProducao: true })).toMatch(/nota fiscal/);
+    expect(shippingBlockReason({ payment: {}, nfe: { status: 'erro' } }, { nfeProducao: true })).toMatch(/nota fiscal/);
+    expect(shippingBlockReason({ payment: {}, nfe: { status: 'autorizada' } }, { nfeProducao: true })).toBeNull();
+    // Em homologação (teste), a nota de verdade ainda não existe: não segura.
+    expect(shippingBlockReason({ payment: {} }, { nfeProducao: false })).toBeNull();
+    expect(shippingBlockReason({ payment: {} })).toBeNull();
+  });
 });
