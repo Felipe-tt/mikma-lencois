@@ -90,7 +90,8 @@
     },
     "fast-xml-parser": "^5.12.0",
     "node-gyp": "$node-gyp",
-    "tar": "^8.1.1"
+    "tar": "^8.1.1",
+    "pdfkit": "^0.21.0"
   },
   "engines": {
     "node": "24"
