@@ -11,6 +11,14 @@ import { storeWhatsapp } from '@/lib/whatsapp';
  */
 export const LEGAL_UPDATED_AT = '2026-11-22';
 export const LEGAL_VERSION = LEGAL_UPDATED_AT;
+
+/**
+ * Registro da marca mista "Mikma Lençóis" no INPI (classe 24: lençóis e
+ * fronhas), concedido em 18/11/2025 e válido até 18/11/2035. Com o registro
+ * em vigor a loja pode usar o ® (Lei 9.279/1996). Renovar no último ano.
+ */
+export const MARCA_INPI = { nome: 'Mikma Lençóis', processo: '932967086', concessao: '2025-11-18', vigencia: '2035-11-18' } as const;
+export const MARCA_AVISO = `${MARCA_INPI.nome}® é marca registrada no INPI (registro nº ${MARCA_INPI.processo}).`;
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 // Montado à mão a partir da string: new Date('2026-10-07') é meia-noite UTC
 // e no fuso do Brasil viraria 6 de outubro.

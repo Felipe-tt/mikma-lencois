@@ -11,6 +11,7 @@ import { displayPhone } from '@/lib/masks';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { HollySprig, SnowDrift } from '@/components/christmas/ChristmasDecor';
 import { SnowToggle } from '@/components/christmas/Snowfall';
+import { MARCA_AVISO } from '@/lib/legal';
 
 const BUILD_YEAR = Number(process.env.NEXT_PUBLIC_BUILD_YEAR) || 2026;
 
@@ -229,6 +230,7 @@ function FooterView({
               </p>
             )}
             <p>© {year} {storeName}{legal} · Todos os direitos reservados</p>
+            <p>{MARCA_AVISO}</p>
             {address && <p>{address}</p>}
           </div>
           <div className="flex items-center gap-4">
