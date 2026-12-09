@@ -111,6 +111,9 @@ env:
   - variable: ABACATEPAY_SANDBOX_PUBLIC_KEY
     value: pk_2BAda6d6hW3p55NkEZcRSMnm
     availability: [RUNTIME]
+  - variable: ABACATEPAY_PUBLIC_KEY
+    value: pk_0GxUAm3Mt3QSZuzRkhabgzTq
+    availability: [RUNTIME]
   # Secret do webhook v2 da AbacatePay (o mesmo valor cadastrado no webhook
   # de https://mikma.com.br/api/payment/webhook). Versão e acesso do backend
   # são cuidados pelo workflow "Infra · manutenção do Google Cloud".
