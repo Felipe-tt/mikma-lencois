@@ -249,8 +249,11 @@ service cloud.firestore {
               // Reforma tributária (IBS/CBS do Simples) e tributos aproximados.
               'nfeRtcInicio', 'nfeRtcCst', 'nfeRtcClassTrib', 'nfeCAtivSN', 'nfePIBSSN', 'nfePCBSSN', 'nfeTributosAprox',
               // Taxas da AbacatePay: mexem no preço e no total do cartão.
-              'abacateFeePixCents', 'abacateFeePixInPrice', 'abacateFeeCardFixedCents', 'abacateFeeCardPct1x',
-              'abacateFeeCardPct2a6', 'abacateFeeCardPct7a12', 'abacateFeeCardToCustomer', 'abacateFeeCheckedAt']);
+              'abacateFeePixCents', 'abacateFeePixInPrice', 'abacateFeeCardFixedCents', 'abacateFeeCardToCustomer',
+              'abacateFeeCheckedAt', 'abacateFeeCardPct1x', 'abacateFeeCardPct2x', 'abacateFeeCardPct3x',
+              'abacateFeeCardPct4x', 'abacateFeeCardPct5x', 'abacateFeeCardPct6x', 'abacateFeeCardPct7x',
+              'abacateFeeCardPct8x', 'abacateFeeCardPct9x', 'abacateFeeCardPct10x', 'abacateFeeCardPct11x',
+              'abacateFeeCardPct12x']);
       }
       // googleRating: nota do Google gravada só pelo workflow (Admin SDK);
       // ninguém da equipe edita a nota que aparece no selo do rodapé.
