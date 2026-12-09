@@ -43,14 +43,14 @@ test('checkout: parcelas em botões, mesmo total de 1x a 3x', async ({ page }) =
   await page.getByRole('radio', { name: /Cartão de crédito/ }).click();
   const parcelas = page.getByRole('radiogroup', { name: 'Parcelas' });
   const total = async (n: number) => {
-    const t = await parcelas.getByRole('radio', { name: new RegExp(`^${n}x de`) }).innerText();
-    const [, per] = t.match(/de (R\$\s?[\d.,]+)/)!;
+    const t = await parcelas.getByRole('radio', { name: new RegExp(`^${n}x `) }).innerText();
+    const [, per] = t.match(/(R\$\s?[\d.,]+)/)!;
     return Number(per.replace(/[^\d,]/g, '').replace(',', '.')) * n;
   };
-  await expect(parcelas.getByRole('radio', { name: /^1x de .*à vista/ })).toHaveAttribute('aria-checked', 'true');
-  await expect(parcelas.getByRole('radio', { name: /^3x de .*sem juros/ })).toBeVisible();
+  await expect(parcelas.getByRole('radio', { name: /^1x .*à vista/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(parcelas.getByRole('radio', { name: /^3x .*sem juros/ })).toBeVisible();
   expect(Math.abs(await total(3) - await total(1))).toBeLessThan(0.03);
-  const quatro = parcelas.getByRole('radio', { name: /^4x de .*total/ });
+  const quatro = parcelas.getByRole('radio', { name: /^4x .*total/ });
   if (await quatro.count()) {
     await quatro.click();
     await expect(quatro).toHaveAttribute('aria-checked', 'true');
