@@ -36,10 +36,11 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
   const { isFavorite, toggle } = useWishlist();
   const { requireAuth } = useAuthModal();
   const favorite = isFavorite(product.id);
-  // Preço no PIX e no cartão, os dois antes da compra (Lei 13.455/2017).
-  // O do cartão tem a taxa da operadora; parcela igual à do checkout.
+  // Preço cheio é o do cartão (com a taxa da operadora, parcela igual à do
+  // checkout); o PIX vem embaixo como o preço com desconto. Até a taxa do
+  // painel chegar, usa a taxa padrão: só muda se o painel tiver outra.
   const cardFees = useCardFees();
-  const hint = cardFees ? interestFreeHint(product.price, cardFees) : null;
+  const hint = interestFreeHint(product.price, cardFees ?? undefined);
   // Só anima o coração quando a pessoa toca: sem isso, todos os favoritos
   // "pulavam" juntos quando a lista carregava.
   const [pops, setPops] = useState(0);
@@ -139,18 +140,12 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
           </p>
           <div className="mt-2.5 flex items-center justify-between gap-2">
             <p className="font-display tabular-nums text-[1.15rem] leading-none font-normal tracking-[-0.01em] text-ink">
-              <StaffPriceInsight productId={product.id}>{formatCurrency(product.price)}</StaffPriceInsight>
-              <span className="ml-1 font-sans text-[11px] font-semibold tracking-normal text-emerald-800">no PIX</span>
+              <StaffPriceInsight productId={product.id}>{formatCurrency(hint.totalCents)}</StaffPriceInsight>
             </p>
           </div>
-          {/* Altura fixa: a linha chega depois da taxa e não empurra a grade. */}
-          <p className="mt-1.5 min-h-[2lh] text-[11.5px] leading-snug text-mid">
-            {hint && (
-              <>
-                <span className="tabular-nums">{formatCurrency(hint.totalCents)}</span> no cartão
-                {hint.n > 1 && <span className="tabular-nums block text-[10.5px] text-faint">{hint.n}x de {formatCurrency(hint.perCents)} sem juros</span>}
-              </>
-            )}
+          <p className="mt-1.5 min-h-[3lh] text-[11.5px] leading-snug text-mid">
+            {hint.n > 1 && <span className="tabular-nums block">{hint.n}x de {formatCurrency(hint.perCents)} sem juros</span>}
+            <span className="tabular-nums font-semibold text-emerald-800">{formatCurrency(product.price)} no PIX</span>
           </p>
         </div>
       </NavLink>
