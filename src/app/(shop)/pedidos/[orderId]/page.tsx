@@ -839,6 +839,14 @@ export default function OrderDetailPage() {
                   Nota fiscal nº {order.nfe.numero} (PDF)
                 </a>
               )}
+              {/* O XML é a nota de verdade (o PDF é só a representação): a loja
+                  precisa deixar o cliente baixar (Ajuste SINIEF 07/05). */}
+              {order.nfe?.status === 'autorizada' && nfeDocUrl(order.id, order.nfe, 'xml') && (
+                <a href={nfeDocUrl(order.id, order.nfe, 'xml')!} download
+                  className="mt-2 ml-4 inline-flex min-h-10 items-center text-sm font-semibold text-clay hover:text-clay-d">
+                  XML
+                </a>
+              )}
             </section>
 
           </aside>
