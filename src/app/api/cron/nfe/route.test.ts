@@ -12,6 +12,7 @@ vi.mock('@/lib/nfe/service', () => ({
   nfeField: (env: string) => `nfe_${env}`,
   syncNfe: async () => {},
   issueNfe: async (id: string) => { state.issued.push(id); },
+  warnStaleNfeErrors: async () => 0,
 }));
 vi.mock('@/lib/firebase/admin', () => {
   // Consulta de mentira: where/orderBy/startAfter/limit sobre state.paid.

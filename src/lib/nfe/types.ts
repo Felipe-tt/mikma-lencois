@@ -32,5 +32,7 @@ export interface NfeRecord {
   xmlPendente?: boolean;
   /** Rejeição 539: o número já é de outra nota. A próxima tentativa pega um número novo e este não se inutiliza. */
   numeroUsado?: boolean;
+  /** Já avisou que o número desta nota rejeitada está parado (corrigir ou inutilizar). */
+  avisoNumero?: boolean;
   by?: string;
 }

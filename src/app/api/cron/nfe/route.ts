@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom, type NfeEnvironment } from '@/lib/nfe/config';
-import { issueNfe, nfeField, syncNfe } from '@/lib/nfe/service';
+import { issueNfe, nfeField, syncNfe, warnStaleNfeErrors } from '@/lib/nfe/service';
 import { certificateInfo } from '@/lib/nfe/certificate';
 import { cronUnauthorized } from '@/lib/cronAuth';
 
@@ -33,6 +33,8 @@ export async function GET(req: NextRequest) {
     const pending = await adminDb.collection('orders').where(`${nfeField(env)}.status`, '==', 'processando').limit(50).get();
     for (const doc of pending.docs) await run(async () => { await syncNfe(doc.id, env); results.synced++; });
   }
+
+  await run(async () => { await warnStaleNfeErrors(); });
 
   const settings = await getSettings() as unknown as Record<string, unknown>;
   const config = nfeConfigFrom(settings);
