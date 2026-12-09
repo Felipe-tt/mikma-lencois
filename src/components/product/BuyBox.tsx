@@ -477,7 +477,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
                 : 'bg-ink text-paper border-ink hover:bg-clay hover:border-clay active:scale-[0.98]',
             ].join(' ')}
           >
-            {buyingNow ? <><span className="spinner" />Preparando…</> : 'Comprar agora'}
+            {buyingNow ? <><span className="spinner" />Preparando…</> : <>Comprar<span className="hidden min-[380px]:inline"> agora</span></>}
           </button>
           <button
             onClick={() => addToCart()}
@@ -588,22 +588,24 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
       </div>
 
       {/* ── Barra fixa mobile, padrão universal de PDP de marketplace ── */}
-      <div data-mobile-buybar className="bg-paper border-mist fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] sm:hidden">
+      <div data-mobile-buybar className="bg-paper border-mist fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] min-[380px]:gap-3 sm:hidden">
         {cartError && (
           <p role="alert" className="absolute inset-x-0 bottom-full border-t border-red-200 bg-red-50 px-4 py-2 text-[12px] leading-snug text-red-700">
             {cartError}
           </p>
         )}
-        <div className="min-w-0">
-          <p className="font-display tabular-nums text-[1.2rem] leading-none text-ink"><StaffPriceInsight productId={product.id}>{formatCurrency(product.price)}</StaffPriceInsight></p>
-          {maxInstall > 1 && <p className="mt-1 text-[10px] text-faint">{maxInstall}x de {formatCurrency(installVal)} sem juros</p>}
+        {/* Largura do preço: a parcela quebra embaixo dele, sem invadir os botões. */}
+        <div className="w-min shrink-0">
+          <p className="font-display tabular-nums text-[1.2rem] leading-none whitespace-nowrap text-ink"><StaffPriceInsight productId={product.id}>{formatCurrency(product.price)}</StaffPriceInsight></p>
+          {/* Quebra em duas linhas se faltar espaço: os botões nunca quebram. */}
+          {maxInstall > 1 && <p className="mt-1 text-[10px] leading-tight text-faint">{maxInstall}x de {formatCurrency(installVal)} <span className="whitespace-nowrap">sem juros</span></p>}
         </div>
         {!outOfStock && (
           <button
             onClick={() => addToCart()}
             disabled={adding || buyingNow || !selectedVariant || loading}
             aria-label="Adicionar ao carrinho"
-            className="border flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-all hover:bg-warm active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
+            className="border flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border-ink px-3 text-[13px] font-semibold text-ink transition-all hover:bg-warm active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 min-[380px]:px-4"
           >
             {/* Só o ícone parecia "ir para o carrinho" ao lado do Comprar agora. */}
             {adding ? (
@@ -633,13 +635,13 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
           onClick={() => buyNow()}
           disabled={outOfStock || adding || buyingNow || !selectedVariant || loading}
           className={[
-            'flex-1 h-11 rounded-full text-[14px] font-semibold transition-[background-color,transform] duration-150',
+            'flex-1 h-11 whitespace-nowrap px-3 min-[380px]:px-4 rounded-full text-[14px] font-semibold transition-[background-color,transform] duration-150',
             outOfStock || !selectedVariant
               ? 'cursor-not-allowed bg-warm text-faint'
               : 'bg-ink text-paper active:scale-[0.98]',
           ].join(' ')}
         >
-          {outOfStock ? 'Fora de estoque' : buyingNow ? <span className="inline-flex items-center gap-2"><span className="spinner" />Preparando…</span> : 'Comprar agora'}
+          {outOfStock ? 'Fora de estoque' : buyingNow ? <span className="inline-flex items-center gap-2"><span className="spinner" />Preparando…</span> : <>Comprar<span className="hidden min-[380px]:inline"> agora</span></>}
         </button>
         )}
       </div>
