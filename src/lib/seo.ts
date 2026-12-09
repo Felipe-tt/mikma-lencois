@@ -39,6 +39,8 @@ export const STORE_JSON_LD = {
   description: STORE_SUMMARY,
   address: { '@type': 'PostalAddress', addressLocality: 'Blumenau', addressRegion: 'SC', addressCountry: 'BR' },
   parentOrganization: { '@type': 'Organization', name: 'GPM Têxtil' },
+  // Marca registrada no INPI (lib/legal.ts): a mesma dos produtos.
+  brand: { '@type': 'Brand', name: SITE_NAME, logo: 'https://mikma.com.br/favicon-192-google.png' },
   // Sem "makesOffer" com Product: o Google trata cada Product como produto à
   // venda e exige preço ou avaliação (erro crítico em "Snippets do produto").
   // A descrição acima já diz o que a loja vende.

@@ -1,7 +1,7 @@
 
 import { shareMeta } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
-import { storeIdentity } from '@/lib/legal';
+import { MARCA_INPI, storeIdentity } from '@/lib/legal';
 import { LegalPage, A, B, clause, contactClause, type LegalSection } from '@/components/legal/LegalPage';
 
 export const metadata = {
@@ -194,6 +194,9 @@ export default async function TermosPage() {
       clauses: [
         clause(
           `A marca, o logo, as fotos, os textos e o visual do site são da ${id.name}. Você pode compartilhar o link dos produtos à vontade, mas não pode copiar esse conteúdo para uso comercial sem a nossa autorização.`,
+        ),
+        clause(
+          `A marca ${MARCA_INPI.nome}® é registrada no INPI (registro nº ${MARCA_INPI.processo}) para lençóis e fronhas. Usar o nome ou o logo em produtos, anúncios, lojas ou perfis sem autorização é proibido pela Lei 9.279/1996, e pedimos a remoção de qualquer uso assim.`,
         ),
       ],
     },
