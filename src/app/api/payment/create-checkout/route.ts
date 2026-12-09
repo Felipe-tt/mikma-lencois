@@ -11,11 +11,10 @@ import { recordCardDecline } from '@/lib/orders/risk';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { computeCardTotalCents, installmentFeeRate, cardMinCents, maxInstallments } from '@/lib/orderPricing';
+import { computeCardTotalCents, cardInstallmentTotalCents, cardMinCents, maxInstallments } from '@/lib/orderPricing';
 import { createCheckoutSchema } from './schema';
 import { quoteOrder, recentPendingOrder, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abacatepayApi';
-import { cardFeeFor } from '@/lib/gatewayFees';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { returnOrigin } from './returnOrigin';
 import { isGuestToken } from '@/lib/guestAccess';
@@ -77,7 +76,7 @@ export async function POST(req: NextRequest) {
     // sobre o valor à vista. Antes o servidor usava R$ 100 fixo sobre os
     // produtos e ignorava o mínimo do painel; o checkout comparava com o total
     // com frete e oferecia cartão que o servidor recusava.
-    const cardBaseCents = computeCardTotalCents({ productsCents, couponDiscountCents, shippingCents, feeRate: 0 });
+    const cardBaseCents = computeCardTotalCents({ productsCents, couponDiscountCents, shippingCents });
     const minCard = cardMinCents(settings.creditMinOrderCents);
     if (cardBaseCents < minCard) {
       return NextResponse.json(
@@ -92,12 +91,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // ── Aplica juros de parcelamento (se houver) ──────────────────────────────
-    const feeRate = installmentFeeRate(parsedInstallments);
-    const cardFee = cardFeeFor(settings, parsedInstallments);
-    const totalCents = computeCardTotalCents({ productsCents, couponDiscountCents, shippingCents, feeRate, cardFee });
-    // Parte do total que cobre a taxa da AbacatePay (o resto é pedido + juros).
-    const cardFeeCents = totalCents - computeCardTotalCents({ productsCents, couponDiscountCents, shippingCents, feeRate });
+    // ── Total no cartão: sem juros até 3x, taxa da parcela depois ─────────────
+    const totalCents = cardInstallmentTotalCents({ productsCents, couponDiscountCents, shippingCents }, parsedInstallments, settings);
+    // Parte do total acima do pedido (taxa da AbacatePay e, de 4x, juros).
+    const cardFeeCents = totalCents - cardBaseCents;
     const installmentCents = Math.round(totalCents / parsedInstallments);
 
     // O token do cartão foi gerado para um valor exato: se o carrinho, o

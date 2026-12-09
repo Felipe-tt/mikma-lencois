@@ -1,6 +1,6 @@
 'use client';
-import { computeCardTotalCents } from '@/lib/orderPricing';
-import { cardFeeFor, cardPctKey, CARD_FEE_INSTALLMENTS, normalizeFees } from '@/lib/gatewayFees';
+import { cardInstallmentTotalCents } from '@/lib/orderPricing';
+import { cardPctKey, CARD_FEE_INSTALLMENTS, normalizeFees } from '@/lib/gatewayFees';
 import { useState } from 'react';
 import type { StoreSettings } from '@/lib/store-settings';
 import { formatCurrency } from '@/lib/utils/format';
@@ -17,8 +17,8 @@ export function GatewayFeesCard({ settings, set, isAdmin, onReprice }: {
   const [repricing, setRepricing] = useState(false);
   const [repriceMsg, setRepriceMsg] = useState('');
   const checked = settings.abacateFeeCheckedAt ? new Date(settings.abacateFeeCheckedAt) : null;
-  const example = 20000;
-  const exampleCard = computeCardTotalCents({ productsCents: example, couponDiscountCents: 0, shippingCents: 0, feeRate: 0, cardFee: cardFeeFor(f, 1) });
+  const example = 30000;
+  const exampleCard = cardInstallmentTotalCents({ productsCents: example, couponDiscountCents: 0, shippingCents: 0 }, 1, f);
   const pct = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
   return (
     <Card icon="card" title="Taxas da AbacatePay" desc="O que a AbacatePay desconta de cada venda. Repassando, a loja recebe o valor cheio">
@@ -67,7 +67,7 @@ export function GatewayFeesCard({ settings, set, isAdmin, onReprice }: {
       <Toggle label="Cobrar do cliente no total do cartão" checked={f.abacateFeeCardToCustomer} disabled={!isAdmin}
         onChange={v => set('abacateFeeCardToCustomer', v)}
         hint={f.abacateFeeCardToCustomer
-          ? `Ex.: pedido de ${formatCurrency(example)} à vista no cartão sai ${formatCurrency(exampleCard)}, e a loja recebe ${formatCurrency(example)}. O checkout mostra a linha "Taxa do cartão".`
+          ? `Ex.: pedido de ${formatCurrency(example)} à vista ou em até 3x no cartão sai ${formatCurrency(exampleCard)}, e a loja recebe pelo menos ${formatCurrency(example)}. O checkout mostra a linha "Taxa do cartão".`
           : `A loja paga a taxa do cartão (${pct(f.abacateFeeCardPct1x)} + ${formatCurrency(f.abacateFeeCardFixedCents)} à vista).`} />
       {!isAdmin && <Info>Só o administrador muda as taxas.</Info>}
     </Card>

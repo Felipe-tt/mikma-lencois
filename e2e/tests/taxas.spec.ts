@@ -19,7 +19,8 @@ test('carrinho: parcela sem juros já com a taxa do cartão, igual ao checkout',
   const [, n, per] = (await hint.innerText()).match(/até (\d)x de (R\$\s?[\d.,]+)/)!;
   // Taxa do cartão por padrão: a de cada parcela no prazo de 30 dias + R$ 0,60.
   const rate = ({ 1: 0.035, 2: 0.05, 3: 0.0599 } as Record<number, number>)[Number(n)];
-  const total = Math.ceil((subtotal + 60) / (1 - rate) - 1e-9);
+  let total = Math.ceil((subtotal + 60) / (1 - rate) - 1e-9);
+  while (total - Math.ceil(total * rate - 1e-9) - 60 < subtotal) total++;
   expect(Math.round(cents(per))).toBe(Math.round(total / Number(n)));
 });
 
@@ -30,5 +31,5 @@ test('painel: taxas da AbacatePay nas Configurações', async ({ page }) => {
   await page.getByRole('button', { name: /Produtos/ }).first().click();
   await expect(page.getByText('Taxas da AbacatePay')).toBeVisible();
   await expect(page.getByRole('switch', { name: /Incluir no preço de cada produto/ })).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByText(/sai R\$\s?207,88, e a loja recebe R\$\s?200,00/)).toBeVisible();
+  await expect(page.getByText(/sai R\$\s?319,76, e a loja recebe pelo menos R\$\s?300,00/)).toBeVisible();
 });

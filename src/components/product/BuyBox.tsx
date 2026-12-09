@@ -179,7 +179,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
   // ── Preço, parcelamento e PIX, mesma lógica do checkout, uma única fonte de verdade visual ──
   const lineTotal = product.price * qty;
   // Só anuncia "sem juros" até a última parcela que é de fato sem juros
-  // (tabela em lib/orderPricing; a partir de 4x o cartão cobra juros).
+  // (lib/orderPricing: até 3x o mesmo total; de 4x, a taxa da parcela).
   // Com a taxa da operadora repassada, o total no cartão passa do preço:
   // aparece junto do "sem juros", para o anúncio não esconder a diferença
   // (CDC art. 31 e Lei 10.962/2004, art. 5º-A).

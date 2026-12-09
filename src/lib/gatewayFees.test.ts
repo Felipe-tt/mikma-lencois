@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { cardFeeFor, cardFeePct, normalizeFees, pixFeeInPriceCents, GATEWAY_FEE_DEFAULTS } from './gatewayFees';
-import { computeCardTotalCents, interestFreeHint } from './orderPricing';
+import { computeCardTotalCents, cardInstallmentTotalCents, interestFreeHint } from './orderPricing';
 import { sitePriceCents, siteRuleFrom } from './sitePrice';
 
 describe('taxas da AbacatePay', () => {
@@ -44,24 +44,17 @@ describe('cartão com a taxa por cima', () => {
   it('a loja recebe o valor cheio depois da taxa', () => {
     const base = 20000;
     const fee = cardFeeFor({}, 1);
-    const total = computeCardTotalCents({ productsCents: base, couponDiscountCents: 0, shippingCents: 0, feeRate: 0, cardFee: fee });
+    const total = computeCardTotalCents({ productsCents: base, couponDiscountCents: 0, shippingCents: 0, cardFee: fee });
     expect(total).toBe(20788); // (20000 + 60) / 0,965 = 20787,56, arredonda para cima
     const liquido = total - (total * fee.rate + fee.fixedCents);
     expect(liquido).toBeGreaterThanOrEqual(base);
     expect(liquido - base).toBeLessThan(1);
   });
 
-  it('juros e taxa juntos: a taxa vale sobre o total com juros', () => {
-    const fee = cardFeeFor({}, 4);
-    const total = computeCardTotalCents({ productsCents: 30000, couponDiscountCents: 0, shippingCents: 0, feeRate: 0.0199, cardFee: fee });
-    const comJuros = 30000 * 1.0199;
-    expect(total - (total * fee.rate + fee.fixedCents)).toBeGreaterThanOrEqual(comJuros - 0.5);
-  });
-
   it('a parcela "sem juros" do produto bate com o checkout', () => {
     const hint = interestFreeHint(30000, {});
     expect(hint.n).toBe(3);
-    const checkout = computeCardTotalCents({ productsCents: 30000, couponDiscountCents: 0, shippingCents: 0, feeRate: 0, cardFee: cardFeeFor({}, 3) });
+    const checkout = cardInstallmentTotalCents({ productsCents: 30000, couponDiscountCents: 0, shippingCents: 0 }, 3, {});
     expect(hint.perCents).toBe(Math.round(checkout / 3));
   });
 });
