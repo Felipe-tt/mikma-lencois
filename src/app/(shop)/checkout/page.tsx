@@ -1271,7 +1271,7 @@ export default function CheckoutPage() {
                                       return (
                                         <button key={n} type="button" role="radio" aria-checked={selected} onClick={() => setInstall(n)}
                                           className={`border flex min-h-14 flex-col justify-center rounded-xl px-3 py-2 text-left transition-colors ${selected ? 'border-ink bg-warm/70 ring-1 ring-ink' : 'border-mist bg-white hover:border-mist-d hover:bg-warm/40 dark:bg-paper'}`}>
-                                          <span className="tabular-nums whitespace-nowrap text-[14px] leading-tight font-semibold text-ink">
+                                          <span className="tabular-nums text-[14px] leading-tight font-semibold whitespace-nowrap text-ink">
                                             {n}x <span className="hidden font-normal text-mid sm:inline">de </span>{formatCurrency(Math.round(totalN / n))}
                                           </span>
                                           <span className={`tabular-nums mt-0.5 text-[11.5px] leading-tight ${juros ? 'text-faint' : 'font-medium text-emerald-700 dark:text-emerald-400'}`}>
