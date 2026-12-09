@@ -22,6 +22,7 @@ export function ProductCardSkeleton() {
         <Skeleton className="h-2.5 w-20" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="mt-1 h-5 w-24" />
+        <Skeleton className="h-3 w-32" />
       </div>
     </div>
   );
