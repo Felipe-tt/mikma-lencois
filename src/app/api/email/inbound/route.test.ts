@@ -6,7 +6,7 @@ const msgExists = vi.fn();
 
 vi.mock('svix', () => ({ Webhook: class { verify() { return undefined; } } }));
 vi.mock('@/lib/email', () => ({
-  getResend: () => ({ emails: { receiving: { get: receivingGet }, attachments: { list: vi.fn() } } }),
+  getResend: () => ({ emails: { receiving: { get: receivingGet, attachments: { list: vi.fn(async () => ({ data: { data: [] } })) } } } }),
 }));
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 60 }));
 vi.mock('@/lib/firebase/admin', () => ({

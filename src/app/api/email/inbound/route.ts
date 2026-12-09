@@ -4,9 +4,8 @@ import { emailFromHeader, nameFromHeader } from '@/lib/email/address';
 import { stripQuotedHtml } from '@/lib/email/stripQuoted';
 import { Webhook } from 'svix';
 import { getResend } from '@/lib/email';
-import { adminDb, adminStorage } from '@/lib/firebase/admin';
-import { privateFileMetadata } from '@/lib/storageFiles';
-import { isInlineImage } from '@/lib/email/attachments';
+import { adminDb } from '@/lib/firebase/admin';
+import { saveInboundAttachments } from '@/lib/email/inboundAttachments';
 import { sanitizeInboundHtml } from '@/lib/email/sanitize';
 import { FieldValue } from 'firebase-admin/firestore';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
@@ -26,40 +25,6 @@ function isReportAddress(raw: string): boolean {
   return emailFromHeader(raw) === REPORT_ADDRESS;
 }
 
-
-/** Anexo maior que isso não é guardado (e-mail de atendimento não precisa). */
-const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
-
-/**
- * Baixa um attachment via download_url do Resend e salva no Firebase Storage.
- * Necessário porque as URLs do Resend expiram; o Storage é permanente.
- * Privado: só a equipe abre, pelo painel (storage.rules). Antes cada anexo
- * ficava público no bucket. Fora imagem comum, o navegador baixa em vez de
- * abrir (um HTML anexado não roda como página). Devolve o caminho no Storage.
- */
-async function uploadToStorage(
-  downloadUrl: string,
-  filename: string,
-  contentType: string,
-  emailId: string,
-): Promise<{ path: string; inline: boolean }> {
-  const res = await fetch(downloadUrl, { signal: AbortSignal.timeout(30_000) });
-  if (!res.ok) throw new Error(`Falha ao baixar anexo ${filename}: ${res.status}`);
-  if (Number(res.headers.get('content-length') ?? 0) > MAX_ATTACHMENT_BYTES) throw new Error(`Anexo grande demais: ${filename}`);
-  const buffer = Buffer.from(await res.arrayBuffer());
-  if (buffer.length > MAX_ATTACHMENT_BYTES) throw new Error(`Anexo grande demais: ${filename}`);
-  const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
-  const path = `email-attachments/${emailId.replace(/[^\w-]/g, '_')}/${Date.now()}_${safeName}`;
-  const inline = isInlineImage(contentType);
-  await adminStorage.bucket().file(path).save(buffer, {
-    metadata: {
-      contentType,
-      ...(inline ? {} : { contentDisposition: `attachment; filename="${safeName}"` }),
-      metadata: privateFileMetadata(),
-    },
-  });
-  return { path, inline };
-}
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
@@ -180,43 +145,8 @@ export async function POST(req: NextRequest) {
   const sanitized = strippedHtml ? sanitizeInboundHtml(strippedHtml) : '';
   const html = sanitized.length <= 600_000 ? sanitized : '';
 
-  // ── 2. Busca lista de attachments com download_url ─────────────────────────
-  // receiving.get() traz metadados dos attachments mas sem download_url.
-  // attachments.list() retorna download_url para cada um.
-  const attachmentsMeta: { id: string; filename: string; content_type: string; content_id?: string; download_url?: string }[] = [];
-
-  try {
-    const { data: attList } = await resend.emails.attachments.list({ emailId: email_id });
-    // Anexo sem nome (alguns clientes mandam assim) antes quebrava no upload e sumia.
-    if (Array.isArray(attList?.data)) attachmentsMeta.push(...attList.data.map(att => ({ ...att, filename: att.filename || 'anexo' })));
-  } catch (err) {
-    console.warn('Falha ao listar attachments:', err);
-  }
-
-  // ── 3. Upload de anexos para Firebase Storage (URLs permanentes) ───────────
-  const savedAttachments: { filename: string; contentType: string; path: string; isImage: boolean }[] = [];
-
-  // Filtra imagens inline, já estão embutidas no HTML como data URIs, não precisa salvar separado
-  const nonInlineAttachments = attachmentsMeta.filter(
-    att => !(att.content_id && rawHtml.includes(`data:${att.content_type}`))
-  );
-
-  await Promise.all(
-    nonInlineAttachments.map(async att => {
-      if (!att.download_url) return;
-      try {
-        const saved = await uploadToStorage(att.download_url, att.filename, att.content_type, email_id);
-        savedAttachments.push({
-          filename: att.filename,
-          contentType: att.content_type,
-          path: saved.path,
-          isImage: saved.inline,
-        });
-      } catch (err) {
-        console.warn('Falha ao salvar anexo:', att.filename, err);
-      }
-    })
-  );
+  // ── 2. Anexos, guardados no Storage (as URLs do Resend expiram) ─────────
+  const { attachments: savedAttachments } = await saveInboundAttachments(resend, email_id, rawHtml);
 
   // ── 4. Salva no Firestore ──────────────────────────────────────────────────
   const customerName = nameFromHeader(from);

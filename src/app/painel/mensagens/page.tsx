@@ -426,7 +426,7 @@ function ConversationThread({
         ) : messages.length === 0 ? (
           <p className="mt-8 text-center text-[12px] text-faint">Nenhuma mensagem nesta conversa.</p>
         ) : (
-          messages.map(msg => <MessageBubble key={msg.id} msg={msg} onLayout={keepAtBottom} />)
+          messages.map(msg => <MessageBubble key={msg.id} convId={conversation.id} msg={msg} onLayout={keepAtBottom} />)
         )}
         <div ref={bottomRef} />
       </div>
@@ -552,7 +552,37 @@ function useAttachmentUrls(attachments: EmailAttachment[]): (string | null)[] {
   return urls;
 }
 
-function MessageBubble({ msg, onLayout }: { msg: EmailMessage; onLayout: () => void }) {
+/**
+ * E-mail recebido sem anexo: busca de novo no Resend. Até dez/2026 a lista
+ * vinha do endpoint errado e nenhum anexo era guardado.
+ */
+function FetchAttachments({ convId, msgId }: { convId: string; msgId: string }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'none' | 'error'>('idle');
+  const [error, setError] = useState('');
+  async function run() {
+    setState('busy');
+    try {
+      const { res, data } = await callApi<{ count: number }>(`/api/painel/conversations/${encodeURIComponent(convId)}/anexos`, { method: 'POST', body: { messageId: msgId } });
+      if (!res.ok) { setError(data.error ?? 'Não deu para buscar os anexos.'); setState('error'); return; }
+      // Com anexo, a mensagem se atualiza sozinha (onSnapshot) e este botão some.
+      if (!data.count) setState('none');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não deu para buscar os anexos.');
+      setState('error');
+    }
+  }
+  if (state === 'none') return <span className="text-[10px] text-faint">Sem anexos</span>;
+  return (
+    <span className="flex items-center gap-2 text-[10px]">
+      <button type="button" onClick={run} disabled={state === 'busy'} className="font-semibold text-mid underline underline-offset-2 hover:text-ink disabled:opacity-60">
+        {state === 'busy' ? 'Buscando…' : 'Buscar anexos'}
+      </button>
+      {state === 'error' && <span role="alert" className="text-red-600">{error}</span>}
+    </span>
+  );
+}
+
+function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMessage; onLayout: () => void }) {
   const isOut = msg.direction === 'outbound';
   const attachments: EmailAttachment[] = (msg.attachments as EmailAttachment[] | undefined) ?? [];
   const urls = useAttachmentUrls(attachments);
@@ -629,7 +659,10 @@ function MessageBubble({ msg, onLayout }: { msg: EmailMessage; onLayout: () => v
         </div>
       )}
 
-      <span className="text-[10px] text-faint">{formatTsDateTime(msg.createdAt)}</span>
+      <span className="flex items-center gap-3">
+        <span className="text-[10px] text-faint">{formatTsDateTime(msg.createdAt)}</span>
+        {!isOut && attachments.length === 0 && <FetchAttachments convId={convId} msgId={msg.id} />}
+      </span>
     </div>
   );
 }
