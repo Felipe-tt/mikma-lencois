@@ -596,7 +596,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
         )}
         <div className="min-w-0">
           <p className="font-display tabular-nums text-[1.2rem] leading-none text-ink"><StaffPriceInsight productId={product.id}>{formatCurrency(product.price)}</StaffPriceInsight></p>
-          {maxInstall > 1 && <p className="mt-1 text-[10px] text-faint">{maxInstall}x de {formatCurrency(installVal)}</p>}
+          {maxInstall > 1 && <p className="mt-1 text-[10px] text-faint">{maxInstall}x de {formatCurrency(installVal)} sem juros</p>}
         </div>
         {!outOfStock && (
           <button
