@@ -249,6 +249,8 @@ export async function proxy(req: NextRequest) {
     pathname.startsWith('/api/') ||
     pathname.startsWith('/monitoring') ||
     pathname.startsWith('/manutencao') ||
+    // Link da contabilidade (alíquotas da nota): abre mesmo em manutenção.
+    pathname.startsWith('/contabilidade') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/favicon') ||
     pathname.startsWith('/logo') ||
@@ -325,6 +327,7 @@ export async function proxy(req: NextRequest) {
   // O middleware já garantiu que manutenção ativa redireciona antes de chegar aqui
   const privatePage =
     pathname.startsWith('/painel') ||
+    pathname.startsWith('/contabilidade') ||
     pathname.startsWith('/conta') ||
     pathname.startsWith('/perfil') ||
     pathname.startsWith('/pedidos') ||

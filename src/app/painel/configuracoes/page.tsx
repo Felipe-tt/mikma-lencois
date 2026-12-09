@@ -6,6 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { CATIV_SN, NFE_DEFAULTS, percent } from '@/lib/nfe/config';
 import { NfeCertificate } from '@/components/painel/NfeCertificate';
+import { NfeContabilidade } from '@/components/painel/NfeContabilidade';
 import { db } from '@/lib/firebase/db';
 import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/store-settings';
 import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
@@ -769,7 +770,8 @@ export default function ConfiguracoesPage() {
             <F label="Tributos aproximados (%), Lei 12.741" value={settings.nfeTributosAprox ?? ''} onChange={v => set('nfeTributosAprox', v)} inputMode="decimal" maxLength={7} placeholder="9,5" hint="Opcional. Vazio = a nota não mostra. Use o percentual que a contabilidade passar" />
             <Info>O responsável técnico da nota (obrigatório em SC) é contato@mikma.com.br, com o telefone da aba Minha loja: sem telefone a nota não sai.</Info>
             <Divider label="Reforma tributária: IBS e CBS do Simples" />
-            <Info>A partir do início, toda nota leva o IBS e a CBS do Simples com as alíquotas efetivas abaixo. Elas mudam com o faturamento: confirme todo mês com a contabilidade. Sem elas, nenhuma nota sai depois do início.</Info>
+            <Info>A partir do início, toda nota leva o IBS e a CBS do Simples com as alíquotas efetivas abaixo. Elas mudam todo mês com o faturamento: cadastre o e-mail da contabilidade e ela mesma atualiza pelo link mensal. Sem nenhuma alíquota, as notas não saem depois do início.</Info>
+            <NfeContabilidade user={user} />
             <Row>
               <F label="Início na nota" type="date" value={settings.nfeRtcInicio || NFE_DEFAULTS.rtcInicio} onChange={v => set('nfeRtcInicio', v)} hint="Padrão: 01/03/2027, quando o Simples passa a informar o IBS e a CBS na nota" />
               <F label="Atividade do Simples (cAtivSN)" value={settings.nfeCAtivSN ?? NFE_DEFAULTS.cAtivSN} onChange={v => set('nfeCAtivSN', v)} inputMode="numeric" maxLength={2} hint="01 = revenda ou venda do que a empresa fabrica (Anexo I)" />
