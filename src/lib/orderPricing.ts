@@ -112,47 +112,52 @@ export function computePixTotalCents(args: {
 }
 
 /**
- * Total final de um pedido pago via cartão, sem desconto PIX, com os juros do
- * parcelamento e, se a loja repassa, a taxa da AbacatePay por cima: o total
- * é tal que, tirando a taxa (percentual sobre o total + fixo), sobra o valor
- * com juros. Assim a loja recebe o mesmo que receberia sem a taxa.
+ * Total de um pedido no cartão com a taxa da AbacatePay por cima: tirando a
+ * taxa (percentual sobre o total + fixo), sobra produtos - cupom + frete.
+ * Assim a loja recebe o mesmo que receberia sem a taxa.
  */
 export function computeCardTotalCents(args: {
   productsCents: number
   couponDiscountCents: number
   shippingCents: number
-  feeRate: number // juros, ex: 0.0399 para 3,99%
   cardFee?: { fixedCents: number; rate: number }
 }): number {
-  const { productsCents, couponDiscountCents, shippingCents, feeRate, cardFee } = args;
-  const withInterest = Math.max(0, (productsCents - couponDiscountCents + shippingCents) * (1 + feeRate));
-  if (!cardFee || (cardFee.fixedCents <= 0 && cardFee.rate <= 0) || withInterest === 0) return Math.round(withInterest);
+  const { productsCents, couponDiscountCents, shippingCents, cardFee } = args;
+  const base = Math.max(0, productsCents - couponDiscountCents + shippingCents);
+  if (!cardFee || (cardFee.fixedCents <= 0 && cardFee.rate <= 0) || base === 0) return base;
   const rate = Math.min(0.5, Math.max(0, cardFee.rate));
-  return Math.ceil((withInterest + Math.max(0, cardFee.fixedCents)) / (1 - rate) - 1e-9);
+  const fixed = Math.max(0, cardFee.fixedCents);
+  // Sobe centavo a centavo se a taxa arredondada para cima comer o troco:
+  // o que sobra para a loja nunca fica abaixo do pedido.
+  let total = Math.ceil((base + fixed) / (1 - rate) - 1e-9);
+  while (total - Math.ceil(total * rate - 1e-9) - fixed < base) total++;
+  return total;
+}
+
+/** Até quantas parcelas o cartão é sem juros (mesmo total que à vista). */
+export const SEM_JUROS_PARCELAS = 3;
+
+type CardArgs = { productsCents: number; couponDiscountCents: number; shippingCents: number };
+
+/** Parcelas sem juros que este pedido pode ter (1 quando não parcela). */
+export function semJurosParcelas(args: CardArgs): number {
+  return Math.min(SEM_JUROS_PARCELAS, maxInstallments(computeCardTotalCents(args)));
 }
 
 /**
- * Juros do parcelamento no cartão, por número de parcelas. Usado no servidor
- * (valor cobrado) e no checkout (valor mostrado): antes a tabela vivia só na
- * rota de pagamento e o checkout mostrava "6x de R$ X" sem os juros.
+ * Total cobrado no cartão em n parcelas. A loja nunca recebe menos que
+ * produtos - cupom + frete, e o "sem juros" é de verdade (CDC art. 31 e 37):
+ * - até 3x o total é um só, o da maior taxa entre 1x e 3x (a AbacatePay
+ *   cobra mais por parcela; em 1x a loja só recebe um pouco a mais);
+ * - de 4x em diante, só a taxa daquela parcela, nunca abaixo do preço sem
+ *   juros. A diferença aparece como juros, com o total e a taxa ao mês.
  */
-const INSTALLMENT_FEES: Readonly<Record<number, number>> = {
-  1: 0,
-  2: 0,
-  3: 0,
-  4: 0.0199,
-  5: 0.0249,
-  6: 0.0299,
-  7: 0.0349,
-  8: 0.0399,
-  9: 0.0449,
-  10: 0.0499,
-  11: 0.0549,
-  12: 0.0599,
-};
-
-export function installmentFeeRate(installments: number): number {
-  return INSTALLMENT_FEES[installments] ?? 0;
+export function cardInstallmentTotalCents(args: CardArgs, n: number, fees?: Partial<PublicCardFees>): number {
+  const gross = (k: number) => computeCardTotalCents({ ...args, cardFee: cardFeeFor(fees, k) });
+  const semJuros = semJurosParcelas(args);
+  let price = 0;
+  for (let k = 1; k <= semJuros; k++) price = Math.max(price, gross(k));
+  return n <= semJuros ? price : Math.max(price, gross(n));
 }
 
 /** Cartão só a partir deste valor, mesmo que o painel configure menos. */
@@ -176,15 +181,13 @@ export function maxInstallments(baseCents: number): number {
 }
 
 /**
- * "Até Nx de R$ X sem juros" para um valor à vista (produto, carrinho): a
- * maior parcela sem juros e o valor de cada uma já com a taxa do cartão,
- * igual ao que o checkout cobra. n = 1 quando não há parcelamento sem juros.
+ * "Até Nx de R$ X sem juros" para um valor (produto, carrinho): o mesmo
+ * total que o checkout cobra. n = 1 quando não há parcelamento.
  */
 export function interestFreeHint(baseCents: number, fees?: Partial<PublicCardFees>): { n: number; perCents: number; totalCents: number } {
-  const max = maxInstallments(baseCents);
-  let n = 1;
-  for (let k = max; k >= 1; k--) { if (installmentFeeRate(k) === 0) { n = k; break; } }
-  const total = computeCardTotalCents({ productsCents: baseCents, couponDiscountCents: 0, shippingCents: 0, feeRate: 0, cardFee: cardFeeFor(fees, n) });
+  const args = { productsCents: baseCents, couponDiscountCents: 0, shippingCents: 0 };
+  const n = semJurosParcelas(args);
+  const total = cardInstallmentTotalCents(args, n, fees);
   return { n, perCents: Math.round(total / n), totalCents: total };
 }
 

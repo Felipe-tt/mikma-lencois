@@ -714,7 +714,7 @@ export default function CartPage() {
 // Como dá para pagar, logo abaixo do total: o preço no PIX (com o desconto,
 // quando o pedido chega no mínimo) e o parcelamento sem juros no cartão. Mesma
 // regra do checkout: cartão a partir de R$ 100, parcela mínima de R$ 100,
-// até 8x, sem juros enquanto a taxa da tabela for zero.
+// até 8x, sem juros até 3x (lib/orderPricing).
 function PaymentHint({ total, subtotal, pixRule, cardFees }: { total: number; subtotal: number; pixRule: { thresholdCents: number; pct: number } | null; cardFees: PublicCardFees }) {
   const pixEligible = !!pixRule && pixRule.thresholdCents > 0 && pixRule.pct > 0 && subtotal >= pixRule.thresholdCents;
   const pixPrice = pixEligible ? total - Math.round(subtotal * (pixRule!.pct / 100)) : null;

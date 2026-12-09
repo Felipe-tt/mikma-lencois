@@ -28,8 +28,8 @@ import type { ShippingOption } from '@/lib/shipping-pricing';
 import Image from 'next/image';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { trackBeginCheckout } from '@/lib/analytics';
-import { cardFeeFor, publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
-import { computePixTotalCents, computePixDiscountCents, computeCardTotalCents, installmentFeeRate, cardMinCents, maxInstallments, effectiveMonthlyRate, annualRate } from '@/lib/orderPricing';
+import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
+import { computePixTotalCents, computePixDiscountCents, computeCardTotalCents, cardInstallmentTotalCents, semJurosParcelas, cardMinCents, maxInstallments, effectiveMonthlyRate, annualRate } from '@/lib/orderPricing';
 import { toAddress, streetLine, cityLine } from '@/lib/address';
 import { LEGAL_VERSION } from '@/lib/legal';
 import { getRecaptchaToken } from '@/lib/recaptcha-client';
@@ -681,15 +681,12 @@ export default function CheckoutPage() {
   const pixDiscount  = computePixDiscountCents(subtotal, { pixDiscountThresholdCents: pixThresholdCents, pixDiscountPct }, couponDiscount);
   const pixTotal     = computePixTotalCents({ productsCents: subtotal, pixDiscountCents: pixDiscount, couponDiscountCents: couponDiscount, shippingCents: shipCents });
   const cardArgs     = { productsCents: subtotal, couponDiscountCents: couponDiscount, shippingCents: shipCents };
-  // Com juros, sem a taxa da AbacatePay; e o total cobrado, com a taxa.
-  const interestFor  = (n: number) => computeCardTotalCents({ ...cardArgs, feeRate: installmentFeeRate(n) });
-  const cardTotalFor = (n: number) => computeCardTotalCents({ ...cardArgs, feeRate: installmentFeeRate(n), cardFee: cardFeeFor(cardFees, n) });
-  const creditBase   = computeCardTotalCents({ ...cardArgs, feeRate: 0 });
+  // Total cobrado em n parcelas (mesma conta do servidor) e o pedido sem taxa.
+  const cardTotalFor = (n: number) => cardInstallmentTotalCents(cardArgs, n, cardFees);
+  const creditBase   = computeCardTotalCents(cardArgs);
   // Cartão salvo escolhido (o mínimo da AbacatePay é R$ 1,00).
   const savedChosen  = savedCards.find(c => c.id === cardChoice) ?? null;
   const creditTotal  = cardTotalFor(installments);
-  const creditFees   = interestFor(installments) - creditBase;
-  const cardFeeCents = creditTotal - interestFor(installments);
   const total        = payMethod === 'pix' ? pixTotal : creditTotal;
   const totalItems   = items.reduce((s, i) => s + i.quantity, 0);
   // Cartão e parcelamento: mesma regra do servidor (lib/orderPricing).
@@ -706,12 +703,17 @@ export default function CheckoutPage() {
   // Falta pouco para ganhar o desconto do PIX (regra: produtos acima do mínimo).
   const pixMissing   = pixRuleLoaded && pixDiscount === 0 && pixThresholdCents > 0 && pixDiscountPct > 0 && subtotal > 0
     ? pixThresholdCents - subtotal : 0;
-  // Maior parcelamento sem juros (a tabela cobra juros a partir de certa parcela).
-  const noFeeInstall = (() => { for (let n = maxInstall; n >= 1; n--) if (installmentFeeRate(n) === 0) return n; return 1; })();
+  // Até 3x o total é o mesmo (sem juros); de 4x, a diferença é juros.
+  const noFeeInstall = semJurosParcelas(cardArgs);
+  const semJurosTotal = cardTotalFor(noFeeInstall);
+  const jurosFor = (n: number) => cardTotalFor(n) - semJurosTotal;
+  // Resumo: taxa do cartão (igual de 1x a 3x) e, de 4x, os juros.
+  const creditFees   = jurosFor(installments);
+  const cardFeeCents = semJurosTotal - creditBase;
   // Taxa efetiva ao mês e ao ano dos juros do parcelamento (CDC art. 52, II).
   const pct = (v: number) => (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const rateLabel = (n: number) => {
-    const monthly = effectiveMonthlyRate(creditBase, interestFor(n) / n, n);
+    const monthly = effectiveMonthlyRate(semJurosTotal, cardTotalFor(n) / n, n);
     return `${pct(monthly)}% ao mês, ${pct(annualRate(monthly))}% ao ano`;
   };
 
@@ -1257,7 +1259,7 @@ export default function CheckoutPage() {
                             {/* Parcelas antes do cartão: mudar as parcelas muda o valor
                                 do token e refaz o formulário (o cartão digitado se perderia). */}
                             {maxInstall > 1 && (() => {
-                              const feeN = interestFor(installments) - creditBase;
+                              const feeN = jurosFor(installments);
                               return (
                                 <div>
                                   <label htmlFor="installments" className="mb-1.5 block text-[12px] font-semibold text-mid">Parcelas</label>
@@ -1265,7 +1267,7 @@ export default function CheckoutPage() {
                                     <select id="installments" value={installments} onChange={e => setInstall(Number(e.target.value))} className="select tabular-nums pr-10 text-[15px] font-medium">
                                       {Array.from({ length: maxInstall }, (_, i) => i + 1).map(n => {
                                         const totalN = cardTotalFor(n);
-                                        const fee = interestFor(n) - creditBase;
+                                        const fee = jurosFor(n);
                                         return (
                                           <option key={n} value={n}>
                                             {`${n}x de ${formatCurrency(Math.round(totalN / n))}${n === 1 ? ' à vista' : fee > 0 ? ` (total ${formatCurrency(totalN)})` : ' sem juros'}`}

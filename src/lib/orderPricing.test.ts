@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
+import fc from 'fast-check';
+import { cardFeeFor } from './gatewayFees';
 import {
   computeProductsCents,
-  installmentFeeRate,
+  cardInstallmentTotalCents,
+  semJurosParcelas,
+  SEM_JUROS_PARCELAS,
   cardMinCents,
   maxInstallments,
   validateCoupon,
@@ -143,40 +147,74 @@ describe('computePixTotalCents', () => {
 });
 
 describe('computeCardTotalCents', () => {
-  it('aplica a taxa da adquirente por cima do (produtos - cupom + frete)', () => {
-    // (10000 - 0 + 2000) * 1.0399 = 12478.8 -> arredonda 12479
-    const total = computeCardTotalCents({
-      productsCents: 10000, couponDiscountCents: 0, shippingCents: 2000, feeRate: 0.0399,
-    });
-    expect(total).toBe(12479);
-  });
-
-  it('taxa zero não altera o valor', () => {
-    const total = computeCardTotalCents({
-      productsCents: 10000, couponDiscountCents: 1000, shippingCents: 500, feeRate: 0,
-    });
-    expect(total).toBe(9500);
+  it('sem taxa: produtos - cupom + frete', () => {
+    expect(computeCardTotalCents({ productsCents: 10000, couponDiscountCents: 1000, shippingCents: 500 })).toBe(9500);
   });
 
   it('nunca fica negativo', () => {
-    const total = computeCardTotalCents({
-      productsCents: 1000, couponDiscountCents: 5000, shippingCents: 0, feeRate: 0.05,
-    });
-    expect(total).toBe(0);
+    expect(computeCardTotalCents({ productsCents: 1000, couponDiscountCents: 5000, shippingCents: 0, cardFee: { fixedCents: 60, rate: 0.05 } })).toBe(0);
   });
 });
 
-describe('installmentFeeRate', () => {
-  it('sem juros até 3x e com juros a partir de 4x', () => {
-    expect(installmentFeeRate(1)).toBe(0);
-    expect(installmentFeeRate(3)).toBe(0);
-    expect(installmentFeeRate(4)).toBeCloseTo(0.0199);
-    expect(installmentFeeRate(8)).toBeCloseTo(0.0399);
+describe('cardInstallmentTotalCents', () => {
+  const args = { productsCents: 49490, couponDiscountCents: 0, shippingCents: 0 };
+  const liquido = (total: number, n: number) => {
+    const rate = ({ 1: 0.035, 2: 0.05, 3: 0.0599, 4: 0.0699, 8: 0.1147 } as Record<number, number>)[n];
+    return total - total * rate - 60;
+  };
+
+  it('1x, 2x e 3x custam o mesmo (sem juros de verdade)', () => {
+    expect(semJurosParcelas(args)).toBe(3);
+    const t1 = cardInstallmentTotalCents(args, 1);
+    expect(cardInstallmentTotalCents(args, 2)).toBe(t1);
+    expect(cardInstallmentTotalCents(args, 3)).toBe(t1);
+    expect(t1).toBe(Math.ceil((49490 + 60) / (1 - 0.0599)));
   });
 
-  it('parcela fora da tabela não tem juros', () => {
-    expect(installmentFeeRate(0)).toBe(0);
-    expect(installmentFeeRate(99)).toBe(0);
+  it('a loja nunca recebe menos que o pedido, em nenhuma parcela', () => {
+    for (const n of [1, 2, 3, 4, 8]) {
+      expect(liquido(cardInstallmentTotalCents(args, n), n)).toBeGreaterThanOrEqual(49490);
+    }
+  });
+
+  it('de 4x em diante só a taxa da parcela, sem juros da loja', () => {
+    expect(cardInstallmentTotalCents(args, 4)).toBe(Math.ceil((49490 + 60) / (1 - 0.0699)));
+    expect(cardInstallmentTotalCents(args, 4)).toBeGreaterThan(cardInstallmentTotalCents(args, 3));
+  });
+
+  it('pedido que só vai a 2x: preço do cartão é o de 2x', () => {
+    const small = { productsCents: 25000, couponDiscountCents: 0, shippingCents: 0 };
+    expect(semJurosParcelas(small)).toBe(2);
+    expect(cardInstallmentTotalCents(small, 1)).toBe(cardInstallmentTotalCents(small, 2));
+  });
+
+  it('taxa fora de ordem no painel não faz a loja receber menos', () => {
+    const fees = { abacateFeeCardPct1x: 9, abacateFeeCardPct2x: 2, abacateFeeCardPct3x: 3, abacateFeeCardPct4x: 1 };
+    const t = cardInstallmentTotalCents(args, 4, fees);
+    expect(t).toBe(cardInstallmentTotalCents(args, 1, fees));
+    expect(t - t * 0.09 - 60).toBeGreaterThanOrEqual(49490);
+  });
+
+  it('3000 pedidos aleatórios: a loja nunca recebe menos, com taxa arredondada para cima', () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 10000, max: 5_000_000 }),
+      fc.integer({ min: 1, max: 8 }),
+      fc.array(fc.double({ min: 0, max: 30, noNaN: true }), { minLength: 12, maxLength: 12 }),
+      fc.integer({ min: 0, max: 1000 }),
+      (base, n, pcts, fixed) => {
+        const fees = { abacateFeeCardFixedCents: fixed, ...Object.fromEntries(pcts.map((p, i) => [`abacateFeeCardPct${i + 1}x`, p])) };
+        const a = { productsCents: base, couponDiscountCents: 0, shippingCents: 0 };
+        const k = Math.min(n, maxInstallments(base));
+        const total = cardInstallmentTotalCents(a, k, fees);
+        const { rate, fixedCents } = cardFeeFor(fees, k);
+        expect(total - Math.ceil(total * rate - 1e-9) - fixedCents).toBeGreaterThanOrEqual(base);
+        if (k > 1 && k <= SEM_JUROS_PARCELAS) expect(total).toBe(cardInstallmentTotalCents(a, 1, fees));
+      },
+    ), { numRuns: 3000 });
+  });
+
+  it('loja absorve a taxa: cartão sai pelo valor do pedido', () => {
+    expect(cardInstallmentTotalCents(args, 8, { abacateFeeCardToCustomer: false })).toBe(49490);
   });
 });
 
