@@ -767,7 +767,7 @@ export default function ConfiguracoesPage() {
             </Row>
             <TA label="Informações adicionais" value={settings.nfeInfoAdicional ?? NFE_DEFAULTS.infoAdicional} onChange={v => set('nfeInfoAdicional', v)} rows={2} />
             <F label="Tributos aproximados (%), Lei 12.741" value={settings.nfeTributosAprox ?? ''} onChange={v => set('nfeTributosAprox', v)} inputMode="decimal" maxLength={7} placeholder="9,5" hint="Opcional. Vazio = a nota não mostra. Use o percentual que a contabilidade passar" />
-            <Info>O e-mail e o telefone da aba Minha loja vão na nota como responsável técnico, obrigatório em SC: sem eles a nota não sai.</Info>
+            <Info>O responsável técnico da nota (obrigatório em SC) é contato@mikma.com.br, com o telefone da aba Minha loja: sem telefone a nota não sai.</Info>
             <Divider label="Reforma tributária: IBS e CBS do Simples" />
             <Info>A partir do início, toda nota leva o IBS e a CBS do Simples com as alíquotas efetivas abaixo. Elas mudam com o faturamento: confirme todo mês com a contabilidade. Sem elas, nenhuma nota sai depois do início.</Info>
             <Row>

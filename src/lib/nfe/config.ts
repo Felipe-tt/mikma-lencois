@@ -25,7 +25,8 @@ export interface NfeConfig {
   bairro: string;
   cep: string;
   telefone: string;
-  email: string;
+  /** E-mail do responsável técnico (infRespTec): sempre o contato da Mikma. */
+  respTecEmail: string;
   ncm: string;
   csosn: string;
   pisCofinsCst: string;
@@ -59,6 +60,7 @@ export const NFE_DEFAULTS = {
   autoEmit: false,
   environment: 'homologacao' as NfeEnvironment,
   cnpj: '05338341000195',
+  respTecEmail: 'contato@mikma.com.br',
   crt: 1,
   serie: 1,
   proximoNumero: 1,
@@ -138,7 +140,7 @@ export function nfeConfigFrom(s: SettingsLike): NfeConfig {
     bairro: str(s.storeNeighborhood),
     cep: str(s.storeCep).replace(/\D/g, ''),
     telefone: str(s.storePhone).replace(/\D/g, ''),
-    email: str(s.storeEmail),
+    respTecEmail: d.respTecEmail,
     ncm: str(s.nfeNcm, d.ncm).replace(/\D/g, ''),
     csosn: str(s.nfeCsosn, d.csosn),
     pisCofinsCst: str(s.nfePisCofinsCst, d.pisCofinsCst),

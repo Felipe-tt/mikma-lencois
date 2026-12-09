@@ -232,9 +232,8 @@ export function nfeProblems(
   if (!/^\d{8}$/.test(config.ncm)) problems.push('NCM (8 dígitos, configurações)');
   // A nota usa os grupos de ICMS do Simples (CSOSN): regime normal não sai daqui.
   if (config.crt !== 1 && config.crt !== 4) problems.push(`regime tributário CRT ${config.crt} (configurações): o site só emite para Simples Nacional (1) ou MEI (4)`);
-  // Responsável técnico: obrigatório em SC (rejeição 972), com e-mail e telefone.
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(config.email) || config.email.length > 60) problems.push('e-mail da loja (configurações), exigido pela SEFAZ no responsável técnico');
-  if (!/^\d{10,14}$/.test(config.telefone)) problems.push('telefone da loja com DDD (configurações), exigido pela SEFAZ no responsável técnico');
+  // Responsável técnico: obrigatório em SC (rejeição 972), com o telefone da loja.
+  if (!/^\d{10,14}$/.test(config.telefone)) problems.push('telefone da loja com DDD (configurações, aba Minha loja), exigido pela SEFAZ no responsável técnico');
   if (rtcSimples(config, dhEmi) && !opts.espelho && (config.pIBSSN == null || config.pCBSSN == null)) {
     problems.push('alíquotas efetivas do IBS e da CBS do Simples (configurações, reforma tributária), passadas pela contabilidade');
   }
@@ -435,7 +434,7 @@ export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConf
       ].filter(Boolean).join(' '), 2000),
     },
     // Responsável técnico: o sistema é da própria loja (exigido em SC).
-    infRespTec: { CNPJ: digits(config.cnpj), xContato: clean(config.razaoSocial, 60), email: clean(config.email, 60), fone: config.telefone.slice(0, 14) },
+    infRespTec: { CNPJ: digits(config.cnpj), xContato: clean(config.razaoSocial, 60), email: clean(config.respTecEmail, 60), fone: config.telefone.slice(0, 14) },
   };
 
   return { chave, nfe: { indSinc: 1, idLote: id.numero, NFe: { infNFe } } };

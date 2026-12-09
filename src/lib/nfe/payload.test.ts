@@ -261,9 +261,10 @@ describe('reforma tributária: Simples Nacional sem regime regular (NT 2026.005)
     for (const crt of [2, 3]) expect(() => build({ ...rtc, crt })).toThrow(/CRT/);
   });
 
-  it('responsável técnico sempre na nota; sem e-mail ou telefone da loja, a nota não sai', () => {
+  it('responsável técnico sempre na nota, com contato@mikma.com.br e o telefone da loja; sem telefone, a nota não sai', () => {
+    // O e-mail da loja pode ser outro: o do responsável técnico é fixo.
+    expect(nfeConfigFrom({ storeEmail: 'vendas@outro.com.br' }).respTecEmail).toBe('contato@mikma.com.br');
     expect(build().infRespTec).toEqual({ CNPJ: '05338341000195', xContato: 'MIKMA COMERCIO DE ROUPAS DE CAMA LTDA', email: 'contato@mikma.com.br', fone: '4733334444' });
-    expect(nfeProblems(base, customer, { ...config, email: '' }, false).join()).toMatch(/e-mail da loja/);
     expect(nfeProblems(base, customer, { ...config, telefone: '3333' }, false).join()).toMatch(/telefone da loja/);
   });
 
