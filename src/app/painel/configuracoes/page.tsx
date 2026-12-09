@@ -4,7 +4,7 @@ import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import React, { useEffect, useRef, useState } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { NFE_DEFAULTS } from '@/lib/nfe/config';
+import { CATIV_SN, NFE_DEFAULTS, percent } from '@/lib/nfe/config';
 import { NfeCertificate } from '@/components/painel/NfeCertificate';
 import { db } from '@/lib/firebase/db';
 import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/store-settings';
@@ -43,6 +43,24 @@ const EQUIPE_TAB: { id: Tab; icon: string; label: string; sub: string } =
 // fim da aba Entrega, onde ninguém achava).
 const FISCAL_TAB: { id: Tab; icon: string; label: string; sub: string } =
   { id: 'fiscal', icon: 'receipt', label: 'Nota fiscal', sub: 'Certificado e NF-e' };
+
+// Campos da NF-e que, errados, cairiam calados no padrão (ou travariam a
+// emissão): melhor avisar ao salvar.
+function nfeSettingsError(s: StoreSettings): string {
+  const t = (v?: string) => (v ?? '').trim();
+  if (s.nfeCrt !== undefined && s.nfeCrt !== 1 && s.nfeCrt !== 4) return 'Regime (CRT): o site só emite para 1 (Simples Nacional) ou 4 (MEI).';
+  if (t(s.nfeRtcInicio) && !/^\d{4}-\d{2}-\d{2}$/.test(t(s.nfeRtcInicio))) return 'Data de início do IBS e da CBS inválida.';
+  if (t(s.nfeCAtivSN) && !CATIV_SN.includes(t(s.nfeCAtivSN))) return `Atividade do Simples (cAtivSN) inválida: use ${CATIV_SN.join(', ')}.`;
+  if (t(s.nfeRtcCst) && !/^\d{3}$/.test(t(s.nfeRtcCst))) return 'O CST do IBS e da CBS precisa ter 3 dígitos.';
+  if (t(s.nfeRtcClassTrib) && !/^\d{6}$/.test(t(s.nfeRtcClassTrib))) return 'A classificação tributária (cClassTrib) precisa ter 6 dígitos.';
+  const pct: [string | undefined, string][] = [
+    [s.nfePIBSSN, 'Alíquota do IBS'], [s.nfePCBSSN, 'Alíquota da CBS'], [s.nfeTributosAprox, 'Percentual de tributos aproximados'],
+  ];
+  for (const [v, nome] of pct) {
+    if (t(v) && percent(v) === null) return `${nome} inválida: use um número de 0 a 99,9999, com até 4 casas.`;
+  }
+  return '';
+}
 
 export default function ConfiguracoesPage() {
   const { user } = useAuth();
@@ -129,6 +147,11 @@ export default function ConfiguracoesPage() {
     }
     if (settings.nfeNcm && settings.nfeNcm.replace(/\D/g, '').length !== 8) {
       setSaveError('O NCM da nota fiscal precisa ter 8 dígitos.');
+      return;
+    }
+    const nfeErro = nfeSettingsError(settings);
+    if (nfeErro) {
+      setSaveError(nfeErro);
       return;
     }
     setSaveError('');
@@ -722,12 +745,12 @@ export default function ConfiguracoesPage() {
             </Row>
             <F label="Razão social" value={settings.nfeRazaoSocial ?? ''} onChange={v => set('nfeRazaoSocial', v)} maxLength={60} hint="Como está no cartão CNPJ" />
             <Row>
-              <F label="Regime (CRT)" value={String(settings.nfeCrt ?? NFE_DEFAULTS.crt)} onChange={v => set('nfeCrt', Number(v.replace(/\D/g, '')) || 1)} inputMode="numeric" maxLength={1} hint="1 = Simples Nacional, 4 = MEI, 3 = regime normal" />
+              <F label="Regime (CRT)" value={String(settings.nfeCrt ?? NFE_DEFAULTS.crt)} onChange={v => set('nfeCrt', Number(v.replace(/\D/g, '')) || 1)} inputMode="numeric" maxLength={1} hint="1 = Simples Nacional, 4 = MEI (o site só emite nesses dois)" />
               <F label="Código IBGE do município" value={settings.nfeCodMunicipio ?? NFE_DEFAULTS.codMunicipio} onChange={v => set('nfeCodMunicipio', v)} inputMode="numeric" maxLength={7} hint="Blumenau = 4202404" />
             </Row>
             <Row>
-              <F label="Série" value={String(settings.nfeSerie ?? NFE_DEFAULTS.serie)} onChange={v => set('nfeSerie', Number(v.replace(/\D/g, '')) || 1)} inputMode="numeric" maxLength={3} />
-              <F label="Próximo número da nota" value={String(settings.nfeProximoNumero ?? NFE_DEFAULTS.proximoNumero)} onChange={v => set('nfeProximoNumero', Number(v.replace(/\D/g, '')) || 1)} inputMode="numeric" maxLength={9} hint="Se já emitiu notas em outro sistema, continue da última + 1" />
+              <F label="Série" value={String(settings.nfeSerie ?? NFE_DEFAULTS.serie)} onChange={v => set('nfeSerie', Number(v.replace(/\D/g, '')) || 1)} inputMode="numeric" maxLength={3} hint="Só do site: nunca a mesma série de outro sistema que emite nota pela empresa" />
+              <F label="Próximo número da nota" value={String(settings.nfeProximoNumero ?? NFE_DEFAULTS.proximoNumero)} onChange={v => set('nfeProximoNumero', Number(v.replace(/\D/g, '')) || 1)} inputMode="numeric" maxLength={9} hint="Nesta série. Se ela já teve notas, continue da última + 1" />
             </Row>
             <Divider label="Dados fiscais (confirme com a contabilidade)" />
             <Row>
@@ -743,6 +766,22 @@ export default function ConfiguracoesPage() {
               <F label="CFOP para outros estados" value={settings.nfeCfopInterestadual ?? NFE_DEFAULTS.cfopInterestadual} onChange={v => set('nfeCfopInterestadual', v)} inputMode="numeric" maxLength={4} />
             </Row>
             <TA label="Informações adicionais" value={settings.nfeInfoAdicional ?? NFE_DEFAULTS.infoAdicional} onChange={v => set('nfeInfoAdicional', v)} rows={2} />
+            <F label="Tributos aproximados (%), Lei 12.741" value={settings.nfeTributosAprox ?? ''} onChange={v => set('nfeTributosAprox', v)} inputMode="decimal" maxLength={7} placeholder="9,5" hint="Opcional. Vazio = a nota não mostra. Use o percentual que a contabilidade passar" />
+            <Info>O e-mail e o telefone da aba Minha loja vão na nota como responsável técnico, obrigatório em SC: sem eles a nota não sai.</Info>
+            <Divider label="Reforma tributária: IBS e CBS do Simples" />
+            <Info>A partir do início, toda nota leva o IBS e a CBS do Simples com as alíquotas efetivas abaixo. Elas mudam com o faturamento: confirme todo mês com a contabilidade. Sem elas, nenhuma nota sai depois do início.</Info>
+            <Row>
+              <F label="Início na nota" type="date" value={settings.nfeRtcInicio || NFE_DEFAULTS.rtcInicio} onChange={v => set('nfeRtcInicio', v)} hint="Padrão: 01/03/2027, quando o Simples passa a informar o IBS e a CBS na nota" />
+              <F label="Atividade do Simples (cAtivSN)" value={settings.nfeCAtivSN ?? NFE_DEFAULTS.cAtivSN} onChange={v => set('nfeCAtivSN', v)} inputMode="numeric" maxLength={2} hint="01 = revenda ou venda do que a empresa fabrica (Anexo I)" />
+            </Row>
+            <Row>
+              <F label="Alíquota efetiva do IBS (%)" value={settings.nfePIBSSN ?? ''} onChange={v => set('nfePIBSSN', v)} inputMode="decimal" maxLength={7} placeholder="0,1234" hint="Da contabilidade, até 4 casas. 0 se não houver" />
+              <F label="Alíquota efetiva da CBS (%)" value={settings.nfePCBSSN ?? ''} onChange={v => set('nfePCBSSN', v)} inputMode="decimal" maxLength={7} placeholder="1,2345" hint="Da contabilidade, até 4 casas" />
+            </Row>
+            <Row>
+              <F label="CST do IBS e da CBS" value={settings.nfeRtcCst ?? NFE_DEFAULTS.rtcCst} onChange={v => set('nfeRtcCst', v)} inputMode="numeric" maxLength={3} hint="000 = tributação integral" />
+              <F label="Classificação tributária (cClassTrib)" value={settings.nfeRtcClassTrib ?? NFE_DEFAULTS.rtcClassTrib} onChange={v => set('nfeRtcClassTrib', v)} inputMode="numeric" maxLength={6} hint="000001 = tributação integral" />
+            </Row>
             <Divider label="Nota de devolução (confirme com a contabilidade)" />
             <Row>
               <F label="CFOP da devolução, dentro do estado" value={settings.nfeDevCfopInterno ?? NFE_DEFAULTS.devCfopInterno} onChange={v => set('nfeDevCfopInterno', v)} inputMode="numeric" maxLength={4} hint="1202 = devolução de venda" />

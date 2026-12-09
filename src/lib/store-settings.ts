@@ -85,6 +85,15 @@ export type StoreSettings = {
   nfeDevCsosn?: string;
   nfeDevNaturezaOperacao?: string;
   nfeInfoAdicional?: string;
+  // Reforma tributária (IBS/CBS do Simples, NT 2026.005) e Lei 12.741.
+  // Alíquotas em texto ("1.2345"), vazio = não informada.
+  nfeRtcInicio?: string;
+  nfeRtcCst?: string;
+  nfeRtcClassTrib?: string;
+  nfeCAtivSN?: string;
+  nfePIBSSN?: string;
+  nfePCBSSN?: string;
+  nfeTributosAprox?: string;
   defaultItemWeightKg: number;
   // Peso padrão (kg) sugerido no cadastro de produto conforme o tamanho da
   // 1ª variação, editável no popup "Pesos padrão" e sempre sobrescrevível

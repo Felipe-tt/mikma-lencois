@@ -245,6 +245,9 @@ service cloud.firestore {
               'nfeAutoEmit', 'nfeAutoEmitSince', 'nfeEnvironment', 'nfeCertificado', 'nfeCnpj', 'nfeRazaoSocial', 'nfeIe',
               'nfeCrt', 'nfeSerie', 'nfeProximoNumero', 'nfeCodMunicipio', 'nfeUfEmitente', 'nfeNcm', 'nfeCsosn',
               'nfePisCofinsCst', 'nfeCfopInterno', 'nfeCfopInterestadual', 'nfeNaturezaOperacao', 'nfeInfoAdicional',
+              'nfeOrigem', 'nfeDevCfopInterno', 'nfeDevCfopInterestadual', 'nfeDevCsosn', 'nfeDevNaturezaOperacao',
+              // Reforma tributária (IBS/CBS do Simples) e tributos aproximados.
+              'nfeRtcInicio', 'nfeRtcCst', 'nfeRtcClassTrib', 'nfeCAtivSN', 'nfePIBSSN', 'nfePCBSSN', 'nfeTributosAprox',
               // Taxas da AbacatePay: mexem no preço e no total do cartão.
               'abacateFeePixCents', 'abacateFeePixInPrice', 'abacateFeeCardFixedCents', 'abacateFeeCardPct1x',
               'abacateFeeCardPct2a6', 'abacateFeeCardPct7a12', 'abacateFeeCardToCustomer', 'abacateFeeCheckedAt']);

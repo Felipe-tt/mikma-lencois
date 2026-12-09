@@ -5,7 +5,10 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { withPii } from '@/lib/piiCrypto';
 import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom, type NfeConfig, type NfeEnvironment } from './config';
-import { brasiliaIso, buildNfe, buildNfeDevolucao, chaveAcesso, nfeProblems, randomCNF, UF_CODE, type NfeOrder, type NfeOrderItem } from './payload';
+import {
+  brasiliaIso, buildNfe, buildNfeDevolucao, chaveAcesso, ibsCbsDaNota, NfeDataError, nfeProblems, randomCNF, rtcSimples, UF_CODE,
+  type IbsCbsSN, type NfeOrder, type NfeOrderItem,
+} from './payload';
 import { loadCertificate } from './certificate';
 import { ibgeFromCep } from './ibge';
 import { authorize, cancel, consult, inutilizar, type SefazCert } from './sefaz';
@@ -125,8 +128,10 @@ function nextNfeRecord(
   cMunDest: string,
   by?: string,
 ): NfeRecord {
-  let numero = prev?.status === 'erro' ? prev.numero : undefined;
-  let serie = prev?.status === 'erro' ? prev.serie : undefined;
+  // Número já usado por outra nota (539) não volta: pega o próximo.
+  const reuse = prev?.status === 'erro' && !prev.numeroUsado;
+  let numero = reuse ? prev.numero : undefined;
+  let serie = reuse ? prev.serie : undefined;
   if (!numero || !serie) {
     const c = (counter.get(env) as { serie?: number; proximo?: number } | undefined) ?? {};
     serie = config.serie;
@@ -173,6 +178,8 @@ async function transmit(orderId: string, env: NfeEnvironment, rec: NfeRecord, ce
       return 'autorizada';
     case 'duplicada':
       return reconcile(orderId, env, rec, cert, config, false, slot);
+    case 'numero_usado':
+      return numeroUsado(orderId, env, rec, cert, config, result, slot);
     case 'incerta':
       await writeRecord(orderId, env, { status: 'processando', mensagem: `SEFAZ sem resposta (${result.motivo}); conferindo de novo em instantes` }, slot);
       return 'processando';
@@ -181,12 +188,38 @@ async function transmit(orderId: string, env: NfeEnvironment, rec: NfeRecord, ce
       await notify(orderId, env, `uso denegado pela SEFAZ (${result.motivo.slice(0, 200)})`);
       return 'denegada';
     case 'rejeitada': {
-      const mensagem = `Rejeitada pela SEFAZ (${result.cStat}): ${result.motivo}`;
+      const mensagem = `Rejeitada pela SEFAZ${result.cStat === '?' ? '' : ` (${result.cStat})`}: ${result.motivo}`;
       await writeRecord(orderId, env, { status: 'erro', mensagem }, slot);
       await notify(orderId, env, mensagem);
       return 'erro';
     }
   }
+}
+
+/**
+ * Rejeição 539: a série e o número já têm outra nota na SEFAZ. Se a chave
+ * dela é de uma tentativa anterior deste pedido (a resposta se perdeu), a
+ * nota é essa: confere e adota. Senão o número é de outra nota (outro
+ * sistema, série repetida): a próxima tentativa usa um número novo.
+ */
+async function numeroUsado(
+  orderId: string, env: NfeEnvironment, rec: NfeRecord, cert: SefazCert, config: NfeConfig,
+  result: { chaveExistente?: string; motivo: string }, slot: string,
+): Promise<NfeStatus> {
+  const outra = result.chaveExistente;
+  const doc = outra && outra !== rec.chave ? (await docsRef(orderId, outra).get()).data() : undefined;
+  if (outra && doc?.nfe && doc.environment === env) {
+    let ide: { cNF?: string; dhEmi?: string } = {};
+    try { ide = JSON.parse(doc.nfe as string)?.NFe?.infNFe?.ide ?? {}; } catch { /* fica com o que dá para tirar da chave */ }
+    const adotada: NfeRecord = { ...rec, chave: outra, cNF: ide.cNF ?? outra.slice(35, 43), dhEmi: ide.dhEmi ?? rec.dhEmi, status: 'processando' };
+    await writeRecord(orderId, env, { chave: adotada.chave, cNF: adotada.cNF, dhEmi: adotada.dhEmi, status: 'processando', mensagem: null }, slot);
+    return reconcile(orderId, env, adotada, cert, config, false, slot);
+  }
+  const mensagem = `O número ${rec.numero} da série ${rec.serie} já é de outra nota na SEFAZ${outra ? ` (chave ${outra})` : ''}. `
+    + 'Emita de novo para usar um número novo e confira a série e o próximo número em Configurações > Nota fiscal.';
+  await writeRecord(orderId, env, { status: 'erro', numeroUsado: true, mensagem }, slot);
+  await notify(orderId, env, mensagem);
+  return 'erro';
 }
 
 /** Consulta a chave na SEFAZ e alinha o pedido. `resend`: reenviar se não constar. */
@@ -264,9 +297,18 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
   if (typeof rec === 'string') return rec === 'processando' ? syncNfe(orderId, env) : rec;
 
   // Conteúdo da nota salvo ANTES do envio: o reenvio usa exatamente o mesmo.
-  const { nfe } = buildNfe(nfeOrder, customer, config, {
-    numero: rec.numero!, serie: rec.serie!, cNF: rec.cNF!, dhEmi: rec.dhEmi!, homologacao, cMunDest: rec.cMunDest!,
-  });
+  let nfe: unknown;
+  try {
+    nfe = buildNfe(nfeOrder, customer, config, {
+      numero: rec.numero!, serie: rec.serie!, cNF: rec.cNF!, dhEmi: rec.dhEmi!, homologacao, cMunDest: rec.cMunDest!,
+    }).nfe;
+  } catch (err) {
+    // O número já foi reservado: fica como erro e a próxima tentativa o reusa.
+    const mensagem = err instanceof NfeDataError ? `Faltam dados: ${err.problems.join('; ')}` : `Falha ao montar a nota: ${(err as Error).message}`;
+    await writeRecord(orderId, env, { status: 'erro', mensagem });
+    await notify(orderId, env, mensagem);
+    return 'erro';
+  }
   await docsRef(orderId, rec.chave!).set({ environment: env, nfe: JSON.stringify(nfe), createdAt: rec.requestedAt });
   return transmit(orderId, env, rec, cert, config);
 }
@@ -313,6 +355,7 @@ export async function cancelNfe(orderId: string, env: NfeEnvironment, justificat
 export async function inutilizeNfe(orderId: string, env: NfeEnvironment): Promise<NfeStatus> {
   const rec = (await orderRef(orderId).get()).get(nfeField(env)) as NfeRecord | undefined;
   if (!rec || rec.status !== 'erro' || !rec.numero || !rec.serie) throw new NfeError('Não há número de nota rejeitada para inutilizar.');
+  if (rec.numeroUsado) throw new NfeError('Este número já é de outra nota na SEFAZ: não há o que inutilizar.');
   const { cert, config } = await loadContext();
   if (!cert) throw new NfeError(NO_CERT);
   const res = await inutilizar(env, cert, config.ufEmitente, config.cnpj, {
@@ -336,7 +379,7 @@ export async function handleNfeOnOrderCancel(orderId: string): Promise<void> {
   try {
     const rec = (await orderRef(orderId).get()).get('nfe') as NfeRecord | undefined;
     if (!rec) return;
-    if (rec.status === 'erro' && rec.numero) {
+    if (rec.status === 'erro' && rec.numero && !rec.numeroUsado) {
       await inutilizeNfe(orderId, 'producao').catch(err => notify(orderId, 'producao', `pedido cancelado; inutilize o número ${rec.numero} (${(err as Error).message})`));
       return;
     }
@@ -373,6 +416,19 @@ export async function autoIssueNfe(orderId: string): Promise<void> {
     console.error('[nfe] emissão automática falhou (%s):', orderId, err);
     Sentry.captureException(err, { tags: { area: 'nfe' }, extra: { orderId } });
   }
+}
+
+/**
+ * IBS/CBS dos itens da nota da venda, que a devolução espelha (NT 2026.005).
+ * Sem o conteúdo salvo da venda: venda anterior à reforma vai sem o grupo;
+ * depois dela, vale a configuração (undefined).
+ */
+async function espelhoDaVenda(orderId: string, venda: NfeRecord, config: NfeConfig): Promise<Map<string, IbsCbsSN | null> | undefined> {
+  const doc = venda.chave ? (await docsRef(orderId, venda.chave).get()).data() : undefined;
+  if (typeof doc?.nfe === 'string') {
+    try { return ibsCbsDaNota(JSON.parse(doc.nfe)); } catch { /* conteúdo ilegível: decide pela data */ }
+  }
+  return venda.dhEmi && rtcSimples(config, venda.dhEmi) ? undefined : new Map();
 }
 
 /** Onde fica a nota de devolução de uma troca/devolução, dentro do pedido. */
@@ -422,6 +478,7 @@ export async function issueNfeDevolucao(orderId: string, key: string, env: NfeEn
   const nfeOrder = { id: orderId, ...order } as NfeOrder;
   const cMunDest = current?.cMunDest ?? sameCityCode(order.address, config) ?? await ibgeFromCep(order.address?.cep ?? '', order.address?.state ?? '');
   if (!cMunDest) throw new NfeError('Não foi possível achar o município do CEP do cliente. Tente de novo em instantes.');
+  const espelho = await espelhoDaVenda(orderId, venda, config);
 
   const rec = await adminDb.runTransaction(async (tx): Promise<NfeRecord | NfeStatus> => {
     const [fresh, counter] = await Promise.all([tx.get(orderRef(orderId)), tx.get(counterRef())]);
@@ -435,7 +492,7 @@ export async function issueNfeDevolucao(orderId: string, key: string, env: NfeEn
 
   let nfe: unknown;
   try {
-    nfe = buildNfeDevolucao(nfeOrder, { items, valorCents, inteira, refChave: venda.chave, returnId: key }, customer, config, {
+    nfe = buildNfeDevolucao(nfeOrder, { items, valorCents, inteira, refChave: venda.chave, returnId: key, espelho }, customer, config, {
       numero: rec.numero!, serie: rec.serie!, cNF: rec.cNF!, dhEmi: rec.dhEmi!, homologacao, cMunDest: rec.cMunDest!,
     }).nfe;
   } catch (err) {

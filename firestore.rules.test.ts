@@ -443,6 +443,9 @@ describe('settings/store: parâmetros de dinheiro e sandbox só o admin altera',
     await assertFails(updateDoc(ref, { nfeEnvironment: 'producao' }));
     await assertFails(updateDoc(ref, { nfeCsosn: '101' }));
     await assertFails(updateDoc(ref, { nfeCnpj: '00000000000000' }));
+    await assertFails(updateDoc(ref, { nfeDevCsosn: '102' }));
+    await assertFails(updateDoc(ref, { nfePCBSSN: '0' }));
+    await assertFails(updateDoc(ref, { nfeRtcInicio: '2030-01-01' }));
   });
 
   it('admin altera tudo, inclusive os campos sensíveis', async () => {

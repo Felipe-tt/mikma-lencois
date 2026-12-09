@@ -71,7 +71,7 @@ function NfeBlock({ env, rec, order, busy, onAction }: {
         {rec?.status === 'autorizada' && (
           <button disabled={busy} onClick={() => onAction('cancel', env)} className={`${btn} border-red-200 text-red-700 hover:bg-red-50`}>Cancelar nota</button>
         )}
-        {rec?.status === 'erro' && rec.numero && !active && (
+        {rec?.status === 'erro' && rec.numero && !rec.numeroUsado && !active && (
           <button disabled={busy} onClick={() => onAction('inutilizar', env)} className={ghost}>Inutilizar número</button>
         )}
       </div>

@@ -30,5 +30,7 @@ export interface NfeRecord {
   docToken?: string;
   /** Autorizada só pela consulta (resposta do envio se perdeu): sem o XML assinado aqui. */
   xmlPendente?: boolean;
+  /** Rejeição 539: o número já é de outra nota. A próxima tentativa pega um número novo e este não se inutiliza. */
+  numeroUsado?: boolean;
   by?: string;
 }

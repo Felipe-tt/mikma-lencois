@@ -66,6 +66,7 @@ export const UF_CODE: Record<string, number> = {
 };
 
 const reais = (cents: number) => (cents / 100).toFixed(2);
+const reaisBr = (cents: number) => reais(cents).replace('.', ',');
 const digits = (v: string | undefined) => (v ?? '').replace(/\D/g, '');
 // A SEFAZ recusa quebras de linha, caracteres de controle e espaços nas pontas.
 const clean = (v: string | undefined, max: number) => (v ?? '').replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max).trim();
@@ -123,6 +124,71 @@ export function randomCNF(numero: number): string {
   }
 }
 
+/**
+ * Notas emitidas a partir da data configurada levam os campos da reforma
+ * tributária do Simples Nacional sem regime regular (NT 2026.005): cAtivSN em
+ * cada item e o IBS/CBS no grupo gTribSN. MEI (CRT 4) não leva nenhum dos dois.
+ */
+export function rtcSimples(config: NfeConfig, dhEmi: string): boolean {
+  return config.crt === 1 && dhEmi.slice(0, 10) >= config.rtcInicio;
+}
+
+/** PIS e COFINS acabam em 2027 (LC 214/25): a SEFAZ deixa de exigir os grupos. */
+const semPisCofins = (dhEmi: string) => dhEmi.slice(0, 4) >= '2027';
+
+/** `pct`% de `cents`, arredondado ao centavo, sem erro de ponto flutuante. */
+export function pctOf(cents: number, pct: number): number {
+  return Math.round((cents * Math.round(pct * 10000)) / 1_000_000);
+}
+
+/** Tributação do IBS/CBS de um item no Simples Nacional (CST, cClassTrib e alíquotas efetivas, em %). */
+export interface IbsCbsSN { CST: string; cClassTrib: string; pIBSSN: number | null; pCBSSN: number }
+
+export interface BuildOptions {
+  /**
+   * Devolução: o IBS/CBS de cada item espelha o da nota da venda, por SKU
+   * (NT 2026.005, item 2.4). SKU fora do mapa ou null: a venda não tinha o grupo.
+   */
+  espelho?: Map<string, IbsCbsSN | null>;
+}
+
+/** O IBS/CBS de cada item (por SKU) de uma nota montada por buildNfe, para a devolução espelhar. */
+export function ibsCbsDaNota(nfe: unknown): Map<string, IbsCbsSN | null> {
+  type G = { CST?: unknown; cClassTrib?: unknown; gTribSN?: { gIBSSN?: { pIBSSN?: unknown }; gCBSSN?: { pCBSSN?: unknown } } };
+  const det = (nfe as { NFe?: { infNFe?: { det?: unknown } } } | null)?.NFe?.infNFe?.det;
+  const items = (Array.isArray(det) ? det : det ? [det] : []) as Array<{ prod?: { cProd?: unknown }; imposto?: { IBSCBS?: G } }>;
+  const map = new Map<string, IbsCbsSN | null>();
+  for (const d of items) {
+    const sku = typeof d?.prod?.cProd === 'string' ? d.prod.cProd : '';
+    if (!sku || map.has(sku)) continue;
+    const g = d.imposto?.IBSCBS;
+    const pCBS = Number(g?.gTribSN?.gCBSSN?.pCBSSN);
+    const pIBS = g?.gTribSN?.gIBSSN?.pIBSSN;
+    map.set(sku, g && Number.isFinite(pCBS) ? {
+      CST: String(g.CST), cClassTrib: String(g.cClassTrib), pIBSSN: pIBS == null ? null : Number(pIBS), pCBSSN: pCBS,
+    } : null);
+  }
+  return map;
+}
+
+/** Grupo IBSCBS do item com o gTribSN calculado sobre o valor do item. */
+function ibsCbsItem(t: IbsCbsSN, baseCents: number) {
+  const vIBS = t.pIBSSN == null ? 0 : pctOf(baseCents, t.pIBSSN);
+  const vCBS = pctOf(baseCents, t.pCBSSN);
+  return {
+    vIBS,
+    vCBS,
+    IBSCBS: {
+      CST: t.CST,
+      cClassTrib: t.cClassTrib,
+      gTribSN: {
+        ...(t.pIBSSN == null ? {} : { gIBSSN: { pIBSSN: t.pIBSSN.toFixed(4), vIBSSN: reais(vIBS) } }),
+        gCBSSN: { pCBSSN: t.pCBSSN.toFixed(4), vCBSSN: reais(vCBS) },
+      },
+    },
+  };
+}
+
 interface Amounts { gross: number[]; productsCents: number; shippingCents: number; discountCents: number; otherCents: number }
 
 function amounts(order: NfeOrder): Amounts {
@@ -141,7 +207,10 @@ function amounts(order: NfeOrder): Amounts {
  * Tudo o que impede a nota de sair, antes de gastar um número. Vazio = ok.
  * (O município do cliente é conferido depois, pela consulta do CEP.)
  */
-export function nfeProblems(order: NfeOrder, customer: NfeCustomer, config: NfeConfig, homologacao: boolean): string[] {
+export function nfeProblems(
+  order: NfeOrder, customer: NfeCustomer, config: NfeConfig, homologacao: boolean,
+  dhEmi = brasiliaIso(new Date()), opts: BuildOptions = {},
+): string[] {
   const problems: string[] = [];
   const addr = order.address ?? {};
   const uf = (addr.state ?? '').trim().toUpperCase();
@@ -161,6 +230,14 @@ export function nfeProblems(order: NfeOrder, customer: NfeCustomer, config: NfeC
   if (!/^\d{7}$/.test(config.codMunicipio)) problems.push('código IBGE do município da loja (configurações)');
   if (!clean(config.logradouro, 60) || !clean(config.bairro, 60) || config.cep.length !== 8) problems.push('endereço completo da loja (configurações)');
   if (!/^\d{8}$/.test(config.ncm)) problems.push('NCM (8 dígitos, configurações)');
+  // A nota usa os grupos de ICMS do Simples (CSOSN): regime normal não sai daqui.
+  if (config.crt !== 1 && config.crt !== 4) problems.push(`regime tributário CRT ${config.crt} (configurações): o site só emite para Simples Nacional (1) ou MEI (4)`);
+  // Responsável técnico: obrigatório em SC (rejeição 972), com e-mail e telefone.
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(config.email) || config.email.length > 60) problems.push('e-mail da loja (configurações), exigido pela SEFAZ no responsável técnico');
+  if (!/^\d{10,14}$/.test(config.telefone)) problems.push('telefone da loja com DDD (configurações), exigido pela SEFAZ no responsável técnico');
+  if (rtcSimples(config, dhEmi) && !opts.espelho && (config.pIBSSN == null || config.pCBSSN == null)) {
+    problems.push('alíquotas efetivas do IBS e da CBS do Simples (configurações, reforma tributária), passadas pela contabilidade');
+  }
 
   const items = (order.items ?? []).filter(i => i.quantity > 0);
   if (items.length === 0) problems.push('pedido sem itens');
@@ -176,8 +253,8 @@ export function nfeProblems(order: NfeOrder, customer: NfeCustomer, config: NfeC
 const PIS_NT = new Set(['04', '05', '06', '07', '08', '09']);
 
 /** Monta a NF-e no formato da nfewizard-io. Lança NfeDataError se faltar algo. */
-export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConfig, id: NfeIdentity) {
-  const problems = nfeProblems(order, customer, config, id.homologacao);
+export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConfig, id: NfeIdentity, opts: BuildOptions = {}) {
+  const problems = nfeProblems(order, customer, config, id.homologacao, id.dhEmi, opts);
   if (!/^\d{7}$/.test(id.cMunDest)) problems.push('código IBGE da cidade do cliente (CEP não encontrado)');
   if (problems.length > 0) throw new NfeDataError(problems);
 
@@ -188,16 +265,31 @@ export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConf
   const discounts = apportion(a.discountCents, a.gross);
   const freights = apportion(a.shippingCents, a.gross);
   const others = apportion(a.otherCents, a.gross);
+  // Valor do item na nota (vItem): base do IBS/CBS do Simples e dos tributos aproximados.
+  const itemTotals = a.gross.map((g, i) => g - discounts[i] + freights[i] + others[i]);
   const interestadual = uf !== config.ufEmitente;
   const cfop = Number(interestadual ? config.cfopInterestadual : config.cfopInterno);
   const pickup = order.delivery?.carrier === 'pickup';
   const chave = chaveAcesso(config.ufEmitente, id.dhEmi, digits(config.cnpj), id.serie, id.numero, id.cNF);
   const pisGroup = (cst: string) => (PIS_NT.has(cst) ? 'NT' : 'Outr');
+  const rtc = rtcSimples(config, id.dhEmi);
+  const tribConfig: IbsCbsSN | null = rtc && config.pCBSSN != null
+    ? { CST: config.rtcCst, cClassTrib: config.rtcClassTrib, pIBSSN: config.pIBSSN, pCBSSN: config.pCBSSN }
+    : null;
+  const tribs = items.map((item, i) => {
+    const t = opts.espelho ? (opts.espelho.get(clean(item.sku, 60)) ?? null) : tribConfig;
+    return t ? ibsCbsItem(t, itemTotals[i]) : null;
+  });
+  const comIbsCbs = tribs.some(Boolean);
+  const aprox = config.tributosAprox;
+  const totTrib = aprox == null ? null : itemTotals.map(c => pctOf(c, aprox));
+  const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 
   const det = items.map((item, i) => {
     const variant = [item.variant?.size, item.variant?.colorName ?? item.variant?.color].filter(Boolean).join(' ');
     const xProd = clean(variant && !item.productName.toLowerCase().includes(variant.toLowerCase()) ? `${item.productName} ${variant}` : item.productName, 120);
     const pis = pisGroup(config.pisCofinsCst);
+    const trib = tribs[i];
     return {
       prod: {
         cProd: clean(item.sku, 60),
@@ -217,18 +309,27 @@ export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConf
         ...(discounts[i] > 0 ? { vDesc: reais(discounts[i]) } : {}),
         ...(others[i] > 0 ? { vOutro: reais(others[i]) } : {}),
         indTot: 1,
+        ...(rtc ? { cAtivSN: config.cAtivSN } : {}),
       },
       imposto: {
+        ...(totTrib ? { vTotTrib: reais(totTrib[i]) } : {}),
         // CSOSN 900 (outros) tem grupo próprio; 102/103/300/400 usam o do 102.
         ICMS: config.csosn === '900'
           ? { ICMSSN900: { orig: Number(config.origem), CSOSN: 900 } }
           : { ICMSSN102: { orig: Number(config.origem), CSOSN: Number(config.csosn) as 102 } },
-        PIS: pis === 'NT' ? { PISNT: { CST: config.pisCofinsCst } } : { PISOutr: { CST: config.pisCofinsCst, vBC: 0, pPIS: 0, vPIS: 0 } },
-        COFINS: pis === 'NT' ? { COFINSNT: { CST: config.pisCofinsCst } } : { COFINSOutr: { CST: config.pisCofinsCst, vBC: 0, pCOFINS: 0, vCOFINS: 0 } },
+        ...(semPisCofins(id.dhEmi) ? {} : {
+          PIS: pis === 'NT' ? { PISNT: { CST: config.pisCofinsCst } } : { PISOutr: { CST: config.pisCofinsCst, vBC: 0, pPIS: 0, vPIS: 0 } },
+          COFINS: pis === 'NT' ? { COFINSNT: { CST: config.pisCofinsCst } } : { COFINSOutr: { CST: config.pisCofinsCst, vBC: 0, pCOFINS: 0, vCOFINS: 0 } },
+        }),
+        ...(trib ? { IBSCBS: trib.IBSCBS } : {}),
       },
       ...(item.note ? { infAdProd: clean(item.note, 500) } : {}),
+      // Com IBS/CBS, todo item leva vItem (a soma é o vNFTot).
+      ...(comIbsCbs ? { vItem: reais(itemTotals[i]) } : {}),
     };
   });
+  const tribTot = { vIBS: sum(tribs.map(t => t?.vIBS ?? 0)), vCBS: sum(tribs.map(t => t?.vCBS ?? 0)) };
+  const totTribSum = totTrib ? sum(totTrib) : 0;
 
   const zero = '0.00';
   const infNFe = {
@@ -306,7 +407,13 @@ export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConf
         vII: zero, vIPI: zero, vIPIDevol: zero, vPIS: zero, vCOFINS: zero,
         vOutro: reais(a.otherCents),
         vNF: reais(order.totalCents),
+        ...(totTrib ? { vTotTrib: reais(totTribSum) } : {}),
       },
+      // Simples sem regime regular: sem gIBSCBS nos itens, então a base é zero.
+      ...(comIbsCbs ? {
+        IBSCBSTot: { vBCIBSCBS: zero, gTribSN: { vIBSSN: reais(tribTot.vIBS), vCBSSN: reais(tribTot.vCBS) } },
+        vNFTot: reais(sum(itemTotals)),
+      } : {}),
     },
     // Retirada na loja: sem frete. Entrega: contratada pela loja (CIF).
     transp: { modFrete: pickup ? 9 : 0 },
@@ -320,10 +427,15 @@ export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConf
         card: { tpIntegra: '2' as const },
       },
     },
-    infAdic: { infCpl: clean(`${config.infoAdicional} Pedido ${order.id.slice(-8).toUpperCase()}.`, 2000) },
-    ...(config.email && config.telefone.length >= 10 ? {
-      infRespTec: { CNPJ: digits(config.cnpj), xContato: clean(config.razaoSocial, 60), email: clean(config.email, 60), fone: config.telefone.slice(0, 14) },
-    } : {}),
+    infAdic: {
+      infCpl: clean([
+        config.infoAdicional,
+        `Pedido ${order.id.slice(-8).toUpperCase()}.`,
+        totTrib ? `Valor aproximado dos tributos: R$ ${reaisBr(totTribSum)} (${String(aprox).replace('.', ',')}%), Lei 12.741/2012.` : '',
+      ].filter(Boolean).join(' '), 2000),
+    },
+    // Responsável técnico: o sistema é da própria loja (exigido em SC).
+    infRespTec: { CNPJ: digits(config.cnpj), xContato: clean(config.razaoSocial, 60), email: clean(config.email, 60), fone: config.telefone.slice(0, 14) },
   };
 
   return { chave, nfe: { indSinc: 1, idLote: id.numero, NFe: { infNFe } } };
@@ -340,6 +452,11 @@ interface NfeDevolucaoInput {
   refChave: string;
   /** Referência para as informações complementares. */
   returnId: string;
+  /**
+   * IBS/CBS dos itens da nota da venda (ibsCbsDaNota), que a devolução
+   * espelha. Sem o conteúdo da venda: undefined, e vale a configuração.
+   */
+  espelho?: Map<string, IbsCbsSN | null>;
 }
 
 /**
@@ -371,8 +488,10 @@ export function buildNfeDevolucao(order: NfeOrder, dev: NfeDevolucaoInput, custo
     csosn: config.devCsosn,
     naturezaOperacao: config.devNaturezaOperacao,
     infoAdicional: `${config.infoAdicional} Devolução de venda referente à NF-e ${dev.refChave}.`,
+    // Tributos aproximados (Lei 12.741) são da venda ao consumidor, não da devolução.
+    tributosAprox: null,
   };
-  const built = buildNfe(pseudo, customer, devConfig, id);
+  const built = buildNfe(pseudo, customer, devConfig, id, { espelho: dev.espelho });
   const inf = built.nfe.NFe.infNFe as Record<string, unknown> & { ide: Record<string, unknown>; transp: unknown; pag: unknown };
   inf.ide = { ...inf.ide, tpNF: 0, finNFe: 4, indPres: 9, NFref: { refNFe: dev.refChave } };
   inf.transp = { modFrete: 9 };
