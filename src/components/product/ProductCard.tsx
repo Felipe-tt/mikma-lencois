@@ -36,8 +36,8 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
   const { isFavorite, toggle } = useWishlist();
   const { requireAuth } = useAuthModal();
   const favorite = isFavorite(product.id);
-  // Parcela sem juros igual à do produto e do checkout. O total no cartão
-  // vem junto: tem a taxa da operadora e passa do preço (CDC art. 31).
+  // Preço no PIX e no cartão, os dois antes da compra (Lei 13.455/2017).
+  // O do cartão tem a taxa da operadora; parcela igual à do checkout.
   const cardFees = useCardFees();
   const hint = cardFees ? interestFreeHint(product.price, cardFees) : null;
   // Só anima o coração quando a pessoa toca: sem isso, todos os favoritos
@@ -140,14 +140,15 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
           <div className="mt-2.5 flex items-center justify-between gap-2">
             <p className="font-display tabular-nums text-[1.15rem] leading-none font-normal tracking-[-0.01em] text-ink">
               <StaffPriceInsight productId={product.id}>{formatCurrency(product.price)}</StaffPriceInsight>
+              <span className="ml-1 font-sans text-[11px] font-semibold tracking-normal text-emerald-800">no PIX</span>
             </p>
           </div>
           {/* Altura fixa: a linha chega depois da taxa e não empurra a grade. */}
           <p className="mt-1.5 min-h-[2lh] text-[11.5px] leading-snug text-mid">
-            {hint && hint.n > 1 && (
+            {hint && (
               <>
-                <span className="tabular-nums">{hint.n}x de {formatCurrency(hint.perCents)}</span> sem juros
-                {hint.totalCents > product.price && <span className="tabular-nums block text-[10.5px] text-faint">{formatCurrency(hint.totalCents)} no cartão</span>}
+                <span className="tabular-nums">{formatCurrency(hint.totalCents)}</span> no cartão
+                {hint.n > 1 && <span className="tabular-nums block text-[10.5px] text-faint">{hint.n}x de {formatCurrency(hint.perCents)} sem juros</span>}
               </>
             )}
           </p>

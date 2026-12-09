@@ -311,25 +311,42 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
       {/* ── Buy box: cartão único, estilo Amazon/ML, com tudo que decide a compra ── */}
       <div className="flex flex-col gap-5 md:rounded-2xl md:border md:border-mist md:bg-paper md:p-7">
 
-        {/* Preço */}
+        {/* Preço: PIX e cartão lado a lado, os dois valores antes de escolher
+            (Lei 13.455/2017 e CDC art. 31: o preço diferente por forma de
+            pagamento aparece antes, não só no checkout). */}
         <div>
-          <p className="font-display text-[2rem] leading-none font-normal tracking-[-0.02em] text-ink">
-            <StaffPriceInsight productId={product.id}>{formatCurrency(product.price)}</StaffPriceInsight>
-          </p>
-          {maxInstall > 1 && (
-            <p className="mt-1.5 text-[12px] text-mid">
-              em até <strong className="text-ink">{maxInstall}x de {formatCurrency(installVal)}</strong> sem juros
-              {cardTotal > lineTotal && <span className="text-faint"> · {formatCurrency(cardTotal)} no cartão</span>}
-            </p>
-          )}
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="border rounded-xl border-emerald-200 bg-emerald-50/60 px-3.5 py-3">
+              <p className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.12em] text-emerald-800 uppercase">
+                <PixIcon />PIX
+              </p>
+              <p className="font-display tabular-nums mt-2 text-[1.3rem] leading-none tracking-[-0.02em] whitespace-nowrap text-ink min-[380px]:text-[1.55rem]">
+                <StaffPriceInsight productId={product.id}>{formatCurrency(pixTotal)}</StaffPriceInsight>
+              </p>
+              <p className="mt-1.5 text-[11.5px] leading-snug text-mid">
+                à vista{pixEligible && <span className="font-semibold text-emerald-800"> · {pixDiscountPct}% off</span>}
+              </p>
+            </div>
+            <div className="border border-mist rounded-xl px-3.5 py-3">
+              <p className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.12em] text-mid uppercase">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                Cartão
+              </p>
+              <p className="font-display tabular-nums mt-2 text-[1.3rem] leading-none tracking-[-0.02em] whitespace-nowrap text-ink min-[380px]:text-[1.55rem]">{formatCurrency(cardTotal)}</p>
+              <p className="mt-1.5 text-[11.5px] leading-snug text-mid">
+                {maxInstall > 1 ? <>em até <strong className="text-ink">{maxInstall}x de {formatCurrency(installVal)}</strong> sem juros</> : 'à vista'}
+              </p>
+            </div>
+          </div>
+          {qty > 1 && <p className="mt-1.5 text-[11.5px] text-faint">Total de {qty} unidades ({formatCurrency(product.price)} cada no PIX)</p>}
           {/* Só fala do desconto quando ele está ao alcance: "10% a partir de
               R$ 1.800" num item de R$ 189 desanimava em vez de ajudar. */}
           {pixDiscountThresholdCents > 0 && lineTotal >= pixDiscountThresholdCents * 0.5 && (
             <p className="mt-3 flex items-start gap-2 rounded-xl bg-warm/70 px-3.5 py-2.5 text-[12px] leading-snug text-mid">
-              <svg width="14" height="14" viewBox="0 0 512 512" className="mt-px shrink-0 fill-[#32BCAD]" aria-hidden="true"><path d="M242.4 292.5C247.8 287.1 257.1 287.1 262.5 292.5L339.5 369.5C353.7 383.7 372.6 391.5 392.6 391.5H407.7L310.6 488.6C280.3 518.1 231.1 518.1 200.8 488.6L103.3 391.2H112.6C132.6 391.2 151.5 383.4 165.7 369.2L242.4 292.5zM262.5 218.9C256.1 224.4 247.9 224.5 242.4 218.9L165.7 142.2C151.5 127.1 132.6 120.2 112.6 120.2H103.3L200.7 22.76C231.1-7.586 280.3-7.586 310.6 22.76L407.8 119.9H392.6C372.6 119.9 353.7 127.7 339.5 141.9L262.5 218.9zM112.6 142.7C126.4 142.7 139.1 148.3 149.7 158.1L226.4 234.8C233.6 241.1 243 245.6 252.5 245.6C261.9 245.6 271.3 241.1 278.5 234.8L355.5 157.8C365.3 148.1 378.8 142.5 392.6 142.5H430.3L488.6 200.8C518.9 231.1 518.9 280.3 488.6 310.6L430.3 368.9H392.6C378.8 368.9 365.3 363.3 355.5 353.5L278.5 276.5C264.6 262.6 240.3 262.6 226.4 276.6L149.7 353.2C139.1 363 126.4 368.6 112.6 368.6H80.78L22.76 310.6C-7.586 280.3-7.586 231.1 22.76 200.8L80.78 142.7H112.6z"/></svg>
+              <PixIcon className="mt-px" />
               <span>
                 {pixEligible ? (
-                  <>ou <strong className="text-ink">{formatCurrency(pixTotal)}</strong> à vista no PIX, {pixDiscountPct}% de desconto</>
+                  <>Pedido acima de <strong className="text-ink">{formatCurrency(pixDiscountThresholdCents)}</strong>: {pixDiscountPct}% de desconto no PIX, já no preço acima</>
                 ) : (
                   <>Faltam <strong className="text-ink">{formatCurrency(pixDiscountThresholdCents - lineTotal)}</strong> para {pixDiscountPct}% off no PIX</>
                 )}
@@ -596,9 +613,9 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
         )}
         {/* Largura do preço: a parcela quebra embaixo dele, sem invadir os botões. */}
         <div className="w-min shrink-0">
-          <p className="font-display tabular-nums text-[1.2rem] leading-none whitespace-nowrap text-ink"><StaffPriceInsight productId={product.id}>{formatCurrency(product.price)}</StaffPriceInsight></p>
-          {/* Quebra em duas linhas se faltar espaço: os botões nunca quebram. */}
-          {maxInstall > 1 && <p className="mt-1 text-[10px] leading-tight text-faint">{maxInstall}x de {formatCurrency(installVal)} <span className="whitespace-nowrap">sem juros</span></p>}
+          <p className="font-display tabular-nums text-[1.2rem] leading-none whitespace-nowrap text-ink"><StaffPriceInsight productId={product.id}>{formatCurrency(pixTotal)}</StaffPriceInsight></p>
+          <p className="mt-1 text-[10px] leading-tight font-semibold text-emerald-800">no PIX</p>
+          <p className="text-[10px] leading-tight whitespace-nowrap text-faint">{formatCurrency(cardTotal)} no cartão</p>
         </div>
         {!outOfStock && (
           <button
@@ -709,4 +726,8 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
       , document.body)}
     </>
   );
+}
+
+function PixIcon({ className = '' }: { className?: string }) {
+  return <svg width="14" height="14" viewBox="0 0 512 512" className={`shrink-0 fill-[#32BCAD] ${className}`} aria-hidden="true"><path d="M242.4 292.5C247.8 287.1 257.1 287.1 262.5 292.5L339.5 369.5C353.7 383.7 372.6 391.5 392.6 391.5H407.7L310.6 488.6C280.3 518.1 231.1 518.1 200.8 488.6L103.3 391.2H112.6C132.6 391.2 151.5 383.4 165.7 369.2L242.4 292.5zM262.5 218.9C256.1 224.4 247.9 224.5 242.4 218.9L165.7 142.2C151.5 127.1 132.6 120.2 112.6 120.2H103.3L200.7 22.76C231.1-7.586 280.3-7.586 310.6 22.76L407.8 119.9H392.6C372.6 119.9 353.7 127.7 339.5 141.9L262.5 218.9zM112.6 142.7C126.4 142.7 139.1 148.3 149.7 158.1L226.4 234.8C233.6 241.1 243 245.6 252.5 245.6C261.9 245.6 271.3 241.1 278.5 234.8L355.5 157.8C365.3 148.1 378.8 142.5 392.6 142.5H430.3L488.6 200.8C518.9 231.1 518.9 280.3 488.6 310.6L430.3 368.9H392.6C378.8 368.9 365.3 363.3 355.5 353.5L278.5 276.5C264.6 262.6 240.3 262.6 226.4 276.6L149.7 353.2C139.1 363 126.4 368.6 112.6 368.6H80.78L22.76 310.6C-7.586 280.3-7.586 231.1 22.76 200.8L80.78 142.7H112.6z"/></svg>;
 }
