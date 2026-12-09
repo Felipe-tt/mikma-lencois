@@ -762,8 +762,8 @@ export default function ConfiguracoesPage() {
               <F label="Natureza da operação" value={settings.nfeNaturezaOperacao ?? NFE_DEFAULTS.naturezaOperacao} onChange={v => set('nfeNaturezaOperacao', v)} maxLength={60} />
             </Row>
             <Row>
-              <F label="CFOP dentro do estado" value={settings.nfeCfopInterno ?? NFE_DEFAULTS.cfopInterno} onChange={v => set('nfeCfopInterno', v)} inputMode="numeric" maxLength={4} />
-              <F label="CFOP para outros estados" value={settings.nfeCfopInterestadual ?? NFE_DEFAULTS.cfopInterestadual} onChange={v => set('nfeCfopInterestadual', v)} inputMode="numeric" maxLength={4} />
+              <F label="CFOP dentro do estado" value={settings.nfeCfopInterno ?? NFE_DEFAULTS.cfopInterno} onChange={v => set('nfeCfopInterno', v)} inputMode="numeric" maxLength={4} hint="5101 = venda de produção própria" />
+              <F label="CFOP para outros estados" value={settings.nfeCfopInterestadual ?? NFE_DEFAULTS.cfopInterestadual} onChange={v => set('nfeCfopInterestadual', v)} inputMode="numeric" maxLength={4} hint="6107 = produção própria para pessoa física de outro estado" />
             </Row>
             <TA label="Informações adicionais" value={settings.nfeInfoAdicional ?? NFE_DEFAULTS.infoAdicional} onChange={v => set('nfeInfoAdicional', v)} rows={2} />
             <F label="Tributos aproximados (%), Lei 12.741" value={settings.nfeTributosAprox ?? ''} onChange={v => set('nfeTributosAprox', v)} inputMode="decimal" maxLength={7} placeholder="9,5" hint="Opcional. Vazio = a nota não mostra. Use o percentual que a contabilidade passar" />
@@ -784,8 +784,8 @@ export default function ConfiguracoesPage() {
             </Row>
             <Divider label="Nota de devolução (confirme com a contabilidade)" />
             <Row>
-              <F label="CFOP da devolução, dentro do estado" value={settings.nfeDevCfopInterno ?? NFE_DEFAULTS.devCfopInterno} onChange={v => set('nfeDevCfopInterno', v)} inputMode="numeric" maxLength={4} hint="1202 = devolução de venda" />
-              <F label="CFOP da devolução, outros estados" value={settings.nfeDevCfopInterestadual ?? NFE_DEFAULTS.devCfopInterestadual} onChange={v => set('nfeDevCfopInterestadual', v)} inputMode="numeric" maxLength={4} hint="2202 = devolução de venda" />
+              <F label="CFOP da devolução, dentro do estado" value={settings.nfeDevCfopInterno ?? NFE_DEFAULTS.devCfopInterno} onChange={v => set('nfeDevCfopInterno', v)} inputMode="numeric" maxLength={4} hint="1201 = devolução de venda de produção própria" />
+              <F label="CFOP da devolução, outros estados" value={settings.nfeDevCfopInterestadual ?? NFE_DEFAULTS.devCfopInterestadual} onChange={v => set('nfeDevCfopInterestadual', v)} inputMode="numeric" maxLength={4} hint="2201 = devolução de venda de produção própria" />
             </Row>
             <Row>
               <F label="CSOSN da devolução" value={settings.nfeDevCsosn ?? NFE_DEFAULTS.devCsosn} onChange={v => set('nfeDevCsosn', v)} inputMode="numeric" maxLength={3} hint="900 = outros (o mais comum na devolução)" />

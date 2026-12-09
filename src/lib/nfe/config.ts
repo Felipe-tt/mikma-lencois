@@ -73,12 +73,14 @@ export const NFE_DEFAULTS = {
   csosn: '102',
   pisCofinsCst: '49',
   origem: '0',
-  cfopInterno: '5102',
-  cfopInterestadual: '6102',
+  // Produção própria, para consumidor final: 5101 em SC, 6107 (não
+  // contribuinte) para outros estados.
+  cfopInterno: '5101',
+  cfopInterestadual: '6107',
   naturezaOperacao: 'Venda de mercadoria',
   // Devolução de venda: entrada das peças, referenciando a nota da venda.
-  devCfopInterno: '1202',
-  devCfopInterestadual: '2202',
+  devCfopInterno: '1201',
+  devCfopInterestadual: '2201',
   devCsosn: '900',
   devNaturezaOperacao: 'Devolução de venda',
   infoAdicional: 'Documento emitido por ME ou EPP optante pelo Simples Nacional. Não gera direito a crédito fiscal de IPI.',

@@ -71,7 +71,7 @@ describe('buildNfe', () => {
     expect(itemSum(det, 'vProd') - itemSum(det, 'vDesc') + itemSum(det, 'vFrete') + itemSum(det, 'vOutro')).toBe(cents(n.total.ICMSTot.vNF));
     expect(cents(n.total.ICMSTot.vNF)).toBe(43813);
     expect(n.ide.idDest).toBe(1);
-    expect(det.every(d => d.prod.CFOP === 5102)).toBe(true);
+    expect(det.every(d => d.prod.CFOP === 5101)).toBe(true);
     expect(n.ide.indPres).toBe(2);
     expect(n.ide.indIntermed).toBe(0);
     expect(n.ide.tpAmb).toBe(1);
@@ -100,7 +100,7 @@ describe('buildNfe', () => {
     expect(cents(n.total.ICMSTot.vOutro)).toBe(1777);
     expect(n.ide.idDest).toBe(2);
     expect(n.dest.enderDest.UF).toBe('SP');
-    expect(det.every(d => d.prod.CFOP === 6102)).toBe(true);
+    expect(det.every(d => d.prod.CFOP === 6107)).toBe(true);
     expect(n.pag.detPag.tPag).toBe('03');
     for (const d of det) expect(cents(d.prod.vDesc)).toBeLessThanOrEqual(cents(d.prod.vProd));
   });
@@ -172,7 +172,7 @@ describe('nota de devolução', () => {
   });
   it('CFOP de devolução e CSOSN 900 por padrão', () => {
     const n = dev([base.items[0]], 37980);
-    expect(n.det[0].prod.CFOP).toBe(1202);
+    expect(n.det[0].prod.CFOP).toBe(1201);
     expect(n.det[0].imposto.ICMS).toEqual({ ICMSSN900: { orig: 0, CSOSN: 900 } });
   });
   it('parte do pedido: só as peças, sem frete, total = valor devolvido', () => {
