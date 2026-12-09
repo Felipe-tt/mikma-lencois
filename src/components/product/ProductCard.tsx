@@ -11,6 +11,8 @@ import { useLinkStatus } from 'next/link';
 import { NavLink } from '@/components/ui/NavLink';
 import { useWishlist } from '@/lib/hooks/useWishlist';
 import { useAuthModal } from '@/lib/auth/AuthModalContext';
+import { useCardFees } from '@/lib/hooks/useCardFees';
+import { interestFreeHint } from '@/lib/orderPricing';
 
 interface Props {
   product: Product;
@@ -34,6 +36,10 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
   const { isFavorite, toggle } = useWishlist();
   const { requireAuth } = useAuthModal();
   const favorite = isFavorite(product.id);
+  // Parcela sem juros igual à do produto e do checkout. O total no cartão
+  // vem junto: tem a taxa da operadora e passa do preço (CDC art. 31).
+  const cardFees = useCardFees();
+  const hint = cardFees ? interestFreeHint(product.price, cardFees) : null;
   // Só anima o coração quando a pessoa toca: sem isso, todos os favoritos
   // "pulavam" juntos quando a lista carregava.
   const [pops, setPops] = useState(0);
@@ -136,6 +142,15 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
               <StaffPriceInsight productId={product.id}>{formatCurrency(product.price)}</StaffPriceInsight>
             </p>
           </div>
+          {/* Altura fixa: a linha chega depois da taxa e não empurra a grade. */}
+          <p className="mt-1.5 min-h-[2lh] text-[11.5px] leading-snug text-mid">
+            {hint && hint.n > 1 && (
+              <>
+                <span className="tabular-nums">{hint.n}x de {formatCurrency(hint.perCents)}</span> sem juros
+                {hint.totalCents > product.price && <span className="tabular-nums block text-[10.5px] text-faint">{formatCurrency(hint.totalCents)} no cartão</span>}
+              </>
+            )}
+          </p>
         </div>
       </NavLink>
 
