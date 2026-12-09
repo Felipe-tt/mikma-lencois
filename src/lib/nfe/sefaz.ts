@@ -17,6 +17,8 @@ type AuthorizeResult =
   | { kind: 'rejeitada'; cStat: string; motivo: string }
   | { kind: 'denegada'; cStat: string; motivo: string }
   | { kind: 'duplicada' } // a SEFAZ já tem esta chave: consultar
+  // 539: número e série já usados por outra chave (a chave dela vem no motivo).
+  | { kind: 'numero_usado'; chaveExistente?: string; motivo: string }
   | { kind: 'incerta'; motivo: string }; // pode ter chegado: consultar antes de reenviar
 
 type ConsultResult =
@@ -106,9 +108,17 @@ async function silenceLibLogs() {
   } catch { /* sem o logger, nada a silenciar */ }
 }
 
+/**
+ * A biblioteca lança a rejeição só com o texto do xMotivo ("Rejeição: ..."),
+ * ou "Rejeição com código N" sem ele. Códigos da reforma têm 4 dígitos. Um
+ * número solto no texto não é código (seria lido como denegação, por exemplo).
+ */
 function rejectionCode(message: string): string | null {
-  return message.match(/(?:c[óo]digo|cStat)\D{0,5}(\d{3})/i)?.[1] ?? message.match(/\b(\d{3})\b/)?.[1] ?? null;
+  return message.match(/(?:c[óo]digo|cStat)\D{0,5}(\d{3,4})\b/i)?.[1] ?? null;
 }
+
+const chaveNoMotivo = (motivo: string) => motivo.match(/chNFe\s*:?\s*(\d{44})/i)?.[1];
+const NUMERO_USADO = /duplicidade de nf-?e,? com diferen/i;
 
 export async function authorize(env: NfeEnvironment, cert: SefazCert, uf: string, cnpj: string, nfe: unknown, chave: string): Promise<AuthorizeResult> {
   try {
@@ -126,17 +136,22 @@ export async function authorize(env: NfeEnvironment, cert: SefazCert, uf: string
         return { kind: 'autorizada', nProt: text(infProt?.nProt) ?? '', dhRecbto: text(infProt?.dhRecbto), xml, proc: item };
       }
       if (DENEGADA.has(cStat)) return { kind: 'denegada', cStat, motivo };
+      if (cStat === '539') return { kind: 'numero_usado', chaveExistente: chaveNoMotivo(motivo), motivo };
       if (cStat === '204') return { kind: 'duplicada' };
       if (!cStat) return { kind: 'incerta', motivo: 'resposta da SEFAZ sem protocolo' };
       return { kind: 'rejeitada', cStat, motivo: motivo || 'sem motivo informado' };
     });
   } catch (err) {
     if (isNetworkError(err)) return { kind: 'incerta', motivo: (err as Error).message };
-    const message = String((err as Error)?.message ?? err);
+    const message = String((err as Error)?.message ?? err).replace(/^NFE_\w+:\s*/, '');
+    const motivo = message.slice(0, 500);
     const code = rejectionCode(message);
-    if (code === '204' || /duplicidade de nf-e(?! com diferen)/i.test(message)) return { kind: 'duplicada' };
-    if ((code && DENEGADA.has(code)) || /uso denegado|denegad/i.test(message)) return { kind: 'denegada', cStat: code && DENEGADA.has(code) ? code : '110', motivo: message.slice(0, 500) };
-    return { kind: 'rejeitada', cStat: code ?? '?', motivo: message.slice(0, 500) };
+    // A 539 ("Duplicidade de NF-e, com diferença na Chave de Acesso") vem antes
+    // da 204: as duas começam com "Duplicidade de NF-e".
+    if (code === '539' || NUMERO_USADO.test(message)) return { kind: 'numero_usado', chaveExistente: chaveNoMotivo(message), motivo };
+    if (code === '204' || /duplicidade de nf-?e/i.test(message)) return { kind: 'duplicada' };
+    if ((code && DENEGADA.has(code)) || /uso denegado|denegad/i.test(message)) return { kind: 'denegada', cStat: code && DENEGADA.has(code) ? code : '110', motivo };
+    return { kind: 'rejeitada', cStat: code ?? '?', motivo };
   }
 }
 

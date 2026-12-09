@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { apportion, brasiliaIso, buildNfe, chaveAcesso, chaveDv, NfeDataError, HOMOLOGACAO_DEST_NAME, randomCNF, type NfeOrder, type NfeIdentity } from './payload';
-import { nfeConfigFrom } from './config';
+import { nfeConfigFrom, type NfeConfig } from './config';
 
 const cents = (s: unknown) => Math.round(Number(s ?? 0) * 100);
 const customer = { name: 'Maria da Silva', cpf: '529.982.247-25', email: 'maria@ex.com', phone: '(47) 99999-0000' };
@@ -186,5 +186,142 @@ describe('nota de devolução', () => {
     const n = dev(base.items, 43813, true);
     expect(cents(n.total.ICMSTot.vFrete)).toBe(2500);
     expect(cents(n.total.ICMSTot.vNF)).toBe(43813);
+  });
+});
+
+import { ibsCbsDaNota, nfeProblems, pctOf, rtcSimples } from './payload';
+
+describe('reforma tributária: Simples Nacional sem regime regular (NT 2026.005)', () => {
+  const rtc: NfeConfig = { ...config, rtcInicio: '2027-03-01', pIBSSN: 0.1, pCBSSN: 3.65 };
+  const build = (c = rtc, dhEmi = '2027-03-10T10:00:00-03:00', order: NfeOrder = base) => {
+    const { nfe } = buildNfe(order, customer, c, { ...ident, dhEmi });
+    return (nfe.NFe as { infNFe: Record<string, any> }).infNFe;
+  };
+  const itemValue = (d: Det) => cents(d.prod.vProd) - cents(d.prod.vDesc) + cents(d.prod.vFrete) + cents(d.prod.vOutro);
+
+  it('a partir da data: cAtivSN, IBS/CBS no gTribSN, totais iguais à soma e vNFTot', () => {
+    const n = build();
+    const det = n.det as Det[];
+    for (const d of det) {
+      expect(d.prod.cAtivSN).toBe('01');
+      const g = d.imposto.IBSCBS as any;
+      expect(g.CST).toBe('000');
+      expect(g.cClassTrib).toBe('000001');
+      expect(g.gIBSCBS).toBeUndefined();
+      expect(g.gTribSN.gIBSSN.pIBSSN).toBe('0.1000');
+      expect(g.gTribSN.gCBSSN.pCBSSN).toBe('3.6500');
+      expect(cents(g.gTribSN.gIBSSN.vIBSSN)).toBe(Math.round(itemValue(d) * 1000 / 1e6));
+      expect(cents(g.gTribSN.gCBSSN.vCBSSN)).toBe(Math.round(itemValue(d) * 36500 / 1e6));
+      expect(cents((d as any).vItem)).toBe(itemValue(d));
+    }
+    const tot = n.total.IBSCBSTot;
+    expect(tot.vBCIBSCBS).toBe('0.00');
+    expect(cents(tot.gTribSN.vIBSSN)).toBe(det.reduce((s, d: any) => s + cents(d.imposto.IBSCBS.gTribSN.gIBSSN.vIBSSN), 0));
+    expect(cents(tot.gTribSN.vCBSSN)).toBe(det.reduce((s, d: any) => s + cents(d.imposto.IBSCBS.gTribSN.gCBSSN.vCBSSN), 0));
+    expect(n.total.vNFTot).toBe(n.total.ICMSTot.vNF);
+    expect(det.reduce((s, d: any) => s + cents(d.vItem), 0)).toBe(cents(n.total.vNFTot));
+    // Ordem do leiaute: vNFTot depois do IBSCBSTot; vItem depois de infAdProd.
+    expect(Object.keys(n.total)).toEqual(['ICMSTot', 'IBSCBSTot', 'vNFTot']);
+    // PIS e COFINS acabam em 2027.
+    expect(det.every(d => !('PIS' in d.imposto) && !('COFINS' in d.imposto))).toBe(true);
+    expect(n.emit.tpRegimeIBSCBS).toBeUndefined();
+  });
+
+  it('antes da data: nota de hoje, sem os campos novos e com PIS/COFINS', () => {
+    const n = build(rtc, '2026-12-20T10:00:00-03:00');
+    const det = n.det as Det[];
+    expect(det.every(d => d.prod.cAtivSN === undefined && !('IBSCBS' in d.imposto) && !('vItem' in d))).toBe(true);
+    expect(det.every(d => 'PIS' in d.imposto && 'COFINS' in d.imposto)).toBe(true);
+    expect(Object.keys(n.total)).toEqual(['ICMSTot']);
+  });
+
+  it('2027 antes da data da reforma: sem PIS/COFINS e ainda sem IBS/CBS', () => {
+    const n = build(rtc, '2027-02-27T10:00:00-03:00');
+    const det = n.det as Det[];
+    expect(det.every(d => !('PIS' in d.imposto) && !('IBSCBS' in d.imposto) && d.prod.cAtivSN === undefined)).toBe(true);
+    expect(rtcSimples(rtc, '2027-02-28T23:59:59-03:00')).toBe(false);
+    expect(rtcSimples(rtc, '2027-03-01T00:00:00-03:00')).toBe(true);
+  });
+
+  it('sem as alíquotas a nota não sai; alíquota zero vale', () => {
+    expect(() => build({ ...rtc, pIBSSN: null })).toThrow(/alíquotas efetivas/);
+    expect(() => build({ ...rtc, pCBSSN: null })).toThrow(/alíquotas efetivas/);
+    // Alíquota zero é informação válida.
+    const n = build({ ...rtc, pIBSSN: 0 });
+    expect((n.det as any[])[0].imposto.IBSCBS.gTribSN.gIBSSN).toEqual({ pIBSSN: '0.0000', vIBSSN: '0.00' });
+  });
+
+  it('MEI (CRT 4): sem cAtivSN e sem IBS/CBS', () => {
+    const n = build({ ...rtc, crt: 4, pIBSSN: null, pCBSSN: null });
+    expect((n.det as Det[]).every(d => d.prod.cAtivSN === undefined && !('IBSCBS' in d.imposto))).toBe(true);
+    expect(n.emit.CRT).toBe(4);
+  });
+
+  it('regime normal ou sublimite (CRT 2 e 3) não sai: os grupos de ICMS são do Simples', () => {
+    for (const crt of [2, 3]) expect(() => build({ ...rtc, crt })).toThrow(/CRT/);
+  });
+
+  it('responsável técnico sempre na nota, com contato@mikma.com.br e o telefone da loja; sem telefone, a nota não sai', () => {
+    // O e-mail da loja pode ser outro: o do responsável técnico é fixo.
+    expect(nfeConfigFrom({ storeEmail: 'vendas@outro.com.br' }).respTecEmail).toBe('contato@mikma.com.br');
+    expect(build().infRespTec).toEqual({ CNPJ: '05338341000195', xContato: 'MIKMA COMERCIO DE ROUPAS DE CAMA LTDA', email: 'contato@mikma.com.br', fone: '4733334444' });
+    expect(nfeProblems(base, customer, { ...config, telefone: '3333' }, false).join()).toMatch(/telefone da loja/);
+  });
+
+  it('tributos aproximados (Lei 12.741) por item, no total e no texto', () => {
+    const n = build({ ...rtc, tributosAprox: 9.5 }, '2026-12-20T10:00:00-03:00');
+    const det = n.det as any[];
+    const soma = det.reduce((s, d) => s + cents(d.imposto.vTotTrib), 0);
+    expect(det.every(d => Object.keys(d.imposto)[0] === 'vTotTrib')).toBe(true);
+    expect(cents(n.total.ICMSTot.vTotTrib)).toBe(soma);
+    expect(soma).toBe(det.reduce((s, d) => s + pctOf(itemValue(d), 9.5), 0));
+    expect(n.infAdic.infCpl).toMatch(/Valor aproximado dos tributos: R\$ \d+,\d{2} \(9,5%\), Lei 12\.741\/2012\./);
+    expect(build().infAdic.infCpl).not.toMatch(/aproximado/);
+  });
+
+  it('pctOf arredonda ao centavo sem erro de ponto flutuante', () => {
+    expect(pctOf(10000, 3.65)).toBe(365);
+    expect(pctOf(4381, 0.1)).toBe(4);
+    expect(pctOf(5, 10)).toBe(1); // 0,5 centavo arredonda para cima
+    expect(pctOf(123456, 1.2345)).toBe(1524);
+  });
+});
+
+describe('devolução espelha o IBS/CBS da nota da venda', () => {
+  const refChave = '42270305338341000195550010000001231123456781';
+  const rtc: NfeConfig = { ...config, rtcInicio: '2027-03-01', pIBSSN: 0.1, pCBSSN: 3.65 };
+  const dhDev = '2027-05-02T10:00:00-03:00';
+  const venda = (dhEmi: string) => buildNfe(base, customer, rtc, { ...ident, dhEmi }).nfe;
+
+  it('usa CST, cClassTrib e alíquotas da venda, mesmo com a configuração mudada', () => {
+    const espelho = ibsCbsDaNota(venda('2027-03-10T10:00:00-03:00'));
+    expect(espelho.get('p1_queen')).toEqual({ CST: '000', cClassTrib: '000001', pIBSSN: 0.1, pCBSSN: 3.65 });
+    const { nfe } = buildNfeDevolucao(base, { items: [base.items[0]], valorCents: 37980, inteira: false, refChave, returnId: 'r1', espelho },
+      customer, { ...rtc, pIBSSN: 0.2, pCBSSN: 5, rtcClassTrib: '999999' }, { ...ident, dhEmi: dhDev });
+    const n = (nfe.NFe as { infNFe: Record<string, any> }).infNFe;
+    const g = n.det[0].imposto.IBSCBS;
+    expect(g.cClassTrib).toBe('000001');
+    expect(g.gTribSN.gCBSSN).toEqual({ pCBSSN: '3.6500', vCBSSN: (pctOf(37980, 3.65) / 100).toFixed(2) });
+    expect(n.total.IBSCBSTot.gTribSN.vCBSSN).toBe(g.gTribSN.gCBSSN.vCBSSN);
+    expect(n.det[0].prod.cAtivSN).toBe('01');
+    expect(n.ide.finNFe).toBe(4);
+    expect(n.total.ICMSTot.vTotTrib).toBeUndefined();
+  });
+
+  it('venda de antes da reforma: devolução sem IBS/CBS (e sem pedir alíquota)', () => {
+    const espelho = ibsCbsDaNota(venda('2027-01-10T10:00:00-03:00'));
+    expect(espelho.get('p1_queen')).toBeNull();
+    const { nfe } = buildNfeDevolucao(base, { items: [base.items[0]], valorCents: 37980, inteira: false, refChave, returnId: 'r1', espelho },
+      customer, { ...rtc, pIBSSN: null, pCBSSN: null }, { ...ident, dhEmi: dhDev });
+    const n = (nfe.NFe as { infNFe: Record<string, any> }).infNFe;
+    expect('IBSCBS' in n.det[0].imposto).toBe(false);
+    expect(n.total.IBSCBSTot).toBeUndefined();
+    expect(n.total.vNFTot).toBeUndefined();
+  });
+
+  it('lê a nota salva como JSON (o que o serviço guarda antes do envio)', () => {
+    const json = JSON.parse(JSON.stringify(venda('2027-03-10T10:00:00-03:00')));
+    expect(ibsCbsDaNota(json).get('p2_v1')?.pCBSSN).toBe(3.65);
+    expect(ibsCbsDaNota(null).size).toBe(0);
   });
 });

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import axios from 'axios';
 import forge from 'node-forge';
 import { authorize, consult, cancel, danfePdf } from './sefaz';
-import { buildNfe } from './payload';
+import { buildNfe, buildNfeDevolucao, ibsCbsDaNota } from './payload';
 import { nfeConfigFrom } from './config';
 import { readCertificate } from './certificate';
 
@@ -198,4 +198,54 @@ describe('nfewizard-io com SEFAZ simulada', () => {
       await expect(w.NFE_SchemaValidate(enviNFe.replace(/<natOp>[^<]*<\/natOp>/, ''), 'NFeAutorizacao')).rejects.toThrow(/inesperado|esperado/i);
     }
   }, 120_000);
+
+  it('nota da reforma (Simples, 2027) e devolução espelhada passam no schema e geram DANFE', async () => {
+    const rtc = { ...config, rtcInicio: '2027-03-01', pIBSSN: 0.1, pCBSSN: 3.65 };
+    const mod = await import('nfewizard-io') as unknown as { default: new () => { NFE_LoadEnvironment(a: unknown): Promise<void>; NFE_SchemaValidate(x: string, m: string): Promise<{ success: boolean }> } };
+    const w = new mod.default();
+    await w.NFE_LoadEnvironment({ config: { dfe: { pathCertificado: cert.pfx, senhaCertificado: cert.password, UF: 'SC', CPFCNPJ: CNPJ }, nfe: { ambiente: 2, versaoDF: '4.00' }, lib: { log: { exibirLogNoConsole: false, armazenarLogs: false }, useOpenSSL: false, useForSchemaValidation: 'validateSchemaJsBased' } } });
+    const ident = { serie: 1, cNF: '24681357', homologacao: true, cMunDest: '3550308' };
+    const venda = buildNfe(order, customer, rtc, { ...ident, numero: 40, dhEmi: '2027-03-10T12:00:00-03:00' });
+    const dev = buildNfeDevolucao(order, { items: [order.items[0]], valorCents: 37980, inteira: false, refChave: venda.chave, returnId: 'r1', espelho: ibsCbsDaNota(venda.nfe) },
+      customer, rtc, { ...ident, numero: 41, dhEmi: '2027-04-02T12:00:00-03:00' });
+    const sem = buildNfe(order, customer, rtc, { ...ident, numero: 42, dhEmi: '2027-01-15T12:00:00-03:00' });
+    for (const { nfe, chave } of [venda, dev, sem]) {
+      reply = autorizada;
+      const res = await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave);
+      expect(res.kind).toBe('autorizada');
+      const body = requests.at(-1)!.body;
+      const enviNFe = body.match(/<enviNFe[\s\S]*<\/enviNFe>/)?.[0] ?? '';
+      expect((await w.NFE_SchemaValidate(enviNFe, 'NFeAutorizacao')).success).toBe(true);
+      expect(body).toContain('<infRespTec>');
+      expect(body).not.toContain('<PIS>');
+      if (nfe !== sem.nfe) {
+        // Ordem do leiaute: cAtivSN depois de indTot; gTribSN no item e no total; vNFTot no fim.
+        expect(body).toMatch(/<indTot>1<\/indTot><cAtivSN>01<\/cAtivSN>/);
+        expect(body).toMatch(/<IBSCBS><CST>000<\/CST><cClassTrib>000001<\/cClassTrib><gTribSN><gIBSSN><pIBSSN>0\.1000<\/pIBSSN>/);
+        expect(body).toMatch(/<IBSCBSTot><vBCIBSCBS>0\.00<\/vBCIBSCBS><gTribSN><vIBSSN>[\d.]+<\/vIBSSN><vCBSSN>[\d.]+<\/vCBSSN><\/gTribSN><\/IBSCBSTot><vNFTot>[\d.]+<\/vNFTot><\/total>/);
+        const pdf = await danfePdf((res as { xml: string }).xml, chave);
+        expect(pdf.subarray(0, 4).toString()).toBe('%PDF');
+      } else {
+        expect(body).not.toContain('<IBSCBS>');
+      }
+    }
+  }, 120_000);
+
+  it('539 (número já usado por outra chave) não é confundida com duplicidade da mesma nota', async () => {
+    const { nfe, chave } = buildNfe(order, customer, config, { numero: 12, serie: 1, cNF: '10203040', dhEmi: '2026-10-27T12:00:00-03:00', homologacao: true, cMunDest: '3550308' });
+    const outra = '42261029966649000143550010000000121999999990';
+    for (const motivo of [
+      `Rejeição: Duplicidade de NF-e, com diferença na Chave de Acesso [chNFe: ${outra}][nRec:421000012345678]`,
+      `Rejeicao: Duplicidade de NF-e com diferenca na Chave de Acesso [chNFe:${outra}]`,
+    ]) {
+      reply = rejeitada('539', motivo);
+      const r = await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave);
+      expect(r).toMatchObject({ kind: 'numero_usado', chaveExistente: outra });
+    }
+    reply = rejeitada('204', 'Rejeição: Duplicidade de NF-e [nRec:421000012345678]');
+    expect((await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave)).kind).toBe('duplicada');
+    // Número solto no texto não vira código de denegação.
+    reply = rejeitada('225', 'Rejeição: Falha no Schema XML do lote de NFe [item 301]');
+    expect(await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave)).toMatchObject({ kind: 'rejeitada', cStat: '?' });
+  }, 60_000);
 });

@@ -13,7 +13,7 @@ export interface NfeConfig {
   razaoSocial: string;
   nomeFantasia: string;
   ie: string;
-  crt: number; // 1 = Simples Nacional, 4 = MEI, 3 = regime normal
+  crt: number; // 1 = Simples Nacional, 4 = MEI (os únicos que o site emite)
   serie: number;
   proximoNumero: number;
   ufEmitente: string;
@@ -25,7 +25,8 @@ export interface NfeConfig {
   bairro: string;
   cep: string;
   telefone: string;
-  email: string;
+  /** E-mail do responsável técnico (infRespTec): sempre o contato da Mikma. */
+  respTecEmail: string;
   ncm: string;
   csosn: string;
   pisCofinsCst: string;
@@ -39,12 +40,27 @@ export interface NfeConfig {
   devCfopInterestadual: string;
   devCsosn: string;
   devNaturezaOperacao: string;
+  /**
+   * Reforma tributária, Simples Nacional sem regime regular (NT 2026.005):
+   * notas emitidas a partir de `rtcInicio` (AAAA-MM-DD) levam o código de
+   * atividade (cAtivSN) e o IBS/CBS do Simples (grupo gTribSN).
+   */
+  rtcInicio: string;
+  rtcCst: string;
+  rtcClassTrib: string;
+  cAtivSN: string;
+  /** Alíquotas efetivas do Simples (%), da contabilidade; null = não informada. */
+  pIBSSN: number | null;
+  pCBSSN: number | null;
+  /** Lei 12.741: tributos aproximados (% do valor); null = não informa na nota. */
+  tributosAprox: number | null;
 }
 
 export const NFE_DEFAULTS = {
   autoEmit: false,
   environment: 'homologacao' as NfeEnvironment,
   cnpj: '05338341000195',
+  respTecEmail: 'contato@mikma.com.br',
   crt: 1,
   serie: 1,
   proximoNumero: 1,
@@ -66,7 +82,18 @@ export const NFE_DEFAULTS = {
   devCsosn: '900',
   devNaturezaOperacao: 'Devolução de venda',
   infoAdicional: 'Documento emitido por ME ou EPP optante pelo Simples Nacional. Não gera direito a crédito fiscal de IPI.',
+  // Obrigação do IBS/CBS na NF-e do Simples: 01/03/2027 (Ato Conjunto
+  // RFB/CGIBS nº 7/2026). Confirme com a contabilidade.
+  rtcInicio: '2027-03-01',
+  // Tributação integral (CST 000, cClassTrib 000001); revenda ou venda de
+  // mercadoria industrializada pelo contribuinte (Anexo I): cAtivSN 01.
+  rtcCst: '000',
+  rtcClassTrib: '000001',
+  cAtivSN: '01',
 };
+
+/** Códigos de atividade do Simples Nacional aceitos no cAtivSN (NT 2026.005). */
+export const CATIV_SN = ['01', '02', '03', '04', '90'];
 
 type SettingsLike = Record<string, unknown>;
 
@@ -74,6 +101,21 @@ const str = (v: unknown, fallback = '') => (typeof v === 'string' && v.trim() ? 
 const int = (v: unknown, fallback: number) => {
   const n = typeof v === 'number' ? v : parseInt(String(v ?? ''), 10);
   return Number.isInteger(n) && n > 0 ? n : fallback;
+};
+/** Percentual com até 4 casas ("2,5" ou 2.5); vazio ou inválido = null. */
+export function percent(v: unknown): number | null {
+  const s = typeof v === 'number' ? String(v) : typeof v === 'string' ? v.trim().replace(',', '.') : '';
+  if (!/^\d{1,3}(\.\d{1,4})?$/.test(s)) return null;
+  const n = Number(s);
+  return n < 100 ? n : null;
+}
+const digitsOf = (v: unknown, size: number, fallback: string) => {
+  const d = str(v).replace(/\D/g, '');
+  return d.length === size ? d : fallback;
+};
+const isoDate = (v: unknown, fallback: string) => {
+  const s = str(v);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) ? s : fallback;
 };
 
 /** Lê a configuração das settings, caindo no padrão campo a campo. */
@@ -98,7 +140,7 @@ export function nfeConfigFrom(s: SettingsLike): NfeConfig {
     bairro: str(s.storeNeighborhood),
     cep: str(s.storeCep).replace(/\D/g, ''),
     telefone: str(s.storePhone).replace(/\D/g, ''),
-    email: str(s.storeEmail),
+    respTecEmail: d.respTecEmail,
     ncm: str(s.nfeNcm, d.ncm).replace(/\D/g, ''),
     csosn: str(s.nfeCsosn, d.csosn),
     pisCofinsCst: str(s.nfePisCofinsCst, d.pisCofinsCst),
@@ -111,5 +153,12 @@ export function nfeConfigFrom(s: SettingsLike): NfeConfig {
     devCfopInterestadual: str(s.nfeDevCfopInterestadual, d.devCfopInterestadual).replace(/\D/g, ''),
     devCsosn: str(s.nfeDevCsosn, d.devCsosn).replace(/\D/g, ''),
     devNaturezaOperacao: str(s.nfeDevNaturezaOperacao, d.devNaturezaOperacao),
+    rtcInicio: isoDate(s.nfeRtcInicio, d.rtcInicio),
+    rtcCst: digitsOf(s.nfeRtcCst, 3, d.rtcCst),
+    rtcClassTrib: digitsOf(s.nfeRtcClassTrib, 6, d.rtcClassTrib),
+    cAtivSN: CATIV_SN.includes(str(s.nfeCAtivSN)) ? str(s.nfeCAtivSN) : d.cAtivSN,
+    pIBSSN: percent(s.nfePIBSSN),
+    pCBSSN: percent(s.nfePCBSSN),
+    tributosAprox: percent(s.nfeTributosAprox),
   };
 }
