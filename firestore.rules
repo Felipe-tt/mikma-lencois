@@ -264,6 +264,12 @@ service cloud.firestore {
       allow read, write: if isSellerOrAdmin();
     }
 
+    // ── Contabilidade da nota fiscal ─────────────────────────────────────────
+    // E-mail da contabilidade e hash do link das alíquotas: só o servidor.
+    match /nfePrivado/{id} {
+      allow read, write: if false;
+    }
+
     // ── "Avise-me quando chegar" ─────────────────────────────────────────────
     // E-mails de clientes: só o servidor (Admin SDK) lê e grava.
     match /restockRequests/{id} {

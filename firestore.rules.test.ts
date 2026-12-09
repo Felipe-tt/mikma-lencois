@@ -187,6 +187,18 @@ describe('team/{uid} e pushTokens/{id} — acesso exclusivo Admin SDK', () => {
   });
 });
 
+describe('nfePrivado/{id}: e-mail da contabilidade e hash do link', () => {
+  it('CRÍTICO: nem admin lê nem grava pelo client SDK', async () => {
+    const admin = testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'nfePrivado/contabilidade'), { email: 'fiscal@contab.com.br', tokenHash: 'x' });
+    });
+    await assertFails(getDoc(doc(admin.firestore(), 'nfePrivado/contabilidade')));
+    await assertFails(setDoc(doc(admin.firestore(), 'nfePrivado/contabilidade'), { email: 'outro@x.com' }));
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), 'nfePrivado/contabilidade')));
+  });
+});
+
 describe('savedCards/{id}', () => {
   it('CRÍTICO: nem o dono lê ou grava o cartão salvo pelo client SDK (o cardToken cobra sem 3DS)', async () => {
     const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
