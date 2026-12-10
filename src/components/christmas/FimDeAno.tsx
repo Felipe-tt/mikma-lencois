@@ -85,9 +85,13 @@ export function FimDeAno({ businessHours, holidayHours, timeZone = 'America/Sao_
           className="flex w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-paper/60 sm:gap-4 sm:px-5"
         >
           {/* Folhinha de calendário com o dia de hoje. */}
-          <span aria-hidden="true" className="border-mist border bg-white fda-folha flex h-11 w-10 shrink-0 flex-col overflow-hidden rounded-lg text-center shadow-[0_1px_0_rgb(0_0_0/0.04)] dark:bg-paper">
-            <span className="bg-clay text-[8px] leading-[14px] font-bold tracking-[0.12em] text-white uppercase">{MONTH[Number(today.slice(5, 7)) - 1]}</span>
-            <span className="font-display flex-1 text-[19px] leading-[27px] text-ink">{dayNum(today)}</span>
+          {/* Ícone de calendário, sem data: o dia de hoje ali parecia uma data do evento. */}
+          <span aria-hidden="true" className="fda-folha flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-clay/10 text-clay">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+              <path d="M3.5 9.5h17M8 3v4M16 3v4" />
+              <path d="M12 12.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z" fill="currentColor" stroke="none" />
+            </svg>
           </span>
 
           <span className="min-w-0 flex-1">
