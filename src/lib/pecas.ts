@@ -34,7 +34,8 @@ export interface Peca {
   variacao: string
   status: StatusPeca
   entrada: { em: string; por: string; lote: string; existente: boolean }
-  saida?: { motivo: MotivoSaida; em: string; por: string }
+  /** semBaixa: perdida que não desceu o número do estoque (ver marcarPerdidas). */
+  saida?: { motivo: MotivoSaida; em: string; por: string; semBaixa?: boolean }
   pedido?: { orderId: string; em: string; por: string }
 }
 
@@ -67,4 +68,16 @@ export function codigoLegivel(codigo: string): string {
 
 export function conteudoQr(codigo: string): string {
   return QR_PREFIXO + codigo;
+}
+
+/**
+ * Quanto o número do estoque desce quando o inventário dá `perdidas` peças
+ * de uma variação como perdidas. Etiquetas "no estoque" além do que a loja
+ * tem (o número mais as peças de pedidos pagos ainda na prateleira) são de
+ * peças que já saíram sem bipar, num pedido enviado sem conferir: o número
+ * já as descontou, então elas não descontam de novo.
+ */
+export function baixaDasPerdidas(v: { perdidas: number; quantidade: number; etiquetadas: number; pagas: number }): number {
+  const sobra = Math.max(0, v.etiquetadas - v.quantidade - v.pagas);
+  return Math.min(v.quantidade, Math.max(0, v.perdidas - sobra));
 }

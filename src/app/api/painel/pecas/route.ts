@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireStaff, limitPerMinute } from '@/lib/security';
-import { buscarPeca, pecasDaVariacao } from '@/lib/pecasServer';
-import { codigoSchema, skuSchema } from './schema';
+import { buscarPeca, pecasDaVariacao, pecasDoPedido } from '@/lib/pecasServer';
+import { codigoSchema, orderIdSchema, skuSchema } from './schema';
 
 /**
  * GET /api/painel/pecas (equipe)
  * ?codigo=MKP:XXXXXXXX: a peça da etiqueta lida (o leitor mostra o que é).
  * ?sku=...: as peças na loja dessa variação, para reimprimir etiquetas.
+ * ?pedido=...: as peças já bipadas no pacote desse pedido.
  */
 export async function GET(req: NextRequest) {
   const who = await requireStaff(req);
@@ -21,6 +22,11 @@ export async function GET(req: NextRequest) {
     const peca = await buscarPeca(codigo.data);
     if (!peca) return NextResponse.json({ error: 'Etiqueta não encontrada.' }, { status: 404 });
     return NextResponse.json({ peca });
+  }
+  if (params.has('pedido')) {
+    const orderId = orderIdSchema.safeParse(params.get('pedido'));
+    if (!orderId.success) return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 });
+    return NextResponse.json({ pecas: await pecasDoPedido(orderId.data) });
   }
   const sku = skuSchema.safeParse(params.get('sku'));
   if (!sku.success) return NextResponse.json({ error: 'Informe o código ou a variação.' }, { status: 400 });

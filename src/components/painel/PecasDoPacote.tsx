@@ -1,0 +1,157 @@
+'use client';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { callApi } from '@/lib/callApi';
+import { plural } from '@/lib/plural';
+import { bipe } from '@/lib/bipe';
+import { expandStockLines } from '@/lib/orderStockLines';
+import { variantLabel } from '@/lib/variantLabel';
+import { codigoLegivel, type Peca } from '@/lib/pecas';
+import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
+import { Aviso } from '@/components/painel/pecas/ui';
+import { IconBox, IconCamera, IconCheck, IconX } from '@/components/ui/Icon';
+import type { Order } from '@/types';
+
+const EMBALANDO = new Set(['paid', 'preparing']);
+
+/**
+ * Conferência do pacote pelas etiquetas: bipa cada peça antes de fechar a
+ * caixa e o painel recusa tamanho ou cor errados e peça a mais. Opcional;
+ * peças sem etiqueta seguem sem conferência.
+ */
+export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 'items'> }) {
+  const [pecas, setPecas] = useState<Peca[] | null>(null);
+  const [aberto, setAberto] = useState(false);
+  const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
+  const [retorno, setRetorno] = useState<RetornoLeitura | null>(null);
+  const embalando = EMBALANDO.has(order.status);
+
+  useEffect(() => {
+    let vivo = true;
+    callApi<{ pecas: Peca[] }>(`/api/painel/pecas?pedido=${encodeURIComponent(order.id)}`)
+      .then(({ res, data }) => { if (vivo && res.ok) setPecas(data.pecas ?? []); })
+      .catch(() => { /* sem conexão: o card fica sem a lista */ });
+    return () => { vivo = false; };
+  }, [order.id]);
+
+  // Uma linha por variação do pacote, com a fronha trocada separada.
+  const linhas = useMemo(() => expandStockLines(order.items).map(l => {
+    const item = order.items.find(i => i.sku === l.sku);
+    const nome = item ? item.productName : 'Fronha trocada';
+    const detalhe = item ? variantLabel(item.variant) : order.items.find(i => i.swapSku === l.sku)?.note ?? '';
+    const bipadas = (pecas ?? []).filter(p => p.sku === l.sku).length;
+    return { ...l, nome, detalhe, bipadas };
+  }), [order.items, pecas]);
+  const total = linhas.reduce((n, l) => n + l.quantity, 0);
+  const bipadas = pecas?.length ?? 0;
+  const completo = total > 0 && linhas.every(l => l.bipadas >= l.quantity);
+
+  const sinal = useCallback((tipo: 'ok' | 'erro', texto: string) => {
+    bipe(tipo);
+    setRetorno(r => ({ tipo, n: (r?.n ?? 0) + 1 }));
+    setAviso({ tipo, texto });
+  }, []);
+
+  const aoLer = useCallback(async (codigo: string) => {
+    try {
+      const { res, data } = await callApi<{ peca: Peca }>('/api/painel/pecas/pedido', {
+        method: 'POST', body: { orderId: order.id, codigo, acao: 'ligar' },
+      });
+      if (!res.ok || !data.peca) {
+        sinal('erro', data.error ?? 'Não foi possível conferir a peça.');
+        return;
+      }
+      const peca = data.peca;
+      setPecas(l => [...(l ?? []).filter(p => p.codigo !== peca.codigo), peca]);
+      sinal('ok', `Certa: ${peca.produto} · ${peca.variacao}`);
+    } catch {
+      sinal('erro', 'Sem conexão. Bipe de novo.');
+    }
+  }, [order.id, sinal]);
+
+  async function soltar(codigo: string) {
+    try {
+      const { res, data } = await callApi('/api/painel/pecas/pedido', {
+        method: 'POST', body: { orderId: order.id, codigo, acao: 'soltar' },
+      });
+      if (!res.ok) { setAviso({ tipo: 'erro', texto: data.error ?? 'Não foi possível tirar a peça.' }); return; }
+      setPecas(l => (l ?? []).filter(p => p.codigo !== codigo));
+      setAviso(null);
+    } catch {
+      setAviso({ tipo: 'erro', texto: 'Sem conexão. Tente de novo.' });
+    }
+  }
+
+  // Pedido que já saiu sem peças bipadas: nada a mostrar.
+  if (!embalando && !bipadas) return null;
+
+  return (
+    <div className="border border-mist bg-paper overflow-hidden rounded-xl">
+      <div className="border-mist flex items-center gap-2 border-b bg-warm px-5 py-3.5">
+        <IconBox size={13} className="text-mid" />
+        <p className="flex-1 text-[12px] font-bold tracking-wide text-ink uppercase">Peças do pacote</p>
+        {pecas && <span className={`text-[12px] font-semibold ${completo ? 'text-emerald-700' : 'text-faint'}`}>{bipadas} de {total}</span>}
+      </div>
+      <div className="flex flex-col gap-3 px-5 py-4">
+        {total > 0 && (
+          <div className="h-1.5 overflow-hidden rounded-full bg-warm" aria-hidden="true">
+            <div className={`h-full rounded-full transition-all duration-500 ${completo ? 'bg-emerald-600' : 'bg-ink'}`}
+              style={{ width: `${Math.min(100, Math.round((bipadas / total) * 100))}%` }} />
+          </div>
+        )}
+        {completo ? (
+          <p className="leitor-pop flex items-center gap-2.5 rounded-xl bg-emerald-50 px-3.5 py-3 text-[13.5px] font-semibold text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"><IconCheck size={13} /></span>
+            Pacote conferido: todas as peças certas.
+          </p>
+        ) : embalando && (
+          <p className="text-[12.5px] text-faint">Bipe as etiquetas antes de fechar a caixa: o painel avisa se o tamanho ou a cor estiver errado.</p>
+        )}
+
+        <ul className="divide-y divide-mist">
+          {linhas.map(l => (
+            <li key={l.sku} className="flex items-center gap-3 py-2.5">
+              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${l.bipadas >= l.quantity ? 'bg-emerald-600 text-white' : 'border border-mist text-faint'}`}>
+                {l.bipadas >= l.quantity ? <IconCheck size={12} /> : l.quantity - l.bipadas}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-semibold text-ink">{l.nome}</span>
+                <span className="block truncate text-[11.5px] text-faint">{l.detalhe} · {l.bipadas} de {plural(l.quantity, 'peça', 'peças')}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        {bipadas > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {pecas!.map(p => (
+              <span key={p.codigo} className="inline-flex items-center gap-1 rounded-full bg-warm py-1 pr-1 pl-2.5 font-mono text-[11.5px] tracking-wide text-ink">
+                {codigoLegivel(p.codigo)}
+                {embalando && (
+                  <button type="button" onClick={() => soltar(p.codigo)} aria-label={`Tirar ${codigoLegivel(p.codigo)} do pacote`}
+                    className="flex h-6 w-6 items-center justify-center rounded-full text-faint hover:bg-paper hover:text-ink"><IconX size={12} /></button>
+                )}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {aviso && <Aviso key={retorno?.n} {...aviso} />}
+
+        {embalando && !completo && (
+          aberto ? (
+            <>
+              <LeitorEtiqueta onCodigo={aoLer} retorno={retorno} />
+              <button type="button" onClick={() => setAberto(false)} className="text-[12.5px] font-semibold text-faint underline underline-offset-2">Fechar leitor</button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setAberto(true)}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-paper transition-all hover:bg-ink/85 active:scale-[.98]">
+              <IconCamera size={18} />
+              Bipar peças do pacote
+            </button>
+          )
+        )}
+      </div>
+    </div>
+  );
+}

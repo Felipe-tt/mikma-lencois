@@ -13,6 +13,7 @@ import { cancelPrePostagem } from '@/lib/correiosPrepostagem';
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
+import { liberarPecasDoPedido } from '@/lib/pecasServer';
 
 // Statuses que ainda não tiveram o estoque debitado (só reservado)
 const PENDING_STATUSES = new Set(['pending_payment']);
@@ -53,6 +54,8 @@ export async function POST(
   let cancelled: { userId?: string; items?: unknown; totalCents?: number; wasPaid: boolean; emTransito?: boolean; byCustomer?: boolean } | null = null;
   // Produto da página de pagamento de um pedido nunca pago: arquiva depois.
   let unpaidPayment: unknown;
+  // Peças devolvidas ao estoque agora: as bipadas no pacote voltam também.
+  let pecasDeVolta = false;
   try {
     await adminDb.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
@@ -77,6 +80,7 @@ export async function POST(
         ? 'release'
         : NO_STOCK_STATUSES.has(order.status) ? 'none' : emTransito ? 'await_return' : 'restock';
       const paid = mode === 'restock' || mode === 'await_return';
+      pecasDeVolta = mode === 'restock';
 
       // Corrida da Uber em andamento: cancela depois do commit. Sem isso o
       // motoboy seguia com o pacote de um pedido já cancelado e o estoque
@@ -139,6 +143,7 @@ export async function POST(
     throw err;
   }
 
+  if (pecasDeVolta) await liberarPecasDoPedido(orderId);
   await releaseCouponUse(unpaidCouponCode, (cancelled as { userId?: string } | null)?.userId);
   await archiveOrderProduct(unpaidPayment);
 

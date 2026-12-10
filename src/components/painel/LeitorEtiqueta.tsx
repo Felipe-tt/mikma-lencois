@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { lerCodigo } from '@/lib/pecas';
+import { IconArrowRight, IconCamera } from '@/components/ui/Icon';
 
 /** O que o Chrome expõe; o TypeScript ainda não traz o tipo. */
 type Detector = { detect(src: CanvasImageSource): Promise<Array<{ rawValue: string }>> };
@@ -11,17 +12,31 @@ declare global {
 /** Mesma etiqueta parada na frente da câmera não conta de novo antes disso. */
 const REPETIR_MS = 2500;
 
+/** Resultado da última leitura, para a mira piscar verde ou vermelho. `n` muda a cada leitura. */
+export interface RetornoLeitura { tipo: 'ok' | 'erro'; n: number }
+
 /**
  * Leitor contínuo das etiquetas das peças, pela câmera traseira. Usa o
  * leitor de QR do próprio Chrome (rápido, sem biblioteca). Cada etiqueta
- * lida vibra e chama `onCodigo` uma vez; QR de fora da loja é ignorado.
- * Sem câmera ou sem leitor no navegador, sobra o campo para digitar.
+ * lida chama `onCodigo` uma vez; o som, a vibração e o `retorno` (verde ou
+ * vermelho na mira) ficam com quem usa, que sabe se a peça foi aceita. QR
+ * de fora da loja é ignorado. Sem câmera ou sem leitor no navegador, sobra o
+ * campo para digitar.
+ *
+ * `pausado` só para de ler: a câmera continua aberta, sem piscar a imagem
+ * nem pedir permissão de novo entre uma baixa e outra.
  */
-export function LeitorEtiqueta({ onCodigo, pausado = false }: { onCodigo: (codigo: string) => void; pausado?: boolean }) {
+export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
+  onCodigo: (codigo: string) => void
+  pausado?: boolean
+  retorno?: RetornoLeitura | null
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const trilha = useRef<MediaStreamTrack | null>(null);
   const recentes = useRef(new Map<string, number>());
   const aviso = useRef(onCodigo);
+  const pausadoRef = useRef(pausado);
+  const [pronta, setPronta] = useState(false);
   const [erro, setErro] = useState('');
   const [temLanterna, setTemLanterna] = useState(false);
   const [lanterna, setLanterna] = useState(false);
@@ -29,6 +44,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false }: { onCodigo: (codig
   const [erroDigitado, setErroDigitado] = useState('');
 
   useEffect(() => { aviso.current = onCodigo; }, [onCodigo]);
+  useEffect(() => { pausadoRef.current = pausado; }, [pausado]);
 
   /** `digitado`: veio do campo, não da câmera, então não passa pelo filtro de repetição. */
   function entregar(texto: string, digitado = false): boolean {
@@ -37,25 +53,24 @@ export function LeitorEtiqueta({ onCodigo, pausado = false }: { onCodigo: (codig
     const agora = Date.now();
     if (!digitado && agora - (recentes.current.get(codigo) ?? 0) < REPETIR_MS) return true;
     recentes.current.set(codigo, agora);
-    navigator.vibrate?.(60);
     aviso.current(codigo);
     return true;
   }
 
   useEffect(() => {
-    if (pausado) return;
     let parar = false;
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     async function iniciar() {
       if (!window.BarcodeDetector || !navigator.mediaDevices?.getUserMedia) {
-        setErro('Este navegador não lê QR pela câmera. Use o Chrome no celular ou digite o código.');
+        setErro('Este navegador não lê QR pela câmera. Use o Chrome no celular ou digite o código abaixo.');
         return;
       }
       // A política de câmera vale para a página aberta primeiro. Quem chegou
       // ao painel navegando pela loja precisa recarregar uma vez.
       const fp = (document as Document & { featurePolicy?: { allowsFeature(f: string): boolean } }).featurePolicy;
+      if (fp?.allowsFeature('camera')) { try { sessionStorage.removeItem('leitor-recarregou'); } catch { /* ok */ } }
       if (fp && !fp.allowsFeature('camera')) {
         // Uma vez só: se nem recarregando liberar, mostra o aviso.
         let recarregou = false;
@@ -70,7 +85,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false }: { onCodigo: (codig
           audio: false,
         });
       } catch {
-        setErro('Sem acesso à câmera. Libere a câmera para este site nas configurações do Chrome.');
+        setErro('Sem acesso à câmera. Toque no cadeado ao lado do endereço do site e libere a câmera.');
         return;
       }
       if (parar) { stream.getTracks().forEach(t => t.stop()); return; }
@@ -81,11 +96,12 @@ export function LeitorEtiqueta({ onCodigo, pausado = false }: { onCodigo: (codig
       const v = video.current!;
       v.srcObject = stream;
       await v.play().catch(() => undefined);
+      setPronta(true);
       const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
 
       const ler = async () => {
         if (parar) return;
-        if (v.readyState >= 2) {
+        if (!pausadoRef.current && v.readyState >= 2) {
           try {
             for (const r of await detector.detect(v)) entregar(r.rawValue);
           } catch { /* quadro ruim: tenta no próximo */ }
@@ -100,9 +116,8 @@ export function LeitorEtiqueta({ onCodigo, pausado = false }: { onCodigo: (codig
       clearTimeout(timer);
       stream?.getTracks().forEach(t => t.stop());
       trilha.current = null;
-      setLanterna(false);
     };
-  }, [pausado]);
+  }, []);
 
   async function alternarLanterna() {
     const t = trilha.current;
@@ -114,32 +129,69 @@ export function LeitorEtiqueta({ onCodigo, pausado = false }: { onCodigo: (codig
     } catch { setTemLanterna(false); }
   }
 
+  const cor = retorno?.tipo === 'erro' ? 'border-red-400' : retorno?.tipo === 'ok' ? 'border-emerald-400' : 'border-white';
+  const canto = `absolute h-9 w-9 ${cor} transition-colors duration-300`;
+
   return (
     <div className="flex flex-col gap-3">
-      {!erro && !pausado && (
-        <div className="relative overflow-hidden rounded-xl bg-black">
-          <video ref={video} muted playsInline className="aspect-[4/3] w-full object-cover" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-[18%] rounded-lg border-2 border-white/80" />
+      {erro ? (
+        <div className="border border-mist flex flex-col items-center gap-3 rounded-2xl border-dashed bg-warm px-6 py-8 text-center">
+          <span className="bg-paper flex h-12 w-12 items-center justify-center rounded-full text-mid"><IconCamera size={20} /></span>
+          <p className="max-w-xs text-[13px] leading-relaxed text-mid">{erro}</p>
+        </div>
+      ) : (
+        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-ink shadow-[0_12px_32px_-16px_rgb(0_0_0/0.5)]">
+          <video ref={video} muted playsInline className={`h-full w-full object-cover transition-opacity duration-500 ${pronta ? 'opacity-100' : 'opacity-0'}`} />
+          {!pronta && <p className="absolute inset-0 flex items-center justify-center text-[13px] text-white/70">Abrindo a câmera…</p>}
+
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/50 to-transparent" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent" />
+
+          {/* Mira: quadrado no meio com os quatro cantos e a linha que varre. */}
+          <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[52%] -translate-x-1/2 -translate-y-1/2">
+            <span className={`${canto} top-0 left-0 rounded-tl-2xl border-t-[3px] border-l-[3px]`} />
+            <span className={`${canto} top-0 right-0 rounded-tr-2xl border-t-[3px] border-r-[3px]`} />
+            <span className={`${canto} bottom-0 left-0 rounded-bl-2xl border-b-[3px] border-l-[3px]`} />
+            <span className={`${canto} right-0 bottom-0 rounded-br-2xl border-r-[3px] border-b-[3px]`} />
+            {pronta && !pausado && (
+              <span className="leitor-linha absolute inset-x-3 top-1/2 h-0.5 rounded-full bg-gradient-to-r from-transparent via-white to-transparent shadow-[0_0_12px_2px_rgb(255_255_255/0.6)]" />
+            )}
+          </div>
+
+          {retorno && (
+            <span key={retorno.n} aria-hidden="true"
+              className={`leitor-flash pointer-events-none absolute inset-0 ${retorno.tipo === 'ok' ? 'bg-emerald-400/25' : 'bg-red-500/30'}`} />
+          )}
+
+          <p className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-black/45 px-3 py-1.5 text-[12px] font-semibold whitespace-nowrap text-white backdrop-blur-sm">
+            {pausado ? 'Salvando…' : 'Aponte para o QR da etiqueta'}
+          </p>
+
           {temLanterna && (
-            <button type="button" onClick={alternarLanterna}
-              className="absolute right-3 bottom-3 rounded-full bg-black/60 px-3 py-2 text-[12px] font-semibold text-white">
-              {lanterna ? 'Apagar luz' : 'Acender luz'}
+            <button type="button" onClick={alternarLanterna} aria-pressed={lanterna} aria-label={lanterna ? 'Apagar a luz' : 'Acender a luz'}
+              className={`absolute right-3 bottom-3 flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-sm transition-colors ${lanterna ? 'bg-white text-ink' : 'bg-black/45 text-white'}`}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z" /><line x1="6" y1="6" x2="18" y2="6" /><line x1="12" y1="12" x2="12" y2="12" />
+              </svg>
             </button>
           )}
         </div>
       )}
-      {erro && <p className="rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-800">{erro}</p>}
+
       <form className="flex gap-2" onSubmit={e => {
         e.preventDefault();
         if (entregar(digitado, true)) { setDigitado(''); setErroDigitado(''); }
         else setErroDigitado('Código inválido. São 8 letras e números, como 7H3K-9QXA.');
       }}>
-        <input value={digitado} onChange={e => setDigitado(e.target.value)} placeholder="Ou digite o código"
-          aria-label="Código da etiqueta" autoCapitalize="characters" autoComplete="off" spellCheck={false}
-          className="border border-mist bg-white h-11 min-w-0 flex-1 rounded-lg px-3 font-mono text-[15px] uppercase dark:bg-warm" />
-        <button type="submit" className="border border-mist h-11 rounded-lg px-4 text-[13px] font-semibold">Ok</button>
+        <input value={digitado} onChange={e => setDigitado(e.target.value)} placeholder="Etiqueta riscada? Digite o código"
+          aria-label="Código da etiqueta" autoCapitalize="characters" autoComplete="off" spellCheck={false} enterKeyHint="done"
+          className="border border-mist bg-paper h-12 min-w-0 flex-1 rounded-xl px-4 font-mono text-[15px] tracking-wider text-ink uppercase placeholder:font-sans placeholder:text-[13.5px] placeholder:tracking-normal placeholder:text-faint placeholder:normal-case focus:border-ink focus:outline-none" />
+        <button type="submit" aria-label="Conferir o código"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-ink text-paper transition-colors hover:bg-ink/80">
+          <IconArrowRight size={18} />
+        </button>
       </form>
-      {erroDigitado && <p role="alert" className="text-[12.5px] text-red-700">{erroDigitado}</p>}
+      {erroDigitado && <p role="alert" className="-mt-1 text-[12.5px] text-red-700">{erroDigitado}</p>}
     </div>
   );
 }

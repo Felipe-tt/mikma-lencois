@@ -10,6 +10,8 @@ export const codigoSchema = z.string().max(40).transform((s, ctx) => {
   return c ?? '';
 });
 
-/** Até 50 peças por bipe: cabe numa transação com folga. */
-export const codigosSchema = z.array(codigoSchema).min(1).max(50)
+/** Até 200 peças por vez: cabe numa transação (máximo de 500 gravações) com folga. */
+export const codigosSchema = z.array(codigoSchema).min(1).max(200)
   .transform(lista => [...new Set(lista)]);
+
+export const orderIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/);
