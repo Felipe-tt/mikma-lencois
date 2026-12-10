@@ -19,11 +19,15 @@ const CABECALHOS = ['authorization', 'content-type', 'accept', 'accept-language'
 const LIMITE = 5 * 1024 * 1024;
 
 http.createServer(async (req, res) => {
-  const url = new URL(req.url ?? '/', DESTINO);
-  if (url.origin !== DESTINO || !CAMINHOS.some(c => url.pathname.startsWith(c))) {
+  // O endereço de destino é sempre DESTINO + caminho: o que vem na
+  // requisição só escolhe o caminho (entre os permitidos) e a query.
+  const pedido = new URL(req.url ?? '/', 'http://ponte');
+  const caminho = pedido.pathname;
+  if (!/^[A-Za-z0-9/._-]+$/.test(caminho) || caminho.includes('..') || !CAMINHOS.some(c => caminho.startsWith(c))) {
     res.writeHead(404).end();
     return;
   }
+  const url = `${DESTINO}${caminho}${pedido.search}`;
   const partes = [];
   let total = 0;
   for await (const p of req) {
@@ -43,7 +47,7 @@ http.createServer(async (req, res) => {
     const corpo = Buffer.from(await r.arrayBuffer());
     res.writeHead(r.status, { 'content-type': r.headers.get('content-type') ?? 'application/octet-stream' }).end(corpo);
   } catch (e) {
-    console.warn('[ponte] Correios sem resposta:', url.pathname, e?.cause?.code ?? e?.name);
+    console.warn('[ponte] Correios sem resposta:', caminho, e?.cause?.code ?? e?.name);
     res.writeHead(504, { 'content-type': 'application/json' }).end('{"erro":"Correios sem resposta"}');
   }
 }).listen(Number(process.env.PORT) || 8080);
