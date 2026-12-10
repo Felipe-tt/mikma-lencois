@@ -165,3 +165,26 @@ test('PIX venceu e o cliente refez a compra: pago o pedido novo, o velho sai soz
   await expect.poll(async () => (await readOrder(oldId)).status).toBe('cancelled');
   expect((await readOrder(oldId)).replacedBy).toBe(second.externalId);
 });
+
+test('modal do PIX no celular fecha pelo voltar e tocando fora, e leva ao pedido', async ({ page }) => {
+  test.setTimeout(180_000);
+  await emptyCart('refaz@e2e.mikma');
+  await login(page, 'refaz@e2e.mikma', 'senha-e2e-123');
+
+  // Voltar do celular: fecha o modal e abre o pedido, sem sair do site.
+  await addToCart(page, 'p3');
+  await (await goToPayment(page)).click();
+  const modal = page.getByRole('dialog', { name: /Pague com PIX/ });
+  await expect(modal).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/pedidos\/ord_/);
+  await expect(modal).toBeHidden();
+
+  // Tocar fora do modal: o mesmo.
+  await addToCart(page, 'p3');
+  await (await goToPayment(page)).click();
+  await expect(modal).toBeVisible();
+  await page.mouse.click(20, 20);
+  await expect(page).toHaveURL(/\/pedidos\/ord_/);
+  await expect(modal).toBeHidden();
+});

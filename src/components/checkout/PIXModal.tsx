@@ -87,12 +87,41 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
   const panelRef = useRef<HTMLDivElement>(null);
   // Quem renderiza o modal o desmonta ao chamar onClose; espera a saída
   // terminar antes de avisar, senão ele some de uma vez.
-  const requestClose = () => {
-    if (!open) return;
+  const finishClose = () => {
     setOpen(false);
     setTimeout(onClose, OVERLAY_EXIT_MS);
   };
+  // O modal ganha uma entrada no histórico: o voltar do celular fecha o
+  // modal (e leva ao pedido) em vez de sair do site. Fechar pelo botão,
+  // tocando fora ou arrastando para baixo também passa pelo histórico,
+  // para não sobrar uma entrada a mais.
+  const pushedRef = useRef(false);
+  const closingRef = useRef(false);
+  const finishRef = useRef(finishClose);
+  useEffect(() => { finishRef.current = finishClose; });
+  useEffect(() => {
+    // StrictMode roda o efeito duas vezes em dev: uma entrada só.
+    if (!pushedRef.current) {
+      window.history.pushState(window.history.state, '', window.location.href);
+      pushedRef.current = true;
+    }
+    const onPop = () => {
+      pushedRef.current = false;
+      if (closingRef.current) return;
+      closingRef.current = true;
+      finishRef.current();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const requestClose = () => {
+    if (!open || closingRef.current) return;
+    if (pushedRef.current) { window.history.back(); return; }
+    closingRef.current = true;
+    finishClose();
+  };
   const { mounted, state } = useOverlay({ open, onClose: requestClose, panelRef });
+  const drag = useSheetDrag(panelRef, requestClose);
   const secondsLeft = useCountdown(expiresAt);
   const paymentStatus = usePaymentStatus(orderId, totalCents);
   const expired = secondsLeft === 0 || paymentStatus === 'expired';
@@ -121,6 +150,7 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
     <div
       className="overlay-backdrop fixed inset-0 z-[100] flex items-end justify-center p-0 sm:items-center sm:p-4"
       data-state={state}
+      onClick={e => { if (e.target === e.currentTarget) requestClose(); }}
     >
       <div
         ref={panelRef}
@@ -131,7 +161,8 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
         data-variant="responsive"
         className="bg-paper overlay-panel flex max-h-[95dvh] w-full flex-col overflow-hidden rounded-t-3xl pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-h-[90vh] sm:max-w-md sm:rounded-3xl sm:pb-0"
       >
-        {/* Alça do bottom sheet no celular */}
+        {/* Alça e cabeçalho: arrastar para baixo fecha, no celular. */}
+        <div {...drag} className="shrink-0 touch-none sm:touch-auto">
         <span aria-hidden="true" className="mx-auto mt-2.5 mb-0.5 block h-1 w-10 shrink-0 rounded-full bg-mist-d sm:hidden" />
 
         {/* ── Header ── */}
@@ -150,6 +181,8 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
           </div>
         </div>
 
+        </div>
+
         {/* ── Body ── */}
         <div className="flex-1 overflow-y-auto">
           {/* role=status: leitor de tela anuncia quando o pagamento confirma ou expira */}
@@ -165,7 +198,7 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
                     Seu pedido foi confirmado e já está sendo preparado.
                   </p>
                 </div>
-                <Link href={`/pedidos/${orderId}`} className="border w-full rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100">
+                <Link href={`/pedidos/${orderId}`} replace className="border w-full rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-100">
                   Acompanhar o pedido
                 </Link>
               </div>
@@ -466,4 +499,43 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
       )}
     </div>
   );
+}
+
+/**
+ * Arrastar o bottom sheet para baixo (celular): o painel segue o dedo e,
+ * passando de 90px, fecha. Menos que isso, volta para o lugar.
+ */
+function useSheetDrag(panelRef: React.RefObject<HTMLDivElement | null>, onClose: () => void) {
+  const start = useRef<{ y: number; id: number } | null>(null);
+  const dy = useRef(0);
+  const set = (y: number, animate: boolean) => {
+    const el = panelRef.current;
+    if (!el) return;
+    el.style.transition = animate ? '' : 'none';
+    el.style.transform = y > 0 ? `translateY(${y}px)` : '';
+  };
+  const end = () => {
+    if (!start.current) return;
+    start.current = null;
+    const moved = dy.current;
+    dy.current = 0;
+    set(0, true);
+    if (moved > 90) onClose();
+  };
+  return {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === 'mouse' || window.matchMedia('(min-width: 640px)').matches) return;
+      start.current = { y: e.clientY, id: e.pointerId };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      if (!start.current || start.current.id !== e.pointerId) return;
+      dy.current = Math.max(0, e.clientY - start.current.y);
+      if (dy.current > 6 && !(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) {
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      }
+      set(dy.current, false);
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+  };
 }
