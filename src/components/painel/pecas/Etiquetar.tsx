@@ -1,10 +1,8 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { callApi } from '@/lib/callApi';
 import { plural } from '@/lib/plural';
-import { foldText } from '@/lib/text';
-import { variantLabel } from '@/lib/variantLabel';
 import { codigoLegivel, type Peca } from '@/lib/pecas';
 import { desenharEtiqueta } from '@/lib/etiquetaPeca';
 import { bluetoothDisponivel, impressoraConectada, imprimirEtiquetas } from '@/lib/niimbot';
@@ -12,7 +10,7 @@ import { useInventoryItems } from '@/components/painel/useInventoryItems';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { IconCheck, IconPrint, IconSearch } from '@/components/ui/Icon';
 import { botaoPrincipal, botaoSecundario, caixa, tituloPasso } from './estilos';
-import { Aviso, FotoProduto, partesVariacao, Pilulas, SeloTamanho } from './ui';
+import { Aviso, CartaoVariacao, EscolherVariacao, Pilulas } from './ui';
 
 type Item = {
   id: string; productId: string; productName?: string; sku: string;
@@ -26,7 +24,7 @@ export interface EtiquetarInicio { sku: string; quantidade: number; existente: b
 /** Entrada de peças com etiqueta, etiquetas do estoque atual e reimpressão. */
 export function Etiquetar({ inicio }: { inicio?: EtiquetarInicio | null }) {
   const { items, loading, loadError } = useInventoryItems<Item>('pecas');
-  const [busca, setBusca] = useState('');
+  const [escolhendo, setEscolhendo] = useState(false);
   const [sku, setSku] = useState(inicio?.sku ?? '');
   const [quantidade, setQuantidade] = useState(inicio?.quantidade ?? 1);
   const [existente, setExistente] = useState(inicio?.existente ?? false);
@@ -35,11 +33,6 @@ export function Etiquetar({ inicio }: { inicio?: EtiquetarInicio | null }) {
   const [pecas, setPecas] = useState<Peca[]>([]);
   const [titulo, setTitulo] = useState('');
 
-  const filtrados = useMemo(() => {
-    const q = foldText(busca.trim());
-    const lista = q ? items.filter(i => foldText(`${i.productName ?? ''} ${variantLabel(i.variant)}`).includes(q)) : items;
-    return lista.slice(0, 40);
-  }, [items, busca]);
   const escolhido = items.find(i => i.id === sku);
 
   async function gerar() {
@@ -95,32 +88,26 @@ export function Etiquetar({ inicio }: { inicio?: EtiquetarInicio | null }) {
     <div className={`flex flex-col gap-4 ${escolhido ? 'pb-28 lg:pb-0' : ''}`}>
       <section className={caixa}>
         <Passo n={1}>
-          <label htmlFor="busca-variacao">Qual peça?</label>
+          Qual peça?
         </Passo>
         {escolhido ? (
           <div className="mt-4 flex flex-col gap-3">
             <CartaoVariacao item={escolhido} ativo />
-            <button type="button" onClick={() => setSku('')}
+            <button type="button" onClick={() => setEscolhendo(true)}
               className="border border-mist h-12 rounded-full text-[15px] font-semibold text-ink transition-colors hover:bg-warm">
               Trocar de peça
             </button>
           </div>
         ) : (
-          <>
-            <div className="relative mt-4">
-              <IconSearch size={20} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-faint" />
-              <input id="busca-variacao" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Procurar pelo nome" type="search"
-                className="border border-mist h-14 w-full rounded-2xl bg-warm/60 pr-4 pl-12 text-[16px] text-ink placeholder:text-faint focus:border-ink focus:bg-paper focus:outline-none" />
-            </div>
-            <ul className="-mx-1 mt-3 flex max-h-[28rem] flex-col gap-2 overflow-y-auto px-1 py-1">
-              {filtrados.map(i => (
-                <li key={i.id}><CartaoVariacao item={i} onEscolher={() => setSku(i.id)} /></li>
-              ))}
-              {!filtrados.length && <li className="px-1 py-6 text-center text-[15px] text-faint">Nenhuma peça com esse nome.</li>}
-            </ul>
-          </>
+          <button type="button" onClick={() => setEscolhendo(true)} className={`${botaoPrincipal} mt-4 w-full`}>
+            <IconSearch size={20} />
+            Escolher a peça
+          </button>
         )}
       </section>
+      {escolhendo && (
+        <EscolherVariacao itens={items} titulo="Qual peça?" onEscolher={setSku} onFechar={() => setEscolhendo(false)} />
+      )}
 
       {escolhido && (
         <section className={`${caixa} leitor-pop`}>
@@ -192,27 +179,6 @@ function Passo({ n, children }: { n: number; children: React.ReactNode }) {
 }
 
 /** Uma variação: foto (toque amplia), nome, tamanho, cor e quantas há. */
-function CartaoVariacao({ item, ativo = false, onEscolher }: { item: Item; ativo?: boolean; onEscolher?: () => void }) {
-  const nome = item.productName ?? item.productId;
-  const variacao = variantLabel(item.variant);
-  const { tamanho, resto } = partesVariacao(variacao);
-  return (
-    <div className={`flex items-center gap-3 rounded-2xl border-2 p-2.5 transition-all ${ativo ? 'border-ink bg-warm' : 'border-mist bg-paper'}`}>
-      <FotoProduto src={item.productImage ?? ''} nome={nome} detalhe={variacao} tamanho="lg" />
-      <button type="button" onClick={onEscolher} disabled={!onEscolher} aria-pressed={ativo}
-        className="flex min-w-0 flex-1 flex-col items-start gap-1.5 self-stretch py-1 text-left disabled:cursor-default">
-        <span className="line-clamp-2 text-[15.5px] leading-tight font-semibold text-ink">{nome}</span>
-        <span className="flex flex-wrap items-center gap-1.5 text-[13.5px] text-mid">
-          <SeloTamanho tamanho={tamanho} />
-          {resto}
-        </span>
-        <span className="tabular-nums text-[13px] text-faint">{plural(item.quantity, 'peça no estoque', 'peças no estoque')}</span>
-      </button>
-      {ativo && <span className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-paper"><IconCheck size={16} /></span>}
-    </div>
-  );
-}
-
 const TONS = [
   { valor: 3, nome: 'Claro' },
   { valor: 4, nome: 'Normal' },

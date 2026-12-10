@@ -22,8 +22,9 @@ test('painel: etiqueta peças novas, bipa a saída no balcão e desfaz', async (
 
   // Entrada: 2 peças novas somam no estoque e já saem desenhadas para imprimir.
   await page.getByRole('tab', { name: 'Etiquetar' }).click();
-  await page.getByLabel('Qual peça?').fill('teste a');
-  await page.getByRole('button', { name: /^Lençol Solteiro Malha Teste A/ }).click();
+  await page.getByRole('button', { name: 'Escolher a peça' }).click();
+  await page.getByLabel('Procurar pelo nome').fill('teste a');
+  await page.getByRole('dialog', { name: 'Qual peça?' }).getByRole('button', { name: /Lençol Solteiro Malha Teste A/ }).click();
   await page.getByLabel('Quantas etiquetas').fill('2');
   await page.getByRole('button', { name: 'Gerar 2 etiquetas' }).click();
   await expect(page.getByText('2 peças entraram no estoque')).toBeVisible();
@@ -109,7 +110,10 @@ test('painel: inventário acha a peça que sumiu, dá baixa e devolve quando apa
   const estoque = await stockOf('m1_v1');
   await page.goto('/painel/estoque/pecas');
   await page.getByRole('tab', { name: 'Conferir' }).click();
-  await page.getByLabel('O que vai conferir').selectOption('m1_v1');
+  await page.getByRole('radio', { name: 'Uma peça só' }).click();
+  await page.getByLabel('Procurar pelo nome').fill('teste a');
+  await page.getByRole('dialog', { name: 'Qual peça vai conferir?' }).getByRole('button', { name: /Lençol Solteiro Malha Teste A/ }).click();
+  await expect(page.getByLabel('Procurar pelo nome')).toHaveCount(0);
   const campo = page.getByLabel('Código da etiqueta');
   await campo.fill(novas[0]);
   await campo.press('Enter');

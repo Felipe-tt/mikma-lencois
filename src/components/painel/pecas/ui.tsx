@@ -3,7 +3,10 @@ import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { codigoLegivel, type Peca } from '@/lib/pecas';
-import { IconAlert, IconCheck, IconImage, IconX } from '@/components/ui/Icon';
+import { plural } from '@/lib/plural';
+import { foldText } from '@/lib/text';
+import { variantLabel } from '@/lib/variantLabel';
+import { IconAlert, IconCheck, IconImage, IconSearch, IconX } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 import { Thumb } from '@/components/ui/Thumb';
 
@@ -146,5 +149,107 @@ export function Pilulas<T extends string>({ rotulo, opcoes, valor, onChange }: {
         </button>
       ))}
     </div>
+  );
+}
+
+/** Variação do estoque como as telas de etiqueta usam. */
+export type ItemVariacao = {
+  id: string; productId: string; productName?: string; productImage?: string; quantity?: number;
+  variant: { size: string; fabric: string; color: string; colorName?: string };
+};
+
+/** Uma variação com foto, nome, selo do tamanho e quantas peças há. */
+export function CartaoVariacao({ item, ativo = false, onEscolher }: { item: ItemVariacao; ativo?: boolean; onEscolher?: () => void }) {
+  const nome = item.productName ?? item.productId;
+  const variacao = variantLabel(item.variant);
+  const { tamanho, resto } = partesVariacao(variacao);
+  return (
+    <div className={`flex items-center gap-3 rounded-2xl border-2 p-2.5 transition-all ${ativo ? 'border-ink bg-warm' : 'border-mist bg-paper'}`}>
+      <FotoProduto src={item.productImage ?? ''} nome={nome} detalhe={variacao} tamanho="lg" />
+      <button type="button" onClick={onEscolher} disabled={!onEscolher} aria-pressed={ativo}
+        className="flex min-w-0 flex-1 flex-col items-start gap-1.5 self-stretch py-1 text-left disabled:cursor-default">
+        <span className="line-clamp-2 text-[15.5px] leading-tight font-semibold text-ink">{nome}</span>
+        <span className="flex flex-wrap items-center gap-1.5 text-[13.5px] text-mid">
+          <SeloTamanho tamanho={tamanho} />
+          {resto}
+        </span>
+        {item.quantity !== undefined && (
+          <span className="tabular-nums text-[13px] text-faint">{plural(item.quantity, 'peça no estoque', 'peças no estoque')}</span>
+        )}
+      </button>
+      {ativo && <span className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-paper"><IconCheck size={16} /></span>}
+    </div>
+  );
+}
+
+/**
+ * Escolha de uma variação numa folha que sobe de baixo: busca pelo nome e
+ * uma grade de fotos grandes. Estampas diferentes têm o mesmo nome, então
+ * quem decide é a foto.
+ */
+export function EscolherVariacao({ itens, titulo, onEscolher, onFechar }: {
+  itens: ItemVariacao[]
+  titulo: string
+  onEscolher: (id: string) => void
+  onFechar: () => void
+}) {
+  const [busca, setBusca] = useState('');
+  const q = foldText(busca.trim());
+  const lista = q ? itens.filter(i => foldText(`${i.productName ?? ''} ${variantLabel(i.variant)}`).includes(q)) : itens;
+  return (
+    <Overlay onClose={onFechar} variant="sheet" label={titulo}
+      className="bg-paper flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl shadow-2xl sm:mb-4 sm:rounded-3xl">
+      {fechar => (
+        <>
+          <div className="border-mist flex flex-col gap-3 border-b px-4 pt-3 pb-4">
+            <span aria-hidden="true" className="mx-auto h-1.5 w-12 rounded-full bg-mist sm:hidden" />
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-display text-[22px] leading-tight text-ink">{titulo}</h2>
+              <button type="button" onClick={fechar} aria-label="Fechar"
+                className="-mr-1 flex h-12 w-12 items-center justify-center rounded-full text-mid hover:bg-warm hover:text-ink">
+                <IconX size={22} />
+              </button>
+            </div>
+            <div className="relative">
+              <IconSearch size={20} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-faint" />
+              <input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Procurar pelo nome" type="search" aria-label="Procurar pelo nome"
+                className="border border-mist h-14 w-full rounded-2xl bg-warm/60 pr-4 pl-12 text-[16px] text-ink placeholder:text-faint focus:border-ink focus:bg-paper focus:outline-none" />
+            </div>
+          </div>
+          <div className="overflow-y-auto overscroll-contain p-3">
+            {lista.length ? (
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {lista.map(i => {
+                  const nome = i.productName ?? i.productId;
+                  const { tamanho, resto } = partesVariacao(variantLabel(i.variant));
+                  return (
+                    <li key={i.id}>
+                      <button type="button" onClick={() => { onEscolher(i.id); fechar(); }}
+                        className="border-mist bg-paper group flex h-full w-full flex-col overflow-hidden rounded-2xl border-2 text-left transition-all hover:border-ink active:scale-[.98]">
+                        <span className="relative block aspect-square w-full bg-warm">
+                          {i.productImage
+                            ? <Thumb src={i.productImage} alt="" sizes="(max-width: 640px) 50vw, 220px" />
+                            : <span className="absolute inset-0 flex items-center justify-center text-faint"><IconImage size={28} /></span>}
+                          <span className="absolute top-2 left-2"><SeloTamanho tamanho={tamanho} claro /></span>
+                        </span>
+                        <span className="flex flex-1 flex-col gap-1 p-2.5">
+                          <span className="line-clamp-2 text-[14.5px] leading-tight font-semibold text-ink">{nome}</span>
+                          {resto && <span className="line-clamp-1 text-[13px] text-mid">{resto}</span>}
+                          {i.quantity !== undefined && (
+                            <span className="tabular-nums mt-auto pt-1 text-[12.5px] text-faint">{plural(i.quantity, 'peça', 'peças')}</span>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="px-1 py-10 text-center text-[15px] text-faint">Nenhuma peça com esse nome.</p>
+            )}
+          </div>
+        </>
+      )}
+    </Overlay>
   );
 }
