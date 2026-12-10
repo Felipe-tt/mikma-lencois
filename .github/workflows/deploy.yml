@@ -92,8 +92,16 @@ jobs:
           # produção mesmo após o fix estar no commit). Preferimos um
           # cache miss ocasional (build mais lenta) a servir código stale.
 
+      # Como o App Hosting: a cópia enxuta do servidor (standalone).
       - name: Build Next.js
         run: npm run build
+        env:
+          NEXT_PRIVATE_STANDALONE: 'true'
+
+      # O build só copia o que vê num require; a nota lê do disco o binário
+      # do libxmljs2, os schemas XSD e os arquivos da DANFE.
+      - name: Nota fiscal no servidor de produção
+        run: node scripts/conferir-standalone-nfe.mjs
 
   # ── 1a) Instala como o App Hosting: Node 24 sem Java ─────────────────────
   # O runner do GitHub já vem com JDK, então um pacote que precisa de Java no

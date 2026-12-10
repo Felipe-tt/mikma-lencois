@@ -1,0 +1,44 @@
+// Confere se a cópia enxuta do servidor (.next/standalone, a que roda no
+// App Hosting) leva tudo o que a nota fiscal lê do disco. O build só copia
+// o que vê num require: o binário do libxmljs2, os schemas XSD da SEFAZ e
+// os arquivos da DANFE ficavam de fora, e a emissão quebrava só em produção.
+// Uso: depois de "NEXT_PRIVATE_STANDALONE=true npm run build".
+import { createRequire } from 'node:module';
+import { existsSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const raiz = path.resolve('.next/standalone');
+const mods = path.join(raiz, 'node_modules');
+const erros = [];
+
+if (!existsSync(mods)) {
+  console.error(`Sem ${mods}: rode o build com NEXT_PRIVATE_STANDALONE=true antes.`);
+  process.exit(1);
+}
+
+const require = createRequire(path.join(raiz, 'server.js'));
+try {
+  const xml = require('libxmljs2');
+  xml.parseXml('<ok/>');
+} catch (e) {
+  erros.push(`libxmljs2 não carrega: ${e.message.split('\n')[0]}`);
+}
+
+const schemas = path.join(mods, '@nfewizard/shared/resources/schemas');
+const xsd = existsSync(schemas) ? readdirSync(schemas).filter(f => f.endsWith('.xsd')).length : 0;
+if (xsd < 100) erros.push(`só ${xsd} schemas XSD em ${schemas}`);
+
+for (const [nome, entrada] of [['nfewizard-io', 'nfewizard-io/dist/index.mjs'], ['@nfewizard/danfe', '@nfewizard/danfe/dist/index.mjs']]) {
+  try {
+    await import(pathToFileURL(path.join(mods, entrada)).href);
+  } catch (e) {
+    erros.push(`${nome} não carrega: ${e.message.split('\n')[0]}`);
+  }
+}
+
+if (erros.length) {
+  console.error('A nota fiscal quebraria em produção:\n- ' + erros.join('\n- '));
+  process.exit(1);
+}
+console.log(`Nota fiscal no standalone: libxmljs2 ok, ${xsd} schemas, nfewizard-io e DANFE carregam.`);
