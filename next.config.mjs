@@ -64,6 +64,9 @@ const nextConfig = {
     // Tamanhos usados no app, evita gerar versões desnecessárias
     deviceSizes: [375, 640, 828, 1080, 1280],
     imageSizes: [64, 128, 256, 384],
+    // 40: fundo apagado do banner de Natal (opacity 20%), onde a qualidade
+    // não aparece e cada KB pesa no LCP da home.
+    qualities: [40, 75],
     // Cache de imagens otimizadas por 7 dias no CDN
     minimumCacheTTL: 604800,
   },

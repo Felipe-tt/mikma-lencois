@@ -16,7 +16,11 @@ export function ChristmasHero({ subtitle }: { subtitle: string }) {
         fill
         priority
         fetchPriority="high"
-        sizes="100vw"
+        // A foto fica com 20% de opacidade atrás de um véu: metade da
+        // resolução e qualidade 40 não aparecem e deixam o arquivo com
+        // cerca de um quarto do tamanho. Ela é o LCP da home no celular.
+        quality={40}
+        sizes="50vw"
         className="-z-20 object-cover object-[50%_45%] opacity-20"
       />
       <div aria-hidden="true" className="natal-hero-veil absolute inset-0 -z-10" />
