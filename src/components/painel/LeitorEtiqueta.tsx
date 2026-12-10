@@ -2,25 +2,39 @@
 import { useEffect, useRef, useState } from 'react';
 import { lerCodigo } from '@/lib/pecas';
 import { IconArrowRight, IconCamera } from '@/components/ui/Icon';
+import { criarDetector, type Achado } from './leitor/detector';
+import { Cena, type TipoRetorno } from './leitor/cena';
 
-/** O que o Chrome expõe; o TypeScript ainda não traz o tipo. */
-type Detector = { detect(src: CanvasImageSource): Promise<Array<{ rawValue: string }>> };
-declare global {
-  interface Window { BarcodeDetector?: new (opts: { formats: string[] }) => Detector }
-}
-
-/** Mesma etiqueta parada na frente da câmera não conta de novo antes disso. */
+/** A mesma etiqueta só conta de novo depois de sair da frente da câmera e voltar, e não antes disso. */
 const REPETIR_MS = 2500;
-
-/** Resultado da última leitura, para a mira piscar verde ou vermelho. `n` muda a cada leitura. */
-export interface RetornoLeitura { tipo: 'ok' | 'erro'; n: number }
+/** Sem aparecer por esse tempo, a etiqueta "saiu" da frente da câmera. */
+const SAIU_MS = 1200;
 
 /**
- * Leitor contínuo das etiquetas das peças, pela câmera traseira. Usa o
- * leitor de QR do próprio Chrome (rápido, sem biblioteca). Cada etiqueta
- * lida chama `onCodigo` uma vez; o som, a vibração e o `retorno` (verde ou
- * vermelho na mira) ficam com quem usa, que sabe se a peça foi aceita. QR
- * de fora da loja é ignorado. Sem câmera ou sem leitor no navegador, sobra o
+ * Resposta à última leitura, desenhada em cima do código: verde (ok),
+ * vermelho (erro) ou amarelo (aviso), com `texto` numa etiqueta logo
+ * abaixo. `n` muda a cada leitura.
+ */
+export interface RetornoLeitura { tipo: TipoRetorno; n: number; texto?: string }
+
+/** O maior código à vista (o mais perto da câmera) é o que ganha o desenho. */
+function maior(achados: Achado[]): Achado | null {
+  let melhor: Achado | null = null, area = 0;
+  for (const a of achados) {
+    const [p0, p1, p2] = a.cantos;
+    const ar = Math.hypot(p1.x - p0.x, p1.y - p0.y) * Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    if (ar > area) { area = ar; melhor = a; }
+  }
+  return melhor;
+}
+
+/**
+ * Leitor contínuo das etiquetas das peças, pela câmera traseira. Acha o QR
+ * na imagem e desenha em cima dele (ver leitor/cena.ts). Usa o leitor do
+ * próprio navegador quando existe e, senão, o jsQR num worker, o que inclui
+ * o iPhone. Cada etiqueta lida chama `onCodigo` uma vez; o som, a vibração
+ * e o `retorno` ficam com quem usa, que sabe se a peça foi aceita. QR de
+ * fora da loja ganha um contorno cinza e não conta. Sem câmera, sobra o
  * campo para digitar.
  *
  * `pausado` só para de ler: a câmera continua aberta, sem piscar a imagem
@@ -32,8 +46,11 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
   retorno?: RetornoLeitura | null
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  const tela = useRef<HTMLCanvasElement>(null);
+  const cena = useRef<Cena | null>(null);
   const trilha = useRef<MediaStreamTrack | null>(null);
   const recentes = useRef(new Map<string, number>());
+  const vistos = useRef(new Map<string, number>());
   const aviso = useRef(onCodigo);
   const pausadoRef = useRef(pausado);
   const [pronta, setPronta] = useState(false);
@@ -46,26 +63,36 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
 
   useEffect(() => { aviso.current = onCodigo; }, [onCodigo]);
   useEffect(() => { pausadoRef.current = pausado; }, [pausado]);
+  useEffect(() => { if (retorno) cena.current?.retorno(retorno.tipo, retorno.texto); }, [retorno]);
 
   /** `digitado`: veio do campo, não da câmera, então não passa pelo filtro de repetição. */
-  function entregar(texto: string, digitado = false): boolean {
+  function entregar(texto: string, digitado = false): 'novo' | 'repetido' | null {
     const codigo = lerCodigo(texto);
-    if (!codigo) return false;
+    if (!codigo) return null;
     const agora = Date.now();
-    if (!digitado && agora - (recentes.current.get(codigo) ?? 0) < REPETIR_MS) return true;
+    if (!digitado) {
+      // Parada na frente da lente, a etiqueta é lida várias vezes por
+      // segundo: só conta de novo se saiu de vista e voltou.
+      const antes = vistos.current.get(codigo) ?? 0;
+      vistos.current.set(codigo, agora);
+      const entregue = recentes.current.get(codigo);
+      if (entregue !== undefined && (agora - antes < SAIU_MS || agora - entregue < REPETIR_MS)) return 'repetido';
+    }
     recentes.current.set(codigo, agora);
+    cena.current?.lendo();
     aviso.current(codigo);
-    return true;
+    return 'novo';
   }
 
   useEffect(() => {
     let parar = false;
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let detector: Awaited<ReturnType<typeof criarDetector>> = null;
 
     async function iniciar() {
-      if (!window.BarcodeDetector || !navigator.mediaDevices?.getUserMedia) {
-        setErro('Este navegador não lê QR pela câmera. Use o Chrome no celular ou digite o código abaixo.');
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setErro('Este navegador não abre a câmera. Digite o código abaixo.');
         return;
       }
       // A política de câmera vale para a página aberta primeiro. Quem chegou
@@ -92,22 +119,38 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
       if (parar) { stream.getTracks().forEach(t => t.stop()); return; }
       const t = stream.getVideoTracks()[0];
       trilha.current = t;
-      const caps = (t.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { torch?: boolean };
+      const caps = (t.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { torch?: boolean; focusMode?: string[] };
       setTemLanterna(!!caps.torch);
+      // Foco contínuo: etiqueta pequena perto da lente fica nítida.
+      if (caps.focusMode?.includes('continuous')) {
+        t.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => undefined);
+      }
       const v = video.current!;
       v.srcObject = stream;
       await v.play().catch(() => undefined);
       setPronta(true);
-      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      detector = await criarDetector();
+      if (parar) { detector?.fechar(); return; }
+      if (!detector) {
+        setErro('Este navegador não lê QR pela câmera. Digite o código abaixo.');
+        return;
+      }
+      const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+      if (tela.current) cena.current = new Cena(tela.current, v, reduzido);
+      const d = detector;
 
+      // Lê sem parar (o leitor nativo dá conta); o worker já leva o tempo dele.
       const ler = async () => {
         if (parar) return;
-        if (!pausadoRef.current && v.readyState >= 2) {
+        if (v.readyState >= 2) {
           try {
-            for (const r of await detector.detect(v)) entregar(r.rawValue);
+            const achados = await d.ler(v);
+            const principal = maior(achados);
+            cena.current?.detectou(principal?.cantos ?? null, principal ? !!lerCodigo(principal.texto) : false);
+            if (!pausadoRef.current) for (const a of achados) entregar(a.texto);
           } catch { /* quadro ruim: tenta no próximo */ }
         }
-        timer = setTimeout(ler, 120);
+        timer = setTimeout(ler, d.nativo ? 40 : 0);
       };
       ler();
     }
@@ -115,6 +158,9 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
     return () => {
       parar = true;
       clearTimeout(timer);
+      detector?.fechar();
+      cena.current?.destruir();
+      cena.current = null;
       stream?.getTracks().forEach(t => t.stop());
       trilha.current = null;
     };
@@ -130,9 +176,6 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
     } catch { setTemLanterna(false); }
   }
 
-  const cor = retorno?.tipo === 'erro' ? 'border-red-400' : retorno?.tipo === 'ok' ? 'border-emerald-400' : 'border-white';
-  const canto = `absolute h-9 w-9 ${cor} transition-colors duration-300`;
-
   return (
     <div className="flex flex-col gap-3">
       {erro ? (
@@ -145,24 +188,8 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
           <video ref={video} muted playsInline className={`h-full w-full object-cover transition-opacity duration-500 ${pronta ? 'opacity-100' : 'opacity-0'}`} />
           {!pronta && <p className="absolute inset-0 flex items-center justify-center text-[15px] text-white/80">Abrindo a câmera…</p>}
 
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/50 to-transparent" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/50 to-transparent" />
-
-          {/* Mira: quadrado no meio com os quatro cantos e a linha que varre. */}
-          <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[52%] -translate-x-1/2 -translate-y-1/2">
-            <span className={`${canto} top-0 left-0 rounded-tl-2xl border-t-[3px] border-l-[3px]`} />
-            <span className={`${canto} top-0 right-0 rounded-tr-2xl border-t-[3px] border-r-[3px]`} />
-            <span className={`${canto} bottom-0 left-0 rounded-bl-2xl border-b-[3px] border-l-[3px]`} />
-            <span className={`${canto} right-0 bottom-0 rounded-br-2xl border-r-[3px] border-b-[3px]`} />
-            {pronta && !pausado && (
-              <span className="leitor-linha absolute inset-x-3 top-1/2 h-0.5 rounded-full bg-gradient-to-r from-transparent via-white to-transparent shadow-[0_0_12px_2px_rgb(255_255_255/0.6)]" />
-            )}
-          </div>
-
-          {retorno && (
-            <span key={retorno.n} aria-hidden="true"
-              className={`leitor-flash pointer-events-none absolute inset-0 ${retorno.tipo === 'ok' ? 'bg-emerald-400/25' : 'bg-red-500/30'}`} />
-          )}
+          <canvas ref={tela} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/40 to-transparent" />
 
           <p className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-2 text-[14px] font-semibold whitespace-nowrap text-white backdrop-blur-sm">
             {pausado ? 'Salvando…' : 'Mostre a etiqueta aqui'}

@@ -45,9 +45,10 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
   const bipadas = pecas?.length ?? 0;
   const completo = total > 0 && linhas.every(l => l.bipadas >= l.quantity);
 
-  const sinal = useCallback((tipo: 'ok' | 'erro', texto: string) => {
+  /** `curto`: o que aparece em cima do código, na câmera. */
+  const sinal = useCallback((tipo: 'ok' | 'erro', texto: string, curto = texto) => {
     bipe(tipo);
-    setRetorno(r => ({ tipo, n: (r?.n ?? 0) + 1 }));
+    setRetorno(r => ({ tipo, n: (r?.n ?? 0) + 1, texto: curto }));
     setAviso({ tipo, texto });
   }, []);
 
@@ -62,9 +63,9 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
       }
       const peca = data.peca;
       setPecas(l => [...(l ?? []).filter(p => p.codigo !== peca.codigo), peca]);
-      sinal('ok', `Certa: ${peca.produto} · ${peca.variacao}`);
+      sinal('ok', `Certa: ${peca.produto} · ${peca.variacao}`, `${peca.produto} · ${peca.variacao}`);
     } catch {
-      sinal('erro', 'Sem conexão. Bipe de novo.');
+      sinal('erro', 'Sem conexão. Bipe de novo.', 'Sem conexão');
     }
   }, [order.id, sinal]);
 

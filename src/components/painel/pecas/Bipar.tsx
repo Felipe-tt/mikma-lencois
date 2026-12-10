@@ -33,30 +33,32 @@ export function Bipar() {
   const lidasRef = useRef(lidas);
   useEffect(() => { lidasRef.current = lidas; }, [lidas]);
 
-  const sinal = useCallback((tipo: 'ok' | 'erro', texto: string) => {
-    bipe(tipo);
-    setRetorno(r => ({ tipo, n: (r?.n ?? 0) + 1 }));
-    setAviso({ tipo, texto });
+  /** `curto`: o que aparece em cima do código, na câmera. */
+  const sinal = useCallback((tipo: 'ok' | 'erro' | 'aviso', texto: string, curto = texto) => {
+    bipe(tipo === 'ok' ? 'ok' : 'erro');
+    setRetorno(r => ({ tipo, n: (r?.n ?? 0) + 1, texto: curto }));
+    setAviso({ tipo: tipo === 'ok' ? 'ok' : 'erro', texto });
   }, []);
 
   const aoLer = useCallback(async (codigo: string) => {
     if (lidasRef.current.some(p => p.codigo === codigo)) {
-      sinal('erro', 'Essa peça já está na lista.');
+      sinal('aviso', 'Essa peça já está na lista.', 'Já está na lista');
       return;
     }
     try {
       const { res, data } = await callApi<{ peca: Peca }>(`/api/painel/pecas?codigo=${codigo}`);
-      if (!res.ok || !data.peca) { sinal('erro', data.error ?? 'Não foi possível ler a etiqueta.'); return; }
+      if (!res.ok || !data.peca) { sinal('erro', data.error ?? 'Não foi possível ler a etiqueta.', data.error ?? 'Não deu para ler'); return; }
       const peca = data.peca;
       if (peca.status !== 'estoque') {
-        sinal('erro', `${peca.produto} (${codigoLegivel(peca.codigo)}) ${STATUS_LABEL[peca.status]}.`);
+        const st = STATUS_LABEL[peca.status];
+        sinal('erro', `${peca.produto} (${codigoLegivel(peca.codigo)}) ${st}.`, st.charAt(0).toUpperCase() + st.slice(1));
         return;
       }
       setFeita(null);
       setLidas(l => l.some(p => p.codigo === peca.codigo) ? l : [peca, ...l]);
-      sinal('ok', `${peca.produto}, ${peca.variacao}`);
+      sinal('ok', `${peca.produto}, ${peca.variacao}`, `${peca.produto} · ${peca.variacao}`);
     } catch {
-      sinal('erro', 'Sem conexão. Tente bipar de novo.');
+      sinal('erro', 'Sem conexão. Tente bipar de novo.', 'Sem conexão');
     }
   }, [sinal]);
 

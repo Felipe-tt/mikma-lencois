@@ -8,15 +8,12 @@ import { codigoLegivel, type Peca } from '@/lib/pecas';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
 import { useInventoryItems } from '@/components/painel/useInventoryItems';
-import { IconAlert, IconCheck, IconInfo, IconListCheck, IconSearch } from '@/components/ui/Icon';
-import { botaoPrincipal, botaoSecundario, caixa } from './estilos';
+import { IconAlert, IconCheck, IconInfo, IconListCheck, IconSearch, IconStore } from '@/components/ui/Icon';
+import { botaoPrincipal, botaoSecundario, caixa, tituloPasso } from './estilos';
 import { STATUS_LABEL } from './Bipar';
-import { Aviso, FotoProduto, LinhaPeca, partesVariacao, SeloTamanho } from './ui';
+import { Aviso, CartaoVariacao, EscolherVariacao, FotoProduto, LinhaPeca, partesVariacao, SeloTamanho, type ItemVariacao } from './ui';
 
-type Item = {
-  id: string; productId: string; productName?: string;
-  variant: { size: string; fabric: string; color: string; colorName?: string };
-};
+type Item = ItemVariacao & { quantity: number };
 interface Resumo {
   faltando: Peca[]
   foraDoLugar: Peca[]
@@ -69,18 +66,27 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
   const escopoRef = useRef(escopo);
   useEffect(() => { escopoRef.current = escopo; }, [escopo]);
 
-  const opcoes = useMemo(() => items
-    .map(i => ({ sku: i.id, nome: `${i.productName ?? i.productId} · ${variantLabel(i.variant)}` }))
-    .sort((a, b) => a.nome.localeCompare(b.nome)), [items]);
+  const [escolhendo, setEscolhendo] = useState(false);
+  const ordenados = useMemo(() => [...items].sort((a, b) =>
+    `${a.productName ?? ''} ${variantLabel(a.variant)}`.localeCompare(`${b.productName ?? ''} ${variantLabel(b.variant)}`)), [items]);
+  const escolhido = items.find(i => i.id === escopo);
+
+  const codigosRef = useRef(codigos);
+  useEffect(() => { codigosRef.current = codigos; }, [codigos]);
 
   const aoLer = useCallback((codigo: string) => {
-    setCodigos(lista => {
-      if (lista.includes(codigo)) return lista;
-      const nova = [...lista, codigo];
-      salvarRascunho({ escopo: escopoRef.current, codigos: nova });
-      return nova;
-    });
-    setRetorno(r => ({ tipo: 'ok', n: (r?.n ?? 0) + 1 }));
+    const lista = codigosRef.current;
+    if (lista.includes(codigo)) {
+      // Já contada: só avisa na câmera, sem bipe (a etiqueta parada na
+      // frente da lente seria lida de novo a cada poucos segundos).
+      setRetorno(r => ({ tipo: 'aviso', n: (r?.n ?? 0) + 1, texto: 'Essa já foi contada' }));
+      return;
+    }
+    const nova = [...lista, codigo];
+    codigosRef.current = nova;
+    setCodigos(nova);
+    salvarRascunho({ escopo: escopoRef.current, codigos: nova });
+    setRetorno(r => ({ tipo: 'ok', n: (r?.n ?? 0) + 1, texto: `${nova.length}ª peça contada` }));
     bipe('ok');
   }, []);
 
@@ -243,18 +249,33 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
 
   return (
     <div className="flex flex-col gap-4 pb-24 lg:pb-0">
-      <label className="flex flex-col gap-2">
-        <span className="text-[17px] leading-tight font-semibold text-ink">O que vai conferir</span>
-        <span className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-faint"><IconSearch size={20} /></span>
-          <select value={escopo} onChange={e => mudarEscopo(e.target.value)}
-            className="border border-mist bg-paper h-14 w-full appearance-none rounded-2xl pr-10 pl-11 text-[16px] font-medium text-ink">
-            <option value="">A loja toda</option>
-            {opcoes.map(o => <option key={o.sku} value={o.sku}>Só {o.nome}</option>)}
-          </select>
-          <span aria-hidden="true" className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[11px] text-faint">▼</span>
-        </span>
-      </label>
+      <section className={caixa}>
+        <h2 className={tituloPasso}>O que vai conferir?</h2>
+        <div role="radiogroup" aria-label="O que vai conferir" className="mt-3 grid grid-cols-2 gap-2">
+          {[
+            { ativo: !escopo, icone: <IconStore size={22} />, titulo: 'A loja toda', onClick: () => mudarEscopo('') },
+            { ativo: !!escopo, icone: <IconSearch size={22} />, titulo: 'Uma peça só', onClick: () => setEscolhendo(true) },
+          ].map(o => (
+            <button key={o.titulo} type="button" role="radio" aria-checked={o.ativo} onClick={o.onClick}
+              className={`flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border-2 text-[15.5px] font-semibold transition-all active:scale-[.98] ${o.ativo ? 'border-ink bg-ink text-paper' : 'border-mist bg-paper text-ink'}`}>
+              {o.icone}
+              {o.titulo}
+            </button>
+          ))}
+        </div>
+        {escolhido && (
+          <div className="leitor-pop mt-3 flex flex-col gap-2">
+            <CartaoVariacao item={escolhido} ativo />
+            <button type="button" onClick={() => setEscolhendo(true)}
+              className="border border-mist h-12 rounded-full text-[15px] font-semibold text-ink transition-colors hover:bg-warm">
+              Trocar de peça
+            </button>
+          </div>
+        )}
+      </section>
+      {escolhendo && (
+        <EscolherVariacao itens={ordenados} titulo="Qual peça vai conferir?" onEscolher={mudarEscopo} onFechar={() => setEscolhendo(false)} />
+      )}
 
       <LeitorEtiqueta onCodigo={aoLer} pausado={ocupado} retorno={retorno} />
 

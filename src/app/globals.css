@@ -1335,13 +1335,9 @@ html.dark [data-card-fields] input { background: rgb(var(--c-paper)) !important;
   .etiquetas-impressao img { display: block; width: 50mm; height: 30mm; page: etiqueta-peca; break-after: page; }
 }
 
-/* ── Leitor de etiquetas (painel, LeitorEtiqueta) ───────────────────────
-   Linha que varre a mira e o lampejo verde ou vermelho de cada leitura. */
-@keyframes leitor-varre { 0%, 100% { top: 6%; } 50% { top: 92%; } }
-@keyframes leitor-flash { from { opacity: 1; } to { opacity: 0; } }
+/* ── Telas de etiqueta (painel): número e cartões que entram com um "pop".
+   O desenho da câmera fica num canvas (components/painel/leitor/cena.ts). */
 @keyframes leitor-pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
-.leitor-flash { animation: leitor-flash .8s ease-out both; }
 @media (prefers-reduced-motion: no-preference) {
-  .leitor-linha { animation: leitor-varre 2.6s ease-in-out infinite; }
   .leitor-pop { animation: leitor-pop .35s cubic-bezier(.22, 1, .36, 1) both; }
 }
