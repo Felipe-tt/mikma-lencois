@@ -10,6 +10,7 @@
  * base64) e cancelar (`resultadoCancelamento`).
  */
 import { correiosBearer, dropCorreiosToken } from '@/lib/correiosContrato';
+import { correiosFetch } from '@/lib/correiosFetch';
 import { packageFor } from '@/lib/shipping-pricing';
 import type { Address, Order } from '@/types';
 import type { StoreSettings } from '@/lib/store-settings';
@@ -146,7 +147,7 @@ async function call(path: string, init: RequestInit = {}): Promise<Response> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const token = await correiosBearer();
     if (!token) throw new CorreiosError('Contrato dos Correios indisponível (credencial ou cartão de postagem).', 503);
-    const res = await fetch(API + path, {
+    const res = await correiosFetch(API + path, {
       ...init,
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
       signal: AbortSignal.timeout(20_000),

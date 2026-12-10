@@ -132,6 +132,11 @@ env:
   - variable: CORREIOS_CARTAO
     value: "0075520150"
     availability: [RUNTIME]
+  # Os Correios recusam conexões de fora do Brasil: as chamadas saem pela
+  # ponte em São Paulo (workflow "Correios · ponte em São Paulo").
+  - variable: CORREIOS_PONTE_URL
+    value: "https://correios-ponte-915579306587.southamerica-east1.run.app"
+    availability: [RUNTIME]
   - variable: RESEND_API_KEY
     secret: RESEND_API_KEY
     availability: [RUNTIME]

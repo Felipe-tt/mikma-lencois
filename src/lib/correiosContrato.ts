@@ -8,6 +8,7 @@
  * cartão de postagem. O token dura cerca de 24 h e fica guardado em memória.
  */
 import type { PackageDimensions, ShippingOption } from '@/lib/shipping-pricing';
+import { correiosFetch } from '@/lib/correiosFetch';
 
 const API = 'https://api.correios.com.br';
 
@@ -34,7 +35,7 @@ async function fetchToken(): Promise<Token | null> {
   if (i < 1 || !cartao) return null;
   const basic = Buffer.from(`${raw.slice(0, i).trim()}:${raw.slice(i + 1).trim()}`).toString('base64');
   try {
-    const res = await fetch(`${API}/token/v1/autentica/cartaopostagem`, {
+    const res = await correiosFetch(`${API}/token/v1/autentica/cartaopostagem`, {
       method: 'POST',
       signal: AbortSignal.timeout(8000),
       headers: { 'Content-Type': 'application/json', Authorization: `Basic ${basic}` },
@@ -100,7 +101,7 @@ export async function quoteCorreiosContrato(fromCep: string, toCep: string, pkg:
   const prazo = new URLSearchParams({ cepOrigem, cepDestino });
 
   const get = async (url: string) => {
-    const res = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
+    const res = await correiosFetch(url, { headers, signal: AbortSignal.timeout(8000) });
     if (res.status === 401) cached = null;
     return res.ok ? res.json() : null;
   };

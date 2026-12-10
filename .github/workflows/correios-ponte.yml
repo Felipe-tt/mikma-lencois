@@ -1,0 +1,108 @@
+name: Correios · ponte em São Paulo
+
+# Publica a ponte dos Correios (workers/correios-ponte/server.mjs) no Cloud
+# Run de São Paulo (southamerica-east1). Os Correios recusam conexões de fora
+# do Brasil e o site roda nos EUA: as chamadas do site para a API dos
+# Correios passam por ela (src/lib/correiosFetch.ts, CORREIOS_PONTE_URL no
+# apphosting.yaml).
+#
+# Custo: nenhum no uso da loja. Imagem oficial do Node do Docker Hub (sem
+# build nem Artifact Registry), zero instâncias paradas, cobrança só por
+# requisição, bem dentro da cota gratuita do Cloud Run.
+# Acesso: só a conta do site (App Hosting) e a do GitHub podem chamar
+# (run.invoker); a ponte roda com uma conta sem papel nenhum.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - workers/correios-ponte/**
+      - .github/workflows/correios-ponte.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # identidade federada no Google Cloud
+
+concurrency:
+  group: correios-ponte
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PROJECT_ID: mikma-lencois
+      REGIAO: southamerica-east1
+      SERVICO: correios-ponte
+      URL: https://correios-ponte-915579306587.southamerica-east1.run.app
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            github.com:443
+            api.github.com:443
+            *.githubusercontent.com:443
+            *.blob.core.windows.net:443
+            *.googleapis.com:443
+            correios-ponte-915579306587.southamerica-east1.run.app:443
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: workers/correios-ponte
+
+      - name: Entrar no Google Cloud
+        id: gcp
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: mikma-lencois
+          workload_identity_provider: projects/915579306587/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: firebase-adminsdk-fbsvc@mikma-lencois.iam.gserviceaccount.com
+          token_format: id_token
+          id_token_audience: https://correios-ponte-915579306587.southamerica-east1.run.app
+          id_token_include_email: true
+
+      - name: Publicar
+        run: |
+          set -euo pipefail
+          gcloud config set project "$PROJECT_ID" >/dev/null
+          gcloud services enable run.googleapis.com
+          # Conta própria, sem papel nenhum: a ponte não acessa nada do projeto.
+          CONTA="$SERVICO@$PROJECT_ID.iam.gserviceaccount.com"
+          gcloud iam service-accounts describe "$CONTA" >/dev/null 2>&1 \
+            || gcloud iam service-accounts create "$SERVICO" --display-name="Ponte dos Correios (sem papéis)"
+          # O código vai numa variável e roda na imagem oficial do Node.
+          node -e 'console.log("PONTE_JS: " + JSON.stringify(require("fs").readFileSync("workers/correios-ponte/server.mjs", "utf8")))' > /tmp/env.yaml
+          gcloud run deploy "$SERVICO" --region="$REGIAO" --quiet \
+            --image=docker.io/library/node:24-alpine \
+            --command=sh --args='^|^-c|printf %s "$PONTE_JS" > /tmp/ponte.mjs && exec node /tmp/ponte.mjs' \
+            --env-vars-file=/tmp/env.yaml \
+            --service-account="$CONTA" \
+            --no-allow-unauthenticated \
+            --min-instances=0 --max-instances=2 --concurrency=40 \
+            --cpu=1 --memory=256Mi --timeout=60 --cpu-throttling
+          for m in serviceAccount:firebase-app-hosting-compute@$PROJECT_ID.iam.gserviceaccount.com \
+                   serviceAccount:firebase-adminsdk-fbsvc@$PROJECT_ID.iam.gserviceaccount.com; do
+            gcloud run services add-iam-policy-binding "$SERVICO" --region="$REGIAO" --member="$m" --role=roles/run.invoker >/dev/null
+            echo "pode chamar: $m"
+          done
+          echo "Endereço: $(gcloud run services describe "$SERVICO" --region="$REGIAO" --format='value(status.url)')"
+
+      # Sem credencial dos Correios: a resposta esperada é um 4xx deles (401),
+      # que prova que a ponte chega na API; 504 é Correios sem resposta. Sem o
+      # token do Google, 403 do próprio Cloud Run.
+      - name: Conferir
+        env:
+          TOKEN: ${{ steps.gcp.outputs.id_token }}
+        run: |
+          sem=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/token/v1/autentica")
+          echo "Sem token do Google: HTTP $sem (esperado 403)"
+          for i in 1 2 3 4 5 6; do
+            com=$(curl -s -o /tmp/r.txt -w '%{http_code}' -m 40 -X POST -H "X-Serverless-Authorization: Bearer $TOKEN" "$URL/token/v1/autentica" || true)
+            echo "Pela ponte até os Correios: HTTP $com $(head -c 200 /tmp/r.txt)"
+            [ "$com" -ge 400 ] && [ "$com" -lt 500 ] && break
+            sleep 10
+          done
+          [ "$sem" = 403 ] && [ "$com" -ge 400 ] && [ "$com" -lt 500 ]
