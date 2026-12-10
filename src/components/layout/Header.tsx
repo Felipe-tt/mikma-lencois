@@ -110,11 +110,14 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
       {/* ── Topbar ──────────────────────────────────────────────── */}
       {christmas ? (
         // Natal: contagem para o Natal na frente do aviso da loja.
-        <div className="natal-topbar theme-locked px-4 py-2 text-center text-[10px] font-semibold tracking-[0.2em] text-white/90 uppercase">
-          <span aria-hidden="true" className="natal-twinkle mr-2">✦</span>
-          {now === null ? 'Natal Mikma' : christmasCountdownText(now)}
-          {topbarText && <span className="text-white/65"> · {topbarText}</span>}
-          <span aria-hidden="true" className="natal-twinkle ml-2 [animation-delay:1.1s]">✦</span>
+        // No celular as duas frases não cabem numa linha: elas se revezam.
+        <div className="natal-topbar theme-locked flex items-center justify-center px-4 py-2 text-[10px] font-semibold tracking-[0.2em] text-white/90 uppercase">
+          <span aria-hidden="true" className="natal-twinkle mr-2 shrink-0">✦</span>
+          <span className={topbarText ? 'natal-alterna grid min-w-0 text-center sm:block' : 'min-w-0 truncate'}>
+            <span className="truncate">{now === null ? 'Natal Mikma' : christmasCountdownText(now)}</span>
+            {topbarText && <span className="truncate text-white/65"><span className="hidden sm:inline"> · </span>{topbarText}</span>}
+          </span>
+          <span aria-hidden="true" className="natal-twinkle ml-2 shrink-0 [animation-delay:1.1s]">✦</span>
         </div>
       ) : topbarText && (
         <div className="theme-locked bg-ink py-2 text-center text-[10px] font-medium tracking-[0.22em] text-paper/55 uppercase">
