@@ -6,7 +6,7 @@ import { bipe } from '@/lib/bipe';
 import { codigoLegivel, MOTIVO_SAIDA_LABEL, type Peca } from '@/lib/pecas';
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
 import { IconCheck } from '@/components/ui/Icon';
-import { botaoPrincipal } from './estilos';
+import { botaoPrincipal, tituloPasso } from './estilos';
 import { Aviso, LinhaPeca, Pilulas } from './ui';
 
 type Motivo = 'balcao' | 'defeito' | 'brinde';
@@ -29,7 +29,7 @@ export function Bipar() {
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   const [retorno, setRetorno] = useState<RetornoLeitura | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [feita, setFeita] = useState<{ codigos: string[]; texto: string } | null>(null);
+  const [feita, setFeita] = useState<{ codigos: string[]; texto: string; motivo: string } | null>(null);
   const lidasRef = useRef(lidas);
   useEffect(() => { lidasRef.current = lidas; }, [lidas]);
 
@@ -41,7 +41,7 @@ export function Bipar() {
 
   const aoLer = useCallback(async (codigo: string) => {
     if (lidasRef.current.some(p => p.codigo === codigo)) {
-      sinal('erro', `${codigoLegivel(codigo)} já está na lista.`);
+      sinal('erro', 'Essa peça já está na lista.');
       return;
     }
     try {
@@ -54,7 +54,7 @@ export function Bipar() {
       }
       setFeita(null);
       setLidas(l => l.some(p => p.codigo === peca.codigo) ? l : [peca, ...l]);
-      sinal('ok', `${peca.produto} · ${peca.variacao}`);
+      sinal('ok', `${peca.produto}, ${peca.variacao}`);
     } catch {
       sinal('erro', 'Sem conexão. Tente bipar de novo.');
     }
@@ -66,7 +66,7 @@ export function Bipar() {
       const codigos = lidas.map(p => p.codigo);
       const { res, data } = await callApi('/api/painel/pecas/saida', { method: 'POST', body: { codigos, motivo } });
       if (!res.ok) { sinal('erro', data.error ?? 'Não foi possível dar baixa.'); return; }
-      setFeita({ codigos, texto: `Baixa de ${plural(codigos.length, 'peça', 'peças')}: ${MOTIVO_SAIDA_LABEL[motivo]}.` });
+      setFeita({ codigos, texto: `${plural(codigos.length, 'peça saiu', 'peças saíram')} do estoque.`, motivo: MOTIVO_SAIDA_LABEL[motivo] });
       setLidas([]);
       setAviso(null);
     } catch {
@@ -83,7 +83,7 @@ export function Bipar() {
       const { res, data } = await callApi('/api/painel/pecas/desfazer', { method: 'POST', body: { codigos: feita.codigos } });
       if (!res.ok) { setAviso({ tipo: 'erro', texto: data.error ?? 'Não foi possível desfazer.' }); return; }
       setFeita(null);
-      setAviso({ tipo: 'ok', texto: 'Desfeito: as peças voltaram ao estoque.' });
+      setAviso({ tipo: 'ok', texto: 'Desfeito. As peças voltaram ao estoque.' });
     } catch {
       setAviso({ tipo: 'erro', texto: 'Sem conexão. Tente desfazer de novo.' });
     } finally {
@@ -92,40 +92,45 @@ export function Bipar() {
   }
 
   return (
-    <div className={`flex flex-col gap-4 ${lidas.length ? 'pb-24 lg:pb-0' : ''}`}>
-      <Pilulas rotulo="Motivo da saída" opcoes={MOTIVOS} valor={motivo} onChange={setMotivo} />
+    <div className={`flex flex-col gap-4 ${lidas.length ? 'pb-28 lg:pb-0' : ''}`}>
+      <div className="flex flex-col gap-2">
+        <p className={tituloPasso}>Por que está saindo?</p>
+        <Pilulas rotulo="Motivo da saída" opcoes={MOTIVOS} valor={motivo} onChange={setMotivo} />
+      </div>
 
       <LeitorEtiqueta onCodigo={aoLer} pausado={enviando} retorno={retorno} />
 
       {aviso && <Aviso key={aviso.texto} {...aviso} />}
 
       {feita && (
-        <div className="leitor-pop flex items-center gap-3 rounded-2xl bg-ink px-4 py-3.5 text-paper">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white"><IconCheck size={16} /></span>
-          <p className="flex-1 text-[13.5px] leading-snug font-semibold">{feita.texto}</p>
+        <div className="leitor-pop flex flex-col gap-4 rounded-2xl bg-emerald-50 p-5 dark:bg-emerald-950/40">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"><IconCheck size={22} /></span>
+            <div>
+              <p className="text-[18px] leading-tight font-semibold text-emerald-950 dark:text-emerald-100">Pronto! {feita.texto}</p>
+              <p className="mt-0.5 text-[14px] text-emerald-900/80 dark:text-emerald-200/80">{feita.motivo}</p>
+            </div>
+          </div>
           <button type="button" onClick={desfazer} disabled={enviando}
-            className="border h-9 shrink-0 rounded-full border-paper/30 px-3.5 text-[12.5px] font-semibold transition-colors hover:bg-paper/10">
+            className="border bg-paper h-12 rounded-full border-emerald-900/20 text-[15px] font-semibold text-ink transition-colors hover:bg-warm">
             Desfazer
           </button>
         </div>
       )}
 
-      <section className="border border-mist bg-paper rounded-2xl">
-        <div className="border-mist flex items-center justify-between border-b px-4 py-3">
-          <h2 className="text-[13px] font-bold tracking-wide text-ink uppercase">Para dar baixa</h2>
-          <span className={`tabular-nums rounded-full px-2.5 py-0.5 text-[12px] font-bold ${lidas.length ? 'bg-ink text-paper' : 'bg-warm text-faint'}`}>{lidas.length}</span>
-        </div>
-        {lidas.length ? (
+      {lidas.length > 0 && (
+        <section className="border border-mist bg-paper rounded-2xl">
+          <h2 className="border-mist border-b px-4 py-3.5 text-[16px] font-semibold text-ink">
+            {lidas.length === 1 ? '1 peça bipada' : `${lidas.length} peças bipadas`}
+          </h2>
           <ul className="divide-y divide-mist px-4">
             {lidas.map(p => (
               <LinhaPeca key={p.codigo} peca={p}
                 acao={{ rotulo: `Tirar ${codigoLegivel(p.codigo)} da lista`, onClick: () => setLidas(l => l.filter(x => x.codigo !== p.codigo)) }} />
             ))}
           </ul>
-        ) : (
-          <p className="px-4 py-6 text-center text-[13px] text-faint">As peças bipadas aparecem aqui. Nada sai do estoque até você confirmar.</p>
-        )}
-      </section>
+        </section>
+      )}
 
       {lidas.length > 0 && (
         <div className="above-panel-tabbar border-mist fixed inset-x-0 z-30 border-t bg-paper/95 px-4 py-3 backdrop-blur-sm lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">

@@ -23,6 +23,7 @@ export function useInventoryItems<T extends InventoryDoc>(tag: string) {
   const [loadError, setLoadError] = useState(false);
   const nameCache = useRef<Record<string, string>>({});
   const colorCache = useRef<Record<string, string>>({});
+  const imageCache = useRef<Record<string, string>>({});
 
   useEffect(() => {
     const unsub = onSnapshot(
@@ -34,6 +35,7 @@ export function useInventoryItems<T extends InventoryDoc>(tag: string) {
           await Promise.all(uncachedIds.map(async (pid) => {
             const pdoc = await getDoc(doc(db, 'products', pid));
             nameCache.current[pid] = pdoc.exists() ? (pdoc.data().name as string) : pid;
+            imageCache.current[pid] = pdoc.exists() ? ((pdoc.data().images as string[] | undefined)?.[0] ?? '') : '';
             for (const v of (pdoc.exists() ? pdoc.data().variants ?? [] : []) as { id?: string; colorName?: string }[]) {
               if (v.id && v.colorName) colorCache.current[`${pid}_${v.id}`] = v.colorName;
             }
@@ -43,7 +45,7 @@ export function useInventoryItems<T extends InventoryDoc>(tag: string) {
         }
         setItems(data.map((i) => {
           const colorName = colorCache.current[i.sku || i.id] || i.variant?.colorName;
-          return { ...i, productName: nameCache.current[i.productId] ?? i.productId, variant: colorName ? { ...i.variant, colorName } : i.variant };
+          return { ...i, productName: nameCache.current[i.productId] ?? i.productId, productImage: imageCache.current[i.productId] ?? '', variant: colorName ? { ...i.variant, colorName } : i.variant };
         }).sort((a, b) => (a.productName || '').localeCompare(b.productName || '')));
         setLoadError(false);
         setLoading(false);

@@ -23,7 +23,7 @@ test('painel: etiqueta peças novas, bipa a saída no balcão e desfaz', async (
   // Entrada: 2 peças novas somam no estoque e já saem desenhadas para imprimir.
   await page.getByRole('tab', { name: 'Etiquetar' }).click();
   await page.getByLabel('Qual peça?').fill('teste a');
-  await page.getByRole('button', { name: /Lençol Solteiro Malha Teste A/ }).click();
+  await page.getByRole('button', { name: /^Lençol Solteiro Malha Teste A/ }).click();
   await page.getByLabel('Quantas etiquetas').fill('2');
   await page.getByRole('button', { name: 'Gerar 2 etiquetas' }).click();
   await expect(page.getByText('2 peças entraram no estoque')).toBeVisible();
@@ -34,20 +34,20 @@ test('painel: etiqueta peças novas, bipa a saída no balcão e desfaz', async (
 
   // Estoque antigo: só etiqueta o que ainda não tem (7 na loja, 2 com etiqueta).
   await page.getByRole('button', { name: 'Etiquetar outras peças' }).click();
-  await page.getByRole('button', { name: /Lençol Solteiro Malha Teste A/ }).click();
-  await page.getByText('Já estavam na loja.').click();
+  // A mesma peça continua escolhida para a próxima leva.
+  await page.getByText('Não, já estavam na loja').click();
   await page.getByLabel('Quantas etiquetas').fill('6');
   await page.getByRole('button', { name: 'Gerar 6 etiquetas' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Só 5 peças desta variação ainda sem etiqueta.' })).toBeVisible();
 
   // Saída: código digitado (sem câmera no teste), repetido não entra duas vezes.
-  await page.getByRole('tab', { name: 'Bipar saída' }).click();
+  await page.getByRole('tab', { name: 'Saída' }).click();
   const campo = page.getByLabel('Código da etiqueta');
   await campo.fill(`${novas[0].slice(0, 4)}-${novas[0].slice(4).toLowerCase()}`);
   await campo.press('Enter');
   await expect(page.getByRole('status').filter({ hasText: 'Lençol Solteiro Malha Teste A' })).toBeVisible();
   await page.getByRole('button', { name: 'Dar baixa em 1 peça' }).click();
-  await expect(page.getByText('Baixa de 1 peça: Venda presencial (loja física).')).toBeVisible();
+  await expect(page.getByText('Pronto! 1 peça saiu do estoque.')).toBeVisible();
   expect(await stockOf('m1_v1')).toBe(6);
   expect(await codigos('m1_v1', 'saida')).toEqual([novas[0]]);
 
@@ -57,7 +57,7 @@ test('painel: etiqueta peças novas, bipa a saída no balcão e desfaz', async (
   await expect(page.getByRole('status').filter({ hasText: 'já saiu do estoque' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Desfazer' }).click();
-  await expect(page.getByText('Desfeito: as peças voltaram ao estoque.')).toBeVisible();
+  await expect(page.getByText('Desfeito. As peças voltaram ao estoque.')).toBeVisible();
   expect(await stockOf('m1_v1')).toBe(7);
   expect((await codigos('m1_v1', 'estoque')).sort()).toEqual([...novas].sort());
 });
@@ -108,7 +108,7 @@ test('painel: inventário acha a peça que sumiu, dá baixa e devolve quando apa
   await staffLogin(page, 'equipe4@e2e.mikma', 'senha-e2e-123');
   const estoque = await stockOf('m1_v1');
   await page.goto('/painel/estoque/pecas');
-  await page.getByRole('tab', { name: 'Inventário' }).click();
+  await page.getByRole('tab', { name: 'Conferir' }).click();
   await page.getByLabel('O que vai conferir').selectOption('m1_v1');
   const campo = page.getByLabel('Código da etiqueta');
   await campo.fill(novas[0]);
@@ -138,5 +138,5 @@ test('painel: inventário acha a peça que sumiu, dá baixa e devolve quando apa
   // Atalho para etiquetar o que falta, já com a variação e a quantidade.
   await page.getByRole('button', { name: 'Etiquetar', exact: true }).click();
   await expect(page.getByRole('button', { name: `Gerar ${estoque - 2} etiquetas` })).toBeVisible();
-  await expect(page.getByRole('radio', { name: /Já estavam na loja/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /já estavam na loja/ })).toBeChecked();
 });
