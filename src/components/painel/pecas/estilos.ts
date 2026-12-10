@@ -1,0 +1,4 @@
+const botao = 'inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[14px] font-semibold transition-all active:scale-[.98] disabled:opacity-50 disabled:active:scale-100';
+export const botaoPrincipal = `${botao} bg-ink text-paper shadow-[0_8px_20px_-10px_rgb(0_0_0/0.6)] hover:bg-ink/85`;
+export const botaoSecundario = `${botao} border border-mist bg-paper text-ink hover:bg-warm`;
+export const caixa = 'rounded-2xl border border-mist bg-paper p-4 sm:p-5';

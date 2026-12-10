@@ -5,6 +5,7 @@ import { requireStaff, limitPerMinute } from '@/lib/security';
 import { orderStockLines } from '@/lib/orderStockLines';
 import { orderStockLog } from '@/lib/stockHistory';
 import { staffName } from '@/lib/staffName';
+import { liberarPecasDoPedido } from '@/lib/pecasServer';
 
 /**
  * POST /api/painel/pedidos/[orderId]/repor-estoque (equipe): o pedido foi
@@ -53,5 +54,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     if (message === 'NOTHING_PENDING') return NextResponse.json({ error: 'As peças deste pedido já voltaram ao estoque.' }, { status: 409 });
     throw err;
   }
+  await liberarPecasDoPedido(orderId);
   return NextResponse.json({ ok: true });
 }

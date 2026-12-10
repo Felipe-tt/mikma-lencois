@@ -34,6 +34,7 @@ import { NfeCard } from '@/components/painel/NfeCard';
 import { RiskCard } from '@/components/painel/RiskCard';
 import { CorreiosLabelCard, type PrePostagemView } from '@/components/painel/CorreiosLabelCard';
 import { Thumb } from '@/components/ui/Thumb';
+import { PecasDoPacote } from '@/components/painel/PecasDoPacote';
 
 const STATUS_LABELS: Record<Order['status'], string> = {
   pending_payment: 'Aguardando Pagamento',
@@ -1291,6 +1292,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             </div>
           </div>
         </div>
+
+        <PecasDoPacote order={order} />
 
         {order.status !== 'pending_payment' && paymentCard}
 

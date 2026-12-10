@@ -8,6 +8,7 @@ type Client = InstanceType<Lib['NiimbotBluetoothClient']>;
 
 let lib: Lib | null = null;
 let client: Client | null = null;
+let nome = '';
 
 export function bluetoothDisponivel(): boolean {
   return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
@@ -24,27 +25,29 @@ export async function conectarImpressora(): Promise<string> {
   if (!client?.isConnected()) {
     client = new l.NiimbotBluetoothClient();
     const info = await client.connect();
-    return info.deviceName ?? 'Impressora';
+    nome = info.deviceName ?? 'Impressora';
   }
-  return 'Impressora';
+  return nome;
 }
 
-export function impressoraConectada(): boolean {
-  return !!client?.isConnected();
+/** Nome da impressora conectada, ou vazio. */
+export function impressoraConectada(): string {
+  return client?.isConnected() ? nome : '';
 }
 
 /**
  * Imprime as etiquetas na ordem. `onPagina` avisa o progresso (1, 2, ...).
- * Densidade 4 de 5: o QR sai bem preto sem borrar no papel térmico.
+ * Densidade de 1 a 5 (quanto mais alta, mais escuro). O padrão 4 deixa o
+ * QR bem preto sem borrar no papel térmico.
  */
-export async function imprimirEtiquetas(canvases: HTMLCanvasElement[], onPagina?: (n: number) => void): Promise<void> {
+export async function imprimirEtiquetas(canvases: HTMLCanvasElement[], onPagina?: (n: number) => void, densidade = 4): Promise<void> {
   const l = await carregar();
   if (!client?.isConnected()) await conectarImpressora();
   const c = client!;
   const tipo = c.getPrintTaskType() ?? 'B1';
   const tarefa = c.protocol.newPrintTask(tipo, {
     totalPages: canvases.length,
-    density: 4,
+    density: Math.min(5, Math.max(1, Math.round(densidade))),
     labelType: l.LabelType.WithGaps,
   });
   try {

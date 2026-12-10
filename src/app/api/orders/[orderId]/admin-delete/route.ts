@@ -8,6 +8,7 @@ import { orderCode } from '@/lib/stockHistory';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { uberCancelDelivery } from '@/lib/uber-direct';
 import { recomputeShippingLedger } from '@/lib/shipping-ledger';
+import { liberarPecasDoPedido } from '@/lib/pecasServer';
 
 const PAID_ACTIVE = new Set(['paid', 'preparing', 'shipped']);
 
@@ -42,6 +43,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   let couponCode: string | undefined;
   let couponUid: string | undefined;
   let uberToCancel: { id: string; sandbox: boolean } | null = null;
+  // Pedido apagado antes de entregar: as peças bipadas no pacote voltam ao estoque.
+  let pecasDeVolta = false;
 
   try {
     await adminDb.runTransaction(async (tx) => {
@@ -52,6 +55,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       if (Date.now() - lockAt < 2 * 60_000) throw new Error('DISPATCHING');
 
       const delivered = order.status === 'delivered';
+      pecasDeVolta = !delivered;
       const code = orderCode(orderId);
       const uberId = order.delivery?.uberDirectDeliveryId as string | undefined;
       uberToCancel = order.status === 'shipped' && uberId ? { id: uberId, sandbox: !!order.delivery?.uberSandbox } : null;
@@ -103,6 +107,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     return NextResponse.json({ error: 'Não foi possível apagar o pedido. Tente de novo.' }, { status: 500 });
   }
 
+  if (pecasDeVolta) await liberarPecasDoPedido(orderId);
   await releaseCouponUse(couponCode, couponUid);
 
   // Rastro fora do pedido: notificações do painel e trocas/devoluções.
