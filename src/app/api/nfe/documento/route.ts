@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
   const source = doc.xml
     ? (doc.xml as string)
     : { NFe: JSON.parse(doc.nfe as string).NFe, ...(doc.protNFe ? { protNFe: JSON.parse(doc.protNFe as string) } : {}) };
-  const pdf = await danfePdf(source, rec.chave);
+  const pdf = await danfePdf(source, rec.chave, { cancelada: rec.status === 'cancelada' });
   return new Response(new Uint8Array(pdf), {
     headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${fileName}.pdf"`, 'Cache-Control': 'private, no-store' },
   });
