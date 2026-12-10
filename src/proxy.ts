@@ -196,6 +196,16 @@ function contentSecurityPolicy(pay: string): string {
   ].join('; ');
 }
 
+/**
+ * Câmera só no painel: o leitor de etiquetas do estoque usa a câmera do
+ * celular. Vale para todo o /painel porque a navegação dentro do painel não
+ * recarrega a página, e a política que vale é a da primeira página aberta.
+ */
+function permissionsPolicy(pathname: string): string {
+  const camera = pathname === '/painel' || pathname.startsWith('/painel/') ? 'camera=(self)' : 'camera=()';
+  return `${camera}, microphone=(), geolocation=(), payment=(), usb=()`;
+}
+
 function applySecurityHeaders(res: NextResponse, pathname = ''): void {
   const checkout = isCheckoutPath(pathname);
   res.headers.set('X-Frame-Options', 'DENY');
@@ -203,7 +213,7 @@ function applySecurityHeaders(res: NextResponse, pathname = ''): void {
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.headers.set('X-DNS-Prefetch-Control', 'off');
   res.headers.set('X-Permitted-Cross-Domain-Policies', 'none');
-  res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  res.headers.set('Permissions-Policy', permissionsPolicy(pathname));
   res.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   res.headers.set('Content-Security-Policy', contentSecurityPolicy(checkout ? CHECKOUT_PAYMENT_SRC : ''));
   if (checkout && CSP_REPORT_URL) {

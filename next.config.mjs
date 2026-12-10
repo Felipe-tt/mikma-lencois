@@ -107,6 +107,16 @@ const nextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
         ],
       },
+      {
+        // Leitor de etiquetas do estoque (câmera do celular), ver
+        // permissionsPolicy no proxy.ts. Vem depois para valer sobre a regra geral.
+        source: '/painel/:path*',
+        headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' }],
+      },
+      {
+        source: '/painel',
+        headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()' }],
+      },
     ];
   },
 };

@@ -1,7 +1,7 @@
 'use client';
 import { plural } from '@/lib/plural';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { IconAlert, IconBox, IconCheck, IconMinusCircle, IconPlusCircle, IconListCheck, IconEdit, IconImage, IconClock, IconX } from '@/components/ui/Icon';
+import { IconAlert, IconBox, IconCheck, IconMinusCircle, IconPlusCircle, IconListCheck, IconEdit, IconImage, IconClock, IconX, IconCamera } from '@/components/ui/Icon';
 import { InventoryAuditPanel } from '@/components/painel/InventoryAuditPanel';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { NovaVendaSheet } from '@/components/painel/NovaVendaSheet';
@@ -382,6 +382,12 @@ export default function EstoquePage() {
               </button>
             )}
           </div>
+          {/* Link comum (recarrega): a câmera do leitor só libera na página
+              aberta do zero, ver permissionsPolicy no proxy.ts. */}
+          <a href="/painel/estoque/pecas"
+            className="border border-mist bg-white flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-[13px] font-semibold text-ink transition-colors hover:bg-warm lg:w-auto dark:bg-warm">
+            <IconCamera size={14} /> Etiquetas e leitor
+          </a>
           <Link href="/painel/produtos/novo"
             className="hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-colors hover:bg-ink/80 lg:flex lg:w-auto">
             <span aria-hidden="true" className="text-[16px] leading-none">+</span> Novo produto

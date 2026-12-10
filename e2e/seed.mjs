@@ -79,6 +79,11 @@ export async function seed() {
       createdAt: new Date(Date.now() - 86_400_000).toISOString(), updatedAt: new Date().toISOString(),
     });
   }
+  // Estoque só para as etiquetas das peças (etiquetas.spec.ts), longe das compras.
+  await db.collection('inventory').doc('m1_v1').set({
+    sku: 'm1_v1', productId: 'm1', variant: { id: 'v1', size: 'solteiro', fabric: 'Malha', color: '#FFFFFF' },
+    quantity: 5, reserved: 0, lowStockThreshold: 0, history: [],
+  });
   await db.collection('maintenance').doc('status').set({ active: false });
   // Nota do Google como o workflow "Google · nota da loja" grava (selo do rodapé).
   await db.collection('settings').doc('googleRating').set({

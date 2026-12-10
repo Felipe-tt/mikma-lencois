@@ -40,7 +40,7 @@ const eslintConfig = [
         ignore: [
           '^mnt-', '^sd-', '^mfa-', '^overlay-', '^paid-', '^staff-insight-', '^natal-',
           '^animate-(badge-bump|heart-pop|drawer-item|pulse-subtle|measure-in)$',
-          '^(theme-locked|cookie-glass|nav-progress|is-on|wa-float)$',
+          '^(theme-locked|cookie-glass|nav-progress|is-on|wa-float|etiquetas-impressao)$',
         ],
       }],
     },

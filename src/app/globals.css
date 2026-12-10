@@ -1324,3 +1324,13 @@ html.dark [data-card-fields] input { background: rgb(var(--c-paper)) !important;
 }
 [data-card-fields] > div > div { gap: 12px !important; }
 [data-card-fields] p { font-size: 11px !important; color: rgb(var(--c-faint)) !important; }
+
+/* Etiquetas das peças pela impressão do celular (quando a B1 não conecta
+   pelo Bluetooth): só as etiquetas, uma por página de 50 x 30 mm. */
+@page etiqueta-peca { size: 50mm 30mm; margin: 0; }
+.etiquetas-impressao { display: none; }
+@media print {
+  body.imprimindo-etiquetas > :not(.etiquetas-impressao) { display: none !important; }
+  body.imprimindo-etiquetas > .etiquetas-impressao { display: block; }
+  .etiquetas-impressao img { display: block; width: 50mm; height: 30mm; page: etiqueta-peca; break-after: page; }
+}
