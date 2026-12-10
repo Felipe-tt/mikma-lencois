@@ -79,6 +79,12 @@ jobs:
               | "  - \(.value.title): LCP -\(.value.metricSavings.LCP // 0 | round) ms, FCP -\(.value.metricSavings.FCP // 0 | round) ms",
                 ([.value.details.items[]? | select(.url? and (.url | type) == "string")][:4][]
                   | "      \(.url | .[0:160]) (\((.totalBytes // 0) / 1024 | round) KB, sobra \((.wastedBytes // 0) / 1024 | round) KB)")' "$meio"
+            # Qual elemento é o LCP e onde vai o tempo dele: servidor (TTFB),
+            # espera para começar a baixar, download e espera para pintar.
+            jq -r '[.audits["lcp-breakdown-insight"].details.items[]? | .. | objects | select(.type? == "node") | .snippet][0] // empty
+              | "  LCP: \(.[0:160])"' "$meio" || true
+            jq -r '.audits["lcp-breakdown-insight"].details.items[]?.items[]?
+              | select(.label? and .duration?) | "    \(.label): \(.duration | round) ms"' "$meio" || true
             # O relatório completo vai no artefato do job.
             nome=$(sed -E 's|https?://||; s|[^A-Za-z0-9]+|-|g; s|-$||' <<<"$url")
             mkdir -p relatorios && cp "$meio" "relatorios/$nome.json"
