@@ -128,6 +128,13 @@ service cloud.firestore {
       allow delete: if isSellerOrAdmin() && resource.data.get('reserved', 0) == 0;
     }
 
+    // Peças etiquetadas (lib/pecas.ts): cada peça física com o código do QR.
+    // Só a equipe lê; só o servidor grava, junto com o inventory numa transação.
+    match /pecas/{codigo} {
+      allow read: if isSellerOrAdmin();
+      allow write: if false;
+    }
+
     // ── Carts ────────────────────────────────────────────────────────────────
     match /carts/{userId} {
       allow read, write: if isSelf(userId);

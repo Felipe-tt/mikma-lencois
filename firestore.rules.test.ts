@@ -611,6 +611,20 @@ describe('inventory: leitura só da equipe e revogação imediata', () => {
   });
 });
 
+describe('pecas/{codigo}: equipe lê, só o servidor grava', () => {
+  it('cliente não lê; vendedor lê mas não grava', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'pecas/7H3K9QXA'), { codigo: '7H3K9QXA', sku: 'p1_v1', status: 'estoque' });
+    });
+    const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
+    await assertFails(getDoc(doc(buyer.firestore(), 'pecas/7H3K9QXA')));
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    await assertSucceeds(getDoc(doc(seller.firestore(), 'pecas/7H3K9QXA')));
+    await assertFails(setDoc(doc(seller.firestore(), 'pecas/7H3K9QXA'), { codigo: '7H3K9QXA', sku: 'p1_v1', status: 'saida' }));
+    await assertFails(setDoc(doc(seller.firestore(), 'pecas/NOVA0000'), { codigo: 'NOVA0000', sku: 'p1_v1', status: 'estoque' }));
+  });
+});
+
 describe('users: endereço limitado', () => {
   const ok = { cep: '89032143', street: 'Rua Bernhard Koser', number: '105', complement: '', neighborhood: 'Salto', city: 'Blumenau', state: 'SC' };
   it('aceita o endereço normal e a remoção', async () => {
