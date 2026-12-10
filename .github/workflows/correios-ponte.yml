@@ -68,6 +68,9 @@ jobs:
         run: |
           set -euo pipefail
           gcloud config set project "$PROJECT_ID" >/dev/null
+          echo "## Papéis no projeto"
+          gcloud projects get-iam-policy "$PROJECT_ID" --flatten='bindings[].members' --format='value(bindings.role,bindings.members)' \
+            | grep -E 'firebase-adminsdk|app-hosting-compute|compute@developer' || true
           # Conta própria, sem papel nenhum: a ponte não acessa nada do projeto.
           CONTA="$SERVICO@$PROJECT_ID.iam.gserviceaccount.com"
           gcloud iam service-accounts describe "$CONTA" >/dev/null 2>&1 \
