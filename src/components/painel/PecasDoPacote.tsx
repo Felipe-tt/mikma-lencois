@@ -1,13 +1,12 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { callApi } from '@/lib/callApi';
-import { plural } from '@/lib/plural';
 import { bipe } from '@/lib/bipe';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { variantLabel } from '@/lib/variantLabel';
 import { codigoLegivel, type Peca } from '@/lib/pecas';
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
-import { Aviso } from '@/components/painel/pecas/ui';
+import { Aviso, FotoProduto } from '@/components/painel/pecas/ui';
 import { IconBox, IconCamera, IconCheck, IconX } from '@/components/ui/Icon';
 import type { Order } from '@/types';
 
@@ -38,8 +37,9 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
     const item = order.items.find(i => i.sku === l.sku);
     const nome = item ? item.productName : 'Fronha trocada';
     const detalhe = item ? variantLabel(item.variant) : order.items.find(i => i.swapSku === l.sku)?.note ?? '';
+    const productId = item?.productId ?? l.sku.slice(0, l.sku.lastIndexOf('_'));
     const bipadas = (pecas ?? []).filter(p => p.sku === l.sku).length;
-    return { ...l, nome, detalhe, bipadas };
+    return { ...l, nome, detalhe, bipadas, productId, image: item?.image };
   }), [order.items, pecas]);
   const total = linhas.reduce((n, l) => n + l.quantity, 0);
   const bipadas = pecas?.length ?? 0;
@@ -104,18 +104,20 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
             Pacote conferido: todas as peças certas.
           </p>
         ) : embalando && (
-          <p className="text-[12.5px] text-faint">Bipe as etiquetas antes de fechar a caixa: o painel avisa se o tamanho ou a cor estiver errado.</p>
+          <p className="text-[15px] text-mid">Bipe cada peça antes de fechar a caixa.</p>
         )}
 
         <ul className="divide-y divide-mist">
           {linhas.map(l => (
-            <li key={l.sku} className="flex items-center gap-3 py-2.5">
-              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${l.bipadas >= l.quantity ? 'bg-emerald-600 text-white' : 'border border-mist text-faint'}`}>
-                {l.bipadas >= l.quantity ? <IconCheck size={12} /> : l.quantity - l.bipadas}
-              </span>
+            <li key={l.sku} className="flex items-center gap-3 py-3">
+              <FotoProduto productId={l.productId} src={l.image || undefined} nome={l.nome} detalhe={l.detalhe} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] font-semibold text-ink">{l.nome}</span>
-                <span className="block truncate text-[11.5px] text-faint">{l.detalhe} · {l.bipadas} de {plural(l.quantity, 'peça', 'peças')}</span>
+                <span className="line-clamp-2 block text-[15px] leading-tight font-semibold text-ink">{l.nome}</span>
+                <span className="mt-0.5 block truncate text-[13.5px] text-mid">{l.detalhe}</span>
+              </span>
+              <span className={`tabular-nums flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-2 text-[14px] font-bold transition-colors ${l.bipadas >= l.quantity ? 'bg-emerald-600 text-white' : 'bg-warm text-ink'}`}
+                aria-label={l.bipadas >= l.quantity ? 'Conferida' : `${l.bipadas} de ${l.quantity}`}>
+                {l.bipadas >= l.quantity ? <IconCheck size={18} /> : `${l.bipadas}/${l.quantity}`}
               </span>
             </li>
           ))}

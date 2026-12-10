@@ -8,9 +8,9 @@ import { Inventario } from '@/components/painel/pecas/Inventario';
 
 type Aba = 'bipar' | 'etiquetar' | 'inventario';
 const ABAS: Array<{ id: Aba; nome: string; icone: typeof IconCamera; ajuda: string }> = [
-  { id: 'bipar', nome: 'Bipar saída', icone: IconCamera, ajuda: 'Bipe a etiqueta para dar baixa no balcão.' },
-  { id: 'etiquetar', nome: 'Etiquetar', icone: IconPrint, ajuda: 'Gere e imprima a etiqueta de cada peça.' },
-  { id: 'inventario', nome: 'Inventário', icone: IconListCheck, ajuda: 'Bipe a prateleira toda e veja o que falta.' },
+  { id: 'bipar', nome: 'Saída', icone: IconCamera, ajuda: 'Bipe a peça que está saindo da loja.' },
+  { id: 'etiquetar', nome: 'Etiquetar', icone: IconPrint, ajuda: 'Faça a etiqueta de cada peça.' },
+  { id: 'inventario', nome: 'Conferir', icone: IconListCheck, ajuda: 'Bipe tudo da prateleira e veja o que falta.' },
 ];
 
 export default function PecasPage() {
@@ -20,19 +20,19 @@ export default function PecasPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-4">
-        <Link href="/painel/estoque" className="-ml-1 inline-flex items-center gap-1 rounded-full px-1 text-[12.5px] font-semibold text-faint hover:text-ink">
-          <IconArrowLeft size={14} />Estoque
+        <Link href="/painel/estoque" className="-ml-1 inline-flex h-10 items-center gap-1.5 rounded-full px-1 text-[15px] font-semibold text-faint hover:text-ink">
+          <IconArrowLeft size={18} />Estoque
         </Link>
-        <h1 className="font-display mt-1 text-[26px] leading-tight font-normal text-ink">Etiquetas das peças</h1>
-        <p className="mt-1 text-[13px] text-faint">{ABAS.find(a => a.id === aba)?.ajuda}</p>
+        <h1 className="font-display mt-1 text-[28px] leading-tight font-normal text-ink">Etiquetas</h1>
+        <p className="mt-1 text-[15.5px] text-mid">{ABAS.find(a => a.id === aba)?.ajuda}</p>
       </div>
-      <div role="tablist" className="mb-5 grid grid-cols-3 gap-1 rounded-full bg-warm p-1">
+      <div role="tablist" className="mb-5 grid grid-cols-3 gap-1.5 rounded-3xl bg-warm p-1.5">
         {ABAS.map(a => {
           const Icone = a.icone;
           return (
             <button key={a.id} role="tab" aria-selected={aba === a.id} onClick={() => { setInicio(null); setAba(a.id); }}
-              className={`flex h-11 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-all ${aba === a.id ? 'bg-ink text-paper shadow-sm' : 'text-mid hover:text-ink'}`}>
-              <Icone size={15} />
+              className={`flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-[1.1rem] text-[15px] font-semibold transition-all ${aba === a.id ? 'bg-ink text-paper shadow-sm' : 'text-mid hover:text-ink'}`}>
+              <Icone size={22} />
               {a.nome}
             </button>
           );
