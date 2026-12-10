@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isDocId } from '@/lib/docId';
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
@@ -12,6 +13,7 @@ const VALID_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!isDocId(id)) return NextResponse.json({ error: 'Produto não encontrado' }, { status: 404 });
   if (!VALID_ID.test(id)) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
   const snap = await adminDb.collection('products').doc(id).get();
   if (!snap.exists) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
@@ -34,6 +36,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   const { id } = await params;
+  if (!isDocId(id)) return NextResponse.json({ error: 'Produto não encontrado' }, { status: 404 });
   if (!VALID_ID.test(id)) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
   const body = await safeJson(req, 32768);
   if (!body.ok) return body.response;
@@ -68,6 +71,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   }
 
   const { id } = await params;
+  if (!isDocId(id)) return NextResponse.json({ error: 'Produto não encontrado' }, { status: 404 });
   if (!VALID_ID.test(id)) return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
 
   const productRef = adminDb.collection('products').doc(id);

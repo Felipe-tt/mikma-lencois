@@ -1,4 +1,5 @@
 import { adminDb } from '@/lib/firebase/admin';
+import { isDocId } from '@/lib/docId';
 import { publicCardFees } from '@/lib/gatewayFees';
 import { notFound } from 'next/navigation';
 import { cacheLife, cacheTag } from 'next/cache';
@@ -107,6 +108,7 @@ async function getProductPage(id: string) {
   'use cache';
   cacheLife({ stale: 60, revalidate: 300, expire: 86_400 });
   cacheTag('products', `produto-${id}`, `avaliacoes-${id}`);
+  if (!isDocId(id)) return null;
   const [product, inventory] = await Promise.all([getProduct(id), getInventory(id)]);
   if (!product) return null;
   const [related, reviews, fronhaOptions] = await Promise.all([getRelated(product), getReviews(product.id), getFronhaOptions(product)]);
