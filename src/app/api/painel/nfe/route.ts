@@ -31,7 +31,8 @@ export async function POST(req: NextRequest) {
   const who = await requireAdmin(req);
   if (who instanceof NextResponse) return who;
   if (!await rateLimit(`nfe-cert:${who.uid}`, 10, 60 * 60_000)) return tooManyRequests(rateLimitRetryAfter(`nfe-cert:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
-  const parsed = await validateBody(req, bodySchema);
+  // O teto padrão (8 KB) recusava o .pfx em base64 antes do schema.
+  const parsed = await validateBody(req, bodySchema, 150_000);
   if (!parsed.ok) return parsed.response;
   try {
     const config = nfeConfigFrom(await getSettings() as unknown as Record<string, unknown>);
