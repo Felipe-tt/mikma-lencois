@@ -14,7 +14,7 @@ name: Correios · ponte em São Paulo
 
 on:
   push:
-    branches: [main]
+    branches: [main, correios-ponte]
     paths:
       - workers/correios-ponte/**
       - .github/workflows/correios-ponte.yml
