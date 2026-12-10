@@ -1286,6 +1286,22 @@ html.dark [data-natal] {
     linear-gradient(180deg, #7A1F2B, #561420);
 }
 
+/* Faixa do topo no celular: contagem e aviso da loja se revezam no
+   mesmo lugar. Do sm para cima ficam lado a lado numa linha só. */
+@media (width < 40rem) {
+  .natal-alterna > * { grid-area: 1 / 1; }
+  .natal-alterna > :nth-child(2) { opacity: 0; }
+}
+@media (width < 40rem) and (prefers-reduced-motion: no-preference) {
+  .natal-alterna > * { animation: natal-alterna 9s ease-in-out infinite both; }
+  .natal-alterna > :nth-child(2) { animation-delay: -4.5s; }
+}
+@keyframes natal-alterna {
+  0% { opacity: 0; transform: translateY(5px); }
+  6%, 44% { opacity: 1; transform: none; }
+  50%, 100% { opacity: 0; transform: translateY(-5px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .natal-bulb, .natal-hat, .natal-twinkle { animation: none; }
 }
