@@ -42,7 +42,10 @@ try {
 } catch (e) {
   erros.push(`pdfkit não carrega: ${e.message.split('\n')[0]}`);
 }
-if (!existsSync(path.join(raiz, 'public/logo-dark.png'))) erros.push('falta public/logo-dark.png');
+if (!existsSync(path.join(raiz, 'src/lib/nfe/assets/logo-danfe.png'))) erros.push('falta o logo da DANFE');
+// Uma pasta public na cópia enxuta faz o App Hosting pular a cópia da
+// public de verdade: as imagens do site (fachada, logos) somem em produção.
+if (existsSync(path.join(raiz, 'public'))) erros.push('.next/standalone/public existe: o App Hosting não copiaria as imagens do site');
 
 if (erros.length) {
   console.error('A nota fiscal quebraria em produção:\n- ' + erros.join('\n- '));

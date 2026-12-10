@@ -187,7 +187,7 @@ function itens(inf: Obj) {
 }
 
 async function logo(): Promise<Buffer | null> {
-  try { return await readFile(path.join(process.cwd(), 'public', 'logo-dark.png')); } catch { return null; }
+  try { return await readFile(path.join(process.cwd(), 'src/lib/nfe/assets/logo-danfe.png')); } catch { return null; }
 }
 
 export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Promise<Buffer> {
