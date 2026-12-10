@@ -746,7 +746,8 @@ export default function CheckoutPage() {
       orderId={pixData.orderId}
       totalCents={pixData.totalCents ?? total}
       expiresAt={pixData.expiresAt}
-      onClose={() => router.push(`/pedidos/${pixData.orderId}`)}
+      // replace: voltar da página do pedido não reabre o checkout vazio.
+      onClose={() => router.replace(`/pedidos/${pixData.orderId}`)}
     />
   );
 
