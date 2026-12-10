@@ -10,7 +10,8 @@ name: Correios · ponte em São Paulo
 # build nem Artifact Registry), zero instâncias paradas, cobrança só por
 # requisição, bem dentro da cota gratuita do Cloud Run.
 # Acesso: só a conta do site (App Hosting) e a do GitHub podem chamar
-# (run.invoker); a ponte roda com uma conta sem papel nenhum.
+# (run.invoker); a ponte roda com uma conta sem papel nenhum. O GitHub só
+# pode mexer neste serviço (run.admin nele, dado na primeira publicação).
 
 on:
   push:
@@ -32,9 +33,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      PROJECT_ID: mikma-lencois
-      REGIAO: southamerica-east1
-      SERVICO: correios-ponte
       URL: https://correios-ponte-915579306587.southamerica-east1.run.app
     steps:
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -64,33 +62,10 @@ jobs:
           id_token_audience: https://correios-ponte-915579306587.southamerica-east1.run.app
           id_token_include_email: true
 
+      # A primeira publicação (conta da ponte e acesso do GitHub a este
+      # serviço) é feita à mão no Cloud Shell, com o mesmo script.
       - name: Publicar
-        run: |
-          set -euo pipefail
-          gcloud config set project "$PROJECT_ID" >/dev/null
-          echo "## Papéis no projeto"
-          gcloud projects get-iam-policy "$PROJECT_ID" --flatten='bindings[].members' --format='value(bindings.role,bindings.members)' \
-            | grep -E 'firebase-adminsdk|app-hosting-compute|compute@developer' || true
-          # Conta própria, sem papel nenhum: a ponte não acessa nada do projeto.
-          CONTA="$SERVICO@$PROJECT_ID.iam.gserviceaccount.com"
-          gcloud iam service-accounts describe "$CONTA" >/dev/null 2>&1 \
-            || gcloud iam service-accounts create "$SERVICO" --display-name="Ponte dos Correios (sem papéis)"
-          # O código vai numa variável e roda na imagem oficial do Node.
-          node -e 'console.log("PONTE_JS: " + JSON.stringify(require("fs").readFileSync("workers/correios-ponte/server.mjs", "utf8")))' > /tmp/env.yaml
-          gcloud run deploy "$SERVICO" --region="$REGIAO" --quiet \
-            --image=docker.io/library/node:24-alpine \
-            --command=sh --args='^|^-c|printf %s "$PONTE_JS" > /tmp/ponte.mjs && exec node /tmp/ponte.mjs' \
-            --env-vars-file=/tmp/env.yaml \
-            --service-account="$CONTA" \
-            --no-allow-unauthenticated \
-            --min-instances=0 --max-instances=2 --concurrency=40 \
-            --cpu=1 --memory=256Mi --timeout=60 --cpu-throttling
-          for m in serviceAccount:firebase-app-hosting-compute@$PROJECT_ID.iam.gserviceaccount.com \
-                   serviceAccount:firebase-adminsdk-fbsvc@$PROJECT_ID.iam.gserviceaccount.com; do
-            gcloud run services add-iam-policy-binding "$SERVICO" --region="$REGIAO" --member="$m" --role=roles/run.invoker >/dev/null
-            echo "pode chamar: $m"
-          done
-          echo "Endereço: $(gcloud run services describe "$SERVICO" --region="$REGIAO" --format='value(status.url)')"
+        run: bash workers/correios-ponte/instalar.sh
 
       # Sem credencial dos Correios: a resposta esperada é um 4xx deles (401),
       # que prova que a ponte chega na API; 504 é Correios sem resposta. Sem o
