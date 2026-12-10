@@ -1,4 +1,5 @@
 
+import { isDocId } from '@/lib/docId';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
@@ -20,6 +21,7 @@ const estimateCache = new Map<string, { body: unknown; expiresAt: number }>();
 // lógica de preço de frete.
 export async function POST(req: NextRequest, { params }: Params) {
   const { id } = await params;
+  if (!isDocId(id)) return NextResponse.json({ error: 'Produto não encontrado' }, { status: 404 });
   const ip = getClientIp(req);
 
   if (!await rateLimit(`shipping-estimate:${ip}`, 20, 60 * 1000)) {
