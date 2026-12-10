@@ -24,7 +24,14 @@ export interface DayHours {
   ranges: TimeRange[]; // ignorado se closed = true
 }
 
-export type BusinessHours = Record<WeekdayKey, DayHours>;
+/**
+ * Dias com horário próprio (fim de ano, feriado), chave "AAAA-MM-DD" no fuso
+ * da loja. Valem por cima do horário da semana em tudo que olha o horário:
+ * "aberto agora", WhatsApp, retirada e entrega local.
+ */
+export type SpecialDays = Record<string, DayHours>;
+
+export type BusinessHours = Record<WeekdayKey, DayHours> & { especiais?: SpecialDays };
 
 export const DEFAULT_BUSINESS_HOURS: BusinessHours = {
   mon: { closed: false, ranges: [{ open: '08:00', close: '18:00' }] },
@@ -36,7 +43,14 @@ export const DEFAULT_BUSINESS_HOURS: BusinessHours = {
   sun: { closed: true,  ranges: [] },
 };
 
-export function parseBusinessHours(json: string | undefined | null): BusinessHours {
+/** Horário da semana, com os dias especiais do fim de ano por cima (se ligado). */
+export function parseBusinessHours(json: string | undefined | null, holidayJson?: string | null): BusinessHours {
+  const base = parseWeekHours(json);
+  const holiday = parseHolidayHours(holidayJson);
+  return holiday.on && Object.keys(holiday.days).length ? { ...base, especiais: holiday.days } : base;
+}
+
+function parseWeekHours(json: string | undefined | null): BusinessHours {
   if (!json) return DEFAULT_BUSINESS_HOURS;
   try {
     const parsed = JSON.parse(json);
@@ -89,15 +103,20 @@ interface OpenStatus {
 
 const DOW_TO_KEY: WeekdayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
-function nowInTimeZone(timeZone: string, at: Date = new Date()): { dow: number; minutes: number } {
+function nowInTimeZone(timeZone: string, at: Date = new Date()): { dow: number; minutes: number; date: string } {
   const fmt = new Intl.DateTimeFormat('en-US', {
     timeZone,
     weekday: 'short',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
   });
   const parts = fmt.formatToParts(at);
+  const part = (t: string) => parts.find(p => p.type === t)?.value ?? '';
+  const date = `${part('year')}-${part('month')}-${part('day')}`;
   const weekdayStr = parts.find(p => p.type === 'weekday')?.value ?? 'Sun';
   const hourStr = parts.find(p => p.type === 'hour')?.value ?? '00';
   const minuteStr = parts.find(p => p.type === 'minute')?.value ?? '00';
@@ -107,13 +126,50 @@ function nowInTimeZone(timeZone: string, at: Date = new Date()): { dow: number; 
   let hour = parseInt(hourStr, 10);
   if (hour === 24) hour = 0;
   const minutes = hour * 60 + parseInt(minuteStr, 10);
-  return { dow, minutes };
+  return { dow, minutes, date };
 }
 
-export function getOpenStatus(hours: BusinessHours, timeZone = 'America/Sao_Paulo'): OpenStatus {
-  const { dow, minutes } = nowInTimeZone(timeZone);
-  const todayKey = DOW_TO_KEY[dow];
-  const today = hours[todayKey];
+/** Data de hoje ("AAAA-MM-DD") no fuso da loja. */
+export function dateIn(timeZone = 'America/Sao_Paulo', at: Date = new Date()): string {
+  return nowInTimeZone(timeZone, at).date;
+}
+
+/** "AAAA-MM-DD" somado de n dias (conta no calendário, sem fuso). */
+export function addDays(date: string, n: number): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/** Dia da semana (0 = domingo) de um "AAAA-MM-DD". */
+export function weekdayOf(date: string): number {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+/** Horário que vale num dia: o especial, se houver, senão o da semana. */
+export function hoursOn(hours: BusinessHours, date: string): DayHours & { special: boolean } {
+  const special = hours.especiais?.[date];
+  if (special) return { ...special, special: true };
+  return { ...hours[DOW_TO_KEY[weekdayOf(date)]], special: false };
+}
+
+// Com dias especiais (férias de duas semanas) o próximo dia aberto pode
+// estar longe: procura mais à frente.
+const lookahead = (hours: BusinessHours) => (hours.especiais ? 60 : 7);
+
+/** "amanhã", "segunda" ou, depois de uma semana, "dia 04/01". */
+function dayLabelAhead(i: number, date: string, full: boolean): string {
+  if (i === 1) return 'amanhã';
+  if (i < 7) {
+    const label = WEEKDAYS.find(w => w.key === DOW_TO_KEY[weekdayOf(date)])!.label.toLowerCase();
+    return full ? label : label.split('-')[0];
+  }
+  return `dia ${date.slice(8, 10)}/${date.slice(5, 7)}`;
+}
+
+export function getOpenStatus(hours: BusinessHours, timeZone = 'America/Sao_Paulo', at: Date = new Date()): OpenStatus {
+  const { minutes, date } = nowInTimeZone(timeZone, at);
+  const today = hoursOn(hours, date);
 
   if (!today.closed) {
     for (const range of today.ranges) {
@@ -140,14 +196,13 @@ export function getOpenStatus(hours: BusinessHours, timeZone = 'America/Sao_Paul
     }
   }
 
-  // Procura o próximo dia com horário definido (até 7 dias à frente)
-  for (let i = 1; i <= 7; i++) {
-    const nextDow = (dow + i) % 7;
-    const nextKey = DOW_TO_KEY[nextDow];
-    const nextDay = hours[nextKey];
+  // Procura o próximo dia com horário definido
+  for (let i = 1; i <= lookahead(hours); i++) {
+    const nextDate = addDays(date, i);
+    const nextDay = hoursOn(hours, nextDate);
     if (!nextDay.closed && nextDay.ranges.length > 0) {
       const sorted = [...nextDay.ranges].sort((a, b) => timeToMinutes(a.open) - timeToMinutes(b.open));
-      const dayLabel = i === 1 ? 'amanhã' : WEEKDAYS.find(w => w.key === nextKey)!.label.toLowerCase();
+      const dayLabel = dayLabelAhead(i, nextDate, true);
       return {
         isOpen: false,
         nextChangeLabel: `Abre ${dayLabel} às ${sorted[0].open}`,
@@ -211,8 +266,8 @@ export function nextDispatchWindow(
   timeZone = 'America/Sao_Paulo',
   prepMinutes = 60,
 ): DispatchWindow | null {
-  const { dow, minutes } = nowInTimeZone(timeZone, at);
-  const today = hours[DOW_TO_KEY[dow]];
+  const { minutes, date } = nowInTimeZone(timeZone, at);
+  const today = hoursOn(hours, date);
   if (!today.closed) {
     const ranges = [...today.ranges].sort((a, b) => timeToMinutes(a.open) - timeToMinutes(b.open));
     for (const r of ranges) {
@@ -222,12 +277,122 @@ export function nextDispatchWindow(
       if (close - start >= prepMinutes) return { today: true, dayLabel: 'hoje', from: minutes < open ? r.open : null };
     }
   }
-  for (let i = 1; i <= 7; i++) {
-    const key = DOW_TO_KEY[(dow + i) % 7];
-    const day = hours[key];
+  for (let i = 1; i <= lookahead(hours); i++) {
+    const nextDate = addDays(date, i);
+    const day = hoursOn(hours, nextDate);
     if (day.closed || !day.ranges.length) continue;
     const first = [...day.ranges].sort((a, b) => timeToMinutes(a.open) - timeToMinutes(b.open))[0];
-    return { today: false, dayLabel: i === 1 ? 'amanhã' : WEEKDAYS.find(w => w.key === key)!.label.split('-')[0].toLowerCase(), from: first.open };
+    return { today: false, dayLabel: dayLabelAhead(i, nextDate, false), from: first.open };
   }
   return null;
+}
+
+// ── Horário de fim de ano ────────────────────────────────────────────────
+// Editado no card "Modo Natal" do painel (StoreSettings.holidayHours, JSON).
+// Os dias marcados valem por cima do horário da semana e a página inicial
+// mostra o calendário enquanto houver dia marcado pela frente.
+
+export interface HolidayHours {
+  on: boolean;
+  title: string;
+  note: string;
+  days: SpecialDays;
+}
+
+export const HOLIDAY_TITLE = 'Horário de fim de ano';
+export const EMPTY_HOLIDAY: HolidayHours = { on: false, title: '', note: '', days: {} };
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export function parseHolidayHours(json: string | undefined | null): HolidayHours {
+  if (!json) return EMPTY_HOLIDAY;
+  try {
+    const raw = JSON.parse(json) as Partial<HolidayHours>;
+    const days: SpecialDays = {};
+    for (const [date, d] of Object.entries(raw.days ?? {})) {
+      if (!DATE_RE.test(date) || !d || typeof d !== 'object') continue;
+      const ranges = (Array.isArray(d.ranges) ? d.ranges : [])
+        .filter(r => r && TIME_RE.test(r.open) && TIME_RE.test(r.close) && r.open < r.close)
+        .map(r => ({ open: r.open, close: r.close }))
+        .sort((a, b) => a.open.localeCompare(b.open));
+      // Aberto sem nenhum horário válido não diz nada: o dia fica normal.
+      if (!d.closed && !ranges.length) continue;
+      days[date] = d.closed ? { closed: true, ranges: [] } : { closed: false, ranges };
+    }
+    return {
+      on: !!raw.on,
+      title: typeof raw.title === 'string' ? raw.title.slice(0, 60) : '',
+      note: typeof raw.note === 'string' ? raw.note.slice(0, 200) : '',
+      days,
+    };
+  } catch {
+    return EMPTY_HOLIDAY;
+  }
+}
+
+export function serializeHolidayHours(h: HolidayHours): string {
+  const days = Object.fromEntries(Object.entries(h.days).sort(([a], [b]) => a.localeCompare(b)));
+  return JSON.stringify({ ...h, days });
+}
+
+/** "07:15" vira "7h15"; "08:00" vira "8h". */
+export function shortTime(t: string): string {
+  const [h, m] = t.split(':');
+  return `${Number(h)}h${m === '00' ? '' : m}`;
+}
+
+export type HolidayTile =
+  | { kind: 'day'; date: string; hours: DayHours; special: boolean }
+  | { kind: 'break'; from: string; to: string; back: string | null };
+
+/**
+ * Dias que a página inicial mostra, de hoje até o primeiro dia aberto depois
+ * do último dia marcado. Três ou mais dias fechados em seguida, com algum
+ * marcado, viram um bloco só ("Férias coletivas"). Vazio quando já passou.
+ */
+export function holidayTimeline(hours: BusinessHours, today: string): HolidayTile[] {
+  const dates = Object.keys(hours.especiais ?? {}).sort();
+  if (!dates.length) return [];
+  let end = dates[dates.length - 1];
+  // Inclui o dia da volta: o primeiro dia aberto depois do último marcado.
+  for (let i = 1; i <= 14; i++) {
+    const d = addDays(end, i);
+    const h = hoursOn(hours, d);
+    if (!h.closed && h.ranges.length) { end = d; break; }
+  }
+  if (today > end) return [];
+  // Monta desde o primeiro dia marcado e só no fim tira o que já passou:
+  // no meio das férias o bloco continua mostrando o período inteiro.
+  const start = dates[0];
+
+  const days: { date: string; hours: DayHours; special: boolean }[] = [];
+  for (let d = start; d <= end && days.length < 70; d = addDays(d, 1)) {
+    const h = hoursOn(hours, d);
+    days.push({ date: d, hours: { closed: h.closed || !h.ranges.length, ranges: h.ranges }, special: h.special });
+  }
+
+  const tiles: HolidayTile[] = [];
+  for (let i = 0; i < days.length; i++) {
+    if (days[i].hours.closed) {
+      let j = i;
+      while (j + 1 < days.length && days[j + 1].hours.closed) j++;
+      // O bloco vai do primeiro ao último dia marcado; um domingo comum
+      // colado nas férias continua sendo um dia à parte.
+      let a = i;
+      let z = j;
+      while (a <= z && !days[a].special) a++;
+      while (z >= a && !days[z].special) z--;
+      if (z - a + 1 >= 3) {
+        for (let k = i; k < a; k++) tiles.push({ kind: 'day', ...days[k] });
+        const next = days[j + 1];
+        tiles.push({ kind: 'break', from: days[a].date, to: days[z].date, back: next ? next.date : null });
+        for (let k = z + 1; k <= j; k++) tiles.push({ kind: 'day', ...days[k] });
+        i = j;
+        continue;
+      }
+    }
+    tiles.push({ kind: 'day', ...days[i] });
+  }
+  return tiles.filter(t => (t.kind === 'day' ? t.date : t.to) >= today);
 }

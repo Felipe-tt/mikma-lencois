@@ -36,7 +36,7 @@ type Troca = ReturnRequest & {
   motivoRecusa?: string;
 };
 
-interface Loja { endereco: string; mapa: string; horario?: string; fuso?: string }
+interface Loja { endereco: string; mapa: string; horario?: string; fuso?: string; fimDeAno?: string }
 
 const dataLonga = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
 const dataCurta = (iso?: string) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
@@ -79,7 +79,7 @@ export default function TrocaPage() {
     fetchPublicSettings().then(d => {
       const url = storeWhatsapp(d);
       const rua = [`${d.storeAddress ?? ''}${d.storeNumber ? `, ${d.storeNumber}` : ''}`, d.storeNeighborhood, d.storeCity].filter(Boolean).join(', ');
-      if (d.storeAddress) setLoja({ endereco: rua, mapa: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${rua} ${d.storeState ?? ''}`)}`, horario: d.businessHours, fuso: d.businessHoursTimezone });
+      if (d.storeAddress) setLoja({ endereco: rua, mapa: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${rua} ${d.storeState ?? ''}`)}`, horario: d.businessHours, fuso: d.businessHoursTimezone, fimDeAno: d.holidayHours });
       if (url) setWhats(`${url}${url.includes('?') ? '&' : '?'}text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre a troca do pedido #${orderId.slice(-8).toUpperCase()}.`)}`);
     }).catch(() => {});
   }, [orderId]);
@@ -197,7 +197,7 @@ export default function TrocaPage() {
             <p className="flex-1 text-[15px] leading-snug text-ink">{loja.endereco}</p>
             <a href={loja.mapa} target="_blank" rel="noopener noreferrer" className="btn-outline self-start sm:self-auto">Ver no mapa</a>
           </div>
-          {loja.horario && <BusinessHoursCard businessHours={loja.horario} timezone={loja.fuso} />}
+          {loja.horario && <BusinessHoursCard businessHours={loja.horario} timezone={loja.fuso} holidayHours={loja.fimDeAno} />}
           <p className="text-[12.5px] leading-relaxed text-faint">Leve as peças embaladas e diga o número do pedido (#{short}) no balcão.</p>
         </section>
       )}

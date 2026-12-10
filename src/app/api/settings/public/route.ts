@@ -30,6 +30,7 @@ export async function GET() {
       googleReviewUrl: googleUrl(s.googleReviewUrl),
       businessHours: s.businessHours,
       businessHoursTimezone: s.businessHoursTimezone,
+      holidayHours: s.holidayHours ?? '',
       // Vendas pausadas: o carrinho e o checkout mostram o aviso e não deixam pagar.
       salesPausedNotice: pausedNotice,
     } satisfies PublicSettings, {

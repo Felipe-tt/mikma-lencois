@@ -1306,6 +1306,51 @@ html.dark [data-natal] {
   .natal-bulb, .natal-hat, .natal-twinkle { animation: none; }
 }
 
+/* ── Horário de fim de ano na home (components/christmas/FimDeAno) ── */
+.fda-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 420ms cubic-bezier(.22, 1, .36, 1);
+}
+.fda-root[data-open] .fda-panel { grid-template-rows: 1fr; }
+.fda-chevron { transition: transform 300ms cubic-bezier(.22, 1, .36, 1); }
+.fda-root[data-open] .fda-chevron { transform: rotate(180deg); }
+/* Férias: listras de bengala doce bem leves. */
+.fda-pausa {
+  background:
+    repeating-linear-gradient(-45deg, rgb(var(--c-clay) / 0.07) 0 8px, transparent 8px 16px),
+    rgb(var(--c-clay) / 0.04);
+}
+/* Bolinha verde de aberto agora respira. */
+.fda-dot[data-on]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fda-dot[data-on]::after { animation: fda-pulse 2.4s ease-out infinite; }
+  .fda-root[data-open] .fda-tile { animation: fda-in 520ms cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i) * 45ms + 80ms); }
+  .fda-folha { animation: fda-folha 700ms cubic-bezier(.22, 1, .36, 1) both; transform-origin: 50% 0; }
+  .fda-estrela { animation: natal-twinkle 2.6s ease-in-out infinite; display: inline-block; }
+}
+@keyframes fda-pulse {
+  0% { transform: scale(1); opacity: 0.55; }
+  70%, 100% { transform: scale(3.2); opacity: 0; }
+}
+@keyframes fda-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fda-folha {
+  from { opacity: 0; transform: perspective(200px) rotateX(-70deg); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fda-panel, .fda-chevron { transition: none; }
+}
+
 /* Campos do cartão no modo de teste da AbacatePay: ela desenha inputs
    simples com estilo inline na página; aqui ficam iguais aos do site
    (em produção o iframe do processador recebe o mesmo visual pelo tema,

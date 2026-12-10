@@ -61,6 +61,13 @@ export default async function SobrePage() {
       closes: r.close,
     }));
   });
+  // Fim de ano: dias com horário próprio (o Google mostra "horário especial").
+  const holidayDays = parseBusinessHours(s.businessHours, s.holidayHours).especiais ?? {};
+  const specialOpeningHoursSpecification = Object.entries(holidayDays).flatMap(([date, day]) =>
+    day.closed
+      ? [{ '@type': 'OpeningHoursSpecification', validFrom: date, validThrough: date, opens: '00:00', closes: '00:00' }]
+      : day.ranges.map(r => ({ '@type': 'OpeningHoursSpecification', validFrom: date, validThrough: date, opens: r.open, closes: r.close })),
+  );
   const localBusinessJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
@@ -71,6 +78,7 @@ export default async function SobrePage() {
     ...(s.storeCity && { address: { '@type': 'PostalAddress', addressLocality: s.storeCity, addressCountry: 'BR' } }),
     ...(s.storePhone && { telephone: s.storePhone }),
     ...(openingHoursSpecification.length > 0 && { openingHoursSpecification }),
+    ...(specialOpeningHoursSpecification.length > 0 && { specialOpeningHoursSpecification }),
   };
 
   return (
@@ -147,7 +155,7 @@ export default async function SobrePage() {
               ))}
             </div>
 
-            <BusinessHoursCard businessHours={s.businessHours} timezone={s.businessHoursTimezone} />
+            <BusinessHoursCard businessHours={s.businessHours} timezone={s.businessHoursTimezone} holidayHours={s.holidayHours} />
 
             {s.storeAddress && (
               <div className="border border-mist rounded-2xl px-6 py-5">

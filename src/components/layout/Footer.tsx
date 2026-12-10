@@ -30,6 +30,7 @@ interface Props {
   address?: string;
   businessHours?: string;
   businessHoursTimezone?: string;
+  holidayHours?: string;
   /** Vendas pausadas no painel: não promete "pedidos 24h". */
   salesPaused?: boolean;
   /** Modo natalino (settings.christmasMode). */
@@ -75,6 +76,7 @@ function FooterView({
   address,
   businessHours,
   businessHoursTimezone,
+  holidayHours,
   salesPaused = false,
   christmas = false,
   googleRating = null,
@@ -92,7 +94,7 @@ function FooterView({
   const legal = `${legalName ? ` · ${legalName}` : ''}${cnpj ? ` · CNPJ ${cnpj}` : ''}`;
   // Número sem o 55 virava outro país no WhatsApp (47... é a Noruega).
   const wa = storeWhatsapp({ whatsappUrl, storePhone });
-  const status = businessHours && now !== null ? getOpenStatus(parseBusinessHours(businessHours), businessHoursTimezone) : null;
+  const status = businessHours && now !== null ? getOpenStatus(parseBusinessHours(businessHours, holidayHours), businessHoursTimezone) : null;
 
   // No checkout, só uma linha discreta: o rodapé completo (categorias,
   // links institucionais) tira a atenção de quem está pagando.

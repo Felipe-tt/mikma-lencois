@@ -6,6 +6,7 @@ import { parseBusinessHours, getOpenStatus, groupConsecutiveDays } from '@/lib/b
 interface Props {
   businessHours: string;
   timezone?: string;
+  holidayHours?: string;
 }
 
 /**
@@ -14,7 +15,7 @@ interface Props {
  * calculado no servidor ficaria desatualizado por até 24h. Este componente
  * recalcula no navegador a cada minuto para sempre refletir o horário real.
  */
-export function BusinessHoursCard({ businessHours, timezone = 'America/Sao_Paulo' }: Props) {
+export function BusinessHoursCard({ businessHours, timezone = 'America/Sao_Paulo', holidayHours }: Props) {
   // Começa em null (não Date.now()) de propósito: este componente é
   // renderizado no servidor também (SSR), e se calculássemos o status
   // "aberto/fechado" ali com Date.now(), o servidor e o primeiro render
@@ -28,7 +29,8 @@ export function BusinessHoursCard({ businessHours, timezone = 'America/Sao_Paulo
   const now = useNow();
 
   const hours = parseBusinessHours(businessHours);
-  const status = now !== null ? getOpenStatus(hours, timezone) : null;
+  // "Aberto agora" respeita o fim de ano; a tabela segue sendo a da semana.
+  const status = now !== null ? getOpenStatus(parseBusinessHours(businessHours, holidayHours), timezone) : null;
   const groups = groupConsecutiveDays(hours);
 
   return (

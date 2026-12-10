@@ -18,6 +18,7 @@ import { FooterPreview } from '@/components/painel/preview/FooterPreview';
 import { SobrePreview } from '@/components/painel/preview/SobrePreview';
 import { ProductTrustPreview, SizeGuidePreview } from '@/components/painel/preview/ProductPreview';
 import { BusinessHoursEditor } from '@/components/painel/BusinessHoursEditor';
+import { HolidayHoursEditor } from '@/components/painel/settings/HolidayHoursEditor';
 import { parseBusinessHours, serializeBusinessHours } from '@/lib/business-hours';
 import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep } from '@/lib/masks';
 import { isGoogleUrl } from '@/lib/googleProfile';
@@ -274,6 +275,13 @@ export default function ConfiguracoesPage() {
               checked={!!settings.christmasMode}
               onChange={v => set('christmasMode', v)}
               hint="Muda na hora, para todos os clientes, assim que você salvar. Desligue depois das festas e o site volta ao normal. O cliente pode parar a neve pelo rodapé, e quem pede menos movimento no celular não vê neve caindo."
+            />
+            <Divider label="Horário de fim de ano" />
+            <HolidayHoursEditor
+              value={settings.holidayHours ?? ''}
+              onChange={v => set('holidayHours', v)}
+              businessHours={settings.businessHours}
+              timeZone={settings.businessHoursTimezone || 'America/Sao_Paulo'}
             />
           </Card>
 

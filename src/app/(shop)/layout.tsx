@@ -48,7 +48,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     ...((s.instagramUrl || googleUrl(s.googleBusinessUrl)) && { sameAs: [s.instagramUrl, googleUrl(s.googleBusinessUrl)].filter(Boolean) }),
   };
   return (
-    <WhatsAppProvider href={storeWhatsapp(s)} hours={s.businessHours} timeZone={s.businessHoursTimezone}>
+    <WhatsAppProvider href={storeWhatsapp(s)} hours={s.businessHours} holiday={s.holidayHours} timeZone={s.businessHoursTimezone}>
     {/* data-natal: tema de Natal ligado no painel (cores no globals.css). */}
     <div className="flex min-h-screen flex-col" data-natal={s.christmasMode ? '' : undefined}>
       <JsonLd data={storeJsonLd} />
@@ -75,6 +75,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         address={identity.address}
         businessHours={s.businessHours}
         businessHoursTimezone={s.businessHoursTimezone}
+        holidayHours={s.holidayHours}
         salesPaused={!!pauseNotice(s)}
         christmas={s.christmasMode}
         googleRating={googleRating}

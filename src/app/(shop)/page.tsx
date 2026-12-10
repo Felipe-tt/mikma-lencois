@@ -9,6 +9,9 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { ChristmasHero } from '@/components/christmas/ChristmasHero';
 import { HollySprig, SnowDrift } from '@/components/christmas/ChristmasDecor';
+import { FimDeAno } from '@/components/christmas/FimDeAno';
+import { parseHolidayHours } from '@/lib/business-hours';
+import { storeWhatsapp } from '@/lib/whatsapp';
 
 // Prerender parcial: a página sai pronta do cache; o catálogo e as
 // configurações vêm de funções 'use cache' que o painel limpa ao salvar.
@@ -50,6 +53,8 @@ export default async function HomePage() {
   const ctaBtn1  = s.ctaBtn1 || 'Comprar agora';
   const ctaBtn2  = s.ctaBtn2 || 'Nossa história';
   const xmas = s.christmasMode;
+  const holiday = parseHolidayHours(s.holidayHours);
+  const showHoliday = holiday.on && Object.keys(holiday.days).length > 0;
 
   return (
     <>
@@ -153,6 +158,12 @@ export default async function HomePage() {
           )}
         </div>
       </section>
+
+      {/* Horário de fim de ano: uma linha discreta que abre o calendário. */}
+      {showHoliday && (
+        <FimDeAno businessHours={s.businessHours} holidayHours={s.holidayHours}
+          timeZone={s.businessHoursTimezone} whatsappHref={storeWhatsapp(s)} />
+      )}
 
       {/* ═══════════════════════════════════════════════════════════
           PRODUTOS, imediatamente após o hero
