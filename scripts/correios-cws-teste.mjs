@@ -16,7 +16,10 @@
  */
 import { appendFileSync } from 'node:fs';
 
-const API = 'https://api.correios.com.br';
+// Os Correios recusam conexões de fora do Brasil: com PONTE_URL e
+// PONTE_TOKEN (token do Google para a ponte em São Paulo), vai por ela.
+const API = (process.env.PONTE_URL || 'https://api.correios.com.br').replace(/\/+$/, '');
+const ponte = process.env.PONTE_TOKEN ? { 'X-Serverless-Authorization': `Bearer ${process.env.PONTE_TOKEN}` } : {};
 const [user, ...rest] = (process.env.CORREIOS_CWS ?? '').split(':');
 const code = rest.join(':');
 const cartao = process.env.CARTAO ?? '';
@@ -46,7 +49,7 @@ function finish(ok, detail) {
 /** Uma chamada que nunca lança: erro de rede vira status 0. */
 async function call(url, init = {}) {
   try {
-    const res = await fetch(url, { ...init, signal: AbortSignal.timeout(20_000) });
+    const res = await fetch(url, { ...init, headers: { ...ponte, ...init.headers }, signal: AbortSignal.timeout(20_000) });
     return { status: res.status, ok: res.ok, body: await res.json().catch(() => ({})) };
   } catch (err) {
     return { status: 0, ok: false, body: { message: String(err?.message ?? err) } };

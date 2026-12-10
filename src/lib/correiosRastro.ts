@@ -8,6 +8,7 @@
  * com evento de manuseio físico.
  */
 import { correiosBearer, dropCorreiosToken } from '@/lib/correiosContrato';
+import { correiosFetch } from '@/lib/correiosFetch';
 
 const API = 'https://api.correios.com.br/srorastro/v1/objetos';
 
@@ -73,7 +74,7 @@ export async function trackObjects(codes: string[]): Promise<Map<string, SroObje
     for (let attempt = 0; attempt < 2; attempt++) {
       const token = await correiosBearer();
       if (!token) return out;
-      const res = await fetch(`${API}?${q}`, {
+      const res = await correiosFetch(`${API}?${q}`, {
         headers: { Authorization: `Bearer ${token}`, 'Accept-Language': 'pt-BR' },
         signal: AbortSignal.timeout(15_000),
       });
