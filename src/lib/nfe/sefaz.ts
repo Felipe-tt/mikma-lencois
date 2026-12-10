@@ -1,7 +1,8 @@
-import { mkdtemp, readFile, rm } from 'fs/promises';
+import { mkdtemp, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import path from 'path';
 import type { NfeEnvironment } from './config';
+import { gerarDanfe, type DanfeOpcoes } from './danfe';
 
 /**
  * Conversa com a SEFAZ pela nfewizard-io (gratuita, código aberto): assina a
@@ -225,21 +226,6 @@ export async function inutilizar(
 }
 
 /** PDF da DANFE a partir do XML autorizado (nfeProc) ou do objeto NFe + protocolo. */
-export async function danfePdf(proc: unknown, chave: string): Promise<Buffer> {
-  const dir = await mkdtemp(path.join(tmpdir(), 'danfe-'));
-  try {
-    const { NFE_GerarDanfe } = await import('@nfewizard/danfe') as unknown as { NFE_GerarDanfe: (a: { data: unknown; chave: string; outputPath: string }) => Promise<{ success?: boolean; message?: string }> };
-    const outputPath = path.join(dir, `${chave}.pdf`);
-    const res = await NFE_GerarDanfe({ data: proc, chave, outputPath });
-    if (res && res.success === false) throw new Error(res.message ?? 'falha ao gerar DANFE');
-    // A biblioteca devolve antes de terminar de gravar: espera o PDF fechar (%%EOF).
-    for (let i = 0; i < 200; i++) {
-      const pdf = await readFile(outputPath).catch(() => null);
-      if (pdf && pdf.length > 0 && pdf.subarray(-1024).toString('latin1').includes('%%EOF')) return pdf;
-      await new Promise(r => setTimeout(r, 50));
-    }
-    throw new Error('DANFE não terminou de ser gerada');
-  } finally {
-    await rm(dir, { recursive: true, force: true }).catch(() => {});
-  }
+export async function danfePdf(proc: unknown, _chave: string, opcoes: DanfeOpcoes = {}): Promise<Buffer> {
+  return gerarDanfe(proc, opcoes);
 }

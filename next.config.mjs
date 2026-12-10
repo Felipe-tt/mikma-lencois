@@ -30,19 +30,19 @@ const nextConfig = {
 
   // Nota fiscal: a nfewizard-io lê schemas XSD e fontes do PDF do próprio
   // pacote em tempo de execução; empacotar quebraria esses caminhos.
-  serverExternalPackages: ['@node-rs/argon2', 'firebase-admin', 'nfewizard-io', '@nfewizard/danfe', '@nfewizard/shared', 'pdfkit'],
+  serverExternalPackages: ['@node-rs/argon2', 'firebase-admin', 'nfewizard-io', '@nfewizard/shared', 'pdfkit'],
   // A cópia enxuta do servidor (standalone, a que roda no App Hosting) só
   // leva o que o build vê num require. A nota lê do disco o que ele não vê:
   // o binário do libxmljs2 (require('bindings')), os 205 schemas XSD da
-  // SEFAZ e as fontes e imagens da DANFE. Sem eles a emissão quebrava em
+  // SEFAZ, as fontes do pdfkit e o logo da DANFE. Sem eles a emissão quebrava em
   // produção com "Could not locate the bindings file".
   outputFileTracingIncludes: {
     '/**': [
       './node_modules/libxmljs2/build/Release/*.node',
       './node_modules/nfewizard-io/**/*',
       './node_modules/@nfewizard/shared/**/*',
-      './node_modules/@nfewizard/danfe/**/*',
       './node_modules/pdfkit/js/data/**/*',
+      './public/logo-dark.png',
     ],
   },
 
