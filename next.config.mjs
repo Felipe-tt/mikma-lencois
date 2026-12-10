@@ -42,7 +42,9 @@ const nextConfig = {
       './node_modules/nfewizard-io/**/*',
       './node_modules/@nfewizard/shared/**/*',
       './node_modules/pdfkit/js/data/**/*',
-      './public/logo-dark.png',
+      // Fora de public/: se a cópia enxuta já tiver uma pasta public, o App
+      // Hosting não copia a de verdade e as imagens do site somem.
+      './src/lib/nfe/assets/*',
     ],
   },
 
