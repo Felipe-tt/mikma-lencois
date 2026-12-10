@@ -346,7 +346,7 @@ export async function computeShippingOptions(
   const sameRegion = !!fromCep && destCep.replace(/\D/g, '').slice(0, 3) === fromCep.replace(/\D/g, '').slice(0, 3);
   // Retirada e entrega local saem no horário da loja: de noite, no domingo ou
   // perto de fechar, só no próximo dia aberto (antes prometia "hoje").
-  const janela = nextDispatchWindow(parseBusinessHours(settings.businessHours), new Date(), settings.businessHoursTimezone || 'America/Sao_Paulo');
+  const janela = nextDispatchWindow(parseBusinessHours(settings.businessHours, settings.holidayHours), new Date(), settings.businessHoursTimezone || 'America/Sao_Paulo');
   const quando = (hoje: string, depois: string) => !janela ? undefined
     : janela.today ? (janela.from ? `${hoje}, a partir das ${janela.from}` : hoje)
     : `${depois} ${janela.dayLabel}, a partir das ${janela.from}`;

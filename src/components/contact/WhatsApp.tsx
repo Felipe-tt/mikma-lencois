@@ -12,11 +12,11 @@ import { getOpenStatus, parseBusinessHours } from '@/lib/business-hours';
  * canto das páginas de navegação. O número vem das Configurações.
  */
 
-interface Ctx { href: string | null; hours?: string; timeZone?: string }
+interface Ctx { href: string | null; hours?: string; holiday?: string; timeZone?: string }
 const WhatsAppContext = createContext<Ctx>({ href: null });
 
-export function WhatsAppProvider({ href, hours, timeZone, children }: Ctx & { children: React.ReactNode }) {
-  return <WhatsAppContext.Provider value={{ href, hours, timeZone }}>{children}</WhatsAppContext.Provider>;
+export function WhatsAppProvider({ href, hours, holiday, timeZone, children }: Ctx & { children: React.ReactNode }) {
+  return <WhatsAppContext.Provider value={{ href, hours, holiday, timeZone }}>{children}</WhatsAppContext.Provider>;
 }
 
 export function useWhatsApp() {
@@ -24,11 +24,11 @@ export function useWhatsApp() {
 }
 
 /** "respondemos a partir das 8h" fora do horário (só depois de montar: o horário é do aparelho). */
-function useClosedHint(hours?: string, timeZone?: string) {
+function useClosedHint(hours?: string, timeZone?: string, holiday?: string) {
   const now = useNow();
   if (!hours || now === null) return '';
   try {
-    const st = getOpenStatus(parseBusinessHours(hours), timeZone);
+    const st = getOpenStatus(parseBusinessHours(hours, holiday), timeZone);
     if (st.isOpen) return '';
     const label = st.nextChangeLabel ?? '';
     const today = label.match(/^Abre hoje às (.+)$/);
@@ -67,10 +67,10 @@ const FLOAT_PATHS = [/^\/$/, /^\/produtos\/?$/, /^\/carrinho\/?$/, /^\/guia-de-t
 
 /** Botão pequeno no canto, que só aparece depois de rolar um pouco. */
 export function WhatsAppFloat() {
-  const { href, hours, timeZone } = useWhatsApp();
+  const { href, hours, holiday, timeZone } = useWhatsApp();
   const pathname = usePathname() ?? '';
   const [shown, setShown] = useState(false);
-  const hint = useClosedHint(hours, timeZone);
+  const hint = useClosedHint(hours, timeZone, holiday);
   const allowed = FLOAT_PATHS.some(r => r.test(pathname));
 
   useEffect(() => {

@@ -38,7 +38,7 @@ const eslintConfig = [
       // entrega) e o gancho do teste e2e do botão do WhatsApp.
       'better-tailwindcss/no-unknown-classes': ['error', {
         ignore: [
-          '^mnt-', '^sd-', '^mfa-', '^leitor-', '^overlay-', '^paid-', '^staff-insight-', '^natal-',
+          '^mnt-', '^sd-', '^mfa-', '^leitor-', '^overlay-', '^paid-', '^staff-insight-', '^natal-', '^fda-',
           '^animate-(badge-bump|heart-pop|drawer-item|pulse-subtle|measure-in)$',
           '^(theme-locked|cookie-glass|nav-progress|is-on|wa-float|etiquetas-impressao)$',
         ],

@@ -110,6 +110,8 @@ export type StoreSettings = {
   // Pausa de vendas: navega e monta carrinho, mas não compra.
   // Modo natalino da loja (cores, neve, luzes, banner de Natal). Ver src/components/christmas.
   christmasMode: boolean;
+  // Horário de fim de ano (dias especiais e férias), JSON. Ver HolidayHours em lib/business-hours.
+  holidayHours: string;
   salesPaused: boolean;
   salesPausedMessage: string;
   salesPausedUntil: string; // AAAA-MM-DD, opcional
@@ -245,6 +247,7 @@ export const STORE_DEFAULTS: StoreSettings = {
   freeShippingThresholdCents: 0,
   freeShippingMaxLossCents: 50000, // R$500 de prejuízo acumulado tolerado por padrão
   christmasMode: false,
+  holidayHours: '',
   salesPaused: false,
   salesPausedMessage: '',
   salesPausedUntil: '',

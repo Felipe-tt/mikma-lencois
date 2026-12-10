@@ -17,6 +17,7 @@ export interface PublicSettings {
   googleReviewUrl: string;
   businessHours: string;
   businessHoursTimezone: string;
+  holidayHours: string;
   salesPausedNotice: string | null;
 }
 
