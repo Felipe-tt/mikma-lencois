@@ -3,7 +3,7 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import {
-  dateIn, getOpenStatus, holidayTimeline, parseBusinessHours, parseHolidayHours, shortTime,
+  dateIn, getOpenStatus, holidayTimeline, hoursOn, parseBusinessHours, parseHolidayHours, shortTime,
   HOLIDAY_TITLE, type DayHours, type HolidayTile,
 } from '@/lib/business-hours';
 
@@ -61,8 +61,13 @@ export function FimDeAno({ businessHours, holidayHours, timeZone = 'America/Sao_
   const pause = tiles.find((t): t is Break => t.kind === 'break');
   const special = tiles.find((t): t is Day => t.kind === 'day' && t.special && !t.hours.closed && t.date >= today);
   const onBreak = !!pause && pause.from <= today;
+  // Com pausa de almoço, fechar às 11h45 não é fechar o dia: diz quando volta.
+  const closeAt = status.currentOrNextRange?.close ?? '';
+  const after = hoursOn(hours, today).ranges.find(r => r.open >= closeAt);
   const statusText = status.isOpen
-    ? `Aberto agora · fecha às ${shortTime(status.currentOrNextRange?.close ?? '')}`
+    ? after
+      ? `Aberto agora · pausa às ${shortTime(closeAt)}, volta às ${shortTime(after.open)}`
+      : `Aberto agora · fecha às ${shortTime(closeAt)}`
     : onBreak || !status.nextChangeLabel || status.nextChangeLabel === 'Fechado'
       ? 'Fechado agora'
       : `Fechado · ${shortTimes(status.nextChangeLabel).replace(/^Abre/, 'abre')}`;
