@@ -30,6 +30,17 @@ const rangesText = (h: DayHours) => h.ranges.map(r => `${shortTime(r.open)} às 
 const shortTimes = (s: string) => s.replace(/\b(\d{2}):(\d{2})\b/g, (_, h: string, m: string) => shortTime(`${h}:${m}`));
 const breakName = (t: Break) => (daysBetween(t.from, t.to) >= 6 ? 'Férias coletivas' : 'Fechado');
 
+// Régua comum a todas as barrinhas: da primeira abertura ao último fechamento
+// da fita, para os dias ficarem comparáveis (sábado curto parece curto).
+type Scale = { from: number; to: number };
+const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+function dayScale(tiles: HolidayTile[]): Scale {
+  const ranges = tiles.flatMap(t => (t.kind === 'day' ? t.hours.ranges : []));
+  if (!ranges.length) return { from: 0, to: 1440 };
+  return { from: Math.min(...ranges.map(r => minutes(r.open))), to: Math.max(...ranges.map(r => minutes(r.close))) };
+}
+const pct = (t: string, s: Scale) => ((minutes(t) - s.from) / Math.max(1, s.to - s.from)) * 100;
+
 interface Props {
   businessHours: string;
   holidayHours: string;
@@ -77,6 +88,7 @@ export function FimDeAno({ businessHours, holidayHours, timeZone = 'America/Sao_
       : `${breakName(pause)} de ${dm(pause.from)} a ${dm(pause.to)}`
     : special ? `${wd(special.date)} ${dm(special.date)}, ${rangesText(special.hours)}` : '';
   const title = holiday.title.trim() || HOLIDAY_TITLE;
+  const scale = dayScale(tiles);
   const scroll = (dir: number) => track.current?.scrollBy({ left: dir * track.current.clientWidth * 0.75, behavior: 'smooth' });
 
   return (
@@ -122,7 +134,7 @@ export function FimDeAno({ businessHours, holidayHours, timeZone = 'America/Sao_
                 {tiles.map((t, i) => (
                   <li key={t.kind === 'day' ? t.date : `f${t.from}`} className="shrink-0" style={{ '--i': Math.min(i, 14) } as React.CSSProperties}>
                     {t.kind === 'day'
-                      ? <Estacao tile={t} today={today} first={i === 0} last={i === tiles.length - 1} back={tiles[i - 1]?.kind === 'break'} />
+                      ? <Estacao tile={t} today={today} first={i === 0} last={i === tiles.length - 1} back={tiles[i - 1]?.kind === 'break'} scale={scale} />
                       : <Trecho tile={t} today={today} first={i === 0} last={i === tiles.length - 1} />}
                   </li>
                 ))}
@@ -198,13 +210,13 @@ function MiniMapa({ tiles, today }: { tiles: HolidayTile[]; today: string }) {
 }
 
 /** Um dia: nome, número, a estação na linha e o horário embaixo. */
-function Estacao({ tile, today, first, last, back }: { tile: Day; today: string; first: boolean; last: boolean; back: boolean }) {
+function Estacao({ tile, today, first, last, back, scale }: { tile: Day; today: string; first: boolean; last: boolean; back: boolean; scale: Scale }) {
   const isToday = tile.date === today;
   const closed = tile.hours.closed;
   const star = tile.special && !closed;
   const monthStart = first || tile.date.endsWith('-01');
   return (
-    <div className={`flex w-[74px] flex-col items-center text-center sm:w-[82px] ${closed && !isToday ? 'opacity-60' : ''}`}>
+    <div className={`flex w-[80px] flex-col items-center text-center sm:w-[86px] ${closed && !isToday ? 'opacity-60' : ''}`}>
       <span className={`h-4 text-[10px] font-semibold tracking-[0.12em] uppercase ${isToday || back ? 'text-clay' : 'text-faint'}`}>
         {isToday ? 'Hoje' : back ? 'Volta' : wd(tile.date)}
       </span>
@@ -231,12 +243,27 @@ function Estacao({ tile, today, first, last, back }: { tile: Day; today: string;
         </span>
       </span>
 
-      <span className="tabular-nums mt-2 flex min-h-[30px] flex-col gap-0.5 text-[10.5px] leading-tight">
-        {closed
-          ? <span className="text-faint">Fechado</span>
-          : tile.hours.ranges.map(r => (
-            <span key={r.open} className={star ? 'fda-gold font-semibold' : 'text-mid'}>{shortTime(r.open)}–{shortTime(r.close)}</span>
-          ))}
+      {/* Horário como uma barrinha do dia: cada trecho aberto é um traço e a
+          pausa do almoço fica como um vão. Embaixo, só de que hora a que hora. */}
+      <span className="mt-2.5 flex min-h-[26px] flex-col items-center gap-1.5">
+        {closed ? (
+          <span className="text-[10.5px] text-faint">Fechado</span>
+        ) : (
+          <>
+            <span aria-hidden="true" className="relative block h-[5px] w-14 rounded-full bg-ink/[0.07]">
+              {tile.hours.ranges.map(r => (
+                <span key={r.open} className={`absolute inset-y-0 rounded-full ${star ? 'fda-gold-bg' : 'bg-ink/45'}`}
+                  style={{ left: `${pct(r.open, scale)}%`, right: `${100 - pct(r.close, scale)}%` }} />
+              ))}
+            </span>
+            <span className={`tabular-nums text-[10.5px] leading-none whitespace-nowrap sm:text-[11px] ${star ? 'fda-gold font-semibold' : 'text-mid'}`}>
+              {shortTime(tile.hours.ranges[0].open)}
+              <span className="mx-[3px] font-normal text-faint">–</span>
+              {shortTime(tile.hours.ranges[tile.hours.ranges.length - 1].close)}
+            </span>
+            <span className="sr-only">{rangesText(tile.hours)}</span>
+          </>
+        )}
       </span>
       {star && <span className="sr-only">, horário especial</span>}
     </div>
