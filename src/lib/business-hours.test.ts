@@ -85,3 +85,13 @@ describe('linha do tempo no meio das férias', () => {
     expect(holidayTimeline(hours, '2026-12-28')[0]).toEqual({ kind: 'break', from: '2026-12-21', to: '2027-01-03', back: '2027-01-04' });
   });
 });
+
+describe('fita começa hoje quando o primeiro dia marcado está perto', () => {
+  const hours = parseBusinessHours(undefined, JSON.stringify({ on: true, days: { '2026-12-12': { closed: false, ranges: [{ open: '08:30', close: '12:30' }] } } }));
+  it('inclui hoje', () => {
+    expect(holidayTimeline(hours, '2026-12-11')[0]).toMatchObject({ kind: 'day', date: '2026-12-11' });
+  });
+  it('longe demais: começa no primeiro marcado', () => {
+    expect(holidayTimeline(hours, '2026-11-20')[0]).toMatchObject({ date: '2026-12-12' });
+  });
+});
