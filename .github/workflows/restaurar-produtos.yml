@@ -96,7 +96,7 @@ jobs:
           IDS: ${{ inputs.ids }}
         run: |
           set -euo pipefail
-          if ! printf '%s' "$IDS" | grep -Eq '^[A-Za-z0-9_, -]*$'; then echo "::error::ids inválidos"; exit 1; fi
+          if [ -n "$IDS" ] && ! printf '%s\n' "$IDS" | grep -Eq '^[A-Za-z0-9_, -]+$'; then echo "::error::ids inválidos"; exit 1; fi
           flags=()
           [ "$APLICAR" = "true" ] && flags+=(--aplicar)
           ids=$(printf '%s' "$IDS" | tr -d ' ')
