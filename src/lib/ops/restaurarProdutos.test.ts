@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickMissing, storagePaths } from '../../../scripts/lib/restaurar-produtos.mjs';
+import { pickMissing, productKey, recreatedBy, storagePaths } from '../../../scripts/lib/restaurar-produtos.mjs';
 
 const foto = (p: string) => `https://firebasestorage.googleapis.com/v0/b/x.appspot.com/o/${encodeURIComponent(p)}?alt=media&token=t`;
 
@@ -36,5 +36,26 @@ describe('restaurar produtos apagados', () => {
   it('acha as fotos do Storage nas URLs do produto', () => {
     expect(storagePaths({ images: [foto('products/x/1.webp'), 'https://outro.site/o/nada?x'], cores: { azul: foto('products/x/azul.webp') } }))
       .toEqual(['products/x/1.webp', 'products/x/azul.webp']);
+  });
+});
+
+describe('apagados que foram recriados', () => {
+  const v = (color: string) => [{ id: '1', size: 'solteiro', color: '#f00', colorName: color, fabric: 'malha' }];
+  const backup = { name: 'b1', docs: [
+    { p: 'products/velhoRosa', d: { category: 'Jogos de cama', variants: v('Rosa') } },
+    { p: 'products/velhoAzul', d: { category: 'Jogos de cama', variants: v('Azul') } },
+    { p: 'products/salmaoAntigo', d: { category: 'Jogos de cama', variants: v('Salmão') } },
+    { p: 'products/velhoSalmao', d: { category: 'Jogos de cama', variants: v('Salmão') } },
+  ] };
+  const atuais = [
+    { id: 'novoRosa', data: { category: 'Jogos de cama', variants: v('rosa ') } },
+    { id: 'salmaoAntigo', data: { category: 'Jogos de cama', variants: v('Salmão') } },
+  ];
+
+  it('marca só quem tem um igual cadastrado depois do backup', () => {
+    const missing = pickMissing([backup], new Set(atuais.map(a => a.id)));
+    const r = recreatedBy(missing, atuais, [backup]);
+    expect([...r]).toEqual([['velhoRosa', 'novoRosa']]);
+    expect(productKey({ category: 'Fronhas', variants: [] })).toBe('fronhas|');
   });
 });

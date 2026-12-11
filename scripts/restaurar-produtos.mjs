@@ -3,7 +3,7 @@
  * Traz de volta produtos apagados pelo painel, a partir dos backups diários
  * (firestore-backup.mjs). Usado pelo workflow restaurar-produtos.yml.
  *   Ver o que voltaria:  BACKUP_KEY=... node scripts/restaurar-produtos.mjs a.mikmabk b.mikmabk
- *   Restaurar:           ... --aplicar [--ids=id1,id2]
+ *   Restaurar:           ... --aplicar [--ids=id1,id2] [--so-nao-recriados]
  * Os arquivos vão do backup mais novo para o mais antigo: cada produto volta
  * do mais novo que o tem. Volta o produto, as subcoleções dele e o estoque.
  * Nunca sobrescreve: documento que já existe fica como está.
@@ -15,11 +15,12 @@ import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, Timestamp, GeoPoint } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { decodeValue, open } from './lib/backup-format.mjs';
-import { pickMissing, storagePaths } from './lib/restaurar-produtos.mjs';
+import { pickMissing, recreatedBy, storagePaths } from './lib/restaurar-produtos.mjs';
 
 const args = process.argv.slice(2);
 const files = args.filter(a => !a.startsWith('--'));
 const apply = args.includes('--aplicar');
+const onlyNotRecreated = args.includes('--so-nao-recriados');
 const idsArg = args.find(a => a.startsWith('--ids='))?.slice(6).split(',').map(s => s.trim()).filter(Boolean);
 const password = process.env.BACKUP_KEY;
 const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
@@ -37,10 +38,20 @@ const backups = files.map(f => ({
   name: f.split('/').pop(),
   docs: open(readFileSync(f), password).split('\n').filter(Boolean).map(l => JSON.parse(l)),
 }));
-const current = new Set((await db.collection('products').listDocuments()).map(r => r.id));
-const missing = pickMissing(backups, current, idsArg ? new Set(idsArg) : undefined);
+const currentSnap = await db.collection('products').get();
+const current = new Set(currentSnap.docs.map(d => d.id));
+const allMissing = pickMissing(backups, current, idsArg ? new Set(idsArg) : undefined);
+// Um apagado com um igual cadastrado depois (mesma categoria, tamanho, cor e
+// tecido) foi recriado: com --so-nao-recriados, fica de fora.
+const recreated = recreatedBy(allMissing, currentSnap.docs.map(d => ({ id: d.id, data: d.data() })), backups);
+const missing = onlyNotRecreated ? allMissing.filter(m => !recreated.has(m.id)) : allMissing;
 
-console.log(`${current.size} produtos no banco agora. Apagados que estão nos backups: ${missing.length}\n`);
+console.log(`${current.size} produtos no banco agora. Apagados que estão nos backups: ${allMissing.length}, recriados: ${recreated.size}${onlyNotRecreated ? ' (ficam de fora)' : ''}\n`);
+for (const [gone, now] of recreated) {
+  const g = allMissing.find(m => m.id === gone);
+  console.log(`  recriado: ${gone} (${g?.data.name ?? ''}) tem igual no banco: ${now}`);
+}
+if (recreated.size) console.log('');
 
 /** Situação de cada foto: no lugar, na lixeira (dá pra voltar) ou perdida. */
 async function photoState(path) {
@@ -56,10 +67,11 @@ for (const m of missing) {
   const photos = await Promise.all(storagePaths(m.data).map(photoState));
   plan.push({ ...m, photos });
   const d = m.data;
-  const price = typeof d.price === 'number' ? `R$ ${d.price.toFixed(2).replace('.', ',')}` : '';
+  const price = typeof d.price === 'number' ? `R$ ${(d.price / 100).toFixed(2).replace('.', ',')}` : '';
+  const cores = [...new Set((d.variants ?? []).map(v => `${v.size} ${v.colorName || v.color} ${v.fabric}`))].join(', ');
   const inv = m.docs.filter(x => x.p.startsWith('inventory/')).length;
   const count = s => photos.filter(p => p.state === s).length;
-  console.log(`- ${m.id}  ${d.name ?? '(sem nome)'}  ${price}  ${d.active === false ? 'oculto' : 'visível'}`);
+  console.log(`- ${m.id}  ${d.name ?? '(sem nome)'}  ${price}  ${d.active === false ? 'oculto' : 'visível'}  [${cores}]`);
   console.log(`    backup ${m.backup} · ${inv} variante(s) de estoque · fotos: ${count('ok')} no lugar, ${count('lixeira')} na lixeira, ${count('perdida')} perdida(s)`);
 }
 
