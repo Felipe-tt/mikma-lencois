@@ -1,0 +1,104 @@
+name: Firestore · restaurar produtos apagados
+
+# Rodado manualmente. Procura nos backups diários (backup-firestore.yml) os
+# produtos que não existem mais no banco e mostra a lista. Com "aplicar",
+# traz de volta produto, estoque e fotos (lixeira do Storage), sem
+# sobrescrever nada que já existe. Ver scripts/restaurar-produtos.mjs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      aplicar:
+        description: 'Restaurar de verdade (sem isso, só lista)'
+        type: boolean
+        default: false
+      ids:
+        description: 'Só estes produtos (ids separados por vírgula; vazio = todos da lista)'
+        type: string
+        default: ''
+      dias:
+        description: 'Olhar os backups de quantos dias para trás'
+        type: number
+        default: 3
+
+permissions:
+  contents: read
+  actions: read # baixar os backups (artifacts de outros runs)
+  id-token: write # identidade federada no Google Cloud
+
+concurrency:
+  group: restaurar-produtos
+  cancel-in-progress: false
+
+jobs:
+  restaurar:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            github.com:443
+            api.github.com:443
+            *.githubusercontent.com:443
+            *.blob.core.windows.net:443
+            registry.npmjs.org:443
+            nodejs.org:443
+            *.googleapis.com:443
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Dependências (sem scripts de instalação)
+        run: npm ci --ignore-scripts
+
+      - name: Baixar os backups
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIAS: ${{ inputs.dias }}
+        run: |
+          set -euo pipefail
+          case "$DIAS" in ''|*[!0-9]*) echo "::error::dias inválido"; exit 1;; esac
+          desde=$(date -u -d "$DIAS days ago" +%Y-%m-%dT%H:%M:%SZ)
+          mkdir -p "$RUNNER_TEMP/bk"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq ".artifacts | map(select((.name | startswith(\"firestore-\")) and (.expired | not) and .created_at >= \"$desde\")) | sort_by(.created_at) | reverse | .[] | \"\(.id) \(.created_at)\"" \
+            > "$RUNNER_TEMP/lista.txt"
+          n=0
+          while read -r id quando; do
+            n=$((n + 1))
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/a.zip"
+            unzip -p "$RUNNER_TEMP/a.zip" > "$RUNNER_TEMP/bk/$(printf '%02d' "$n")-$quando.mikmabk"
+          done < "$RUNNER_TEMP/lista.txt"
+          if [ "$n" = 0 ]; then echo "::error::Nenhum backup nos últimos $DIAS dias"; exit 1; fi
+          ls -1 "$RUNNER_TEMP/bk"
+
+      - name: Entrar no Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: mikma-lencois
+          workload_identity_provider: projects/915579306587/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: firebase-adminsdk-fbsvc@mikma-lencois.iam.gserviceaccount.com
+
+      - name: Restaurar
+        env:
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          APLICAR: ${{ inputs.aplicar }}
+          IDS: ${{ inputs.ids }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$IDS" | grep -Eq '^[A-Za-z0-9_, -]*$'; then echo "::error::ids inválidos"; exit 1; fi
+          flags=()
+          [ "$APLICAR" = "true" ] && flags+=(--aplicar)
+          ids=$(printf '%s' "$IDS" | tr -d ' ')
+          [ -n "$ids" ] && flags+=("--ids=$ids")
+          node scripts/restaurar-produtos.mjs "$RUNNER_TEMP"/bk/*.mikmabk "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
