@@ -49,3 +49,30 @@ export function storagePaths(value) {
   walk(value);
   return [...out];
 }
+
+/** Assinatura de um produto: categoria e as variantes (tamanho, cor, tecido). */
+export function productKey(p) {
+  const vs = (p?.variants ?? [])
+    .map(v => [v.size, String(v.colorName || v.color || '').trim().toLowerCase(), String(v.fabric ?? '').trim().toLowerCase()].join('/'))
+    .sort();
+  return `${String(p?.category ?? '').toLowerCase()}|${vs.join(',')}`;
+}
+
+/**
+ * Apagados que foram recriados: há no banco um produto igual (mesma
+ * categoria, tamanho, cor e tecido) que ainda não existia no backup de onde
+ * o apagado vem, ou seja, cadastrado depois. Cada atual cobre um apagado só.
+ * Devolve Map(id apagado, id do atual).
+ */
+export function recreatedBy(missing, currentProducts, backups) {
+  const inBackup = new Map(backups.map(b => [b.name, new Set(b.docs.filter(x => x.p.split('/').length === 2 && x.p.startsWith('products/')).map(x => x.p.slice(9)))]));
+  const used = new Set();
+  const out = new Map();
+  for (const m of missing) {
+    const before = inBackup.get(m.backup) ?? new Set();
+    const key = productKey(m.data);
+    const twin = currentProducts.find(c => !used.has(c.id) && !before.has(c.id) && productKey(c.data) === key);
+    if (twin) { used.add(twin.id); out.set(m.id, twin.id); }
+  }
+  return out;
+}

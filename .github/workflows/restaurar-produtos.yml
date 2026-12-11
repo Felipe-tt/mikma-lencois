@@ -16,6 +16,10 @@ on:
         description: 'Só estes produtos (ids separados por vírgula; vazio = todos da lista)'
         type: string
         default: ''
+      so_nao_recriados:
+        description: 'Deixar de fora os apagados que já foram cadastrados de novo'
+        type: boolean
+        default: true
       dias:
         description: 'Olhar os backups de quantos dias para trás'
         type: number
@@ -94,11 +98,13 @@ jobs:
           NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ secrets.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
           APLICAR: ${{ inputs.aplicar }}
           IDS: ${{ inputs.ids }}
+          SO_NAO_RECRIADOS: ${{ inputs.so_nao_recriados }}
         run: |
           set -euo pipefail
           if [ -n "$IDS" ] && ! printf '%s\n' "$IDS" | grep -Eq '^[A-Za-z0-9_, -]+$'; then echo "::error::ids inválidos"; exit 1; fi
           flags=()
           [ "$APLICAR" = "true" ] && flags+=(--aplicar)
+          [ "$SO_NAO_RECRIADOS" = "true" ] && flags+=(--so-nao-recriados)
           ids=$(printf '%s' "$IDS" | tr -d ' ')
           [ -n "$ids" ] && flags+=("--ids=$ids")
           node scripts/restaurar-produtos.mjs "$RUNNER_TEMP"/bk/*.mikmabk "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
