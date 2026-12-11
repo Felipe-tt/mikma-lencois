@@ -1307,44 +1307,64 @@ html.dark [data-natal] {
 }
 
 /* ── Horário de fim de ano na home (components/christmas/FimDeAno) ── */
+.fda-root { --fda-gold: 176 124 28; }
+html.dark .fda-root { --fda-gold: 236 190 96; }
+.fda-gold { color: rgb(var(--fda-gold)); }
+.fda-gold-bg { background: rgb(var(--fda-gold)); }
+/* Cartão: papel com um brilho quente no canto, sem borda pesada. */
+.fda-card {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgb(var(--c-clay) / 0.07), transparent 55%),
+    rgb(var(--c-paper));
+  box-shadow: inset 0 0 0 1px rgb(var(--c-mist)), 0 10px 30px -22px rgb(0 0 0 / 0.35);
+}
 .fda-panel {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 420ms cubic-bezier(.22, 1, .36, 1);
+  transition: grid-template-rows 460ms cubic-bezier(.22, 1, .36, 1);
 }
 .fda-root[data-open] .fda-panel { grid-template-rows: 1fr; }
 .fda-chevron { transition: transform 300ms cubic-bezier(.22, 1, .36, 1); }
 .fda-root[data-open] .fda-chevron { transform: rotate(180deg); }
-/* Férias: listras de bengala doce bem leves. */
+/* Férias: bengala doce. No painel (fda-pausa), bem mais leve. */
+.fda-bengala {
+  background: repeating-linear-gradient(-45deg, rgb(var(--c-clay)) 0 5px, rgb(var(--c-clay) / 0.28) 5px 10px);
+}
 .fda-pausa {
   background:
     repeating-linear-gradient(-45deg, rgb(var(--c-clay) / 0.07) 0 8px, transparent 8px 16px),
     rgb(var(--c-clay) / 0.04);
 }
-/* Bolinha verde de aberto agora respira. */
-.fda-dot[data-on]::after {
+.fda-seta {
+  background: rgb(var(--c-paper) / 0.92);
+  box-shadow: inset 0 0 0 1px rgb(var(--c-mist)), 0 4px 12px -6px rgb(0 0 0 / 0.3);
+}
+/* Bolinha de aberto agora e o hoje da linha respiram. */
+.fda-dot[data-on]::after, .fda-hoje::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background: inherit;
+  background: rgb(var(--c-clay));
 }
+.fda-dot[data-on]::after { background: inherit; }
 @media (prefers-reduced-motion: no-preference) {
-  .fda-dot[data-on]::after { animation: fda-pulse 2.4s ease-out infinite; }
-  .fda-root[data-open] .fda-tile { animation: fda-in 520ms cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i) * 45ms + 80ms); }
-  .fda-folha { animation: fda-folha 700ms cubic-bezier(.22, 1, .36, 1) both; transform-origin: 50% 0; }
-  .fda-estrela { animation: natal-twinkle 2.6s ease-in-out infinite; display: inline-block; }
+  .fda-dot[data-on]::after, .fda-hoje::after { animation: fda-pulse 2.4s ease-out infinite; }
+  .fda-estrela { display: inline-block; animation: natal-twinkle 2.6s ease-in-out infinite; }
+  /* Abrindo: a linha se desenha da esquerda para a direita e as estações aparecem atrás dela. */
+  .fda-root[data-open] .fda-trilho { animation: fda-draw 420ms cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i) * 55ms + 60ms); transform-origin: left center; }
+  .fda-root[data-open] .fda-no { animation: fda-pop 420ms cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(var(--i) * 55ms + 200ms); }
 }
 @keyframes fda-pulse {
-  0% { transform: scale(1); opacity: 0.55; }
-  70%, 100% { transform: scale(3.2); opacity: 0; }
+  0% { transform: scale(1); opacity: 0.5; }
+  70%, 100% { transform: scale(3); opacity: 0; }
 }
-@keyframes fda-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.97); }
-  to { opacity: 1; transform: none; }
+@keyframes fda-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
-@keyframes fda-folha {
-  from { opacity: 0; transform: perspective(200px) rotateX(-70deg); }
+@keyframes fda-pop {
+  from { opacity: 0; transform: scale(0.3); }
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {

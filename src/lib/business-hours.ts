@@ -364,7 +364,8 @@ export function holidayTimeline(hours: BusinessHours, today: string): HolidayTil
   if (today > end) return [];
   // Monta desde o primeiro dia marcado e só no fim tira o que já passou:
   // no meio das férias o bloco continua mostrando o período inteiro.
-  const start = dates[0];
+  // Hoje entra na fita se faltar até duas semanas para o primeiro dia marcado.
+  const start = today < dates[0] && addDays(today, 14) >= dates[0] ? today : dates[0];
 
   const days: { date: string; hours: DayHours; special: boolean }[] = [];
   for (let d = start; d <= end && days.length < 70; d = addDays(d, 1)) {
