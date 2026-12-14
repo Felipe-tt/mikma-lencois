@@ -138,35 +138,83 @@ function formatDateTime(value: unknown): string {
   try {
     return new Intl.DateTimeFormat('pt-BR', {
       day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hour: '2-digit', minute: '2-digit',
     }).format(d);
   } catch { return String(value); }
+}
+
+/** "hoje às 14:32", "ontem às 09:10", "12/12 às 10:00" (com o ano, se for outro). */
+function quando(value: unknown): string {
+  const d = toDate(value);
+  if (!d) return '-';
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const hoje = new Date();
+  const dia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dias = Math.round((dia(hoje) - dia(d)) / 86_400_000);
+  if (dias === 0) return `hoje às ${hora}`;
+  if (dias === 1) return `ontem às ${hora}`;
+  const data = d.toLocaleDateString('pt-BR', d.getFullYear() === hoje.getFullYear()
+    ? { day: '2-digit', month: '2-digit' }
+    : { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return `${data} às ${hora}`;
 }
 
 function Row({ label, value, mono }: { label: string; value?: string | null; mono?: boolean }) {
   if (!value) return null;
   return (
     <div className="flex items-start justify-between gap-4 border-b border-warm py-2.5 last:border-0">
-      <span className="shrink-0 text-[12px] text-faint">{label}</span>
-      <span className={`text-right text-[13px] text-ink ${mono ? 'font-mono text-[11px] break-all' : 'font-medium'}`}>{value}</span>
+      <span className="shrink-0 text-[13px] text-faint">{label}</span>
+      <span className={`text-right text-[14px] text-ink ${mono ? 'font-mono text-[11px] break-all' : 'font-medium'}`}>{value}</span>
     </div>
   );
 }
 
 const CARD_ICONS: Record<string, React.FC<{ size?: number; className?: string }>> = {
-  user: IconUser, card: IconCard, pin: IconPin, truck: IconTruck, clock: IconClock,
+  user: IconUser, card: IconCard, pin: IconPin, truck: IconTruck, clock: IconClock, box: IconProducts,
 };
 
-function Card({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
+function Card({ title, icon, hint, children }: { title: string; icon: string; hint?: string; children: React.ReactNode }) {
   const IconComp = CARD_ICONS[icon];
   return (
-    <div className="bg-paper border border-mist overflow-hidden rounded-xl">
-      <div className="border-mist flex items-center gap-2 border-b bg-warm px-5 py-3.5">
-        {IconComp && <IconComp size={13} className="text-mid" />}
-        <p className="text-[12px] font-bold tracking-wide text-ink uppercase">{title}</p>
+    <section className="bg-paper border border-mist overflow-hidden rounded-2xl">
+      <div className="flex items-center gap-2.5 px-5 pt-4 pb-1">
+        {IconComp && <IconComp size={16} className="shrink-0 text-clay" />}
+        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+        {hint && <span className="ml-auto text-[12px] text-faint">{hint}</span>}
       </div>
-      <div className="px-5 py-1">{children}</div>
-    </div>
+      <div className="px-5 pb-3">{children}</div>
+    </section>
+  );
+}
+
+// Caminho normal de um pedido, do pagamento à entrega.
+const PASSOS: Array<{ status: Order['status']; label: string }> = [
+  { status: 'paid', label: 'Pago' },
+  { status: 'preparing', label: 'Separando' },
+  { status: 'shipped', label: 'Enviado' },
+  { status: 'delivered', label: 'Entregue' },
+];
+
+/** Em que passo o pedido está, em bolinhas: o seller vê de relance o que já foi e o que falta. */
+function Passos({ status }: { status: Order['status'] }) {
+  const atual = PASSOS.findIndex(p => p.status === status);
+  if (atual < 0) return null;
+  return (
+    <ol aria-label="Andamento do pedido" className="flex items-start">
+      {PASSOS.map((p, i) => {
+        const feito = i < atual, agora = i === atual;
+        return (
+          <li key={p.status} aria-current={agora ? 'step' : undefined} className="relative flex flex-1 flex-col items-center gap-1.5">
+            {i > 0 && <span aria-hidden="true" className={`absolute top-3.5 right-1/2 h-0.5 w-full ${i <= atual ? 'bg-clay' : 'bg-mist'}`} />}
+            <span className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold ${
+              feito ? 'bg-clay text-paper' : agora ? 'bg-clay text-paper ring-4 ring-clay/20' : 'border border-mist bg-warm text-faint'}`}>
+              {feito ? <IconCheck size={13} /> : i + 1}
+            </span>
+            <span className={`text-[12px] ${agora ? 'font-bold text-ink' : feito ? 'font-medium text-mid' : 'text-faint'}`}>{p.label}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -705,6 +753,16 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   // Só dígitos, sem o 55 (o cadastro guarda o celular com DDD).
   const customerPhone = ((customer as (User & { phone?: string }) | null)?.phone ?? '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '') || null;
   const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
+  const nomeCliente = (customer?.name || (order as Order & { customerName?: string }).customerName || '').trim().split(/\s+/).slice(0, 2).join(' ');
+  const pecas = order.items.reduce((s, i) => s + i.quantity, 0);
+  const carrierPedido = order.delivery?.carrier ?? (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier;
+  const envioCurto = !carrierPedido ? '-'
+    : carrierPedido === 'pickup' ? 'Retirada'
+    : carrierPedido === 'uber_direct' ? 'Motoboy'
+    : carrierPedido.startsWith('correios_sedex') ? 'SEDEX'
+    : carrierPedido.startsWith('correios_pac') ? 'PAC'
+    : carrierPedido.startsWith('jadlog') ? 'Jadlog'
+    : carrierNameVendor(carrierPedido);
   const isPickupOrder = (order.delivery?.carrier ?? (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier) === 'pickup';
 
   // Pagamento: mesmo card, renderizado antes do Cliente quando o pedido
@@ -717,21 +775,53 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           <span className="text-[10px] text-amber-600">· AbacatePay Dev Mode, nenhum valor real</span>
         </div>
       )}
-      <Row label="Método" value={order.payment.method === 'card'
-        ? ((order.payment.installments ?? 1) > 1 ? `Cartão ${order.payment.installments}x` : 'Cartão à vista')
-        : 'PIX'} />
       {/* Status do PAGAMENTO, não do pedido: "A caminho" aqui confundia. */}
-      <Row label="Status" value={
+      <Row label="Situação" value={
         order.payment.paidAt ? 'Pago'
           : order.payment.lateCaptureTxId ? 'Recebido depois do cancelamento'
           : order.status === 'payment_expired' ? 'PIX expirado'
           : order.status === 'cancelled' ? 'Não pago'
           : 'Aguardando pagamento'
       } />
-      <Row label="Pago em" value={order.payment.paidAt ? formatDateTime(order.payment.paidAt) : null} />
-      {order.payment.method === 'card' && (
-        <Row label="Parcelas" value={`${order.payment.installments}x`} />
-      )}
+      <Row label="Como pagou" value={order.payment.method === 'card'
+        ? ((order.payment.installments ?? 1) > 1 ? `Cartão em ${order.payment.installments}x` : 'Cartão à vista')
+        : 'PIX'} />
+      <Row label="Quando" value={order.payment.paidAt ? quando(order.payment.paidAt) : null} />
+      {/* Mesma conta da página do pedido do cliente: produtos + frete - descontos = total. */}
+      <div className="border-b border-warm py-2.5">
+        {(() => {
+          const o = order as typeof order & { productsCents?: number; shippingCents?: number; pixDiscountCents?: number; couponDiscountCents?: number };
+          const products = o.productsCents ?? subtotal;
+          const discount = order.discountCents ?? 0;
+          const shipping = o.shippingCents ?? Math.max(0, order.totalCents - products + discount);
+          const pix = o.pixDiscountCents ?? 0;
+          const coupon = o.couponDiscountCents ?? (discount - pix);
+          return (
+            <div className="flex flex-col gap-1">
+              <div className="flex justify-between text-[13px] text-mid">
+                <span>Peças</span><span className="tabular-nums">{formatCurrency(products)}</span>
+              </div>
+              <div className="flex justify-between text-[13px] text-mid">
+                <span>Frete</span><span className="tabular-nums">{shipping === 0 ? 'Grátis' : formatCurrency(shipping)}</span>
+              </div>
+              {pix > 0 && (
+                <div className="flex justify-between text-[13px] text-emerald-600">
+                  <span>Desconto no PIX</span><span className="tabular-nums">- {formatCurrency(pix)}</span>
+                </div>
+              )}
+              {coupon > 0 && (
+                <div className="flex justify-between text-[13px] text-emerald-600">
+                  <span>Cupom{order.couponCode ? ` ${order.couponCode}` : ''}</span><span className="tabular-nums">- {formatCurrency(coupon)}</span>
+                </div>
+              )}
+              <div className="mt-1 flex justify-between">
+                <span className="text-[14px] font-bold text-ink">{order.payment.paidAt ? 'Total pago' : 'Total'}</span>
+                <span className="tabular-nums text-[16px] font-bold text-ink">{formatCurrency(order.totalCents)}</span>
+              </div>
+            </div>
+          );
+        })()}
+      </div>
       {order.payment.method === 'pix' && order.payment.pixCopyPaste && order.status === 'pending_payment' && (
         <div className="border-b border-warm py-2.5">
           <button onClick={() => copy(order.payment.method === 'pix' ? order.payment.pixCopyPaste! : '', 'pix')}
@@ -785,23 +875,47 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
 
   return (
     <div className="mx-auto max-w-5xl">
-      {/* Header */}
-      <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <button onClick={() => router.back()} aria-label="Voltar" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-xl text-faint transition-colors hover:bg-paper hover:text-ink">
+      {/* Cabeçalho: de quem é, quanto, como vai e em que passo está. */}
+      <div className="mb-5 flex items-start gap-2">
+        <button onClick={() => router.back()} aria-label="Voltar" className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-faint transition-colors hover:bg-paper hover:text-ink">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M19 12H5M12 5l-7 7 7 7"/>
           </svg>
         </button>
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-xl font-normal whitespace-nowrap text-ink">Pedido #{order.id.slice(-8).toUpperCase()}</h1>
-          <p className="text-[13px] text-faint">Criado em {formatDateTime(order.createdAt)}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="font-display text-[22px] leading-tight font-normal text-ink">
+              {nomeCliente ? `Pedido de ${nomeCliente}` : `Pedido #${order.id.slice(-8).toUpperCase()}`}
+            </h1>
+            <span className={STATUS_BADGE[order.status] ?? 'badge'}>{STATUS_LABELS[order.status]}</span>
+          </div>
+          <p className="mt-1 text-[13px] text-faint">
+            {nomeCliente && <span className="font-mono">#{order.id.slice(-8).toUpperCase()} · </span>}
+            Feito {quando(order.createdAt)}
+          </p>
         </div>
-        {/* No celular o selo desce para baixo do título, alinhado com ele */}
-        <div className="basis-full pl-[44px] sm:basis-auto sm:pl-0">
-          <span className={STATUS_BADGE[order.status] ?? 'badge'}>
-            {STATUS_LABELS[order.status]}
-          </span>
+      </div>
+
+      <div className="bg-paper border border-mist mb-4 rounded-2xl px-5 py-4">
+        <div className="grid grid-cols-3 gap-3 text-center">
+          <div>
+            <p className="text-[11px] text-faint">Peças</p>
+            <p className="tabular-nums text-[17px] font-semibold text-ink">{pecas}</p>
+          </div>
+          <div>
+            <p className="text-[11px] text-faint">{order.payment.paidAt ? 'Pago' : 'Total'}</p>
+            <p className="tabular-nums text-[17px] font-semibold text-ink">{formatCurrency(order.totalCents)}</p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] text-faint">Envio</p>
+            <p className="truncate text-[15px] font-semibold text-ink">{envioCurto}</p>
+          </div>
         </div>
+        {PASSOS.some(p => p.status === order.status) && (
+          <div className="border-mist mt-4 border-t pt-4">
+            <Passos status={order.status} />
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-4">
@@ -966,8 +1080,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         {/* ── Alerta de ação necessária ── */}
         {order.status === 'paid' && (
           <div className="rounded-xl border-2 border-clay-l bg-clay-l/5 px-5 py-4">
-            <p className="mb-1 text-[14px] font-bold text-ink">Este pedido foi pago e está esperando você!</p>
-            <p className="mb-3 text-[12px] text-mid">Comece a separar os itens e clique no botão abaixo quando terminar.</p>
+            <p className="mb-1 text-[15px] font-bold text-ink">Próximo passo: separar as peças</p>
+            <p className="mb-3 text-[13px] text-mid">O pagamento caiu. Pegue as peças da lista &quot;O que separar&quot; e toque no botão quando começar.</p>
             <button onClick={advanceStatus} disabled={updating}
               className="w-full rounded-xl bg-clay-l py-3 text-[13px] font-bold text-paper transition-colors hover:bg-clay-d disabled:opacity-50">
               {updating ? 'Salvando…' : 'Comecei a separar o pedido'}
@@ -1196,152 +1310,111 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
 
         {order.status === 'pending_payment' && paymentCard}
 
-        {/* ── Cliente ── */}
-        <Card title="Cliente" icon="user">
-          {customer ? (
-            <>
-              <Row label="Nome" value={customer.name} />
-              <Row label="E-mail" value={customer.email} />
-              {/* Comprou sem cadastro: não tem senha. Para ver o pedido em
-                  outro aparelho, usa "Receber link por e-mail" na página dele. */}
-              <Row label="Cadastro" value={(customer as { guest?: boolean }).guest ? 'Sem cadastro (link de acesso por e-mail)' : null} />
-              <Row label="CPF" value={customer.cpf ? customer.cpf : piiFailed ? 'Indisponível agora, tente mais tarde' : 'Não informado'} />
-              {customerPhone && (
-                <div className="flex items-center justify-between gap-4 border-b border-warm py-2.5">
-                  <span className="shrink-0 text-[12px] text-faint">Telefone</span>
-                  <span className="flex items-center gap-1.5">
-                    <a href={`tel:+55${customerPhone}`} className="text-[13px] font-medium text-ink transition-colors hover:text-clay">{maskPhone(customerPhone)}</a>
-                    <a href={`https://wa.me/55${customerPhone}`} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex min-h-8 items-center rounded-full bg-emerald-50 px-2.5 text-[11px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-100">
-                      WhatsApp
-                    </a>
+        {/* ── Itens: o que pegar na prateleira, com foto grande e a quantidade em destaque ── */}
+        <Card title="O que separar" icon="box" hint={plural(pecas, 'peça', 'peças')}>
+          <ul className="divide-y divide-mist">
+            {order.items.map((item, i) => {
+              const detalhes = [SIZE_LABEL[item.variant.size] ?? item.variant.size, item.variant.colorName || item.variant.color, item.variant.fabric].filter(Boolean);
+              return (
+                <li key={i} className="flex items-center gap-3.5 py-3">
+                  <div className="border border-mist relative h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-warm">
+                    {item.image && <Thumb src={item.image} alt={item.productName} sizes="64px" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[14px] leading-snug font-semibold text-ink">{item.productName}</p>
+                    {detalhes.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {detalhes.map(d => <span key={d} className="rounded-full bg-warm px-2.5 py-0.5 text-[12px] font-medium text-ink">{d}</span>)}
+                      </div>
+                    )}
+                    <p className="mt-1.5 text-[11px] text-faint">
+                      {formatCurrency(item.unitPrice)} cada · <span className="font-mono">{item.sku}</span>
+                    </p>
+                    {(item.note || item.swapSku) && <FronhaTrocada item={item} />}
+                  </div>
+                  <span aria-label={`${item.quantity} ${item.quantity === 1 ? 'unidade' : 'unidades'}`}
+                    className={`tabular-nums flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl px-2 text-[16px] font-bold ${item.quantity > 1 ? 'bg-clay text-paper' : 'bg-warm text-ink'}`}>
+                    {item.quantity}x
                   </span>
-                </div>
-              )}
-              <Row label="Cliente desde" value={formatDateTime(customer.createdAt)} />
-              {customer.address && (
-                <Row label="Endereço cadastrado" value={`${customer.address.street}, ${customer.address.number}, ${customer.address.city}/${customer.address.state}`} />
-              )}
-            </>
-          ) : (
-            <Row label="ID do cliente" value={order.userId} mono />
+                </li>
+              );
+            })}
+          </ul>
+          {order.payment.paidAt && order.status !== 'cancelled' && (
+            <Link
+              href={`/painel/pedidos/${order.id}/etiqueta`}
+              className="border border-mist mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-ink transition-colors hover:bg-warm">
+              <IconPrint size={14} /> Imprimir lista para separar
+            </Link>
           )}
         </Card>
-
-        {/* ── Itens ── */}
-        <div className="bg-paper border border-mist overflow-hidden rounded-xl">
-          <div className="border-mist flex items-center gap-2 border-b bg-warm px-5 py-3.5">
-            <IconProducts size={14} className="shrink-0 text-mid" />
-            <p className="text-[12px] font-bold tracking-wide text-ink uppercase">Itens do pedido</p>
-          </div>
-          <div className="divide-y divide-mist">
-            {order.items.map((item, i) => (
-              <div key={i} className="flex items-center gap-4 px-5 py-3.5">
-                {item.image && (
-                  <div className="border border-mist relative h-[52px] w-10 shrink-0 overflow-hidden rounded-xl bg-warm">
-                    <Thumb src={item.image} alt={item.productName} sizes="40px" />
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] leading-snug font-medium text-ink">{item.productName}</p>
-                  <p className="mt-0.5 text-[11px] text-faint">
-                    {SIZE_LABEL[item.variant.size] ?? item.variant.size}{(item.variant.colorName || item.variant.color) ? ` · ${item.variant.colorName || item.variant.color}` : ''}{item.variant.fabric ? ` · ${item.variant.fabric}` : ''}{' '}
-                    · {item.quantity} {item.quantity === 1 ? 'unidade' : 'unidades'} · {formatCurrency(item.unitPrice)} cada
-                  </p>
-                  <p className="mt-0.5 font-mono text-[10px] text-faint/60">SKU: {item.sku}</p>
-                  {(item.note || item.swapSku) && <FronhaTrocada item={item} />}
-                </div>
-                <span className="shrink-0 text-[13px] font-semibold text-ink">{formatCurrency(item.unitPrice * item.quantity)}</span>
-              </div>
-            ))}
-          </div>
-          <div className="border-mist flex flex-col gap-1.5 border-t px-5 py-3">
-            {/* Mesma conta da página do pedido do cliente: antes faltava o
-                frete e o subtotal não fechava com o total pago. */}
-            {(() => {
-              const o = order as typeof order & { productsCents?: number; shippingCents?: number; pixDiscountCents?: number; couponDiscountCents?: number };
-              const products = o.productsCents ?? subtotal;
-              const discount = order.discountCents ?? 0;
-              const shipping = o.shippingCents ?? Math.max(0, order.totalCents - products + discount);
-              const pix = o.pixDiscountCents ?? 0;
-              const coupon = o.couponDiscountCents ?? (discount - pix);
-              return (
-                <>
-                  <div className="flex justify-between text-[12px] text-faint">
-                    <span>Subtotal</span><span className="tabular-nums">{formatCurrency(products)}</span>
-                  </div>
-                  <div className="flex justify-between text-[12px] text-faint">
-                    <span>Frete cobrado</span><span className="tabular-nums">{shipping === 0 ? 'Grátis' : formatCurrency(shipping)}</span>
-                  </div>
-                  {pix > 0 && (
-                    <div className="flex justify-between text-[12px] text-emerald-600">
-                      <span>Desconto no PIX</span><span className="tabular-nums">- {formatCurrency(pix)}</span>
-                    </div>
-                  )}
-                  {coupon > 0 && (
-                    <div className="flex justify-between text-[12px] text-emerald-600">
-                      <span>Cupom{order.couponCode ? ` ${order.couponCode}` : ''}</span><span className="tabular-nums">- {formatCurrency(coupon)}</span>
-                    </div>
-                  )}
-                </>
-              );
-            })()}
-            <div className="border-mist flex justify-between border-t pt-2">
-              <span className="text-[13px] font-bold text-ink">{order.payment.paidAt ? 'Total pago' : 'Total'}</span>
-              <span className="font-display text-xl text-ink">{formatCurrency(order.totalCents)}</span>
-            </div>
-          </div>
-        </div>
 
         <PecasDoPacote order={order} />
 
-        {order.status !== 'pending_payment' && paymentCard}
-
-        {/* ── Endereço de entrega ── */}
-        {/* Retirada na loja: o endereço do cliente não serve para nada no
-            despacho, então fica recolhido (ainda dá para abrir). */}
-        <Card title={isPickupOrder ? 'Retirada na loja' : 'Endereço de entrega'} icon="pin">
-          {isPickupOrder ? (
-            <details className="group py-2.5">
-              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between text-[12px] text-mid">
-                O cliente vai buscar o pedido na loja.
-                <span className="text-[13px] font-semibold text-clay group-open:hidden">Endereço cadastrado do cliente</span>
-              </summary>
-              <p className="mt-1 text-[12px] text-ink">
-                {order.address.street}, {order.address.number}{order.address.complement ? `, ${order.address.complement}` : ''} · {order.address.neighborhood} · {order.address.city}, {order.address.state} · {maskCep(order.address.cep)}
-              </p>
-            </details>
-          ) : (
-            <>
-              <Row label="Rua" value={`${order.address.street}, ${order.address.number}${order.address.complement ? `, ${order.address.complement}` : ''}`} />
-              <Row label="Bairro" value={order.address.neighborhood} />
-              <Row label="Cidade" value={`${order.address.city}, ${order.address.state}`} />
-              <Row label="CEP" value={maskCep(order.address.cep)} />
-            </>
-          )}
-          <div className="flex flex-col gap-2 py-2.5">
-            {!isPickupOrder && (
-            <button
-              onClick={() => copy(`${order.address.street}, ${order.address.number}${order.address.complement ? `, ${order.address.complement}` : ''}, ${order.address.neighborhood}, ${order.address.city} - ${order.address.state}, CEP ${maskCep(order.address.cep)}`, 'address')}
-              className="border border-mist w-full rounded-xl py-2 text-[12px] font-semibold text-mid transition-colors hover:bg-warm">
-              {copied === 'address' ? 'Endereço copiado!' : 'Copiar endereço completo'}
-            </button>
-            )}
-            {order.payment.paidAt && order.status !== 'cancelled' && (
-            <Link
-              href={`/painel/pedidos/${order.id}/etiqueta`}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-ink py-2 text-[12px] font-semibold text-paper transition-colors hover:bg-ink/80">
-              <IconPrint size={13} /> Imprimir nota de separação (uso interno)
-            </Link>
+        {/* ── Para quem vai: cliente e endereço juntos, como na etiqueta do pacote ── */}
+        <Card title={isPickupOrder ? 'Quem vai buscar' : 'Para quem vai'} icon="user">
+          <div className="py-2">
+            <p className="text-[16px] font-semibold text-ink">{customer?.name || (order as Order & { customerName?: string }).customerName || 'Cliente'}</p>
+            {isPickupOrder ? (
+              <p className="mt-1 text-[13px] text-mid">Vai buscar o pedido na loja.</p>
+            ) : (
+              <address className="mt-1 text-[14px] leading-relaxed text-ink not-italic">
+                {order.address.street}, {order.address.number}{order.address.complement ? ` (${order.address.complement})` : ''}<br />
+                {order.address.neighborhood}, {order.address.city} / {order.address.state}<br />
+                CEP {maskCep(order.address.cep)}
+              </address>
             )}
           </div>
+          <div className="flex flex-wrap gap-2 pt-1 pb-2">
+            {customerPhone && (
+              <>
+                <a href={`https://wa.me/55${customerPhone}`} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center rounded-full bg-emerald-50 px-4 text-[13px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300">
+                  WhatsApp
+                </a>
+                <a href={`tel:+55${customerPhone}`}
+                  className="border border-mist inline-flex min-h-10 items-center rounded-full px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-warm">
+                  Ligar {maskPhone(customerPhone)}
+                </a>
+              </>
+            )}
+            {!isPickupOrder && (
+              <button onClick={() => copy(`${order.address.street}, ${order.address.number}${order.address.complement ? `, ${order.address.complement}` : ''}, ${order.address.neighborhood}, ${order.address.city} - ${order.address.state}, CEP ${maskCep(order.address.cep)}`, 'address')}
+                className="border border-mist inline-flex min-h-10 items-center rounded-full px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-warm">
+                {copied === 'address' ? 'Endereço copiado!' : 'Copiar endereço'}
+              </button>
+            )}
+          </div>
+          <details className="group border-t border-warm">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[13px] font-medium text-mid">
+              Mais dados do cliente
+              <span aria-hidden="true" className="text-faint transition-transform group-open:rotate-180">⌄</span>
+            </summary>
+            {customer ? (
+              <>
+                <Row label="E-mail" value={customer.email} />
+                {/* Comprou sem cadastro: não tem senha. Para ver o pedido em
+                    outro aparelho, usa "Receber link por e-mail" na página dele. */}
+                <Row label="Cadastro" value={(customer as { guest?: boolean }).guest ? 'Sem cadastro (link de acesso por e-mail)' : null} />
+                <Row label="CPF" value={customer.cpf ? customer.cpf : piiFailed ? 'Indisponível agora, tente mais tarde' : 'Não informado'} />
+                <Row label="Cliente desde" value={formatDateTime(customer.createdAt)} />
+                {isPickupOrder && (
+                  <Row label="Endereço cadastrado" value={`${order.address.street}, ${order.address.number}, ${order.address.city}/${order.address.state}`} />
+                )}
+              </>
+            ) : (
+              <Row label="ID do cliente" value={order.userId} mono />
+            )}
+          </details>
         </Card>
+
+        {order.status !== 'pending_payment' && paymentCard}
 
         {/* ── Entrega / Rastreio ── */}
         {order.delivery && !isPickupOrder && (
           <Card title="Entrega" icon="truck">
             <Row label="Transportadora" value={order.delivery.carrier ? carrierNameVendor(order.delivery.carrier) : 'Não definida'} />
-            <Row label="Despachado em" value={order.delivery.dispatchedAt ? formatDateTime(order.delivery.dispatchedAt) : null} />
+            <Row label="Despachado em" value={order.delivery.dispatchedAt ? quando(order.delivery.dispatchedAt) : null} />
             <Row label="Previsão" value={order.delivery.estimatedDelivery ? formatDateTime(order.delivery.estimatedDelivery) : null} />
             {/* Pedido a caminho já mostra o código no cartão de ação lá em
                 cima; aqui ele aparecia de novo (e uma terceira vez no
@@ -1376,12 +1449,12 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
              próprio "entregador em tempo real" acima, com ETA e link do
              mapa) ── */}
         {order.delivery?.carrier && order.delivery.carrier !== 'pickup' && order.delivery.carrier !== 'manual' && order.delivery.carrier !== 'uber_direct' && (
-          <div className="bg-paper border border-mist overflow-hidden rounded-xl">
-            <div className="border-mist flex items-center gap-2 border-b bg-warm px-5 py-3.5">
-              <IconBox size={16} className="shrink-0 text-mid" />
-              <p className="text-[12px] font-bold tracking-wide text-ink uppercase">Rastreamento</p>
+          <section className="bg-paper border border-mist overflow-hidden rounded-2xl">
+            <div className="flex items-center gap-2.5 px-5 pt-4 pb-1">
+              <IconBox size={16} className="shrink-0 text-clay" />
+              <h2 className="text-[15px] font-semibold text-ink">Onde o pacote está</h2>
             </div>
-            <div className="px-5 py-4">
+            <div className="px-5 pt-2 pb-4">
               {/* Antes do envio não há o que rastrear: buscava e mostrava
                   "Envio ainda sem código" com "Tentar novamente", como erro. */}
               {order.delivery.trackingCode || order.status === 'shipped' || order.status === 'delivered' ? (
@@ -1394,15 +1467,21 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                 <p className="py-1 text-[13px] text-faint">Aparece aqui quando o pedido for despachado e tiver código de rastreio.</p>
               )}
             </div>
-          </div>
+          </section>
         )}
 
         {/* ── Nota fiscal ── */}
         <NfeCard order={order} user={user} hasCertificate={hasNfeCert} />
 
         {/* ── Histórico do pedido ── */}
-        <Card title="Histórico do pedido" icon="clock">
-          <div className="py-3">
+        <details className="bg-paper border border-mist group overflow-hidden rounded-2xl">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 px-5 py-3 select-none">
+            <IconClock size={16} className="shrink-0 text-clay" />
+            <span className="text-[15px] font-semibold text-ink">Histórico do pedido</span>
+            {timeline[0] && <span className="ml-auto truncate pl-2 text-[12px] text-faint">{timelineLabel(timeline[0].status, order)}, {quando(timeline[0].at)}</span>}
+            <span aria-hidden="true" className="shrink-0 text-faint transition-transform group-open:rotate-180">⌄</span>
+          </summary>
+          <div className="px-5 pt-1 pb-4">
             {timeline.length === 0 ? (
               <p className="py-3 text-center text-[12px] text-faint">Sem histórico registrado.</p>
             ) : (
@@ -1428,7 +1507,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                             {timelineLabel(ev.status, order)}
                           </p>
                           {ev.note && <p className="mt-0.5 text-[12px] leading-relaxed text-faint italic">{ev.note}</p>}
-                          <p className="tabular-nums mt-1 text-[11px] text-faint">{formatDateTime(ev.at)}</p>
+                          <p className="tabular-nums mt-1 text-[11px] text-faint">{quando(ev.at)}</p>
                         </div>
                       </div>
                     );
@@ -1437,13 +1516,14 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
               </div>
             )}
           </div>
-        </Card>
+        </details>
 
         {/* ── Info técnica ── */}
-        <details className="bg-paper border border-mist overflow-hidden rounded-xl">
-          <summary className="border-mist flex cursor-pointer items-center gap-2 border-b bg-warm px-5 py-3.5 select-none">
-            <IconMaintenance size={14} className="shrink-0 text-mid" />
-            <span className="text-[12px] font-bold tracking-wide text-ink uppercase">Informações técnicas</span>
+        <details className="bg-paper border border-mist group overflow-hidden rounded-2xl">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-5 py-3 select-none">
+            <IconMaintenance size={15} className="shrink-0 text-faint" />
+            <span className="text-[13px] font-medium text-mid">Informações técnicas</span>
+            <span aria-hidden="true" className="ml-auto text-faint transition-transform group-open:rotate-180">⌄</span>
           </summary>
           <div className="px-5 py-1">
             <Row label="ID do pedido" value={order.id} mono />
@@ -1455,6 +1535,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             <Row label="Última atualização" value={order.updatedAt ? formatDateTime(order.updatedAt) : null} />
           </div>
         </details>
+
+        <h2 className="mt-4 px-1 text-[12px] font-semibold tracking-wide text-faint uppercase">Outras ações</h2>
 
         {/* ── Troca / devolução ── */}
         {order.status !== 'pending_payment' && order.status !== 'payment_expired' && order.status !== 'cancelled' && (
