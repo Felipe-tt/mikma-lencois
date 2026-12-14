@@ -96,7 +96,10 @@ async function trustPasswordLogin(firebaseUser: User, tokenResult: IdTokenResult
 }
 
 async function mapUser(firebaseUser: User): Promise<AuthUser> {
-  const tokenResult = await firebaseUser.getIdTokenResult(true);
+  // Sem internet, a renovação forçada falha (auth/network-request-failed):
+  // o token guardado ainda serve para mostrar a conta.
+  const tokenResult = await firebaseUser.getIdTokenResult(true)
+    .catch(() => firebaseUser.getIdTokenResult());
   const role = (tokenResult.claims.role as AuthUser['role']) ?? 'buyer';
   const trusted = await trustPasswordLogin(firebaseUser, tokenResult);
 
@@ -142,14 +145,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let unsubToken = () => {};
     loadAuth().then(({ auth, onAuthStateChanged, onIdTokenChanged }) => {
       if (!alive) return;
+      const entrar = async (firebaseUser: User) => {
+        const mapped = await mapUser(firebaseUser);
+        // Convidado que entrou na conta: o carrinho dele passa para a conta
+        // antes de a conta aparecer. O checkout lê o carrinho da conta na
+        // hora e, vazio, mandava a pessoa de volta para /carrinho.
+        if (!mapped.isAnonymous) await mergeGuestInto(firebaseUser);
+        if (alive && auth.currentUser?.uid === firebaseUser.uid) setUser(mapped);
+      };
       unsub = onAuthStateChanged(auth, async (firebaseUser) => {
         if (firebaseUser) {
-          const mapped = await mapUser(firebaseUser);
-          // Convidado que entrou na conta: o carrinho dele passa para a conta
-          // antes de a conta aparecer. O checkout lê o carrinho da conta na
-          // hora e, vazio, mandava a pessoa de volta para /carrinho.
-          if (!mapped.isAnonymous) await mergeGuestInto(firebaseUser);
-          setUser(mapped);
+          // Visitante sem internet (ou com o token vencido e offline): o
+          // Firebase não espera esta função, então um erro aqui virava
+          // rejeição solta. Tenta de novo quando a conexão volta.
+          await entrar(firebaseUser).catch(() => {
+            window.addEventListener('online', () => {
+              if (alive) entrar(firebaseUser).catch(() => {});
+            }, { once: true });
+          });
         } else {
           // Sessão encerrada por fora (expirou, outra aba saiu): cookie de staff junto.
           clearStaffCookie();
