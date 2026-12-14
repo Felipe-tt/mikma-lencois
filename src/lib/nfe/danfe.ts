@@ -256,7 +256,11 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
     ty = pdf.y + 2;
     const end1 = `${s(ee.xLgr)}, ${s(ee.nro)}${s(ee.xCpl) ? ` - ${s(ee.xCpl)}` : ''}`;
     const end2 = `${s(ee.xBairro)} - ${s(ee.xMun)}/${s(ee.UF)} - CEP ${cep(s(ee.CEP))}`;
-    D.texto(`${end1}\n${end2}${s(ee.fone) ? `\nFone: ${fone(s(ee.fone))}` : ''}`, M + 4, ty, wE - 8, { tam: 7, al: 'center' });
+    // E-mail de contato: o do responsável técnico quando é a própria loja.
+    const rt = o(inf.infRespTec);
+    const email = so(s(rt.CNPJ)) && so(s(rt.CNPJ)) === so(s(emit.CNPJ) || s(emit.CNPJCPF)) ? s(rt.email) : '';
+    const contato = [s(ee.fone) ? `Fone: ${fone(s(ee.fone))}` : '', email].filter(Boolean).join('  ·  ');
+    D.texto(`${end1}\n${end2}${contato ? `\n${contato}` : ''}`, M + 4, ty, wE - 8, { tam: 7, al: 'center' });
 
     // DANFE
     D.caixa(xM, y, wM, h);

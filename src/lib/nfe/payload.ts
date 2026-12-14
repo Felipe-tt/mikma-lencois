@@ -72,6 +72,43 @@ const digits = (v: string | undefined) => (v ?? '').replace(/\D/g, '');
 const clean = (v: string | undefined, max: number) => (v ?? '').replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max).trim();
 
 /**
+ * Código do produto na nota: curto e estável por SKU ("MK-4F7Q2X"). O SKU
+ * interno tem o id do banco ("Q5SAYv9QjKQ9pX4MdNUQ_casal_malha") e
+ * quebrava em três linhas na coluna de código do DANFE.
+ */
+export function codigoProduto(sku: string): string {
+  let h = 0x811c9dc5;
+  for (const ch of sku) {
+    h ^= ch.codePointAt(0)!;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `MK-${h.toString(36).toUpperCase().padStart(7, '0').slice(-7)}`;
+}
+
+const TAMANHO: Record<string, string> = { solteiro: 'Solteiro', casal: 'Casal', queen: 'Queen', king: 'King', berco: 'Berço', unico: '' };
+const dobra = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * Descrição do item: nome do produto mais tamanho e cor que o nome ainda não
+ * diz ("Jogo Casal Padrão 3 Peças" + Mescla), sem repetir "casal".
+ */
+export function descricaoItem(item: NfeOrderItem): string {
+  const nome = item.productName;
+  const extras = [TAMANHO[item.variant?.size ?? ''] ?? item.variant?.size, item.variant?.colorName ?? item.variant?.color]
+    .filter((x): x is string => !!x && !dobra(nome).includes(dobra(x)));
+  return [nome, ...extras].join(' ');
+}
+
+/** Correios: transportador das entregas por PAC e SEDEX (contrato da loja). */
+const CORREIOS = {
+  CNPJCPF: '34028316000103',
+  xNome: 'EMPRESA BRASILEIRA DE CORREIOS E TELEGRAFOS',
+  xEnder: 'SBN QUADRA 1 BLOCO A',
+  xMun: 'Brasilia',
+  UF: 'DF',
+};
+
+/**
  * Reparte `total` centavos entre pesos, proporcionalmente, sem perder
  * centavo (maior resto). Peso 0 recebe 0.
  */
@@ -269,6 +306,7 @@ export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConf
   const interestadual = uf !== config.ufEmitente;
   const cfop = Number(interestadual ? config.cfopInterestadual : config.cfopInterno);
   const pickup = order.delivery?.carrier === 'pickup';
+  const correios = /^correios_/.test(order.delivery?.carrier ?? '');
   const chave = chaveAcesso(config.ufEmitente, id.dhEmi, digits(config.cnpj), id.serie, id.numero, id.cNF);
   const pisGroup = (cst: string) => (PIS_NT.has(cst) ? 'NT' : 'Outr');
   const rtc = rtcSimples(config, id.dhEmi);
@@ -276,7 +314,10 @@ export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConf
     ? { CST: config.rtcCst, cClassTrib: config.rtcClassTrib, pIBSSN: config.pIBSSN, pCBSSN: config.pCBSSN }
     : null;
   const tribs = items.map((item, i) => {
-    const t = opts.espelho ? (opts.espelho.get(clean(item.sku, 60)) ?? null) : tribConfig;
+    // Notas antigas têm o SKU como código; as novas, o código curto.
+    const esp = opts.espelho;
+    const k = codigoProduto(item.sku);
+    const t = esp ? ((esp.has(k) ? esp.get(k) : esp.get(clean(item.sku, 60))) ?? null) : tribConfig;
     return t ? ibsCbsItem(t, itemTotals[i]) : null;
   });
   const comIbsCbs = tribs.some(Boolean);
@@ -285,13 +326,12 @@ export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConf
   const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 
   const det = items.map((item, i) => {
-    const variant = [item.variant?.size, item.variant?.colorName ?? item.variant?.color].filter(Boolean).join(' ');
-    const xProd = clean(variant && !item.productName.toLowerCase().includes(variant.toLowerCase()) ? `${item.productName} ${variant}` : item.productName, 120);
+    const xProd = clean(descricaoItem(item), 120);
     const pis = pisGroup(config.pisCofinsCst);
     const trib = tribs[i];
     return {
       prod: {
-        cProd: clean(item.sku, 60),
+        cProd: codigoProduto(item.sku),
         cEAN: 'SEM GTIN',
         xProd,
         NCM: config.ncm,
@@ -414,8 +454,13 @@ export function buildNfe(order: NfeOrder, customer: NfeCustomer, config: NfeConf
         vNFTot: reais(sum(itemTotals)),
       } : {}),
     },
-    // Retirada na loja: sem frete. Entrega: contratada pela loja (CIF).
-    transp: { modFrete: pickup ? 9 : 0 },
+    // Retirada na loja: sem frete. Entrega: contratada pela loja (CIF), num
+    // pacote; pelos Correios, com a transportadora no quadro do DANFE.
+    transp: pickup ? { modFrete: 9 } : {
+      modFrete: 0,
+      ...(correios ? { transporta: CORREIOS } : {}),
+      vol: [{ qVol: 1, esp: 'PACOTE', ...(config.nomeFantasia ? { marca: clean(config.nomeFantasia, 60) } : {}) }],
+    },
     pag: {
       detPag: {
         indPag: 0,
