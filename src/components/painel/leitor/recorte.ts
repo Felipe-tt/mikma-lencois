@@ -1,4 +1,5 @@
 import type { Janela } from './janelas';
+import { MAPA_FS, MAPA_H, MAPA_W } from './atencao';
 
 /**
  * Tira de um quadro do vídeo a imagem de uma janela (recorte + escala) e,
@@ -19,6 +20,8 @@ export type Quadro = { img: HTMLVideoElement | VideoFrame; w: number; h: number;
 export interface Recorte {
   /** A textura só sobe quando `q.n` muda; várias janelas do mesmo quadro saem dela. */
   tirar(q: Quadro, j: Janela): Promise<ImageBitmap>
+  /** Mapa de atenção do quadro (ver atencao.ts), MAPA_W x MAPA_H em RGBA; null sem GPU. */
+  mapa(q: Quadro): Uint8Array | null
   fechar(): void
 }
 
@@ -109,20 +112,56 @@ function recorteGl(): Recorte | null {
   const uRealce = gl.getUniformLocation(prog, 'realce');
   const uReduz = gl.getUniformLocation(prog, 'reduz');
   let subiu = -1, tw = 0, th = 0;
+  const subir = (q: Quadro) => {
+    if (subiu === q.n && tw === q.w && th === q.h) return;
+    if (tw !== q.w || th !== q.h) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, q.img);
+      tw = q.w; th = q.h;
+    } else {
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, q.img);
+    }
+    subiu = q.n;
+  };
+
+  // Mapa de atenção: outro programa, desenhado numa textura pequena e lido de volta.
+  const progMapa = gl.createProgram()!;
+  gl.attachShader(progMapa, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(progMapa, sh(gl.FRAGMENT_SHADER, MAPA_FS));
+  gl.linkProgram(progMapa);
+  const mapaOk = !!gl.getProgramParameter(progMapa, gl.LINK_STATUS);
+  const uCel = gl.getUniformLocation(progMapa, 'cel');
+  const uRM = gl.getUniformLocation(progMapa, 'r');
+  const texMapa = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texMapa);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MAPA_W, MAPA_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texMapa, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  const lidos = new Uint8Array(MAPA_W * MAPA_H * 4);
 
   return {
+    mapa(q) {
+      if (!mapaOk || gl.isContextLost()) return null;
+      subir(q);
+      gl.useProgram(progMapa);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.viewport(0, 0, MAPA_W, MAPA_H);
+      gl.uniform4f(uRM, 0, 0, 1, 1);
+      gl.uniform2f(uCel, 1 / MAPA_W, 1 / MAPA_H);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.readPixels(0, 0, MAPA_W, MAPA_H, gl.RGBA, gl.UNSIGNED_BYTE, lidos);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.useProgram(prog);
+      return lidos;
+    },
     async tirar(q, j) {
       if (gl.isContextLost()) throw new Error('gl perdido');
       const vw = q.w, vh = q.h;
-      if (subiu !== q.n || tw !== vw || th !== vh) {
-        if (tw !== vw || th !== vh) {
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, q.img);
-          tw = vw; th = vh;
-        } else {
-          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, q.img);
-        }
-        subiu = q.n;
-      }
+      subir(q);
       if (tela.width !== j.ow) tela.width = j.ow;
       if (tela.height !== j.oh) tela.height = j.oh;
       gl.viewport(0, 0, j.ow, j.oh);
@@ -135,6 +174,9 @@ function recorteGl(): Recorte | null {
     },
     fechar() {
       gl.deleteTexture(tex);
+      gl.deleteTexture(texMapa);
+      gl.deleteFramebuffer(fbo);
+      gl.deleteProgram(progMapa);
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
       (gl.getExtension('WEBGL_lose_context') as { loseContext(): void } | null)?.loseContext();
@@ -156,6 +198,7 @@ export function recorte2d(): Recorte {
       ctx.drawImage(q.img, j.x, j.y, j.w, j.h, 0, 0, j.ow, j.oh);
       return bitmapDe(tela);
     },
+    mapa: () => null,
     fechar() { /* nada */ },
   };
 }

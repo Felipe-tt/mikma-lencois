@@ -1,5 +1,6 @@
 import { Agenda, type Caixa, type Janela, inteiroPara, paraVideo, pequeno } from './janelas';
 import { criarRecorte, recorte2d, type Quadro, type Recorte } from './recorte';
+import { focosDoMapa, nitidez } from './atencao';
 import type { Achado, Ponto } from './detector';
 
 /**
@@ -18,6 +19,10 @@ import type { Achado, Ponto } from './detector';
  * - celular mexendo rápido: o quadro sai borrado, então só a passada
  *   barata roda até ele parar;
  * - cada janela sai da GPU já recortada e no tamanho certo (recorte.ts);
+ * - a GPU também faz, oito vezes por segundo, um mapa de onde há cara de
+ *   QR (atencao.ts): cada lugar ganha uma janela ampliada só dele, no lugar
+ *   da busca às cegas pelos cantos. Se um lugar desses não lê, a câmera
+ *   foca nele sozinha. O mesmo mapa diz quando o quadro borrou;
  * - se o aparelho não dá conta do 4K, pede para a câmera baixar.
  */
 type Nativo = {
@@ -38,6 +43,12 @@ const TAMANHO_MS = 2500;
 const LENTO_MS = 110;
 /** Quanto tempo cada prova de leitores em paralelo dura. */
 const PROVA_MS = 2500;
+/** De quanto em quanto tempo a GPU refaz o mapa de atenção. */
+const MAPA_MS = 120;
+/** Um foco que fica esse tempo sem ser lido pede para a câmera focar nele. */
+const FOCO_TEIMOSO_MS = 700;
+/** Intervalo mínimo entre dois pedidos de foco. */
+const REFOCAR_MS = 2500;
 
 /** De onde vêm os quadros: o <video> da página ou os VideoFrames mandados ao worker. */
 export interface Fonte {
@@ -50,7 +61,7 @@ export interface Fonte {
 
 export type Estatistica = {
   passadas: number; porSegundo: number; mediaMs: number; leitores: number
-  video: string; inteiro: number; movendo: boolean; janelas: Record<string, number>
+  video: string; inteiro: number; movendo: boolean; focos: number; nitidez: number; janelas: Record<string, number>
 };
 
 function cantosDaCaixa(b: DOMRectReadOnly): Ponto[] {
@@ -103,7 +114,14 @@ export function fonteVideo(video: HTMLVideoElement): Fonte & { parar(): void } {
   };
 }
 
-export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Achado[]) => void, opts: { baixar?: () => void; movendo?: () => boolean } = {}) {
+export type OpcoesMotor = {
+  baixar?: () => void
+  movendo?: () => boolean
+  /** Ponto (fração do vídeo, 0 a 1) onde a câmera deve focar. */
+  aoFocar?: (p: { x: number; y: number }) => void
+};
+
+export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Achado[]) => void, opts: OpcoesMotor = {}) {
   let parar = false;
   let recorte: Recorte = criarRecorte();
   let falhasRecorte = 0;
@@ -114,7 +132,45 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
   let feitasQuadro = -1;
   let feitas = new Set<string>();
 
-  const est: Estatistica = { passadas: 0, porSegundo: 0, mediaMs: 0, leitores: 2, video: '', inteiro: 0, movendo: false, janelas: {} };
+  const est: Estatistica = { passadas: 0, porSegundo: 0, mediaMs: 0, leitores: 2, video: '', inteiro: 0, movendo: false, focos: 0, nitidez: 0, janelas: {} };
+
+  // Mapa de atenção (GPU): focos onde há cara de QR ainda não lido, e a
+  // nitidez do quadro (borrado de repente = celular mexendo).
+  let mapaEm = 0;
+  let focos: Caixa[] = [];
+  let nitMedia = 0;
+  let borrado = false;
+  const lidosRecentes: Array<{ caixa: Caixa; em: number }> = [];
+  let teimoso: { cx: number; cy: number; desde: number } | null = null;
+  let focouEm = 0;
+  function atualizarMapa(q: Quadro, agora: number) {
+    if (agora - mapaEm < MAPA_MS) return;
+    mapaEm = agora;
+    let dados: Uint8Array | null = null;
+    try { dados = recorte.mapa(q); } catch { dados = null; }
+    if (!dados) { focos = []; return; }
+    while (lidosRecentes.length && agora - lidosRecentes[0].em > 600) lidosRecentes.shift();
+    const achadosMapa = focosDoMapa(dados, q.w, q.h, lidosRecentes.map(l => l.caixa));
+    focos = achadosMapa.map(f => f.caixa);
+    est.focos = focos.length;
+    const n = nitidez(dados);
+    if (n !== null) {
+      borrado = nitMedia > 0 && n < nitMedia * 0.55;
+      if (!borrado) nitMedia = nitMedia ? nitMedia * 0.9 + n * 0.1 : n;
+      est.nitidez = n;
+    }
+    // Foco teimoso (cara de QR que não lê): a câmera foca ali, sozinha.
+    const f = focos[0];
+    if (!f || !opts.aoFocar) { teimoso = null; return; }
+    const cx = f.x + f.w / 2, cy = f.y + f.h / 2;
+    const perto = teimoso && Math.abs(teimoso.cx - cx) < Math.max(f.w, q.w / 40) * 1.5 && Math.abs(teimoso.cy - cy) < Math.max(f.h, q.h / 40) * 1.5;
+    if (!perto) { teimoso = { cx, cy, desde: agora }; return; }
+    teimoso!.cx = cx; teimoso!.cy = cy;
+    if (agora - teimoso!.desde > FOCO_TEIMOSO_MS && agora - focouEm > REFOCAR_MS) {
+      focouEm = agora;
+      opts.aoFocar({ x: cx / q.w, y: cy / q.h });
+    }
+  }
   let janelaT0 = performance.now(), janelaN = 0;
   let pedidoBaixar = false;
 
@@ -160,14 +216,15 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
   function escolher(q: Quadro): Janela | null {
     if (feitasQuadro !== q.n) { feitasQuadro = q.n; feitas = new Set(); }
     const agora = performance.now();
-    const movendo = opts.movendo?.() ?? false;
+    atualizarMapa(q, agora);
+    const movendo = (opts.movendo?.() ?? false) || borrado;
     const inteiroMax = inteiroPara(menorLado(agora), q.w, q.h);
     est.movendo = movendo;
     est.inteiro = inteiroMax;
     est.video = `${q.w}x${q.h}`;
     const seg = seguir(agora);
     for (let i = 0; i < 6; i++) {
-      const j = agenda.proxima(q.w, q.h, seg, { movendo, inteiroMax });
+      const j = agenda.proxima(q.w, q.h, seg, { movendo, inteiroMax, focos });
       if (!feitas.has(j.id)) { feitas.add(j.id); return j; }
     }
     return null;
@@ -211,12 +268,14 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
       const cx = caixa(cantos);
       const lado = Math.max(cx.w, cx.h);
       lados.push({ lado, em: agora });
+      lidosRecentes.push({ caixa: cx, em: agora });
+      if (lidosRecentes.length > 64) lidosRecentes.shift();
       if (lados.length > 64) lados.shift();
       if (pequeno(lado, q.w, q.h)) seguidos.set(x.rawValue, { caixa: cx, em: agora });
       else seguidos.delete(x.rawValue);
     }
     if (achados.length) {
-      const nome = j.id.startsWith('seguir:') ? 'seguir' : j.id.replace(/\d$/, '');
+      const nome = j.id.startsWith('seguir:') ? 'seguir' : j.id.replace(/\d(\+?)$/, '$1');
       est.janelas[nome] = (est.janelas[nome] ?? 0) + achados.length;
     }
     aoAchar(achados);

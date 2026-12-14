@@ -19,6 +19,21 @@ const SAIU_MS = 1200;
  */
 export interface RetornoLeitura { tipo: TipoRetorno; n: number; texto?: string; codigo?: string }
 
+type Volta = { current: ReturnType<typeof setTimeout> | undefined };
+
+/** Foca a câmera num ponto (fração do vídeo) e, 2,5 s depois, volta ao foco contínuo. */
+function focarCamera(t: MediaStreamTrack, p: { x: number; y: number }, volta: Volta) {
+  const caps = (t.getCapabilities?.() ?? {}) as { focusMode?: string[] };
+  const modo = caps.focusMode?.includes('single-shot') ? 'single-shot' : caps.focusMode?.includes('continuous') ? 'continuous' : undefined;
+  t.applyConstraints({ advanced: [{ pointsOfInterest: [p], ...(modo ? { focusMode: modo } : {}) } as MediaTrackConstraintSet] }).catch(() => undefined);
+  if (modo === 'single-shot' && caps.focusMode?.includes('continuous')) {
+    clearTimeout(volta.current);
+    volta.current = setTimeout(() => {
+      t.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => undefined);
+    }, 2500);
+  }
+}
+
 function vezes(z: { min: number; atual: number }) {
   return `${(z.atual / z.min).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}×`;
 }
@@ -57,10 +72,13 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
   const [erroDigitado, setErroDigitado] = useState('');
   const [digitar, setDigitar] = useState(false);
   const [zoom, setZoom] = useState<{ min: number; max: number; step: number; atual: number } | null>(null);
-  const [escuro, setEscuro] = useState(false);
   /** `?leitor=debug` na página: mostra quantas leituras por segundo, tempo de cada uma e onde achou. */
   const [diag, setDiag] = useState('');
   const leitorRef = useRef<Leitor | null>(null);
+  const voltaFoco = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** A luz acende sozinha no escuro; se a pessoa apagar, não acende de novo. */
+  const apagouNaMao = useRef(false);
+  const lanternaRef = useRef(false);
 
   useEffect(() => { aviso.current = onCodigo; }, [onCodigo]);
   useEffect(() => { pausadoRef.current = pausado; }, [pausado]);
@@ -152,7 +170,13 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
       }
       const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
       if (tela.current) cena.current = new Cena(tela.current, v, reduzido);
-      pararLuz = vigiarLuz(v, t, setEscuro);
+      // Escuro: acende a luz sozinho (o leitor não pede nada a ninguém).
+      pararLuz = vigiarLuz(v, t, escuroAgora => {
+        if (!escuroAgora || !caps.torch || apagouNaMao.current || lanternaRef.current) return;
+        t.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] })
+          .then(() => { lanternaRef.current = true; setLanterna(true); })
+          .catch(() => undefined);
+      });
 
       leitorRef.current = leitor;
       leitor.iniciar(v, achados => {
@@ -163,11 +187,15 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
       }, {
         // Aparelho que não dá conta do 4K: volta para Full HD.
         baixar: () => { t.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }).catch(() => undefined); },
+        // O motor viu cara de QR que não lê: foca ali, sem ninguém tocar.
+        aoFocar: p => focarCamera(t, p, voltaFoco),
       });
     }
     iniciar();
+    const volta = voltaFoco;
     return () => {
       parar = true;
+      clearTimeout(volta.current);
       pararLuz?.();
       leitor?.fechar();
       cena.current?.destruir();
@@ -183,7 +211,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
       const e = leitorRef.current?.estatistica();
       if (!e) { setDiag(leitorRef.current ? 'leitor no worker do jsQR' : 'abrindo…'); return; }
       const onde = Object.entries(e.janelas).map(([k, n]) => `${k} ${n}`).join(' · ');
-      setDiag(`${e.porSegundo.toFixed(0)}/s · ${e.mediaMs.toFixed(0)} ms · ${e.leitores} leitores\nvídeo ${e.video} · inteiro ${e.inteiro}${e.movendo ? ' · mexendo' : ''}\n${onde}`);
+      setDiag(`${e.porSegundo.toFixed(0)}/s · ${e.mediaMs.toFixed(0)} ms · ${e.leitores} leitores\nvídeo ${e.video} · inteiro ${e.inteiro}${e.movendo ? ' · mexendo' : ''}\nfocos ${e.focos} · nitidez ${(e.nitidez * 100).toFixed(0)}\n${onde}`);
     }, 500);
     return () => clearInterval(id);
   }, []);
@@ -194,6 +222,8 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
     const ligar = !lanterna;
     try {
       await t.applyConstraints({ advanced: [{ torch: ligar } as MediaTrackConstraintSet] });
+      if (!ligar) apagouNaMao.current = true;
+      lanternaRef.current = ligar;
       setLanterna(ligar);
     } catch { setTemLanterna(false); }
   }
@@ -261,19 +291,8 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
     const p = c.noVideo(x, y);
     if (!p) return;
     c.foco(x, y);
-    const caps = (t.getCapabilities?.() ?? {}) as { focusMode?: string[] };
-    const modo = caps.focusMode?.includes('single-shot') ? 'single-shot' : caps.focusMode?.includes('continuous') ? 'continuous' : undefined;
-    t.applyConstraints({ advanced: [{ pointsOfInterest: [p], ...(modo ? { focusMode: modo } : {}) } as MediaTrackConstraintSet] }).catch(() => undefined);
-    // Depois de focar no ponto, volta ao foco contínuo (a próxima etiqueta pode estar em outra distância).
-    if (modo === 'single-shot' && caps.focusMode?.includes('continuous')) {
-      clearTimeout(voltaFoco.current);
-      voltaFoco.current = setTimeout(() => {
-        t.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => undefined);
-      }, 2500);
-    }
+    focarCamera(t, p, voltaFoco);
   }
-  const voltaFoco = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(voltaFoco.current), []);
 
   return (
     <div className="flex flex-col gap-3">
@@ -292,7 +311,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/40 to-transparent" />
 
           <p className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-2 text-[14px] font-semibold whitespace-nowrap text-white backdrop-blur-sm">
-            {pausado ? 'Salvando…' : escuro && temLanterna && !lanterna ? 'Está escuro: acenda a luz' : 'Mostre as etiquetas aqui'}
+            {pausado ? 'Salvando…' : 'Mostre as etiquetas aqui'}
           </p>
 
           {diag && <pre className="absolute top-14 left-3 rounded-lg bg-black/60 px-2 py-1 font-mono text-[11px] leading-snug text-white">{diag}</pre>}
@@ -306,7 +325,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
 
           {temLanterna && (
             <button type="button" onClick={alternarLanterna} aria-pressed={lanterna} aria-label={lanterna ? 'Apagar a luz' : 'Acender a luz'}
-              className={`absolute right-3 bottom-3 flex h-12 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold backdrop-blur-sm transition-colors ${lanterna ? 'bg-white text-ink' : 'bg-black/50 text-white'} ${escuro && !lanterna ? 'animate-pulse ring-2 ring-white' : ''}`}>
+              className={`absolute right-3 bottom-3 flex h-12 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold backdrop-blur-sm transition-colors ${lanterna ? 'bg-white text-ink' : 'bg-black/50 text-white'}`}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z" /><line x1="6" y1="6" x2="18" y2="6" /><line x1="12" y1="12" x2="12" y2="12" />
               </svg>

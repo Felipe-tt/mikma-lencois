@@ -14,7 +14,7 @@ export interface Leitor {
   /** true: leitor do aparelho, que aguenta vídeo em 4K. */
   nativo: boolean
   /** Começa a ler; `aoAchar` é chamado a cada passada, com o que ela achou (pode vir vazio). */
-  iniciar(video: HTMLVideoElement, aoAchar: (a: Achado[]) => void, opts?: { baixar?: () => void }): void
+  iniciar(video: HTMLVideoElement, aoAchar: (a: Achado[]) => void, opts?: { baixar?: () => void; aoFocar?: (p: Ponto) => void }): void
   estatistica(): Estatistica | null
   fechar(): void
 }
@@ -57,11 +57,12 @@ async function leitorEmWorker(): Promise<Leitor | null> {
     nativo: true,
     iniciar(video, aoAchar, opts) {
       mov = vigiarMovimento();
-      worker.onmessage = (e: MessageEvent<{ tipo: string; achados?: Achado[]; est?: Estatistica }>) => {
+      worker.onmessage = (e: MessageEvent<{ tipo: string; achados?: Achado[]; est?: Estatistica; p?: Ponto }>) => {
         const m = e.data;
         if (m.tipo === 'achados' && m.achados && !parar) aoAchar(m.achados);
         else if (m.tipo === 'estatistica') est = m.est ?? null;
         else if (m.tipo === 'baixar') opts?.baixar?.();
+        else if (m.tipo === 'focar' && m.p) opts?.aoFocar?.(m.p);
       };
       const rvfc = rvfcDe(video);
       let ultimo = -1;

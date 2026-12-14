@@ -5,7 +5,7 @@
  * - claro demais (etiqueta branca estourada, reflexo no plástico): baixa a
  *   exposição um pouco. Menos luz também quer dizer obturador mais rápido,
  *   e o QR não borra quando o celular mexe;
- * - escuro: volta a exposição ao normal e avisa (para acender a luz).
+ * - escuro: volta a exposição ao normal e avisa (a página acende a luz sozinha).
  */
 type Faixa = { min: number; max: number; step?: number };
 
