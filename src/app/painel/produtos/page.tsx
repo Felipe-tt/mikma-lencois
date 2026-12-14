@@ -333,14 +333,22 @@ export default function PainelProdutosPage() {
                 {/* Actions: no celular vão numa segunda linha, senão espremiam
                     o nome do produto até "Len…". */}
                 <div className="col-span-3 flex items-center justify-between gap-2 pl-8 lg:col-span-1 lg:justify-end lg:pl-0">
-                  <button
-                    onClick={() => toggleActive(p.id, p.active)}
-                    disabled={isBusy}
-                    aria-pressed={p.active}
-                    className={`border min-h-10 px-3.5 text-[13px] font-semibold tracking-normal whitespace-nowrap normal-case transition-colors disabled:opacity-50 lg:hidden ${ p.active ? 'border-clay-l text-clay' : 'border-mist text-faint' } rounded-full`}
-                  >
-                    {isBusy ? '…' : p.active ? 'Aparece no site' : 'Escondido'}
-                  </button>
+                  {/* Chave, e não etiqueta: antes "Aparece no site" parecia só
+                      um aviso e um toque sem querer escondia o produto. */}
+                  <label className={`flex min-h-10 items-center gap-2.5 select-none lg:hidden ${isBusy ? 'opacity-50' : 'cursor-pointer'}`}>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={p.active}
+                      aria-label={`${p.name} aparece na loja`}
+                      onClick={() => toggleActive(p.id, p.active)}
+                      disabled={isBusy}
+                      className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 ${p.active ? 'bg-clay-l' : 'bg-mist'}`}
+                    >
+                      <span className={`bg-white absolute top-0.5 left-0.5 h-5 w-5 rounded-full shadow-sm transition-transform duration-150 dark:bg-warm ${p.active ? 'translate-x-4' : 'translate-x-0'}`} />
+                    </button>
+                    <span className={`text-[13px] font-semibold ${p.active ? 'text-ink' : 'text-faint'}`}>{p.active ? 'Na loja' : 'Escondido'}</span>
+                  </label>
 
                   <div className="flex items-center gap-1">
                     <Link

@@ -26,6 +26,7 @@ import { useState, useEffect, useRef } from 'react';
 import { parseBRL, centsToInput, maskBRL } from '@/lib/parseBRL';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { doc, updateDoc, serverTimestamp, setDoc, deleteDoc, collection, query, where, limit as fbLimit, getDocs, type DocumentReference } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
@@ -887,10 +888,10 @@ export default function ProductForm({ initial }: Props) {
                     <button
                       type="button"
                       onClick={() => makeCover(i)}
-                      className="absolute bottom-1 left-1 rounded-full bg-black/70 px-2 py-1 text-[8px] font-bold tracking-wide text-white uppercase backdrop-blur-sm transition-colors hover:bg-black/85"
-                      title="Tornar capa"
+                      className="absolute bottom-1 left-1 rounded-full bg-black/70 px-2 py-1 text-[10px] font-semibold whitespace-nowrap text-white backdrop-blur-sm transition-colors hover:bg-black/85"
+                      title="Usar esta foto de capa"
                     >
-                      Tornar capa
+                      Usar de capa
                     </button>
                   )}
                   {/* Dentro do canto da foto, discreto; vira vermelho só no
@@ -1067,8 +1068,10 @@ export default function ProductForm({ initial }: Props) {
               {fieldErr('preco')}
               {(priceRule.pct > 0 || (priceRule.feeCents ?? 0) > 0) && priceValid && (
                 <p className="mt-2 text-[12.5px] text-mid">
-                  No site: <strong className="font-semibold text-ink">{formatCurrency(sitePriceCents(Math.round(parseBRL(price) * 100), priceRule))}</strong>
-                  <span className="text-faint"> · loja{priceRule.pct > 0 ? ` + ${String(priceRule.pct).replace('.', ',')}%` : ''}{(priceRule.feeCents ?? 0) > 0 ? ` + ${formatCurrency(priceRule.feeCents ?? 0)} da taxa do PIX` : ''} (Configurações)</span>
+                  O cliente paga <strong className="font-semibold text-ink">{formatCurrency(sitePriceCents(Math.round(parseBRL(price) * 100), priceRule))}</strong> no site.
+                  <span className="block text-[11.5px] text-faint">
+                    Já soma{priceRule.pct > 0 ? ` ${String(priceRule.pct).replace('.', ',')}%` : ''}{priceRule.pct > 0 && (priceRule.feeCents ?? 0) > 0 ? ' e' : ''}{(priceRule.feeCents ?? 0) > 0 ? ` ${formatCurrency(priceRule.feeCents ?? 0)} da taxa do PIX` : ''}. Dá para mudar em Configurações.
+                  </span>
                 </p>
               )}
               {priceSuggestion !== null && !price && (
@@ -1240,7 +1243,7 @@ export default function ProductForm({ initial }: Props) {
                     )}
                   </div>
                   {isEdit && (
-                    <p className="text-[11px] text-faint">Estoque é gerenciado na página Estoque</p>
+                    <p className="text-[12px] text-faint">A quantidade muda na tela <Link href="/painel/estoque" className="font-semibold text-clay underline underline-offset-2">Estoque</Link>.</p>
                   )}
                 </div>
               ))}
