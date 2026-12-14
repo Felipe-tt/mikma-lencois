@@ -48,7 +48,13 @@ if (dsn && typeof window !== 'undefined') {
       // "Transition was aborted ... Viewport size changed": o navegador cancela
       // a transição de tela quando a barra do celular some/aparece no meio
       // dela; a navegação acontece normalmente, sem a animação.
-      ignoreErrors: [/Database is closing\/hidden/, /Transition was aborted because of invalid state/],
+      // "auth/network-request-failed": o aparelho do visitante ficou sem
+      // internet no meio de uma chamada do Firebase Auth. Não é falha do site.
+      ignoreErrors: [
+        /Database is closing\/hidden/,
+        /Transition was aborted because of invalid state/,
+        /auth\/network-request-failed/,
+      ],
     });
     window.removeEventListener('error', onError);
     window.removeEventListener('unhandledrejection', onRejection);
