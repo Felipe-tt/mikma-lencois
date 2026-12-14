@@ -48,8 +48,17 @@ function meio(vw: number, vh: number, f: number): Caixa {
   return { x: vw * (1 - f) / 2, y: vh * (1 - f) / 2, w: vw * f, h: vh * f };
 }
 
-export function janelaInteira(vw: number, vh: number, realce = false): Janela {
-  return ajustar(realce ? 'inteiro+' : 'inteiro', { x: 0, y: 0, w: vw, h: vh }, realce, 0);
+/** `max` menor que Full HD quando as etiquetas à vista são grandes: lê igual, em menos tempo. */
+export function janelaInteira(vw: number, vh: number, realce = false, max = SAIDA_MAX): Janela {
+  return ajustar(realce ? 'inteiro+' : 'inteiro', { x: 0, y: 0, w: vw, h: vh }, realce, 0, max);
+}
+
+/** Lado maior da passada `inteiro` para que o menor QR visto fique com ~1,6 x LADO_BOM (de 960 a Full HD). */
+export function inteiroPara(menorLado: number | null, vw: number, vh: number): number {
+  if (menorLado === null) return SAIDA_MAX;
+  const maior = Math.max(vw, vh);
+  const alvo = maior * (LADO_BOM * 1.6) / Math.max(menorLado, 1);
+  return Math.round(Math.min(SAIDA_MAX, Math.max(960, alvo)) / 16) * 16;
 }
 
 export function janelaCentro(vw: number, vh: number, realce = false): Janela {
@@ -81,6 +90,18 @@ export function janelaSeguir(chave: string, b: Caixa, vw: number, vh: number): J
   return { id: `seguir:${chave}`, x: Math.round(x), y: Math.round(y), w: Math.round(L), h: Math.round(L), ow: o, oh: o, realce: false };
 }
 
+/** Janela em volta de um foco do mapa de atenção (atencao.ts), ampliada para o grupo ficar com ~300 px. */
+export function janelaFoco(i: number, b: Caixa, vw: number, vh: number, realce: boolean): Janela {
+  const lado = Math.max(b.w, b.h);
+  const L = Math.min(Math.max(lado * 1.8, 96), vw, vh);
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const x = Math.min(Math.max(cx - L / 2, 0), vw - L);
+  const y = Math.min(Math.max(cy - L / 2, 0), vh - L);
+  const s = Math.min(Math.max(300 / Math.max(lado, 1), 1), 4);
+  const o = Math.min(par(L * s), 720);
+  return { id: `foco${i}${realce ? '+' : ''}`, x: Math.round(x), y: Math.round(y), w: Math.round(L), h: Math.round(L), ow: o, oh: o, realce };
+}
+
 /** Lado do QR (pixels do vídeo) abaixo do qual a passada `inteiro` não dá conta e ele precisa ser seguido. */
 export function pequeno(lado: number, vw: number, vh: number): boolean {
   const s = Math.min(1, SAIDA_MAX / Math.max(vw, vh));
@@ -95,22 +116,46 @@ export function pequeno(lado: number, vw: number, vh: number): boolean {
  */
 const CICLO = ['inteiro', 'centro', 'inteiro', 'lupa+', 'inteiro', 'canto', 'inteiro', 'centro+', 'inteiro', 'lupa', 'inteiro', 'canto', 'inteiro', 'inteiro+'] as const;
 
+export type Ajustes = {
+  /** Celular mexendo rápido: quadro borrado, só vale a passada barata da imagem inteira. */
+  movendo?: boolean
+  /** Lado maior da passada `inteiro` (ver inteiroPara). */
+  inteiroMax?: number
+  /** Onde o mapa de atenção viu cara de QR ainda não lido. */
+  focos?: Caixa[]
+};
+
 export class Agenda {
   private i = 0;
   private canto = 0;
   private seg = 0;
   private vez = 0;
+  private foc = 0;
+  private alterna = false;
 
-  proxima(vw: number, vh: number, seguir: Array<{ chave: string; caixa: Caixa }>): Janela {
+  private foco(vw: number, vh: number, focos: Caixa[]): Janela {
+    const i = this.foc++;
+    // Cada foco sai uma vez cru e outra com realce.
+    return janelaFoco(i % focos.length, focos[i % focos.length], vw, vh, Math.floor(i / focos.length) % 2 === 1);
+  }
+
+  proxima(vw: number, vh: number, seguir: Array<{ chave: string; caixa: Caixa }>, a: Ajustes = {}): Janela {
     this.vez = (this.vez + 1) % 3;
-    if (this.vez === 0 && seguir.length) {
+    const focos = a.focos ?? [];
+    if (this.vez === 0 && (seguir.length || focos.length)) {
+      this.alterna = !this.alterna;
+      if (focos.length && (this.alterna || !seguir.length)) return this.foco(vw, vh, focos);
       const s = seguir[this.seg++ % seguir.length];
       return janelaSeguir(s.chave, s.caixa, vw, vh);
     }
+    const max = a.inteiroMax ?? SAIDA_MAX;
+    if (a.movendo) return janelaInteira(vw, vh, false, max);
+    // Com focos, os cantos (busca às cegas) dão a vez a eles.
+    if (focos.length && CICLO[this.i % CICLO.length] === 'canto') { this.i++; return this.foco(vw, vh, focos); }
     const nome = CICLO[this.i++ % CICLO.length];
     switch (nome) {
-      case 'inteiro': return janelaInteira(vw, vh);
-      case 'inteiro+': return janelaInteira(vw, vh, true);
+      case 'inteiro': return janelaInteira(vw, vh, false, max);
+      case 'inteiro+': return janelaInteira(vw, vh, true, max);
       case 'centro': return janelaCentro(vw, vh);
       case 'centro+': return janelaCentro(vw, vh, true);
       case 'lupa': return janelaLupa(vw, vh, false);
