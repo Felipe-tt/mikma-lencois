@@ -179,7 +179,7 @@ function Card({ title, icon, hint, children }: { title: string; icon: string; hi
     <section className="bg-paper border border-mist overflow-hidden rounded-2xl">
       <div className="flex items-center gap-2.5 px-5 pt-4 pb-1">
         {IconComp && <IconComp size={16} className="shrink-0 text-clay" />}
-        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+        <h2 className="font-sans text-[15px] font-semibold text-ink">{title}</h2>
         {hint && <span className="ml-auto text-[12px] text-faint">{hint}</span>}
       </div>
       <div className="px-5 pb-3">{children}</div>
@@ -1411,7 +1411,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         {order.status !== 'pending_payment' && paymentCard}
 
         {/* ── Entrega / Rastreio ── */}
-        {order.delivery && !isPickupOrder && (
+        {order.delivery && !isPickupOrder && (order.delivery.dispatchedAt || order.delivery.estimatedDelivery || (order.delivery.trackingCode && order.status !== 'shipped')) && (
           <Card title="Entrega" icon="truck">
             <Row label="Transportadora" value={order.delivery.carrier ? carrierNameVendor(order.delivery.carrier) : 'Não definida'} />
             <Row label="Despachado em" value={order.delivery.dispatchedAt ? quando(order.delivery.dispatchedAt) : null} />
@@ -1445,27 +1445,23 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           </Card>
         )}
 
-        {/* ── Rastreamento (Correios/Jadlog; Uber Direct já tem o card
+        {/* ── Rastreamento só depois do envio (antes não há o que rastrear).
+             Correios/Jadlog; Uber Direct já tem o card
              próprio "entregador em tempo real" acima, com ETA e link do
              mapa) ── */}
-        {order.delivery?.carrier && order.delivery.carrier !== 'pickup' && order.delivery.carrier !== 'manual' && order.delivery.carrier !== 'uber_direct' && (
+        {order.delivery?.carrier && order.delivery.carrier !== 'pickup' && order.delivery.carrier !== 'manual' && order.delivery.carrier !== 'uber_direct'
+          && (order.delivery.trackingCode || order.status === 'shipped' || order.status === 'delivered') && (
           <section className="bg-paper border border-mist overflow-hidden rounded-2xl">
             <div className="flex items-center gap-2.5 px-5 pt-4 pb-1">
               <IconBox size={16} className="shrink-0 text-clay" />
-              <h2 className="text-[15px] font-semibold text-ink">Onde o pacote está</h2>
+              <h2 className="font-sans text-[15px] font-semibold text-ink">Onde o pacote está</h2>
             </div>
             <div className="px-5 pt-2 pb-4">
-              {/* Antes do envio não há o que rastrear: buscava e mostrava
-                  "Envio ainda sem código" com "Tentar novamente", como erro. */}
-              {order.delivery.trackingCode || order.status === 'shipped' || order.status === 'delivered' ? (
-                <TrackingTimeline
-                  trackingCode={isCorreios(order.delivery.carrier!) && order.delivery.trackingCode ? order.delivery.trackingCode : undefined}
-                  orderId={isCorreios(order.delivery.carrier!) && order.delivery.trackingCode ? undefined : order.id}
-                  carrierName={carrierNameVendor(order.delivery.carrier!)}
-                />
-              ) : (
-                <p className="py-1 text-[13px] text-faint">Aparece aqui quando o pedido for despachado e tiver código de rastreio.</p>
-              )}
+              <TrackingTimeline
+                trackingCode={isCorreios(order.delivery.carrier!) && order.delivery.trackingCode ? order.delivery.trackingCode : undefined}
+                orderId={isCorreios(order.delivery.carrier!) && order.delivery.trackingCode ? undefined : order.id}
+                carrierName={carrierNameVendor(order.delivery.carrier!)}
+              />
             </div>
           </section>
         )}
@@ -1477,7 +1473,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         <details className="bg-paper border border-mist group overflow-hidden rounded-2xl">
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 px-5 py-3 select-none">
             <IconClock size={16} className="shrink-0 text-clay" />
-            <span className="text-[15px] font-semibold text-ink">Histórico do pedido</span>
+            <span className="shrink-0 text-[15px] font-semibold text-ink">Histórico</span>
             {timeline[0] && <span className="ml-auto truncate pl-2 text-[12px] text-faint">{timelineLabel(timeline[0].status, order)}, {quando(timeline[0].at)}</span>}
             <span aria-hidden="true" className="shrink-0 text-faint transition-transform group-open:rotate-180">⌄</span>
           </summary>
