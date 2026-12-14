@@ -17,7 +17,7 @@ interface Props {
  * Cada dia: aberto/fechado + múltiplos intervalos (ex: 07:00–12:00, 13:00–17:00).
  */
 export function BusinessHoursEditor({ value, onChange }: Props) {
-  const [copyMenuOpen, setCopyMenuOpen] = useState<WeekdayKey | null>(null);
+  const [openDay, setOpenDay] = useState<WeekdayKey | null>(null);
   const [justCopied, flashJustCopied] = useFlash(1800);
 
   const openDaysCount = WEEKDAYS.filter(({ key }) => !value[key].closed && value[key].ranges.length > 0).length;
@@ -75,7 +75,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
       next[k] = { closed: source.closed, ranges: source.ranges.map(r => ({ ...r })) };
     }
     onChange(next);
-    setCopyMenuOpen(null);
+    setOpenDay(null);
     flashCopied();
   }
 
@@ -87,7 +87,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
       next[k] = { closed: source.closed, ranges: source.ranges.map(r => ({ ...r })) };
     }
     onChange(next);
-    setCopyMenuOpen(null);
+    setOpenDay(null);
     flashCopied();
   }
 
@@ -112,140 +112,109 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
       {WEEKDAYS.map(({ key, label }) => {
         const day = value[key];
         const hasOverlapOrInvalid = validateDay(day);
+        // Um dia aberto por vez: antes os 7 dias vinham com todos os campos
+        // e a página de configurações ficava enorme.
+        const editing = !day.closed && (openDay === key || !!hasOverlapOrInvalid);
 
         return (
           <div
             key={key}
-            className={`border transition-colors ${
+            className={`border rounded-2xl transition-colors ${
               day.closed ? 'border-mist bg-paper/40' : 'border-mist bg-white dark:bg-warm'
             }`}
           >
-            <div className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
-              {/* Dia + toggle */}
+            <div className="flex min-h-14 items-center gap-3 px-3 sm:px-4">
               <button
                 type="button"
+                role="switch"
+                aria-checked={!day.closed}
+                aria-label={`${label} aberto`}
                 onClick={() => toggleClosed(key)}
-                className="group flex shrink-0 items-center gap-2.5 text-left sm:w-[148px]"
+                className={`flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${day.closed ? 'bg-mist' : 'bg-ink'}`}
               >
                 <span
-                  className={`flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                    day.closed ? 'bg-mist' : 'bg-ink'
+                  className={`bg-white mx-0.5 h-5 w-5 rounded-full shadow-sm transition-transform dark:bg-warm ${
+                    day.closed ? 'translate-x-0' : 'translate-x-4'
                   }`}
-                >
-                  <span
-                    className={`bg-white mx-0.5 h-4 w-4 rounded-full shadow-sm transition-transform dark:bg-warm ${
-                      day.closed ? 'translate-x-0' : 'translate-x-4'
-                    }`}
-                  />
-                </span>
-                <span className={`text-[13px] font-semibold ${day.closed ? 'text-faint' : 'text-ink'}`}>
-                  {label}
-                </span>
+                />
               </button>
-
-              {/* Intervalos ou "Fechado" */}
-              <div className="min-w-0 flex-1">
-                {day.closed ? (
-                  <span className="text-[12px] text-faint italic">Fechado</span>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {day.ranges.length === 0 && (
-                      <span className="text-[11px] text-clay">Nenhum horário definido, adicione um intervalo</span>
-                    )}
-                    {day.ranges.map((range, idx) => (
-                      <div key={idx} className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
-                        <input
-                          type="time"
-                          value={range.open}
-                          aria-label={`Abre (${label}${day.ranges.length > 1 ? `, intervalo ${idx + 1}` : ''})`}
-                          onChange={e => setRange(key, idx, 'open', e.target.value)}
-                          className="border border-mist bg-white tabular-nums max-w-[9rem] min-w-0 flex-1 rounded-xl px-2 py-2.5 text-[15px] focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:px-2.5 dark:bg-warm"
-                        />
-                        <span className="shrink-0 text-[11px] text-faint">até</span>
-                        <input
-                          type="time"
-                          value={range.close}
-                          aria-label={`Fecha (${label}${day.ranges.length > 1 ? `, intervalo ${idx + 1}` : ''})`}
-                          onChange={e => setRange(key, idx, 'close', e.target.value)}
-                          className="border border-mist bg-white tabular-nums max-w-[9rem] min-w-0 flex-1 rounded-xl px-2 py-2.5 text-[15px] focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:px-2.5 dark:bg-warm"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => removeRange(key, idx)}
-                          className="-mx-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
-                          aria-label="Remover intervalo"
-                        >
-                          <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                        </button>
-                      </div>
-                    ))}
-                    {/* Fora da linha dos horários: dentro dela os campos
-                        ficavam estreitos demais e cortavam a hora. */}
-                    {day.ranges.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => addRange(key)}
-                        className="-mx-2 min-h-10 self-start rounded-xl px-2 text-[12px] font-semibold whitespace-nowrap text-clay transition-colors hover:bg-clay-l/10"
-                        title="Adicionar outro intervalo (ex: pausa de almoço)"
-                      >
-                        + Adicionar pausa (ex.: almoço)
-                      </button>
-                    )}
-                    {day.ranges.length === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => addRange(key)}
-                        className="inline-flex min-h-10 items-center gap-1 self-start text-[11px] font-semibold text-clay transition-colors hover:text-ink"
-                      >
-                        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
-                        Adicionar horário
-                      </button>
-                    )}
-                  </div>
+              <button
+                type="button"
+                disabled={day.closed}
+                onClick={() => setOpenDay(editing ? null : key)}
+                aria-expanded={day.closed ? undefined : editing}
+                className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
+              >
+                <span className={`w-[4.5rem] shrink-0 text-[13.5px] font-semibold sm:w-24 ${day.closed ? 'text-faint' : 'text-ink'}`}>{label.replace('-feira', '')}</span>
+                <span className={`tabular-nums min-w-0 flex-1 text-[13px] ${day.closed ? 'text-faint italic' : 'text-mid'}`}>
+                  {daySummary(day)}
+                </span>
+                {!day.closed && (
+                  <span className="shrink-0 text-[12px] font-semibold text-clay">{editing ? 'Pronto' : 'Mudar'}</span>
                 )}
-              </div>
-
-              {/* Menu copiar */}
-              <div className="relative shrink-0 self-start sm:self-auto">
-                <button
-                  type="button"
-                  onClick={() => setCopyMenuOpen(copyMenuOpen === key ? null : key)}
-                  className="-mx-2 flex min-h-10 items-center rounded-xl px-2 text-[12px] font-semibold whitespace-nowrap text-clay transition-colors hover:bg-paper hover:text-clay-d"
-                  aria-label={`Copiar p/ outros dias: horário de ${label}`}
-                  aria-expanded={copyMenuOpen === key}
-                >
-                  Copiar p/ outros dias
-                </button>
-                {copyMenuOpen === key && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setCopyMenuOpen(null)} />
-                    <div className="bg-white border border-mist absolute top-10 left-0 z-20 w-52 rounded-xl py-1 shadow-lg sm:right-0 sm:left-auto dark:bg-warm">
-                      <button
-                        type="button"
-                        onClick={() => copyToAll(key)}
-                        className="w-full px-3.5 py-2.5 text-left text-[12px] text-ink transition-colors hover:bg-paper"
-                      >
-                        Copiar para todos os dias
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => copyToWeekdays(key)}
-                        className="w-full px-3.5 py-2.5 text-left text-[12px] text-ink transition-colors hover:bg-paper"
-                      >
-                        Copiar para dias úteis (seg–sex)
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
+              </button>
             </div>
 
-            {hasOverlapOrInvalid && (
-              <div className="-mt-1 px-4 pb-3">
-                <p className="flex items-center gap-1.5 text-[11px] text-red-700">
-                  <IconAlert size={12} />
-                  {hasOverlapOrInvalid}
-                </p>
+            {editing && (
+              <div className="border-mist border-t px-3 pt-3 pb-3 sm:px-4">
+                <div className="flex flex-col gap-2">
+                  {day.ranges.length === 0 && (
+                    <span className="text-[11px] text-clay">Nenhum horário definido, adicione um intervalo</span>
+                  )}
+                  {day.ranges.map((range, idx) => (
+                    <div key={idx} className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
+                      <input
+                        type="time"
+                        value={range.open}
+                        aria-label={`Abre (${label}${day.ranges.length > 1 ? `, intervalo ${idx + 1}` : ''})`}
+                        onChange={e => setRange(key, idx, 'open', e.target.value)}
+                        className="border border-mist bg-white tabular-nums max-w-[9rem] min-w-0 flex-1 rounded-xl px-2 py-2.5 text-[15px] focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:px-2.5 dark:bg-warm"
+                      />
+                      <span className="shrink-0 text-[11px] text-faint">até</span>
+                      <input
+                        type="time"
+                        value={range.close}
+                        aria-label={`Fecha (${label}${day.ranges.length > 1 ? `, intervalo ${idx + 1}` : ''})`}
+                        onChange={e => setRange(key, idx, 'close', e.target.value)}
+                        className="border border-mist bg-white tabular-nums max-w-[9rem] min-w-0 flex-1 rounded-xl px-2 py-2.5 text-[15px] focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:px-2.5 dark:bg-warm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeRange(key, idx)}
+                        className="-mx-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
+                        aria-label="Remover intervalo"
+                      >
+                        <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => addRange(key)}
+                    className="-mx-2 min-h-10 self-start rounded-xl px-2 text-[12px] font-semibold whitespace-nowrap text-clay transition-colors hover:bg-clay-l/10"
+                  >
+                    {day.ranges.length > 0 ? '+ Adicionar pausa (ex.: almoço)' : '+ Adicionar horário'}
+                  </button>
+                </div>
+
+                {hasOverlapOrInvalid && (
+                  <p className="mt-1 flex items-center gap-1.5 text-[11px] text-red-700">
+                    <IconAlert size={12} />
+                    {hasOverlapOrInvalid}
+                  </p>
+                )}
+
+                {/* Copiar sem menu: dois botões à vista. */}
+                <div className="border-mist mt-2 flex flex-wrap gap-2 border-t pt-3">
+                  <button type="button" onClick={() => copyToWeekdays(key)}
+                    className="border border-mist min-h-10 rounded-full px-3.5 text-[12px] font-semibold text-ink transition-colors hover:bg-warm">
+                    Usar de segunda a sexta
+                  </button>
+                  <button type="button" onClick={() => copyToAll(key)}
+                    className="border border-mist min-h-10 rounded-full px-3.5 text-[12px] font-semibold text-ink transition-colors hover:bg-warm">
+                    Usar em todos os dias
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -253,6 +222,14 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
       })}
     </div>
   );
+}
+
+/** "08:00 às 18:00" ou "08:00 às 12:00 e 13:00 às 18:00", em ordem. */
+function daySummary(day: DayHours): string {
+  if (day.closed) return 'Fechado';
+  if (day.ranges.length === 0) return 'Sem horário';
+  const parts = [...day.ranges].sort((a, b) => a.open.localeCompare(b.open)).map(r => `${r.open} às ${r.close}`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} e ${parts[parts.length - 1]}` : parts[0];
 }
 
 /** Soma horas a um horário "HH:mm", devolvendo "HH:mm" (sem passar de 23:59) */
