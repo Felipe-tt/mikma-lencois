@@ -52,6 +52,31 @@ export function formatTsDateTime(val: unknown): string {
   return formatDateTime(tsToDate(val).toISOString());
 }
 
+/** Dia (AAAA-MM-DD) no horário de Brasília. */
+function diaBr(d: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+
+/**
+ * Data para quem não quer fazer conta: "hoje às 14:32", "ontem às 09:10",
+ * "12/12 às 10:00" (com o ano, se for outro). Sempre no horário de Brasília.
+ */
+export function formatQuando(val: unknown, agora: Date = new Date()): string {
+  if (!val) return '-';
+  const d = tsToDate(val);
+  if (Number.isNaN(d.getTime()) || d.getTime() === 0) return '-';
+  const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' }).format(d);
+  const hoje = diaBr(agora);
+  const ontem = diaBr(new Date(agora.getTime() - 86_400_000));
+  const dia = diaBr(d);
+  if (dia === hoje) return `hoje às ${hora}`;
+  if (dia === ontem) return `ontem às ${hora}`;
+  const data = new Intl.DateTimeFormat('pt-BR', dia.slice(0, 4) === hoje.slice(0, 4)
+    ? { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit' }
+    : { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+  return `${data} às ${hora}`;
+}
+
 /** "189,90" ou "189.90" ou "R$ 189,90" para centavos; null se não for valor. */
 export function parseBrlToCents(raw: string): number | null {
   const t = raw.replace(/[R$\s]/g, '');

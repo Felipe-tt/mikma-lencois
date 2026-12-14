@@ -6,7 +6,7 @@ import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, where, limit } from 'firebase/firestore';
 import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
-import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
+import { formatCurrency, formatQuando } from '@/lib/utils/format';
 import type { Order } from '@/types';
 import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import {
   IconAlert, IconBox, IconTruck, IconCheck, IconHourglass, IconX,
-  IconSearch, IconPin, IconArrowRight,
+  IconSearch, IconPin,
 } from '@/components/ui/Icon';
 
 const STATUS_LABEL: Record<string, string> = {
@@ -310,7 +310,7 @@ export default function PainelPedidos() {
       </div>
 
       {/* Alerta de ação necessária */}
-      {needActionCount > 0 && (
+      {needActionCount > 0 && filter !== 'enviar' && (
         <div className="border mb-5 flex items-center gap-3 rounded-xl border-clay-l/30 bg-clay-l/10 px-4 py-3.5">
           <IconAlert size={18} className="shrink-0 text-clay" />
           <p className="flex-1 text-[13px] text-ink">
@@ -401,7 +401,7 @@ export default function PainelPedidos() {
                 </div>
                 {/* Detalhes */}
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-[13px] text-faint">{formatTsDateTime(order.createdAt)}</span>
+                  <span className="text-[13px] text-faint">{formatQuando(order.createdAt)}</span>
                   <span className="text-[13px] text-faint">{paymentLabel(order)}</span>
                   {order.delivery?.carrier && (
                     <span className="text-[13px] text-faint">{carrierLabel(order.delivery.carrier)}</span>
@@ -425,16 +425,12 @@ export default function PainelPedidos() {
               </Link>
             </div>
 
-            {/* CTA pago */}
+            {/* CTA pago: texto em cima, botão largo embaixo (no celular não espreme). */}
             {order.status === 'paid' && (
-              <div className="border mt-3 flex items-center gap-3 rounded-xl border-clay-l/20 bg-clay-l/5 p-3">
-                <IconArrowRight size={16} className="shrink-0 text-clay" />
-                <div className="flex-1">
-                  <p className="text-[12px] font-semibold text-ink">Pagamento confirmado, separe o pedido!</p>
-                  <p className="text-[11px] text-faint">Clique quando começar a preparar.</p>
-                </div>
+              <div className="border mt-3 flex flex-col gap-2.5 rounded-xl border-clay-l/20 bg-clay-l/5 p-3 sm:flex-row sm:items-center">
+                <p className="flex-1 text-[13px] text-ink"><strong>Pago.</strong> Pode separar as peças.</p>
                 <button onClick={() => markPreparing(order.id)} disabled={updating === order.id}
-                  className="shrink-0 rounded-full bg-clay px-4 py-2 text-[11px] font-bold tracking-wide text-paper uppercase transition-[background-color,transform] hover:bg-clay-d active:scale-[0.97] disabled:opacity-50">
+                  className="min-h-11 shrink-0 rounded-full bg-clay px-5 text-[13px] font-bold text-paper transition-[background-color,transform] hover:bg-clay-d active:scale-[0.97] disabled:opacity-50">
                   {updating === order.id ? 'Atualizando…' : 'Comecei a separar'}
                 </button>
               </div>
@@ -445,24 +441,26 @@ export default function PainelPedidos() {
               const correios = order.delivery?.carrier === 'correios_pac' || order.delivery?.carrier === 'correios_sedex';
               const etiqueta = (order.delivery as { prePostagem?: { codigoObjeto: string; coleta: boolean } } | undefined)?.prePostagem;
               return (
-              <div className="border mt-3 flex items-center gap-3 rounded-xl border-ink/10 bg-ink/5 p-3">
-                <IconBox size={16} className="shrink-0" />
+              <div className="border mt-3 flex flex-col gap-2.5 rounded-xl border-ink/10 bg-ink/5 p-3 sm:flex-row sm:items-center">
                 <div className="flex-1">
-                  <p className="text-[12px] font-semibold text-ink">Separando o pedido</p>
-                  <p className="text-[11px] text-faint">
+                  <p className="text-[13px] font-semibold text-ink">Separando</p>
+                  <p className="text-[12px] text-mid">
                     {etiqueta
                       ? <>Etiqueta <span className="font-mono">{etiqueta.codigoObjeto}</span>. {etiqueta.coleta ? 'Quando os Correios coletarem, o pedido muda sozinho.' : 'Quando postar na agência, o pedido muda sozinho.'}</>
-                      : correios ? 'Gere a etiqueta e peça a coleta (aqui em cima ou no pedido).' : 'Quando embalado e pronto para sair, clique em Despachar.'}
+                      : correios ? 'Falta gerar a etiqueta dos Correios.'
+                      : order.delivery?.carrier === 'pickup' ? 'Quando o cliente buscar, toque em Cliente retirou.'
+                      : order.delivery?.carrier === 'uber_direct' ? 'Embalou? Chame o motoboy.'
+                      : 'Quando postar, informe o código de rastreio.'}
                   </p>
                 </div>
                 {order.delivery?.carrier === 'uber_direct' || order.delivery?.carrier === 'pickup' ? (
                   <button onClick={() => dispatch(order.id)} disabled={dispatching === order.id}
-                    className="shrink-0 rounded-full bg-ink px-4 py-2 text-[11px] font-bold tracking-wide text-paper uppercase transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
-                    {dispatching === order.id ? 'Enviando…' : 'Despachar agora'}
+                    className="min-h-11 shrink-0 rounded-full bg-ink px-5 text-[13px] font-bold text-paper transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
+                    {dispatching === order.id ? 'Enviando…' : order.delivery?.carrier === 'pickup' ? 'Cliente retirou' : 'Chamar motoboy'}
                   </button>
                 ) : (
                   <Link href={`/painel/pedidos/${order.id}`}
-                    className="shrink-0 rounded-full bg-ink px-4 py-2 text-[11px] font-bold tracking-wide text-paper uppercase transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97]">
+                    className="flex min-h-11 shrink-0 items-center justify-center rounded-full bg-ink px-5 text-[13px] font-bold text-paper transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97]">
                     {etiqueta ? 'Ver pedido' : correios ? 'Gerar etiqueta' : 'Informar rastreio'}
                   </Link>
                 )}
