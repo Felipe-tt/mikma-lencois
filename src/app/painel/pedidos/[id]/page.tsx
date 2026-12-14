@@ -23,7 +23,7 @@ import { UberReturnCard, UberCostCard, UberRefundRequest } from '@/components/tr
 import { toAddress, streetLine } from '@/lib/address';
 
 import { carrierNameVendor, trackingUrl, isCorreios, isManualDispatch, isValidTrackingCodeFor } from '@/lib/carriers';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, formatQuando as quando } from '@/lib/utils/format';
 import {
   IconTruck, IconProducts, IconBox, IconMaintenance, IconUser, IconCard, IconPin, IconClock,
   IconHourglass, IconCheck, IconMoney, IconTrophy, IconAlert, IconX, IconPrint, IconExchange,
@@ -143,22 +143,6 @@ function formatDateTime(value: unknown): string {
   } catch { return String(value); }
 }
 
-/** "hoje às 14:32", "ontem às 09:10", "12/12 às 10:00" (com o ano, se for outro). */
-function quando(value: unknown): string {
-  const d = toDate(value);
-  if (!d) return '-';
-  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const hoje = new Date();
-  const dia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const dias = Math.round((dia(hoje) - dia(d)) / 86_400_000);
-  if (dias === 0) return `hoje às ${hora}`;
-  if (dias === 1) return `ontem às ${hora}`;
-  const data = d.toLocaleDateString('pt-BR', d.getFullYear() === hoje.getFullYear()
-    ? { day: '2-digit', month: '2-digit' }
-    : { day: '2-digit', month: '2-digit', year: 'numeric' });
-  return `${data} às ${hora}`;
-}
-
 function Row({ label, value, mono }: { label: string; value?: string | null; mono?: boolean }) {
   if (!value) return null;
   return (
@@ -202,7 +186,9 @@ function Passos({ status }: { status: Order['status'] }) {
   return (
     <ol aria-label="Andamento do pedido" className="flex items-start">
       {PASSOS.map((p, i) => {
-        const feito = i < atual, agora = i === atual;
+        // Entregue é o fim: o último passo já aparece como feito.
+        const fim = status === 'delivered';
+        const feito = i < atual || (fim && i === atual), agora = i === atual;
         return (
           <li key={p.status} aria-current={agora ? 'step' : undefined} className="relative flex flex-1 flex-col items-center gap-1.5">
             {i > 0 && <span aria-hidden="true" className={`absolute top-3.5 right-1/2 h-0.5 w-full ${i <= atual ? 'bg-clay' : 'bg-mist'}`} />}
@@ -962,7 +948,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         )}
 
         {/* ── Detector de golpe (ver src/lib/orders/risk.ts) ── */}
-        <RiskCard order={order} user={user} />
+        {/* O alerta de risco serve para decidir se despacha: depois do envio só ocupa espaço. */}
+        {order.status !== 'shipped' && order.status !== 'delivered' && <RiskCard order={order} user={user} />}
 
         {/* ── Contestação (chargeback/MED) aberta pelo cliente ── */}
         {order.payment.dispute && (
@@ -1255,7 +1242,16 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
 
         {order.status === 'shipped' && (
           <div className="border border-mist flex flex-col gap-3 rounded-xl px-5 py-4">
-            <p className="flex items-center gap-1.5 text-[13px] font-bold text-ink"><IconTruck size={13} className="text-clay" /> Pedido despachado</p>
+            <div>
+              <p className="flex items-center gap-1.5 text-[15px] font-bold text-ink"><IconTruck size={15} className="text-clay" /> Pedido a caminho</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-mid">
+                {order.delivery?.carrier && isCorreios(order.delivery.carrier)
+                  ? 'Agora é com os Correios. Quando entregarem, o pedido fica como Entregue sozinho.'
+                  : order.delivery?.carrier === 'uber_direct'
+                    ? 'O motoboy está levando. Acompanhe abaixo.'
+                    : 'Quando o cliente receber, toque em Confirmar entrega.'}
+              </p>
+            </div>
 
             {/* ── Uber Direct: entregador em tempo real ─────────────────── */}
             {order.delivery?.carrier === 'uber_direct' && (
@@ -1293,9 +1289,11 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                 Reimprimir etiqueta
               </a>
             )}
+            {/* Correios fecha sozinho pelo rastreio: o botão fica de reserva, sem chamar atenção. */}
             <button onClick={advanceStatus} disabled={updating}
-              className="w-full rounded-xl bg-ink py-3 text-[13px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50">
-              {updating ? 'Salvando…' : 'Confirmar entrega ao cliente'}
+              className={`w-full rounded-xl py-3 text-[13px] font-bold transition-colors disabled:opacity-50 ${order.delivery?.carrier && isCorreios(order.delivery.carrier)
+                ? 'border border-mist bg-paper text-ink hover:bg-warm' : 'bg-ink text-paper hover:bg-ink/80'}`}>
+              {updating ? 'Salvando…' : order.delivery?.carrier && isCorreios(order.delivery.carrier) ? 'Já foi entregue? Confirmar entrega' : 'Confirmar entrega ao cliente'}
             </button>
 
             {cancelDeliveryError && (
@@ -1308,10 +1306,19 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           </div>
         )}
 
+        {order.status === 'pending_payment' && (
+          <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-5 py-4 dark:border-amber-500/40 dark:bg-amber-500/10">
+            <p className="mb-1 text-[15px] font-bold text-ink">Esperando o cliente pagar</p>
+            <p className="text-[13px] leading-relaxed text-mid">
+              Não separe ainda. Quando o pagamento cair, o pedido vai sozinho para a aba Para enviar e você recebe o aviso.
+              {order.payment.method === 'pix' ? ' O PIX vence se o cliente não pagar a tempo.' : ''}
+            </p>
+          </div>
+        )}
         {order.status === 'pending_payment' && paymentCard}
 
         {/* ── Itens: o que pegar na prateleira, com foto grande e a quantidade em destaque ── */}
-        <Card title="O que separar" icon="box" hint={plural(pecas, 'peça', 'peças')}>
+        <Card title={order.status === 'paid' || order.status === 'preparing' ? 'O que separar' : 'Peças do pedido'} icon="box" hint={plural(pecas, 'peça', 'peças')}>
           <ul className="divide-y divide-mist">
             {order.items.map((item, i) => {
               const detalhes = [SIZE_LABEL[item.variant.size] ?? item.variant.size, item.variant.colorName || item.variant.color, item.variant.fabric].filter(Boolean);
@@ -1340,7 +1347,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
               );
             })}
           </ul>
-          {order.payment.paidAt && order.status !== 'cancelled' && (
+          {(order.status === 'paid' || order.status === 'preparing') && (
             <Link
               href={`/painel/pedidos/${order.id}/etiqueta`}
               className="border border-mist mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-ink transition-colors hover:bg-warm">
