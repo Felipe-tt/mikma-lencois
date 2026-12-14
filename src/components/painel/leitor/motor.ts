@@ -12,8 +12,8 @@ import type { Achado, Ponto } from './detector';
  *   próxima janela, e o mesmo quadro é lido em várias janelas (ver
  *   janelas.ts) antes do próximo chegar. Nenhuma janela é lida duas vezes
  *   no mesmo quadro: pula para a próxima em vez de esperar;
- * - quantos leitores em paralelo se acerta sozinho: começa com 2, prova 3 e
- *   fica com o que leu mais por segundo naquele aparelho;
+ * - quantos leitores em paralelo se acerta sozinho: começa com 1, prova 2 e
+ *   só fica com 2 se ler bem mais por segundo naquele aparelho;
  * - etiquetas grandes à vista: a passada da imagem inteira encolhe (lê
  *   igual, mais rápido); etiqueta pequena vista ganha uma janela só dela;
  * - celular mexendo rápido: o quadro sai borrado, então só a passada
@@ -35,7 +35,7 @@ export type NativoCtor = {
 };
 
 /** Leitores criados (o motor usa 2 ou 3, ver acima). */
-const LEITORES = 3;
+const LEITORES = 2;
 /** Etiqueta pequena sem ser vista por esse tempo deixa de ser seguida. */
 const SEGUIR_MS = 1200;
 /** Tamanho das etiquetas vistas nesse tempo define a passada `inteiro`. */
@@ -51,7 +51,7 @@ const FOCO_TEIMOSO_MS = 700;
 /** Intervalo mínimo entre dois pedidos de foco. */
 const REFOCAR_MS = 2500;
 /** Depois de focar, quanto mais o foco teimoso espera antes de pedir o zoom da câmera. */
-const AMPLIAR_APOS_MS = 1800;
+const AMPLIAR_APOS_MS = 1000;
 /** Intervalo mínimo entre dois pedidos de zoom. */
 const REAMPLIAR_MS = 6000;
 /** Cada etiqueta seguida ganha no máximo uma passada `seguir` a cada tanto (o resto vai para achar as novas). */
@@ -73,6 +73,10 @@ export type Estatistica = {
 
 function cantosDaCaixa(b: DOMRectReadOnly): Ponto[] {
   return [{ x: b.left, y: b.top }, { x: b.right, y: b.top }, { x: b.right, y: b.bottom }, { x: b.left, y: b.bottom }];
+}
+
+function sobrepoe(a: Caixa, b: Caixa): boolean {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
 function caixa(c: Ponto[]): Caixa {
@@ -141,12 +145,13 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
   let feitasQuadro = -1;
   let feitas = new Set<string>();
 
-  const est: Estatistica = { passadas: 0, porSegundo: 0, mediaMs: 0, leitores: 2, video: '', inteiro: 0, movendo: false, focos: 0, nitidez: 0, janelas: {} };
+  const est: Estatistica = { passadas: 0, porSegundo: 0, mediaMs: 0, leitores: 1, video: '', inteiro: 0, movendo: false, focos: 0, nitidez: 0, janelas: {} };
 
   // Mapa de atenção (GPU): focos onde há cara de QR ainda não lido, e a
   // nitidez do quadro (borrado de repente = celular mexendo).
   let mapaEm = 0;
   let focos: Caixa[] = [];
+  let focosAntes: Caixa[] = [];
   let nitMedia = 0;
   let borrado = false;
   const lidosRecentes: Array<{ caixa: Caixa; em: number }> = [];
@@ -158,10 +163,14 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
     mapaEm = agora;
     let dados: Uint8Array | null = null;
     try { dados = recorte.mapa(q); } catch { dados = null; }
-    if (!dados) { focos = []; return; }
+    if (!dados) { focos = []; focosAntes = []; return; }
     while (lidosRecentes.length && agora - lidosRecentes[0].em > 600) lidosRecentes.shift();
     const achadosMapa = focosDoMapa(dados, q.w, q.h, lidosRecentes.map(l => l.caixa));
-    focos = achadosMapa.map(f => f.caixa);
+    // Só vale foco visto em dois mapas seguidos no mesmo lugar: textura
+    // (teclado, tecido) pisca de um mapa para o outro, etiqueta fica.
+    const novos = achadosMapa.map(f => f.caixa);
+    focos = novos.filter(f => focosAntes.some(a => sobrepoe(a, f)));
+    focosAntes = novos;
     est.focos = focos.length;
     const n = nitidez(dados);
     if (n !== null) {
@@ -193,8 +202,9 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
   let janelaT0 = performance.now(), janelaN = 0;
   let pedidoBaixar = false;
 
-  // Prova de leitores em paralelo: 2 por PROVA_MS, depois 3; fica com o melhor.
-  let ativos = Math.min(2, leitores.length);
+  // Prova de leitores em paralelo: 1 por PROVA_MS, depois 2. Em muito
+  // celular o ML Kit lê um por vez, e o segundo só disputa GPU com a tela.
+  let ativos = 1;
   let prova: { fase: 0 | 1 | 2; t0: number; n: number; taxa2: number } = { fase: 0, t0: 0, n: 0, taxa2: 0 };
   let acordarSlots: Array<() => void> = [];
   function mudarAtivos(n: number) {
@@ -205,13 +215,13 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
     for (const f of a) f();
   }
   function contarProva(agora: number) {
-    if (prova.fase === 2 || leitores.length < 3) return;
+    if (prova.fase === 2 || leitores.length < 2) return;
     if (!prova.t0) { prova.t0 = agora; prova.n = 0; return; }
     prova.n++;
     if (agora - prova.t0 < PROVA_MS) return;
     const taxa = prova.n * 1000 / (agora - prova.t0);
-    if (prova.fase === 0) { prova = { fase: 1, t0: agora, n: 0, taxa2: taxa }; mudarAtivos(3); }
-    else { prova.fase = 2; if (taxa < prova.taxa2 * 1.12) mudarAtivos(2); }
+    if (prova.fase === 0) { prova = { fase: 1, t0: agora, n: 0, taxa2: taxa }; mudarAtivos(2); }
+    else { prova.fase = 2; if (taxa < prova.taxa2 * 1.25) mudarAtivos(1); }
   }
 
   function seguir(agora: number): Array<{ chave: string; caixa: Caixa }> {

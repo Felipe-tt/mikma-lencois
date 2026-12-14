@@ -14,6 +14,8 @@ import type { Quadro } from './recorte';
 type Entrada =
   | { tipo: 'iniciar' }
   | { tipo: 'quadro'; quadro: VideoFrame; movendo: boolean }
+  | { tipo: 'trilha'; quadros: ReadableStream<VideoFrame>; retrato: boolean }
+  | { tipo: 'movendo'; movendo: boolean }
   | { tipo: 'parar' };
 
 const eu = self as unknown as DedicatedWorkerGlobalScope;
@@ -60,19 +62,58 @@ async function iniciar() {
   }
 }
 
+function chegou(quadro: VideoFrame) {
+  if (atual) { atual.trocado = true; soltarSeLivre(atual); }
+  atual = { q: { img: quadro, w: quadro.displayWidth, h: quadro.displayHeight, n: ++n }, usos: 0, trocado: false };
+  const a = acordar;
+  acordar = [];
+  for (const f of a) f();
+}
+
+let lendoTrilha: ReadableStreamDefaultReader<VideoFrame> | null = null;
+
+/**
+ * Os quadros direto da câmera (MediaStreamTrackProcessor), sem passar pela
+ * página: a tela não gasta nada por quadro e o vídeo corre solto. Quadro
+ * deitado quando a tela está em pé (o aparelho não girou): devolve para a
+ * página mandar do jeito antigo.
+ */
+async function lerTrilha(quadros: ReadableStream<VideoFrame>, retrato: boolean) {
+  const r = quadros.getReader();
+  lendoTrilha = r;
+  let primeiro = true;
+  try {
+    for (;;) {
+      const { value, done } = await r.read();
+      if (done || !value) break;
+      if (lendoTrilha !== r) { value.close(); break; }
+      if (primeiro) {
+        primeiro = false;
+        const giro = (value as VideoFrame & { rotation?: number }).rotation ?? 0;
+        if (giro !== 0 || (value.displayHeight > value.displayWidth) !== retrato) {
+          value.close();
+          eu.postMessage({ tipo: 'semTrilha' });
+          break;
+        }
+      }
+      chegou(value);
+    }
+  } catch {
+    eu.postMessage({ tipo: 'semTrilha' });
+  } finally {
+    r.cancel().catch(() => undefined);
+    if (lendoTrilha === r) lendoTrilha = null;
+  }
+}
+
 eu.onmessage = (e: MessageEvent<Entrada>) => {
   const m = e.data;
   if (m.tipo === 'iniciar') { void iniciar(); return; }
-  if (m.tipo === 'quadro') {
-    movendo = m.movendo;
-    if (atual) { atual.trocado = true; soltarSeLivre(atual); }
-    atual = { q: { img: m.quadro, w: m.quadro.displayWidth, h: m.quadro.displayHeight, n: ++n }, usos: 0, trocado: false };
-    const a = acordar;
-    acordar = [];
-    for (const f of a) f();
-    return;
-  }
+  if (m.tipo === 'quadro') { movendo = m.movendo; chegou(m.quadro); return; }
+  if (m.tipo === 'movendo') { movendo = m.movendo; return; }
+  if (m.tipo === 'trilha') { void lerTrilha(m.quadros, m.retrato); return; }
   if (m.tipo === 'parar') {
+    lendoTrilha = null;
     motor?.parar();
     motor = null;
     clearInterval(timerEst);
