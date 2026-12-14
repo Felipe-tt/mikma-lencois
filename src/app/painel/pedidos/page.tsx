@@ -40,8 +40,7 @@ const BADGE: Record<string, string> = {
 
 const FILTERS: { id: string; label: string; Icon?: React.FC<React.SVGProps<SVGSVGElement> & { size?: number }> }[] = [
   { id: 'todos',           label: 'Todos' },
-  { id: 'paid',            label: 'Precisam separar',   Icon: IconAlert },
-  { id: 'preparing',       label: 'Separando',          Icon: IconBox },
+  { id: 'enviar',          label: 'Para enviar',        Icon: IconBox },
   { id: 'shipped',         label: 'A caminho',          Icon: IconTruck },
   { id: 'delivered',       label: 'Entregues',          Icon: IconCheck },
   { id: 'pending_payment', label: 'Aguardando pgto',    Icon: IconHourglass },
@@ -49,8 +48,13 @@ const FILTERS: { id: string; label: string; Icon?: React.FC<React.SVGProps<SVGSV
   { id: 'cancelled',       label: 'Cancelados',         Icon: IconX },
 ];
 
+// "Para enviar" junta os pagos e os que estão sendo separados: o pedido
+// não muda de aba no meio do caminho, separa e despacha no mesmo lugar.
+const PARA_ENVIAR = ['paid', 'preparing'];
+
 function readStatusFilter() {
   const s = new URLSearchParams(window.location.search).get('status');
+  if (s && PARA_ENVIAR.includes(s)) return 'enviar';
   return s && FILTERS.some(f => f.id === s) ? s : 'todos';
 }
 
@@ -119,7 +123,9 @@ export default function PainelPedidos() {
     const base = collection(db, 'orders');
     const q = filter === 'todos'
       ? query(base, orderBy('createdAt', 'desc'), limit(pageSize))
-      : query(base, where('status', '==', filter), orderBy('createdAt', 'desc'), limit(pageSize));
+      : filter === 'enviar'
+        ? query(base, where('status', 'in', PARA_ENVIAR), orderBy('createdAt', 'desc'), limit(pageSize))
+        : query(base, where('status', '==', filter), orderBy('createdAt', 'desc'), limit(pageSize));
     return onSnapshot(
       q,
       snap => {
@@ -136,15 +142,24 @@ export default function PainelPedidos() {
   const orders = useMemo(() => {
     const byId = new Map<string, Order>();
     for (const o of page) byId.set(o.id, o);
-    if (filter === 'todos' || ACTIVE_STATUSES.includes(filter)) {
-      for (const o of active) if (filter === 'todos' || o.status === filter) byId.set(o.id, o);
+    if (filter === 'todos' || filter === 'enviar' || ACTIVE_STATUSES.includes(filter)) {
+      for (const o of active) {
+        if (filter === 'todos' || o.status === filter || (filter === 'enviar' && PARA_ENVIAR.includes(o.status))) byId.set(o.id, o);
+      }
     }
     const ts = (o: Order) => {
       const d = o.createdAt as unknown;
       if (d && typeof d === 'object' && 'seconds' in (d as object)) return (d as { seconds: number }).seconds * 1000;
       return Date.parse(String(d ?? '')) || 0;
     };
-    return Array.from(byId.values()).sort((a, b) => ts(b) - ts(a));
+    const lista = Array.from(byId.values());
+    // Para enviar: o que já está sendo separado primeiro, depois os pagos;
+    // dentro de cada um, o mais antigo primeiro (quem pagou antes sai antes).
+    if (filter === 'enviar') {
+      const ordem = (o: Order) => (o.status === 'preparing' ? 0 : 1);
+      return lista.sort((a, b) => ordem(a) - ordem(b) || ts(a) - ts(b));
+    }
+    return lista.sort((a, b) => ts(b) - ts(a));
   }, [page, active, filter]);
 
   // Busca os dados de cliente (nome/e-mail) dos pedidos atuais, Order só
@@ -301,7 +316,7 @@ export default function PainelPedidos() {
           <p className="flex-1 text-[13px] text-ink">
             <strong>{needActionCount} pedido{needActionCount > 1 ? 's' : ''} pago{needActionCount > 1 ? 's' : ''}</strong> esperando você separar.
           </p>
-          <button onClick={() => setFilter('paid')}
+          <button onClick={() => setFilter('enviar')}
             className="shrink-0 rounded-full bg-clay-l px-3 py-1.5 text-[11px] font-bold tracking-wide text-paper uppercase transition-colors hover:bg-clay-d">
             Ver agora
           </button>
@@ -316,7 +331,8 @@ export default function PainelPedidos() {
           {FILTERS.map(f => {
             // Contagem exata só dos que pedem ação (carregados inteiros);
             // o histórico é paginado, então ali não mostra número.
-            const count = ACTIVE_STATUSES.includes(f.id) ? active.filter(o => o.status === f.id).length : null;
+            const count = f.id === 'enviar' ? active.filter(o => PARA_ENVIAR.includes(o.status)).length
+              : ACTIVE_STATUSES.includes(f.id) ? active.filter(o => o.status === f.id).length : null;
             if (count === 0 && filter !== f.id) return null;
             return (
               <button key={f.id} onClick={() => setFilter(f.id)}
