@@ -13,9 +13,12 @@ import type { Janela } from './janelas';
  * Sem WebGL2, cai no createImageBitmap (recorte e escala) com um filtro
  * de contraste do canvas 2D no lugar do realce.
  */
+/** Um quadro da câmera: o <video> (na página) ou um VideoFrame (no worker). `n` muda a cada quadro novo. */
+export type Quadro = { img: HTMLVideoElement | VideoFrame; w: number; h: number; n: number };
+
 export interface Recorte {
-  /** `quadro` muda a cada quadro novo do vídeo (a textura só sobe quando muda). */
-  tirar(video: HTMLVideoElement, quadro: number, j: Janela): Promise<ImageBitmap>
+  /** A textura só sobe quando `q.n` muda; várias janelas do mesmo quadro saem dela. */
+  tirar(q: Quadro, j: Janela): Promise<ImageBitmap>
   fechar(): void
 }
 
@@ -108,17 +111,17 @@ function recorteGl(): Recorte | null {
   let subiu = -1, tw = 0, th = 0;
 
   return {
-    async tirar(video, quadro, j) {
+    async tirar(q, j) {
       if (gl.isContextLost()) throw new Error('gl perdido');
-      const vw = video.videoWidth, vh = video.videoHeight;
-      if (subiu !== quadro || tw !== vw || th !== vh) {
+      const vw = q.w, vh = q.h;
+      if (subiu !== q.n || tw !== vw || th !== vh) {
         if (tw !== vw || th !== vh) {
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, q.img);
           tw = vw; th = vh;
         } else {
-          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, video);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, q.img);
         }
-        subiu = quadro;
+        subiu = q.n;
       }
       if (tela.width !== j.ow) tela.width = j.ow;
       if (tela.height !== j.oh) tela.height = j.oh;
@@ -143,14 +146,14 @@ export function recorte2d(): Recorte {
   const tela = novaTela();
   const ctx = tela.getContext('2d') as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null;
   return {
-    async tirar(video, _quadro, j) {
+    async tirar(q, j) {
       if (!j.realce || !ctx) {
-        return createImageBitmap(video, j.x, j.y, j.w, j.h, { resizeWidth: j.ow, resizeHeight: j.oh, resizeQuality: 'medium' });
+        return createImageBitmap(q.img, j.x, j.y, j.w, j.h, { resizeWidth: j.ow, resizeHeight: j.oh, resizeQuality: 'medium' });
       }
       if (tela.width !== j.ow) tela.width = j.ow;
       if (tela.height !== j.oh) tela.height = j.oh;
       ctx.filter = 'grayscale(1) contrast(1.8)';
-      ctx.drawImage(video, j.x, j.y, j.w, j.h, 0, 0, j.ow, j.oh);
+      ctx.drawImage(q.img, j.x, j.y, j.w, j.h, 0, 0, j.ow, j.oh);
       return bitmapDe(tela);
     },
     fechar() { /* nada */ },

@@ -48,8 +48,17 @@ function meio(vw: number, vh: number, f: number): Caixa {
   return { x: vw * (1 - f) / 2, y: vh * (1 - f) / 2, w: vw * f, h: vh * f };
 }
 
-export function janelaInteira(vw: number, vh: number, realce = false): Janela {
-  return ajustar(realce ? 'inteiro+' : 'inteiro', { x: 0, y: 0, w: vw, h: vh }, realce, 0);
+/** `max` menor que Full HD quando as etiquetas à vista são grandes: lê igual, em menos tempo. */
+export function janelaInteira(vw: number, vh: number, realce = false, max = SAIDA_MAX): Janela {
+  return ajustar(realce ? 'inteiro+' : 'inteiro', { x: 0, y: 0, w: vw, h: vh }, realce, 0, max);
+}
+
+/** Lado maior da passada `inteiro` para que o menor QR visto fique com ~1,6 x LADO_BOM (de 960 a Full HD). */
+export function inteiroPara(menorLado: number | null, vw: number, vh: number): number {
+  if (menorLado === null) return SAIDA_MAX;
+  const maior = Math.max(vw, vh);
+  const alvo = maior * (LADO_BOM * 1.6) / Math.max(menorLado, 1);
+  return Math.round(Math.min(SAIDA_MAX, Math.max(960, alvo)) / 16) * 16;
 }
 
 export function janelaCentro(vw: number, vh: number, realce = false): Janela {
@@ -95,22 +104,31 @@ export function pequeno(lado: number, vw: number, vh: number): boolean {
  */
 const CICLO = ['inteiro', 'centro', 'inteiro', 'lupa+', 'inteiro', 'canto', 'inteiro', 'centro+', 'inteiro', 'lupa', 'inteiro', 'canto', 'inteiro', 'inteiro+'] as const;
 
+export type Ajustes = {
+  /** Celular mexendo rápido: quadro borrado, só vale a passada barata da imagem inteira. */
+  movendo?: boolean
+  /** Lado maior da passada `inteiro` (ver inteiroPara). */
+  inteiroMax?: number
+};
+
 export class Agenda {
   private i = 0;
   private canto = 0;
   private seg = 0;
   private vez = 0;
 
-  proxima(vw: number, vh: number, seguir: Array<{ chave: string; caixa: Caixa }>): Janela {
+  proxima(vw: number, vh: number, seguir: Array<{ chave: string; caixa: Caixa }>, a: Ajustes = {}): Janela {
     this.vez = (this.vez + 1) % 3;
     if (this.vez === 0 && seguir.length) {
       const s = seguir[this.seg++ % seguir.length];
       return janelaSeguir(s.chave, s.caixa, vw, vh);
     }
+    const max = a.inteiroMax ?? SAIDA_MAX;
+    if (a.movendo) return janelaInteira(vw, vh, false, max);
     const nome = CICLO[this.i++ % CICLO.length];
     switch (nome) {
-      case 'inteiro': return janelaInteira(vw, vh);
-      case 'inteiro+': return janelaInteira(vw, vh, true);
+      case 'inteiro': return janelaInteira(vw, vh, false, max);
+      case 'inteiro+': return janelaInteira(vw, vh, true, max);
       case 'centro': return janelaCentro(vw, vh);
       case 'centro+': return janelaCentro(vw, vh, true);
       case 'lupa': return janelaLupa(vw, vh, false);

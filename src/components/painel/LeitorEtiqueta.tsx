@@ -58,6 +58,9 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
   const [digitar, setDigitar] = useState(false);
   const [zoom, setZoom] = useState<{ min: number; max: number; step: number; atual: number } | null>(null);
   const [escuro, setEscuro] = useState(false);
+  /** `?leitor=debug` na página: mostra quantas leituras por segundo, tempo de cada uma e onde achou. */
+  const [diag, setDiag] = useState('');
+  const leitorRef = useRef<Leitor | null>(null);
 
   useEffect(() => { aviso.current = onCodigo; }, [onCodigo]);
   useEffect(() => { pausadoRef.current = pausado; }, [pausado]);
@@ -151,6 +154,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
       if (tela.current) cena.current = new Cena(tela.current, v, reduzido);
       pararLuz = vigiarLuz(v, t, setEscuro);
 
+      leitorRef.current = leitor;
       leitor.iniciar(v, achados => {
         if (!achados.length) return;
         const lidos = achados.map(a => ({ ...a, codigo: lerCodigo(a.texto) }));
@@ -171,6 +175,17 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
       stream?.getTracks().forEach(t => t.stop());
       trilha.current = null;
     };
+  }, []);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('leitor') !== 'debug') return;
+    const id = setInterval(() => {
+      const e = leitorRef.current?.estatistica();
+      if (!e) { setDiag(leitorRef.current ? 'leitor no worker do jsQR' : 'abrindo…'); return; }
+      const onde = Object.entries(e.janelas).map(([k, n]) => `${k} ${n}`).join(' · ');
+      setDiag(`${e.porSegundo.toFixed(0)}/s · ${e.mediaMs.toFixed(0)} ms · ${e.leitores} leitores\nvídeo ${e.video} · inteiro ${e.inteiro}${e.movendo ? ' · mexendo' : ''}\n${onde}`);
+    }, 500);
+    return () => clearInterval(id);
   }, []);
 
   async function alternarLanterna() {
@@ -279,6 +294,8 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
           <p className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-2 text-[14px] font-semibold whitespace-nowrap text-white backdrop-blur-sm">
             {pausado ? 'Salvando…' : escuro && temLanterna && !lanterna ? 'Está escuro: acenda a luz' : 'Mostre as etiquetas aqui'}
           </p>
+
+          {diag && <pre className="absolute top-14 left-3 rounded-lg bg-black/60 px-2 py-1 font-mono text-[11px] leading-snug text-white">{diag}</pre>}
 
           {zoom && (
             <button type="button" onClick={proximoZoom} aria-label={`Zoom da câmera: ${vezes(zoom)}. Toque para mudar, ou abra dois dedos na imagem.`}

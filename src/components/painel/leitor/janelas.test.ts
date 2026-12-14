@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Agenda, ajustar, janelaCanto, janelaCentro, janelaInteira, janelaLupa, janelaSeguir, paraVideo, pequeno } from './janelas';
+import { Agenda, ajustar, inteiroPara, janelaCanto, janelaCentro, janelaInteira, janelaLupa, janelaSeguir, paraVideo, pequeno } from './janelas';
 
 describe('janelas do leitor', () => {
   it('imagem inteira vai em Full HD no máximo, sem ampliar', () => {
@@ -49,5 +49,21 @@ describe('janelas do leitor', () => {
     const sem = new Agenda();
     const ids2 = Array.from({ length: 14 }, () => sem.proxima(1920, 1080, []).id);
     expect(ids2.filter(id => id === 'inteiro').length).toBe(7);
+  });
+
+  it('etiquetas grandes encolhem a passada da imagem inteira; pequenas ou nenhuma, Full HD', () => {
+    expect(inteiroPara(null, 1920, 1080)).toBe(1920);
+    expect(inteiroPara(60, 1920, 1080)).toBe(1920);
+    expect(inteiroPara(400, 1920, 1080)).toBe(960);
+    const meio = inteiroPara(300, 3840, 2160);
+    expect(meio).toBeGreaterThan(960);
+    expect(meio).toBeLessThan(1920);
+  });
+
+  it('celular mexendo: só a imagem inteira (e o seguir)', () => {
+    const a = new Agenda();
+    const ids = Array.from({ length: 12 }, () => a.proxima(1920, 1080, [], { movendo: true, inteiroMax: 1280 }));
+    expect(new Set(ids.map(j => j.id))).toEqual(new Set(['inteiro']));
+    expect(ids[0].ow).toBe(1280);
   });
 });
