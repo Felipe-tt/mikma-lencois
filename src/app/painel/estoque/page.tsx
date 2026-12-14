@@ -6,6 +6,9 @@ import { InventoryAuditPanel } from '@/components/painel/InventoryAuditPanel';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { NovaVendaSheet } from '@/components/painel/NovaVendaSheet';
 import { useInventoryItems } from '@/components/painel/useInventoryItems';
+import { MapaEstoque } from '@/components/painel/estoque/MapaEstoque';
+import { useClientValue } from '@/lib/hooks/useClientOnly';
+import { readLocal, writeLocal } from '@/lib/safeStorage';
 
 import { useId, useMemo, useState, useRef } from 'react';
 import { collection, doc, updateDoc, getDocs, query, where, increment, arrayUnion, serverTimestamp, writeBatch } from 'firebase/firestore';
@@ -21,11 +24,17 @@ import { foldText } from '@/lib/text';
 
 type MovementLog = { type: 'in' | 'out' | 'adjust'; quantity: number; reason: string; date: string; by?: string; saleId?: string; source?: OrderStockSource };
 type InventoryItem = {
-  id: string; productId: string; productName?: string; sku: string;
+  id: string; productId: string; productName?: string; productImage?: string; productCategory?: string; sku: string;
   variant: { size: string; fabric: string; color: string; colorName?: string };
   quantity: number; reserved: number; lowStockThreshold: number; history?: MovementLog[];
 };
 
+
+// Tela principal escolhida da última vez: o estoque por tamanho (padrão) ou
+// as fotos de vender e registrar chegada, como era antes.
+const VISAO_KEY = 'painel-estoque-visao';
+type Principal = 'mapa' | 'grade';
+const lerVisao = (): Principal => (readLocal(VISAO_KEY) === 'grade' ? 'grade' : 'mapa');
 
 function timeAgo(iso: string) {
   const diffMs = Date.now() - new Date(iso).getTime();
@@ -45,7 +54,17 @@ export default function EstoquePage() {
   const { items, loading, loadError } = useInventoryItems<InventoryItem>('estoque');
   const [search, setSearch] = useState('');
   const [mode, setMode] = useState<'dia' | 'contagem'>('dia');
-  const [subview, setSubview] = useState<'grade' | 'lista'>('grade');
+  const visaoSalva = useClientValue(lerVisao, 'mapa');
+  const [visaoEscolhida, setVisaoEscolhida] = useState<Principal | null>(null);
+  const principal = visaoEscolhida ?? visaoSalva;
+  const [emLista, setEmLista] = useState(false);
+  const subview: Principal | 'lista' = emLista ? 'lista' : principal;
+  function setSubview(v: Principal | 'lista') {
+    if (v === 'lista') { setEmLista(true); return; }
+    setEmLista(false);
+    setVisaoEscolhida(v);
+    writeLocal(VISAO_KEY, v);
+  }
 
   // Modo dia-a-dia: qual item tem um formulário de ação aberto
   const [actionFor, setActionFor] = useState<{ id: string; kind: 'venda' | 'entrada' | 'correcao' } | null>(null);
@@ -348,6 +367,7 @@ export default function EstoquePage() {
           <h1 className="font-display sr-only text-2xl font-normal text-ink lg:not-sr-only">Estoque</h1>
           <p className="mt-1 text-[13px] text-faint">
             {mode === 'contagem' ? 'Digite quantas peças você tem em mãos de cada item agora.'
+              : subview === 'mapa' ? 'Tudo o que tem na loja, separado por tamanho. Toque numa pilha para ver a foto.'
               : subview === 'grade' ? 'Toque nas fotos abaixo pra registrar vendas e chegadas de mercadoria.'
               : 'Lista completa dos produtos, com correção de número e histórico de cada um.'}
           </p>
@@ -357,12 +377,12 @@ export default function EstoquePage() {
               "Modo contagem" aparecia cortado como "Modo". */}
           <div className={`grid ${mode === 'dia' ? 'grid-cols-3' : 'grid-cols-2'} border border-mist bg-white divide-x divide-mist overflow-hidden rounded-xl text-[12.5px] font-semibold text-mid lg:flex lg:items-center dark:bg-warm`}>
             {mode === 'dia' && (
-              <button onClick={() => setSubview(v => v === 'grade' ? 'lista' : 'grade')}
+              <button onClick={() => setSubview(subview === 'lista' ? principal : 'lista')}
                 className="flex flex-col items-center justify-center gap-1 px-2 py-2.5 text-center leading-tight transition-colors hover:bg-warm hover:text-ink sm:flex-row sm:gap-1.5 sm:px-3.5">
-                {subview === 'grade' ? (
+                {subview !== 'lista' ? (
                   <><IconEdit size={13} /> <span><span className="sm:hidden">Corrigir</span><span className="hidden sm:inline">Corrigir número</span></span></>
                 ) : (
-                  <><IconImage size={13} /> Ver fotos</>
+                  <><IconImage size={13} /> {principal === 'mapa' ? 'Ver estoque' : 'Ver fotos'}</>
                 )}
               </button>
             )}
@@ -395,6 +415,19 @@ export default function EstoquePage() {
         </div>
       </div>
 
+      {/* As duas telas principais: ver o estoque por tamanho ou vender e
+          registrar chegada pelas fotos (a tela de antes). */}
+      {mode === 'dia' && subview !== 'lista' && items.length > 0 && (
+        <div role="tablist" aria-label="Tela do estoque" className="border border-mist mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-warm/70 p-1 lg:inline-grid lg:min-w-[420px]">
+          {([['mapa', 'Ver estoque', <IconBox key="i" size={15} />], ['grade', 'Vender / Chegou', <IconPlusCircle key="i" size={15} />]] as const).map(([id, label, icon]) => (
+            <button key={id} type="button" role="tab" aria-selected={subview === id} onClick={() => setSubview(id)}
+              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-[13.5px] font-semibold transition-all duration-200 ${subview === id ? 'bg-paper text-ink shadow-[0_2px_8px_-2px_rgb(30_18_8/0.25)]' : 'text-mid hover:text-ink'}`}>
+              {icon} {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Aviso de estoque baixo ANTES da grade, com os nomes e um atalho pra
           lista filtrada: antes ficava no fim da página dizendo "destacados em
           amarelo abaixo", mas a grade de fotos não destaca nada. */}
@@ -412,6 +445,14 @@ export default function EstoquePage() {
             </button>
           )}
         </div>
+      )}
+
+      {mode === 'dia' && subview === 'mapa' && (
+        <MapaEstoque
+          items={items}
+          onVender={() => { setSubview('grade'); window.scrollTo({ top: 0 }); }}
+          onCorrigir={item => { setSearch(item.productName || ''); setOnlyLow(false); setSubview('lista'); window.scrollTo({ top: 0 }); }}
+        />
       )}
 
       {mode === 'dia' && subview === 'grade' && (

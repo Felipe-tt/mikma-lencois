@@ -55,6 +55,22 @@ export default function PainelProdutosPage() {
   const [notice, setNotice] = useState('');
   const [rule, setRule] = useState<SitePriceRule | null>(null);
   const pendingScroll = useRef<number | null>(null);
+  // Peças para vender de cada produto (estoque menos as separadas para pedidos).
+  const [stock, setStock] = useState<Record<string, number>>({});
+
+  useEffect(() => onSnapshot(
+    collection(db, 'inventory'),
+    snap => {
+      const total: Record<string, number> = {};
+      for (const d of snap.docs) {
+        const v = d.data() as { productId?: string; quantity?: number; reserved?: number };
+        if (!v.productId) continue;
+        total[v.productId] = (total[v.productId] ?? 0) + Math.max(0, (v.quantity ?? 0) - (v.reserved ?? 0));
+      }
+      setStock(total);
+    },
+    err => console.error('[painel/produtos] estoque:', err),
+  ), []);
 
   // Regra do preço do site (acréscimo das Configurações), para a prévia da alteração em massa.
   useEffect(() => {
@@ -311,6 +327,11 @@ export default function PainelProdutosPage() {
                 <div className="min-w-0">
                   <p className="line-clamp-1 text-sm leading-snug font-medium text-ink">{p.name}</p>
                   <p className="text-[13px] text-faint lg:hidden">{p.category} · <span className="font-semibold text-ink">{formatCurrency(p.price)}</span></p>
+                  {p.id in stock && (
+                    stock[p.id] > 0
+                      ? <p className="text-[12.5px] text-mid"><span className="tabular-nums font-semibold text-ink">{stock[p.id]}</span> em estoque</p>
+                      : <p className="text-[12.5px] font-semibold text-red-700 dark:text-red-400">Esgotado</p>
+                  )}
                 </div>
 
                 {/* Category, desktop */}
