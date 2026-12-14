@@ -139,7 +139,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
         return;
       }
       // O leitor antes da câmera (e já aquecido): o do aparelho (Chrome no
-      // Android) pede a maior imagem que a câmera der, até 4K, e lê por
+      // Android) pede a maior imagem que a câmera der (até 4000x3000), e lê por
       // janelas (leitor/motor.ts), o que pega etiqueta bem mais longe; o
       // worker fica com 720p.
       const [l, s] = await Promise.all([
@@ -147,7 +147,9 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
         navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: 'environment' },
-            width: { ideal: 3840 }, height: { ideal: 2160 },
+            // 4:3 é o formato do sensor: é nele que a câmera dá a maior
+            // imagem (no 16:9 muito Android para no Full HD).
+            width: { ideal: 4000 }, height: { ideal: 3000 },
             frameRate: { ideal: 30 },
           },
           audio: false,
@@ -168,7 +170,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
         // Pouca luz: a câmera alonga a exposição e cai para 15 quadros por
         // segundo. Pedir no mínimo 24 deixa o vídeo fluido (a lanterna e a
         // compensação de exposição cuidam do resto).
-        await t.applyConstraints({ width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { min: 24, ideal: 30 } }).catch(() => undefined);
+        await t.applyConstraints({ width: { ideal: 4000 }, height: { ideal: 3000 }, frameRate: { min: 24, ideal: 30 } }).catch(() => undefined);
       }
       trilha.current = t;
       const caps = (t.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { torch?: boolean; focusMode?: string[]; zoom?: { min: number; max: number; step?: number } };
@@ -210,8 +212,8 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
           zoomAuto.current = setTimeout(() => desfazerZoomAuto(t), 500);
         }
       }, {
-        // Aparelho que não dá conta do 4K: volta para Full HD.
-        baixar: () => { t.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { min: 24, ideal: 30 } }).catch(() => undefined); },
+        // Aparelho que não dá conta da imagem grande: volta para 1920x1440.
+        baixar: () => { t.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1440 }, frameRate: { min: 24, ideal: 30 } }).catch(() => undefined); },
         // O motor viu cara de QR que não lê: foca ali, sem ninguém tocar.
         aoFocar: p => focarCamera(t, p, voltaFoco),
         // Nem focando leu: zoom da câmera por 3 s (ou até ler), só se ninguém mexeu no zoom.
