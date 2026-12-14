@@ -86,13 +86,13 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
   if (!embalando && !bipadas) return null;
 
   return (
-    <div className="border border-mist bg-paper overflow-hidden rounded-xl">
-      <div className="border-mist flex items-center gap-2 border-b bg-warm px-5 py-3.5">
-        <IconBox size={13} className="text-mid" />
-        <p className="flex-1 text-[12px] font-bold tracking-wide text-ink uppercase">Peças do pacote</p>
+    <section className="border border-mist bg-paper overflow-hidden rounded-2xl">
+      <div className="flex items-center gap-2.5 px-5 pt-4 pb-1">
+        <IconBox size={16} className="shrink-0 text-clay" />
+        <h2 className="flex-1 font-sans text-[15px] font-semibold text-ink">Conferir o pacote</h2>
         {pecas && <span className={`text-[12px] font-semibold ${completo ? 'text-emerald-700' : 'text-faint'}`}>{bipadas} de {total}</span>}
       </div>
-      <div className="flex flex-col gap-3 px-5 py-4">
+      <div className="flex flex-col gap-3 px-5 pt-2 pb-4">
         {total > 0 && (
           <div className="h-1.5 overflow-hidden rounded-full bg-warm" aria-hidden="true">
             <div className={`h-full rounded-full transition-all duration-500 ${completo ? 'bg-emerald-600' : 'bg-ink'}`}
@@ -155,6 +155,6 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
           )
         )}
       </div>
-    </div>
+    </section>
   );
 }

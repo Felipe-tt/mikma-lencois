@@ -91,8 +91,8 @@ export function NfeCard({ order, user, hasCertificate }: {
   // Sem certificado não há nota: nem os botões aparecem.
   if (!hasCertificate && !order.nfe && !order.nfeTeste) {
     return (
-      <div className="bg-paper border border-mist rounded-xl px-5 py-4">
-        <p className="mb-1 text-[12px] font-bold tracking-wide text-ink uppercase">Nota fiscal</p>
+      <div className="bg-paper border border-mist rounded-2xl px-5 py-4">
+        <h2 className="mb-1 font-sans text-[15px] font-semibold text-ink">Nota fiscal</h2>
         <p className="text-[12px] text-faint">
           Para emitir notas, importe o certificado digital em <Link href="/painel/configuracoes" className="font-semibold text-clay">Configurações</Link>.
         </p>
@@ -145,9 +145,9 @@ export function NfeCard({ order, user, hasCertificate }: {
   }
 
   return (
-    <div className="bg-paper border border-mist overflow-hidden rounded-xl">
-      <div className="border-mist flex items-center gap-2 border-b bg-warm px-5 py-3.5">
-        <p className="text-[12px] font-bold tracking-wide text-ink uppercase">Nota fiscal</p>
+    <div className="bg-paper border border-mist overflow-hidden rounded-2xl">
+      <div className="flex items-center gap-2 px-5 pt-4">
+        <h2 className="font-sans text-[15px] font-semibold text-ink">Nota fiscal</h2>
       </div>
       <div className="px-5 py-1">
         <NfeBlock env="producao" rec={order.nfe} order={order} busy={busy === 'producao'} onAction={onAction} />
