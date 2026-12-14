@@ -4,11 +4,13 @@ import type { Ponto } from './detector';
  * Desenho por cima da câmera, num <canvas>, a 60 quadros por segundo:
  *
  * - sem código à vista, uma mira no meio com a linha que varre;
- * - achou um QR, os cantos da mira voam até os cantos do código e grudam
- *   nele (seguem a etiqueta se ela mexer), o resto da imagem escurece;
+ * - cada QR à vista ganha os próprios cantos, grudados nele (seguem a
+ *   etiqueta se ela mexer); o resto da imagem escurece;
  * - enquanto a peça é conferida, um brilho corre pela borda do código;
- * - a resposta aparece em cima do próprio código: verde com ✓, vermelho
- *   com ✗ (e um tremido), amarelo com !, mais uma etiqueta com o texto.
+ * - a resposta fica em cima do próprio código enquanto ele está à vista:
+ *   verde com ✓, vermelho com ✗ (e um tremido), amarelo com !. Com várias
+ *   etiquetas na frente, dá para ver de relance quais já contaram. A
+ *   resposta mais nova ganha também uma etiqueta com o texto.
  *
  * O detector manda os cantos em pixels do vídeo; aqui eles viram pixels da
  * tela, levando em conta o corte do object-cover.
@@ -19,13 +21,25 @@ const COR: Record<TipoRetorno | 'base', string> = {
   base: '#ffffff', ok: '#22c55e', erro: '#ef4444', aviso: '#f59e0b',
 };
 /** Sem leitura nova por esse tempo, o código "sumiu" e a mira volta. */
-const VALIDADE_MS = 320;
+const VALIDADE_MS = 420;
 const RETORNO_MS = 1150;
 const ETIQUETA_MS = 1900;
 const LENDO_MAX_MS = 4000;
 
 type Quad = [Ponto, Ponto, Ponto, Ponto];
-type Retorno = { tipo: TipoRetorno; t0: number; texto: string; quad: Quad };
+type Retorno = { tipo: TipoRetorno; t0: number; texto: string };
+/** Um código à vista (ou que acabou de sair), com o desenho e a resposta dele. */
+type Trilha = {
+  alvo: Quad; // em pixels do vídeo
+  quad: Quad | null; // na tela, suavizado
+  valido: boolean;
+  nasceu: number;
+  vistoEm: number;
+  lendoDesde: number | null;
+  ret: Retorno | null;
+};
+/** Depois de sumir por esse tempo, o código é esquecido (e a cor dele também). */
+const ESQUECE_MS = 5000;
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -73,16 +87,16 @@ export class Cena {
   private w = 0;
   private h = 0;
   private dpr = 1;
-  private quad: Quad | null = null;
-  private alvo: Quad | null = null; // em pixels do vídeo
-  private valido = true;
-  private vistoEm = -1e9;
-  private sumiuEm = -1e9;
-  private travouEm = -1e9;
+  private trilhas = new Map<string, Trilha>();
+  /** Os cantos da mira, quando não há código à vista. */
+  private mquad: Quad | null = null;
   private trava = 0;
-  private lendoDesde: number | null = null;
-  private ret: Retorno | null = null;
+  /** Resposta sem código à vista (o código digitado): aparece na mira. */
+  private solto: Retorno | null = null;
+  private soltoLendo: number | null = null;
   private ultimo = 0;
+  /** Toque para focar: um anel que encolhe no ponto tocado (pixels da tela). */
+  private toque: { x: number; y: number; t0: number } | null = null;
   private raf = 0;
   private obs: ResizeObserver;
 
@@ -99,28 +113,51 @@ export class Cena {
     this.obs.disconnect();
   }
 
-  /** Último resultado do detector (null: nada à vista). */
-  detectou(cantos: Ponto[] | null, valido: boolean) {
+  /** Tudo o que o detector achou neste quadro. `chave` identifica a etiqueta entre um quadro e outro. */
+  detectou(achados: Array<{ chave: string; cantos: Ponto[]; valido: boolean }>) {
     const agora = performance.now();
-    if (!cantos || cantos.length !== 4) return;
-    if (agora - this.vistoEm > 500 && agora - this.sumiuEm > 0) {
-      this.travouEm = agora;
-      if (valido) navigator.vibrate?.(8);
+    let novo = false;
+    for (const a of achados) {
+      if (a.cantos.length !== 4) continue;
+      const alvo = a.cantos.map(p => ({ ...p })) as Quad;
+      const t = this.trilhas.get(a.chave);
+      if (t) {
+        if (agora - t.vistoEm > 500) { t.nasceu = agora; t.quad = null; novo ||= a.valido; }
+        t.alvo = alvo; t.valido = a.valido; t.vistoEm = agora;
+      } else {
+        this.trilhas.set(a.chave, { alvo, quad: null, valido: a.valido, nasceu: agora, vistoEm: agora, lendoDesde: null, ret: null });
+        novo ||= a.valido;
+      }
     }
-    this.alvo = cantos.map(p => ({ ...p })) as Quad;
-    this.valido = valido;
-    this.vistoEm = agora;
+    if (novo) navigator.vibrate?.(8);
   }
 
   /** O código foi mandado para conferir; o brilho corre até chegar a resposta. */
-  lendo() {
-    this.lendoDesde = performance.now();
+  lendo(chave?: string) {
+    const t = chave ? this.trilhas.get(chave) : undefined;
+    if (t) t.lendoDesde = performance.now();
+    else this.soltoLendo = performance.now();
   }
 
-  retorno(tipo: TipoRetorno, texto = '') {
-    const quad = this.quad ?? this.mira(performance.now());
-    this.ret = { tipo, t0: performance.now(), texto, quad: quad.map(p => ({ ...p })) as Quad };
-    this.lendoDesde = null;
+  retorno(tipo: TipoRetorno, texto = '', chave?: string) {
+    const ret = { tipo, t0: performance.now(), texto };
+    const t = chave ? this.trilhas.get(chave) : undefined;
+    if (t) { t.ret = ret; t.lendoDesde = null; t.vistoEm = Math.max(t.vistoEm, ret.t0 - VALIDADE_MS + 600); }
+    else { this.solto = ret; this.soltoLendo = null; }
+  }
+
+  /** Mostra onde a câmera vai focar (x, y em pixels do canvas, como no toque). */
+  foco(x: number, y: number) {
+    this.toque = { x, y, t0: performance.now() };
+  }
+
+  /** Ponto da tela para fração do vídeo (0 a 1), desfazendo o corte do object-cover. */
+  noVideo(x: number, y: number): Ponto | null {
+    const vw = this.video.videoWidth, vh = this.video.videoHeight;
+    if (!vw || !vh || !this.w) return null;
+    const s = Math.max(this.w / vw, this.h / vh);
+    const ox = (this.w - vw * s) / 2, oy = (this.h - vh * s) / 2;
+    return { x: clamp((x - ox) / s / vw, 0, 1), y: clamp((y - oy) / s / vh, 0, 1) };
   }
 
   private medir() {
@@ -149,6 +186,10 @@ export class Cena {
     return [{ x: cx - l, y: cy - l }, { x: cx + l, y: cy - l }, { x: cx + l, y: cy + l }, { x: cx - l, y: cy + l }];
   }
 
+  private suavizar(de: Quad | null, para: Quad, k: number): Quad {
+    return (de ?? para).map((p, i) => ({ x: lerp(p.x, para[i].x, k), y: lerp(p.y, para[i].y, k) })) as Quad;
+  }
+
   private quadro = (t: number) => {
     this.raf = requestAnimationFrame(this.quadro);
     const dt = Math.min(0.05, (t - (this.ultimo || t)) / 1000);
@@ -158,58 +199,88 @@ export class Cena {
     ctx.clearRect(0, 0, this.w, this.h);
     if (!this.w) return;
 
-    const visto = this.alvo && t - this.vistoEm < VALIDADE_MS;
-    if (!visto && this.vistoEm > this.sumiuEm && t - this.vistoEm >= VALIDADE_MS) this.sumiuEm = t;
-    const ret = this.ret && t - this.ret.t0 < ETIQUETA_MS ? this.ret : null;
-    if (this.lendoDesde && t - this.lendoDesde > LENDO_MAX_MS) this.lendoDesde = null;
-
-    // Para onde os cantos vão: o código (com uma folga), a resposta parada
-    // onde o código estava, ou a mira no meio.
-    let alvo: Quad;
-    const doCodigo = visto ? this.naTela(this.alvo!) : null;
-    if (doCodigo) alvo = escalar(doCodigo, 1.14);
-    else if (ret && t - ret.t0 < RETORNO_MS) alvo = ret.quad;
-    else alvo = this.mira(t);
-
-    const k = this.reduzido ? 1 : 1 - Math.exp(-dt * (doCodigo ? 20 : 8));
-    this.quad = (this.quad ?? alvo).map((p, i) => ({ x: lerp(p.x, alvo[i].x, k), y: lerp(p.y, alvo[i].y, k) })) as Quad;
-    this.trava = lerp(this.trava, doCodigo || (ret && t - ret.t0 < RETORNO_MS) ? 1 : 0, this.reduzido ? 1 : 1 - Math.exp(-dt * 10));
-
-    let quad = this.quad;
-    // Tremido de "não": só nos primeiros 450 ms da resposta vermelha.
-    if (ret?.tipo === 'erro' && !this.reduzido) {
-      const idade = t - ret.t0;
-      if (idade < 450) quad = escalar(quad, 1, Math.sin(idade / 1000 * Math.PI * 2 * 9) * 7 * (1 - idade / 450));
+    // Quem está à vista agora (com os cantos já na tela).
+    const vistas: Array<{ chave: string; tr: Trilha; quad: Quad }> = [];
+    const k = this.reduzido ? 1 : 1 - Math.exp(-dt * 20);
+    for (const [chave, tr] of this.trilhas) {
+      if (t - tr.vistoEm > ESQUECE_MS) { this.trilhas.delete(chave); continue; }
+      if (t - tr.vistoEm >= VALIDADE_MS) { tr.quad = null; continue; }
+      const naTela = this.naTela(tr.alvo);
+      if (!naTela) continue;
+      const alvo = escalar(naTela, 1.14);
+      // Recém-chegado: nasce um pouco maior e encolhe até o código.
+      tr.quad = this.suavizar(tr.quad ?? (this.reduzido ? alvo : escalar(alvo, 1.25)), alvo, k);
+      if (tr.lendoDesde && t - tr.lendoDesde > LENDO_MAX_MS) tr.lendoDesde = null;
+      vistas.push({ chave, tr, quad: tr.quad });
     }
+    // O mais perto da câmera (maior) por último: fica por cima.
+    vistas.sort((a, b) => lado(a.quad) - lado(b.quad));
 
-    const idadeRet = ret ? t - ret.t0 : Infinity;
-    const forcaRet = ret ? clamp(1 - Math.max(0, idadeRet - (RETORNO_MS - 300)) / 300, 0, 1) : 0;
-    const corRet = ret ? COR[ret.tipo] : COR.base;
-    const invalido = !!doCodigo && !this.valido && !ret;
-    const cor = misturar(invalido ? '#d4d4d4' : COR.base, corRet, ret ? forcaRet : 0);
-    const raio = clamp(lado(quad) * 0.12, 6, 22);
+    const solto = this.solto && t - this.solto.t0 < ETIQUETA_MS ? this.solto : null;
+    if (this.soltoLendo && t - this.soltoLendo > LENDO_MAX_MS) this.soltoLendo = null;
+    const temCodigo = vistas.length > 0;
+    this.trava = lerp(this.trava, temCodigo || (solto && t - solto.t0 < RETORNO_MS) ? 1 : 0, this.reduzido ? 1 : 1 - Math.exp(-dt * 10));
 
-    // 1. Escurece em volta, com um "furo" no código.
+    // A mira: some quando há código à vista; volta quando não há.
+    const kM = this.reduzido ? 1 : 1 - Math.exp(-dt * 8);
+    this.mquad = this.suavizar(this.mquad, this.mira(t), kM);
+
+    // 1. Escurece em volta, com um "furo" em cada código (ou na mira).
     ctx.fillStyle = `rgba(0,0,0,${0.2 + 0.25 * this.trava})`;
     ctx.fillRect(0, 0, this.w, this.h);
     ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
-    caminhoQuad(ctx, quad, raio);
-    ctx.fill();
+    if (temCodigo) for (const v of vistas) { caminhoQuad(ctx, v.quad, clamp(lado(v.quad) * 0.12, 6, 22)); ctx.fill(); }
+    else { caminhoQuad(ctx, this.mquad, clamp(lado(this.mquad) * 0.12, 6, 22)); ctx.fill(); }
     ctx.restore();
 
-    // 2. Véu de cor sobre o código.
-    if (this.trava > 0.02) {
-      caminhoQuad(ctx, quad, raio);
-      ctx.fillStyle = rgba(cor, (ret ? 0.3 * forcaRet : 0.1) * this.trava);
-      ctx.fill();
-    }
+    if (!temCodigo) this.desenharMira(t, solto);
 
-    // 3. Linha que varre a mira (só sem código à vista).
+    // A etiqueta de texto vai só na resposta mais nova (senão vira bagunça).
+    let maisNova: { quad: Quad; ret: Retorno } | null = null;
+    for (const v of vistas) {
+      this.desenharCodigo(t, v.tr, v.quad);
+      const r = v.tr.ret;
+      if (r?.texto && t - r.t0 < ETIQUETA_MS && (!maisNova || r.t0 > maisNova.ret.t0)) maisNova = { quad: v.quad, ret: r };
+    }
+    if (maisNova) this.etiqueta(maisNova.quad, maisNova.ret.texto, COR[maisNova.ret.tipo], t - maisNova.ret.t0);
+    else if (vistas.length === 1 && !vistas[0].tr.valido && !vistas[0].tr.ret) this.etiqueta(vistas[0].quad, 'Não é etiqueta da loja', '#a3a3a3', 400);
+    // Várias à vista: um contador discreto em cima.
+    const validas = vistas.filter(v => v.tr.valido).length;
+    if (validas >= 2) this.contador(validas, vistas.filter(v => v.tr.ret?.tipo === 'ok').length);
+    if (this.toque) this.anelFoco(t - this.toque.t0);
+  };
+
+  private anelFoco(idade: number) {
+    const DURA = 900;
+    if (!this.toque || idade > DURA) { this.toque = null; return; }
+    const { ctx } = this;
+    const p = this.reduzido ? 1 : easeOut(clamp(idade / 260, 0, 1));
+    const a = clamp((DURA - idade) / 300, 0, 1);
+    ctx.save();
+    ctx.strokeStyle = rgba('#ffffff', 0.9 * a);
+    ctx.shadowColor = 'rgba(0,0,0,.35)';
+    ctx.shadowBlur = 6;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(this.toque.x, this.toque.y, lerp(46, 30, p), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Mira no meio, com a linha que varre; a resposta do código digitado aparece nela. */
+  private desenharMira(t: number, solto: Retorno | null) {
+    const { ctx } = this;
+    let quad = this.mquad!;
+    const idadeRet = solto ? t - solto.t0 : Infinity;
+    if (solto?.tipo === 'erro' && !this.reduzido && idadeRet < 450) quad = escalar(quad, 1, Math.sin(idadeRet / 1000 * Math.PI * 2 * 9) * 7 * (1 - idadeRet / 450));
+    const forca = solto ? clamp(1 - Math.max(0, idadeRet - (RETORNO_MS - 300)) / 300, 0, 1) : 0;
+    const cor = misturar(COR.base, solto ? COR[solto.tipo] : COR.base, forca);
+    const raio = clamp(lado(quad) * 0.12, 6, 22);
+
     if (!this.reduzido && this.trava < 0.98) {
-      const m = this.mira(t);
-      const y = lerp(m[0].y + 10, m[3].y - 10, 0.5 + 0.5 * Math.sin(t / 1000 * 2.4));
-      const g = ctx.createLinearGradient(m[0].x, 0, m[1].x, 0);
+      const y = lerp(quad[0].y + 10, quad[3].y - 10, 0.5 + 0.5 * Math.sin(t / 1000 * 2.4));
+      const g = ctx.createLinearGradient(quad[0].x, 0, quad[1].x, 0);
       g.addColorStop(0, 'rgba(255,255,255,0)');
       g.addColorStop(0.5, `rgba(255,255,255,${0.9 * (1 - this.trava)})`);
       g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -219,62 +290,102 @@ export class Cena {
       ctx.strokeStyle = g;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(m[0].x + 12, y);
-      ctx.lineTo(m[1].x - 12, y);
+      ctx.moveTo(quad[0].x + 12, y);
+      ctx.lineTo(quad[1].x - 12, y);
       ctx.stroke();
       ctx.restore();
     }
+    this.cantos(quad, cor, raio, false);
+    if (this.soltoLendo && !solto) this.brilho(quad, raio, t - this.soltoLendo);
+    if (solto) {
+      if (idadeRet < RETORNO_MS) this.icone(centro(quad), clamp(lado(quad) * 0.2, 20, 36), solto.tipo, idadeRet, forca);
+      if (solto.texto) this.etiqueta(quad, solto.texto, COR[solto.tipo], idadeRet);
+    }
+  }
 
-    // 4. Onda quando trava no código.
-    const idadeTrava = t - this.travouEm;
-    if (!this.reduzido && idadeTrava < 450 && doCodigo) {
-      const p = easeOut(idadeTrava / 450);
+  /** Um código à vista: cantos, véu, brilho enquanto confere e a resposta (que fica enquanto ele está à vista). */
+  private desenharCodigo(t: number, tr: Trilha, base: Quad) {
+    const { ctx } = this;
+    const ret = tr.ret;
+    const idadeRet = ret ? t - ret.t0 : Infinity;
+    let quad = base;
+    if (ret?.tipo === 'erro' && !this.reduzido && idadeRet < 450) quad = escalar(quad, 1, Math.sin(idadeRet / 1000 * Math.PI * 2 * 9) * 7 * (1 - idadeRet / 450));
+    const entra = ret ? (this.reduzido ? 1 : clamp(idadeRet / 200, 0, 1)) : 0;
+    const invalido = !tr.valido && !ret;
+    const cor = misturar(invalido ? '#d4d4d4' : COR.base, ret ? COR[ret.tipo] : COR.base, entra);
+    const raio = clamp(lado(quad) * 0.12, 6, 22);
+
+    // Véu de cor: forte logo depois da resposta, mais leve enquanto fica à vista.
+    caminhoQuad(ctx, quad, raio);
+    const veu = ret ? lerp(0.3, 0.16, clamp((idadeRet - RETORNO_MS + 300) / 300, 0, 1)) : 0.08;
+    ctx.fillStyle = rgba(cor, veu * entra + (ret ? 0 : veu));
+    ctx.fill();
+
+    // Onda quando o código aparece.
+    const idadeNasc = t - tr.nasceu;
+    if (!this.reduzido && idadeNasc < 450) {
+      const p = easeOut(idadeNasc / 450);
       caminhoQuad(ctx, escalar(quad, 1 + 0.22 * p), raio);
-      ctx.strokeStyle = rgba(this.valido ? '#ffffff' : '#d4d4d4', 0.7 * (1 - p));
+      ctx.strokeStyle = rgba(tr.valido ? '#ffffff' : '#d4d4d4', 0.7 * (1 - p));
       ctx.lineWidth = 2;
       ctx.stroke();
     }
 
-    // 5. Os quatro cantos.
     this.cantos(quad, cor, raio, invalido);
+    if (tr.lendoDesde && !ret) this.brilho(quad, raio, t - tr.lendoDesde);
 
-    // 6. Brilho correndo pela borda enquanto confere.
-    if (this.lendoDesde && !ret && !this.reduzido) {
-      caminhoQuad(ctx, quad, raio);
-      const perim = lado(quad) * 4;
-      ctx.save();
-      ctx.setLineDash([perim * 0.18, perim * 0.82]);
-      ctx.lineDashOffset = -((t - this.lendoDesde) / 1000) * perim * 0.9;
-      ctx.lineCap = 'round';
-      ctx.shadowColor = 'rgba(255,255,255,.9)';
-      ctx.shadowBlur = 14;
-      ctx.strokeStyle = 'rgba(255,255,255,.95)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 7. Resposta: ondas, ícone e etiqueta.
     if (ret) {
-      const c = centro(quad);
-      if (idadeRet < RETORNO_MS) {
-        if (!this.reduzido) {
-          for (const atraso of [0, 160]) {
-            const p = clamp((idadeRet - atraso) / 650, 0, 1);
-            if (p <= 0 || p >= 1) continue;
-            caminhoQuad(ctx, escalar(quad, 1 + 0.35 * easeOut(p)), raio);
-            ctx.strokeStyle = rgba(corRet, 0.8 * (1 - p));
-            ctx.lineWidth = 3 * (1 - p) + 1;
-            ctx.stroke();
-          }
+      if (!this.reduzido && idadeRet < 810) {
+        for (const atraso of [0, 160]) {
+          const p = clamp((idadeRet - atraso) / 650, 0, 1);
+          if (p <= 0 || p >= 1) continue;
+          caminhoQuad(ctx, escalar(quad, 1 + 0.35 * easeOut(p)), raio);
+          ctx.strokeStyle = rgba(COR[ret.tipo], 0.8 * (1 - p));
+          ctx.lineWidth = 3 * (1 - p) + 1;
+          ctx.stroke();
         }
-        this.icone(c, clamp(lado(quad) * 0.2, 20, 36), ret.tipo, idadeRet, forcaRet);
       }
-      if (ret.texto) this.etiqueta(quad, ret.texto, corRet, idadeRet);
-    } else if (invalido) {
-      this.etiqueta(quad, 'Não é etiqueta da loja', '#a3a3a3', 400);
+      // O ícone nasce grande e depois fica menor, enquanto o código estiver à vista.
+      const encolhe = clamp((idadeRet - RETORNO_MS) / 300, 0, 1);
+      const R = clamp(lado(quad) * lerp(0.2, 0.13, encolhe), 14, 36);
+      this.icone(centro(quad), R, ret.tipo, idadeRet, 1);
     }
-  };
+  }
+
+  private brilho(quad: Quad, raio: number, idade: number) {
+    if (this.reduzido) return;
+    const { ctx } = this;
+    caminhoQuad(ctx, quad, raio);
+    const perim = lado(quad) * 4;
+    ctx.save();
+    ctx.setLineDash([perim * 0.18, perim * 0.82]);
+    ctx.lineDashOffset = -(idade / 1000) * perim * 0.9;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(255,255,255,.9)';
+    ctx.shadowBlur = 14;
+    ctx.strokeStyle = 'rgba(255,255,255,.95)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** "4 à vista · 3 ok", no canto de baixo à esquerda (o de cima tem o aviso, o da direita a luz). */
+  private contador(vistas: number, ok: number) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.font = '600 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    const texto = `${vistas} à vista · ${ok} ok`;
+    const larg = ctx.measureText(texto).width + 28, alt = 32;
+    const x = 12, y = this.h - alt - 12;
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.beginPath();
+    ctx.roundRect(x, y, larg, alt, alt / 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(texto, x + 14, y + alt / 2 + 0.5);
+    ctx.restore();
+  }
 
   private cantos(q: Quad, cor: string, raio: number, tracejado: boolean) {
     const { ctx } = this;

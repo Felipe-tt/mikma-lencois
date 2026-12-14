@@ -1,0 +1,162 @@
+import type { Janela } from './janelas';
+
+/**
+ * Tira de um quadro do vídeo a imagem de uma janela (recorte + escala) e,
+ * se pedido, passa o filtro de realce. Tudo na GPU (WebGL2): o quadro sobe
+ * uma vez só como textura e cada janela é só um desenho, de 1 a 3 ms.
+ *
+ * O realce é um limiar adaptativo suave: cada pixel é comparado com a
+ * média de três anéis em volta (perto, médio e longe), dividido pelo contraste
+ * local, depois de uma passada de nitidez. Etiqueta com reflexo, sombra,
+ * papel térmico apagado ou foco meio mole vira preto no branco.
+ *
+ * Sem WebGL2, cai no createImageBitmap (recorte e escala) com um filtro
+ * de contraste do canvas 2D no lugar do realce.
+ */
+export interface Recorte {
+  /** `quadro` muda a cada quadro novo do vídeo (a textura só sobe quando muda). */
+  tirar(video: HTMLVideoElement, quadro: number, j: Janela): Promise<ImageBitmap>
+  fechar(): void
+}
+
+const VS = `#version 300 es
+in vec2 p;
+uniform vec4 r;
+out vec2 uv;
+void main() {
+  uv = r.xy + vec2(p.x * .5 + .5, .5 - p.y * .5) * r.zw;
+  gl_Position = vec4(p, 0., 1.);
+}`;
+
+const FS = `#version 300 es
+precision highp float;
+uniform sampler2D t;
+uniform vec2 px;     // um pixel da saída, em uv
+uniform float realce;
+uniform float reduz; // > 1: a saída é menor que o recorte (tira média)
+in vec2 uv;
+out vec4 o;
+float L(vec2 q) { return dot(texture(t, q).rgb, vec3(.299, .587, .114)); }
+float Lm(vec2 q) {
+  if (reduz <= 1.25) return L(q);
+  vec2 d = px * .25;
+  return (L(q + vec2(-d.x, -d.y)) + L(q + vec2(d.x, -d.y)) + L(q + vec2(-d.x, d.y)) + L(q + vec2(d.x, d.y))) * .25;
+}
+void main() {
+  float c = Lm(uv);
+  if (realce < .5) { o = vec4(c, c, c, 1.); return; }
+  float b = (L(uv + vec2(px.x, 0.)) + L(uv - vec2(px.x, 0.)) + L(uv + vec2(0., px.y)) + L(uv - vec2(0., px.y))) * .25;
+  float s = c + 1.1 * (c - b);
+  // Média e contraste em três anéis (perto, médio, longe): o QR pode ter
+  // módulos de 3 ou de 15 pixels, e o anel longe sai do meio do olho.
+  float m = 0., m2 = 0.;
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * .7853982 + .39;
+    vec2 d = vec2(cos(a), sin(a)) * px;
+    float v1 = L(uv + d * 5.), v2 = L(uv + d * 12.), v3 = L(uv + d * 26.);
+    m += v1 + v2 + v3; m2 += v1 * v1 + v2 * v2 + v3 * v3;
+  }
+  m /= 24.; m2 /= 24.;
+  float dp = sqrt(max(m2 - m * m, 0.));
+  // O piso do contraste segura o ruído do sensor nas áreas lisas.
+  float n = (s - m) / max(dp * 2., .09);
+  float v = clamp(.5 + n * .55, 0., 1.);
+  o = vec4(v, v, v, 1.);
+}`;
+
+type Tela = OffscreenCanvas | HTMLCanvasElement;
+function novaTela(): Tela {
+  return typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(2, 2) : document.createElement('canvas');
+}
+function bitmapDe(tela: Tela): Promise<ImageBitmap> {
+  if ('transferToImageBitmap' in tela) return Promise.resolve(tela.transferToImageBitmap());
+  return createImageBitmap(tela);
+}
+
+function recorteGl(): Recorte | null {
+  const tela = novaTela();
+  const gl = tela.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext | null;
+  if (!gl) return null;
+  const sh = (tipo: number, src: string) => {
+    const s = gl.createShader(tipo)!;
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  };
+  const prog = gl.createProgram()!;
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const aP = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(aP);
+  gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const uR = gl.getUniformLocation(prog, 'r');
+  const uPx = gl.getUniformLocation(prog, 'px');
+  const uRealce = gl.getUniformLocation(prog, 'realce');
+  const uReduz = gl.getUniformLocation(prog, 'reduz');
+  let subiu = -1, tw = 0, th = 0;
+
+  return {
+    async tirar(video, quadro, j) {
+      if (gl.isContextLost()) throw new Error('gl perdido');
+      const vw = video.videoWidth, vh = video.videoHeight;
+      if (subiu !== quadro || tw !== vw || th !== vh) {
+        if (tw !== vw || th !== vh) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+          tw = vw; th = vh;
+        } else {
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, video);
+        }
+        subiu = quadro;
+      }
+      if (tela.width !== j.ow) tela.width = j.ow;
+      if (tela.height !== j.oh) tela.height = j.oh;
+      gl.viewport(0, 0, j.ow, j.oh);
+      gl.uniform4f(uR, j.x / vw, j.y / vh, j.w / vw, j.h / vh);
+      gl.uniform2f(uPx, j.w / vw / j.ow, j.h / vh / j.oh);
+      gl.uniform1f(uRealce, j.realce ? 1 : 0);
+      gl.uniform1f(uReduz, j.w / j.ow);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      return bitmapDe(tela);
+    },
+    fechar() {
+      gl.deleteTexture(tex);
+      gl.deleteBuffer(buf);
+      gl.deleteProgram(prog);
+      (gl.getExtension('WEBGL_lose_context') as { loseContext(): void } | null)?.loseContext();
+    },
+  };
+}
+
+export function recorte2d(): Recorte {
+  const tela = novaTela();
+  const ctx = tela.getContext('2d') as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null;
+  return {
+    async tirar(video, _quadro, j) {
+      if (!j.realce || !ctx) {
+        return createImageBitmap(video, j.x, j.y, j.w, j.h, { resizeWidth: j.ow, resizeHeight: j.oh, resizeQuality: 'medium' });
+      }
+      if (tela.width !== j.ow) tela.width = j.ow;
+      if (tela.height !== j.oh) tela.height = j.oh;
+      ctx.filter = 'grayscale(1) contrast(1.8)';
+      ctx.drawImage(video, j.x, j.y, j.w, j.h, 0, 0, j.ow, j.oh);
+      return bitmapDe(tela);
+    },
+    fechar() { /* nada */ },
+  };
+}
+
+export function criarRecorte(): Recorte {
+  try { return recorteGl() ?? recorte2d(); } catch { return recorte2d(); }
+}

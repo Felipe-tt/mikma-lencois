@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { Agenda, ajustar, janelaCanto, janelaCentro, janelaInteira, janelaLupa, janelaSeguir, paraVideo, pequeno } from './janelas';
+
+describe('janelas do leitor', () => {
+  it('imagem inteira vai em Full HD no máximo, sem ampliar', () => {
+    expect(janelaInteira(3840, 2160)).toMatchObject({ x: 0, y: 0, w: 3840, h: 2160, ow: 1920, oh: 1080 });
+    expect(janelaInteira(1280, 720)).toMatchObject({ ow: 1280, oh: 720 });
+  });
+
+  it('o meio sai sem reduzir em Full HD e a lupa amplia', () => {
+    expect(janelaCentro(1920, 1080)).toMatchObject({ x: 480, y: 270, w: 960, h: 540, ow: 960, oh: 540 });
+    const lupa = janelaLupa(1920, 1080);
+    expect(lupa.realce).toBe(true);
+    expect(lupa.ow).toBe(1280);
+    expect(lupa.ow / lupa.w).toBeGreaterThan(2);
+  });
+
+  it('os quatro cantos cobrem a imagem toda', () => {
+    const vw = 1920, vh = 1080;
+    for (const [x, y] of [[0, 0], [vw - 1, 0], [vw - 1, vh - 1], [0, vh - 1], [vw / 2, vh / 2]]) {
+      const dentro = [0, 1, 2, 3].map(i => janelaCanto(vw, vh, i)).some(j => x >= j.x && x <= j.x + j.w && y >= j.y && y <= j.y + j.h);
+      expect(dentro).toBe(true);
+    }
+  });
+
+  it('seguir fica dentro do vídeo e amplia a etiqueta pequena', () => {
+    const j = janelaSeguir('a', { x: 1880, y: 10, w: 30, h: 30 }, 1920, 1080);
+    expect(j.x + j.w).toBeLessThanOrEqual(1920);
+    expect(j.y).toBeGreaterThanOrEqual(0);
+    expect(j.ow / j.w).toBeCloseTo(4, 5);
+  });
+
+  it('cantos voltam para pixels do vídeo', () => {
+    const j = ajustar('t', { x: 100, y: 50, w: 400, h: 200 }, false, 800);
+    expect(paraVideo(j, { x: 400, y: 200 })).toEqual({ x: 300, y: 150 });
+  });
+
+  it('etiqueta pequena: abaixo do que a imagem inteira lê com folga', () => {
+    expect(pequeno(60, 1920, 1080)).toBe(true);
+    expect(pequeno(120, 1920, 1080)).toBe(false);
+    expect(pequeno(120, 3840, 2160)).toBe(true);
+  });
+
+  it('a agenda passa por todas as janelas e intercala seguir a cada três', () => {
+    const a = new Agenda();
+    const ids = Array.from({ length: 60 }, () => a.proxima(1920, 1080, [{ chave: 'x', caixa: { x: 10, y: 10, w: 40, h: 40 } }]).id);
+    expect(ids.filter(id => id.startsWith('seguir:')).length).toBe(20);
+    for (const id of ['inteiro', 'centro', 'lupa+', 'centro+', 'inteiro+', 'canto0', 'canto1']) expect(ids).toContain(id);
+    const sem = new Agenda();
+    const ids2 = Array.from({ length: 14 }, () => sem.proxima(1920, 1080, []).id);
+    expect(ids2.filter(id => id === 'inteiro').length).toBe(7);
+  });
+});

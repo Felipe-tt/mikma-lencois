@@ -79,14 +79,14 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
     if (lista.includes(codigo)) {
       // Já contada: só avisa na câmera, sem bipe (a etiqueta parada na
       // frente da lente seria lida de novo a cada poucos segundos).
-      setRetorno(r => ({ tipo: 'aviso', n: (r?.n ?? 0) + 1, texto: 'Essa já foi contada' }));
+      setRetorno(r => ({ tipo: 'aviso', n: (r?.n ?? 0) + 1, texto: 'Essa já foi contada', codigo }));
       return;
     }
     const nova = [...lista, codigo];
     codigosRef.current = nova;
     setCodigos(nova);
     salvarRascunho({ escopo: escopoRef.current, codigos: nova });
-    setRetorno(r => ({ tipo: 'ok', n: (r?.n ?? 0) + 1, texto: `${nova.length}ª peça contada` }));
+    setRetorno(r => ({ tipo: 'ok', n: (r?.n ?? 0) + 1, texto: `${nova.length}ª peça contada`, codigo }));
     bipe('ok');
   }, []);
 
