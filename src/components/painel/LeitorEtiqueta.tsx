@@ -161,8 +161,15 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
         return;
       }
       const t = stream.getVideoTracks()[0];
-      // Sem o leitor do aparelho, 4K só pesa: o worker lê em 720p.
-      if (!leitor?.nativo) await t.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }).catch(() => undefined);
+      if (!leitor?.nativo) {
+        // Sem o leitor do aparelho, 4K só pesa: o worker lê em 720p.
+        await t.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }).catch(() => undefined);
+      } else {
+        // Pouca luz: a câmera alonga a exposição e cai para 15 quadros por
+        // segundo. Pedir no mínimo 24 deixa o vídeo fluido (a lanterna e a
+        // compensação de exposição cuidam do resto).
+        await t.applyConstraints({ width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { min: 24, ideal: 30 } }).catch(() => undefined);
+      }
       trilha.current = t;
       const caps = (t.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { torch?: boolean; focusMode?: string[]; zoom?: { min: number; max: number; step?: number } };
       setTemLanterna(!!caps.torch);
@@ -204,7 +211,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
         }
       }, {
         // Aparelho que não dá conta do 4K: volta para Full HD.
-        baixar: () => { t.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }).catch(() => undefined); },
+        baixar: () => { t.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { min: 24, ideal: 30 } }).catch(() => undefined); },
         // O motor viu cara de QR que não lê: foca ali, sem ninguém tocar.
         aoFocar: p => focarCamera(t, p, voltaFoco),
         // Nem focando leu: zoom da câmera por 3 s (ou até ler), só se ninguém mexeu no zoom.
@@ -238,13 +245,30 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('leitor') !== 'debug') return;
+    // Quadros que o <video> mostra por segundo: diz se o lento é a câmera ou a tela.
+    let quadrosVideo = 0, rv = 0, vivo = true;
+    const contar = () => {
+      const v = video.current as (HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }) | null;
+      if (!vivo || !v?.requestVideoFrameCallback) return;
+      rv = v.requestVideoFrameCallback(() => { quadrosVideo++; contar(); });
+    };
+    contar();
+    let t0 = performance.now();
     const id = setInterval(() => {
+      const agora = performance.now();
+      const cam = quadrosVideo * 1000 / (agora - t0);
+      quadrosVideo = 0; t0 = agora;
+      if (!rv) contar();
+      const tr = trilha.current;
+      const cp = tr?.getCapabilities?.();
+      const fr = tr?.getSettings?.().frameRate;
+      const fps = `câmera ${cam.toFixed(0)} fps (pede ${fr ? fr.toFixed(0) : '?'}) · tela ${(cena.current?.fps ?? 0).toFixed(0)} fps\nmáx ${cp?.width?.max ?? '?'}x${cp?.height?.max ?? '?'}`;
       const e = leitorRef.current?.estatistica();
-      if (!e) { setDiag(leitorRef.current ? 'leitor no worker do jsQR' : 'abrindo…'); return; }
+      if (!e) { setDiag(`${leitorRef.current ? 'leitor no worker do jsQR' : 'abrindo…'}\n${fps}`); return; }
       const onde = Object.entries(e.janelas).map(([k, n]) => `${k} ${n}`).join(' · ');
-      setDiag(`${e.porSegundo.toFixed(0)}/s · ${e.mediaMs.toFixed(0)} ms · ${e.leitores} leitores\nvídeo ${e.video} · inteiro ${e.inteiro}${e.movendo ? ' · mexendo' : ''}\nfocos ${e.focos} · nitidez ${(e.nitidez * 100).toFixed(0)}\n${onde}`);
-    }, 500);
-    return () => clearInterval(id);
+      setDiag(`${fps}\n${e.porSegundo.toFixed(0)}/s · ${e.mediaMs.toFixed(0)} ms · ${e.leitores} leitores\nvídeo ${e.video} · inteiro ${e.inteiro}${e.movendo ? ' · mexendo' : ''}\nfocos ${e.focos} · nitidez ${(e.nitidez * 100).toFixed(0)}\n${onde}`);
+    }, 1000);
+    return () => { vivo = false; clearInterval(id); };
   }, []);
 
   async function alternarLanterna() {

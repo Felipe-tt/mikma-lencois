@@ -71,7 +71,27 @@ async function leitorEmWorker(): Promise<(Leitor & { aoCair(f: () => void): void
         else if (m.tipo === 'baixar') opts?.baixar?.();
         else if (m.tipo === 'focar' && m.p) opts?.aoFocar?.(m.p);
         else if (m.tipo === 'ampliar' && m.p) opts?.aoAmpliar?.(m.p);
+        else if (m.tipo === 'semTrilha' && !parar) { clearInterval(timer); timer = undefined; enviar(); }
       };
+      // Melhor caminho: a câmera manda os quadros direto ao worker.
+      const Proc = (globalThis as unknown as { MediaStreamTrackProcessor?: new (o: { track: MediaStreamTrack; maxBufferSize?: number }) => { readable: ReadableStream<VideoFrame> } }).MediaStreamTrackProcessor;
+      const trilha = (video.srcObject as MediaStream | null)?.getVideoTracks?.()[0];
+      let mandouTrilha = false;
+      if (Proc && trilha) {
+        try {
+          const { readable } = new Proc({ track: trilha, maxBufferSize: 1 });
+          worker.postMessage({ tipo: 'trilha', quadros: readable, retrato: video.videoHeight > video.videoWidth }, [readable]);
+          mandouTrilha = true;
+        } catch { /* sem stream transferível: vai pelo <video> */ }
+      }
+      let ultimoMov = false;
+      if (mandouTrilha) {
+        timer = setInterval(() => {
+          const m = mov?.movendo() ?? false;
+          if (m !== ultimoMov) { ultimoMov = m; worker.postMessage({ tipo: 'movendo', movendo: m }); }
+        }, 50);
+      }
+
       const rvfc = rvfcDe(video);
       let ultimo = -1;
       const enviar = () => {
@@ -86,12 +106,13 @@ async function leitorEmWorker(): Promise<(Leitor & { aoCair(f: () => void): void
         }
         if (rvfc) rvfc(enviar); else timer = setTimeout(enviar, 33);
       };
-      enviar();
+      if (!mandouTrilha) enviar();
     },
     estatistica: () => est,
     fechar() {
       parar = true;
       clearTimeout(timer);
+      clearInterval(timer);
       mov?.parar();
       worker.postMessage({ tipo: 'parar' });
       worker.terminate();
@@ -207,6 +228,7 @@ function leitorWorker(): Leitor | null {
     fechar() {
       parar = true;
       clearTimeout(timer);
+      clearInterval(timer);
       worker.terminate();
       for (const r of espera.values()) r(null);
       espera.clear();

@@ -99,6 +99,10 @@ export class Cena {
   private toque: { x: number; y: number; t0: number } | null = null;
   private raf = 0;
   private obs: ResizeObserver;
+  /** Quadros por segundo da tela (só para o modo debug). */
+  fps = 0;
+  private fpsT0 = 0;
+  private fpsN = 0;
 
   constructor(private canvas: HTMLCanvasElement, private video: HTMLVideoElement, private reduzido: boolean) {
     this.ctx = canvas.getContext('2d')!;
@@ -162,7 +166,9 @@ export class Cena {
 
   private medir() {
     const r = this.canvas.getBoundingClientRect();
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    // Sem sombras e no máximo 2x: o desenho por cima da câmera fica barato
+    // e a GPU sobra para o vídeo e para o leitor.
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.w = r.width;
     this.h = r.height;
     this.canvas.width = Math.round(r.width * this.dpr);
@@ -192,6 +198,8 @@ export class Cena {
 
   private quadro = (t: number) => {
     this.raf = requestAnimationFrame(this.quadro);
+    this.fpsN++;
+    if (t - this.fpsT0 >= 1000) { this.fps = this.fpsN * 1000 / (t - this.fpsT0 || 1); this.fpsT0 = t; this.fpsN = 0; }
     const dt = Math.min(0.05, (t - (this.ultimo || t)) / 1000);
     this.ultimo = t;
     const { ctx, dpr } = this;
@@ -259,8 +267,6 @@ export class Cena {
     const a = clamp((DURA - idade) / 300, 0, 1);
     ctx.save();
     ctx.strokeStyle = rgba('#ffffff', 0.9 * a);
-    ctx.shadowColor = 'rgba(0,0,0,.35)';
-    ctx.shadowBlur = 6;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(this.toque.x, this.toque.y, lerp(46, 30, p), 0, Math.PI * 2);
@@ -285,8 +291,6 @@ export class Cena {
       g.addColorStop(0.5, `rgba(255,255,255,${0.9 * (1 - this.trava)})`);
       g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.save();
-      ctx.shadowColor = 'rgba(255,255,255,.7)';
-      ctx.shadowBlur = 12;
       ctx.strokeStyle = g;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -361,8 +365,6 @@ export class Cena {
     ctx.setLineDash([perim * 0.18, perim * 0.82]);
     ctx.lineDashOffset = -(idade / 1000) * perim * 0.9;
     ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(255,255,255,.9)';
-    ctx.shadowBlur = 14;
     ctx.strokeStyle = 'rgba(255,255,255,.95)';
     ctx.lineWidth = 3;
     ctx.stroke();
@@ -394,8 +396,6 @@ export class Cena {
     ctx.lineWidth = 4.5;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.shadowColor = rgba(cor, 0.65);
-    ctx.shadowBlur = 10;
     if (tracejado) ctx.setLineDash([6, 7]);
     for (let i = 0; i < 4; i++) {
       const p = q[i], ant = q[(i + 3) % 4], prox = q[(i + 1) % 4];
@@ -419,13 +419,10 @@ export class Cena {
     if (r <= 0.5) return;
     ctx.save();
     ctx.globalAlpha = forca;
-    ctx.shadowColor = 'rgba(0,0,0,.35)';
-    ctx.shadowBlur = 16;
     ctx.fillStyle = COR[tipo];
     ctx.beginPath();
     ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = Math.max(3, r * 0.16);
     ctx.lineCap = 'round';
@@ -495,13 +492,10 @@ export class Cena {
     y = clamp(y, 8, this.h - alt - 8) + (1 - entrada) * 8;
     const x = clamp(c.x - larg / 2, 12, this.w - larg - 12);
     ctx.globalAlpha = alpha;
-    ctx.shadowColor = 'rgba(0,0,0,.3)';
-    ctx.shadowBlur = 14;
     ctx.fillStyle = 'rgba(17,17,17,.86)';
     ctx.beginPath();
     ctx.roundRect(x, y, larg, alt, alt / 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
     ctx.fillStyle = cor;
     ctx.beginPath();
     ctx.arc(x + 18, y + alt / 2, 4.5, 0, Math.PI * 2);
