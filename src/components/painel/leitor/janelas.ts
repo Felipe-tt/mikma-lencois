@@ -1,0 +1,126 @@
+/**
+ * Onde olhar em cada passada do leitor. O ML Kit (por trás do
+ * BarcodeDetector no Android) lê bem quando cada módulo do QR tem uns 3
+ * pixels; numa imagem inteira de 4K reduzida, uma etiqueta a 1 m some. Por
+ * isso cada quadro da câmera é lido em janelas:
+ *
+ * - `inteiro`: a imagem toda, no máximo em Full HD (o leitor de antes);
+ * - `centro`: o meio, sem reduzir (zoom de 2x sem perder o campo);
+ * - `lupa`: o meio do meio, ampliado (etiquetas longe, onde se mira);
+ * - `canto`: quatro janelas nos cantos, sem reduzir (etiqueta longe fora
+ *   do meio);
+ * - `seguir`: uma janela justa em volta de uma etiqueta pequena já vista,
+ *   para ela não sumir entre uma passada e outra.
+ *
+ * As com `realce` passam antes por um filtro na GPU (contraste local e
+ * nitidez), que salva etiqueta com reflexo, sombra ou pouco contraste.
+ */
+export type Janela = {
+  id: string
+  /** Recorte, em pixels do vídeo. */
+  x: number; y: number; w: number; h: number
+  /** Tamanho da imagem mandada ao leitor. */
+  ow: number; oh: number
+  realce: boolean
+};
+
+export type Caixa = { x: number; y: number; w: number; h: number };
+
+/** Lado maior da imagem mandada ao leitor: acima disso ele fica lento (é o Full HD de antes). */
+export const SAIDA_MAX = 1920;
+/** Abaixo disso a janela é ampliada (o leitor acha melhor módulos maiores). */
+const SAIDA_MIN = 960;
+/** Lado do QR, na imagem mandada ao leitor, que já lê com folga. */
+export const LADO_BOM = 72;
+/** Lado do QR que a janela `seguir` procura deixar. */
+const LADO_SEGUIR = 160;
+
+const par = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+
+/** Recorte com a saída ajustada: reduz o que passa de SAIDA_MAX e amplia o que fica abaixo de `min`. */
+export function ajustar(id: string, c: Caixa, realce: boolean, min = SAIDA_MIN, max = SAIDA_MAX): Janela {
+  const maior = Math.max(c.w, c.h);
+  const s = maior > max ? max / maior : maior < min ? min / maior : 1;
+  return { id, x: Math.round(c.x), y: Math.round(c.y), w: Math.round(c.w), h: Math.round(c.h), ow: par(c.w * s), oh: par(c.h * s), realce };
+}
+
+function meio(vw: number, vh: number, f: number): Caixa {
+  return { x: vw * (1 - f) / 2, y: vh * (1 - f) / 2, w: vw * f, h: vh * f };
+}
+
+export function janelaInteira(vw: number, vh: number, realce = false): Janela {
+  return ajustar(realce ? 'inteiro+' : 'inteiro', { x: 0, y: 0, w: vw, h: vh }, realce, 0);
+}
+
+export function janelaCentro(vw: number, vh: number, realce = false): Janela {
+  return ajustar(realce ? 'centro+' : 'centro', meio(vw, vh, 0.5), realce);
+}
+
+export function janelaLupa(vw: number, vh: number, realce = true): Janela {
+  return ajustar(realce ? 'lupa+' : 'lupa', meio(vw, vh, 0.3), realce, 1280);
+}
+
+/** Cantos na ordem: cima-esq, cima-dir, baixo-dir, baixo-esq. Cobrem a imagem com folga no meio. */
+export function janelaCanto(vw: number, vh: number, i: number): Janela {
+  const f = 0.56;
+  const w = vw * f, h = vh * f;
+  const x = i === 1 || i === 2 ? vw - w : 0;
+  const y = i >= 2 ? vh - h : 0;
+  return ajustar(`canto${i}`, { x, y, w, h }, false);
+}
+
+/** Janela quadrada em volta de uma etiqueta já vista, ampliada para o QR ficar com ~LADO_SEGUIR. */
+export function janelaSeguir(chave: string, b: Caixa, vw: number, vh: number): Janela {
+  const lado = Math.max(b.w, b.h);
+  const L = Math.min(Math.max(lado * 3, 180), vw, vh);
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const x = Math.min(Math.max(cx - L / 2, 0), vw - L);
+  const y = Math.min(Math.max(cy - L / 2, 0), vh - L);
+  const s = Math.min(Math.max(LADO_SEGUIR / Math.max(lado, 1), 1), 4);
+  const o = Math.min(par(L * s), 720);
+  return { id: `seguir:${chave}`, x: Math.round(x), y: Math.round(y), w: Math.round(L), h: Math.round(L), ow: o, oh: o, realce: false };
+}
+
+/** Lado do QR (pixels do vídeo) abaixo do qual a passada `inteiro` não dá conta e ele precisa ser seguido. */
+export function pequeno(lado: number, vw: number, vh: number): boolean {
+  const s = Math.min(1, SAIDA_MAX / Math.max(vw, vh));
+  return lado * s < LADO_BOM;
+}
+
+/**
+ * A ordem das passadas: a imagem inteira a cada duas (o que está perto
+ * aparece logo), o meio e a lupa logo depois, os cantos aos poucos e o
+ * realce de vez em quando. Etiquetas pequenas já vistas ganham uma passada
+ * de `seguir` a cada três.
+ */
+const CICLO = ['inteiro', 'centro', 'inteiro', 'lupa+', 'inteiro', 'canto', 'inteiro', 'centro+', 'inteiro', 'lupa', 'inteiro', 'canto', 'inteiro', 'inteiro+'] as const;
+
+export class Agenda {
+  private i = 0;
+  private canto = 0;
+  private seg = 0;
+  private vez = 0;
+
+  proxima(vw: number, vh: number, seguir: Array<{ chave: string; caixa: Caixa }>): Janela {
+    this.vez = (this.vez + 1) % 3;
+    if (this.vez === 0 && seguir.length) {
+      const s = seguir[this.seg++ % seguir.length];
+      return janelaSeguir(s.chave, s.caixa, vw, vh);
+    }
+    const nome = CICLO[this.i++ % CICLO.length];
+    switch (nome) {
+      case 'inteiro': return janelaInteira(vw, vh);
+      case 'inteiro+': return janelaInteira(vw, vh, true);
+      case 'centro': return janelaCentro(vw, vh);
+      case 'centro+': return janelaCentro(vw, vh, true);
+      case 'lupa': return janelaLupa(vw, vh, false);
+      case 'lupa+': return janelaLupa(vw, vh, true);
+      case 'canto': return janelaCanto(vw, vh, this.canto++ % 4);
+    }
+  }
+}
+
+/** Cantos achados na janela (pixels da saída) de volta para pixels do vídeo. */
+export function paraVideo(j: Janela, p: { x: number; y: number }) {
+  return { x: j.x + p.x * (j.w / j.ow), y: j.y + p.y * (j.h / j.oh) };
+}

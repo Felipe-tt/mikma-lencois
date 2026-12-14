@@ -45,10 +45,10 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
   const bipadas = pecas?.length ?? 0;
   const completo = total > 0 && linhas.every(l => l.bipadas >= l.quantity);
 
-  /** `curto`: o que aparece em cima do código, na câmera. */
-  const sinal = useCallback((tipo: 'ok' | 'erro', texto: string, curto = texto) => {
+  /** `curto`: o que aparece em cima do código, na câmera; `codigo`: de qual etiqueta é. */
+  const sinal = useCallback((tipo: 'ok' | 'erro', texto: string, curto = texto, codigo?: string) => {
     bipe(tipo);
-    setRetorno(r => ({ tipo, n: (r?.n ?? 0) + 1, texto: curto }));
+    setRetorno(r => ({ tipo, n: (r?.n ?? 0) + 1, texto: curto, codigo }));
     setAviso({ tipo, texto });
   }, []);
 
@@ -58,14 +58,14 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
         method: 'POST', body: { orderId: order.id, codigo, acao: 'ligar' },
       });
       if (!res.ok || !data.peca) {
-        sinal('erro', data.error ?? 'Não foi possível conferir a peça.');
+        sinal('erro', data.error ?? 'Não foi possível conferir a peça.', undefined, codigo);
         return;
       }
       const peca = data.peca;
       setPecas(l => [...(l ?? []).filter(p => p.codigo !== peca.codigo), peca]);
-      sinal('ok', `Certa: ${peca.produto} · ${peca.variacao}`, `${peca.produto} · ${peca.variacao}`);
+      sinal('ok', `Certa: ${peca.produto} · ${peca.variacao}`, `${peca.produto} · ${peca.variacao}`, codigo);
     } catch {
-      sinal('erro', 'Sem conexão. Bipe de novo.', 'Sem conexão');
+      sinal('erro', 'Sem conexão. Bipe de novo.', 'Sem conexão', codigo);
     }
   }, [order.id, sinal]);
 

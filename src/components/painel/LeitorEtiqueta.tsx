@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { lerCodigo } from '@/lib/pecas';
 import { IconArrowRight, IconCamera } from '@/components/ui/Icon';
-import { criarDetector, type Achado } from './leitor/detector';
+import { criarLeitor, type Leitor } from './leitor/detector';
+import { vigiarLuz } from './leitor/luz';
 import { Cena, type TipoRetorno } from './leitor/cena';
 
 /** A mesma etiqueta só conta de novo depois de sair da frente da câmera e voltar, e não antes disso. */
@@ -11,28 +12,23 @@ const REPETIR_MS = 2500;
 const SAIU_MS = 1200;
 
 /**
- * Resposta à última leitura, desenhada em cima do código: verde (ok),
+ * Resposta a uma leitura, desenhada em cima do próprio código: verde (ok),
  * vermelho (erro) ou amarelo (aviso), com `texto` numa etiqueta logo
- * abaixo. `n` muda a cada leitura.
+ * abaixo. `codigo` diz de qual etiqueta é (com várias à vista, cada uma
+ * fica com a sua cor). `n` muda a cada leitura.
  */
-export interface RetornoLeitura { tipo: TipoRetorno; n: number; texto?: string }
+export interface RetornoLeitura { tipo: TipoRetorno; n: number; texto?: string; codigo?: string }
 
-/** O maior código à vista (o mais perto da câmera) é o que ganha o desenho. */
-function maior(achados: Achado[]): Achado | null {
-  let melhor: Achado | null = null, area = 0;
-  for (const a of achados) {
-    const [p0, p1, p2] = a.cantos;
-    const ar = Math.hypot(p1.x - p0.x, p1.y - p0.y) * Math.hypot(p2.x - p1.x, p2.y - p1.y);
-    if (ar > area) { area = ar; melhor = a; }
-  }
-  return melhor;
+function vezes(z: { min: number; atual: number }) {
+  return `${(z.atual / z.min).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}×`;
 }
 
 /**
- * Leitor contínuo das etiquetas das peças, pela câmera traseira. Acha o QR
- * na imagem e desenha em cima dele (ver leitor/cena.ts). Usa o leitor do
- * próprio navegador quando existe e, senão, o jsQR num worker, o que inclui
- * o iPhone. Cada etiqueta lida chama `onCodigo` uma vez; o som, a vibração
+ * Leitor contínuo das etiquetas das peças, pela câmera traseira. Acha os
+ * QR na imagem, vários de uma vez, e desenha em cima deles (ver
+ * leitor/cena.ts). No Android usa o leitor do aparelho, por janelas e com
+ * realce na GPU (leitor/motor.ts); senão, o jsQR num worker. Dois dedos dão
+ * zoom na câmera; um toque foca naquele ponto. Cada etiqueta lida chama `onCodigo` uma vez; o som, a vibração
  * e o `retorno` ficam com quem usa, que sabe se a peça foi aceita. QR de
  * fora da loja ganha um contorno cinza e não conta. Sem câmera, sobra o
  * campo para digitar.
@@ -60,10 +56,12 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
   const [digitado, setDigitado] = useState('');
   const [erroDigitado, setErroDigitado] = useState('');
   const [digitar, setDigitar] = useState(false);
+  const [zoom, setZoom] = useState<{ min: number; max: number; step: number; atual: number } | null>(null);
+  const [escuro, setEscuro] = useState(false);
 
   useEffect(() => { aviso.current = onCodigo; }, [onCodigo]);
   useEffect(() => { pausadoRef.current = pausado; }, [pausado]);
-  useEffect(() => { if (retorno) cena.current?.retorno(retorno.tipo, retorno.texto); }, [retorno]);
+  useEffect(() => { if (retorno) cena.current?.retorno(retorno.tipo, retorno.texto, retorno.codigo); }, [retorno]);
 
   /** `digitado`: veio do campo, não da câmera, então não passa pelo filtro de repetição. */
   function entregar(texto: string, digitado = false): 'novo' | 'repetido' | null {
@@ -79,7 +77,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
       if (entregue !== undefined && (agora - antes < SAIU_MS || agora - entregue < REPETIR_MS)) return 'repetido';
     }
     recentes.current.set(codigo, agora);
-    cena.current?.lendo();
+    cena.current?.lendo(codigo);
     aviso.current(codigo);
     return 'novo';
   }
@@ -87,8 +85,8 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
   useEffect(() => {
     let parar = false;
     let stream: MediaStream | null = null;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let detector: Awaited<ReturnType<typeof criarDetector>> = null;
+    let leitor: Leitor | null = null;
+    let pararLuz: (() => void) | undefined;
 
     async function iniciar() {
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -107,20 +105,35 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
         setErro('A câmera está bloqueada nesta página. Feche e abra o painel de novo.');
         return;
       }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      // O leitor antes da câmera (e já aquecido): o do aparelho (Chrome no
+      // Android) pede a maior imagem que a câmera der, até 4K, e lê por
+      // janelas (leitor/motor.ts), o que pega etiqueta bem mais longe; o
+      // worker fica com 720p.
+      const [l, s] = await Promise.all([
+        criarLeitor(),
+        navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 3840 }, height: { ideal: 2160 },
+            frameRate: { ideal: 30 },
+          },
           audio: false,
-        });
-      } catch {
+        }).catch(() => null),
+      ]);
+      leitor = l;
+      stream = s;
+      if (parar) { leitor?.fechar(); stream?.getTracks().forEach(t => t.stop()); return; }
+      if (!stream) {
         setErro('Sem acesso à câmera. Toque no cadeado ao lado do endereço do site e libere a câmera.');
         return;
       }
-      if (parar) { stream.getTracks().forEach(t => t.stop()); return; }
       const t = stream.getVideoTracks()[0];
+      // Sem o leitor do aparelho, 4K só pesa: o worker lê em 720p.
+      if (!leitor?.nativo) await t.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }).catch(() => undefined);
       trilha.current = t;
-      const caps = (t.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { torch?: boolean; focusMode?: string[] };
+      const caps = (t.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { torch?: boolean; focusMode?: string[]; zoom?: { min: number; max: number; step?: number } };
       setTemLanterna(!!caps.torch);
+      if (caps.zoom && caps.zoom.max > caps.zoom.min) setZoom({ min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step || 0.1, atual: caps.zoom.min });
       // Foco contínuo: etiqueta pequena perto da lente fica nítida.
       if (caps.focusMode?.includes('continuous')) {
         t.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => undefined);
@@ -128,37 +141,31 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
       const v = video.current!;
       v.srcObject = stream;
       await v.play().catch(() => undefined);
+      if (parar) return;
       setPronta(true);
-      detector = await criarDetector();
-      if (parar) { detector?.fechar(); return; }
-      if (!detector) {
+      if (!leitor) {
         setErro('Este navegador não lê QR pela câmera. Digite o código abaixo.');
         return;
       }
       const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
       if (tela.current) cena.current = new Cena(tela.current, v, reduzido);
-      const d = detector;
+      pararLuz = vigiarLuz(v, t, setEscuro);
 
-      // Lê sem parar (o leitor nativo dá conta); o worker já leva o tempo dele.
-      const ler = async () => {
-        if (parar) return;
-        if (v.readyState >= 2) {
-          try {
-            const achados = await d.ler(v);
-            const principal = maior(achados);
-            cena.current?.detectou(principal?.cantos ?? null, principal ? !!lerCodigo(principal.texto) : false);
-            if (!pausadoRef.current) for (const a of achados) entregar(a.texto);
-          } catch { /* quadro ruim: tenta no próximo */ }
-        }
-        timer = setTimeout(ler, d.nativo ? 40 : 0);
-      };
-      ler();
+      leitor.iniciar(v, achados => {
+        if (!achados.length) return;
+        const lidos = achados.map(a => ({ ...a, codigo: lerCodigo(a.texto) }));
+        cena.current?.detectou(lidos.map(a => ({ chave: a.codigo ?? a.texto, cantos: a.cantos, valido: !!a.codigo })));
+        if (!pausadoRef.current) for (const a of lidos) if (a.codigo) entregar(a.codigo);
+      }, {
+        // Aparelho que não dá conta do 4K: volta para Full HD.
+        baixar: () => { t.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }).catch(() => undefined); },
+      });
     }
     iniciar();
     return () => {
       parar = true;
-      clearTimeout(timer);
-      detector?.fechar();
+      pararLuz?.();
+      leitor?.fechar();
       cena.current?.destruir();
       cena.current = null;
       stream?.getTracks().forEach(t => t.stop());
@@ -176,6 +183,83 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
     } catch { setTemLanterna(false); }
   }
 
+  /** Zoom da própria câmera (mais pixels de verdade na etiqueta, não só ampliação). */
+  const zoomPedido = useRef<number | null>(null);
+  function aplicarZoom(valor: number) {
+    const t = trilha.current;
+    if (!t || !zoom) return;
+    const z = Math.min(zoom.max, Math.max(zoom.min, Math.round(valor / zoom.step) * zoom.step));
+    setZoom(atual => (atual ? { ...atual, atual: z } : atual));
+    // Junta os pedidos do gesto: um applyConstraints por vez.
+    const pendente = zoomPedido.current !== null;
+    zoomPedido.current = z;
+    if (pendente) return;
+    const enviar = () => {
+      const alvo = zoomPedido.current;
+      if (alvo === null) return;
+      t.applyConstraints({ advanced: [{ zoom: alvo } as MediaTrackConstraintSet] }).catch(() => undefined).finally(() => {
+        if (zoomPedido.current === alvo) zoomPedido.current = null;
+        else enviar();
+      });
+    };
+    enviar();
+  }
+  function proximoZoom() {
+    if (!zoom) return;
+    const passos = [1, 2, 3].map(f => zoom.min * f).filter(z => z <= zoom.max + 0.01);
+    const i = passos.findIndex(z => z > zoom.atual + 0.05);
+    aplicarZoom(i === -1 ? passos[0] : passos[i]);
+  }
+
+  // Pinça para o zoom; toque simples para focar naquele ponto.
+  const dedos = useRef(new Map<number, { x: number; y: number }>());
+  const pinca = useRef<{ d0: number; z0: number } | null>(null);
+  const toque = useRef<{ x: number; y: number; t: number } | null>(null);
+  function distDedos() {
+    const [a, b] = [...dedos.current.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+  function aoTocar(e: React.PointerEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement).closest('button')) return;
+    dedos.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dedos.current.size === 2 && zoom) { pinca.current = { d0: distDedos(), z0: zoom.atual }; toque.current = null; }
+    else if (dedos.current.size === 1) toque.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+  }
+  function aoMover(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dedos.current.has(e.pointerId)) return;
+    dedos.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinca.current && dedos.current.size === 2) aplicarZoom(pinca.current.z0 * distDedos() / Math.max(1, pinca.current.d0));
+  }
+  function aoSoltar(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dedos.current.delete(e.pointerId)) return;
+    if (dedos.current.size < 2) pinca.current = null;
+    const tq = toque.current;
+    toque.current = null;
+    if (!tq || dedos.current.size || e.timeStamp - tq.t > 350 || Math.hypot(e.clientX - tq.x, e.clientY - tq.y) > 12) return;
+    focarEm(e.currentTarget, e.clientX, e.clientY);
+  }
+  function focarEm(el: HTMLElement, cx: number, cy: number) {
+    const t = trilha.current, c = cena.current;
+    if (!t || !c) return;
+    const r = el.getBoundingClientRect();
+    const x = cx - r.left, y = cy - r.top;
+    const p = c.noVideo(x, y);
+    if (!p) return;
+    c.foco(x, y);
+    const caps = (t.getCapabilities?.() ?? {}) as { focusMode?: string[] };
+    const modo = caps.focusMode?.includes('single-shot') ? 'single-shot' : caps.focusMode?.includes('continuous') ? 'continuous' : undefined;
+    t.applyConstraints({ advanced: [{ pointsOfInterest: [p], ...(modo ? { focusMode: modo } : {}) } as MediaTrackConstraintSet] }).catch(() => undefined);
+    // Depois de focar no ponto, volta ao foco contínuo (a próxima etiqueta pode estar em outra distância).
+    if (modo === 'single-shot' && caps.focusMode?.includes('continuous')) {
+      clearTimeout(voltaFoco.current);
+      voltaFoco.current = setTimeout(() => {
+        t.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => undefined);
+      }, 2500);
+    }
+  }
+  const voltaFoco = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(voltaFoco.current), []);
+
   return (
     <div className="flex flex-col gap-3">
       {erro ? (
@@ -184,7 +268,8 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
           <p className="max-w-xs text-[15px] leading-relaxed text-mid">{erro}</p>
         </div>
       ) : (
-        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-ink shadow-[0_12px_32px_-16px_rgb(0_0_0/0.5)]">
+        <div onPointerDown={aoTocar} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar}
+          className={`relative aspect-[4/3] overflow-hidden rounded-2xl bg-ink shadow-[0_12px_32px_-16px_rgb(0_0_0/0.5)] select-none ${zoom ? 'touch-none' : 'touch-pan-y'}`}>
           <video ref={video} muted playsInline className={`h-full w-full object-cover transition-opacity duration-500 ${pronta ? 'opacity-100' : 'opacity-0'}`} />
           {!pronta && <p className="absolute inset-0 flex items-center justify-center text-[15px] text-white/80">Abrindo a câmera…</p>}
 
@@ -192,12 +277,19 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/40 to-transparent" />
 
           <p className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-2 text-[14px] font-semibold whitespace-nowrap text-white backdrop-blur-sm">
-            {pausado ? 'Salvando…' : 'Mostre a etiqueta aqui'}
+            {pausado ? 'Salvando…' : escuro && temLanterna && !lanterna ? 'Está escuro: acenda a luz' : 'Mostre as etiquetas aqui'}
           </p>
+
+          {zoom && (
+            <button type="button" onClick={proximoZoom} aria-label={`Zoom da câmera: ${vezes(zoom)}. Toque para mudar, ou abra dois dedos na imagem.`}
+              className={`tabular-nums absolute right-3 flex h-12 min-w-12 items-center justify-center rounded-full bg-black/50 px-3 text-[14px] font-semibold text-white backdrop-blur-sm ${temLanterna ? 'bottom-[4.25rem]' : 'bottom-3'}`}>
+              {vezes(zoom)}
+            </button>
+          )}
 
           {temLanterna && (
             <button type="button" onClick={alternarLanterna} aria-pressed={lanterna} aria-label={lanterna ? 'Apagar a luz' : 'Acender a luz'}
-              className={`absolute right-3 bottom-3 flex h-12 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold backdrop-blur-sm transition-colors ${lanterna ? 'bg-white text-ink' : 'bg-black/50 text-white'}`}>
+              className={`absolute right-3 bottom-3 flex h-12 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold backdrop-blur-sm transition-colors ${lanterna ? 'bg-white text-ink' : 'bg-black/50 text-white'} ${escuro && !lanterna ? 'animate-pulse ring-2 ring-white' : ''}`}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z" /><line x1="6" y1="6" x2="18" y2="6" /><line x1="12" y1="12" x2="12" y2="12" />
               </svg>

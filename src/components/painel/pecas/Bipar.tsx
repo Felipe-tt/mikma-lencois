@@ -33,32 +33,32 @@ export function Bipar() {
   const lidasRef = useRef(lidas);
   useEffect(() => { lidasRef.current = lidas; }, [lidas]);
 
-  /** `curto`: o que aparece em cima do código, na câmera. */
-  const sinal = useCallback((tipo: 'ok' | 'erro' | 'aviso', texto: string, curto = texto) => {
+  /** `curto`: o que aparece em cima do código, na câmera; `codigo`: de qual etiqueta é. */
+  const sinal = useCallback((tipo: 'ok' | 'erro' | 'aviso', texto: string, curto = texto, codigo?: string) => {
     bipe(tipo === 'ok' ? 'ok' : 'erro');
-    setRetorno(r => ({ tipo, n: (r?.n ?? 0) + 1, texto: curto }));
+    setRetorno(r => ({ tipo, n: (r?.n ?? 0) + 1, texto: curto, codigo }));
     setAviso({ tipo: tipo === 'ok' ? 'ok' : 'erro', texto });
   }, []);
 
   const aoLer = useCallback(async (codigo: string) => {
     if (lidasRef.current.some(p => p.codigo === codigo)) {
-      sinal('aviso', 'Essa peça já está na lista.', 'Já está na lista');
+      sinal('aviso', 'Essa peça já está na lista.', 'Já está na lista', codigo);
       return;
     }
     try {
       const { res, data } = await callApi<{ peca: Peca }>(`/api/painel/pecas?codigo=${codigo}`);
-      if (!res.ok || !data.peca) { sinal('erro', data.error ?? 'Não foi possível ler a etiqueta.', data.error ?? 'Não deu para ler'); return; }
+      if (!res.ok || !data.peca) { sinal('erro', data.error ?? 'Não foi possível ler a etiqueta.', data.error ?? 'Não deu para ler', codigo); return; }
       const peca = data.peca;
       if (peca.status !== 'estoque') {
         const st = STATUS_LABEL[peca.status];
-        sinal('erro', `${peca.produto} (${codigoLegivel(peca.codigo)}) ${st}.`, st.charAt(0).toUpperCase() + st.slice(1));
+        sinal('erro', `${peca.produto} (${codigoLegivel(peca.codigo)}) ${st}.`, st.charAt(0).toUpperCase() + st.slice(1), codigo);
         return;
       }
       setFeita(null);
       setLidas(l => l.some(p => p.codigo === peca.codigo) ? l : [peca, ...l]);
-      sinal('ok', `${peca.produto}, ${peca.variacao}`, `${peca.produto} · ${peca.variacao}`);
+      sinal('ok', `${peca.produto}, ${peca.variacao}`, `${peca.produto} · ${peca.variacao}`, codigo);
     } catch {
-      sinal('erro', 'Sem conexão. Tente bipar de novo.', 'Sem conexão');
+      sinal('erro', 'Sem conexão. Tente bipar de novo.', 'Sem conexão', codigo);
     }
   }, [sinal]);
 
