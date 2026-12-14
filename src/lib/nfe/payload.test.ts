@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { apportion, brasiliaIso, buildNfe, chaveAcesso, chaveDv, NfeDataError, HOMOLOGACAO_DEST_NAME, randomCNF, type NfeOrder, type NfeIdentity } from './payload';
+import { apportion, brasiliaIso, buildNfe, chaveAcesso, chaveDv, codigoProduto, descricaoItem, NfeDataError, HOMOLOGACAO_DEST_NAME, randomCNF, type NfeOrder, type NfeIdentity } from './payload';
 import { nfeConfigFrom, type NfeConfig } from './config';
 
 const cents = (s: unknown) => Math.round(Number(s ?? 0) * 100);
@@ -138,6 +138,31 @@ describe('buildNfe', () => {
     const x = (n.det as Det[])[0].prod.xProd as string;
     expect(x).not.toMatch(/\n/);
     expect(x.length).toBeLessThanOrEqual(120);
+  });
+});
+
+describe('código, descrição e transporte', () => {
+  it('código curto e estável por SKU', () => {
+    const c = codigoProduto('Q5SAYv9QjKQ9pX4MdNUQ_casal_malha');
+    expect(c).toMatch(/^MK-[0-9A-Z]{7}$/);
+    expect(codigoProduto('Q5SAYv9QjKQ9pX4MdNUQ_casal_malha')).toBe(c);
+    expect(codigoProduto('Q5SAYv9QjKQ9pX4MdNUQ_queen_malha')).not.toBe(c);
+  });
+  it('descrição sem repetir o que o nome já diz', () => {
+    const i = { sku: 'x', quantity: 1, unitPrice: 1 };
+    expect(descricaoItem({ ...i, productName: 'Jogo Casal Padrão 3 Peças', variant: { size: 'casal', colorName: 'Mescla' } })).toBe('Jogo Casal Padrão 3 Peças Mescla');
+    expect(descricaoItem({ ...i, productName: 'Lençol Malha Branco', variant: { size: 'queen', colorName: 'Branco' } })).toBe('Lençol Malha Branco Queen');
+    expect(descricaoItem({ ...i, productName: 'Lençol Berco', variant: { size: 'berco' } })).toBe('Lençol Berco');
+    expect(descricaoItem({ ...i, productName: 'Fronha Floral', variant: { size: 'unico', colorName: 'Rosa' } })).toBe('Fronha Floral Rosa');
+  });
+  it('entrega leva o volume; Correios, a transportadora; retirada, sem frete', () => {
+    const correios = inf({ ...base, delivery: { carrier: 'correios_pac' } }).inf.transp as Record<string, unknown>;
+    expect(correios.modFrete).toBe(0);
+    expect((correios.transporta as Record<string, unknown>).CNPJCPF).toBe('34028316000103');
+    expect(correios.vol).toEqual([expect.objectContaining({ qVol: 1, esp: 'PACOTE' })]);
+    const uber = inf({ ...base, delivery: { carrier: 'uber_direct' } }).inf.transp as Record<string, unknown>;
+    expect(uber.transporta).toBeUndefined();
+    expect(inf({ ...base, delivery: { carrier: 'pickup' } }).inf.transp).toEqual({ modFrete: 9 });
   });
 });
 
@@ -295,7 +320,7 @@ describe('devolução espelha o IBS/CBS da nota da venda', () => {
 
   it('usa CST, cClassTrib e alíquotas da venda, mesmo com a configuração mudada', () => {
     const espelho = ibsCbsDaNota(venda('2027-03-10T10:00:00-03:00'));
-    expect(espelho.get('p1_queen')).toEqual({ CST: '000', cClassTrib: '000001', pIBSSN: 0.1, pCBSSN: 3.65 });
+    expect(espelho.get(codigoProduto('p1_queen'))).toEqual({ CST: '000', cClassTrib: '000001', pIBSSN: 0.1, pCBSSN: 3.65 });
     const { nfe } = buildNfeDevolucao(base, { items: [base.items[0]], valorCents: 37980, inteira: false, refChave, returnId: 'r1', espelho },
       customer, { ...rtc, pIBSSN: 0.2, pCBSSN: 5, rtcClassTrib: '999999' }, { ...ident, dhEmi: dhDev });
     const n = (nfe.NFe as { infNFe: Record<string, any> }).infNFe;
@@ -310,7 +335,7 @@ describe('devolução espelha o IBS/CBS da nota da venda', () => {
 
   it('venda de antes da reforma: devolução sem IBS/CBS (e sem pedir alíquota)', () => {
     const espelho = ibsCbsDaNota(venda('2027-01-10T10:00:00-03:00'));
-    expect(espelho.get('p1_queen')).toBeNull();
+    expect(espelho.get(codigoProduto('p1_queen'))).toBeNull();
     const { nfe } = buildNfeDevolucao(base, { items: [base.items[0]], valorCents: 37980, inteira: false, refChave, returnId: 'r1', espelho },
       customer, { ...rtc, pIBSSN: null, pCBSSN: null }, { ...ident, dhEmi: dhDev });
     const n = (nfe.NFe as { infNFe: Record<string, any> }).infNFe;
@@ -321,7 +346,7 @@ describe('devolução espelha o IBS/CBS da nota da venda', () => {
 
   it('lê a nota salva como JSON (o que o serviço guarda antes do envio)', () => {
     const json = JSON.parse(JSON.stringify(venda('2027-03-10T10:00:00-03:00')));
-    expect(ibsCbsDaNota(json).get('p2_v1')?.pCBSSN).toBe(3.65);
+    expect(ibsCbsDaNota(json).get(codigoProduto('p2_v1'))?.pCBSSN).toBe(3.65);
     expect(ibsCbsDaNota(null).size).toBe(0);
   });
 });
