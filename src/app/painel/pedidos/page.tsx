@@ -96,8 +96,12 @@ export default function PainelPedidos() {
   const urlFilter = useClientValue(readStatusFilter, 'todos');
   const [chosenFilter, setFilterState] = useState<string | null>(null);
   const filter = chosenFilter ?? urlFilter;
+  // Pedido que acabou de virar "Separando" fica onde está até trocar de
+  // aba: dá para despachar na hora, sem ir caçar na aba seguinte.
+  const [fixos, setFixos] = useState<ReadonlySet<string>>(() => new Set());
   function setFilter(id: string) {
     setFilterState(id);
+    setFixos(new Set());
     setPageSize(PAGE);
     const url = new URL(window.location.href);
     if (id === 'todos') url.searchParams.delete('status'); else url.searchParams.set('status', id);
@@ -139,13 +143,14 @@ export default function PainelPedidos() {
     if (filter === 'todos' || ACTIVE_STATUSES.includes(filter)) {
       for (const o of active) if (filter === 'todos' || o.status === filter) byId.set(o.id, o);
     }
+    for (const o of active) if (fixos.has(o.id)) byId.set(o.id, o);
     const ts = (o: Order) => {
       const d = o.createdAt as unknown;
       if (d && typeof d === 'object' && 'seconds' in (d as object)) return (d as { seconds: number }).seconds * 1000;
       return Date.parse(String(d ?? '')) || 0;
     };
     return Array.from(byId.values()).sort((a, b) => ts(b) - ts(a));
-  }, [page, active, filter]);
+  }, [page, active, filter, fixos]);
 
   // Busca os dados de cliente (nome/e-mail) dos pedidos atuais, Order só
   // guarda userId, então carrega em lote a cada mudança no conjunto de
@@ -187,6 +192,8 @@ export default function PainelPedidos() {
       });
       if (!res.ok) {
         await confirmDialog({ message: err.error ?? 'Não deu pra atualizar o pedido. Tente de novo.', alertOnly: true });
+      } else {
+        setFixos(f => new Set(f).add(orderId));
       }
     } catch {
       await confirmDialog({ message: 'Sem conexão. Tente de novo.', alertOnly: true });
