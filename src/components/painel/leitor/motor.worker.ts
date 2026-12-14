@@ -9,7 +9,7 @@ import type { Quadro } from './recorte';
  * por cima da câmera nem com o resto do painel.
  *
  * Mensagens recebidas: `iniciar`, `quadro` ({ quadro, movendo }), `parar`.
- * Enviadas: `pronto` ({ ok }), `achados`, `estatistica`, `baixar`, `focar`.
+ * Enviadas: `pronto` ({ ok }), `achados`, `estatistica`, `baixar`, `focar`, `ampliar`.
  */
 type Entrada =
   | { tipo: 'iniciar' }
@@ -51,6 +51,7 @@ async function iniciar() {
       movendo: () => movendo,
       baixar: () => eu.postMessage({ tipo: 'baixar' }),
       aoFocar: p => eu.postMessage({ tipo: 'focar', p }),
+      aoAmpliar: p => eu.postMessage({ tipo: 'ampliar', p }),
     });
     timerEst = setInterval(() => eu.postMessage({ tipo: 'estatistica', est: motor?.estatistica() }), 500);
     eu.postMessage({ tipo: 'pronto', ok: true });

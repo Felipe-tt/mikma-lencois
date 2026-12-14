@@ -10,11 +10,14 @@ import { vigiarMovimento } from './movimento';
  */
 export type Ponto = { x: number; y: number };
 export type Achado = { texto: string; cantos: Ponto[] };
+/** Pedidos do motor à câmera (ver motor.ts). */
+export type OpcoesLeitor = { baixar?: () => void; aoFocar?: (p: Ponto) => void; aoAmpliar?: (p: Ponto) => void };
+
 export interface Leitor {
   /** true: leitor do aparelho, que aguenta vídeo em 4K. */
   nativo: boolean
   /** Começa a ler; `aoAchar` é chamado a cada passada, com o que ela achou (pode vir vazio). */
-  iniciar(video: HTMLVideoElement, aoAchar: (a: Achado[]) => void, opts?: { baixar?: () => void; aoFocar?: (p: Ponto) => void }): void
+  iniciar(video: HTMLVideoElement, aoAchar: (a: Achado[]) => void, opts?: OpcoesLeitor): void
   estatistica(): Estatistica | null
   fechar(): void
 }
@@ -31,7 +34,7 @@ const rvfcDe = (v: HTMLVideoElement) => (v as HTMLVideoElement & { requestVideoF
  * cópia). Precisa do BarcodeDetector e do OffscreenCanvas dentro do worker;
  * se o worker não responder pronto em 4 s, fica com o motor na página.
  */
-async function leitorEmWorker(): Promise<Leitor | null> {
+async function leitorEmWorker(): Promise<(Leitor & { aoCair(f: () => void): void }) | null> {
   if (typeof Worker === 'undefined' || typeof VideoFrame === 'undefined') return null;
   let worker: Worker;
   try {
@@ -53,16 +56,21 @@ async function leitorEmWorker(): Promise<Leitor | null> {
   let est: Estatistica | null = null;
   let mov: ReturnType<typeof vigiarMovimento> | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let caiu: (() => void) | null = null;
   return {
     nativo: true,
+    aoCair(f) { caiu = f; },
     iniciar(video, aoAchar, opts) {
       mov = vigiarMovimento();
+      // O worker morreu no meio (GPU perdida, falta de memória): quem chamou troca pelo motor na página.
+      worker.onerror = () => { if (!parar) caiu?.(); };
       worker.onmessage = (e: MessageEvent<{ tipo: string; achados?: Achado[]; est?: Estatistica; p?: Ponto }>) => {
         const m = e.data;
         if (m.tipo === 'achados' && m.achados && !parar) aoAchar(m.achados);
         else if (m.tipo === 'estatistica') est = m.est ?? null;
         else if (m.tipo === 'baixar') opts?.baixar?.();
         else if (m.tipo === 'focar' && m.p) opts?.aoFocar?.(m.p);
+        else if (m.tipo === 'ampliar' && m.p) opts?.aoAmpliar?.(m.p);
       };
       const rvfc = rvfcDe(video);
       let ultimo = -1;
@@ -122,7 +130,26 @@ async function leitorNaPagina(): Promise<Leitor | null> {
 
 async function leitorNativo(): Promise<Leitor | null> {
   if (!nativoCtor()) return null;
-  return (await leitorEmWorker()) ?? leitorNaPagina();
+  const w = await leitorEmWorker();
+  if (!w) return leitorNaPagina();
+  let atual: Leitor = w;
+  let fechado = false;
+  return {
+    nativo: true,
+    iniciar(video, aoAchar, opts) {
+      w.aoCair(async () => {
+        w.fechar();
+        const p = await leitorNaPagina();
+        if (!p) return;
+        if (fechado) { p.fechar(); return; }
+        atual = p;
+        p.iniciar(video, aoAchar, opts);
+      });
+      w.iniciar(video, aoAchar, opts);
+    },
+    estatistica: () => atual.estatistica(),
+    fechar() { fechado = true; atual.fechar(); },
+  };
 }
 
 /** Lado maior do quadro mandado ao worker: menor lê mais rápido, maior pega etiqueta longe. */

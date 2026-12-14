@@ -79,6 +79,18 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
   /** A luz acende sozinha no escuro; se a pessoa apagar, não acende de novo. */
   const apagouNaMao = useRef(false);
   const lanternaRef = useRef(false);
+  /** Zoom automático ligado (o timer que desfaz); `zoomManual`: a pessoa mexeu no zoom, o automático não mexe mais. */
+  const zoomAuto = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const zoomManual = useRef(false);
+  function desfazerZoomAuto(t: MediaStreamTrack) {
+    if (zoomAuto.current) clearTimeout(zoomAuto.current);
+    zoomAuto.current = null;
+    if (zoomManual.current) return;
+    const z = (t.getCapabilities?.() ?? {}) as { zoom?: { min: number } };
+    if (!z.zoom) return;
+    t.applyConstraints({ advanced: [{ zoom: z.zoom.min } as MediaTrackConstraintSet] }).catch(() => undefined);
+    setZoom(atual => (atual ? { ...atual, atual: atual.min } : atual));
+  }
 
   useEffect(() => { aviso.current = onCodigo; }, [onCodigo]);
   useEffect(() => { pausadoRef.current = pausado; }, [pausado]);
@@ -183,19 +195,38 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
         if (!achados.length) return;
         const lidos = achados.map(a => ({ ...a, codigo: lerCodigo(a.texto) }));
         cena.current?.detectou(lidos.map(a => ({ chave: a.codigo ?? a.texto, cantos: a.cantos, valido: !!a.codigo })));
-        if (!pausadoRef.current) for (const a of lidos) if (a.codigo) entregar(a.codigo);
+        let leuNova = false;
+        if (!pausadoRef.current) for (const a of lidos) if (a.codigo && entregar(a.codigo) === 'novo') leuNova = true;
+        // Leu com o zoom automático: volta ao campo todo logo em seguida.
+        if (leuNova && zoomAuto.current) {
+          clearTimeout(zoomAuto.current);
+          zoomAuto.current = setTimeout(() => desfazerZoomAuto(t), 500);
+        }
       }, {
         // Aparelho que não dá conta do 4K: volta para Full HD.
         baixar: () => { t.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }).catch(() => undefined); },
         // O motor viu cara de QR que não lê: foca ali, sem ninguém tocar.
         aoFocar: p => focarCamera(t, p, voltaFoco),
+        // Nem focando leu: zoom da câmera por 3 s (ou até ler), só se ninguém mexeu no zoom.
+        aoAmpliar: p => {
+          const z = caps.zoom;
+          if (!z || zoomManual.current || zoomAuto.current) return;
+          const alvo = Math.min(z.max, z.min * 2);
+          if (alvo <= z.min) return;
+          zoomAuto.current = setTimeout(() => desfazerZoomAuto(t), 3000);
+          t.applyConstraints({ advanced: [{ zoom: alvo } as MediaTrackConstraintSet] }).catch(() => undefined);
+          setZoom(atual => (atual ? { ...atual, atual: alvo } : atual));
+          focarCamera(t, p, voltaFoco);
+        },
       });
     }
     iniciar();
     const volta = voltaFoco;
+    const auto = zoomAuto;
     return () => {
       parar = true;
       clearTimeout(volta.current);
+      if (auto.current) clearTimeout(auto.current);
       pararLuz?.();
       leitor?.fechar();
       cena.current?.destruir();
@@ -233,6 +264,8 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
   function aplicarZoom(valor: number) {
     const t = trilha.current;
     if (!t || !zoom) return;
+    zoomManual.current = true;
+    if (zoomAuto.current) { clearTimeout(zoomAuto.current); zoomAuto.current = null; }
     const z = Math.min(zoom.max, Math.max(zoom.min, Math.round(valor / zoom.step) * zoom.step));
     setZoom(atual => (atual ? { ...atual, atual: z } : atual));
     // Junta os pedidos do gesto: um applyConstraints por vez.

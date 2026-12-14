@@ -22,7 +22,8 @@ import type { Achado, Ponto } from './detector';
  * - a GPU também faz, oito vezes por segundo, um mapa de onde há cara de
  *   QR (atencao.ts): cada lugar ganha uma janela ampliada só dele, no lugar
  *   da busca às cegas pelos cantos. Se um lugar desses não lê, a câmera
- *   foca nele sozinha. O mesmo mapa diz quando o quadro borrou;
+ *   foca nele sozinha e, se nem assim ler, pede o zoom da câmera por uns
+ *   segundos. O mesmo mapa diz quando o quadro borrou;
  * - se o aparelho não dá conta do 4K, pede para a câmera baixar.
  */
 type Nativo = {
@@ -49,6 +50,12 @@ const MAPA_MS = 120;
 const FOCO_TEIMOSO_MS = 700;
 /** Intervalo mínimo entre dois pedidos de foco. */
 const REFOCAR_MS = 2500;
+/** Depois de focar, quanto mais o foco teimoso espera antes de pedir o zoom da câmera. */
+const AMPLIAR_APOS_MS = 1800;
+/** Intervalo mínimo entre dois pedidos de zoom. */
+const REAMPLIAR_MS = 6000;
+/** Cada etiqueta seguida ganha no máximo uma passada `seguir` a cada tanto (o resto vai para achar as novas). */
+const SEGUIR_CADA_MS = 150;
 
 /** De onde vêm os quadros: o <video> da página ou os VideoFrames mandados ao worker. */
 export interface Fonte {
@@ -119,6 +126,8 @@ export type OpcoesMotor = {
   movendo?: () => boolean
   /** Ponto (fração do vídeo, 0 a 1) onde a câmera deve focar. */
   aoFocar?: (p: { x: number; y: number }) => void
+  /** Ponto (fração do vídeo) de um QR pequeno que não lê nem focando: vale o zoom da câmera. */
+  aoAmpliar?: (p: { x: number; y: number }) => void
 };
 
 export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Achado[]) => void, opts: OpcoesMotor = {}) {
@@ -126,7 +135,7 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
   let recorte: Recorte = criarRecorte();
   let falhasRecorte = 0;
   const agenda = new Agenda();
-  const seguidos = new Map<string, { caixa: Caixa; em: number }>();
+  const seguidos = new Map<string, { caixa: Caixa; em: number; passadaEm: number }>();
   /** Lados (pixels do vídeo) das etiquetas vistas por último, para a passada `inteiro`. */
   const lados: Array<{ lado: number; em: number }> = [];
   let feitasQuadro = -1;
@@ -143,6 +152,7 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
   const lidosRecentes: Array<{ caixa: Caixa; em: number }> = [];
   let teimoso: { cx: number; cy: number; desde: number } | null = null;
   let focouEm = 0;
+  let ampliouEm = 0;
   function atualizarMapa(q: Quadro, agora: number) {
     if (agora - mapaEm < MAPA_MS) return;
     mapaEm = agora;
@@ -161,14 +171,23 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
     }
     // Foco teimoso (cara de QR que não lê): a câmera foca ali, sozinha.
     const f = focos[0];
-    if (!f || !opts.aoFocar) { teimoso = null; return; }
+    if (!f || (!opts.aoFocar && !opts.aoAmpliar)) { teimoso = null; return; }
     const cx = f.x + f.w / 2, cy = f.y + f.h / 2;
     const perto = teimoso && Math.abs(teimoso.cx - cx) < Math.max(f.w, q.w / 40) * 1.5 && Math.abs(teimoso.cy - cy) < Math.max(f.h, q.h / 40) * 1.5;
     if (!perto) { teimoso = { cx, cy, desde: agora }; return; }
     teimoso!.cx = cx; teimoso!.cy = cy;
-    if (agora - teimoso!.desde > FOCO_TEIMOSO_MS && agora - focouEm > REFOCAR_MS) {
+    const idade = agora - teimoso!.desde;
+    if (opts.aoFocar && idade > FOCO_TEIMOSO_MS && agora - focouEm > REFOCAR_MS) {
       focouEm = agora;
       opts.aoFocar({ x: cx / q.w, y: cy / q.h });
+    }
+    // Focou e nem assim leu: QR pequeno perto do meio pede o zoom da câmera
+    // (pixels de verdade, não ampliação), por uns segundos.
+    const nx = cx / q.w, ny = cy / q.h;
+    if (opts.aoAmpliar && idade > FOCO_TEIMOSO_MS + AMPLIAR_APOS_MS && agora - ampliouEm > REAMPLIAR_MS
+      && Math.max(f.w, f.h) < q.w * 0.05 && Math.abs(nx - 0.5) < 0.22 && Math.abs(ny - 0.5) < 0.22) {
+      ampliouEm = agora;
+      opts.aoAmpliar({ x: nx, y: ny });
     }
   }
   let janelaT0 = performance.now(), janelaN = 0;
@@ -199,7 +218,7 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
     const out: Array<{ chave: string; caixa: Caixa }> = [];
     for (const [chave, s] of seguidos) {
       if (agora - s.em > SEGUIR_MS) seguidos.delete(chave);
-      else out.push({ chave, caixa: s.caixa });
+      else if (agora - s.passadaEm >= SEGUIR_CADA_MS) out.push({ chave, caixa: s.caixa });
     }
     return out;
   }
@@ -225,7 +244,11 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
     const seg = seguir(agora);
     for (let i = 0; i < 6; i++) {
       const j = agenda.proxima(q.w, q.h, seg, { movendo, inteiroMax, focos });
-      if (!feitas.has(j.id)) { feitas.add(j.id); return j; }
+      if (!feitas.has(j.id)) {
+        feitas.add(j.id);
+        if (j.id.startsWith('seguir:')) { const sg = seguidos.get(j.id.slice(7)); if (sg) sg.passadaEm = agora; }
+        return j;
+      }
     }
     return null;
   }
@@ -271,7 +294,7 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
       lidosRecentes.push({ caixa: cx, em: agora });
       if (lidosRecentes.length > 64) lidosRecentes.shift();
       if (lados.length > 64) lados.shift();
-      if (pequeno(lado, q.w, q.h)) seguidos.set(x.rawValue, { caixa: cx, em: agora });
+      if (pequeno(lado, q.w, q.h)) seguidos.set(x.rawValue, { caixa: cx, em: agora, passadaEm: seguidos.get(x.rawValue)?.passadaEm ?? 0 });
       else seguidos.delete(x.rawValue);
     }
     if (achados.length) {
