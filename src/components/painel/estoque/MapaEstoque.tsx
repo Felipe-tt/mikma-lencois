@@ -124,10 +124,11 @@ function Listras({ lista, x, y, w, h }: { lista: MapaItem[]; x: number; y: numbe
 }
 
 /** Desenho visto de cima: a coberta da cama é listrada com as cores que tem. */
-function Desenho({ aba, lista, id }: { aba: Aba; lista: MapaItem[]; id: string }) {
+function Desenho({ aba, lista, id, pequeno }: { aba: Aba; lista: MapaItem[]; id: string; pequeno?: boolean }) {
+  const tam = pequeno ? 'h-7 w-auto' : 'h-9 w-auto';
   if (aba === 'fronhas') {
     return (
-      <svg viewBox="0 0 48 34" className="h-9 w-auto" aria-hidden="true">
+      <svg viewBox="0 0 48 34" className={tam} aria-hidden="true">
         <defs><clipPath id={id}><rect x="5" y="7" width="38" height="21" rx="7" /></clipPath></defs>
         <g clipPath={`url(#${id})`}><Listras lista={lista} x={5} y={7} w={38} h={21} /></g>
         <rect x="5" y="7" width="38" height="21" rx="7" fill="none" stroke="rgb(var(--c-ink) / 0.22)" strokeWidth="1" />
@@ -140,7 +141,7 @@ function Desenho({ aba, lista, id }: { aba: Aba; lista: MapaItem[]; id: string }
   const duas = aba !== 'berco' && aba !== 'solteiro';
   const tr = duas ? (w - 7) / 2 : w - 6;
   return (
-    <svg viewBox="0 0 48 34" className="h-9 w-auto" aria-hidden="true">
+    <svg viewBox="0 0 48 34" className={tam} aria-hidden="true">
       <defs><clipPath id={id}><rect x={x + 1.5} y="12" width={w - 3} height="19.5" rx="2" /></clipPath></defs>
       <rect x={x} y="1.5" width={w} height="31.5" rx="3.5" fill="rgb(var(--c-warm-d))" stroke="rgb(var(--c-ink) / 0.22)" strokeWidth="1" />
       <rect x={x + 3} y="4" width={tr} height="6" rx="2.2" fill="rgb(var(--c-paper))" stroke="rgb(var(--c-ink) / 0.15)" strokeWidth="0.8" />
@@ -346,7 +347,8 @@ export function MapaEstoque({ items, onVender, onCorrigir }: {
 
   return (
     <section aria-label="Estoque por tamanho" className="mb-6">
-      <div role="tablist" aria-label="Tamanho" className={`grid gap-2 ${abas.length === 6 ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3 sm:grid-cols-5'}`}>
+      {/* Celular: uma linha só que rola de lado. Tela grande: as abas dividem a largura. */}
+      <div role="tablist" aria-label="Tamanho" className="scrollbar-none flex snap-x gap-2 overflow-x-auto pb-1">
         {abas.map(a => {
           const l = porAba[a.id];
           const t = l.reduce((s, i) => s + livre(i), 0);
@@ -358,14 +360,15 @@ export function MapaEstoque({ items, onVender, onCorrigir }: {
               role="tab"
               aria-selected={on}
               onClick={() => setEscolhida(a.id)}
-              className={`border relative flex flex-col items-center rounded-2xl px-2 pt-3 pb-2.5 transition-all duration-200 ${on
-                ? 'bg-paper border-ink shadow-[0_10px_24px_-12px_rgb(30_18_8/0.45)]'
-                : 'border-mist bg-warm/60 hover:border-mist-d hover:bg-warm'}`}
+              className={`border flex shrink-0 snap-start items-center gap-2 rounded-2xl py-2 pr-3.5 pl-2.5 transition-colors duration-200 sm:flex-1 sm:justify-center ${on
+                ? 'border-ink bg-ink text-paper'
+                : 'border-mist bg-paper text-ink hover:border-mist-d'}`}
             >
-              <Desenho aba={a.id} lista={l} id={`mapa-aba-${a.id}`} />
-              <span className={`mt-1.5 text-[13px] font-semibold ${on ? 'text-ink' : 'text-mid'}`}>{a.label}</span>
-              <span className="tabular-nums text-[11px] text-faint">{t === 0 ? 'vazio' : plural(t, 'peça', 'peças')}</span>
-              {on && <span aria-hidden="true" className="bg-paper absolute -bottom-[7px] left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-r border-b border-ink" />}
+              <Desenho aba={a.id} lista={l} id={`mapa-aba-${a.id}`} pequeno />
+              <span className="flex flex-col items-start leading-tight">
+                <span className="text-[13px] font-semibold">{a.label}</span>
+                <span className={`tabular-nums text-[11px] ${on ? 'text-paper/70' : 'text-faint'}`}>{t === 0 ? 'vazio' : plural(t, 'peça', 'peças')}</span>
+              </span>
             </button>
           );
         })}
