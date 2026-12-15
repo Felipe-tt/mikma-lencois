@@ -82,6 +82,9 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
             <>
               <Image
                 src={img0} alt={product.name} fill priority={priority}
+                // priority só pré-carrega: sem fetchPriority a primeira foto da
+                // lista (o LCP do Lighthouse) baixava junto com as outras.
+                fetchPriority={priority ? 'high' : undefined}
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 className={`object-cover transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] ${
                   img1 && hovered ? 'scale-[1.03] opacity-0' : hovered ? 'scale-[1.04]' : 'scale-100'
