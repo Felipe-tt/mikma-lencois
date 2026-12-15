@@ -375,7 +375,7 @@ export default function EstoquePage() {
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           {/* Grade de colunas iguais: em 390px a fileira rolava de lado e
               "Modo contagem" aparecia cortado como "Modo". */}
-          <div className={`grid ${mode === 'dia' ? 'grid-cols-3' : 'grid-cols-2'} border border-mist bg-white divide-x divide-mist overflow-hidden rounded-xl text-[12.5px] font-semibold text-mid lg:flex lg:items-center dark:bg-warm`}>
+          <div className={`grid ${mode === 'dia' ? 'grid-cols-4' : 'grid-cols-3'} border border-mist bg-white divide-x divide-mist overflow-hidden rounded-xl text-[12.5px] font-semibold text-mid lg:flex lg:items-center dark:bg-warm`}>
             {mode === 'dia' && (
               <button onClick={() => setSubview(subview === 'lista' ? principal : 'lista')}
                 className="flex flex-col items-center justify-center gap-1 px-2 py-2.5 text-center leading-tight transition-colors hover:bg-warm hover:text-ink sm:flex-row sm:gap-1.5 sm:px-3.5">
@@ -401,11 +401,17 @@ export default function EstoquePage() {
                 <IconX size={13} /> Sair da contagem
               </button>
             )}
+            {/* No celular as etiquetas entram na mesma fileira: era mais um
+                botão grande empurrando o estoque para baixo. */}
+            <a href="/painel/estoque/pecas"
+              className="flex flex-col items-center justify-center gap-1 px-2 py-2.5 text-center leading-tight transition-colors hover:bg-warm hover:text-ink lg:hidden">
+              <IconCamera size={13} /> <span aria-hidden="true">Etiquetas</span><span className="sr-only">Etiquetas e leitor</span>
+            </a>
           </div>
           {/* Link comum (recarrega): a câmera do leitor só libera na página
               aberta do zero, ver permissionsPolicy no proxy.ts. */}
           <a href="/painel/estoque/pecas"
-            className="border border-mist bg-white flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-[13px] font-semibold text-ink transition-colors hover:bg-warm lg:w-auto dark:bg-warm">
+            className="border border-mist bg-white hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-[13px] font-semibold text-ink transition-colors hover:bg-warm lg:flex lg:w-auto dark:bg-warm">
             <IconCamera size={14} /> Etiquetas e leitor
           </a>
           <Link href="/painel/produtos/novo"
