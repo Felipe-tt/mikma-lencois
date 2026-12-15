@@ -110,7 +110,9 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
     setBusy(true);
     setError('');
     try {
-      const results = await Promise.all(Array.from(files).map(f => compressImage(f, 800)));
+      // 1600 de largura: com 800, foto deitada ficava abaixo dos 500 px de
+      // altura que o Google Shopping exige.
+      const results = await Promise.all(Array.from(files).map(f => compressImage(f, 1600)));
       setCaptured(prev => [...prev, ...results]);
       // Vibração curta confirma a captura sem precisar olhar pra tela —
       // útil segurando o celular na mão apontado pro produto. Só existe
