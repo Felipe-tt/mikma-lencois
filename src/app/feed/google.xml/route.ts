@@ -5,6 +5,7 @@ import { getSettings, getPauseNoticeNow } from '@/lib/settings';
 import { linesForProduct, packageContents, packageLineText, parseTable, type PackageLine } from '@/lib/packageContents';
 import { feedDescription, feedTitle } from '@/lib/feedText';
 import { foldText } from '@/lib/text';
+import { createHash } from 'node:crypto';
 
 // Merchant Center aceita até 150 caracteres no título e 5000 na descrição.
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -16,6 +17,13 @@ const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…`
  * Produtos > Fontes de dados > adicionar por URL.
  */
 const plain = (t: string) => foldText(t).trim();
+
+/**
+ * A foto passa por /feed/foto, que aumenta as pequenas até o mínimo do
+ * Google. O v= muda quando a foto do cadastro muda, para o Google buscar de novo.
+ */
+const photo = (id: string, i: number, src: string) =>
+  `${SITE_URL}/feed/foto/${encodeURIComponent(id)}/${i}?v=${createHash('sha256').update(src).digest('hex').slice(0, 10)}`;
 
 /** A linha da tabela deste tamanho. Sem linha do tamanho certo, nada (melhor que medida errada). */
 function contentsLine(lines: PackageLine[], p: { category: string; fronhaCount?: number }, v: { size: string; sizeKey: string }): PackageLine | undefined {
@@ -39,14 +47,14 @@ export async function GET() {
       const description = feedDescription({ title, description: p.description, composition: p.composition, yarnCount: p.yarnCount, contents: line ? packageLineText(line) : undefined });
       // Compras pausadas no painel: o Google não mostra o que não dá para comprar agora.
       const inStock = v.inStock && !paused;
-      const extra = p.images.slice(1, 11).map(u => `<g:additional_image_link>${escapeXml(u)}</g:additional_image_link>`).join('');
+      const extra = p.images.slice(1, 11).map((u, i) => `<g:additional_image_link>${escapeXml(photo(p.id, i + 1, u))}</g:additional_image_link>`).join('');
       return `<item>
 <g:id>${escapeXml(v.sku)}</g:id>
 <g:item_group_id>${escapeXml(p.id)}</g:item_group_id>
 <g:title>${escapeXml(title)}</g:title>
 <g:description>${escapeXml(clip(description, 5000))}</g:description>
 <g:link>${escapeXml(p.url)}</g:link>
-${p.images[0] ? `<g:image_link>${escapeXml(p.images[0])}</g:image_link>` : ''}${extra}
+${p.images[0] ? `<g:image_link>${escapeXml(photo(p.id, 0, p.images[0]))}</g:image_link>` : ''}${extra}
 <g:availability>${inStock ? 'in_stock' : 'out_of_stock'}</g:availability>
 <g:price>${brl(p.priceCents)} BRL</g:price>
 <g:condition>new</g:condition>
