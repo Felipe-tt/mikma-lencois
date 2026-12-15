@@ -19,6 +19,7 @@ import { CartSkeleton } from '@/components/ui/Skeleton';
 import { getStockUrgency } from '@/lib/stockUrgency';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { MontarJunto } from '@/components/cart/MontarJunto';
+import { SugestoesVazio } from '@/components/cart/SugestoesVazio';
 import { LOG_MAX, lineKey as cartLineKey, swapFieldsFrom, withSwappedLine } from '@/lib/sharedCart';
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
 import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
@@ -365,7 +366,7 @@ export default function CartPage() {
   );
 
   if (cartError) return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
+    <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-12 text-center">
       <p className="font-display mb-2 text-2xl text-ink">Não conseguimos abrir seu carrinho</p>
       <p className="mb-6 max-w-[36ch] text-[14px] leading-relaxed text-mid">Verifique sua conexão e tente de novo. Seus itens continuam salvos.</p>
       <button onClick={() => window.location.reload()} className="btn-primary">Tentar de novo</button>
@@ -395,6 +396,7 @@ export default function CartPage() {
         </p>
       )}
       {user && <MontarJunto cart={cart} user={user} />}
+      <SugestoesVazio />
       {undoBar}
     </div>
   );
