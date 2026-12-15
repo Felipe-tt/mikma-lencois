@@ -56,7 +56,8 @@ export default function PainelProdutosPage() {
   const [rule, setRule] = useState<SitePriceRule | null>(null);
   const pendingScroll = useRef<number | null>(null);
   // Peças para vender de cada produto (estoque menos as separadas para pedidos).
-  const [stock, setStock] = useState<Record<string, number>>({});
+  // null até o estoque carregar, para não piscar "sem estoque" na abertura.
+  const [stock, setStock] = useState<Record<string, number> | null>(null);
 
   useEffect(() => onSnapshot(
     collection(db, 'inventory'),
@@ -327,10 +328,14 @@ export default function PainelProdutosPage() {
                 <div className="min-w-0">
                   <p className="line-clamp-1 text-sm leading-snug font-medium text-ink">{p.name}</p>
                   <p className="text-[13px] text-faint lg:hidden">{p.category} · <span className="font-semibold text-ink">{formatCurrency(p.price)}</span></p>
-                  {p.id in stock && (
-                    stock[p.id] > 0
-                      ? <p className="text-[12.5px] text-mid"><span className="tabular-nums font-semibold text-ink">{stock[p.id]}</span> em estoque</p>
-                      : <p className="text-[12.5px] font-semibold text-red-700 dark:text-red-400">Esgotado</p>
+                  {stock && (
+                    !(p.id in stock)
+                      // Produto sem nenhuma linha no estoque (o salvar caiu no
+                      // meio): abrir e salvar de novo cria as linhas que faltam.
+                      ? <Link href={`/painel/produtos/${p.id}`} title="Abra e salve o produto de novo para criar o estoque" className="text-[12.5px] font-semibold text-amber-800 underline-offset-2 hover:underline dark:text-amber-200">Sem estoque cadastrado</Link>
+                      : stock[p.id] > 0
+                        ? <p className="text-[12.5px] text-mid"><span className="tabular-nums font-semibold text-ink">{stock[p.id]}</span> em estoque</p>
+                        : <p className="text-[12.5px] font-semibold text-red-700 dark:text-red-400">Esgotado</p>
                   )}
                 </div>
 
