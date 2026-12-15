@@ -57,7 +57,7 @@ export async function GET() {
 ${p.images[0] ? `<g:image_link>${escapeXml(photo(p.id, 0, p.images[0]))}</g:image_link>` : ''}${extra}
 <g:availability>${inStock ? 'in_stock' : 'out_of_stock'}</g:availability>
 <g:price>${brl(p.priceCents)} BRL</g:price>
-<g:condition>new</g:condition>
+<g:condition>new</g:condition>${p.weightKg ? `\n<g:shipping_weight>${p.weightKg} kg</g:shipping_weight>` : ''}
 <g:brand>Mikma Lençóis</g:brand>
 <g:identifier_exists>no</g:identifier_exists>
 <g:google_product_category>Home &amp; Garden &gt; Linens &amp; Bedding &gt; Bedding</g:google_product_category>

@@ -28,6 +28,8 @@ interface CatalogEntry {
   weightGsm?: number;
   /** Jogo de cama: quantas fronhas vêm (solteiro 1, os outros 2). */
   fronhaCount?: number;
+  /** Peso do pacote, para o Google calcular o frete pelos Correios. */
+  weightKg?: number;
   variants: CatalogVariant[];
 }
 
@@ -58,6 +60,7 @@ export async function getAgentCatalog(): Promise<CatalogEntry[]> {
     ...(p.yarnCount && /^\d+\/\d+$/.test(p.yarnCount) ? { yarnCount: p.yarnCount } : {}),
     ...(p.weightGsm ? { weightGsm: p.weightGsm } : {}),
     ...(p.fronhaCount ? { fronhaCount: p.fronhaCount } : {}),
+    ...(p.weightKg > 0 ? { weightKg: p.weightKg } : {}),
     variants: (p.variants ?? []).map(v => {
       const sku = `${p.id}_${v.id}`;
       return {
