@@ -50,17 +50,21 @@ export function PainelPushOptIn() {
         <path d="M13.73 21a2 2 0 0 1-3.46 0" />
       </svg>
       <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-mid">
-        {status === 'error' ? <span className="text-red-600">Não foi possível ativar. Tente de novo.</span> : 'Receber aviso no celular a cada pedido novo'}
+        {status === 'error' ? <span className="text-red-600">Não foi possível ativar. Tente de novo.</span> : 'Avisar no celular quando chegar pedido'}
       </p>
-      <button onClick={handleDismiss} className="min-h-9 shrink-0 px-2 text-[12px] text-faint hover:text-mid">
-        Agora não
-      </button>
       <button
         onClick={handleEnable}
         disabled={status === 'loading' || status === 'done'}
         className="min-h-9 shrink-0 rounded-full bg-clay-l px-3.5 text-[12px] font-semibold text-paper disabled:opacity-60"
       >
         {status === 'done' ? 'Ativado ✓' : status === 'loading' ? 'Ativando…' : 'Ativar'}
+      </button>
+      {/* "Agora não" virou um X: no celular o texto quebrava em três linhas. */}
+      <button onClick={handleDismiss} aria-label="Agora não" title="Agora não"
+        className="-mr-2 flex size-9 shrink-0 items-center justify-center rounded-full text-faint hover:bg-warm hover:text-mid">
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
       </button>
     </div>
   );
