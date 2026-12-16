@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { CartItem } from '@/types';
-import { activeViewers, applySharedOp, lineKey, MAX_SHARED_LINES, MAX_SHARED_QTY, MEMBERS_MAX, swapFieldsFrom, TOKEN_RE, VIEWER_TTL_MS, VIEWERS_MAX, withMember, withSwappedLine } from './sharedCart';
+import { activeViewers, applySharedOp, lineKey, MAX_SHARED_LINES, MAX_SHARED_QTY, MEMBERS_MAX, restoreOp, swapFieldsFrom, TOKEN_RE, VIEWER_TTL_MS, VIEWERS_MAX, withMember, withSwappedLine } from './sharedCart';
 
 type Docs = Record<string, Record<string, Record<string, unknown>>>;
 
@@ -137,6 +137,21 @@ describe('applySharedOp: add já com fronha e quantidade', () => {
     expect(await applySharedOp(db, [], { op: 'add', productId: 'jogo', variantId: 'v1', swapSku: 'fronha_f1', quantity: 2 })).toEqual({ error: 'Essa fronha está sem estoque.' });
     expect(await applySharedOp(fakeDb(base), [], { op: 'add', productId: 'lencol', variantId: 'v1', swapSku: 'fronha_f1' })).toEqual({ error: 'Esse item não tem troca de fronha.' });
     expect(await applySharedOp(fakeDb(base), [], { op: 'add', productId: 'lencol', variantId: 'v1', quantity: 0 })).toEqual({ error: 'Quantidade inválida.' });
+  });
+});
+
+describe('restoreOp: desfazer item tirado', () => {
+  it('devolve a linha com fronha sem mexer no mesmo jogo com a fronha padrão', async () => {
+    const padrao = item({ productId: 'jogo', productName: 'Jogo Queen', sku: 'jogo_v1', quantity: 2 });
+    const tirado = item({ productId: 'jogo', productName: 'Jogo Queen', sku: 'jogo_v1', quantity: 3, swapSku: 'fronha_f1', swapQtyPerUnit: 1, note: 'Fronha trocada: Fronhas Rosa' });
+    const r = await applySharedOp(fakeDb(base), [padrao], restoreOp(tirado));
+    expect('items' in r && r.items.map(i => [lineKey(i), i.quantity])).toEqual([['jogo_v1', 2], [lineKey(tirado), 3]]);
+  });
+
+  it('linha comum volta com a mesma quantidade', async () => {
+    expect(restoreOp(item({ quantity: 4 }))).toEqual({ op: 'add', productId: 'lencol', variantId: 'v1', quantity: 4 });
+    const r = await applySharedOp(fakeDb(base), [], restoreOp(item({ quantity: 4 })));
+    expect('items' in r && r.items).toEqual([expect.objectContaining({ sku: 'lencol_v1', quantity: 4 })]);
   });
 });
 
