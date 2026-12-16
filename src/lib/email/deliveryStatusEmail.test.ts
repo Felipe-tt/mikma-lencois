@@ -1,0 +1,41 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const users: Record<string, Record<string, unknown>> = {};
+const sent: { to: string; text: string; html?: string }[] = [];
+
+vi.mock('@/lib/firebase/admin', () => ({
+  adminDb: { collection: () => ({ doc: (id: string) => ({ get: async () => ({ data: () => users[id] }) }) }) },
+  adminAuth: { getUser: async () => { throw new Error('not found'); } },
+}));
+vi.mock('@/lib/email', () => ({
+  emailEnabled: () => true,
+  sendEmail: async (m: { to: string; text: string; html?: string }) => { sent.push(m); },
+}));
+
+// Link de acesso do convidado é assinado com a chave de PII.
+process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 5).toString('base64');
+
+const { notifyCustomerDeliveryStatus } = await import('./deliveryStatusEmail');
+
+beforeEach(() => {
+  for (const k of Object.keys(users)) delete users[k];
+  sent.length = 0;
+});
+
+describe('e-mail de entrega Uber', () => {
+  it('convidado recebe o link de acesso do pedido (sem senha para entrar)', async () => {
+    users.g1 = { guest: true, email: 'c@x.com' };
+    await notifyCustomerDeliveryStatus('pedido123', { userId: 'g1', customerEmail: 'c@x.com', customerName: 'Cris' }, 'pickup_complete');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].text).toMatch(/\/pedidos\/pedido123\?acesso=/);
+    expect(sent[0].html).toMatch(/\/pedidos\/pedido123\?acesso=/);
+  });
+
+  it('cliente com conta recebe o link normal do pedido', async () => {
+    users.u1 = { email: 'ana@x.com' };
+    await notifyCustomerDeliveryStatus('pedido456', { userId: 'u1', customerEmail: 'ana@x.com', customerName: 'Ana' }, 'delivered');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].text).toMatch(/\/pedidos\/pedido456$/);
+    expect(sent[0].text).not.toContain('acesso=');
+  });
+});
