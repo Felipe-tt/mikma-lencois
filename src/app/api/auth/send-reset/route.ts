@@ -87,7 +87,7 @@ export async function POST(req: NextRequest) {
   try {
     await sendEmail({
       to: email,
-      subject: 'Redefinir sua senha, Mikma Lençóis',
+      subject: 'Redefinir sua senha | Mikma Lençóis',
       text: `Olá, ${firstName}!\n\nRecebemos um pedido para redefinir a senha da sua conta.\n\nClique no link abaixo para criar uma nova senha (válido por 15 minutos):\n${actionUrl}\n\nSe não pediu isso, ignore este e-mail.\n\nMikma Lençóis`,
       html,
       from: 'noreply',

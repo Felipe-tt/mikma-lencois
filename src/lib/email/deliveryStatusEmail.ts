@@ -88,7 +88,7 @@ export async function notifyCustomerDeliveryStatus(
       subject: copy.subject,
       text: `${copy.body}\n\nVeja os detalhes: ${orderUrl}`,
       html: deliveryStatusEmailHtml({
-        greetingName: name,
+        greetingName: name.trim().split(/\s+/)[0] || 'cliente',
         headline: copy.headline,
         bodyText: copy.body,
         buttonLabel: copy.button,

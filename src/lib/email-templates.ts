@@ -75,7 +75,7 @@ export function actionButtonEmailHtml({
         <p style="margin:0 0 18px;font-size:12px;color:#705A48;">${expiryNote}</p>
         <p style="margin:0 0 6px;font-size:12px;color:#705A48;line-height:1.6;">
           Se o botão não funcionar, copie e cole este link no navegador:<br>
-          <a href="${actionUrl}" style="color:#9A4A28;word-break:break-all;">${actionUrl}</a>
+          <a href="${escapeHtml(actionUrl)}" style="color:#9A4A28;word-break:break-all;">${escapeHtml(actionUrl)}</a>
         </p>
         ${emailCallout(`<p style="margin:0;font-size:13px;color:#705A48;line-height:1.6;">${securityNote}</p>`)}`,
     })}
