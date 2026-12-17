@@ -63,9 +63,14 @@ jobs:
           filtro+=" OR protoPayload.methodName=\"google.iam.admin.v1.SetIAMPolicy\""
           filtro+=" OR (protoPayload.serviceName=\"logging.googleapis.com\" AND protoPayload.methodName=~\"(DeleteSink|UpdateSink|CreateExclusion|UpdateExclusion|DeleteBucket|UpdateBucket|DeleteLog)\")"
           filtro+=")"
+          # Sem ler o registro, não dá para dizer que está tudo certo: quem
+          # tirasse a permissão de leitura calava o vigia. Tenta de novo uma vez.
           if ! gcloud logging read "$filtro" --format=json --limit=50 > eventos.json; then
-            echo "::warning::não consegui ler o registro de auditoria (a conta precisa de roles/logging.viewer)"
-            exit 0
+            sleep 30
+            if ! gcloud logging read "$filtro" --format=json --limit=50 > eventos.json; then
+              echo "::error::não consegui ler o registro de auditoria (a conta precisa de roles/logging.viewer)"
+              exit 1
+            fi
           fi
           n=$(jq length eventos.json)
           { echo "## Mudanças sensíveis desde $desde"; echo '```'
