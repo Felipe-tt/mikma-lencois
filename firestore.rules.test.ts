@@ -139,6 +139,45 @@ describe('orders/{orderId}', () => {
   });
 });
 
+describe('orders/{orderId}/interno/custos', () => {
+  const custos = 'orders/order1/interno/custos';
+  async function seedOrder(withOrder = true) {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      if (withOrder) await setDoc(doc(ctx.firestore(), 'orders/order1'), { userId: 'buyer1', status: 'delivered' });
+      await setDoc(doc(ctx.firestore(), custos), { realPriceCents: 2500, shippingCostCents: 2300 });
+    });
+  }
+
+  it('CRÍTICO: o dono do pedido não lê os custos internos', async () => {
+    await seedOrder();
+    const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
+    await assertSucceeds(getDoc(doc(buyer.firestore(), 'orders/order1')));
+    await assertFails(getDoc(doc(buyer.firestore(), custos)));
+  });
+
+  it('equipe lê, mas ninguém grava pelo client SDK', async () => {
+    await seedOrder();
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    const admin = testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA });
+    await assertSucceeds(getDoc(doc(seller.firestore(), custos)));
+    await assertFails(setDoc(doc(seller.firestore(), custos), { realPriceCents: 0 }));
+    await assertFails(updateDoc(doc(admin.firestore(), custos), { shippingCostCents: 0 }));
+    await assertFails(setDoc(doc(admin.firestore(), 'orders/order9/interno/custos'), { realPriceCents: 1 }));
+  });
+
+  it('equipe só apaga os custos depois do pedido', async () => {
+    await seedOrder();
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
+    await assertFails(deleteDoc(doc(seller.firestore(), custos)));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), 'orders/order1'));
+    });
+    await assertFails(deleteDoc(doc(buyer.firestore(), custos)));
+    await assertSucceeds(deleteDoc(doc(seller.firestore(), custos)));
+  });
+});
+
 describe('products/{productId}', () => {
   it('leitura pública, sem precisar de login', async () => {
     const anon = testEnv.unauthenticatedContext();

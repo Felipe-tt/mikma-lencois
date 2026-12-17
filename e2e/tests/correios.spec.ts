@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test';
 import { ABACATE, addToCart, charges, goToPayment, login, payPix, prepare, staffLogin } from './helpers';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { db, emptyCart, forgetPasskeys, readOrder, stockOf } from './db';
+import { db, emptyCart, forgetPasskeys, rawOrder, readOrder, stockOf } from './db';
 
 /**
  * Venda pelos Correios do começo ao fim, com o contrato e o Melhor Envio
@@ -213,6 +213,8 @@ for (const c of CASOS) {
       const order = await readOrder(orderId);
       expect(order.selectedShipping).toMatchObject({ carrier: c.carrier, priceCents: c.cents, estimatedDays: c.dias });
       expect(order.delivery).toMatchObject({ carrier: c.carrier, priceCents: c.cents, realPriceCents: c.cents });
+      // O custo real fica fora do pedido que o cliente lê.
+      expect((await rawOrder(orderId)).delivery?.realPriceCents).toBeUndefined();
     });
 
     await test.step('pagamento confirmado', async () => {

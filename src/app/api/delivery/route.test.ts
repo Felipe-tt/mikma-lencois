@@ -23,12 +23,22 @@ function flattenPatch(current: Record<string, unknown> | undefined, patch: Recor
   return result;
 }
 
-function makeDocRef(store: Record<string, Record<string, unknown>>, id: string) {
+// Custos internos do pedido (orders/{id}/interno/custos), por id do pedido.
+const custos: Record<string, Record<string, unknown>> = {};
+
+function makeDocRef(store: Record<string, Record<string, unknown>>, id: string): {
+  get: () => Promise<{ exists: boolean; id: string; data: () => Record<string, unknown> | undefined }>;
+  update: (patch: Record<string, unknown>) => Promise<void>;
+  set: (data: Record<string, unknown>) => Promise<void>;
+  collection: () => { doc: () => ReturnType<typeof makeDocRef> };
+} {
   return {
     get: async () => ({ exists: id in store, id, data: () => store[id] }),
     update: vi.fn(async (patch: Record<string, unknown>) => {
       store[id] = flattenPatch(store[id], patch);
     }),
+    set: async (data: Record<string, unknown>) => { store[id] = { ...store[id], ...data }; },
+    collection: () => ({ doc: () => makeDocRef(custos, id) }),
   };
 }
 
@@ -52,6 +62,14 @@ vi.mock('@/lib/firebase/admin', () => ({
         id
       ),
     }),
+    batch: () => {
+      const pending: Array<() => Promise<void>> = [];
+      return {
+        set: (ref: ReturnType<typeof makeDocRef>, data: Record<string, unknown>) => { pending.push(() => ref.set(data)); },
+        update: (ref: ReturnType<typeof makeDocRef>, patch: Record<string, unknown>) => { pending.push(() => ref.update(patch)); },
+        commit: async () => { for (const apply of pending) await apply(); },
+      };
+    },
     // Transação simplificada: lê e aplica na hora (o teste é sequencial).
     runTransaction: async <T,>(fn: (tx: {
       get: (ref: { get: () => Promise<unknown> }) => Promise<unknown>;
@@ -182,6 +200,7 @@ describe('POST /api/delivery (Uber Direct, custo recotado)', () => {
     vi.clearAllMocks();
     for (const k of Object.keys(orders)) delete orders[k];
     for (const k of Object.keys(users)) delete users[k];
+    for (const k of Object.keys(custos)) delete custos[k];
     (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp' } });
     vi.mocked(uberDirectConfigured).mockReturnValue(true);
     vi.mocked(uberCreateDelivery).mockResolvedValue({ deliveryId: 'del_1', status: 'pending', trackingUrl: 'https://uber/t', feeCents: 1500 } as Awaited<ReturnType<typeof uberCreateDelivery>>);
@@ -199,6 +218,27 @@ describe('POST /api/delivery (Uber Direct, custo recotado)', () => {
     const res = await POST(req('POST', { orderId: 'order-1' }));
     expect(res.status).toBe(200);
     expect(orders['order-1'].status).toBe('shipped');
+  });
+
+  it('pedido novo: custo cotado vem dos custos internos, e o custo do despacho vai para lá', async () => {
+    orders['order-1'] = uberOrder({ priceCents: 0 });
+    custos['order-1'] = { realPriceCents: 1500 };
+    vi.mocked(uberQuote).mockResolvedValue({ quoteId: 'q1', feeCents: 1500 } as Awaited<ReturnType<typeof uberQuote>>);
+    const res = await POST(req('POST', { orderId: 'order-1' }));
+    expect(res.status).toBe(200);
+    expect(orders['order-1'].status).toBe('shipped');
+    expect(custos['order-1']).toEqual({ realPriceCents: 1500, shippingCostCents: 1500 });
+    // O pedido, que o cliente lê, não leva custo.
+    expect((orders['order-1'].delivery as Record<string, unknown>).shippingCostCents).toBeUndefined();
+  });
+
+  it('pedido novo: custo subiu desde o checkout pede confirmação', async () => {
+    orders['order-1'] = uberOrder({ priceCents: 0 });
+    custos['order-1'] = { realPriceCents: 1500 };
+    vi.mocked(uberQuote).mockResolvedValue({ quoteId: 'q1', feeCents: 2600 } as Awaited<ReturnType<typeof uberQuote>>);
+    const res = await POST(req('POST', { orderId: 'order-1' }));
+    expect(res.status).toBe(409);
+    expect((await res.json()).overspendCents).toBe(1100);
   });
 
   it('pede confirmação quando a Uber subiu o preço desde o checkout', async () => {

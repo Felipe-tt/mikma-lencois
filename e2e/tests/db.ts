@@ -68,6 +68,19 @@ export async function stockOf(sku: string): Promise<number> {
   return ((await db().collection('inventory').doc(sku).get()).get('quantity') as number | undefined) ?? 0;
 }
 
+/**
+ * Pedido com os custos internos (orders/{id}/interno/custos) de volta em
+ * delivery, como o painel vê. rawOrder: só o documento que o cliente lê.
+ */
 export async function readOrder(id: string): Promise<StoredOrder> {
+  const ref = db().collection('orders').doc(id);
+  const [order, custos] = await Promise.all([ref.get(), ref.collection('interno').doc('custos').get()]);
+  const data = (order.data() ?? {}) as StoredOrder;
+  const c = custos.data() as { realPriceCents?: number; shippingCostCents?: number } | undefined;
+  if (!c || !data.delivery) return data;
+  return { ...data, delivery: { ...data.delivery, ...c } };
+}
+
+export async function rawOrder(id: string): Promise<StoredOrder> {
   return ((await db().collection('orders').doc(id).get()).data() ?? {}) as StoredOrder;
 }

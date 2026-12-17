@@ -65,6 +65,11 @@ export async function GET(req: NextRequest) {
 
   // Situação anterior de cada SKU baixo (doc em stockAlerts). Muda de
   // situação = novo ou piorou (baixo -> zerado): entra no resumo.
+  // Uma leitura só de stockAlerts (é pequena: só SKUs baixos) serve para a
+  // situação anterior e para a limpeza no fim. Antes eram uma leitura por
+  // SKU baixo a cada rodada e mais a coleção inteira no fim.
+  const alertsSnap = await adminDb.collection('stockAlerts').get();
+  const prevLevel = new Map(alertsSnap.docs.map(d => [d.id, d.get('level') as Level | undefined]));
   const changed: Array<{ sku: string; level: Level; label: string; available: number }> = [];
   const quiet = isQuietHour();
   for (const low of lowItems) {
@@ -73,11 +78,11 @@ export async function GET(req: NextRequest) {
       if (!product.active) continue;
       const level: Level = low.available <= 0 ? 'zero' : 'low';
       const alertRef = adminDb.collection('stockAlerts').doc(low.sku);
-      const prev = (await alertRef.get()).data() as { level?: Level } | undefined;
-      const worse = !prev?.level || (prev.level === 'low' && level === 'zero');
+      const prev = prevLevel.get(low.sku);
+      const worse = !prev || (prev === 'low' && level === 'zero');
       if (!worse) {
         // Melhorou de zerado para baixo: só atualiza, sem avisar.
-        if (prev?.level !== level) await alertRef.set({ level, available: low.available }, { merge: true });
+        if (prev !== level) await alertRef.set({ level, available: low.available }, { merge: true });
         continue;
       }
       // Horário silencioso: não grava a nova situação, para avisar de dia.
@@ -129,7 +134,7 @@ export async function GET(req: NextRequest) {
   // senão ficaria uma linha de "estoque baixo" pra sempre visível mesmo
   // depois de repor.
   const lowSkus = new Set(lowItems.map(l => l.sku));
-  const alertsSnap = await adminDb.collection('stockAlerts').get();
+  // Alerta criado nesta rodada é de SKU baixo: não entraria aqui de todo jeito.
   const recoveredDocs = alertsSnap.docs.filter(d => !lowSkus.has(d.id));
   // 2 operações por SKU e o lote aceita no máximo 500: em lotes de 200.
   for (let i = 0; i < recoveredDocs.length; i += 200) {

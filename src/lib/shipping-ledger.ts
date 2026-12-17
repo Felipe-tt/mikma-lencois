@@ -16,6 +16,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
 import { uberSpentCents, type UberCostFields } from '@/lib/uberCost';
+import { CUSTOS_COLLECTION, CUSTOS_DOC, comCustosInternos, type CustosInternos } from '@/lib/orders/custosInternos';
 
 export { uberSpentCents };
 
@@ -127,11 +128,24 @@ export async function readShippingLedger(): Promise<ShippingLedger> {
 
 /** Refaz o caixa de frete lendo todos os pedidos (ao apagar pedido, no botão Recalcular e 1 vez por dia). */
 export async function recomputeShippingLedger(): Promise<ShippingLedger> {
-  const snap = await adminDb.collection('orders')
-    .select('status', 'shippingCents', 'payment.abacateSandbox', 'delivery.carrier', 'delivery.shippingCostCents', 'delivery.realPriceCents', 'delivery.uberSandbox',
-      'delivery.uberDirectDeliveryId', 'delivery.uberFinalFeeCents', 'delivery.uberReturn')
-    .get();
-  const { collectedCents, spentCents } = ledgerFromOrders(snap.docs.map(d => d.data() as LedgerOrder));
+  // Custos de pedidos novos ficam em orders/{id}/interno/custos; os
+  // antigos ainda têm os campos no pedido (comCustosInternos junta os dois).
+  const [snap, custosSnap] = await Promise.all([
+    adminDb.collection('orders')
+      .select('status', 'shippingCents', 'payment.abacateSandbox', 'delivery.carrier', 'delivery.shippingCostCents', 'delivery.realPriceCents', 'delivery.uberSandbox',
+        'delivery.uberDirectDeliveryId', 'delivery.uberFinalFeeCents', 'delivery.uberReturn')
+      .get(),
+    adminDb.collectionGroup(CUSTOS_COLLECTION).get(),
+  ]);
+  const custos = new Map<string, CustosInternos>();
+  for (const c of custosSnap.docs) {
+    const order = c.ref.parent.parent;
+    if (c.id === CUSTOS_DOC && order?.parent.id === 'orders') custos.set(order.id, c.data() as CustosInternos);
+  }
+  const { collectedCents, spentCents } = ledgerFromOrders(snap.docs.map(d => {
+    const o = d.data() as LedgerOrder;
+    return o.delivery ? { ...o, delivery: comCustosInternos(o.delivery, custos.get(d.id)) } : o;
+  }));
   await LEDGER_REF().set({ collectedCents, spentCents, updatedAt: FieldValue.serverTimestamp() });
   return { collectedCents, spentCents, balanceCents: collectedCents - spentCents, updatedAt: new Date().toISOString() };
 }

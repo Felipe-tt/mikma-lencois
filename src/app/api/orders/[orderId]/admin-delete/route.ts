@@ -10,6 +10,7 @@ import { uberCancelDelivery } from '@/lib/uber-direct';
 import { recomputeShippingLedger } from '@/lib/shipping-ledger';
 import { liberarPecasDoPedido } from '@/lib/pecasServer';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { custosRef } from '@/lib/orders/custosInternos';
 
 const PAID_ACTIVE = new Set(['paid', 'preparing', 'shipped']);
 
@@ -101,6 +102,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       });
 
       tx.delete(ref);
+      tx.delete(custosRef(ref));
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : '';

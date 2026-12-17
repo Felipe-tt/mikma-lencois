@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { requireStaff, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { custosRef } from '@/lib/orders/custosInternos';
 
 export async function DELETE(req: NextRequest) {
   // Verificar autenticação
@@ -32,13 +33,14 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ deleted: 0 });
   }
 
-  // Firestore batch suporta até 500 operações por vez
-  const BATCH_SIZE = 500;
+  // Firestore batch suporta até 500 operações por vez (cada pedido são
+  // duas: o pedido e o documento de custos).
+  const BATCH_SIZE = 250;
   let deleted = 0;
 
   for (let i = 0; i < docs.length; i += BATCH_SIZE) {
     const batch = adminDb.batch();
-    docs.slice(i, i + BATCH_SIZE).forEach(d => batch.delete(d.ref));
+    docs.slice(i, i + BATCH_SIZE).forEach(d => { batch.delete(d.ref); batch.delete(custosRef(d.ref)); });
     await batch.commit();
     deleted += Math.min(BATCH_SIZE, docs.length - i);
   }

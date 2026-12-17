@@ -345,7 +345,8 @@ export async function confirmOrderPaid(
   try {
     const userSnap = await adminDb.collection('users').doc(order.userId as string).get();
     const userData = userSnap.data() ?? {};
-    const customerName = (userData.name ?? userData.displayName ?? 'Cliente') as string;
+    // Primeiro nome, como nos outros e-mails ("Olá, Maria!", não o nome inteiro).
+    const customerName = String(userData.name ?? userData.displayName ?? '').split(' ')[0] || 'cliente';
 
     let customerEmail = userData.email as string | undefined;
     if (!customerEmail) {

@@ -9,7 +9,7 @@ import { archiveOrderProduct } from '@/lib/abacatepayApi';
 import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
 import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout';
 import { paidReplacement } from '@/lib/orders/replacedOrder';
-import { guestOrderLink } from '@/lib/guestAccess';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { cronUnauthorized } from '@/lib/cronAuth';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
@@ -169,7 +169,8 @@ export async function GET(req: NextRequest) {
             { id: orderId, items: (order.items ?? []) as EmailItem[], totalCents: order.totalCents as number, productsCents: order.productsCents as number | undefined, shippingCents: order.shippingCents as number | undefined, pixDiscountCents: order.pixDiscountCents as number | undefined, couponDiscountCents: order.couponDiscountCents as number | undefined, discountCents: order.discountCents as number | undefined, couponCode: order.couponCode as string | undefined },
             customerName.split(' ')[0] || 'cliente',
             { refund: false, reason: 'O pagamento não foi feito em 48 horas, então os itens voltaram para a loja.' },
-            guestOrderLink(orderId, order.userId as string, userData),
+            // Aviso para guardar: 7 dias, como os outros e-mails do pedido.
+            guestOrderLink(orderId, order.userId as string, userData, GUEST_EMAIL_LINK_TTL_MS),
           );
           await sendEmail({
             to: customerEmail, subject: payload.subject, text: payload.text, html: payload.html,

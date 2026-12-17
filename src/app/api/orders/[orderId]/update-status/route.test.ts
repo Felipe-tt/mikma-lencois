@@ -6,8 +6,15 @@ import { NextRequest } from 'next/server';
 // orderId -> dados, e um mapa userId -> dados de usuário.
 const orders: Record<string, Record<string, unknown>> = {};
 const users: Record<string, Record<string, unknown>> = {};
+// Custos internos do pedido (orders/{id}/interno/custos), por id do pedido.
+const custos: Record<string, Record<string, unknown>> = {};
 
-function makeDocRef(store: Record<string, Record<string, unknown>>, id: string) {
+function makeDocRef(store: Record<string, Record<string, unknown>>, id: string): {
+  get: () => Promise<{ exists: boolean; id: string; data: () => Record<string, unknown> | undefined }>;
+  update: (patch: Record<string, unknown>) => Promise<void>;
+  set: (data: Record<string, unknown>) => Promise<void>;
+  collection: () => { doc: () => ReturnType<typeof makeDocRef> };
+} {
   return {
     get: async () => ({
       exists: id in store,
@@ -17,6 +24,8 @@ function makeDocRef(store: Record<string, Record<string, unknown>>, id: string) 
     update: vi.fn(async (patch: Record<string, unknown>) => {
       store[id] = { ...store[id], ...flattenPatch(store[id], patch) };
     }),
+    set: async (data: Record<string, unknown>) => { store[id] = { ...store[id], ...data }; },
+    collection: () => ({ doc: () => makeDocRef(custos, id) }),
   };
 }
 
@@ -59,11 +68,13 @@ vi.mock('@/lib/firebase/admin', () => ({
     runTransaction: async <T,>(fn: (tx: {
       get: (ref: ReturnType<typeof makeDocRef>) => ReturnType<ReturnType<typeof makeDocRef>['get']>;
       update: (ref: ReturnType<typeof makeDocRef>, patch: Record<string, unknown>) => void;
+      set: (ref: ReturnType<typeof makeDocRef>, data: Record<string, unknown>) => void;
     }) => Promise<T>) => {
       const pending: Array<() => Promise<void>> = [];
       const result = await fn({
         get: ref => ref.get(),
         update: (ref, patch) => { pending.push(() => ref.update(patch)); },
+        set: (ref, data) => { pending.push(() => ref.set(data)); },
       });
       for (const apply of pending) await apply();
       return result;
@@ -94,6 +105,7 @@ describe('POST /api/orders/[orderId]/update-status', () => {
     vi.clearAllMocks();
     for (const k of Object.keys(orders)) delete orders[k];
     for (const k of Object.keys(users)) delete users[k];
+    for (const k of Object.keys(custos)) delete custos[k];
     (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp' } });
     users['user-1'] = { email: 'cliente@example.com', name: 'Cliente Teste' };
   });
@@ -136,6 +148,21 @@ describe('POST /api/orders/[orderId]/update-status', () => {
     expect(orders['order-1'].status).toBe('shipped');
     expect((orders['order-1'].delivery as Record<string, unknown>).trackingCode).toBe('AA123456789BR');
     expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('despacho manual: o custo do frete vai para os custos internos, não para o pedido', async () => {
+    // Pedido novo: custo real só nos custos internos.
+    orders['order-1'] = { status: 'preparing', userId: 'user-1', items: [], delivery: { carrier: 'correios_sedex', priceCents: 0 } };
+    custos['order-1'] = { realPriceCents: 3127 };
+    expect((await POST(req({ trackingCode: 'AA123456789BR' }), { params })).status).toBe(200);
+    expect(custos['order-1']).toEqual({ realPriceCents: 3127, shippingCostCents: 3127 });
+    expect((orders['order-1'].delivery as Record<string, unknown>).shippingCostCents).toBeUndefined();
+
+    // Pedido antigo: custo ainda no pedido, lido de lá.
+    delete custos['order-1'];
+    orders['order-1'] = { status: 'preparing', userId: 'user-1', items: [], delivery: { carrier: 'correios_pac', realPriceCents: 2500 } };
+    expect((await POST(req({ trackingCode: 'AA123456789BR' }), { params })).status).toBe(200);
+    expect(custos['order-1']).toEqual({ shippingCostCents: 2500 });
   });
 
   it('toque duplo: com fromStatus desatualizado não avança de novo', async () => {
