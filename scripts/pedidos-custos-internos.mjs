@@ -11,7 +11,7 @@
  * Sem --aplicar só conta (nada é gravado). Com --aplicar, cada pedido muda
  * numa transação (lê pedido e custos de novo e só grava o que falta).
  * Rodar duas vezes não muda nada na segunda. Não mexe em status nem
- * updatedAt. Não imprime dado pessoal: só contagens, nomes de campo e ids.
+ * updatedAt. Não imprime dado pessoal nem id de pedido: só contagens e nomes de campo.
  * Custo: uma leitura por pedido e por documento de custos, mais duas por
  * pedido alterado. Emulador: FIRESTORE_EMULATOR_HOST.
  */
@@ -68,7 +68,7 @@ for (;;) {
       if (await migrar(d.ref)) gravados++;
     } catch (err) {
       falhas++;
-      console.error(`falha no pedido ${d.id}: ${err?.code ?? ''} ${err?.message ?? err}`.slice(0, 300));
+      console.error(`falha num pedido: ${err?.code ?? ''}`);
     }
   }
   if (snap.size < PAGINA) break;
@@ -76,5 +76,6 @@ for (;;) {
 
 console.log(`${lidos} pedidos lidos, ${afetados} com campos a mover${aplicar ? `, ${gravados} alterados, ${falhas} falhas` : ' (só contagem; use --aplicar para gravar)'}`);
 for (const [k, n] of [...porCampo].sort()) console.log(`  ${k.padEnd(34)} ${n}`);
-for (const [a, ids] of avisos) console.log(`aviso: ${a} (${ids.length}): ${ids.slice(0, 50).join(', ')}`);
+// O log do Actions é público (repositório aberto): só a contagem, sem ids.
+for (const [a, ids] of avisos) console.log(`aviso: ${a} (${ids.length} pedidos)`);
 if (falhas) process.exitCode = 1;
