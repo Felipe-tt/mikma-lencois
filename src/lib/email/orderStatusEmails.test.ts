@@ -8,6 +8,9 @@ const items = [{ productName: 'Lençol <Casal>', quantity: 2, unitPrice: 18990, 
 const base = { id: 'abcdefgh12345678', items, totalCents: 37980 };
 
 describe('assunto no padrão "Pedido #X ... | Mikma Lençóis"', () => {
+  it('pagamento em dobro devolvido segue o mesmo padrão', () => {
+    expect(buildDuplicateRefunded(base, 'Ana', 'pix', 100).subject).toBe('Pedido #12345678 com pagamento em dobro devolvido | Mikma Lençóis');
+  });
   it('confirmado', () => {
     expect(buildConfirmed({ ...base, payment: { method: 'pix' } }, 'Ana').subject).toBe('Pedido #12345678 confirmado | Mikma Lençóis');
   });

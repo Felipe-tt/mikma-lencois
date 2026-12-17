@@ -13,6 +13,9 @@ import { forgetAuthStamp } from '@/lib/auth/authStamp';
 import { deleteAllSavedCards } from '@/lib/savedCards';
 import { forgetPasskeys } from '@/lib/passkeys';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { emailEnabled, sendEmail } from '@/lib/email';
+import { accountDeletedEmail } from '@/lib/email/accountNoticeEmails';
+import { CONTACT_EMAIL } from '@/lib/email/layout';
 
 export async function DELETE(req: NextRequest) {
   const decoded = await requireTrustedUser(req);
@@ -40,6 +43,7 @@ export async function DELETE(req: NextRequest) {
     // status, igual a /api/orders/[id]/cancel. Antes era um batch sem
     // checar: se o webhook confirmasse o pagamento no meio, o pedido pago
     // virava cancelado e a reserva era descontada duas vezes.
+    let cancelledOrders = 0;
     for (const orderDoc of pendingOrders.docs) {
       try {
         const cancelled = await adminDb.runTransaction(async tx => {
@@ -59,6 +63,7 @@ export async function DELETE(req: NextRequest) {
           return data;
         });
         if (cancelled?.status === 'pending_payment') revalidarEstoqueDoPedido(cancelled.items);
+        if (cancelled) cancelledOrders++;
         if (cancelled) await releaseCouponUse(cancelled.couponCode as string | undefined, cancelled.userId as string | undefined);
       } catch (err) {
         console.error('[user/delete] falha ao cancelar pedido', orderDoc.id, err);
@@ -82,8 +87,11 @@ export async function DELETE(req: NextRequest) {
     // Avaliações publicadas com o nome da pessoa. Sem derrubar a exclusão.
     await deleteUserReviews(uid).catch(err => console.error('[user/delete] falha ao apagar avaliações', err));
 
-    // E-mail da conta, lido antes de apagá-la, para limpar os avisos abaixo.
-    const accountEmail = (await adminAuth.getUser(uid).catch(() => null))?.email?.toLowerCase();
+    // E-mail e nome da conta, lidos antes de apagá-la: limpam os avisos
+    // abaixo e vão na confirmação da exclusão.
+    const authUser = await adminAuth.getUser(uid).catch(() => null);
+    const accountEmail = authUser?.email?.toLowerCase();
+    const profileName = (await adminDb.doc(`users/${uid}`).get().catch(() => null))?.get('name') as string | undefined;
 
     await batch.commit();
 
@@ -112,6 +120,15 @@ export async function DELETE(req: NextRequest) {
     await forgetPasskeys(uid).catch(err => console.error('[user/delete] passkeys', err));
     // Cartões salvos: o cardToken cobra sem a pessoa presente, não pode sobrar.
     await deleteAllSavedCards(adminDb, uid).catch(err => console.error('[user/delete] cartões salvos', err));
+
+    // Confirmação da exclusão (best-effort). Convidado não pediu exclusão de
+    // conta nenhuma: o e-mail só vai para quem tinha cadastro.
+    if (accountEmail && emailEnabled() && authUser?.providerData.length) {
+      const name = String(profileName || authUser.displayName || '').split(' ')[0] || 'cliente';
+      const mail = accountDeletedEmail({ name, when: new Date(), cancelledOrders });
+      await sendEmail({ to: accountEmail, ...mail, from: 'noreply', replyTo: CONTACT_EMAIL })
+        .catch(err => console.error('[user/delete] confirmação por e-mail', err));
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {

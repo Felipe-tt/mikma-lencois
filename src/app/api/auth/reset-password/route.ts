@@ -9,6 +9,8 @@ import { forgetTrustedLogins, issueLoginTicket } from '@/lib/auth/loginTicket';
 import { checkAuthStamp, restampAccount } from '@/lib/auth/authStamp';
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
 import { readJson } from '@/lib/body';
+import { emailEnabled, sendEmail } from '@/lib/email';
+import { passwordChangedEmail } from '@/lib/email/accountNoticeEmails';
 
 const verifySchema = z.object({
   email: z.string().email().max(256).toLowerCase(),
@@ -119,6 +121,12 @@ export async function POST(req: NextRequest) {
     await adminDb.collection('users').doc(user.uid).update({ updatedAt: new Date().toISOString() });
 
     await ref.delete();
+    // Aviso de senha trocada (best-effort): se não foi a dona da conta, ela fica sabendo.
+    if (emailEnabled()) {
+      const mail = passwordChangedEmail({ name: (user.displayName || '').split(' ')[0] || 'cliente', when: new Date() });
+      await sendEmail({ to: user.email || email, ...mail, from: 'noreply' })
+        .catch(err => console.error('[reset-password] aviso de senha trocada', err));
+    }
     // O navegador entra em seguida com a senha nova.
     const ticket = await issueLoginTicket(adminDb, email).catch(err => { console.error('[reset-password] ticket', err); return undefined; });
 

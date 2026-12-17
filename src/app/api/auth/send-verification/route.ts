@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
     try {
       await sendEmail({
         to: email,
-        subject: 'Você já tem uma conta, Mikma Lençóis',
+        subject: 'Você já tem uma conta | Mikma Lençóis',
         text: `Olá, ${firstName}!\n\nVocê tentou criar uma conta na Mikma Lençóis com este e-mail, mas já existe uma conta cadastrada.\n\nEntre em: ${APP_URL}/entrar\n\nSe não foi você, ignore este e-mail.\n\nMikma Lençóis`,
         html,
         from: 'noreply',
@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
   try {
     await sendEmail({
       to: email,
-      subject: 'Confirme seu e-mail, Mikma Lençóis',
+      subject: 'Confirme seu e-mail | Mikma Lençóis',
       text: `Olá, ${firstName}!\n\nVocê pediu para criar uma conta na Mikma Lençóis.\n\nClique no link abaixo para confirmar seu e-mail (válido por 15 minutos):\n${actionUrl}\n\nSe não pediu isso, ignore este e-mail.\n\nMikma Lençóis`,
       html,
       from: 'noreply',

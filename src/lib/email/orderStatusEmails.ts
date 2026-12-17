@@ -434,7 +434,7 @@ export function buildDuplicateRefunded(order: Pick<Order, 'id'>, name: string, m
     })}
     ${emailSignature()}`, { preheader: `Devolvemos ${amount ?? 'o pagamento'} pago a mais no pedido #${id}.` });
   return {
-    subject: `Pedido #${id}: devolvemos o pagamento em dobro`,
+    subject: orderSubject(id, 'com pagamento em dobro devolvido'),
     html,
     text: [`Olá, ${name}. O pedido #${id} foi pago duas vezes, e já devolvemos ${whatText}.`, when, 'Seu pedido continua confirmado e segue normalmente.', '', 'Dúvidas? Responda este e-mail.', `Pedido: ${url}`].join('\n'),
   };

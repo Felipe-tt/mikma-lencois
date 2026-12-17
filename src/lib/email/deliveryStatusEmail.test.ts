@@ -38,4 +38,10 @@ describe('e-mail de entrega Uber', () => {
     expect(sent[0].text).toMatch(/\/pedidos\/pedido456$/);
     expect(sent[0].text).not.toContain('acesso=');
   });
+
+  it('cumprimenta pelo primeiro nome', async () => {
+    users.u2 = { email: 'm@x.com' };
+    await notifyCustomerDeliveryStatus('pedido789', { userId: 'u2', customerEmail: 'm@x.com', customerName: 'Maria da Silva' }, 'delivered');
+    expect(sent[0].html).toContain('Olá, Maria!');
+  });
 });

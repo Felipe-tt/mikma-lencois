@@ -50,7 +50,7 @@ vi.mock('@/lib/orders/replacedOrder', () => ({ paidReplacement: async () => null
 vi.mock('@/lib/orders/releaseReservation', () => ({ NO_RELEASE: () => {}, prepareReservationRelease: async () => () => {} }));
 vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse: async () => {} }));
 vi.mock('@/lib/abacatepayApi', () => ({ archiveOrderProduct: async () => {} }));
-vi.mock('@/lib/guestAccess', () => ({ guestOrderLink: () => undefined }));
+vi.mock('@/lib/guestAccess', () => ({ GUEST_EMAIL_LINK_TTL_MS: 1, guestOrderLink: () => undefined }));
 vi.mock('@/lib/email', () => ({ sendEmail: async (m: { to: string; subject: string }) => { sent.push(m.subject); } }));
 vi.mock('@/lib/email/orderStatusEmails', () => ({
   buildCancelled: () => ({ subject: 'cancelado', text: '', html: '' }),

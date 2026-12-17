@@ -46,10 +46,12 @@ export async function customerHasPaidOrder(uid: string): Promise<boolean> {
     hash ? users.where('cpfHash', '==', hash).limit(10).get() : { docs: [] },
     users.where('cpf', '==', cpf).limit(10).get(),
     // Pedido com o CPF gravado nele (ORDER_CPF_FIELD): o convidado que
-    // comprou com este CPF e foi juntado a uma conta com outro CPF.
-    hash ? adminDb.collection('orders').where(ORDER_CPF_FIELD, '==', hash).limit(20).get() : { docs: [] },
+    // comprou com este CPF e foi juntado a uma conta com outro CPF. Só os
+    // pagos: com o filtro de status depois do limite, 20 pedidos cancelados
+    // com o mesmo CPF escondiam a compra paga e o cupom valia de novo.
+    hash ? adminDb.collection('orders').where(ORDER_CPF_FIELD, '==', hash).where('status', 'in', PAID_STATUSES).limit(1).get() : { docs: [] },
   ]);
-  if (ordersByHash.docs.some(d => PAID_STATUSES.includes(d.get('status') as string))) return true;
+  if (ordersByHash.docs.length > 0) return true;
   const others = new Set([...byHash.docs, ...byPlain.docs].map(d => d.id).filter(id => id !== uid));
   for (const id of others) {
     if (await hasPaidOrder(id)) return true;
