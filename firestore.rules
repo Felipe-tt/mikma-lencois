@@ -227,8 +227,20 @@ service cloud.firestore {
         (resource.data.userId == request.auth.uid && trustedLogin()) || isSellerOrAdmin()
       );
       // O cliente pede pelo servidor (/api/orders/[id]/troca, que confere
-      // dono, prazo e peças); pelo SDK só seller/admin escreve.
-      allow write: if isSellerOrAdmin();
+      // dono, prazo e peças); pelo SDK só seller/admin escreve, e só o que o
+      // painel grava (RegisterReturnModal e painel/trocas). Dinheiro (estorno,
+      // saldoCents, pixTentativas), peças e pedido novo são só do servidor:
+      // antes a equipe podia apagar o estorno "feito" e devolver de novo, ou
+      // pôr qualquer saldoCents numa troca e mandar esse PIX ao cliente.
+      allow create: if isSellerOrAdmin()
+        && request.resource.data.keys().hasOnly(['orderId', 'userId', 'customerName', 'type', 'reason',
+             'devolverPor', 'items', 'status', 'restocked', 'createdAt', 'createdBy'])
+        && request.resource.data.status == 'solicitada'
+        && request.resource.data.restocked == false;
+      allow update: if isSellerOrAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt',
+             'motivoRecusa', 'recusadaEm', 'recebidaEm', 'restocked', 'devolverPor', 'note']);
+      allow delete: if false;
     }
 
     // ── Settings ─────────────────────────────────────────────────────────────
