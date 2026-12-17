@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { prepare, staffLogin } from './helpers';
+import { login, prepare, staffLogin } from './helpers';
 import { db, forgetPasskeys, stockOf } from './db';
 
 /**
@@ -61,4 +61,22 @@ test('equipe conclui a troca só depois de aprovar, e o estoque volta uma vez', 
 
   // A recusada segue como estava.
   expect((await recusada.retRef.get()).get('status')).toBe('recusada');
+});
+
+test('pedido sem troca: a página da troca diz que não há, mesmo com o vazio já no cache', async ({ page }) => {
+  test.setTimeout(120_000);
+  const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
+  const agora = new Date().toISOString();
+  const orderRef = await db().collection('orders').add({
+    userId: user.id, status: 'delivered', customerName: 'Gabriela Torres', customerEmail: 'devolve@e2e.mikma',
+    items: [item], address: user.get('address'), totalCents: 28180, delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: agora },
+    payment: { method: 'pix', txId: 'pix_sem_troca', paidAt: agora }, createdAt: agora, timeline: [],
+  });
+  await login(page, 'devolve@e2e.mikma', 'senha-e2e-123');
+  // A página do pedido deixa a consulta das trocas (vazia) no cache do aparelho.
+  await page.goto(`/pedidos/${orderRef.id}`);
+  await expect(page.getByRole('button', { name: /Pedir troca ou devolução/ })).toBeVisible();
+  // Link antigo ou endereço digitado: antes ficava no esqueleto para sempre.
+  await page.goto(`/pedidos/${orderRef.id}/troca`);
+  await expect(page.getByText('Nenhuma troca neste pedido')).toBeVisible({ timeout: 15_000 });
 });

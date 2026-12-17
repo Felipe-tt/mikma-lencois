@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
+import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshotServidor';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccessClient';
@@ -54,6 +55,7 @@ export default function TrocaPage() {
   const router = useRouter();
   const [order, setOrder] = useState<Order | null>(null);
   const [trocas, setTrocas] = useState<Troca[] | null>(null);
+  const [erro, setErro] = useState(false);
   const [whats, setWhats] = useState<string | null>(null);
   const [loja, setLoja] = useState<Loja | null>(null);
 
@@ -101,12 +103,16 @@ export default function TrocaPage() {
     const offOrder = onSnapshot(doc(db, 'orders', orderId), s => setOrder(s.exists() ? ({ id: s.id, ...s.data() } as Order) : null), () => setOrder(null));
     const offTrocas = onSnapshot(
       query(collection(db, 'returns'), where('orderId', '==', orderId), where('userId', '==', user.uid)),
+      // Sem as mudanças de metadados, o vazio que a página do pedido já deixou
+      // no cache, confirmado pelo servidor, não gerava evento: esqueleto eterno.
+      ESPERA_SERVIDOR,
       s => {
         // Troca recém-pedida vem pela API: o cache local ainda não a tem.
-        if (s.empty && s.metadata.fromCache) return;
+        if (aguardaServidor(s.empty, s)) return;
+        setErro(false);
         setTrocas(s.docs.map(d => ({ id: d.id, ...d.data() }) as Troca).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)));
       },
-      () => setTrocas([]),
+      () => setErro(true),
     );
     return () => { offOrder(); offTrocas(); };
   }, [user, orderId]);
@@ -120,8 +126,6 @@ export default function TrocaPage() {
     }).catch(() => {});
   }, [orderId]);
 
-  if (loading || trocas === null) return <OrderDetailSkeleton />;
-  const t = trocas[0];
   const short = orderId.slice(-8).toUpperCase();
   const voltar = (
     <Link href={`/pedidos/${orderId}`} className="inline-flex items-center gap-1.5 text-[13px] text-mid transition-colors hover:text-ink">
@@ -129,6 +133,21 @@ export default function TrocaPage() {
       Pedido #{short}
     </Link>
   );
+
+  if (erro && trocas === null) {
+    return (
+      <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
+        {voltar}
+        <EmptyState
+          title="Não conseguimos carregar a troca"
+          description="Verifique a conexão e tente de novo."
+          actions={[{ label: 'Tentar de novo', onClick: () => window.location.reload(), variant: 'primary' }, { label: 'Ir para o pedido', href: `/pedidos/${orderId}`, variant: 'outline' }]}
+        />
+      </div>
+    );
+  }
+  if (loading || trocas === null) return <OrderDetailSkeleton />;
+  const t = trocas[0];
 
   if (!t) {
     return (
