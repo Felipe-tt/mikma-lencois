@@ -22,13 +22,15 @@ interface TrocaEmailInput {
   coletaUrl?: string;
   /** Recusa: o motivo que a loja escreveu. */
   motivoRecusa?: string;
+  /** Convidado: link que já abre a troca sem senha (lib/guestAccess.ts). */
+  link?: string;
 }
 
 const diaMes = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
 
-export function buildTrocaEmail({ kind, type, orderId, name, reversa, devolverPor = 'correios', enderecoLoja, coletaUrl, motivoRecusa }: TrocaEmailInput) {
+export function buildTrocaEmail({ kind, type, orderId, name, reversa, devolverPor = 'correios', enderecoLoja, coletaUrl, motivoRecusa, link }: TrocaEmailInput) {
   const id = shortOrderId(orderId);
-  const url = `${BASE_URL}/pedidos/${orderId}/troca`;
+  const url = link ?? `${BASE_URL}/pedidos/${orderId}/troca`;
   const what = type === 'troca' ? 'troca' : 'devolução';
   const What = type === 'troca' ? 'Troca' : 'Devolução';
   const ola = `Olá, <strong>${escapeHtml(name)}</strong>!`;

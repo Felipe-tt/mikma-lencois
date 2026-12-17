@@ -46,7 +46,11 @@ export function isGuestToken(decoded: Pick<DecodedIdToken, 'firebase'> & { guest
  * lembrete): para o convidado, já com o acesso, e ele gera outro PIX direto
  * do app de e-mail. Conta de verdade fica com o link normal (undefined).
  */
-export function guestOrderLink(orderId: string, uid: string, profile: object | undefined, ttlMs = GUEST_ACCESS_TTL_MS): string | undefined {
+export function guestOrderLink(
+  orderId: string, uid: string, profile: object | undefined, ttlMs = GUEST_ACCESS_TTL_MS,
+  /** Página do pedido onde o link cai (a troca também aceita o ?acesso=). */
+  page: '' | '/troca' = '',
+): string | undefined {
   if ((profile as { guest?: unknown } | undefined)?.guest !== true) return undefined;
-  return `${BASE_URL}/pedidos/${orderId}?acesso=${guestAccessToken(orderId, uid, Date.now(), ttlMs)}`;
+  return `${BASE_URL}/pedidos/${orderId}${page}?acesso=${guestAccessToken(orderId, uid, Date.now(), ttlMs)}`;
 }

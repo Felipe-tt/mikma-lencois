@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { setReturnTo } from '@/lib/auth/returnTo';
+import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccessClient';
 import { variantLabel } from '@/lib/variantLabel';
 import { formatCurrency } from '@/lib/utils/format';
 import { returnWindow } from '@/lib/returnRequest';
@@ -56,9 +57,44 @@ export default function TrocaPage() {
   const [whats, setWhats] = useState<string | null>(null);
   const [loja, setLoja] = useState<Loja | null>(null);
 
+  // Link do e-mail de quem comprou sem cadastro (?acesso=, lib/guestAccess.ts):
+  // entra como o convidado aqui mesmo. Se não der (link vencido, outra conta
+  // aberta neste aparelho), a página do pedido explica e oferece outro link.
+  const [opening, setOpening] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('acesso'));
+  const [openedUid, setOpenedUid] = useState<string | null>(null);
+  const accessTried = useRef(false);
+  const accessTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (accessTimer.current) clearTimeout(accessTimer.current); }, []);
   useEffect(() => {
-    if (!loading && !user) { setReturnTo(window.location.pathname); router.replace('/entrar'); }
-  }, [user, loading, router]);
+    if (loading || accessTried.current || !opening) return;
+    accessTried.current = true;
+    const token = new URLSearchParams(window.location.search).get('acesso') ?? '';
+    const uid = guestAccessUid(token);
+    const viaPedido = () => router.replace(`/pedidos/${orderId}?acesso=${encodeURIComponent(token)}`);
+    if (user) {
+      if (uid !== user.uid) { viaPedido(); return; }
+      window.history.replaceState(null, '', window.location.pathname);
+      queueMicrotask(() => setOpening(false));
+      return;
+    }
+    openGuestAccess(token)
+      .then(() => {
+        setOpenedUid(uid);
+        // Sessão não chegou (rede caiu): a página do pedido tenta de novo.
+        accessTimer.current = setTimeout(viaPedido, 10_000);
+      })
+      .catch(viaPedido);
+  }, [loading, opening, user, orderId, router]);
+  useEffect(() => {
+    if (!opening || !openedUid || user?.uid !== openedUid) return;
+    if (accessTimer.current) clearTimeout(accessTimer.current);
+    window.history.replaceState(null, '', window.location.pathname);
+    queueMicrotask(() => setOpening(false));
+  }, [opening, openedUid, user]);
+
+  useEffect(() => {
+    if (!loading && !user && !opening) { setReturnTo(window.location.pathname); router.replace('/entrar'); }
+  }, [user, loading, opening, router]);
 
   useEffect(() => {
     if (!user || !orderId) return;
