@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeValue, encodeValue, open, seal, SKIP_COLLECTIONS } from '../../../scripts/lib/backup-format.mjs';
+import { collectDocs, decodeValue, encodeValue, open, seal, SKIP_COLLECTIONS } from '../../../scripts/lib/backup-format.mjs';
 
 const KEY = 'senha-de-teste-bem-longa-123';
 
@@ -40,5 +40,28 @@ describe('formato do backup do Firestore', () => {
     expect(SKIP_COLLECTIONS.has('password_resets')).toBe(true);
     expect(SKIP_COLLECTIONS.has('webauthnChallenges')).toBe(true);
     for (const c of ['orders', 'products', 'users', 'secureConfig', 'inventory', 'passkeys']) expect(SKIP_COLLECTIONS.has(c)).toBe(false);
+  });
+
+  it('lê subcoleção de documento fantasma (notifications/seller/items)', async () => {
+    type Col = { id: string; docs: { id: string; data?: object; subs?: Col[] }[] };
+    const listed: string[] = [];
+    const col = (c: Col, parent = ''): object => {
+      const path = parent ? `${parent}/${c.id}` : c.id;
+      const ref = (d: Col['docs'][number]) => ({ path: `${path}/${d.id}`, listCollections: async () => (d.subs ?? []).map(s => col(s, `${path}/${d.id}`)) });
+      return {
+        id: c.id,
+        get: async () => ({ docs: c.docs.filter(d => d.data).map(d => ({ ref: ref(d), data: () => d.data })) }),
+        listDocuments: async () => { listed.push(path); return c.docs.map(ref); },
+      };
+    };
+    const { lines, counts } = await collectDocs([
+      col({ id: 'orders', docs: [{ id: 'o1', data: { total: 1 }, subs: [{ id: 'eventos', docs: [{ id: 'e1', data: { a: 1 } }] }] }] }),
+      col({ id: 'notifications', docs: [{ id: 'seller', subs: [{ id: 'items', docs: [{ id: 'n1', data: { read: false } }] }] }] }),
+      col({ id: 'password_resets', docs: [{ id: 'x', data: { t: 1 } }] }),
+    ]);
+    expect(lines.map(l => JSON.parse(l).p)).toEqual(['orders/o1', 'orders/o1/eventos/e1', 'notifications/seller/items/n1']);
+    expect(counts).toEqual({ orders: 2, notifications: 1 });
+    // Coleção com documentos não paga a listagem extra.
+    expect(listed).not.toContain('orders');
   });
 });
