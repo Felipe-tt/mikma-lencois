@@ -16,6 +16,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAuth } from '@/lib/auth/AuthContext';
 
 import { db } from '@/lib/firebase/db';
+import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshotServidor';
 import { doc, onSnapshot } from 'firebase/firestore';
 import type { Order, OrderStatus } from '@/types';
 import { formatCurrency, formatTs, formatTsDateTime } from '@/lib/utils/format';
@@ -236,11 +237,14 @@ export default function OrderDetailPage() {
 
   useEffect(() => {
     if (!user || !orderId) return;
-    return onSnapshot(doc(db, 'orders', orderId), snap => {
+    // Sem as mudanças de metadados, o "não existe" que já estava no cache
+    // (pedido apagado, link reaberto pela equipe), confirmado pelo servidor,
+    // não gerava evento: esqueleto eterno.
+    return onSnapshot(doc(db, 'orders', orderId), ESPERA_SERVIDOR, snap => {
       // Pedido recém-criado no servidor ainda não está no cache do aparelho:
       // só diz que não achou com a resposta do servidor (antes piscava a
       // tela de acesso ao pedido logo depois de comprar).
-      if (!snap.exists()) { if (!snap.metadata.fromCache) setNotFound(true); return; }
+      if (!snap.exists()) { if (!aguardaServidor(true, snap)) setNotFound(true); return; }
       setNotFound(false);
       const data = { id: snap.id, ...snap.data() } as Order;
       // Pago com a página aberta: mostra a confirmação animada no lugar do PIX.

@@ -80,3 +80,16 @@ test('pedido sem troca: a página da troca diz que não há, mesmo com o vazio j
   await page.goto(`/pedidos/${orderRef.id}/troca`);
   await expect(page.getByText('Nenhuma troca neste pedido')).toBeVisible({ timeout: 15_000 });
 });
+
+test('pedido apagado: a equipe vê que não existe, mesmo com o vazio já no cache', async ({ page }) => {
+  test.setTimeout(120_000);
+  const orderRef = db().collection('orders').doc();
+  await forgetPasskeys(STAFF);
+  await staffLogin(page, STAFF, 'senha-e2e-123');
+  // Primeira visita: o servidor diz que não existe e o vazio fica no cache.
+  await page.goto(`/pedidos/${orderRef.id}`);
+  await expect(page.getByText('Pedido não encontrado')).toBeVisible({ timeout: 15_000 });
+  // Link antigo aberto de novo: antes ficava no esqueleto para sempre.
+  await page.reload();
+  await expect(page.getByText('Pedido não encontrado')).toBeVisible({ timeout: 15_000 });
+});
