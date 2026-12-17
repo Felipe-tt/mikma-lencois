@@ -31,6 +31,9 @@ describe('escolhas da semana', () => {
     const seg = new Date('2026-11-09T12:00:00Z'), dom = new Date('2026-11-15T12:00:00Z'), prox = new Date('2026-11-16T12:00:00Z');
     expect(weekSeed(seg)).toBe(weekSeed(dom));
     expect(weekSeed(prox)).toBe(weekSeed(seg) + 1);
+    // Domingo 22h em Brasília ainda é a mesma semana; segunda 0h já é a outra.
+    expect(weekSeed(new Date('2026-11-16T01:00:00Z'))).toBe(weekSeed(seg));
+    expect(weekSeed(new Date('2026-11-16T03:00:00Z'))).toBe(weekSeed(seg) + 1);
     const a = pickFeatured(catalog, 8, weekSeed(seg)).map(p => p.id);
     const b = pickFeatured(catalog, 8, weekSeed(prox)).map(p => p.id);
     expect(a).not.toEqual(b);
