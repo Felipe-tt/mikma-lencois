@@ -1,52 +1,157 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
-type Doc = { id: string; data: () => Record<string, unknown> };
-const state = vi.hoisted(() => ({ paid: [] as { id: string; data: () => Record<string, unknown> }[], issued: [] as string[] }));
+type Data = Record<string, unknown>;
+type Doc = { id: string; data: () => Data; ref: { update: (d: Data) => Promise<void> } };
+const DELETE = Symbol('delete');
+const state = vi.hoisted(() => ({
+  orders: new Map<string, Record<string, unknown>>(),
+  issued: [] as string[],
+  reads: 0,
+  marcadorDesde: undefined as number | undefined,
+}));
 
+vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DELETE } }));
 vi.mock('@/lib/cronAuth', () => ({ cronUnauthorized: () => null }));
 vi.mock('@/lib/nfe/certificate', () => ({ certificateInfo: async () => ({}) }));
 vi.mock('@/lib/settings', () => ({ getSettings: async () => ({ nfeAutoEmitSince: '2000-01-01T00:00:00Z' }) }));
 vi.mock('@/lib/nfe/config', () => ({ nfeConfigFrom: () => ({ autoEmit: true, environment: 'producao' }) }));
 vi.mock('@/lib/nfe/service', () => ({
-  nfeField: (env: string) => `nfe_${env}`,
+  nfeField: (env: string) => (env === 'producao' ? 'nfe' : 'nfeTeste'),
   syncNfe: async () => {},
-  issueNfe: async (id: string) => { state.issued.push(id); },
+  issueNfe: async (id: string) => {
+    state.issued.push(id);
+    // Como o serviço: a nota de produção tira o pedido da fila.
+    const o = state.orders.get(id)!;
+    o.nfe = { status: 'autorizada' };
+    delete o.nfePendente;
+  },
   warnStaleNfeErrors: async () => 0,
 }));
 vi.mock('@/lib/firebase/admin', () => {
-  // Consulta de mentira: where/orderBy/startAfter/limit sobre state.paid.
-  const query = (opts: { paid?: boolean; after?: string; n?: number }) => ({
-    where: (field: string) => query({ ...opts, paid: field === 'payment.paidAt' }),
-    orderBy: () => query(opts),
-    startAfter: (d: Doc) => query({ ...opts, after: d.id }),
-    limit: (n: number) => query({ ...opts, n }),
+  type Filter = (o: Data) => boolean;
+  const toDoc = (id: string): Doc => ({
+    id,
+    data: () => ({ ...state.orders.get(id) }),
+    ref: { update: async (d: Data) => {
+      const o = state.orders.get(id)!;
+      for (const [k, v] of Object.entries(d)) { if (v === DELETE) delete o[k]; else o[k] = v; }
+    } },
+  });
+  // Consulta de mentira: where/orderBy/select/startAfter/limit sobre state.orders.
+  const query = (filters: Filter[], after?: string, n?: number): unknown => ({
+    where: (field: string, op: string, value: unknown) => {
+      const get = (o: Data) => field.split('.').reduce<unknown>((v, k) => (v as Data | undefined)?.[k], o);
+      const ms = (v: unknown) => (v instanceof Date ? v.getTime() : Number(v));
+      const f: Filter = op === '==' ? o => get(o) === value
+        : op === '>=' ? o => get(o) !== undefined && ms(get(o)) >= ms(value)
+          : op === '<' ? o => get(o) !== undefined && ms(get(o)) < ms(value)
+            : () => false;
+      return query([...filters, f], after, n);
+    },
+    orderBy: () => query(filters, after, n),
+    select: () => query(filters, after, n),
+    startAfter: (d: Doc) => query(filters, d.id, n),
+    limit: (lim: number) => query(filters, after, lim),
     get: async () => {
-      if (!opts.paid) return { docs: [], size: 0 };
-      const start = opts.after ? state.paid.findIndex(d => d.id === opts.after) + 1 : 0;
-      const docs = state.paid.slice(start, start + (opts.n ?? state.paid.length));
+      const all = [...state.orders.entries()]
+        .filter(([, o]) => filters.length > 0 && filters.every(f => f(o)))
+        .sort(([, a], [, b]) => Number((a.payment as Data).paidAt) - Number((b.payment as Data).paidAt))
+        .map(([id]) => id);
+      const start = after ? all.indexOf(after) + 1 : 0;
+      const docs = all.slice(start, start + (n ?? all.length)).map(toDoc);
+      state.reads += docs.length;
       return { docs, size: docs.length };
     },
   });
-  return { adminDb: { collection: () => query({}) } };
+  const stats = {
+    get: async () => ({ get: (f: string) => (f === 'marcadorDesde' ? state.marcadorDesde : undefined) }),
+    set: async (d: { marcadorDesde: number }) => { state.marcadorDesde = d.marcadorDesde; },
+  };
+  return { adminDb: { collection: (c: string) => (c === 'stats' ? { doc: () => stats } : query([])) } };
 });
 
 const { GET } = await import('./route');
-const order = (id: string, withNote: boolean): Doc => ({ id, data: () => ({ status: 'paid', ...(withNote ? { nfe_producao: { status: 'autorizada' } } : {}) }) });
+const HOUR = 60 * 60 * 1000;
+let seq = 0;
+const add = (id: string, extra: Data = {}, hoursAgo = 1) => {
+  state.orders.set(id, { status: 'paid', nfePendente: true, payment: { paidAt: Date.now() - hoursAgo * HOUR - seq++ }, ...extra });
+};
+const runCron = () => GET(new NextRequest('https://x/api/cron/nfe'));
 
 describe('cron da NF-e: emissão automática', () => {
-  beforeEach(() => { state.paid = []; state.issued = []; });
+  beforeEach(() => {
+    state.orders.clear();
+    state.issued = [];
+    state.reads = 0;
+    state.marcadorDesde = Date.now() - 10 * 24 * HOUR; // marca já valendo
+    seq = 0;
+  });
 
-  it('emite para pedidos novos depois de 150 mais antigos que já têm nota', async () => {
-    state.paid = [...Array.from({ length: 150 }, (_, i) => order(`old${i}`, true)), order('novo1', false), order('novo2', false)];
-    await GET(new NextRequest('https://x/api/cron/nfe'));
-    expect(state.issued).toEqual(['novo1', 'novo2']);
+  it('lê só os pedidos na fila, não os pagos que já têm nota', async () => {
+    for (let i = 0; i < 150; i++) add(`old${i}`, { nfe: { status: 'autorizada' } }, 2);
+    for (const o of state.orders.values()) delete o.nfePendente;
+    add('novo1');
+    add('novo2');
+    await runCron();
+    expect(state.issued.sort()).toEqual(['novo1', 'novo2']);
+    expect(state.reads).toBe(2);
   });
 
   it('para no teto por rodada', async () => {
-    state.paid = Array.from({ length: 60 }, (_, i) => order(`p${i}`, false));
-    await GET(new NextRequest('https://x/api/cron/nfe'));
+    for (let i = 0; i < 60; i++) add(`p${String(i).padStart(2, '0')}`, {}, 60 - i);
+    await runCron();
     expect(state.issued).toHaveLength(40);
-    expect(state.issued[0]).toBe('p0');
+    expect(state.issued[0]).toBe('p00');
+    await runCron();
+    expect(state.issued).toHaveLength(60);
+  });
+
+  it('segurado fica na fila e sai a nota depois de liberado', async () => {
+    add('h1', { risk: { hold: true } });
+    await runCron();
+    expect(state.issued).toEqual([]);
+    expect(state.orders.get('h1')!.nfePendente).toBe(true);
+    state.orders.get('h1')!.risk = { hold: false };
+    await runCron();
+    expect(state.issued).toEqual(['h1']);
+  });
+
+  it('falha passageira (emissão lança sem gravar nota): tenta de novo na próxima rodada', async () => {
+    const service = await import('@/lib/nfe/service');
+    const spy = vi.spyOn(service, 'issueNfe').mockRejectedValueOnce(new Error('SEFAZ fora'));
+    add('f1');
+    await runCron();
+    expect(state.orders.get('f1')!.nfePendente).toBe(true);
+    spy.mockRestore();
+    await runCron();
+    expect(state.issued).toEqual(['f1']);
+  });
+
+  it('cancelado, troca ou já com nota: sai da fila sem emitir', async () => {
+    add('c1', { status: 'cancelled' });
+    add('t1', { troca: { returnId: 'r1' } });
+    add('n1', { nfe: { status: 'erro' } });
+    await runCron();
+    expect(state.issued).toEqual([]);
+    for (const id of ['c1', 't1', 'n1']) expect(state.orders.get(id)!.nfePendente).toBeUndefined();
+  });
+
+  it('pedido pago antes da marca existir: a janela antiga ainda o pega, uma vez', async () => {
+    state.marcadorDesde = undefined;
+    add('antigo1', { nfePendente: undefined }, 5);
+    add('antigo2', { nfePendente: undefined, nfe: { status: 'autorizada' } }, 5);
+    add('marcado');
+    await runCron();
+    expect(state.issued.sort()).toEqual(['antigo1', 'marcado']);
+    expect(state.marcadorDesde).toBeGreaterThan(Date.now());
+  });
+
+  it('janela antiga vencida: não varre mais os pagos sem marca', async () => {
+    state.marcadorDesde = Date.now() - 4 * 24 * HOUR;
+    add('semMarca', { nfePendente: undefined }, 1);
+    await runCron();
+    expect(state.issued).toEqual([]);
+    expect(state.reads).toBe(0);
   });
 });

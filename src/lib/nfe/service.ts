@@ -269,6 +269,12 @@ async function reconcile(orderId: string, env: NfeEnvironment, rec: NfeRecord, c
 }
 
 /**
+ * Pedido com nota de produção registrada sai da fila do cron (nfePendente,
+ * marcado no pagamento): a partir daí o cron não precisa mais lê-lo.
+ */
+export const semMarcadorPendente = (env: NfeEnvironment) => (env === 'producao' ? { nfePendente: FieldValue.delete() } : {});
+
+/**
  * Emite a nota do pedido (ou continua uma emissão em andamento). Seguro para
  * chamar quantas vezes for.
  */
@@ -309,6 +315,7 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
       const now = new Date().toISOString();
       tx.update(orderRef(orderId), {
         [field]: { ...(prev ?? {}), environment: env, status: st, attempt: prev?.attempt ?? 0, requestedAt: prev?.requestedAt ?? now, updatedAt: now, mensagem },
+        ...semMarcadorPendente(env),
       });
       return st;
     });
@@ -328,7 +335,7 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
     const prev = o[field] as NfeRecord | undefined;
     if (prev && IN_FLIGHT_OR_DONE.has(prev.status)) return prev.status;
     const next = nextNfeRecord(tx, counter, prev, env, config, cMunDest!, opts.by);
-    tx.update(orderRef(orderId), { [field]: next });
+    tx.update(orderRef(orderId), { [field]: next, ...semMarcadorPendente(env) });
     return next;
   });
   if (typeof rec === 'string') return rec === 'processando' ? syncNfe(orderId, env) : rec;

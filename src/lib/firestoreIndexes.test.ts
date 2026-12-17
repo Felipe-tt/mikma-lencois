@@ -24,4 +24,9 @@ describe('firestore.indexes.json', () => {
     expect(indexes.some(i => i.collectionGroup === 'orders'
       && i.fields.map(f => f.fieldPath).join(',') === 'delivery.carrier,status')).toBe(true);
   });
+
+  it('tem o índice da fila da NF-e (nfePendente + pagamento)', () => {
+    expect(indexes.some(i => i.collectionGroup === 'orders'
+      && i.fields.map(f => f.fieldPath).join(',') === 'nfePendente,payment.paidAt')).toBe(true);
+  });
 });

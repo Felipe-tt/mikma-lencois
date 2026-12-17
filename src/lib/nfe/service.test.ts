@@ -252,6 +252,19 @@ describe('emissão: certificado, dados faltando e hora da autorização', () => 
     expect(order('o6').nfeTeste).toMatchObject({ status: 'pendente_dados' });
   });
 
+  it('nota de produção tira o pedido da fila do cron; a de homologação não', async () => {
+    h.docs.set('orders/o8', { ...pedido, nfePendente: true });
+    h.docs.set('orders/o9', { ...pedido, nfePendente: true, address: { ...pedido.address, street: '' } });
+    h.docs.set('orders/o10', { ...pedido, nfePendente: true });
+    h.authorize = [{ kind: 'autorizada', nProt: '342260000005000', xml: '<nfeProc/>' }, { kind: 'autorizada', nProt: '342260000005001', xml: '<nfeProc/>' }];
+    expect(await issueNfe('o8', 'producao')).toBe('autorizada');
+    expect(await issueNfe('o9', 'producao')).toBe('pendente_dados');
+    expect(await issueNfe('o10', 'homologacao')).toBe('autorizada');
+    expect(h.docs.get('orders/o8')!.nfePendente).toBeUndefined();
+    expect(h.docs.get('orders/o9')!.nfePendente).toBeUndefined();
+    expect(h.docs.get('orders/o10')!.nfePendente).toBe(true);
+  });
+
   it('as 24h do cancelamento contam da autorização na SEFAZ (dhRecbto)', async () => {
     h.docs.set('orders/o7', { ...pedido });
     h.authorize = [{ kind: 'autorizada', nProt: '342260000004000', dhRecbto: '2026-12-01T10:00:05-03:00', xml: '<nfeProc/>' }];
