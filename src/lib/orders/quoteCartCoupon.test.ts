@@ -8,6 +8,7 @@ vi.mock('@/lib/firebase/admin', () => ({
 }));
 vi.mock('@/lib/orders/couponUsage', () => ({
   CPF_KEY_PREFIX: 'cpf_',
+  ORDER_CPF_FIELD: 'cpfHash',
   customerCouponKeys: async () => state.keys,
   couponCustomerUsage: async () => ({ uses: 0, hasPaidOrder: false }),
   consumeCouponUse: () => {},

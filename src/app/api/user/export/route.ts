@@ -42,6 +42,7 @@ export async function GET(req: NextRequest) {
     // Custo real do frete é dado interno da loja, não do cliente.
     const orders = ordersSnap.docs.map(d => {
       const o = d.data();
+      delete o.cpfHash; // HMAC interno do CPF (anti-fraude de cupom)
       if (o.delivery) { const { realPriceCents: _cost, ...delivery } = o.delivery; o.delivery = delivery; }
       return { id: d.id, ...o };
     });

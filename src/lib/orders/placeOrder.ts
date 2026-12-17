@@ -11,7 +11,7 @@ import { computeProductsCents, validateCoupon } from '@/lib/orderPricing';
 import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
-import { CPF_KEY_PREFIX, consumeCouponUse, couponCustomerUsage, customerCouponKeys } from '@/lib/orders/couponUsage';
+import { CPF_KEY_PREFIX, ORDER_CPF_FIELD, consumeCouponUse, couponCustomerUsage, customerCouponKeys } from '@/lib/orders/couponUsage';
 import type { getSettings } from '@/lib/settings';
 import type { Coupon } from '@/types';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
@@ -278,6 +278,18 @@ export async function pendingLimitResponse(uid: string): Promise<NextResponse | 
 }
 
 /**
+ * HMAC do CPF do perfil para gravar no pedido (ORDER_CPF_FIELD): a compra
+ * continua achada pelo CPF na checagem de primeira compra mesmo se o
+ * perfil sumir (conta excluída, convidado juntado a outra conta). Reusa a
+ * chave cpf_ do cupom quando já veio; sem CPF ou sem chave de PII, nada.
+ */
+export async function orderCpfHash(uid: string, couponKeys: string[] = []): Promise<string | null> {
+  const keys = couponKeys.length ? couponKeys : await customerCouponKeys(uid);
+  const key = keys.find(k => k.startsWith(CPF_KEY_PREFIX) && k.length > CPF_KEY_PREFIX.length);
+  return key ? key.slice(CPF_KEY_PREFIX.length) : null;
+}
+
+/**
  * Confere e reserva o estoque, gasta o uso do cupom e grava o pedido numa
  * transação só. Juntos, dois pedidos simultâneos não levam a mesma última
  * unidade, e uma falha no meio não deixa estoque reservado sem pedido.
@@ -297,7 +309,10 @@ export async function reserveStockAndCreateOrder(opts: {
   // CSV não têm o campo `sku`).
   const invRefs = stockLines.map(line => adminDb.collection('inventory').doc(line.sku));
   // Sem documento de estoque = indisponível, como a página do produto mostra.
-  const firstSnaps = await Promise.all(invRefs.map(ref => ref.get()));
+  const [firstSnaps, cpfHash] = await Promise.all([
+    Promise.all(invRefs.map(ref => ref.get())),
+    orderCpfHash(uid, couponKeys),
+  ]);
   const missing = firstSnaps.findIndex(snap => !snap.exists);
   if (missing >= 0) {
     return conflict(`"${nameOf(missing) ?? 'Um item'}" nesta opção não está mais disponível. Remova do carrinho e tente novamente.`);
@@ -335,7 +350,7 @@ export async function reserveStockAndCreateOrder(opts: {
         updatedAt: FieldValue.serverTimestamp(),
       }));
       if (couponCode) consumeCouponUse(tx, couponCode, uid, couponKeys);
-      tx.set(orderRef, order);
+      tx.set(orderRef, cpfHash ? { ...order, [ORDER_CPF_FIELD]: cpfHash } : order);
     });
   } catch (err) {
     if (err instanceof StockError) return conflict(err.message);

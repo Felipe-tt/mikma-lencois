@@ -4,7 +4,8 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 import type { CartItem } from '@/types';
-import { moveCouponUsage } from '@/lib/orders/couponUsage';
+import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
+import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
 import { isGuestToken } from '@/lib/guestAccess';
 
 const schema = z.object({ guestToken: z.string().min(20).max(4096) });
@@ -58,7 +59,8 @@ export async function POST(req: NextRequest) {
   // Pedidos, trocas e avaliações só com o mesmo e-mail da conta (e a conta
   // com o e-mail confirmado). Num computador compartilhado, quem entra
   // depois numa conta própria não herda as compras do convidado.
-  const guestEmail = (await adminDb.collection('users').doc(guest.uid).get()).data()?.email;
+  const guestProfile = (await adminDb.collection('users').doc(guest.uid).get()).data();
+  const guestEmail = guestProfile?.email;
   const accountEmail = account.email?.toLowerCase();
   if (!account.email_verified || !accountEmail || typeof guestEmail !== 'string' || guestEmail.toLowerCase() !== accountEmail) {
     // Convidado sem pedido: o carrinho já passou, não sobra nada dele.
@@ -78,8 +80,16 @@ export async function POST(req: NextRequest) {
     adminDb.collection('returns').where('userId', '==', guest.uid).limit(50).get(),
     adminDb.collection('reviews').where('userId', '==', guest.uid).limit(50).get(),
   ]);
+  // O perfil do convidado (com o CPF dele) é apagado: o CPF vai em HMAC
+  // para os pedidos, senão a compra some da checagem de primeira compra
+  // por CPF (a conta pode ter outro CPF ou nenhum).
+  const guestCpfHash = guestCpfIndex(guestProfile);
   const batch = adminDb.batch();
-  orders.docs.forEach(d => batch.update(d.ref, { userId: account.uid, mergedFromGuest: guest.uid }));
+  orders.docs.forEach(d => batch.update(d.ref, {
+    userId: account.uid,
+    mergedFromGuest: guest.uid,
+    ...(guestCpfHash ? { [ORDER_CPF_FIELD]: guestCpfHash } : {}),
+  }));
   returns.docs.forEach(d => batch.update(d.ref, { userId: account.uid }));
   reviews.docs.forEach(d => batch.update(d.ref, { userId: account.uid }));
   batch.delete(adminDb.collection('users').doc(guest.uid));
@@ -90,4 +100,16 @@ export async function POST(req: NextRequest) {
   await adminAuth.deleteUser(guest.uid).catch(() => {});
 
   return NextResponse.json({ ok: true, merged: orders.size });
+}
+
+/** HMAC do CPF do perfil do convidado, ou null sem CPF ou sem chave de PII. */
+function guestCpfIndex(profile: Record<string, unknown> | undefined): string | null {
+  if (!profile || !process.env.PII_ENCRYPTION_KEY) return null;
+  if (typeof profile.cpfHash === 'string' && profile.cpfHash) return profile.cpfHash;
+  try {
+    const cpf = readPii(profile).cpf.replace(/\D/g, '');
+    return cpf.length === 11 ? cpfBlindIndex(cpf) : null;
+  } catch {
+    return null;
+  }
 }

@@ -10,6 +10,15 @@ const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'];
 const couponCustomerRef = (code: string, uid: string) =>
   adminDb.collection('coupons').doc(code).collection('clientes').doc(uid);
 
+/**
+ * HMAC do CPF de quem comprou, gravado no pedido quando o perfil dono do
+ * CPF deixa de existir (convidado juntado a uma conta em merge-guest). Sem
+ * ele a compra sumia da busca por CPF e o cupom de primeira compra valia
+ * de novo numa conta nova com o mesmo CPF. Fica como os usos cpf_ do cupom
+ * (contra fraude, dito na política de privacidade).
+ */
+export const ORDER_CPF_FIELD = 'cpfHash';
+
 async function hasPaidOrder(uid: string): Promise<boolean> {
   const snap = await adminDb.collection('orders')
     .where('userId', '==', uid)
@@ -33,10 +42,14 @@ export async function customerHasPaidOrder(uid: string): Promise<boolean> {
   const cpf = readPii((await users.doc(uid).get()).data()).cpf.replace(/\D/g, '');
   if (cpf.length !== 11) return false;
   const hash = process.env.PII_ENCRYPTION_KEY ? cpfBlindIndex(cpf) : null;
-  const [byHash, byPlain] = await Promise.all([
+  const [byHash, byPlain, ordersByHash] = await Promise.all([
     hash ? users.where('cpfHash', '==', hash).limit(10).get() : { docs: [] },
     users.where('cpf', '==', cpf).limit(10).get(),
+    // Pedido com o CPF gravado nele (ORDER_CPF_FIELD): o convidado que
+    // comprou com este CPF e foi juntado a uma conta com outro CPF.
+    hash ? adminDb.collection('orders').where(ORDER_CPF_FIELD, '==', hash).limit(20).get() : { docs: [] },
   ]);
+  if (ordersByHash.docs.some(d => PAID_STATUSES.includes(d.get('status') as string))) return true;
   const others = new Set([...byHash.docs, ...byPlain.docs].map(d => d.id).filter(id => id !== uid));
   for (const id of others) {
     if (await hasPaidOrder(id)) return true;
