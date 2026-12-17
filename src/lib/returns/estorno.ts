@@ -48,3 +48,22 @@ export function cobrancaAbacate(p: Pagamento | undefined):
   if (!chargeId) return { ok: false, motivo: 'Cobrança da AbacatePay não encontrada no pedido.' };
   return { ok: true, kind, chargeId, sandbox: !!p.abacateSandbox };
 }
+
+/**
+ * Teto por pedido: o que já voltou (feito) ou está voltando (processando)
+ * pelas outras trocas e devoluções do pedido, mais este valor, não passa do
+ * total pago. Sem isso, várias devoluções do pedido inteiro registradas no
+ * painel davam um estorno cada.
+ */
+export function tetoDoPedido(
+  totalCents: number,
+  outras: { estorno?: { status?: string; cents?: number } }[],
+  cents: number,
+): { ok: true } | { ok: false; restanteCents: number } {
+  const devolvido = outras.reduce((s, t) => {
+    const e = t.estorno;
+    return e && (e.status === 'feito' || e.status === 'processando') ? s + Math.max(0, e.cents ?? 0) : s;
+  }, 0);
+  const restanteCents = Math.max(0, totalCents - devolvido);
+  return cents <= restanteCents ? { ok: true } : { ok: false, restanteCents };
+}
