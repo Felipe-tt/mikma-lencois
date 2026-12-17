@@ -188,3 +188,54 @@ test('modal do PIX no celular fecha pelo voltar e tocando fora, e leva ao pedido
   await expect(page).toHaveURL(/\/pedidos\/ord_/);
   await expect(modal).toBeHidden();
 });
+
+test('checkout com PIX: o pedido gravado e a cobrança batem com o carrinho, o endereço e o frete escolhido', async ({ page }) => {
+  test.setTimeout(180_000);
+  const email = 'pix-certo@e2e.mikma';
+  const user = (await db().collection('users').where('email', '==', email).limit(1).get()).docs[0];
+  await emptyCart(email);
+  await login(page, email, 'senha-e2e-123');
+  await addToCart(page, 'p2'); // Lençol Queen, R$ 259,90
+  await addToCart(page, 'p4'); // Fronha avulsa, R$ 39,90
+  const reservado = async (sku: string) => ((await db().collection('inventory').doc(sku).get()).get('reserved') as number | undefined) ?? 0;
+  const antes = { p2: await reservado('p2_v1'), p4: await reservado('p4_v1') };
+
+  // SEDEX do contrato (simulado): R$ 31,27. Produtos R$ 299,80, total R$ 331,07.
+  const payPixButton = await goToPayment(page);
+  const sedex = page.getByRole('radiogroup', { name: 'Opção de entrega' }).getByRole('radio', { name: /Correios SEDEX/ });
+  await sedex.click();
+  await expect(sedex).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: /PIX/ }).first().check();
+  await expect(payPixButton).toContainText(/R\$\s?331,07/);
+  const [response] = await Promise.all([
+    page.waitForResponse(r => r.url().includes('/api/payment/create-pix') && r.request().method() === 'POST'),
+    payPixButton.click(),
+  ]);
+  expect(response.status()).toBe(200);
+  const { orderId } = await response.json() as { orderId: string };
+  await expect(page.getByText('Pague com PIX').first()).toBeVisible();
+
+  const order = (await db().collection('orders').doc(orderId).get()).data()!;
+  expect(order).toMatchObject({
+    userId: user.id, customerEmail: email, status: 'pending_payment',
+    productsCents: 29980, shippingCents: 3127, couponDiscountCents: 0, pixDiscountCents: 0, totalCents: 33107,
+    selectedShipping: { carrier: 'correios_sedex', priceCents: 3127 },
+    delivery: { carrier: 'correios_sedex', priceCents: 3127 },
+    address: { cep: expect.stringMatching(/^01310-?100$/), number: '8300', city: 'São Paulo', state: 'SP' },
+    payment: { method: 'pix' },
+  });
+  const itens = (order.items as Array<{ sku: string; quantity: number; unitPrice: number }>)
+    .map(i => ({ sku: i.sku, quantity: i.quantity, unitPrice: i.unitPrice }))
+    .sort((a, b) => a.sku.localeCompare(b.sku));
+  expect(itens).toEqual([{ sku: 'p2_v1', quantity: 1, unitPrice: 25990 }, { sku: 'p4_v1', quantity: 1, unitPrice: 3990 }]);
+
+  // A cobrança na AbacatePay é do pedido e do valor dele, nem mais nem menos.
+  await expect.poll(async () => (await charges()).some(c => c.externalId === orderId)).toBe(true);
+  const charge = (await charges()).filter(c => c.externalId === orderId);
+  expect(charge).toHaveLength(1);
+  expect(charge[0].amount).toBe(33107);
+
+  // As peças ficam reservadas para este pedido até o PIX vencer ou ser pago.
+  expect(await reservado('p2_v1')).toBe(antes.p2 + 1);
+  expect(await reservado('p4_v1')).toBe(antes.p4 + 1);
+});
