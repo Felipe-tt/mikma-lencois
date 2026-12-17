@@ -35,6 +35,7 @@ import { RiskCard } from '@/components/painel/RiskCard';
 import { CorreiosLabelCard, type PrePostagemView } from '@/components/painel/CorreiosLabelCard';
 import { Thumb } from '@/components/ui/Thumb';
 import { PecasDoPacote } from '@/components/painel/PecasDoPacote';
+import { PanelErrorState } from '@/components/painel/PanelErrorState';
 
 const STATUS_LABELS: Record<Order['status'], string> = {
   pending_payment: 'Aguardando Pagamento',
@@ -137,6 +138,7 @@ function formatDateTime(value: unknown): string {
   if (!d) return '-';
   try {
     return new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
       day: '2-digit', month: '2-digit', year: 'numeric',
       hour: '2-digit', minute: '2-digit',
     }).format(d);
@@ -246,6 +248,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   const [markPaidError, setMarkPaidError] = useState<string | null>(null);
   const [returnModalOpen, setReturnModalOpen] = useState(false);
   const [returnRegistered, setReturnRegistered] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     if (!user || (user.role !== 'seller' && user.role !== 'admin')) {
@@ -289,6 +292,11 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         setOrder(o);
       }
       setLoading(false);
+    }, err => {
+      // Sem isso, falha de rede ou de permissão deixava o esqueleto na tela para sempre.
+      console.error('[painel/pedido] onSnapshot:', err);
+      setLoadError(true);
+      setLoading(false);
     });
   }, [id, user, router]);
 
@@ -323,10 +331,15 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     return () => { alive = false; };
   }, [orderUserId, user]);
 
+  // Só mostra "copiado" se copiou mesmo (sem permissão ou fora de HTTPS a
+  // cópia falha, e antes o botão dizia que tinha copiado assim mesmo).
   function copy(text: string, key: string) {
-    navigator.clipboard.writeText(text);
-    setCopied(key);
-    setTimeout(() => setCopied(null), 2000);
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(key);
+      setTimeout(() => setCopied(null), 2000);
+    }).catch(() => {
+      void confirmDialog({ message: 'Não deu para copiar.', detail: text, alertOnly: true });
+    });
   }
 
   async function simulatePayment() {
@@ -487,9 +500,10 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
       await confirmDialog({ message: 'Informe um motivo para cancelar.', alertOnly: true });
       return;
     }
-    const carrier = order.delivery?.carrier ?? 'transportadora';
+    const carrier = order.delivery?.carrier;
     const { confirmed } = await confirmDialog({
-      message: `Cancelar a entrega despachada via ${carrier}?`,
+      // Nome da transportadora, não a chave interna ("correios_pac").
+      message: `Cancelar a entrega despachada via ${carrier ? carrierNameVendor(carrier) : 'transportadora'}?`,
       detail: carrier === 'uber_direct'
         ? 'A corrida será cancelada na Uber e o pedido voltará para "Em preparo".'
         : 'O pedido voltará para "Em preparo" e o código de rastreio será removido.',
@@ -517,8 +531,10 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   // Cliente desistiu por engano e avisou a loja: tira o pedido de desistência.
   async function keepOrder() {
     if (!order) return;
-    const ok = await confirmDialog({ message: 'O cliente quer manter o pedido?', detail: 'O aviso sai e o envio volta a ser liberado.', confirmLabel: 'Manter o pedido' });
-    if (!ok) return;
+    // confirmDialog devolve { confirmed }: antes o teste era no objeto, que
+    // é sempre verdadeiro, e tocar em Cancelar mantinha o pedido do mesmo jeito.
+    const { confirmed } = await confirmDialog({ message: 'O cliente quer manter o pedido?', detail: 'O aviso sai e o envio volta a ser liberado.', confirmLabel: 'Manter o pedido' });
+    if (!confirmed) return;
     setKeeping(true);
     setKeepError(null);
     try {
@@ -733,6 +749,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     </div>
   );
 
+  if (!order && loadError) return <PanelErrorState message="Não foi possível carregar o pedido." onRetry={() => window.location.reload()} />;
   if (!order) return <p className="py-8 text-center text-sm text-faint">Pedido não encontrado.</p>;
 
   const timeline = [...(order.timeline ?? [])].reverse();
