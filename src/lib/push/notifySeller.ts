@@ -1,4 +1,5 @@
 import { adminDb, getAdminMessaging } from '@/lib/firebase/admin';
+import { pickLatestPerDevice } from '@/lib/push/pushTokens';
 
 interface SellerPushPayload {
   title: string;
@@ -25,29 +26,20 @@ export async function notifySeller(payload: SellerPushPayload): Promise<void> {
       return;
     }
 
-    // Dedupe por uid: mantém só o token mais recente de cada vendor.
-    // Isso é uma segunda camada de proteção além do dedupe feito no
-    // cadastro (POST /api/painel/push-token), cobre o caso de tokens
-    // "zumbis" que já existiam no banco antes daquele fix e continuam
-    // válidos, o que causava notificação em duplicidade pro mesmo vendor.
-    const latestByUid = new Map<string, { token: string; updatedAtMs: number }>();
-    tokensSnap.docs.forEach((doc) => {
+    // Um token por aparelho (ver pushTokens.ts): o mais recente de cada um.
+    // Os outros do mesmo aparelho são "zumbis" que ainda podem ser válidos
+    // e dariam notificação em dobro; saem do banco.
+    const { keep: tokens, stale: staleTokenIds } = pickLatestPerDevice(tokensSnap.docs.map((doc) => {
       const data = doc.data();
-      const uid = (data.uid as string) ?? doc.id; // fallback: sem uid, trata como único
-      const updatedAtMs = (data.updatedAt?.toMillis?.() ?? data.createdAt?.toMillis?.() ?? 0) as number;
-      const current = latestByUid.get(uid);
-      if (!current || updatedAtMs > current.updatedAtMs) {
-        latestByUid.set(uid, { token: doc.id, updatedAtMs });
-      }
-    });
-
-    const staleTokenIds = tokensSnap.docs
-      .map((d) => d.id)
-      .filter((id) => ![...latestByUid.values()].some((v) => v.token === id));
-
-    const tokens = [...latestByUid.values()].map((v) => v.token);
+      return {
+        id: doc.id,
+        uid: typeof data.uid === 'string' ? data.uid : undefined,
+        device: typeof data.device === 'string' ? data.device : undefined,
+        updatedAtMs: (data.updatedAt?.toMillis?.() ?? data.createdAt?.toMillis?.() ?? 0) as number,
+      };
+    }));
     if (staleTokenIds.length > 0) {
-      console.log(`[notifySeller] ignorando ${staleTokenIds.length} token(s) zumbi (uid duplicado) e limpando do banco`);
+      console.log(`[notifySeller] ignorando ${staleTokenIds.length} token(s) zumbi (mesmo aparelho) e limpando do banco`);
       const batch = adminDb.batch();
       for (const id of staleTokenIds) batch.delete(adminDb.collection('pushTokens').doc(id));
       await batch.commit();
