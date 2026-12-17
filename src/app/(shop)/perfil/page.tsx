@@ -393,7 +393,7 @@ export default function PerfilPage() {
           </Card>
         </div>
 
-        <button onClick={logout} className="mt-8 -ml-4 inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13px] text-mid transition-colors hover:bg-warm hover:text-ink">
+        <button onClick={logout} className="mt-8 -ml-4 inline-flex h-11 items-center gap-2 rounded-full px-4 text-[13px] text-mid transition-colors hover:bg-warm hover:text-ink">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           Sair da conta
         </button>

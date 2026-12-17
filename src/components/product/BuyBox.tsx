@@ -541,13 +541,14 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
               placeholder="00000-000"
               aria-label="CEP para calcular o frete"
               inputMode="numeric"
+              autoComplete="postal-code"
               maxLength={9}
-              className="border border-mist bg-paper h-10 min-w-0 flex-1 appearance-none rounded-full px-4 text-[13px] text-ink transition-[border-color,box-shadow] placeholder:text-faint focus:border-clay/60 focus:ring-2 focus:ring-clay/[0.12] focus:outline-none"
+              className="border border-mist bg-paper h-11 min-w-0 flex-1 appearance-none rounded-full px-4 text-[13px] text-ink transition-[border-color,box-shadow] placeholder:text-faint focus:border-clay/60 focus:ring-2 focus:ring-clay/[0.12] focus:outline-none"
             />
             <button
               onClick={calcShipping}
               disabled={shipLoading}
-              className="border h-10 shrink-0 rounded-full border-ink px-5 text-[12px] font-semibold text-ink transition-colors hover:bg-warm disabled:opacity-50"
+              className="border h-11 shrink-0 rounded-full border-ink px-5 text-[12px] font-semibold text-ink transition-colors hover:bg-warm disabled:opacity-50"
             >
               {shipLoading ? '…' : 'Calcular'}
             </button>
@@ -555,7 +556,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
           <a
             href="https://buscacepinter.correios.com.br/app/endereco/index.php"
             target="_blank" rel="noopener noreferrer"
-            className="-mt-0.5 -mb-2 inline-block py-2 text-[11px] text-faint underline underline-offset-2 transition-colors hover:text-clay"
+            className="-mt-0.5 -mb-3 inline-block py-3 text-[11px] text-faint underline underline-offset-2 transition-colors hover:text-clay"
           >
             Não sei meu CEP
           </a>

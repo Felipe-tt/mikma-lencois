@@ -123,7 +123,7 @@ export default function PedidosPage() {
             )}
           </div>
           {!isGuest && (
-            <Link href="/perfil" className="border mb-1 inline-flex h-9 shrink-0 items-center rounded-full border-mist-d px-4 text-[13px] font-medium text-mid transition-colors hover:border-ink hover:bg-paper hover:text-ink">
+            <Link href="/perfil" className="border mb-1 inline-flex h-11 shrink-0 items-center rounded-full border-mist-d px-4 text-[13px] font-medium text-mid transition-colors hover:border-ink hover:bg-paper hover:text-ink">
               Meus dados
             </Link>
           )}
@@ -202,7 +202,7 @@ export default function PedidosPage() {
                         <Link
                           key={item.productId}
                           href={`/produtos/${item.productId}#avaliacoes`}
-                          className="border inline-flex h-9 max-w-full items-center gap-1.5 rounded-full border-mist-d px-3.5 text-[12.5px] text-ink transition-colors hover:border-clay hover:text-clay"
+                          className="border inline-flex h-11 max-w-full items-center gap-1.5 rounded-full border-mist-d px-3.5 text-[12.5px] text-ink transition-colors hover:border-clay hover:text-clay"
                         >
                           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0 text-clay"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>
                           <span className="truncate">Avaliar {item.productName}</span>
@@ -229,7 +229,7 @@ export default function PedidosPage() {
                           setTimeout(() => setCopiedId(c => (c === order.id ? null : c)), 2000);
                         }
                       }}
-                      className="-mr-2 inline-flex min-h-10 shrink-0 items-center px-2 text-[11px] font-semibold text-clay transition-colors hover:text-clay-d"
+                      className="-mr-2 inline-flex min-h-11 shrink-0 items-center px-2 text-[11px] font-semibold text-clay transition-colors hover:text-clay-d"
                     >
                       {copiedId === order.id ? 'Copiado' : 'Copiar'}
                     </button>
@@ -258,7 +258,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handlePayNow(order)}
                         disabled={actionOrderId === order.id}
-                        className="btn-clay px-5 py-2.5 text-xs font-semibold tracking-wide"
+                        className="btn-clay min-h-11 px-5 py-2.5 text-xs font-semibold tracking-wide"
                       >
                         {actionOrderId === order.id
                           ? <><span className="spinner h-3.5 w-3.5" /> Gerando…</>
@@ -268,7 +268,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handleCancel(order)}
                         disabled={actionOrderId === order.id}
-                        className="inline-flex min-h-10 items-center px-1 text-xs font-medium text-mid underline underline-offset-2 transition-colors hover:text-red-600"
+                        className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-mid underline underline-offset-2 transition-colors hover:text-red-600"
                       >
                         Cancelar pedido
                       </button>
@@ -279,7 +279,7 @@ export default function PedidosPage() {
                 {/* Link para detalhe */}
                 {order.status !== 'pending_payment' && (
                   <div className="border-mist border-t px-5 py-1 sm:px-6">
-                    <Link href={`/pedidos/${order.id}`} className="inline-flex min-h-10 items-center gap-1 text-xs font-medium text-mid transition-colors hover:text-clay">
+                    <Link href={`/pedidos/${order.id}`} className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-mid transition-colors hover:text-clay">
                       Ver detalhes
                     </Link>
                   </div>

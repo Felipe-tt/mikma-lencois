@@ -161,7 +161,7 @@ function ResetForm() {
               className="input pr-11 text-base" placeholder="Mínimo 8 caracteres"
               autoComplete="new-password" autoFocus />
             <button type="button" onClick={() => setShowPass(p => !p)} aria-label={showPass ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPass}
-              className="absolute top-1/2 right-3 -translate-y-1/2 p-1 text-mist hover:text-mid">
+              className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-mist hover:text-mid">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 {showPass
                   ? <><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></>

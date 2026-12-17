@@ -39,13 +39,13 @@ interface Props {
   googleRating?: GoogleRating | null;
 }
 
-const FOOTER_LINK = 'inline-block py-1.5 text-[13px] text-paper/70 transition-colors duration-150 hover:text-paper';
+const FOOTER_LINK = 'inline-block py-3 text-[13px] leading-5 text-paper/70 transition-colors duration-150 hover:text-paper';
 
 function FooterColumn({ title, links, children }: { title: string; links: { href: string; label: string }[]; children?: React.ReactNode }) {
   return (
     <div>
       <p className="mb-5 text-[10.5px] font-bold tracking-[0.18em] text-paper/55 uppercase">{title}</p>
-      <ul className="-my-1.5 flex flex-col gap-0.5">
+      <ul className="-my-3 flex flex-col">
         {links.map(({ href, label }) => (
           <li key={href}>
             <Link href={href} className={FOOTER_LINK}>{label}</Link>
@@ -103,9 +103,9 @@ function FooterView({
       <div className="container-shop flex flex-col items-center justify-between gap-2 py-6 text-[12px] text-faint sm:flex-row">
         <p>© {year} {storeName}{legal}</p>
         <nav aria-label="Ajuda" className="flex gap-4">
-          <Link href="/trocas-e-devolucoes" className="transition-colors hover:text-ink">Trocas e devoluções</Link>
-          <Link href="/privacidade" className="transition-colors hover:text-ink">Privacidade</Link>
-          <Link href="/termos" className="transition-colors hover:text-ink">Termos</Link>
+          <Link href="/trocas-e-devolucoes" className="relative transition-colors before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink">Trocas e devoluções</Link>
+          <Link href="/privacidade" className="relative transition-colors before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink">Privacidade</Link>
+          <Link href="/termos" className="relative transition-colors before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink">Termos</Link>
         </nav>
       </div>
     </footer>
@@ -172,12 +172,12 @@ function FooterView({
             {(instagramUrl || wa) && (
               <div className="mt-1 flex items-center gap-2">
                 {instagramUrl && (
-                  <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="border flex h-9 w-9 items-center justify-center rounded-full border-paper/15 text-paper/70 transition-colors duration-150 hover:border-paper/40 hover:bg-paper/[0.06] hover:text-paper">
+                  <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="border flex h-11 w-11 items-center justify-center rounded-full border-paper/15 text-paper/70 transition-colors duration-150 hover:border-paper/40 hover:bg-paper/[0.06] hover:text-paper">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/></svg>
                   </a>
                 )}
                 {wa && (
-                  <a href={wa} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="border flex h-9 w-9 items-center justify-center rounded-full border-paper/15 text-paper/70 transition-colors duration-150 hover:border-paper/40 hover:bg-paper/[0.06] hover:text-paper">
+                  <a href={wa} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="border flex h-11 w-11 items-center justify-center rounded-full border-paper/15 text-paper/70 transition-colors duration-150 hover:border-paper/40 hover:bg-paper/[0.06] hover:text-paper">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c.3 1.7 1.8 3.8 4 4.8l1.2-1.1 1.8.8-.4 1.7c-3.6.2-7.3-3.4-7.3-7.1l1.7-.4.8 1.8z"/></svg>
                   </a>
                 )}

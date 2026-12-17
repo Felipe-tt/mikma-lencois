@@ -319,7 +319,7 @@ export function AuthModal() {
                       <button
                         type="button"
                         onClick={() => { setForgotEmail(email); setForgotStep('email'); setMode('forgot'); }}
-                        className="-my-2 py-2 text-xs text-clay transition-colors hover:text-clay-d"
+                        className="-my-3.5 py-3.5 text-xs text-clay transition-colors hover:text-clay-d"
                       >
                         Esqueci minha senha
                       </button>

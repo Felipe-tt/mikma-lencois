@@ -221,15 +221,15 @@ export default async function ProductPage({ params }: Props) {
           {/* Breadcrumb. Links com py-1.5: alvo de toque maior sem mudar a altura da faixa. */}
           <nav aria-label="Trilha">
             <ol className="scrollbar-none flex items-center gap-1.5 overflow-x-auto text-[11.5px] font-medium whitespace-nowrap text-faint">
-              <li className="shrink-0"><Link href="/" className="inline-block py-1.5 transition-colors hover:text-clay">Início</Link></li>
+              <li className="shrink-0"><Link href="/" className="relative inline-block py-1.5 transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:text-clay">Início</Link></li>
               <li aria-hidden="true" className="mx-1 text-faint-l">/</li>
-              <li className="shrink-0"><Link href="/produtos" className="inline-block py-1.5 transition-colors hover:text-clay">Produtos</Link></li>
+              <li className="shrink-0"><Link href="/produtos" className="relative inline-block py-1.5 transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:text-clay">Produtos</Link></li>
               {product.category && (
                 <>
                   <li aria-hidden="true" className="mx-1 text-faint-l">/</li>
                   <li className="shrink-0">
                     <Link href={`/produtos?categoria=${encodeURIComponent(product.category)}`}
-                      className="inline-block py-1.5 transition-colors hover:text-clay">
+                      className="relative inline-block py-1.5 transition-colors before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] hover:text-clay">
                       {/* Só a primeira letra: "capitalize" virava "Jogos De Cama". */}
                       {product.category.charAt(0).toUpperCase() + product.category.slice(1)}
                     </Link>

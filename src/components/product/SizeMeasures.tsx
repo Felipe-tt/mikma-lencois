@@ -40,7 +40,7 @@ export function SizeMeasures({ line, note }: { line: PackageLine; note?: string 
       </div>
       {(note || sheet) && <div className="border-mist flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t px-4 py-2.5 @md:px-5">
         {note && <p className="min-w-0 flex-1 basis-[220px] text-[11px] leading-snug text-faint">{note}</p>}
-        {sheet && <Link href="/guia-de-tamanhos" className="group inline-flex shrink-0 items-center gap-1 py-1 text-[11.5px] font-medium text-clay hover:text-clay-d">
+        {sheet && <Link href="/guia-de-tamanhos" className="group relative inline-flex shrink-0 items-center gap-1 py-1 text-[11.5px] font-medium text-clay before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] hover:text-clay-d">
           Qual é o meu tamanho?
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="transition-transform duration-150 group-hover:translate-x-0.5"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </Link>}

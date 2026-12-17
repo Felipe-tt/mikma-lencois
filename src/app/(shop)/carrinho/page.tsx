@@ -579,7 +579,7 @@ export default function CartPage() {
                     onClick={() => removeItem(item.sku, item.note)}
                     aria-label={`Remover ${item.productName}`}
                     data-remove-index={index}
-                    className="absolute top-4 -right-1.5 flex h-10 w-10 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-red-600 sm:hidden"
+                    className="absolute top-3.5 -right-2 flex h-11 w-11 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-red-600 sm:hidden"
                   >
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
                   </button>
@@ -603,7 +603,7 @@ export default function CartPage() {
               {!couponOpen && !coupon ? (
                 <button
                   onClick={() => setCouponOpen(true)}
-                  className="-my-3 flex items-center gap-2 rounded-full py-3 pr-3 text-xs font-medium text-mid transition-colors hover:text-clay"
+                  className="-my-3.5 flex items-center gap-2 rounded-full py-3.5 pr-3 text-xs font-medium text-mid transition-colors hover:text-clay"
                 >
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                     <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/>
@@ -620,7 +620,7 @@ export default function CartPage() {
                       <span className="ml-2 text-xs text-emerald-700">{formatCurrency(coupon.discount)} de desconto</span>
                     </div>
                   </div>
-                  <button onClick={() => { removeCoupon(); setCouponOpen(false); }} className="-mx-2 -my-2 rounded-full px-2 py-2 text-xs font-medium text-mid transition-colors hover:text-red-600">Remover</button>
+                  <button onClick={() => { removeCoupon(); setCouponOpen(false); }} className="-mx-2 -my-3 rounded-full px-2 py-3 text-xs font-medium text-mid transition-colors hover:text-red-600">Remover</button>
                 </div>
               ) : (
                 <div className="flex flex-col gap-1.5">
@@ -630,6 +630,7 @@ export default function CartPage() {
                       onChange={e => setCouponCode(e.target.value)}
                       placeholder="Código do cupom"
                       aria-label="Código do cupom"
+                      autoCapitalize="characters" autoCorrect="off" spellCheck={false}
                       className="input flex-1 text-sm uppercase placeholder:text-faint placeholder:normal-case"
                       onKeyDown={e => e.key === 'Enter' && applyCoupon()}
                       autoFocus
@@ -641,7 +642,7 @@ export default function CartPage() {
                     >
                       {couponLoading ? <span className="spinner-sm" /> : 'Aplicar'}
                     </button>
-                    <button type="button" aria-label="Fechar cupom" onClick={() => { setCouponOpen(false); setCouponError(''); }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-ink">
+                    <button type="button" aria-label="Fechar cupom" onClick={() => { setCouponOpen(false); setCouponError(''); }} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-ink">
                       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                     </button>
                   </div>
@@ -713,7 +714,7 @@ export default function CartPage() {
 
 
             <div className="mt-5 text-center">
-              <Link href="/produtos" className="-my-3 inline-block py-3 text-xs text-faint transition-colors hover:text-clay">
+              <Link href="/produtos" className="-my-3.5 inline-block py-3.5 text-xs text-faint transition-colors hover:text-clay">
                 Continuar comprando
               </Link>
             </div>
