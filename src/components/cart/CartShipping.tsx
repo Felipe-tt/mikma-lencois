@@ -127,7 +127,7 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
           {freeShip ? (
             <span className="text-xs font-semibold text-emerald-700">Grátis</span>
           ) : (
-            <button type="button" onClick={() => openForm('')} className="text-xs font-semibold text-clay underline underline-offset-4 hover:text-ink">
+            <button type="button" onClick={() => openForm('')} className="relative text-xs font-semibold text-clay underline underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-ink">
               Calcular pelo CEP
             </button>
           )}

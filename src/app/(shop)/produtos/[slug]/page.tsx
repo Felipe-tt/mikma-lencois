@@ -228,19 +228,19 @@ export default async function ProductPage({ params }: Props) {
       <JsonLd data={productJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
       <div className="border-mist border-b bg-warm/40">
-        <div className="container-shop py-4">
-          {/* Breadcrumb */}
+        <div className="container-shop py-2.5">
+          {/* Breadcrumb. Links com py-1.5: alvo de toque maior sem mudar a altura da faixa. */}
           <nav aria-label="Trilha">
             <ol className="scrollbar-none flex items-center gap-1.5 overflow-x-auto text-[11.5px] font-medium whitespace-nowrap text-faint">
-              <li className="shrink-0"><Link href="/" className="transition-colors hover:text-clay">Início</Link></li>
+              <li className="shrink-0"><Link href="/" className="inline-block py-1.5 transition-colors hover:text-clay">Início</Link></li>
               <li aria-hidden="true" className="mx-1 text-faint-l">/</li>
-              <li className="shrink-0"><Link href="/produtos" className="transition-colors hover:text-clay">Produtos</Link></li>
+              <li className="shrink-0"><Link href="/produtos" className="inline-block py-1.5 transition-colors hover:text-clay">Produtos</Link></li>
               {product.category && (
                 <>
                   <li aria-hidden="true" className="mx-1 text-faint-l">/</li>
                   <li className="shrink-0">
                     <Link href={`/produtos?categoria=${encodeURIComponent(product.category)}`}
-                      className="transition-colors hover:text-clay">
+                      className="inline-block py-1.5 transition-colors hover:text-clay">
                       {/* Só a primeira letra: "capitalize" virava "Jogos De Cama". */}
                       {product.category.charAt(0).toUpperCase() + product.category.slice(1)}
                     </Link>

@@ -3,17 +3,16 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   cancelPasskey,
   passkeyAutofillSupported,
+  PasskeyDeviceError,
   passkeyCancelled,
+  passkeyErrorText,
   passkeySupported,
   signInWithPasskey,
 } from '@/lib/auth/passkeyClient';
 
 const noopSubscribe = () => () => {};
 
-function errorText(err: unknown): string {
-  const msg = err instanceof Error ? err.message : '';
-  return msg && !/^(Firebase|auth\/)/i.test(msg) ? msg : 'Não foi possível entrar com a passkey. Tente de novo.';
-}
+const errorText = (err: unknown) => passkeyErrorText(err, 'Não foi possível entrar com a passkey. Tente de novo.');
 
 /**
  * Passkey no preenchimento automático: com a tela aberta, o campo de e-mail
@@ -27,7 +26,9 @@ export function usePasskeyAutofill(onError: (msg: string) => void, enabled = tru
     passkeyAutofillSupported().then(ok => {
       if (!ok || !alive) return;
       signInWithPasskey({ autofill: true }).catch(err => {
-        if (alive && !passkeyCancelled(err)) onError(errorText(err));
+        // Falha do aparelho no preenchimento automático: a pessoa nem pediu
+        // a passkey ainda, então não mostra erro (o login com senha segue).
+        if (alive && !passkeyCancelled(err) && !(err instanceof PasskeyDeviceError)) onError(errorText(err));
       });
     });
     return () => { alive = false; cancelPasskey(); };
