@@ -7,6 +7,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { getSettings } from '@/lib/settings';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
+import { unitWeightKg } from '@/lib/shipping-pricing';
 import {
   buildPrePostagem, createPrePostagem, CorreiosError, prePostagemProblems, remetenteFrom, type PrePostagemInfo,
 } from '@/lib/correiosPrepostagem';
@@ -42,9 +43,8 @@ export async function generateLabel(orderId: string, coleta: boolean): Promise<P
   // Peso pelo cadastro atual dos produtos (o mesmo usado no frete).
   const ids = [...new Set(order.items.map(i => i.productId))];
   const snaps = await Promise.all(ids.map(id => adminDb.collection('products').doc(id).get()));
-  const fallback = settings.defaultItemWeightKg || 0.8;
-  const weight = new Map(snaps.map(s => [s.id, (s.get('weightKg') as number | undefined) ?? fallback]));
-  const weightKg = order.items.reduce((sum, i) => sum + (weight.get(i.productId) ?? fallback) * i.quantity, 0);
+  const weight = new Map(snaps.map(s => [s.id, unitWeightKg(s.get('weightKg'), settings.defaultItemWeightKg)]));
+  const weightKg = order.items.reduce((sum, i) => sum + (weight.get(i.productId) ?? unitWeightKg(undefined, settings.defaultItemWeightKg)) * i.quantity, 0);
 
   // Trava o pedido enquanto fala com os Correios: dois cliques (ou duas
   // pessoas, ou o lote junto com o botão do pedido) não geram duas
