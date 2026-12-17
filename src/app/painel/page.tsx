@@ -11,6 +11,7 @@ import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { PainelPushOptIn } from '@/components/painel/PainelPushOptIn';
 import { refundedCents } from '@/lib/orders/refunded';
+import { ehTeste, ehTroca } from '@/lib/orders/relatorio';
 
 const BADGE: Record<string, string> = {
   pending_payment: 'badge-pending', payment_expired: 'badge-pending', paid: 'badge-paid', preparing: 'badge-preparing',
@@ -86,7 +87,10 @@ export default function PainelDashboard() {
 
   // Só pedidos efetivamente pagos (antes payment_expired entrava como receita).
   const PAID = new Set(['paid', 'preparing', 'shipped', 'delivered']);
-  const counted = monthly.filter(o => PAID.has(o.status));
+  // Pedido de teste não é venda; a peça nova de uma troca soma só a
+  // diferença paga, sem contar como pedido novo (como nos Relatórios).
+  const counted = monthly.filter(o => PAID.has(o.status) && !ehTeste(o));
+  const vendas = (l: Order[]) => l.filter(o => !ehTroca(o)).length;
   // "Hoje" é pelo dia do PAGAMENTO: um PIX gerado ontem e pago hoje é
   // venda de hoje. Pedido sem paidAt (antigos) cai no createdAt.
   const todayStart = Date.parse(inicioDoDiaBr());
@@ -102,9 +106,9 @@ export default function PainelDashboard() {
   const readyToShip = pending.filter(o => o.status === 'preparing').length;
 
   const kpis = [
-    { label: 'Pedidos hoje',    value: today.length,                                      fmt: 'n' as const, desc: 'pedidos pagos',  Icon: IconBox },
+    { label: 'Pedidos hoje',    value: vendas(today),                                    fmt: 'n' as const, desc: 'pedidos pagos',  Icon: IconBox },
     { label: 'Dinheiro hoje',   value: today.reduce((s, o) => s + o.totalCents - refundedCents(o), 0), fmt: 'c' as const, desc: 'receita do dia',  Icon: IconMoney },
-    { label: 'Pedidos no mês',  value: counted.length,                                    fmt: 'n' as const, desc: 'pedidos pagos',  Icon: IconCalendar },
+    { label: 'Pedidos no mês',  value: vendas(counted),                                  fmt: 'n' as const, desc: 'pedidos pagos',  Icon: IconCalendar },
     // Menos as devoluções parciais, como nos Relatórios (antes os dois números não batiam).
     { label: 'Dinheiro no mês', value: counted.reduce((s, o) => s + o.totalCents - refundedCents(o), 0), fmt: 'c' as const, desc: 'receita do mês', Icon: IconTrend },
   ];

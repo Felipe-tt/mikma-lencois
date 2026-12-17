@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { csvCell, inicioDoPeriodoBr, partesDoPedido, resumoVendas } from './relatorio';
+
+const item = (productId: string, unitPrice: number, quantity = 1) => ({ productId, productName: `Lençol ${productId}`, unitPrice, quantity });
+
+describe('resumoVendas', () => {
+  it('soma em centavos e desconta devoluções', () => {
+    const r = resumoVendas([
+      { items: [item('a', 20000)], totalCents: 22000, payment: { partialRefundCents: 5000 } },
+      { items: [item('b', 10000, 2)], totalCents: 19000, discountCents: 2000, payment: {} },
+    ]);
+    expect(r.revenue).toBe(36000);
+    expect(r.refundedCents).toBe(5000);
+    expect(r.orders).toBe(2);
+    expect(r.avgTicket).toBe(18000);
+    expect(r.productsCents).toBe(40000);
+    expect(r.shippingCents).toBe(3000);
+    expect(r.discountCents).toBe(2000);
+  });
+
+  it('pedido de teste não entra em nada', () => {
+    const r = resumoVendas([{ items: [item('a', 20000)], totalCents: 20000, payment: { abacateSandbox: true } }]);
+    expect(r).toMatchObject({ revenue: 0, orders: 0, productsCents: 0, topProducts: [] });
+  });
+
+  it('troca soma só a diferença paga e não vira pedido nem venda de peça', () => {
+    const r = resumoVendas([
+      { items: [item('a', 20000)], totalCents: 22000, payment: {} },
+      // Peça nova de R$ 250 com R$ 20 de frete; as devolvidas valiam R$ 200.
+      { items: [item('b', 25000)], totalCents: 7000, discountCents: 20000, troca: { origemOrderId: 'x' }, payment: {} },
+    ]);
+    expect(r.revenue).toBe(29000);
+    expect(r.orders).toBe(1);
+    expect(r.topProducts).toEqual([{ name: 'Lençol a', qty: 1, revenue: 20000 }]);
+    expect(r.productsCents + r.shippingCents - r.discountCents).toBe(29000);
+    expect(r.discountCents).toBe(0);
+  });
+
+  it('ticket médio fica em centavos inteiros', () => {
+    const r = resumoVendas([
+      { items: [item('a', 10000)], totalCents: 10000 },
+      { items: [item('a', 10000)], totalCents: 10000 },
+      { items: [item('a', 10001)], totalCents: 10001 },
+    ]);
+    expect(Number.isInteger(r.avgTicket)).toBe(true);
+  });
+});
+
+describe('partesDoPedido', () => {
+  it('troca sem nada a pagar fica zerada', () => {
+    expect(partesDoPedido({ items: [item('b', 15000)], totalCents: 0, discountCents: 17000, troca: {} }))
+      .toEqual({ produtos: 0, frete: 0, desconto: 0 });
+  });
+});
+
+describe('csvCell', () => {
+  it('texto que vira fórmula no Excel fica como texto', () => {
+    expect(csvCell('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
+    expect(csvCell('+5511')).toBe("'+5511");
+    expect(csvCell('-1')).toBe("'-1");
+    expect(csvCell('@SOMA')).toBe("'@SOMA");
+  });
+  it('aspas, ponto e vírgula e quebra de linha', () => {
+    expect(csvCell('a;b')).toBe('"a;b"');
+    expect(csvCell('a\nb')).toBe('"a\nb"');
+    expect(csvCell('189,90')).toBe('189,90');
+  });
+});
+
+describe('inicioDoPeriodoBr', () => {
+  it('começa à meia-noite de Brasília, contando hoje como um dos dias', () => {
+    // 17/12 às 10h em Brasília.
+    const agora = new Date('2026-12-17T13:00:00Z');
+    expect(inicioDoPeriodoBr(1, agora)).toBe('2026-12-17T03:00:00.000Z');
+    expect(inicioDoPeriodoBr(7, agora)).toBe('2026-12-11T03:00:00.000Z');
+    expect(inicioDoPeriodoBr(30, agora)).toBe('2026-11-18T03:00:00.000Z');
+  });
+  it('às 22h de Brasília (já é o dia seguinte em UTC) usa o dia de Brasília', () => {
+    expect(inicioDoPeriodoBr(7, new Date('2026-12-18T01:00:00Z'))).toBe('2026-12-11T03:00:00.000Z');
+  });
+});
