@@ -282,12 +282,12 @@ export default function OrderDetailPage() {
 
   async function confirmReceived() {
     if (!order || !user) return;
-    const ok = await confirmDialog({
+    const { confirmed } = await confirmDialog({
       message: 'Já recebeu o pedido?',
       detail: 'O pedido fica marcado como entregue.',
       confirmLabel: 'Já recebi',
     });
-    if (!ok) return;
+    if (!confirmed) return;
 
     setConfirmingReceived(true);
     setConfirmReceivedError(null);

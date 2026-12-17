@@ -53,13 +53,13 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
   }
 
   async function remove() {
-    const ok = await confirmDialog({
+    const { confirmed } = await confirmDialog({
       message: 'Remover o certificado?',
       detail: 'Nenhuma nota fiscal será emitida até você importar outro.',
       confirmLabel: 'Remover certificado',
       variant: 'danger',
     });
-    if (!ok) return;
+    if (!confirmed) return;
     setBusy(true);
     try {
       await api({ method: 'DELETE' });
