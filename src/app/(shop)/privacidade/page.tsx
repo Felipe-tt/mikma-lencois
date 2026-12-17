@@ -191,6 +191,9 @@ export default async function PrivacidadePage() {
           <>
             <B>Conta:</B> enquanto ela existir. Se você excluir a conta, apagamos o seu perfil, o
             carrinho, os favoritos, as notificações e as suas avaliações.
+            Para impedir o uso repetido de cupons de uma vez por cliente, guardamos um código
+            tirado do CPF, que não permite chegar ao CPF de volta (não o CPF em si), mesmo depois
+            da exclusão.
           </>,
           <>
             <B>Pedidos:</B> por 5 anos, porque a lei fiscal e a do consumidor exigem. Depois disso,
