@@ -6,6 +6,8 @@ import { linesForProduct, packageContents, packageLineText, parseTable, type Pac
 import { feedDescription, feedTitle } from '@/lib/feedText';
 import { foldText } from '@/lib/text';
 import { createHash } from 'node:crypto';
+import { publicCardFees } from '@/lib/gatewayFees';
+import { listedPriceCents } from '@/lib/orderPricing';
 
 // Merchant Center aceita até 150 caracteres no título e 5000 na descrição.
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -39,7 +41,12 @@ export async function GET() {
   // O que vem no pacote de cada tamanho (tabela das Configurações), para a descrição.
   const { columns, rows } = parseTable(s.sizeGuideColumns, s.sizeGuideRows);
   const lines = packageContents(columns, rows);
+  // Preço do cartão, o maior na página do produto: o Google reprova preço
+  // diferente do que a página mostra. Sem sale_price: o desconto do PIX não
+  // vale para todo pagamento, e o Google exige promoção aberta a todos.
+  const cardFees = publicCardFees(s);
   const items = products.flatMap(p => {
+    const price = listedPriceCents(p.priceCents, cardFees);
     const variants = p.variants.length > 0 ? p.variants : [{ sku: p.id, size: '', sizeKey: '', color: '', inStock: false }];
     return variants.map(v => {
       const title = feedTitle({ name: p.name, category: p.category, size: v.size, color: v.color, material: p.material, composition: p.composition });
@@ -56,7 +63,7 @@ export async function GET() {
 <g:link>${escapeXml(p.url)}</g:link>
 ${p.images[0] ? `<g:image_link>${escapeXml(photo(p.id, 0, p.images[0]))}</g:image_link>` : ''}${extra}
 <g:availability>${inStock ? 'in_stock' : 'out_of_stock'}</g:availability>
-<g:price>${brl(p.priceCents)} BRL</g:price>
+<g:price>${brl(price)} BRL</g:price>
 <g:condition>new</g:condition>${p.weightKg ? `\n<g:shipping_weight>${p.weightKg} kg</g:shipping_weight>` : ''}
 <g:brand>Mikma Lençóis</g:brand>
 <g:identifier_exists>no</g:identifier_exists>

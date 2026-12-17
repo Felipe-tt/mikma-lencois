@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import type { PublicCardFees } from '@/lib/gatewayFees';
+import { listedPriceCents } from '@/lib/orderPricing';
 
 const SITE_NAME = 'Mikma Lençóis';
 
@@ -121,5 +123,33 @@ export function reviewsJsonLd(reviews: { userName: string; rating: number; comme
       ...(r.comment?.trim() ? { reviewBody: r.comment.trim() } : {}),
       datePublished: r.createdAt,
     })),
+  };
+}
+
+/**
+ * Oferta (schema.org Offer) da página do produto. O preço é o do cartão, o
+ * mesmo que a página mostra em destaque e o feed do Merchant Center envia:
+ * preço diferente entre página, JSON-LD e feed é reprovado pelo Google.
+ */
+export function productOfferJsonLd(opts: { url: string; priceCents: number; cardFees?: Partial<PublicCardFees>; sellable: boolean; now?: Date }): Record<string, unknown> {
+  const now = opts.now ?? new Date();
+  return {
+    '@type': 'Offer',
+    url: opts.url,
+    priceCurrency: 'BRL',
+    price: (listedPriceCents(opts.priceCents, opts.cardFees) / 100).toFixed(2),
+    // Daqui a um ano (AAAA-MM-DD).
+    priceValidUntil: new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    availability: opts.sellable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    itemCondition: 'https://schema.org/NewCondition',
+    // Direito de arrependimento (CDC art. 49): 7 dias corridos, ver
+    // /trocas-e-devolucoes. O Merchant Center avisa quando falta.
+    hasMerchantReturnPolicy: {
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: 'BR',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: 7,
+      returnMethod: 'https://schema.org/ReturnByMail',
+    },
   };
 }

@@ -13,7 +13,7 @@ import { ProductReviews } from '@/components/product/ProductReviews';
 import { linesForProduct, packageContents, parseTable } from '@/lib/packageContents';
 import { getStoreSettings } from '@/lib/settings';
 import type { Metadata } from 'next';
-import { reviewsJsonLd, sellableStock, shareMeta } from '@/lib/seo';
+import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/seo';
 import { pauseNotice } from '@/lib/salesPause';
 import { serialize, publicProduct } from '@/lib/utils/serialize';
 import { TrackViewItem } from '@/components/product/TrackViewItem';
@@ -178,6 +178,8 @@ export default async function ProductPage({ params }: Props) {
   const productUrl = `${siteUrl}/produtos/${product.id}`;
   // Compras pausadas no painel: fora de estoque para o Google, como no feed
   // do Merchant Center (disponibilidade diferente entre os dois é reprovada).
+  // Taxa do cartão: a mesma no preço da BuyBox e no do JSON-LD.
+  const cardFees = publicCardFees(s);
   const sellable = sellableStock(product.id, product.variants.map(v => v.id), inventory) > 0 && !pauseNotice(s);
 
   const productJsonLd: Record<string, unknown> = {
@@ -192,24 +194,7 @@ export default async function ProductPage({ params }: Props) {
     brand: { '@type': 'Brand', name: 'Mikma Lençóis' },
     material: product.composition || DEFAULT_COMPOSITION,
     ...(s.productOrigin?.trim() ? { countryOfOrigin: s.productOrigin.trim() } : {}),
-    offers: {
-      '@type': 'Offer',
-      url: productUrl,
-      priceCurrency: 'BRL',
-      price: (product.price / 100).toFixed(2),
-      priceValidUntil: oneYearFromToday(),
-      availability: sellable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      itemCondition: 'https://schema.org/NewCondition',
-      // Direito de arrependimento (CDC art. 49): 7 dias corridos, ver
-      // /trocas-e-devolucoes. O Merchant Center avisa quando falta.
-      hasMerchantReturnPolicy: {
-        '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'BR',
-        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-        merchantReturnDays: 7,
-        returnMethod: 'https://schema.org/ReturnByMail',
-      },
-    },
+    offers: productOfferJsonLd({ url: productUrl, priceCents: product.price, cardFees, sellable }),
   };
   Object.assign(productJsonLd, reviewsJsonLd(reviews));
 
@@ -299,7 +284,7 @@ export default async function ProductPage({ params }: Props) {
                 inventory={inventory}
                 pixDiscountThresholdCents={s.pixDiscountThresholdCents ?? 0}
                 pixDiscountPct={s.pixDiscountPct ?? 0}
-                cardFees={publicCardFees(s)}
+                cardFees={cardFees}
                 fronhaOptions={fronhaOptions}
                 fronhaInventory={fronhaInventory}
                 packageLines={packageLines}
@@ -311,7 +296,7 @@ export default async function ProductPage({ params }: Props) {
                 inventory={inventory}
                 pixDiscountThresholdCents={s.pixDiscountThresholdCents ?? 0}
                 pixDiscountPct={s.pixDiscountPct ?? 0}
-                cardFees={publicCardFees(s)}
+                cardFees={cardFees}
                 packageLines={packageLines}
                 packageNote={sizeGuideNote}
               />
@@ -396,9 +381,4 @@ export default async function ProductPage({ params }: Props) {
       )}
     </div>
   );
-}
-
-/** Data (AAAA-MM-DD) daqui a um ano, para o priceValidUntil do JSON-LD. */
-function oneYearFromToday() {
-  return new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
