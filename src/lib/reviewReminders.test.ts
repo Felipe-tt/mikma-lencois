@@ -6,11 +6,18 @@ const authUsers: Record<string, { email?: string; displayName?: string; provider
 const sent: { to: string; subject: string; text: string }[] = [];
 let failNext: string | null = null;
 
+const DELETE = Symbol('delete');
+let runs = 0;
+
 function ref(col: string, id: string) {
   return {
     id,
     get: async () => ({ exists: !!data[col]?.[id], data: () => data[col]?.[id] }),
-    update: async (v: Doc) => { data[col][id] = { ...data[col][id], ...v }; },
+    update: async (v: Doc) => {
+      const next = { ...data[col][id], ...v };
+      for (const [k, x] of Object.entries(v)) if (x === DELETE) delete next[k];
+      data[col][id] = next;
+    },
   };
 }
 function query(col: string, filters: [string, string, unknown][] = [], page: { after?: string; n?: number } = {}) {
@@ -37,7 +44,16 @@ function query(col: string, filters: [string, string, unknown][] = [], page: { a
 }
 
 vi.mock('@/lib/firebase/admin', () => ({
-  adminDb: { collection: (col: string) => ({ ...query(col), doc: (id: string) => ref(col, id) }) },
+  adminDb: {
+    collection: (col: string) => ({ ...query(col), doc: (id: string) => ref(col, id) }),
+    runTransaction: async (fn: (tx: unknown) => Promise<unknown>) => {
+      runs++;
+      return fn({
+        get: (r: { get: () => Promise<unknown> }) => r.get(),
+        update: (r: { update: (v: Doc) => Promise<void> }, v: Doc) => { void r.update(v); },
+      });
+    },
+  },
   adminAuth: {
     getUser: async (uid: string) => {
       const u = authUsers[uid];
@@ -46,6 +62,7 @@ vi.mock('@/lib/firebase/admin', () => ({
     },
   },
 }));
+vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DELETE } }));
 vi.mock('@/lib/email', () => ({
   emailEnabled: () => true,
   sendEmail: async (m: { to: string; subject: string; text: string }) => {
@@ -71,6 +88,7 @@ beforeEach(() => {
   for (const k of Object.keys(authUsers)) delete authUsers[k];
   sent.length = 0;
   failNext = null;
+  runs = 0;
   authUsers.ana = { email: 'ana@x.com', providerData: [{ providerId: 'password' }] };
   authUsers.convidado = { providerData: [] };
   data.users = { ana: { email: 'ana@x.com', name: 'Ana Souza' }, convidado: { email: 'c@x.com' } };
@@ -121,6 +139,15 @@ describe('lembrete de avaliação', () => {
     failNext = 'invalid_to_address';
     await sendReviewReminders(NOW);
     expect(data.orders.p1.reviewReminderResult).toBe('email recusado');
+  });
+
+  it('duas rodadas ao mesmo tempo mandam um lembrete só (marca antes de enviar)', async () => {
+    data.orders = { p1: order('ana', 6, [['a', 'A']]) };
+    const [a, b] = await Promise.all([sendReviewReminders(NOW), sendReviewReminders(NOW)]);
+    expect(runs).toBe(2);
+    expect(a.sent + b.sent).toBe(1);
+    expect(sent).toHaveLength(1);
+    expect(data.orders.p1.reviewReminderResult).toBe('enviado');
   });
 
   it('com o link do Google: convidado recebe o convite e o cliente com conta também vê o link', async () => {
