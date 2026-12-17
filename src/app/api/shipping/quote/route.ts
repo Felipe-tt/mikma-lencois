@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { tooManyRequests, validateBody, getClientIp, isValidCart } from '@/lib/security';
-import { getSettings } from '@/lib/settings';
+import { getSettingsNow } from '@/lib/settings';
 import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
 import { cartCouponDiscountCents } from '@/lib/orders/cartCoupon';
@@ -41,8 +41,10 @@ export async function POST(req: NextRequest) {
     if (!parsedBody.ok) return parsedBody.response;
     const { destCep } = parsedBody.data;
 
-    const [settings, cartSnap] = await Promise.all([
-      getSettings(),
+    // Configurações lidas agora, como no pagamento: a cotação mostrada no
+    // checkout é a mesma que será cobrada (o cache de 1 min é por instância).
+    const [{ settings }, cartSnap] = await Promise.all([
+      getSettingsNow(),
       adminDb.collection('carts').doc(uid).get(),
     ]);
 

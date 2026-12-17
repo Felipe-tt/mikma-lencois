@@ -4,6 +4,7 @@ import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { revalidateProduct } from '@/lib/revalidateProduct';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
 import { readJson } from '@/lib/body';
+import { clearSettingsCache } from '@/lib/settings';
 
 /**
  * Revalida as páginas públicas da loja (ISR) depois de uma mudança de
@@ -46,6 +47,9 @@ export async function POST(req: NextRequest) {
   // (ex: /produtos/[slug]) sem precisar listar cada uma individualmente.
   revalidatePath('/', 'layout');
   revalidateTag('settings', { expire: 0 });
+  // Cache de 1 min do getSettings (frete, desconto PIX nas rotas da API):
+  // nesta instância vale na hora; na outra, no fim do minuto.
+  clearSettingsCache();
   revalidateTag('products', { expire: 0 });
 
   return NextResponse.json({ ok: true });

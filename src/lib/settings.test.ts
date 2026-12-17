@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
+const doc = vi.hoisted(() => ({ data: {} as Record<string, unknown>, reads: 0 }));
+vi.mock('@/lib/firebase/admin', () => ({
+  adminDb: { collection: () => ({ doc: () => ({ get: async () => { doc.reads++; return { exists: true, data: () => ({ ...doc.data }) }; } }) }) },
+}));
 vi.mock('next/cache', () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 
-const { withPublicOffer } = await import('./settings');
+const { withPublicOffer, getSettings, getSettingsNow, clearSettingsCache } = await import('./settings');
 const { STORE_DEFAULTS } = await import('./store-settings');
 
 describe('withPublicOffer', () => {
@@ -26,5 +29,31 @@ describe('withPublicOffer', () => {
   it('sem frete grátis configurado, nada muda', () => {
     const semFrete = { ...base, freeShippingThresholdCents: 0, topbarText: 'Retirada grátis na loja' };
     expect(withPublicOffer(semFrete, -60000)).toBe(semFrete);
+  });
+});
+
+describe('getSettingsNow', () => {
+  it('o pagamento lê o valor salvo agora, mesmo com o cache de 1 min cheio', async () => {
+    clearSettingsCache();
+    doc.data = { pixDiscountPct: 10 };
+    expect((await getSettings()).pixDiscountPct).toBe(10);
+    doc.data = { pixDiscountPct: 5, salesPaused: true, salesPausedMessage: 'Voltamos segunda.' };
+    expect((await getSettings()).pixDiscountPct).toBe(10); // cache da instância
+    const now = await getSettingsNow();
+    expect(now.settings.pixDiscountPct).toBe(5);
+    expect(now.pausedNotice).toBeTruthy();
+    // E renova o cache desta instância.
+    expect((await getSettings()).pixDiscountPct).toBe(5);
+  });
+
+  it('clearSettingsCache faz a próxima leitura ir ao banco', async () => {
+    doc.data = { pixDiscountPct: 7 };
+    await getSettings();
+    const antes = doc.reads;
+    await getSettings();
+    expect(doc.reads).toBe(antes);
+    clearSettingsCache();
+    await getSettings();
+    expect(doc.reads).toBe(antes + 1);
   });
 });
