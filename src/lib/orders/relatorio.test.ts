@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvCell, partesDoPedido, resumoVendas } from './relatorio';
+import { csvCell, inicioDoPeriodoBr, partesDoPedido, resumoVendas } from './relatorio';
 
 const item = (productId: string, unitPrice: number, quantity = 1) => ({ productId, productName: `Lençol ${productId}`, unitPrice, quantity });
 
@@ -64,5 +64,18 @@ describe('csvCell', () => {
     expect(csvCell('a;b')).toBe('"a;b"');
     expect(csvCell('a\nb')).toBe('"a\nb"');
     expect(csvCell('189,90')).toBe('189,90');
+  });
+});
+
+describe('inicioDoPeriodoBr', () => {
+  it('começa à meia-noite de Brasília, contando hoje como um dos dias', () => {
+    // 17/12 às 10h em Brasília.
+    const agora = new Date('2026-12-17T13:00:00Z');
+    expect(inicioDoPeriodoBr(1, agora)).toBe('2026-12-17T03:00:00.000Z');
+    expect(inicioDoPeriodoBr(7, agora)).toBe('2026-12-11T03:00:00.000Z');
+    expect(inicioDoPeriodoBr(30, agora)).toBe('2026-11-18T03:00:00.000Z');
+  });
+  it('às 22h de Brasília (já é o dia seguinte em UTC) usa o dia de Brasília', () => {
+    expect(inicioDoPeriodoBr(7, new Date('2026-12-18T01:00:00Z'))).toBe('2026-12-11T03:00:00.000Z');
   });
 });

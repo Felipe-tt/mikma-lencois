@@ -1,4 +1,5 @@
 import { refundedCents } from '@/lib/orders/refunded';
+import { inicioDoDiaBr } from '@/lib/utils/format';
 
 /**
  * Contas dos Relatórios e do Início, num lugar só e testadas.
@@ -92,4 +93,14 @@ export function resumoVendas(pedidos: PedidoRelatorio[]): ResumoVendas {
 export function csvCell(v: string): string {
   const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
   return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/**
+ * Início dos "últimos N dias": meia-noite de Brasília de N-1 dias atrás
+ * (hoje conta como um dos dias), em ISO UTC como o createdAt. Antes a
+ * janela corria a partir da hora do aparelho: o primeiro dia entrava pela
+ * metade e um celular fora do fuso cortava em outra hora.
+ */
+export function inicioDoPeriodoBr(dias: number, agora: Date = new Date()): string {
+  return inicioDoDiaBr(new Date(agora.getTime() - (dias - 1) * 86_400_000));
 }

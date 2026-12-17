@@ -10,7 +10,7 @@ import type { Order } from '@/types';
 import { refundedCents } from '@/lib/orders/refunded';
 import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import { downloadBlob } from '@/lib/download';
-import { csvCell, ehTeste, partesDoPedido, resumoVendas, type ResumoVendas } from '@/lib/orders/relatorio';
+import { csvCell, ehTeste, inicioDoPeriodoBr, partesDoPedido, resumoVendas, type ResumoVendas } from '@/lib/orders/relatorio';
 
 type Period = '7d' | '30d' | '90d';
 // Faturamento separado (produtos, frete, descontos): frete é repassado à
@@ -76,8 +76,6 @@ export default function RelatoriosPage() {
     setError(null);
     try {
       const days = PERIODS.find(p => p.id === period)!.days;
-      const since = new Date();
-      since.setDate(since.getDate() - days);
 
       // createdAt é gravado como string ISO (new Date().toISOString() em
       // create-pix/create-checkout), então o corte do período também tem
@@ -91,7 +89,7 @@ export default function RelatoriosPage() {
       const snap = await getDocs(query(
         collection(db, 'orders'),
         where('status', 'in', ['paid', 'preparing', 'shipped', 'delivered']),
-        where('createdAt', '>=', since.toISOString()),
+        where('createdAt', '>=', inicioDoPeriodoBr(days)),
         orderBy('createdAt', 'desc'),
       ));
 
