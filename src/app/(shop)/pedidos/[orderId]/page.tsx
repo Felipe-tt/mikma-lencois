@@ -11,6 +11,7 @@ import { BackLink } from '@/components/ui/BackLink';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { ReturnRequestCard } from '@/components/order/ReturnRequestCard';
 import { DesistirCard } from '@/components/order/DesistirCard';
+import { orderBreakdown, type OrderBreakdownInput } from '@/lib/orders/orderBreakdown';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAuth } from '@/lib/auth/AuthContext';
 
@@ -619,12 +620,7 @@ export default function OrderDetailPage() {
                 {/* Conta fechada como no checkout: antes os itens somavam
                     R$ 379,80 e o total dizia R$ 404,80, sem o frete. */}
                 {(() => {
-                  const o = order as typeof order & { productsCents?: number; shippingCents?: number; pixDiscountCents?: number; couponDiscountCents?: number };
-                  const products = o.productsCents ?? order.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
-                  const discount = order.discountCents ?? 0;
-                  const shipping = o.shippingCents ?? Math.max(0, order.totalCents - products + discount);
-                  const pix = o.pixDiscountCents ?? 0;
-                  const coupon = o.couponDiscountCents ?? (discount - pix);
+                  const { products, shipping, pix, coupon, cardFee } = orderBreakdown(order as OrderBreakdownInput);
                   return (
                     <div className="flex flex-col gap-2 px-5 py-3.5 text-sm">
                       <div className="flex justify-between text-mid">
@@ -642,6 +638,11 @@ export default function OrderDetailPage() {
                       {coupon > 0 && (
                         <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
                           <span>Cupom{order.couponCode ? ` ${order.couponCode}` : ''}</span><span className="tabular-nums">− {formatCurrency(coupon)}</span>
+                        </div>
+                      )}
+                      {cardFee > 0 && (
+                        <div className="flex justify-between text-mid">
+                          <span>Taxa do cartão</span><span className="tabular-nums">+ {formatCurrency(cardFee)}</span>
                         </div>
                       )}
                     </div>

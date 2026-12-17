@@ -23,6 +23,7 @@ import { isGuestToken } from '@/lib/guestAccess';
 import { cardAddressKey, cardEnv, deleteSavedCard, lockSavedCard, saveCardFromCharge, savedCardToken, touchSavedCard, unlockSavedCard, type CardEnv } from '@/lib/savedCards';
 import { notifyCardSaved } from '@/lib/savedCardAlert';
 import { requestPlace } from '@/lib/requestPlace';
+import { formatCurrency } from '@/lib/utils/format';
 
 // Ver nota equivalente em create-pix/route.ts.
 
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
     const minCard = cardMinCents(settings.creditMinOrderCents);
     if (cardBaseCents < minCard) {
       return NextResponse.json(
-        { error: `Pagamento por cartão disponível a partir de R$ ${(minCard / 100).toFixed(2)}` },
+        { error: `Pagamento por cartão disponível a partir de ${formatCurrency(minCard)}` },
         { status: 422 }
       );
     }
