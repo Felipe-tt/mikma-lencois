@@ -111,7 +111,21 @@ export function ledgerFromOrders(orders: LedgerOrder[]): { collectedCents: numbe
   return { collectedCents, spentCents };
 }
 
-/** Refaz o caixa de frete lendo os pedidos (chamado ao apagar pedido e ao abrir o painel). */
+/**
+ * Caixa de frete gravado (uma leitura): o painel abre com ele. Sem o
+ * documento ainda, refaz a partir dos pedidos.
+ */
+export async function readShippingLedger(): Promise<ShippingLedger> {
+  const snap = await LEDGER_REF().get();
+  if (!snap.exists) return recomputeShippingLedger();
+  const d = snap.data()!;
+  const collectedCents = d.collectedCents ?? 0;
+  const spentCents = d.spentCents ?? 0;
+  const at = d.updatedAt as { toDate?: () => Date } | undefined;
+  return { collectedCents, spentCents, balanceCents: collectedCents - spentCents, updatedAt: at?.toDate?.().toISOString() };
+}
+
+/** Refaz o caixa de frete lendo todos os pedidos (ao apagar pedido, no botão Recalcular e 1 vez por dia). */
 export async function recomputeShippingLedger(): Promise<ShippingLedger> {
   const snap = await adminDb.collection('orders')
     .select('status', 'shippingCents', 'payment.abacateSandbox', 'delivery.carrier', 'delivery.shippingCostCents', 'delivery.realPriceCents', 'delivery.uberSandbox',

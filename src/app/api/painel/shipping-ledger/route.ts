@@ -1,13 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireStaff } from '@/lib/security';
-import { recomputeShippingLedger } from '@/lib/shipping-ledger';
+import { readShippingLedger, recomputeShippingLedger } from '@/lib/shipping-ledger';
 
-// Refaz o saldo a partir dos pedidos a cada leitura: pedido apagado (pelo
-// painel ou direto no banco) deixa de contar sem depender de quem apagou.
+// Abrir o painel lê o saldo gravado (uma leitura). Refazer lendo todos os
+// pedidos fica para o POST (apagar pedido, botão Recalcular) e para a rotina
+// diária, que pega também pedido apagado direto no banco.
 export async function GET(req: NextRequest) {
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
 
-  const ledger = await recomputeShippingLedger();
-  return NextResponse.json(ledger);
+  return NextResponse.json(await readShippingLedger());
+}
+
+export async function POST(req: NextRequest) {
+  const decoded = await requireStaff(req);
+  if (decoded instanceof NextResponse) return decoded;
+
+  return NextResponse.json(await recomputeShippingLedger());
 }
