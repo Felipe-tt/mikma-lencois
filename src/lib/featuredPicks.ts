@@ -10,9 +10,12 @@
 const CAT_ORDER = ['Jogos de cama', 'Lençóis', 'Fronhas'];
 const CAP: Record<string, number> = { Fronhas: 2 };
 
-/** Número da semana desde 1970, contado a partir de segunda-feira. */
+/**
+ * Número da semana desde 1970, a partir de segunda-feira no horário de
+ * Brasília (UTC-3): em UTC a vitrine virava domingo às 21h.
+ */
 export function weekSeed(now: Date = new Date()): number {
-  return Math.floor((now.getTime() / 86_400_000 + 3) / 7);
+  return Math.floor(((now.getTime() - 3 * 3_600_000) / 86_400_000 + 3) / 7);
 }
 
 /** Embaralha de forma estável a partir da semente (mulberry32). */

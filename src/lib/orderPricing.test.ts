@@ -9,6 +9,8 @@ import {
   cardMinCents,
   maxInstallments,
   validateCoupon,
+  couponExpired,
+  couponExpiryDate,
   computePixDiscountCents,
   computePixTotalCents,
   computeCardTotalCents,
@@ -89,7 +91,7 @@ describe('validateCoupon', () => {
     const r = validateCoupon({ ...base, minOrderCents: 20000 }, 10000);
     expect(r.valid).toBe(false);
     expect(r.reason).toMatch(/mínimo/i);
-    expect(r.reason).toContain('200.00');
+    expect(r.reason).toContain('200,00');
   });
 
   it('aceita quando o pedido bate exatamente o mínimo exigido', () => {
@@ -100,6 +102,48 @@ describe('validateCoupon', () => {
   it('não deixa usedCount ausente quebrar a checagem de maxUses', () => {
     const r = validateCoupon({ ...base, maxUses: 1 }, 10000); // usedCount undefined
     expect(r.valid).toBe(true);
+  });
+
+  it('valor vazio, negativo ou tipo estranho no cadastro: cupom não vale (nada de NaN)', () => {
+    for (const bad of [
+      { ...base, value: NaN }, { ...base, value: undefined as unknown as number },
+      { ...base, value: -10 }, { ...base, value: 0 }, { ...base, value: Infinity },
+      { ...base, type: 'frete' as 'percent' },
+    ]) {
+      const r = validateCoupon(bad, 10000);
+      expect(r).toEqual({ valid: false, reason: 'Cupom indisponível', discountCents: 0 });
+    }
+  });
+
+  it('desconto fixo quebrado vira centavo inteiro', () => {
+    expect(validateCoupon({ ...base, type: 'fixed', value: 1999.6 }, 10000).discountCents).toBe(2000);
+  });
+
+  it('validade só com a data vale até o fim do dia em Brasília', () => {
+    const c = { ...base, expiresAt: '2026-12-24' };
+    expect(validateCoupon(c, 10000, new Date('2026-12-24T23:30:00-03:00')).valid).toBe(true);
+    expect(validateCoupon(c, 10000, new Date('2026-12-25T00:00:00-03:00')).valid).toBe(false);
+  });
+
+  it('validade como Date ou Timestamp do Firestore vale como a data', () => {
+    const now = new Date('2026-12-20T12:00:00Z');
+    const fim = new Date('2026-12-24T23:59:59Z');
+    const secs = Math.floor(fim.getTime() / 1000);
+    for (const expiresAt of [fim, { toDate: () => fim }, { seconds: secs, nanoseconds: 0 }]) {
+      expect(validateCoupon({ ...base, expiresAt }, 10000, now).valid).toBe(true);
+      expect(validateCoupon({ ...base, expiresAt }, 10000, new Date('2026-12-25T00:00:00Z')).reason).toMatch(/expirado/i);
+    }
+    expect(couponExpiryDate({ seconds: secs })?.getTime()).toBe(secs * 1000);
+  });
+
+  it('Date inválida ou objeto sem data contam como vencidos', () => {
+    for (const expiresAt of [new Date('x'), { toDate: () => 'x' }, { foo: 1 }] as never[]) {
+      expect(couponExpired(expiresAt)).toBe(true);
+    }
+  });
+
+  it('validade ilegível conta como vencida', () => {
+    expect(validateCoupon({ ...base, expiresAt: 'amanhã' }, 10000).reason).toMatch(/expirado/i);
   });
 });
 

@@ -10,15 +10,19 @@ import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { Field } from '@/components/ui/Field';
 import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
 import { formatCurrency } from '@/lib/utils/format';
+import { couponExpired, couponExpiryDate, type CouponExpiry } from '@/lib/orderPricing';
 
 type Coupon = {
   id: string; code: string; type: 'percent' | 'fixed'; value: number;
-  minOrderCents: number; maxUses: number; usedCount: number; active: boolean; expiresAt: string;
+  minOrderCents: number; maxUses: number; usedCount: number; active: boolean; expiresAt?: CouponExpiry;
   maxUsesPerCustomer?: number | null; firstPurchaseOnly?: boolean;
 };
 type FormState = { code: string; type: 'percent' | 'fixed'; value: number; minOrderReais: number; maxUses: number; expiresAt: string; perCustomer: number; firstPurchaseOnly: boolean };
 /** perCustomer 0 = sem limite por cliente. Novo cupom: 1 uso por cliente. */
 const EMPTY: FormState = { code: '', type: 'percent', value: 10, minOrderReais: 0, maxUses: 100, expiresAt: '', perCustomer: 1, firstPurchaseOnly: false };
+
+/** Hoje em Brasília, no formato do campo de data (AAAA-MM-DD). */
+const todayInBrasilia = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 
 export default function CuponsPage() {
   const [coupons, setCoupons] = useState<Coupon[] | null>(null);
@@ -43,7 +47,9 @@ export default function CuponsPage() {
     if (!/^[A-Z0-9_-]{3,30}$/.test(code)) { setError('Use só letras, números, - ou _ (de 3 a 30).'); return; }
     if (!(form.value > 0)) { setError('Digite um valor de desconto maior que zero.'); return; }
     if (form.type === 'percent' && form.value > 100) { setError('A porcentagem vai até 100%.'); return; }
-    if (form.minOrderReais < 0 || form.maxUses < 1) { setError('Confira o pedido mínimo e o limite de usos.'); return; }
+    if (!(form.minOrderReais >= 0) || !Number.isInteger(form.maxUses) || form.maxUses < 1) { setError('Confira o pedido mínimo e o limite de usos.'); return; }
+    // Data já passada criava um cupom que nasce vencido.
+    if (form.expiresAt && form.expiresAt < todayInBrasilia()) { setError('A data de validade já passou.'); return; }
     if (form.type === 'fixed' && form.minOrderReais > 0 && form.value > form.minOrderReais) { setError('O desconto não pode ser maior que o pedido mínimo.'); return; }
     setSaving(true); setError('');
     try {
@@ -256,7 +262,11 @@ export default function CuponsPage() {
                   Usado <strong>{c.usedCount ?? 0}</strong>{c.maxUses ? <> de <strong>{c.maxUses}</strong></> : null} {(c.usedCount ?? 0) === 1 && !c.maxUses ? 'vez' : 'vezes'}{!c.maxUses && ' · sem limite'}
                   {c.maxUsesPerCustomer ? ` · ${c.maxUsesPerCustomer === 1 ? '1 vez' : `${c.maxUsesPerCustomer} vezes`} por cliente` : ''}
                   {c.firstPurchaseOnly ? ' · só primeira compra' : ''}
-                  {c.expiresAt && ` · Válido até ${new Date(c.expiresAt.length === 10 ? `${c.expiresAt}T12:00:00` : c.expiresAt).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`}
+                  {/* Ativo, mas o cliente já não consegue usar: sem o aviso o
+                      lojista achava que o cupom ainda valia. */}
+                  {c.maxUses && (c.usedCount ?? 0) >= c.maxUses ? <strong className="text-red-700"> · esgotado</strong> : null}
+                  {c.expiresAt && couponExpired(c.expiresAt) ? <strong className="text-red-700"> · vencido</strong> : null}
+                  {c.expiresAt && ` · Válido até ${couponExpiryDate(c.expiresAt)?.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) ?? 'data ilegível'}`}
                 </span>
                 <button onClick={() => remove(c.id)} className="-mr-2 inline-flex min-h-10 items-center px-2 font-semibold text-red-700 transition-colors hover:text-red-800">Apagar</button>
               </div>
