@@ -209,6 +209,9 @@ describe('POST /api/delivery (Uber Direct, custo recotado)', () => {
     expect(res.status).toBe(409);
     expect(json.error).toBe('overspend_confirmation_required');
     expect(json.overspendCents).toBe(1100);
+    // Valores em reais no formato da loja (antes saía "R$ 26.00").
+    expect(json.message.replace(/\u00a0/g, ' ')).toContain('Uber Direct (R$ 26,00)');
+    expect(json.message.replace(/\u00a0/g, ' ')).toContain('checkout (R$ 15,00)');
     expect(uberCreateDelivery).not.toHaveBeenCalled();
   });
 });

@@ -6,6 +6,7 @@ import { db } from '@/lib/firebase/db';
 import { variantLabel } from '@/lib/variantLabel';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order, Product } from '@/types';
+import { escolhaInicial, variacaoAoTrocarProduto, variacaoEfetiva, type Escolha } from '@/lib/trocaEscolha';
 
 export interface NovaEscolhida { no: string; productId: string; variantId: string; quantity: number }
 export interface Cotacao { diferencaCents: number; freteCents: number; saldoCents: number; freteLabel: string }
@@ -23,8 +24,8 @@ export function NovasPecas({ order, qty, defeito, getToken, onChange }: {
   onChange: (v: { novos: NovaEscolhida[]; cotacao: Cotacao | null; pronto: boolean }) => void;
 }) {
   const [produtos, setProdutos] = useState<Product[] | null>(null);
-  const [escolha, setEscolha] = useState<Record<string, { productId: string; variantId: string }>>(() =>
-    Object.fromEntries(order.items.map(i => [i.sku, { productId: i.productId, variantId: i.variant.id }])));
+  // Começa sem tamanho e cor: o cliente escolhe (ver lib/trocaEscolha).
+  const [escolha, setEscolha] = useState<Record<string, Escolha>>(() => escolhaInicial(order.items));
   const [cotacao, setCotacao] = useState<Cotacao | null>(null);
   const [cotando, setCotando] = useState(false);
   const [erro, setErro] = useState('');
@@ -37,9 +38,12 @@ export function NovasPecas({ order, qty, defeito, getToken, onChange }: {
   }, [defeito]);
 
   const linhas = order.items.filter(i => (qty[i.sku] ?? 0) > 0);
-  const novos: NovaEscolhida[] = useMemo(() => linhas.map(i => ({
-    no: i.sku, productId: escolha[i.sku]?.productId ?? i.productId, variantId: escolha[i.sku]?.variantId ?? i.variant.id, quantity: qty[i.sku],
-  })), [linhas, escolha, qty]);
+  const novos: NovaEscolhida[] = useMemo(() => linhas.map(i => {
+    const e = escolha[i.sku] ?? { productId: i.productId, variantId: '' };
+    const variants = produtos?.find(p => p.id === e.productId)?.variants;
+    return { no: i.sku, productId: e.productId, variantId: variacaoEfetiva(e, variants), quantity: qty[i.sku] };
+  }), [linhas, escolha, qty, produtos]);
+  const faltaEscolher = novos.some(n => !n.variantId);
   const chave = JSON.stringify(novos);
 
   // Cotação no servidor: preço da peça nova e frete até o endereço do pedido.
@@ -47,7 +51,7 @@ export function NovasPecas({ order, qty, defeito, getToken, onChange }: {
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (defeito) { onChange({ novos: novos.map(n => ({ ...n, productId: order.items.find(i => i.sku === n.no)!.productId, variantId: order.items.find(i => i.sku === n.no)!.variant.id })), cotacao: null, pronto: true }); return; }
-    if (!novos.length) { setCotacao(null); onChange({ novos, cotacao: null, pronto: false }); return; }
+    if (!novos.length || faltaEscolher) { setCotacao(null); setCotando(false); onChange({ novos, cotacao: null, pronto: false }); return; }
     let vivo = true;
     setCotando(true); setErro(''); onChange({ novos, cotacao: null, pronto: false });
     const t = setTimeout(async () => {
@@ -97,26 +101,28 @@ export function NovasPecas({ order, qty, defeito, getToken, onChange }: {
             <select aria-label={`Peça nova no lugar de ${i.productName}`} value={atual.productId} disabled={!produtos}
               onChange={e => {
                 const p = produtos?.find(x => x.id === e.target.value);
-                setEscolha(s => ({ ...s, [i.sku]: { productId: e.target.value, variantId: p?.variants[0]?.id ?? '' } }));
+                setEscolha(s => ({ ...s, [i.sku]: { productId: e.target.value, variantId: variacaoAoTrocarProduto(p?.variants) } }));
               }}
               className="border border-mist bg-paper h-11 w-full min-w-0 truncate rounded-lg px-3 text-[14px] text-ink">
               {!produtos && <option>Carregando…</option>}
+              {produtos && !prod && <option value={atual.productId} disabled>Escolha a peça</option>}
               {opcoes.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
             {prod && <p className="tabular-nums text-[12px] text-mid">{formatCurrency(prod.price)} cada</p>}
             {prod && prod.variants.length > 1 && (
-              <select aria-label={`Tamanho e cor da peça nova no lugar de ${i.productName}`} value={atual.variantId}
+              <select aria-label={`Tamanho e cor da peça nova no lugar de ${i.productName}`} value={variacaoEfetiva(atual, prod.variants)}
                 onChange={e => setEscolha(s => ({ ...s, [i.sku]: { ...s[i.sku], variantId: e.target.value } }))}
                 className="border border-mist bg-paper h-11 w-full min-w-0 truncate rounded-lg px-3 text-[14px] text-ink">
-                {prod.variants.map(v => <option key={v.id} value={v.id}>{variantLabel(v)}</option>)}
+                <option value="" disabled>Escolha o tamanho e a cor</option>
+                {prod.variants.map(v => <option key={v.id} value={v.id}>{variantLabel(v)}{v.id === i.variant.id && prod.id === i.productId ? ' (a que você tem)' : ''}</option>)}
               </select>
             )}
           </div>
         );
       })}
       <div className="flex flex-col gap-0.5 rounded-xl bg-warm/60 px-3 py-2.5 text-[12.5px] text-mid" aria-live="polite">
-        {cotando || !cotacao ? (
-          <span>{erro || 'Calculando o valor…'}</span>
+        {faltaEscolher || cotando || !cotacao ? (
+          <span>{faltaEscolher ? 'Escolha o tamanho e a cor da peça nova para ver o valor.' : erro || 'Calculando o valor…'}</span>
         ) : (
           <>
             {cotacao.diferencaCents !== 0 && (
