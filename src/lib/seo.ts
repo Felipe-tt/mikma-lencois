@@ -72,3 +72,54 @@ export function shareMeta(opts: {
     twitter: { card: 'summary_large_image', title, description: opts.description, images: images.map(i => i.url) },
   };
 }
+
+/**
+ * Indexação de /produtos. Categoria que não existe no catálogo (link velho
+ * ou digitado) vira lista vazia: fica fora do índice e aponta para o
+ * catálogo geral, senão cada ?categoria=qualquer-coisa era uma página
+ * própria no Google. Busca também não entra.
+ */
+export function catalogIndexing(opts: { categoria?: string; q?: string; categories: string[] }): { canonical: string; index: boolean } {
+  // Catálogo vazio é falha de leitura: sem lista não dá para julgar.
+  const known = !!opts.categoria && (opts.categories.length === 0 || opts.categories.includes(opts.categoria));
+  const canonical = known ? `/produtos?categoria=${encodeURIComponent(opts.categoria!)}` : '/produtos';
+  return { canonical, index: !opts.q && (!opts.categoria || known) };
+}
+
+/**
+ * Peças à venda inteiras, só das variações que o produto ainda tem: estoque
+ * de variação removida não conta (a página não deixa comprar). Meio par de
+ * fronha também não. Mesma conta da caixa de compra e do feed do Google.
+ */
+export function sellableStock(productId: string, variantIds: string[], inventory: { sku: string; quantity: number; reserved: number }[]): number {
+  const skus = new Set(variantIds.map(v => `${productId}_${v}`));
+  return inventory
+    .filter(i => skus.has(i.sku))
+    .reduce((sum, i) => sum + Math.max(0, Math.floor((i.quantity ?? 0) - (i.reserved ?? 0))), 0);
+}
+
+/**
+ * Nota média e avaliações para o JSON-LD do produto. O comentário é
+ * opcional: a contagem é de notas (ratingCount), e avaliação sem texto
+ * sai sem reviewBody (texto vazio o Google aponta como problema).
+ */
+export function reviewsJsonLd(reviews: { userName: string; rating: number; comment?: string; createdAt: string }[]): Record<string, unknown> {
+  if (reviews.length === 0) return {};
+  const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
+  return {
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: avg.toFixed(1),
+      ratingCount: reviews.length,
+      bestRating: 5,
+      worstRating: 1,
+    },
+    review: reviews.slice(0, 5).map(r => ({
+      '@type': 'Review',
+      author: { '@type': 'Person', name: r.userName },
+      reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+      ...(r.comment?.trim() ? { reviewBody: r.comment.trim() } : {}),
+      datePublished: r.createdAt,
+    })),
+  };
+}
