@@ -27,10 +27,10 @@ async function pedido(status: 'paid' | 'shipped') {
   });
 }
 
-/** Toca em Cancelar no diálogo e espera ele fechar. */
-async function cancelar(page: Page) {
+/** Toca no botão de fechar do diálogo (Cancelar ou outro rótulo) e espera ele fechar. */
+async function cancelar(page: Page, rotulo = 'Cancelar') {
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await dialog.getByRole('button', { name: rotulo, exact: true }).click();
   await expect(dialog).toHaveCount(0);
   // Tempo para uma chamada indevida ao servidor chegar ao banco.
   await page.waitForTimeout(1_500);
@@ -59,7 +59,7 @@ test('"Já recebeu o pedido?": Cancelar não marca como entregue', async ({ page
   await expect(page.getByRole('button', { name: 'Já recebi meu pedido' }).first()).toBeVisible();
 });
 
-test('"Desistir da compra?": Cancelar não pede a desistência, e "Manter o pedido?" com Cancelar segue desistindo', async ({ page }) => {
+test('"Desistir da compra?": Manter o pedido não pede a desistência, e "Manter o pedido?" com Cancelar segue desistindo', async ({ page }) => {
   test.setTimeout(120_000);
   const orderRef = await pedido('paid');
   await login(page, EMAIL, SENHA);
@@ -68,7 +68,7 @@ test('"Desistir da compra?": Cancelar não pede a desistência, e "Manter o pedi
   // Cancelar na desistência: nada muda, o pedido segue.
   await page.getByRole('button', { name: 'Desistir da compra' }).click();
   await expect(page.getByRole('dialog')).toContainText('Desistir da compra?');
-  await cancelar(page);
+  await cancelar(page, 'Manter o pedido');
   expect((await orderRef.get()).get('cancelRequest')).toBeUndefined();
   await expect(page.getByText('Você pediu para desistir', { exact: true })).toHaveCount(0);
 
