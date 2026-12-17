@@ -54,7 +54,7 @@ export function WhatsAppInline({ label = 'Dúvida? Fale no WhatsApp', message, c
   if (!href) return null;
   return (
     <a href={whatsappWithText(href, message)} target="_blank" rel="noopener noreferrer"
-      className={`inline-flex items-center gap-1.5 text-[12.5px] text-mid underline-offset-4 transition-colors hover:text-ink hover:underline ${className}`}>
+      className={`relative inline-flex items-center gap-1.5 text-[12.5px] text-mid underline-offset-4 transition-colors after:absolute after:-inset-x-1 after:-inset-y-2.5 hover:text-ink hover:underline ${className}`}>
       <WhatsAppIcon size={14} />
       {label}
     </a>

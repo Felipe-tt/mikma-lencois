@@ -50,7 +50,7 @@ export function TrustpilotWidget() {
       data-style-width="100%"
       data-theme="dark"
     >
-      <a href="https://br.trustpilot.com/review/mikma.com.br" target="_blank" rel="noopener noreferrer" className="text-[13px] text-paper/70 underline underline-offset-4 hover:text-paper">
+      <a href="https://br.trustpilot.com/review/mikma.com.br" target="_blank" rel="noopener noreferrer" className="relative text-[13px] text-paper/70 underline underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-paper">
         Avalie a Mikma no Trustpilot
       </a>
     </div>

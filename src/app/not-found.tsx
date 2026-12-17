@@ -50,7 +50,7 @@ export default async function NotFound() {
           </Link>
           <Link
             href="/"
-            className="border-b border-mist-d pb-px text-[13px] text-mid transition-colors hover:border-ink hover:text-ink"
+            className="relative border-b border-mist-d pb-px text-[13px] text-mid transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 hover:border-ink hover:text-ink"
           >
             Voltar ao início
           </Link>
