@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { shareMeta } from '@/lib/seo';
+import { catalogIndexing, shareMeta } from '@/lib/seo';
 import { searchCatalog } from '@/lib/productSearch';
 import { getStoreSettings } from '@/lib/settings';
 import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/packageContents';
@@ -19,6 +19,8 @@ const PAGE_SIZE = 48;
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const { categoria, q } = await searchParams;
+  const categories = [...new Set((await getCatalog()).map(p => p.category).filter(Boolean))];
+  const { canonical, index } = catalogIndexing({ categoria, q: q?.trim() || undefined, categories });
   const title = categoria
     ? `${categoria} | Produtos`
     : q
@@ -31,10 +33,11 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     title,
     description,
     // Ordenação e filtros geram a mesma lista em várias URLs: o Google
-    // indexa só a da categoria (ou a geral). Busca não é indexada.
-    alternates: { canonical: categoria ? `/produtos?categoria=${encodeURIComponent(categoria)}` : '/produtos' },
-    ...(q ? { robots: { index: false, follow: true } } : {}),
-    ...shareMeta({ title, description, path: categoria ? `/produtos?categoria=${encodeURIComponent(categoria)}` : '/produtos' }),
+    // indexa só a da categoria (ou a geral). Busca e categoria que não
+    // existe não são indexadas.
+    alternates: { canonical },
+    ...(index ? {} : { robots: { index: false, follow: true } }),
+    ...shareMeta({ title, description, path: canonical }),
   };
 }
 

@@ -13,7 +13,8 @@ import { ProductReviews } from '@/components/product/ProductReviews';
 import { linesForProduct, packageContents, parseTable } from '@/lib/packageContents';
 import { getStoreSettings } from '@/lib/settings';
 import type { Metadata } from 'next';
-import { shareMeta } from '@/lib/seo';
+import { reviewsJsonLd, sellableStock, shareMeta } from '@/lib/seo';
+import { pauseNotice } from '@/lib/salesPause';
 import { serialize, publicProduct } from '@/lib/utils/serialize';
 import { TrackViewItem } from '@/components/product/TrackViewItem';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -171,9 +172,9 @@ export default async function ProductPage({ params }: Props) {
   // sem isso o Google só tem o título/descrição normal da página.
   const siteUrl = 'https://mikma.com.br';
   const productUrl = `${siteUrl}/produtos/${product.id}`;
-  // Meio par de fronha não conta: só o que se vende inteiro.
-  const totalStock = inventory.reduce((sum, i) => sum + Math.max(0, Math.floor(i.quantity - i.reserved)), 0);
-  const avgRating = reviews.length > 0 ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
+  // Compras pausadas no painel: fora de estoque para o Google, como no feed
+  // do Merchant Center (disponibilidade diferente entre os dois é reprovada).
+  const sellable = sellableStock(product.id, product.variants.map(v => v.id), inventory) > 0 && !pauseNotice(s);
 
   const productJsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -193,7 +194,7 @@ export default async function ProductPage({ params }: Props) {
       priceCurrency: 'BRL',
       price: (product.price / 100).toFixed(2),
       priceValidUntil: oneYearFromToday(),
-      availability: totalStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      availability: sellable ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/NewCondition',
       // Direito de arrependimento (CDC art. 49): 7 dias corridos, ver
       // /trocas-e-devolucoes. O Merchant Center avisa quando falta.
@@ -206,22 +207,7 @@ export default async function ProductPage({ params }: Props) {
       },
     },
   };
-  if (reviews.length > 0) {
-    productJsonLd.aggregateRating = {
-      '@type': 'AggregateRating',
-      ratingValue: avgRating.toFixed(1),
-      reviewCount: reviews.length,
-    };
-    // Só as mais recentes — a nota geral já vem do aggregateRating acima,
-    // isso aqui é só pra enriquecer ainda mais o rich snippet.
-    productJsonLd.review = reviews.slice(0, 5).map(r => ({
-      '@type': 'Review',
-      author: { '@type': 'Person', name: r.userName },
-      reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
-      reviewBody: r.comment,
-      datePublished: r.createdAt,
-    }));
-  }
+  Object.assign(productJsonLd, reviewsJsonLd(reviews));
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',

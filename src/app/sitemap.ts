@@ -30,7 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const snap = await adminDb
       .collection('products')
       .where('active', '==', true)
-      .select('updatedAt')
+      .select('updatedAt', 'category')
       .get();
 
     const products: MetadataRoute.Sitemap = snap.docs.map(d => ({
@@ -38,6 +38,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(d.data().updatedAt?.toDate ? { lastModified: d.data().updatedAt.toDate() as Date } : {}),
       changeFrequency: 'weekly' as const,
       priority: 0.8,
+    }));
+
+    // Cada categoria tem página própria e indexada em /produtos (a canônica
+    // de cada uma), com a data do produto mais novo dela.
+    const byCategory = new Map<string, Date | undefined>();
+    for (const d of snap.docs) {
+      const cat = d.data().category;
+      if (typeof cat !== 'string' || !cat) continue;
+      const at = d.data().updatedAt?.toDate ? d.data().updatedAt.toDate() as Date : undefined;
+      const prev = byCategory.get(cat);
+      byCategory.set(cat, at && (!prev || at > prev) ? at : prev);
+    }
+    const categories: MetadataRoute.Sitemap = [...byCategory].map(([cat, at]) => ({
+      url: `${BASE}/produtos?categoria=${encodeURIComponent(cat)}`,
+      ...(at ? { lastModified: at } : {}),
+      changeFrequency: 'daily' as const,
+      priority: 0.85,
     }));
 
     // Home e catálogo: mudaram quando o último produto mudou.
@@ -48,7 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (newest) for (const page of statics.slice(0, 2)) page.lastModified = newest;
 
     cacheLife('hours');
-    return [...statics, ...products];
+    return [...statics, ...categories, ...products];
   } catch {
     cacheLife({ stale: 30, revalidate: 60, expire: 300 });
     return statics;
