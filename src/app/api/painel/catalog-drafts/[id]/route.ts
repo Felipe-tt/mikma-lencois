@@ -4,7 +4,17 @@ import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { verifyAuth, tooManyRequests, safeJson } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { CatalogDraftPatchSchema } from '@/lib/catalogDraft';
+import { CatalogDraftPatchSchema, removedDraftImagePaths } from '@/lib/catalogDraft';
+
+async function deleteDraftFiles(paths: string[]) {
+  await Promise.all(paths.map(async (path) => {
+    try {
+      await adminStorage.bucket().file(path).delete({ ignoreNotFound: true });
+    } catch {
+      // não bloqueia a operação; a limpeza diária (cron retention) tenta de novo
+    }
+  }));
+}
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
@@ -29,7 +39,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const parsed = CatalogDraftPatchSchema.safeParse(body.data);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 
+  // Imagem tirada do rascunho: apaga o arquivo, senão fica órfão no Storage.
+  const removed = parsed.data.images ? removedDraftImagePaths(snap.data()?.images, parsed.data.images) : [];
   await ref.update({ ...parsed.data, updatedAt: FieldValue.serverTimestamp() });
+  await deleteDraftFiles(removed);
   return NextResponse.json({ ok: true });
 }
 
@@ -41,19 +54,14 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const ref = adminDb.collection('catalogDrafts').doc(id);
   const snap = await ref.get();
   if (!snap.exists) return NextResponse.json({ error: 'Rascunho não encontrado' }, { status: 404 });
+  // As imagens de um rascunho publicado são as fotos do produto: apagar o
+  // rascunho apagaria as fotos da loja.
+  if (snap.data()?.status === 'published') {
+    return NextResponse.json({ error: 'Este rascunho já foi publicado' }, { status: 409 });
+  }
 
   // Apaga também as imagens já enviadas pro Storage, senão viram lixo órfão.
-  const images = (snap.data()?.images ?? []) as Array<{ path?: string }>;
-  await Promise.all(
-    images.map(async (img) => {
-      if (!img.path) return;
-      try {
-        await adminStorage.bucket().file(img.path).delete({ ignoreNotFound: true });
-      } catch {
-        // não bloqueia a exclusão do rascunho por falha ao apagar uma imagem
-      }
-    })
-  );
+  await deleteDraftFiles(removedDraftImagePaths(snap.data()?.images, []));
 
   await ref.delete();
   return NextResponse.json({ ok: true });

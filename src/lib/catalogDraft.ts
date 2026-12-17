@@ -5,6 +5,22 @@ import { z } from 'zod';
 import { SIZES } from '@/lib/productOptions';
 import { formatColorName } from '@/lib/colorNameMatch';
 
+/** Caminho de imagem de rascunho, como a rota sign-upload gera. */
+export const DRAFT_IMAGE_PATH_RE = /^products\/\d{4}\/\d{2}\/draft_\d+_[a-z0-9]+\.webp$/;
+
+/**
+ * Imagens que saíram da lista do rascunho num PATCH (ex.: "remover" no
+ * painel): os arquivos delas ficariam órfãos no Storage. Só caminhos de
+ * rascunho, nunca algo que ainda esteja na lista nova.
+ */
+export function removedDraftImagePaths(before: unknown, after: { path: string }[]): string[] {
+  const keep = new Set(after.map((i) => i.path));
+  const old = Array.isArray(before) ? before : [];
+  return [...new Set(old
+    .map((i) => (i && typeof i === 'object' ? (i as { path?: unknown }).path : undefined))
+    .filter((p): p is string => typeof p === 'string' && DRAFT_IMAGE_PATH_RE.test(p) && !keep.has(p)))];
+}
+
 const DraftImageSchema = z.object({
   url: z.string().url().max(500),
   // Caminho no Storage, pra permitir apagar depois. Restrito ao padrão
@@ -14,10 +30,7 @@ const DraftImageSchema = z.object({
   // aqui o caminho de QUALQUER outro arquivo do bucket (ex: a imagem de
   // um produto publicado) e apagá-lo de verdade ao excluir o próprio
   // rascunho, o delete usa o Admin SDK, que ignora storage.rules.
-  path: z.string().max(300).regex(
-    /^products\/\d{4}\/\d{2}\/draft_\d+_[a-z0-9]+\.webp$/,
-    'Caminho de imagem inválido'
-  ),
+  path: z.string().max(300).regex(DRAFT_IMAGE_PATH_RE, 'Caminho de imagem inválido'),
 }).refine(
   // A URL vira a foto do produto ao publicar: tem que ser a do próprio
   // arquivo enviado (bucket da loja, mesmo caminho). Antes valia qualquer
@@ -62,7 +75,20 @@ export const CatalogDraftSchema = z.object({
 export type CatalogDraftInput = z.infer<typeof CatalogDraftSchema>;
 
 // Mesmo schema mas todos os campos opcionais, usado no PATCH parcial.
-export const CatalogDraftPatchSchema = CatalogDraftSchema.partial();
+// No zod 4 o .partial() ainda preenche o .default() de quem não veio: um
+// PATCH só com as imagens zerava nome, preço e peso, e salvar os campos
+// zerava as imagens. Por isso o parse tira o que não veio no corpo.
+const DraftPatchFields = CatalogDraftSchema.partial();
+
+export const CatalogDraftPatchSchema = {
+  safeParse(body: unknown): ReturnType<typeof DraftPatchFields.safeParse> {
+    const parsed = DraftPatchFields.safeParse(body);
+    if (!parsed.success || !body || typeof body !== 'object') return parsed;
+    const sent = new Set(Object.keys(body));
+    const data = Object.fromEntries(Object.entries(parsed.data).filter(([k]) => sent.has(k)));
+    return { ...parsed, data: data as typeof parsed.data };
+  },
+};
 
 // Fronha não tem "tamanho de cama", é peça única, então não exigimos
 // (e o publish já força size = 'unico' nesse caso).
