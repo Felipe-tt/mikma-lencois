@@ -19,7 +19,8 @@ import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abaca
 import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { returnOrigin } from './returnOrigin';
-import { cpfDaConta } from './cpfDaConta';
+import { pagadorDaConta } from './cpfDaConta';
+import { pagadorDoCadastro, type Pagador } from '@/lib/orders/pagador';
 import { isGuestToken } from '@/lib/guestAccess';
 import { cardAddressKey, cardEnv, deleteSavedCard, lockSavedCard, saveCardFromCharge, savedCardToken, touchSavedCard, unlockSavedCard, type CardEnv } from '@/lib/savedCards';
 import { notifyCardSaved } from '@/lib/savedCardAlert';
@@ -136,9 +137,10 @@ export async function POST(req: NextRequest) {
     if (overLimit) return overLimit;
 
     const { userData, customerName, customerEmail } = await orderCustomer(uid);
-    // Cartão no site: o CPF da cobrança é o do cadastro (ver cpfDaConta).
-    const cpf = onSite && customer ? cpfDaConta(userData.cpf, customer.taxId) : null;
-    if (cpf && !cpf.ok) return NextResponse.json({ error: cpf.error, code: cpf.code }, { status: cpf.status });
+    // Cartão no site: nome, CPF e celular da cobrança são os do cadastro
+    // (ver pagadorDaConta); o corpo só confere o CPF do token.
+    const payer = onSite && customer ? pagadorDaConta(userData, customer.taxId, decoded.email) : null;
+    if (payer && !payer.ok) return NextResponse.json({ error: payer.error, code: payer.code }, { status: payer.status });
 
     // Uma cobrança por vez no cartão salvo: com o cardToken não há código
     // de uso único, e clique duplo ou duas abas cobrariam duas vezes.
@@ -205,7 +207,7 @@ export async function POST(req: NextRequest) {
       url: `/painel/pedidos/${orderId}`,
     });
 
-    if (onSite && customer) {
+    if (payer?.ok) {
       // Daqui em diante quem cuida da trava é a cobrança.
       lockedCard = null;
       return chargeCardOnSite({
@@ -214,7 +216,7 @@ export async function POST(req: NextRequest) {
         env,
         addressKey,
         alert: { email: ((userData.email ?? decoded.email ?? '') as string), ip, place: requestPlace(req.headers) ?? '' },
-        customer: { ...customer, taxId: cpf?.ok ? cpf.taxId : customer.taxId, email: ((userData.email ?? decoded.email ?? '') as string) },
+        customer: payer.pagador,
         sandbox: abacateSandbox,
         rollback: async () => { await rollbackUnpaidOrder(orderId); },
       });
@@ -252,7 +254,8 @@ export async function POST(req: NextRequest) {
 
     // ── Upsert customer on AbacatePay ─────────────────────────────────────────
     let customerId: string | undefined;
-    if (userData.email && userData.cpf) {
+    const cadastro = pagadorDoCadastro(userData);
+    if (cadastro.email && cadastro.taxId) {
       try {
         const custRes = await fetch(`${ABACATEPAY_BASE}/customers/create`, {
           method: 'POST',
@@ -260,12 +263,7 @@ export async function POST(req: NextRequest) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${ABACATEPAY_KEY}`,
           },
-          body: JSON.stringify({
-            email: userData.email,
-            taxId: userData.cpf,
-            name: userData.displayName ?? userData.name ?? '',
-            cellphone: userData.phone ?? '',
-          }),
+          body: JSON.stringify(cadastro),
           signal: AbortSignal.timeout(8_000),
         });
         if (custRes.ok) {
@@ -375,7 +373,8 @@ async function chargeCardOnSite(input: {
   alert: { email: string; ip: string; place: string };
   totalCents: number;
   installments: number;
-  customer: { name: string; email: string; taxId: string; cellphone: string };
+  /** Do cadastro (pagadorDaConta), já só com dígitos no CPF e no celular. */
+  customer: Pagador;
   sandbox: boolean;
   rollback: () => Promise<void>;
 }) {
@@ -385,12 +384,7 @@ async function chargeCardOnSite(input: {
     ...(savedCard ? { cardToken: savedCard.token } : { token: (input.card as { token: string }).token }),
     amount: input.totalCents,
     installments: input.installments,
-    customer: {
-      name: input.customer.name,
-      email: input.customer.email,
-      taxId: input.customer.taxId.replace(/\D/g, ''),
-      cellphone: input.customer.cellphone.replace(/\D/g, ''),
-    },
+    customer: input.customer,
     metadata: { orderId, uid: input.uid },
     sandbox: input.sandbox,
   });
