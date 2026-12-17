@@ -192,7 +192,7 @@ jobs:
         run: |
           set +e
           echo "## App Hosting"
-          npx -y firebase-tools@14 apphosting:backends:list --project "$PROJECT_ID"
+          npx -y firebase-tools@14.27.0 apphosting:backends:list --project "$PROJECT_ID"
           echo "## Cloud Run"
           gcloud run services list --format='table(metadata.name,region,status.url)'
           echo "## Cloud Functions"
@@ -232,9 +232,9 @@ jobs:
               echo "Acesso para $m"
               gcloud secrets add-iam-policy-binding ABACATEPAY_WEBHOOK_SECRET --member="$m" --role=roles/secretmanager.secretAccessor >/dev/null && echo ok
             done
-            for b in $(npx -y firebase-tools@14 apphosting:backends:list --project "$PROJECT_ID" --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s).result||[];for(const b of r)console.log(String(b.name).split("/").pop())}catch{}})'); do
+            for b in $(npx -y firebase-tools@14.27.0 apphosting:backends:list --project "$PROJECT_ID" --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s).result||[];for(const b of r)console.log(String(b.name).split("/").pop())}catch{}})'); do
               echo "Acesso ao backend $b"
-              npx -y firebase-tools@14 apphosting:secrets:grantaccess ABACATEPAY_WEBHOOK_SECRET --backend "$b" --project "$PROJECT_ID"
+              npx -y firebase-tools@14.27.0 apphosting:secrets:grantaccess ABACATEPAY_WEBHOOK_SECRET --backend "$b" --project "$PROJECT_ID"
             done
           fi
 
