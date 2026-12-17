@@ -760,7 +760,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         await deleteDoc(doc(db, 'orders', id));
         deleteDoc(doc(db, 'orders', id, CUSTOS_COLLECTION, CUSTOS_DOC)).catch(() => {});
         // Refaz o caixa de frete sem o pedido apagado (o servidor relê os pedidos).
-        callApi('/api/painel/shipping-ledger').catch(() => {});
+        callApi('/api/painel/shipping-ledger', { method: 'POST' }).catch(() => {});
       }
       router.push('/painel/pedidos');
     } catch (err) {

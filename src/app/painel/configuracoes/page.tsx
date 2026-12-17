@@ -76,6 +76,7 @@ export default function ConfiguracoesPage() {
   const [tab, setTab]           = useState<Tab>('loja');
   const [preview, setPreview]   = useState<null|'hero'|'featured'|'cta'|'footer'|'sobre'|'trust'|'sizeguide'>(null);
   const [shippingLedger, setShippingLedger] = useState<{ collectedCents: number; spentCents: number; balanceCents: number } | null>(null);
+  const [recalculando, setRecalculando] = useState(false);
 
   // Último estado salvo: o salvamento grava só o que mudou. Mandar o
   // formulário inteiro incluía valores padrão de campos que nunca foram
@@ -102,13 +103,22 @@ export default function ConfiguracoesPage() {
     }).finally(() => setLoading(false));
   }, []);
 
+  // Abrir lê o saldo gravado; Recalcular relê todos os pedidos (o servidor
+  // também refaz 1 vez por dia e ao apagar pedido).
+  type Ledger = { collectedCents: number; spentCents: number; balanceCents: number };
   useEffect(() => {
     if (!user) return;
-    type Ledger = { collectedCents: number; spentCents: number; balanceCents: number };
     callApi<Ledger>('/api/painel/shipping-ledger')
       .then(({ res, data }) => { if (res.ok) setShippingLedger(data as Ledger); })
       .catch(() => {});
   }, [user]);
+  const recalcularCaixa = () => {
+    setRecalculando(true);
+    callApi<Ledger>('/api/painel/shipping-ledger', { method: 'POST' })
+      .then(({ res, data }) => { if (res.ok) setShippingLedger(data as Ledger); })
+      .catch(() => {})
+      .finally(() => setRecalculando(false));
+  };
 
   // null = ainda não sabemos; só trava o Dev Mode quando o servidor confirma que falta a chave.
   const [abacateTestKey, setAbacateTestKey] = useState<boolean | null>(null);
@@ -675,9 +685,15 @@ export default function ConfiguracoesPage() {
                     Cobrado dos clientes: {formatCurrency(shippingLedger.collectedCents)} · Gasto real: {formatCurrency(shippingLedger.spentCents)}
                   </p>
                 </div>
-                <p className={`text-[18px] font-bold ${shippingLedger.balanceCents < 0 ? 'text-red-600' : 'text-[#1E1208]'}`}>
-                  {formatCurrency(shippingLedger.balanceCents)}
-                </p>
+                <div className="text-right">
+                  <p className={`text-[18px] font-bold ${shippingLedger.balanceCents < 0 ? 'text-red-600' : 'text-[#1E1208]'}`}>
+                    {formatCurrency(shippingLedger.balanceCents)}
+                  </p>
+                  <button type="button" onClick={recalcularCaixa} disabled={recalculando}
+                    className="text-[11px] font-semibold text-clay underline underline-offset-2 disabled:opacity-50">
+                    {recalculando ? 'Recalculando...' : 'Recalcular'}
+                  </button>
+                </div>
               </div>
             )}
             {shippingLedger && settings.freeShippingThresholdCents > 0 && settings.freeShippingMaxLossCents > 0 && shippingLedger.balanceCents <= -settings.freeShippingMaxLossCents && (

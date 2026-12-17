@@ -5,6 +5,7 @@ import { storageFiles } from '@/lib/storageFiles';
 import { cronUnauthorized } from '@/lib/cronAuth';
 import { archiveInventoryHistory } from '@/lib/inventoryHistoryArchive';
 import { retryPendingUberProofs } from '@/lib/uberProof';
+import { recomputeShippingLedger } from '@/lib/shipping-ledger';
 
 // Prazos de retenção da LGPD (ver lib/retention.ts). Uma vez por dia, pelo
 // Worker de rotinas (workers/cron/schedule.mjs).
@@ -28,5 +29,14 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error('[retention] comprovantes da Uber', err);
   }
-  return NextResponse.json({ ok: true, ...result, inventoryHistoryArchived, uberProofsSaved });
+  // Caixa de frete refeito dos pedidos: o painel lê o saldo gravado, e
+  // pedido apagado direto no banco só sai da conta aqui.
+  let shippingLedgerRecomputed = false;
+  try {
+    await recomputeShippingLedger();
+    shippingLedgerRecomputed = true;
+  } catch (err) {
+    console.error('[retention] caixa de frete', err);
+  }
+  return NextResponse.json({ ok: true, ...result, inventoryHistoryArchived, uberProofsSaved, shippingLedgerRecomputed });
 }
