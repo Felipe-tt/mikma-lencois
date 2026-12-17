@@ -19,6 +19,7 @@ import { formatCurrency } from '@/lib/utils/format';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import type { Product, InventoryItem, ProductVariant, CartItem } from '@/types';
 import { getStockUrgency } from '@/lib/stockUrgency';
+import { restockVariants, variantStock } from '@/lib/variantStock';
 import { StockAlert } from '@/components/product/StockAlert';
 import { trackAddToCart } from '@/lib/analytics';
 import { useOverlay } from '@/lib/hooks/useOverlay';
@@ -65,11 +66,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
   // Começa no primeiro tamanho com estoque: se o primeiro estivesse
   // esgotado, a página inteira parecia "Fora de estoque".
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() => {
-    const inStock = product.variants.find(v => {
-      const inv = inventory.find(i => i.sku === `${product.id}_${v.id}`);
-      // Meio par de fronha (sobra de troca no solteiro) não dá para vender sozinho.
-      return !!inv && inv.quantity - inv.reserved >= 1;
-    });
+    const inStock = product.variants.find(v => variantStock(product.id, v.id, inventory) > 0);
     return (inStock ?? product.variants[0])?.id ?? null;
   });
   const [addedQty, setAddedQty] = useState(0);
@@ -105,17 +102,15 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
   const packageLine = lineForSize(packageLines, selectedVariant ? SIZE_LABEL[selectedVariant.size] ?? selectedVariant.size : undefined);
 
   function getStock(variant: ProductVariant): number {
-    const sku = `${product.id}_${variant.id}`;
-    const inv = inventory.find(i => i.sku === sku);
-    if (!inv) return 0;
-    return Math.max(0, Math.floor(inv.quantity - inv.reserved));
+    return variantStock(product.id, variant.id, inventory);
   }
 
   const availableStock = Math.min(selectedVariant ? getStock(selectedVariant) : 0, maxQty ?? Infinity);
   const outOfStock = availableStock === 0;
   // "Avise-me" só quando a variação está esgotada de fato (no jogo de cama o
   // limite pode vir da fronha trocada, e aí não há o que avisar).
-  const canAlert = outOfStock && product.variants.some(v => getStock(v) === 0);
+  const alertVariants = outOfStock ? restockVariants(product.id, product.variants, inventory, selectedVariantId) : [];
+  const canAlert = alertVariants.length > 0;
   const urgency = getStockUrgency(availableStock);
   // Quantidade nunca passa do estoque atual (ex: trocou pra uma fronha com
   // menos estoque depois de escolher 3 jogos).
@@ -356,8 +351,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
           <StockAlert
             productId={product.id}
             defaultVariantId={selectedVariant?.id}
-            options={product.variants
-              .filter(v => getStock(v) === 0)
+            options={alertVariants
               .map(v => ({ id: v.id, label: [SIZE_LABEL[v.size] ?? v.size, v.colorName].filter(Boolean).join(' · ') }))}
           />
         )}
