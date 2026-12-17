@@ -1,9 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
-vi.mock('@/lib/shipping-pricing', () => ({ computeShippingOptions: vi.fn() }));
+const produtos: Record<string, Record<string, unknown>> = {};
+vi.mock('@/lib/firebase/admin', () => ({
+  adminDb: { collection: () => ({ doc: (id: string) => ({ get: async () => ({ id, exists: id in produtos, data: () => produtos[id] }) }) }) },
+}));
+vi.mock('@/lib/shipping-pricing', async importOriginal => ({
+  computeShippingOptions: vi.fn(async () => ({ options: [{ carrier: 'correios_pac', label: 'PAC', priceCents: 2190, realPriceCents: 2190, estimatedDays: 5, available: true }], uberSandbox: false })),
+  unitWeightKg: (await importOriginal<typeof import('@/lib/shipping-pricing')>()).unitWeightKg,
+}));
 
-const { saldoDaTroca } = await import('./reenvio');
+const { saldoDaTroca, calcularTroca } = await import('./reenvio');
+const { computeShippingOptions } = await import('@/lib/shipping-pricing');
 
 describe('saldoDaTroca', () => {
   it('mesmo preço: o cliente paga só o frete do novo envio', () => {
@@ -17,5 +24,21 @@ describe('saldoDaTroca', () => {
   });
   it('defeito (frete por conta da loja): nada a pagar', () => {
     expect(saldoDaTroca(39990, 39990, 0)).toBe(0);
+  });
+});
+
+describe('calcularTroca: peso do novo envio', () => {
+  it('produto sem peso usa o padrão das Configurações, igual ao checkout', async () => {
+    produtos.p1 = { name: 'Lençol', price: 39990, variants: [{ id: 'v1', size: 'Casal' }] };
+    produtos.p2 = { name: 'Fronha', price: 9990, weightKg: 0.4, variants: [{ id: 'v1', size: 'Padrão' }] };
+    const r = await calcularTroca(
+      { address: { cep: '89010000' }, delivery: { carrier: 'correios_pac' } },
+      [{ unitPrice: 39990, quantity: 1 }],
+      [{ productId: 'p1', variantId: 'v1', quantity: 2 }, { productId: 'p2', variantId: 'v1', quantity: 1 }],
+      false,
+      { defaultItemWeightKg: 1.5 } as Parameters<typeof calcularTroca>[4],
+    );
+    expect(r.ok).toBe(true);
+    expect(vi.mocked(computeShippingOptions).mock.calls[0][3]).toBeCloseTo(3.4);
   });
 });
