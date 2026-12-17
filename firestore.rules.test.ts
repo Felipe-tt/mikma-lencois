@@ -563,6 +563,37 @@ describe('maintenance_queue: leitura por ID, listagem só da equipe, criação r
   });
 });
 
+describe('inventory/{sku} update: quantidade só muda com histórico', () => {
+  const inicial = { productId: 'p1', quantity: 2, reserved: 0, lowStockThreshold: 3, history: [] };
+
+  it('seller ajusta a quantidade com a linha no histórico', async () => {
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'inventory/p1_v1'), inicial);
+    });
+    await assertSucceeds(updateDoc(doc(seller.firestore(), 'inventory/p1_v1'), {
+      quantity: 5,
+      history: [{ type: 'in', quantity: 3, reason: 'Reposição de estoque', date: '2026-01-01T00:00:00.000Z', by: 'Equipe' }],
+    }));
+  });
+
+  it('seller não muda a quantidade sem histórico', async () => {
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'inventory/p1_v1'), inicial);
+    });
+    await assertFails(updateDoc(doc(seller.firestore(), 'inventory/p1_v1'), { quantity: 50 }));
+  });
+
+  it('seller muda o alerta de estoque baixo sem histórico', async () => {
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'inventory/p1_v1'), inicial);
+    });
+    await assertSucceeds(updateDoc(doc(seller.firestore(), 'inventory/p1_v1'), { lowStockThreshold: 5 }));
+  });
+});
+
 describe('inventory/{sku} delete', () => {
   it('seller apaga SKU sem reserva (variação removida do produto)', async () => {
     const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
