@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import { MontarSkeleton } from '@/components/cart/MontarSkeleton';
 import { use, useEffect, useMemo, useState } from 'react';
-import { collection, doc, getDoc, getDocs, onSnapshot, query, where } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { formatCurrency } from '@/lib/utils/format';
 import { variantLabel } from '@/lib/variantLabel';
@@ -18,6 +18,7 @@ import { Avatar, ChatBox, LikeButton, OnlineStack, useTabBadge } from '@/compone
 import { useAuth } from '@/lib/auth/AuthContext';
 import { foldText } from '@/lib/text';
 import { fetchPublicSettings } from '@/lib/publicSettings';
+import { loadCatalog } from '@/lib/catalogClient';
 
 type Status = 'loading' | 'ok' | 'off';
 type Tab = 'produtos' | 'carrinho' | 'recados';
@@ -64,6 +65,8 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   const [status, setStatus] = useState<Status>('loading');
   const [cart, setCart] = useState<Cart | null>(null);
   const [catalog, setCatalog] = useState<Product[]>([]);
+  // Catálogo não veio: mostra o aviso com "Tentar de novo" em vez do esqueleto sem fim.
+  const [catalogFailed, setCatalogFailed] = useState(false);
   const [name, setName] = useState(() => readStorage(NAME_KEY));
   const [nameDraft, setNameDraft] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -99,10 +102,14 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   const [now, setNow] = useState(openedAt);
   const [hiddenAt, setHiddenAt] = useState(0);
 
+  // Catálogo em cache (/api/products), como a busca: antes cada pessoa que
+  // abria o link lia todos os produtos ativos no Firestore. O preço do item
+  // posto no carrinho o servidor lê na hora (/api/cart/shared).
+  function fetchCatalog() {
+    loadCatalog().then(p => { setCatalog(p); setCatalogFailed(false); }).catch(() => setCatalogFailed(true));
+  }
   useEffect(() => {
-    getDocs(query(collection(db, 'products'), where('active', '==', true)))
-      .then(s => setCatalog(s.docs.map(d => ({ id: d.id, ...d.data() }) as Product)))
-      .catch(() => {});
+    fetchCatalog();
     void fetchPublicSettings().then(d => setThreshold(Math.max(0, Number(d.freeShippingThresholdCents) || 0)));
     getDoc(doc(db, 'settings', 'store')).then(snap => {
       // Com os padrões, como na página do produto (tabela nunca editada = a padrão).
@@ -471,8 +478,14 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
       </div>
       <div className="p-4 md:p-6">
         {catalog.length > 0 && shown.length === 0 && <p className="text-sm text-mid">Nenhum produto com esse nome.</p>}
+        {catalogFailed && (
+          <p role="alert" className="text-sm text-mid">
+            Não deu para carregar os produtos.{' '}
+            <button type="button" onClick={fetchCatalog} className="font-semibold text-ink underline underline-offset-2">Tentar de novo</button>
+          </p>
+        )}
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
-          {catalog.length === 0 && [0, 1, 2, 3, 4, 5, 6, 7].map(i => <li key={i} aria-hidden="true" className="aspect-[3/4] animate-pulse rounded-xl bg-warm" />)}
+          {catalog.length === 0 && !catalogFailed && [0, 1, 2, 3, 4, 5, 6, 7].map(i => <li key={i} aria-hidden="true" className="aspect-[3/4] animate-pulse rounded-xl bg-warm" />)}
           {shown.map(p => {
             const n = inCart.get(p.id);
             return (

@@ -8,7 +8,7 @@ import { SwapNote } from '@/components/cart/SwapNote';
 import { SwipeToDismiss } from '@/components/ui/SwipeToDismiss';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { collection, doc, getDoc, getDocs, onSnapshot, query, runTransaction, updateDoc, where } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, runTransaction, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { formatCurrency } from '@/lib/utils/format';
@@ -24,7 +24,8 @@ import { LOG_MAX, lineKey as cartLineKey, swapFieldsFrom, withSwappedLine } from
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
 import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
 import { LikeButton } from '@/components/cart/montarUi';
-import { withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
+import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
+import { loadCatalog } from '@/lib/catalogClient';
 import { CartShipping } from '@/components/cart/CartShipping';
 import { fetchPublicSettings } from '@/lib/publicSettings';
 import { callApi } from '@/lib/callApi';
@@ -150,43 +151,49 @@ export default function CartPage() {
   // descobriria no checkout (ou, sem essa validação, nem descobriria:
   // era possível comprar um produto desativado que ficou esquecido no
   // carrinho). Busca em paralelo com o estoque, por productId.
+  // Lido no Firestore, não no catálogo em cache: o preço daqui é gravado no
+  // carrinho e precisa ser o que o servidor cobra (placeOrder lê na hora).
+  // Só relê quando entra ou sai um produto (ver cartProductKey).
+  const productKey = cartProductKey(cart?.items ?? []);
   useEffect(() => {
-    const items: CartItem[] = cart?.items ?? [];
-    if (items.length === 0) return;
-    const productIds = Array.from(new Set(items.map(i => i.productId)));
+    if (!productKey) return;
+    let cancelled = false;
     Promise.all(
-      productIds.map(id => getDoc(doc(db, 'products', id)).then(snap => ({
+      productKey.split(',').map(id => getDoc(doc(db, 'products', id)).then(snap => ({
         id,
         active: snap.exists() ? snap.data().active !== false : false,
         price: snap.exists() ? snap.data().price as unknown : undefined,
         product: snap.exists() ? ({ id, ...snap.data() } as Product) : null,
       })))
     ).then(results => {
+      if (cancelled) return;
       setActiveMap(Object.fromEntries(results.map(r => [r.id, r.active])));
       setProductMap(Object.fromEntries(results.flatMap(r => (r.product ? [[r.id, r.product]] : []))));
       // Preço mudou desde que o item entrou: o carrinho passa a mostrar (e o
       // resumo a somar) o preço que o servidor vai cobrar.
       const prices = new Map(results.flatMap(r => typeof r.price === 'number' ? [[r.id, r.price] as [string, number]] : []));
-      const synced = withCurrentPrices(items, prices);
-      if (synced && user) {
-        setPriceChanges(synced.changes);
-        // Aplica sobre o carrinho de agora: a busca dos preços leva tempo, e
-        // gravar a lista de antes apagava item posto nesse meio-tempo.
-        changeCart(user.uid, c => {
-          const now = withCurrentPrices(c.items ?? [], prices);
-          return now ? { items: now.items } : null;
-        }).catch(() => {});
-      }
+      if (!user) return;
+      // Aplica sobre o carrinho de agora: a busca dos preços leva tempo, e
+      // gravar a lista de antes apagava item posto nesse meio-tempo.
+      changeCart(user.uid, c => {
+        const now = withCurrentPrices(c.items ?? [], prices);
+        if (now) setPriceChanges(now.changes);
+        return now ? { items: now.items } : null;
+      }).catch(() => {});
     }).catch(() => {});
-  }, [cart, user]);
+    return () => { cancelled = true; };
+  }, [productKey, user]);
 
   // Jogo de cama no carrinho: o dono também troca a fronha aqui (antes só
-  // dava na página do produto e no link do "Montar junto").
+  // dava na página do produto e no link do "Montar junto"). As fronhas vêm
+  // do catálogo em cache (/api/products): antes era uma leitura no
+  // Firestore por fronha ativa, a cada visita. Preço e "à venda" da troca o
+  // servidor confere ao fechar o pedido (sanitizeSwaps).
   const hasJogo = Object.values(productMap).some(p => p.category === 'Jogos de cama');
   useEffect(() => {
     if (!hasJogo) return;
-    getDocs(query(collection(db, 'products'), where('active', '==', true), where('category', '==', 'Fronhas')))
-      .then(s => setFronhas(s.docs.map(d => ({ id: d.id, ...d.data() }) as Product)))
+    loadCatalog()
+      .then(all => setFronhas(all.filter(p => p.category === 'Fronhas')))
       .catch(() => {});
   }, [hasJogo]);
   const fronhaKey = fronhas.flatMap(f => (f.variants ?? []).slice(0, 1).map(v => `${f.id}_${v.id}`)).slice(0, 30).join(',');
