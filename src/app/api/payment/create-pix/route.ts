@@ -19,6 +19,7 @@ import { buildPixPending } from '@/lib/email/orderStatusEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { isUnverifiedAccount } from '@/lib/guestGuard';
 import { guestOrderLink } from '@/lib/guestAccess';
+import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
 import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
 import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
@@ -150,14 +151,8 @@ export async function POST(req: NextRequest) {
     // if not needed (API rejects unknown object shapes with 422)
     // For PIX, customer requires ALL fields (name, email, taxId, cellphone)
     // Only include customer if we have everything; otherwise omit entirely
-    const hasAllCustomerFields = userData.email && userData.cpf && userData.phone &&
-      (userData.displayName ?? userData.name);
-    const customerData = hasAllCustomerFields ? {
-      name: userData.displayName ?? userData.name,
-      email: userData.email,
-      taxId: userData.cpf,
-      cellphone: userData.phone,
-    } : undefined;
+    // Nome do mesmo jeito que no pedido; CPF e celular só se válidos.
+    const customerData = pagadorCompleto(pagadorDoCadastro(userData));
 
     const pixPayload: Record<string, unknown> = {
       method: 'PIX',
