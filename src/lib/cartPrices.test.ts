@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withCurrentPrices } from './cartPrices';
+import { cartProductKey, withCurrentPrices } from './cartPrices';
 import type { CartItem } from '@/types';
 
 const item = (productId: string, unitPrice: number, sku = `${productId}_v1`): CartItem => ({
@@ -21,5 +21,19 @@ describe('preço atual no carrinho', () => {
   it('ignora preço inválido no cadastro (o servidor recusa a venda)', () => {
     expect(withCurrentPrices([item('p1', 1000)], new Map([['p1', 0]]))).toBeNull();
     expect(withCurrentPrices([item('p1', 1000)], new Map([['p1', 10.5]]))).toBeNull();
+  });
+});
+
+describe('chave dos produtos do carrinho', () => {
+  it('não muda com quantidade, ordem ou linha repetida', () => {
+    const a = cartProductKey([item('p2', 500), item('p1', 1000), item('p1', 1000, 'p1_v2')]);
+    const b = cartProductKey([{ ...item('p1', 1000), quantity: 3 }, item('p2', 500)]);
+    expect(a).toBe('p1,p2');
+    expect(b).toBe(a);
+  });
+
+  it('muda quando entra ou sai um produto; vazio dá chave vazia', () => {
+    expect(cartProductKey([item('p1', 1000)])).not.toBe(cartProductKey([item('p1', 1000), item('p3', 100)]));
+    expect(cartProductKey([])).toBe('');
   });
 });

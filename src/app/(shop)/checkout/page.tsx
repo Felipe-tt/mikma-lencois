@@ -34,7 +34,7 @@ import { computePixTotalCents, computePixDiscountCents, computeCardTotalCents, c
 import { toAddress, streetLine, cityLine } from '@/lib/address';
 import { LEGAL_VERSION } from '@/lib/legal';
 import { getRecaptchaToken } from '@/lib/recaptcha-client';
-import { withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
+import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
 import { readTypedCep } from '@/lib/cartCep';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
 import { fetchViaCep } from '@/lib/viaCep';
@@ -447,10 +447,13 @@ export default function CheckoutPage() {
   // checkout inteiro (endereço, entrega) só pra falhar no ultimo passo
   // (geração do pagamento). A pagina /carrinho ja bloqueia isso, então
   // só reenvia pra lá quando detecta um item indisponível.
+  // Lido no Firestore (não no catálogo em cache): o preço daqui é o que o
+  // servidor cobra. Só relê quando muda a lista de produtos (ou o botão de
+  // atualizar), não a cada mudança no documento do carrinho.
+  const productKey = cartProductKey(cart?.items ?? []);
   useEffect(() => {
-    const items = cart?.items ?? [];
-    if (items.length === 0) return;
-    const productIds = Array.from(new Set(items.map(i => i.productId)));
+    if (!productKey) return;
+    const productIds = productKey.split(',');
     let cancelled = false;
     getDocs(query(collection(db, 'products'), where(documentId(), 'in', productIds.slice(0, 30))))
       .then(snap => {
@@ -461,22 +464,19 @@ export default function CheckoutPage() {
         // Preço mudou desde que o item entrou: o resumo passa a mostrar o que
         // o servidor vai cobrar (no cartão, o "valor mudou" se repetia).
         const prices = new Map(snap.docs.flatMap(d => typeof d.data().price === 'number' ? [[d.id, d.data().price as number] as [string, number]] : []));
-        const synced = withCurrentPrices(items, prices);
-        if (synced && user) {
-          setPriceChanges(synced.changes);
-          // Sobre o carrinho atual: quem tem o link pode ter mexido nele
-          // agora, e gravar a lista desta tela apagaria a mudança.
-          const ref = doc(db, 'carts', user.uid);
-          runTransaction(db, async tx => {
-            const fresh = await tx.get(ref);
-            const next = withCurrentPrices((fresh.data()?.items ?? []) as CartItem[], prices);
-            if (next) tx.update(ref, { items: next.items });
-          }).catch(() => {});
-        }
+        if (!user) return;
+        // Sobre o carrinho atual: quem tem o link pode ter mexido nele
+        // agora, e gravar a lista desta tela apagaria a mudança.
+        const ref = doc(db, 'carts', user.uid);
+        runTransaction(db, async tx => {
+          const fresh = await tx.get(ref);
+          const next = withCurrentPrices((fresh.data()?.items ?? []) as CartItem[], prices);
+          if (next) { setPriceChanges(next.changes); tx.update(ref, { items: next.items }); }
+        }).catch(() => {});
       })
       .catch(() => { /* falha na checagem não deve travar o checkout */ });
     return () => { cancelled = true; };
-  }, [cart, router, user, refreshTick]);
+  }, [productKey, router, user, refreshTick]);
 
   async function lookupCep(raw: string) {
     const c = onlyDigits(raw);

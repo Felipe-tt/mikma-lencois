@@ -19,3 +19,14 @@ export function withCurrentPrices(items: CartItem[], prices: Map<string, number>
   });
   return changes.length ? { items: next, changes } : null;
 }
+
+/**
+ * Chave dos produtos do carrinho (ids sem repetição, em ordem). A leitura
+ * do preço e do "ainda à venda" depende dela, não do carrinho inteiro: o
+ * documento do carrinho muda a cada quantidade, recado ou presença do
+ * "Montar junto" (a cada 45 s por pessoa no link), e cada mudança lia de
+ * novo todos os produtos no Firestore.
+ */
+export function cartProductKey(items: Pick<CartItem, 'productId'>[]): string {
+  return Array.from(new Set(items.map(i => i.productId))).sort().join(',');
+}
