@@ -18,8 +18,9 @@ const schema = z.object({
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://mikma.com.br';
 
-// Resposta sempre igual, não revela se e-mail existe
-const OK = NextResponse.json({ ok: true });
+// Resposta sempre igual, não revela se e-mail existe. Uma nova a cada
+// chamada: o mesmo objeto só tem corpo para a primeira resposta da instância.
+const OK = () => NextResponse.json({ ok: true });
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
@@ -37,32 +38,32 @@ export async function POST(req: NextRequest) {
   try { body = await readJson(req); } catch { return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 }); }
 
   const parsed = schema.safeParse(body);
-  if (!parsed.success) return OK; // não revela erro
+  if (!parsed.success) return OK(); // não revela erro
 
   const { email, recaptchaToken } = parsed.data;
 
-  if (!await verifyRecaptcha(recaptchaToken, 'send_reset')) return OK; // não revela erro
+  if (!await verifyRecaptcha(recaptchaToken, 'send_reset')) return OK(); // não revela erro
 
   const emailKey = `send-reset:email:${email}`;
-  if (!await rateLimit(emailKey, 3, 15 * 60 * 1000)) return OK; // silencioso
+  if (!await rateLimit(emailKey, 3, 15 * 60 * 1000)) return OK(); // silencioso
 
   // Verifica se e-mail existe, mas responde igual de qualquer forma
   let firstName = 'você';
   try {
     const user = await adminAuth.getUserByEmail(email);
-    if (user.disabled) return OK;
+    if (user.disabled) return OK();
     // E-mail da conta trocado fora do site (lib/auth/authStamp.ts): o link
     // daria a conta a quem trocou. Responde igual e avisa o e-mail antigo.
     const recorded = (await adminDb.collection('users').doc(user.uid).get()).get('email');
     const account = await checkAuthStamp(adminDb, user, recorded);
     if (account.status === 'emailChanged') {
       await alertEmailChangedOutside({ uid: user.uid, email: account.email }, email);
-      return OK;
+      return OK();
     }
     firstName = (user.displayName || '').split(' ')[0] || 'você';
   } catch {
     // não existe, retorna OK mesmo assim (não revela)
-    return OK;
+    return OK();
   }
 
   const token = generateActionToken();
@@ -97,5 +98,5 @@ export async function POST(req: NextRequest) {
     console.error('[send-reset]', err);
   }
 
-  return OK;
+  return OK();
 }
