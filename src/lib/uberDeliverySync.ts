@@ -19,6 +19,8 @@ import { fetchRoute, type RoutePoint } from '@/lib/routing';
 import { uberGetDelivery, uberPincode, uberReturnId } from '@/lib/uber-direct';
 import { saveUberProof } from '@/lib/uberProof';
 import { recordShippingSpent } from '@/lib/shipping-ledger';
+import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import type { Order } from '@/types';
 
 type DocRef = FirebaseFirestore.DocumentReference;
 type DocData = FirebaseFirestore.DocumentData;
@@ -165,7 +167,12 @@ export async function applyUberStatus(
   extra: { trackingUrl?: string; dropoffEta?: string; courier?: CourierInfo | null; returnId?: string } = {},
 ): Promise<boolean> {
   const before = await adminDb.runTransaction(async tx => {
-    const snap = await tx.get(orderRef);
+    const custos = custosRef(orderRef);
+    // Custos só para a volta do pacote, que guarda quanto a ida tinha custado.
+    const [snap, custosSnap] = await Promise.all([
+      tx.get(orderRef),
+      uberStatus === 'returned' && extra.returnId ? tx.get(custos) : null,
+    ]);
     const order = snap.data();
     if (!order) return null;
     // Corrida antiga (cancelada e redespachada): ignora.
@@ -219,7 +226,7 @@ export async function applyUberStatus(
       // Corrida cancelada ainda pode render reembolso (entregador cancelou):
       // o id fica guardado para o pedido de reembolso do painel.
       if (uberStatus === 'canceled') {
-        update['delivery.uberCanceledRides'] = FieldValue.arrayUnion({ id: deliveryId, at: new Date().toISOString() });
+        tx.set(custos, { uberCanceledRides: FieldValue.arrayUnion({ id: deliveryId, at: new Date().toISOString() }) }, { merge: true });
       }
       update['delivery.carrier']              = null;
       update['delivery.uberDirectDeliveryId'] = null;
@@ -248,8 +255,9 @@ export async function applyUberStatus(
     if (uberStatus === 'returned' && extra.returnId) {
       update['delivery.uberReturn'] = {
         id: extra.returnId, fromDeliveryId: deliveryId, status: 'pending', startedAt: new Date().toISOString(),
-        fromShippingCostCents: Number(order.delivery?.shippingCostCents) || 0,
       };
+      const ida = comCustosInternos(order.delivery, custosSnap?.data() as CustosInternos | undefined).shippingCostCents;
+      tx.set(custos, { uberReturnFees: { [extra.returnId]: { fromShippingCostCents: Number(ida) || 0 } } }, { merge: true });
     }
 
     tx.update(orderRef, update);
@@ -432,12 +440,15 @@ const brl = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency'
 export async function recordUberRefund(orderRef: DocRef, data: Record<string, unknown> | undefined): Promise<boolean> {
   const refund = parseUberRefund(data);
   if (!refund) return false;
+  const custos = custosRef(orderRef);
   const fresh = await adminDb.runTransaction(async tx => {
-    const order = (await tx.get(orderRef)).data();
+    const [orderSnap, custosSnap] = await Promise.all([tx.get(orderRef), tx.get(custos)]);
+    const order = orderSnap.data();
     if (!order) return false;
-    const list = (order.delivery?.uberRefunds ?? []) as UberRefund[];
-    if (list.some(r => r.id === refund.id)) return false;
-    tx.update(orderRef, { 'delivery.uberRefunds': [...list, refund].slice(-10), updatedAt: FieldValue.serverTimestamp() });
+    const saved = custosSnap.data() as CustosInternos | undefined;
+    // Pedido antigo pode ter reembolsos no próprio pedido: confere os dois.
+    if ((comCustosInternos(order.delivery as Order['delivery'] | undefined, saved).uberRefunds ?? []).some(r => r.id === refund.id)) return false;
+    tx.set(custos, { uberRefunds: [...(saved?.uberRefunds ?? []), refund].slice(-10) }, { merge: true });
     return true;
   });
   if (!fresh) return false;
@@ -530,8 +541,9 @@ export async function applyUberReturnStatus(orderRef: DocRef, returnId: string, 
  */
 export async function reconcileUberFees(orderRef: DocRef): Promise<void> {
   try {
-    const order = (await orderRef.get()).data();
-    const d = order?.delivery ?? {};
+    const custos = custosRef(orderRef);
+    const [orderSnap, custosSnap] = await Promise.all([orderRef.get(), custos.get()]);
+    const d = comCustosInternos(orderSnap.data()?.delivery, custosSnap.data() as CustosInternos | undefined);
     const sandbox = !!d.uberSandbox;
     const update: Record<string, unknown> = {};
     let extraSpent = 0;
@@ -541,35 +553,39 @@ export async function reconcileUberFees(orderRef: DocRef): Promise<void> {
     if (mainId && d.uberFeeCheckedFor !== mainId && d.uberLastStatus === 'delivered') {
       const main = await uberGetDelivery(mainId, sandbox);
       if (main.status === 'delivered' && typeof main.fee === 'number' && main.fee >= 0) {
-        update['delivery.uberFinalFeeCents'] = main.fee;
-        update['delivery.uberFeeCheckedFor'] = mainId;
+        update.uberFinalFeeCents = main.fee;
+        update.uberFeeCheckedFor = mainId;
         extraSpent += main.fee - (Number(d.shippingCostCents) || 0);
       }
     }
     // Volta do pacote concluída: a ida (devolvida) e a volta, uma vez.
-    const ret = d.uberReturn as { id?: string; status?: string; feeCents?: number; fromDeliveryId?: string; fromShippingCostCents?: number } | undefined;
+    const ret = d.uberReturn;
+    const volta: { feeCents?: number; fromFeeCents?: number } = {};
     if (ret?.id && ret.status === 'delivered' && typeof ret.feeCents !== 'number') {
       const back = await uberGetDelivery(ret.id, sandbox);
       if (typeof back.fee === 'number' && back.fee >= 0) {
-        update['delivery.uberReturn.feeCents'] = back.fee;
+        volta.feeCents = back.fee;
         extraSpent += back.fee;
         if (ret.fromDeliveryId) {
           const first = await uberGetDelivery(ret.fromDeliveryId, sandbox).catch(() => null);
           if (typeof first?.fee === 'number' && first.fee >= 0) {
-            update['delivery.uberReturn.fromFeeCents'] = first.fee;
+            volta.fromFeeCents = first.fee;
             extraSpent += first.fee - (Number(ret.fromShippingCostCents) || 0);
           }
         }
       }
     }
+    if (ret?.id && volta.feeCents !== undefined) update.uberReturnFees = { [ret.id]: volta };
     if (!Object.keys(update).length) return;
     // Webhook e sincronização podem rodar juntos: só grava (e soma no caixa)
     // quem ainda encontra a corrida sem conferência.
     const claimed = await adminDb.runTransaction(async tx => {
-      const cur = (await tx.get(orderRef)).data()?.delivery ?? {};
-      if ('delivery.uberFeeCheckedFor' in update && cur.uberFeeCheckedFor === mainId) return false;
-      if ('delivery.uberReturn.feeCents' in update && (cur.uberReturn?.id !== ret?.id || typeof cur.uberReturn?.feeCents === 'number')) return false;
-      tx.update(orderRef, update);
+      const [o, c] = await Promise.all([tx.get(orderRef), tx.get(custos)]);
+      const cur = comCustosInternos(o.data()?.delivery, c.data() as CustosInternos | undefined);
+      if ('uberFeeCheckedFor' in update && cur.uberFeeCheckedFor === mainId) return false;
+      if ('uberReturnFees' in update && (cur.uberReturn?.id !== ret?.id || typeof cur.uberReturn?.feeCents === 'number')) return false;
+      // Custos ficam fora do pedido, que o cliente lê (lib/orders/custosInternos.ts).
+      tx.set(custos, update, { merge: true });
       return true;
     });
     if (claimed && extraSpent !== 0) await recordShippingSpent(extraSpent);

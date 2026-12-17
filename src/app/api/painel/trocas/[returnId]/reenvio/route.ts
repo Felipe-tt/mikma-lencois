@@ -8,6 +8,7 @@ import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import type { FreteReenvio } from '@/lib/returns/reenvio';
 import type { Order, OrderItem, ReturnRequest } from '@/types';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { custosRef } from '@/lib/orders/custosInternos';
 
 /**
  * Pedido da peça nova de uma troca (equipe).
@@ -83,13 +84,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       discountCents: productsCents + freteCents - totalCents,
       totalCents,
       payment: { method: 'pix', abacateSandbox: !!(original.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox },
-      delivery: { carrier: f.carrier, label: f.label, priceCents: freteCents, realPriceCents: f.realPriceCents, estimatedDays: f.estimatedDays, uberSandbox: f.uberSandbox },
+      delivery: { carrier: f.carrier, label: f.label, priceCents: freteCents, estimatedDays: f.estimatedDays, uberSandbox: f.uberSandbox },
       selectedShipping: { carrier: f.carrier, label: f.label, priceCents: freteCents, estimatedDays: f.estimatedDays },
       troca: { returnId, origemOrderId: t.orderId, aguardandoPecas: true },
       timeline: [{ status: 'created', at: now, note: `Peça nova da troca do pedido #${short}` }],
       createdAt: now,
       updatedAt: now,
     });
+    // Custo real do frete: fora do pedido, que o cliente lê (lib/orders/custosInternos.ts).
+    tx.set(custosRef(orderRef), { realPriceCents: f.realPriceCents });
     tx.update(retRef, { reenvioOrderId: orderId, updatedAt: FieldValue.serverTimestamp() });
     return { criado: orderId, saldo, short, items } as const;
   });

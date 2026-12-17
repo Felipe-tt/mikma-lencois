@@ -14,7 +14,7 @@ import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { computeCardTotalCents, cardInstallmentTotalCents, cardMinCents, maxInstallments } from '@/lib/orderPricing';
 import { createCheckoutSchema } from './schema';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
-import { quoteOrder, recentPendingOrder, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
+import { quoteOrder, recentPendingOrder, deliveryFields, custosDoFrete, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abacatepayApi';
 import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
@@ -152,7 +152,7 @@ export async function POST(req: NextRequest) {
     const orderId = `ord_${randomBytes(8).toString('hex')}`;
     const orderRef = adminDb.collection('orders').doc(orderId);
     const now = new Date().toISOString();
-    const reserveError = await reserveStockAndCreateOrder({ uid, cart, coupon, orderRef, order: {
+    const reserveError = await reserveStockAndCreateOrder({ uid, cart, coupon, orderRef, custos: custosDoFrete(shippingChoice), order: {
       userId: uid,
       customerName,
       customerEmail,

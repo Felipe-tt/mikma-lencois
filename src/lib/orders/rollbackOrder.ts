@@ -1,4 +1,5 @@
 import { adminDb } from '@/lib/firebase/admin';
+import { custosRef } from '@/lib/orders/custosInternos';
 import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
@@ -22,6 +23,7 @@ export async function rollbackUnpaidOrder(orderId: string): Promise<boolean> {
     if (order.status !== 'pending_payment') return false;
     const release = await prepareReservationRelease(tx, order.items);
     tx.delete(orderRef);
+    tx.delete(custosRef(orderRef));
     release();
     return { code: (order.couponCode as string | undefined) ?? null, uid: order.userId as string | undefined, items: order.items };
   });

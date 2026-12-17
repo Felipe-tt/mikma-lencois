@@ -15,6 +15,7 @@ import { CPF_KEY_PREFIX, ORDER_CPF_FIELD, consumeCouponUse, couponCustomerUsage,
 import type { getSettings } from '@/lib/settings';
 import type { Coupon } from '@/types';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
+import { custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 
 /*
  * Passos comuns a create-pix e create-checkout: carrinho conferido no
@@ -201,27 +202,34 @@ export async function chooseShipping(
   return { matchedShipping, uberSandbox: result.uberSandbox };
 }
 
-/** Campos de entrega do pedido, iguais nos dois meios de pagamento. */
+/**
+ * Campos de entrega do pedido, iguais nos dois meios de pagamento. O custo
+ * real do frete não entra aqui: o cliente lê o pedido, e o custo vai para o
+ * documento de custos (custosDoFrete). O quoteId da Uber vence em minutos e
+ * o despacho sempre recota, então não é guardado.
+ */
 export function deliveryFields({ matchedShipping: s, uberSandbox }: ChosenShipping) {
   return {
     delivery: {
       carrier: s.carrier,
       label: s.label,
       priceCents: s.priceCents,
-      realPriceCents: s.realPriceCents ?? s.priceCents,
       estimatedDays: s.estimatedDays,
       ...(s.transitDays !== undefined ? { transitDays: s.transitDays } : {}),
       uberSandbox,
-      ...(s.quoteId ? { uberQuoteId: s.quoteId } : {}),
     },
     selectedShipping: {
       carrier: s.carrier,
       label: s.label,
       priceCents: s.priceCents,
       estimatedDays: s.estimatedDays,
-      ...(s.quoteId ? { quoteId: s.quoteId } : {}),
     },
   };
+}
+
+/** Custo real do frete escolhido (mesmo com frete grátis), só para a equipe. */
+export function custosDoFrete({ matchedShipping: s }: ChosenShipping): CustosInternos {
+  return { realPriceCents: s.realPriceCents ?? s.priceCents };
 }
 
 /**
@@ -301,8 +309,10 @@ export async function reserveStockAndCreateOrder(opts: {
   coupon: CouponQuote;
   orderRef: DocumentReference;
   order: Record<string, unknown>;
+  /** Custos internos do pedido (orders/{id}/interno/custos), gravados junto. */
+  custos?: CustosInternos;
 }): Promise<NextResponse | null> {
-  const { uid, cart, coupon: { couponCode, couponDiscountCents, couponPaidBefore, couponKeys = [] }, orderRef, order } = opts;
+  const { uid, cart, coupon: { couponCode, couponDiscountCents, couponPaidBefore, couponKeys = [] }, orderRef, order, custos } = opts;
   const stockLines = expandStockLines(cart.sanitizedItems);
   const nameOf = (i: number) => cart.productMap[stockLines[i].productId]?.name;
   // O ID do documento de estoque é o próprio SKU (produtos importados por
@@ -351,6 +361,7 @@ export async function reserveStockAndCreateOrder(opts: {
       }));
       if (couponCode) consumeCouponUse(tx, couponCode, uid, couponKeys);
       tx.set(orderRef, cpfHash ? { ...order, [ORDER_CPF_FIELD]: cpfHash } : order);
+      if (custos) tx.set(custosRef(orderRef), custos);
     });
   } catch (err) {
     if (err instanceof StockError) return conflict(err.message);

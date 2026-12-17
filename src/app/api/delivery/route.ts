@@ -39,6 +39,7 @@ import { productWeights } from '@/lib/productWeights';
 import { staffName } from '@/lib/staffName';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { formatCurrency } from '@/lib/utils/format';
+import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 
 async function getStoreSettings(): Promise<StoreSettings> {
   const snap = await adminDb.collection('settings').doc('store').get();
@@ -215,7 +216,10 @@ export async function POST(req: NextRequest) {
       // que o cliente pagou: com frete grátis o cobrado é 0 e todo despacho
       // pedia confirmação de "custo acima do frete", mesmo sem a Uber ter
       // subido o preço. O frete grátis já é limitado pelo caixa de frete.
-      const chargedCents = order.delivery?.realPriceCents ?? order.delivery?.priceCents ?? 0;
+      // Custo fica no documento de custos (lib/orders/custosInternos.ts);
+      // pedido antigo ainda o tem no próprio pedido.
+      const custos = (await custosRef(adminDb.collection('orders').doc(orderId)).get()).data() as CustosInternos | undefined;
+      const chargedCents = comCustosInternos(order.delivery, custos).realPriceCents ?? order.delivery?.priceCents ?? 0;
       const marginCents = Math.max(
         settings.uberOverspendMarginCents ?? 0,
         Math.round(chargedCents * ((settings.uberOverspendMarginPct ?? 0) / 100))
@@ -323,7 +327,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'O pedido foi cancelado enquanto o motoboy era chamado. A corrida foi cancelada.' }, { status: 409 });
       }
 
-      await uberOrderRef.update({
+      // Pedido e custo juntos: o custo fica fora do pedido, que o cliente lê.
+      const shippedBatch = adminDb.batch();
+      shippedBatch.set(custosRef(uberOrderRef), { shippingCostCents: uberDelivery.feeCents }, { merge: true });
+      shippedBatch.update(uberOrderRef, {
         status: 'shipped',
         'delivery.carrier':               'uber_direct',
         'delivery.uberDirectDeliveryId':  uberDelivery.deliveryId,
@@ -332,7 +339,6 @@ export async function POST(req: NextRequest) {
         'delivery.trackingCode':          null,
         'delivery.dispatchedAt':          FieldValue.serverTimestamp(),
         'delivery.dispatchLockAt':        FieldValue.delete(),
-        'delivery.shippingCostCents':     uberDelivery.feeCents,
         // Código que o cliente fala para o entregador (null quando a corrida
         // não pede; se a Uber não devolveu ainda, a sincronização preenche).
         'delivery.pinRequired':           dropoffRules.pin,
@@ -346,6 +352,7 @@ export async function POST(req: NextRequest) {
             : `Despachado via Uber Direct · status: ${uberDelivery.status}`,
         }),
       });
+      await shippedBatch.commit();
 
       // Registra o custo real no caixa de frete (best-effort, nunca trava o despacho já feito)
       try { await recordShippingSpent(uberDelivery.feeCents); }

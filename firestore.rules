@@ -192,7 +192,8 @@ service cloud.firestore {
 
     // ── Orders ───────────────────────────────────────────────────────────────
     match /orders/{orderId} {
-      // Comprador lê somente os próprios pedidos
+      // Comprador lê somente os próprios pedidos. A regra não esconde campo:
+      // custos do frete e da Uber ficam em interno/custos, abaixo.
       allow read: if isAuth() && (
         (resource.data.userId == request.auth.uid && trustedLogin()) || isSellerOrAdmin()
       );
@@ -214,6 +215,15 @@ service cloud.firestore {
         && resource.data.get('payment', {}).get('paidAt', null) == null
         && resource.data.get('payment', {}).get('lateCaptureTxId', null) == null
       );
+
+      // Custos internos (frete real, custo e reembolsos da Uber): só a equipe
+      // lê, só o servidor grava (lib/orders/custosInternos.ts). Apagar, só
+      // depois do pedido (o painel apaga o pedido e em seguida os custos).
+      match /interno/{docId} {
+        allow read: if isSellerOrAdmin();
+        allow create, update: if false;
+        allow delete: if isSellerOrAdmin() && !exists(/databases/$(database)/documents/orders/$(orderId));
+      }
     }
 
     // ── Coupons ──────────────────────────────────────────────────────────────
