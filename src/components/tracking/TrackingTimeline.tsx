@@ -44,7 +44,7 @@ function statusColor(status: string, isFirst: boolean): string {
   const s = status.toLowerCase();
   if (s.includes('entregue') || s.includes('entrega efetuada')) return 'bg-emerald-500';
   if (s.includes('tentativa') || s.includes('não entregue') || s.includes('ausente') || s.includes('devolvido') || s.includes('cancelado')) return 'bg-amber-400';
-  return 'bg-clay-l';
+  return 'bg-clay';
 }
 
 export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) {

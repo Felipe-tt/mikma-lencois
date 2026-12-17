@@ -498,15 +498,15 @@ export default function OrderDetailPage() {
                   {/* linha conectora */}
                   {i > 0 && (
                     <div className={`absolute top-[18px] right-1/2 h-[2px] w-full ${
-                      i <= currentStep ? 'bg-clay-l' : 'bg-mist'
+                      i <= currentStep ? 'bg-clay' : 'bg-mist'
                     }`} />
                   )}
                   {/* círculo */}
                   <div className={`relative z-10 flex h-9 w-9 items-center justify-center rounded-full border-2 text-sm transition-all ${
                     i < currentStep || (i === currentStep && order.status === 'delivered')
-                      ? 'border-clay-l bg-clay-l text-paper'
+                      ? 'border-clay bg-clay text-paper'
                       : i === currentStep
-                        ? 'bg-white border-clay-l text-clay-l shadow-sm dark:bg-warm'
+                        ? 'bg-white border-clay text-clay shadow-sm dark:bg-warm'
                         : 'bg-white border-mist text-faint dark:bg-warm'
                   }`}>
                     {i < currentStep || (i === currentStep && order.status === 'delivered')

@@ -45,7 +45,7 @@ export function Field({
     <div>
       <label htmlFor={id} className="mb-1.5 block text-[11px] font-semibold text-mid">
         {label}
-        {required && <span className="ml-0.5 text-clay-l" aria-hidden="true">*</span>}
+        {required && <span className="ml-0.5 text-clay" aria-hidden="true">*</span>}
       </label>
       {children({
         id,
