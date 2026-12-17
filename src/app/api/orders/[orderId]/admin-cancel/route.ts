@@ -15,6 +15,7 @@ import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
 import { liberarPecasDoPedido } from '@/lib/pecasServer';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { anotarTimeline, timelineNoPedido } from '@/lib/orders/gravarTimeline';
 
 // Statuses que ainda não tiveram o estoque debitado (só reservado)
 const PENDING_STATUSES = new Set(['pending_payment']);
@@ -118,7 +119,7 @@ export async function POST(
         // confirmar no painel que devolveu o dinheiro.
         ...(paid ? { 'payment.refundStatus': 'pending' } : {}),
         ...(mode === 'await_return' ? { restockPending: true } : {}),
-        timeline: FieldValue.arrayUnion(
+        ...timelineNoPedido(tx, ref,
           { status: 'cancelled', at: now, note },
           ...(mode === 'await_return' ? [{ status: 'cancelled', at: now, note: 'O pacote já estava com a transportadora: as peças voltam ao estoque quando ele chegar de volta na loja.' }] : []),
         ),
@@ -168,12 +169,10 @@ export async function POST(
     } catch (err) {
       uberCancelFailed = true;
       console.error('[admin-cancel] uberCancelDelivery falhou:', err);
-      await ref.update({
-        timeline: FieldValue.arrayUnion({
-          status: 'cancelled',
-          at: new Date().toISOString(),
-          note: 'Não foi possível cancelar a corrida na Uber automaticamente. Cancele pelo app da Uber.',
-        }),
+      await anotarTimeline(ref, {
+        status: 'cancelled',
+        at: new Date().toISOString(),
+        note: 'Não foi possível cancelar a corrida na Uber automaticamente. Cancele pelo app da Uber.',
       }).catch(() => {});
     }
   }
@@ -187,12 +186,10 @@ export async function POST(
     } catch (err) {
       prePostagemCancelFailed = true;
       console.error('[admin-cancel] cancelPrePostagem falhou:', err);
-      await ref.update({
-        timeline: FieldValue.arrayUnion({
-          status: 'cancelled',
-          at: new Date().toISOString(),
-          note: `Não foi possível cancelar a etiqueta ${pre.codigoObjeto} nos Correios. Se a coleta passar, recuse o pacote.`,
-        }),
+      await anotarTimeline(ref, {
+        status: 'cancelled',
+        at: new Date().toISOString(),
+        note: `Não foi possível cancelar a etiqueta ${pre.codigoObjeto} nos Correios. Se a coleta passar, recuse o pacote.`,
       }).catch(() => {});
     }
   }

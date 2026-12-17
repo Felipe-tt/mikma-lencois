@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { refundCharge } from '@/lib/abacatepayApi';
 import { staffName } from '@/lib/staffName';
@@ -74,7 +75,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       // O aviso do estorno pode ter chegado antes e já registrado.
       ...(done ? {} : {
         'payment.duplicateRefundedTxIds': FieldValue.arrayUnion(chargeId),
-        timeline: FieldValue.arrayUnion({ status: snap.data()?.status, at: new Date().toISOString(), note: `Cobrança em dobro estornada pela AbacatePay por ${quem} (id ${chargeId.slice(-8)}). O pedido continua pago.` }),
+        ...timelineNoPedido(tx, ref, { status: snap.data()?.status, at: new Date().toISOString(), note: `Cobrança em dobro estornada pela AbacatePay por ${quem} (id ${chargeId.slice(-8)}). O pedido continua pago.` }),
       }),
     });
     return done ? null : snap.data() ?? null;

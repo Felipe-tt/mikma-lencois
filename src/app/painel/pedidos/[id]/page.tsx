@@ -15,7 +15,8 @@ import { callApi } from '@/lib/callApi';
 import { fetchCustomerPii } from '@/lib/piiClient';
 import { maskCep, maskPhone } from '@/lib/masks';
 import type { Order, User } from '@/types';
-import { CUSTOS_COLLECTION, CUSTOS_DOC, comCustosInternos, type CustosInternos } from '@/lib/orders/custosInternos';
+import { CUSTOS_COLLECTION, CUSTOS_DOC, comCustosInternos, pagoPorFora, type CustosInternos } from '@/lib/orders/custosInternos';
+import { juntarTimeline } from '@/lib/orders/timelineInterna';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { useUberSync } from '@/components/tracking/useUberSync';
 import { UberTracking } from '@/components/tracking/UberTracking';
@@ -215,10 +216,17 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   // Custos do frete e da Uber ficam fora do pedido (o cliente lê o pedido):
   // orders/{id}/interno/custos, só a equipe lê. Pedido antigo os tem no pedido.
   const [custos, setCustos] = useState<CustosInternos | null>(null);
-  const order = useMemo(
-    () => (pedido ? { ...pedido, delivery: comCustosInternos(pedido.delivery, custos) } : null),
-    [pedido, custos],
-  );
+  // Notas da equipe no histórico e quem marcou o pagamento também ficam lá.
+  const order = useMemo((): Order | null => {
+    if (!pedido) return null;
+    const timeline = juntarTimeline(pedido.timeline, custos?.timeline as Order['timeline']);
+    const payment = {
+      ...pedido.payment,
+      ...(custos?.confirmedManuallyBy ? { confirmedManuallyBy: custos.confirmedManuallyBy } : {}),
+      ...(custos?.confirmedManuallyNote ? { confirmedManuallyNote: custos.confirmedManuallyNote } : {}),
+    } as Order['payment'];
+    return { ...pedido, payment, timeline, delivery: comCustosInternos(pedido.delivery, custos) };
+  }, [pedido, custos]);
   // Certificado da nota fiscal importado? (settings guarda só a validade)
   const [hasNfeCert, setHasNfeCert] = useState(false);
   useEffect(() => {
@@ -572,7 +580,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     const willReturnStock = order.status !== 'pending_payment' && order.status !== 'payment_expired' && !emTransito;
     // Pago pela AbacatePay: confirmar o cancelamento já devolve o dinheiro.
     const pago = !!order.payment.paidAt;
-    const estornaAqui = pago && !order.payment.confirmedManuallyBy;
+    const estornaAqui = pago && !pagoPorFora(order.payment);
     const total = formatCurrency(order.totalCents);
     const { confirmed, value: reason } = await confirmDialog({
       message: estornaAqui ? `Cancelar e estornar ${total}?` : 'Cancelar este pedido?',
@@ -884,7 +892,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         </div>
       )}
 
-      {order.payment.confirmedManuallyBy && (
+      {pagoPorFora(order.payment) && (
         <div className="border border-mist mt-2.5 rounded-md bg-warm px-2.5 py-1.5">
           <p className="text-[11px] text-mid">
             <span className="font-semibold">Confirmado manualmente</span>{order.payment.confirmedManuallyNote ? ` · ${order.payment.confirmedManuallyNote}` : ''}
@@ -971,7 +979,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
               <button onClick={handleCancelOrder} disabled={cancellingOrder}
                 className="w-full rounded-full bg-red-600 px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50 sm:w-auto">
-                {cancellingOrder ? 'Cancelando…' : order.payment.paidAt && !order.payment.confirmedManuallyBy ? 'Cancelar e estornar' : 'Cancelar pedido'}
+                {cancellingOrder ? 'Cancelando…' : order.payment.paidAt && !pagoPorFora(order.payment) ? 'Cancelar e estornar' : 'Cancelar pedido'}
               </button>
               <button onClick={keepOrder} disabled={cancellingOrder || keeping}
                 className="border bg-white w-full rounded-full border-red-300 px-5 py-2.5 text-[13px] font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 sm:w-auto">
@@ -1078,20 +1086,20 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             <div className="rounded-2xl border-2 border-amber-400 bg-amber-50 px-5 py-4">
               <p className="mb-1 text-[14px] font-bold text-ink">Devolva {formatCurrency(order.totalCents)} ao cliente</p>
               <p className="text-[13px] leading-relaxed text-ink/80">
-                {order.payment.confirmedManuallyBy
+                {pagoPorFora(order.payment)
                   ? 'Este pedido foi pago por fora da AbacatePay e depois cancelado. Devolva pelo mesmo meio e marque aqui quando terminar.'
                   : `Este pedido foi pago (${order.payment.method === 'pix' ? 'PIX' : 'cartão'}) e depois cancelado. O estorno pela AbacatePay devolve o valor inteiro pelo mesmo meio de pagamento.`}
               </p>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                {!order.payment.confirmedManuallyBy && (
+                {!pagoPorFora(order.payment) && (
                   <button onClick={refundViaAbacate} disabled={refunding || order.payment.refundStatus === 'processing'}
                     className="w-full rounded-full bg-ink px-5 py-2.5 text-[13px] font-semibold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50 sm:w-auto">
                     {refunding ? 'Estornando…' : order.payment.refundStatus === 'processing' ? 'Estorno em andamento…' : `Estornar ${formatCurrency(order.totalCents)} pela AbacatePay`}
                   </button>
                 )}
                 <button onClick={markRefunded} disabled={refunding}
-                  className={`w-full rounded-full px-5 py-2.5 text-[13px] font-semibold transition-colors disabled:opacity-50 sm:w-auto ${order.payment.confirmedManuallyBy ? 'bg-ink text-paper hover:bg-ink/80' : 'border bg-paper border-mist-d text-ink hover:bg-warm'}`}>
-                  {order.payment.confirmedManuallyBy ? 'Marcar estorno como feito' : 'Já devolvi por fora'}
+                  className={`w-full rounded-full px-5 py-2.5 text-[13px] font-semibold transition-colors disabled:opacity-50 sm:w-auto ${pagoPorFora(order.payment) ? 'bg-ink text-paper hover:bg-ink/80' : 'border bg-paper border-mist-d text-ink hover:bg-warm'}`}>
+                  {pagoPorFora(order.payment) ? 'Marcar estorno como feito' : 'Já devolvi por fora'}
                 </button>
               </div>
               {refundError && <p className="mt-2 text-[12px] text-red-600">{refundError}</p>}

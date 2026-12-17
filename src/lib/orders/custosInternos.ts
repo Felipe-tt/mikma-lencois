@@ -1,6 +1,8 @@
 /**
  * src/lib/orders/custosInternos.ts
- * Custos do envio e conversas com a Uber, que o cliente não pode ver.
+ * Custos do envio e conversas com a Uber, que o cliente não pode ver. Também
+ * guarda as notas da equipe no histórico (timeline, ver timelineInterna.ts),
+ * quem marcou o pagamento por fora e o número que liga a loja ao entregador.
  *
  * O dono do pedido lê orders/{id} direto pelo Firestore (status do PIX e
  * rastreio ao vivo), e a regra não esconde campo. Por isso esses dados
@@ -36,6 +38,13 @@ export interface CustosInternos {
   uberCanceledRides?: NonNullable<Delivery['uberCanceledRides']>;
   uberRefundRequests?: NonNullable<Delivery['uberRefundRequests']>;
   uberRefunds?: NonNullable<Delivery['uberRefunds']>;
+  /** Eventos do histórico com as notas da equipe (lib/orders/gravarTimeline.ts). */
+  timeline?: { status: string; at: string; note?: string }[];
+  /** Pagamento marcado por fora: quem marcou e a observação. */
+  confirmedManuallyBy?: string;
+  confirmedManuallyNote?: string;
+  /** Número anônimo da Uber para a loja ligar ao entregador da corrida. */
+  courierCall?: { deliveryId: string; phone?: string; pin?: string };
 }
 
 /** Documento de custos de um pedido (Admin SDK). */
@@ -48,7 +57,7 @@ const list = <T,>(a: unknown, b: unknown): T[] | undefined =>
   Array.isArray(a) || Array.isArray(b) ? [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])] as T[] : undefined;
 
 type ComCustos<D> = D & Pick<Delivery, 'realPriceCents' | 'shippingCostCents' | 'uberFinalFeeCents' | 'uberFeeCheckedFor'
-  | 'uberCanceledRides' | 'uberRefundRequests' | 'uberRefunds' | 'uberReturn'>;
+  | 'uberCanceledRides' | 'uberRefundRequests' | 'uberRefunds' | 'uberReturn' | 'courierCallPhone' | 'courierCallPin'>;
 
 /**
  * Entrega do pedido com os custos internos por cima. Valor do documento de
@@ -79,5 +88,17 @@ export function comCustosInternos<D extends object>(delivery: D | null | undefin
     }
     out.uberReturn = merged;
   }
+  // Ligação para o entregador: só a da corrida atual.
+  const call = c.courierCall;
+  if (call?.deliveryId && call.deliveryId === d.uberDirectDeliveryId) {
+    if (call.phone) out.courierCallPhone = call.phone;
+    if (call.pin) out.courierCallPin = call.pin;
+  }
   return out as ComCustos<D>;
 }
+
+/** Pagamento marcado como pago por fora (pedido novo ou antigo). */
+export function pagoPorFora(p: { confirmedManually?: boolean; confirmedManuallyBy?: string } | null | undefined): boolean {
+  return !!(p?.confirmedManually || p?.confirmedManuallyBy);
+}
+

@@ -15,6 +15,8 @@ import { storeOrderRisk } from '@/lib/orders/risk';
 import { cancelOrdersReplacedBy } from '@/lib/orders/replacedOrder';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { custosRef, pagoPorFora } from '@/lib/orders/custosInternos';
 
 /**
  * Confirmação manual de um PIX expirado sem estoque livre pra cobrir: a
@@ -93,7 +95,7 @@ export async function confirmOrderPaid(
       // a quantidade (sem mexer em reserved). O webhook continua exigindo
       // pending_payment.
       const wasExpired = data.status === 'payment_expired';
-      const pay = (data.payment ?? {}) as { txId?: string; paidAt?: unknown; duplicateTxIds?: string[]; confirmedManuallyBy?: string };
+      const pay = (data.payment ?? {}) as { txId?: string; paidAt?: unknown; duplicateTxIds?: string[]; confirmedManually?: boolean; confirmedManuallyBy?: string };
 
       // Reenvio do aviso de um pagamento já contado (o pedido foi pago e
       // depois cancelado/estornado): não é pagamento novo.
@@ -115,7 +117,7 @@ export async function confirmOrderPaid(
           // devolver ou marcar o pedido como pago.
           'payment.refundStatus': 'pending',
           updatedAt: FieldValue.serverTimestamp(),
-          timeline: FieldValue.arrayUnion({
+          ...timelineNoPedido(tx, orderRef, {
             status: data.status,
             at: now,
             note: `Pagamento recebido depois do ${wasExpired ? 'vencimento' : 'cancelamento'} (${note}). ${wasExpired ? 'Marque o pedido como pago se ainda tiver os itens, ou estorne o cliente.' : 'Estorne o cliente.'}`,
@@ -130,7 +132,7 @@ export async function confirmOrderPaid(
       // duas vezes. Registra uma vez e avisa o vendedor para estornar.
       if (!manual && data.status !== 'pending_payment' && pay.paidAt && pay.txId && pay.txId !== txId) {
         if ((pay.duplicateTxIds ?? []).includes(txId)) return null;
-        const msg = pay.confirmedManuallyBy
+        const msg = pagoPorFora(pay)
           ? `Pagamento pela AbacatePay (${note}) chegou depois de o pedido ser marcado como pago manualmente. Se o cliente também pagou por fora, estorne um dos dois.`
           : `Segunda cobrança paga (${note}). Estorne a cobrança em dobro pelo aviso no topo do pedido (id ${txId.slice(-8)}).`;
         tx.update(orderRef, {
@@ -138,7 +140,7 @@ export async function confirmOrderPaid(
           // Valor da cobrança a mais, para o e-mail da devolução.
           ...(typeof paidCents === 'number' && paidCents > 0 ? { [`payment.duplicateCents.${txId}`]: paidCents } : {}),
           updatedAt: FieldValue.serverTimestamp(),
-          timeline: FieldValue.arrayUnion({ status: data.status, at: now, note: msg }),
+          ...timelineNoPedido(tx, orderRef, { status: data.status, at: now, note: msg }),
         });
         duplicate = { message: msg };
         return null;
@@ -193,13 +195,14 @@ export async function confirmOrderPaid(
         ...(underpaid ? { 'payment.amountMismatch': { paidCents, totalCents } } : {}),
         // Pagamento atrasado aceito: não há mais o que estornar.
         ...((data.payment as { lateCaptureTxId?: string } | undefined)?.lateCaptureTxId ? { 'payment.refundStatus': FieldValue.delete() } : {}),
-        ...(manual ? {
-          'payment.confirmedManuallyBy': manual.uid,
-          'payment.confirmedManuallyNote': manual.note,
-        } : {}),
+        // Quem marcou e a observação ficam com a equipe (o cliente lê o pedido).
+        ...(manual ? { 'payment.confirmedManually': true } : {}),
         updatedAt: FieldValue.serverTimestamp(),
-        timeline: FieldValue.arrayUnion({ status: 'paid', at: now, note: auditNote }),
+        ...timelineNoPedido(tx, orderRef, { status: 'paid', at: now, note: auditNote }),
       });
+      if (manual) {
+        tx.set(custosRef(orderRef), { confirmedManuallyBy: manual.uid, confirmedManuallyNote: manual.note }, { merge: true });
+      }
 
       // Decrementa quantity (estoque real, debitado de fato) e reserved
       // (libera a reserva feita em create-checkout/create-pix na criação

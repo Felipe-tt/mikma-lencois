@@ -7,7 +7,8 @@ const returns: Record<string, Doc> = {};
 const orders: Record<string, Doc> = {};
 const gravados: { col: string; id: string; patch: Doc }[] = [];
 
-const ref = (col: string, id: string) => ({ col, id });
+const ref = (col: string, id: string): { col: string; id: string; collection: (sub: string) => { doc: (d: string) => unknown } } =>
+  ({ col, id, collection: (sub: string) => ({ doc: (d: string) => ref(`${col}/${id}/${sub}`, d) }) });
 const store = (col: string) => (col === 'returns' ? returns : orders);
 
 vi.mock('firebase-admin/firestore', () => ({
@@ -30,6 +31,7 @@ vi.mock('@/lib/firebase/admin', () => ({
         return { exists: !!d, id: r.id, data: () => d, get: (k: string) => d?.[k] };
       },
       update: (r: { col: string; id: string }, patch: Doc) => { gravados.push({ col: r.col, id: r.id, patch }); },
+      set: (r: { col: string; id: string }, patch: Doc) => { gravados.push({ col: r.col, id: r.id, patch }); },
     }),
   },
 }));

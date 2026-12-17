@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/nextjs';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
 import { assessRisk, type OrderRisk, type RiskAssessment } from '@/lib/fraudSignals';
 
@@ -145,7 +146,7 @@ export async function releaseOrderRisk(orderId: string, by: string): Promise<boo
     tx.set(privRef, { ...(priv.exists ? priv.data() : legacy), hold: false, releasedBy: by, releasedAt: at });
     tx.update(ref, {
       risk: { hold: false },
-      timeline: FieldValue.arrayUnion({ status: snap.get('status'), at, note: 'Pedido conferido pela equipe: envio liberado' }),
+      ...timelineNoPedido(tx, ref, { status: snap.get('status'), at, note: 'Pedido conferido pela equipe: envio liberado' }),
       updatedAt: FieldValue.serverTimestamp(),
     });
     return true;

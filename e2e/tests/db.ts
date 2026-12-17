@@ -70,15 +70,16 @@ export async function stockOf(sku: string): Promise<number> {
 
 /**
  * Pedido com os custos internos (orders/{id}/interno/custos) de volta em
- * delivery, como o painel vê. rawOrder: só o documento que o cliente lê.
+ * delivery e as notas da equipe no histórico, como o painel vê. rawOrder:
+ * só o documento que o cliente lê.
  */
 export async function readOrder(id: string): Promise<StoredOrder> {
   const ref = db().collection('orders').doc(id);
   const [order, custos] = await Promise.all([ref.get(), ref.collection('interno').doc('custos').get()]);
   const data = (order.data() ?? {}) as StoredOrder;
-  const c = custos.data() as { realPriceCents?: number; shippingCostCents?: number } | undefined;
-  if (!c || !data.delivery) return data;
-  return { ...data, delivery: { ...data.delivery, ...c } };
+  const { timeline: notas, ...c } = (custos.data() ?? {}) as { realPriceCents?: number; shippingCostCents?: number; timeline?: StoredOrder['timeline'] };
+  const timeline = notas?.length ? [...(data.timeline ?? []), ...notas] : data.timeline;
+  return { ...data, ...(timeline ? { timeline } : {}), ...(data.delivery ? { delivery: { ...data.delivery, ...c } } : {}) };
 }
 
 export async function rawOrder(id: string): Promise<StoredOrder> {

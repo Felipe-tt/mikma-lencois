@@ -77,3 +77,20 @@ describe('custos da Uber fora do pedido', () => {
     expect(recordShippingSpent).toHaveBeenCalledWith(900 + 100);
   });
 });
+
+describe('ligação da loja ao entregador', () => {
+  const courier = { name: 'João', public_phone_info: { phone_number: '+5511999990000', pin_code: '1234' } };
+
+  it('não vai para o pedido; fica nos custos com o id da corrida', async () => {
+    const { courierUpdate, gravarLigacaoEntregador } = await import('./uberDeliverySync');
+    const upd = courierUpdate(courier, null, {});
+    expect(upd['delivery.courierCallPhone']).toBeUndefined();
+    expect(upd['delivery.courierCallPin']).toBeUndefined();
+    seed(CUSTOS, { realPriceCents: 1500 });
+    await gravarLigacaoEntregador(ref(), courier, 'del_1');
+    expect(read(CUSTOS)).toEqual({ realPriceCents: 1500, courierCall: { deliveryId: 'del_1', phone: '+5511999990000', pin: '1234' } });
+    // Outra corrida sem código: não herda o código da anterior.
+    await gravarLigacaoEntregador(ref(), { public_phone_info: { phone_number: '+5511888880000' } }, 'del_2');
+    expect(read(CUSTOS)?.courierCall).toEqual({ deliveryId: 'del_2', phone: '+5511888880000' });
+  });
+});

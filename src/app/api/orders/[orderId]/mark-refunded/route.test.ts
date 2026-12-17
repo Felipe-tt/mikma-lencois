@@ -57,7 +57,9 @@ describe('POST /api/orders/[orderId]/mark-refunded', () => {
     expect(res.status).toBe(200);
     const order = read('orders/pedido1')!;
     expect(order.payment).toMatchObject({ refundStatus: 'done', refundedBy: 'vendedor1' });
-    expect(order.timeline).toEqual([expect.objectContaining({ note: expect.stringContaining('PIX devolvido') })]);
+    // O cliente lê o pedido: lá fica só "Estorno"; quem fez e a observação, com a equipe.
+    expect(order.timeline).toEqual([expect.objectContaining({ status: 'cancelled', note: 'Estorno' })]);
+    expect(read('orders/pedido1/interno/custos')?.timeline).toEqual([expect.objectContaining({ note: expect.stringContaining('PIX devolvido') })]);
     expect(notifyOrderRefunded).toHaveBeenCalledTimes(1);
 
     expect((await markRefunded()).status).toBe(409);

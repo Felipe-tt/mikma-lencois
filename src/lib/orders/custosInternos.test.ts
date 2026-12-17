@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comCustosInternos } from './custosInternos';
+import { comCustosInternos, pagoPorFora } from './custosInternos';
 
 describe('comCustosInternos', () => {
   it('pedido antigo, sem documento de custos: fica o que está no pedido', () => {
@@ -28,5 +28,28 @@ describe('comCustosInternos', () => {
     // Volta antiga com valores no pedido e nada no documento: mantém.
     const antiga = { ...ret, feeCents: 700 };
     expect(comCustosInternos({ uberReturn: antiga }, {}).uberReturn).toEqual(antiga);
+  });
+});
+
+describe('ligação do entregador e pagamento por fora', () => {
+  it('ligação só aparece para a corrida atual', () => {
+    const call = { deliveryId: 'del_1', phone: '+5511999990000', pin: '1234' };
+    expect(comCustosInternos({ uberDirectDeliveryId: 'del_1' }, { courierCall: call }))
+      .toMatchObject({ courierCallPhone: '+5511999990000', courierCallPin: '1234' });
+    const outra = comCustosInternos({ uberDirectDeliveryId: 'del_2' }, { courierCall: call });
+    expect(outra.courierCallPhone).toBeUndefined();
+    expect(outra.courierCallPin).toBeUndefined();
+  });
+
+  it('pedido antigo com a ligação no próprio pedido continua com ela', () => {
+    expect(comCustosInternos({ uberDirectDeliveryId: 'del_1', courierCallPhone: '+551100', courierCallPin: '9' }, null))
+      .toMatchObject({ courierCallPhone: '+551100', courierCallPin: '9' });
+  });
+
+  it('pagoPorFora: pedido novo (booleano) e antigo (uid no pedido)', () => {
+    expect(pagoPorFora({ confirmedManually: true })).toBe(true);
+    expect(pagoPorFora({ confirmedManuallyBy: 'uid1' })).toBe(true);
+    expect(pagoPorFora({})).toBe(false);
+    expect(pagoPorFora(undefined)).toBe(false);
   });
 });

@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { requireStaff, limitPerMinute } from '@/lib/security';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
@@ -119,10 +120,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ re
   if (!t?.reenvioOrderId) return NextResponse.json({ ok: true, nada: true });
   if (t.status !== 'concluida') return NextResponse.json({ error: 'Conclua a troca (peças conferidas) antes de liberar o envio.' }, { status: 409 });
   const ref = adminDb.collection('orders').doc(t.reenvioOrderId);
-  await ref.update({
+  const b = adminDb.batch();
+  b.update(ref, {
     'troca.aguardandoPecas': false,
     updatedAt: FieldValue.serverTimestamp(),
-    timeline: FieldValue.arrayUnion({ status: 'paid', at: new Date().toISOString(), note: 'Peças da troca conferidas: liberado para envio' }),
+    ...timelineNoPedido(b, ref, { status: 'paid', at: new Date().toISOString(), note: 'Peças da troca conferidas: liberado para envio' }),
   });
+  await b.commit();
   return NextResponse.json({ ok: true, orderId: t.reenvioOrderId });
 }

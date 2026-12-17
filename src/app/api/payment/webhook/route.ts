@@ -4,6 +4,7 @@ import * as Sentry from '@sentry/nextjs';
 import { verifyAbacateWebhook } from '@/lib/abacatepayWebhook';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { adminDb } from '@/lib/firebase/admin';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getClientIp, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
@@ -257,7 +258,7 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
         tx.update(ref, {
           'payment.duplicateRefundedTxIds': FieldValue.arrayUnion(chargeId),
           updatedAt: FieldValue.serverTimestamp(),
-          timeline: FieldValue.arrayUnion({ status: o.status, at: new Date().toISOString(), note: `Cobrança em dobro estornada (id ${chargeId.slice(-8)}). O pedido continua pago.` }),
+          ...timelineNoPedido(tx, ref, { status: o.status, at: new Date().toISOString(), note: `Cobrança em dobro estornada (id ${chargeId.slice(-8)}). O pedido continua pago.` }),
         });
         duplicateOrder = o;
       }
@@ -270,7 +271,7 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
       'payment.refundedBy': 'abacatepay',
       'payment.refundChargeId': chargeId,
       updatedAt: FieldValue.serverTimestamp(),
-      timeline: FieldValue.arrayUnion({
+      ...timelineNoPedido(tx, ref, {
         status: o.status,
         at: new Date().toISOString(),
         note: `Estorno confirmado pela AbacatePay${reason && reason !== 'Refund completed' ? ` · ${reason.slice(0, 200)}` : ''}`,
@@ -319,7 +320,7 @@ async function recordDispute(orderId: string, chargeStatus: string, reason: stri
       'payment.dispute': { state, reason: (reason ?? '').slice(0, 300), at: new Date().toISOString(), ...(extra ? { chargeId } : {}) },
       ...(state === 'lost' && !extra ? { 'payment.refundStatus': 'done', 'payment.refundedAt': FieldValue.serverTimestamp(), 'payment.refundedBy': 'contestacao' } : {}),
       updatedAt: FieldValue.serverTimestamp(),
-      timeline: FieldValue.arrayUnion({
+      ...timelineNoPedido(tx, ref, {
         status: o.status,
         at: new Date().toISOString(),
         note: `${label}${extra ? ` (cobrança em dobro, id ${chargeId.slice(-8)})` : ''}${reason && reason !== 'Dispute created' ? ` · ${reason.slice(0, 200)}` : ''}`,

@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { adminDb } from '@/lib/firebase/admin';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { staffName } from '@/lib/staffName';
 
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       'payment.refundedAt': FieldValue.serverTimestamp(),
       'payment.refundedBy': uid,
       updatedAt: FieldValue.serverTimestamp(),
-      timeline: FieldValue.arrayUnion({
+      ...timelineNoPedido(tx, ref, {
         status: order.status,
         at,
         note: `Estorno feito, registrado por ${quem}${note ? ` · ${note}` : ''}`,

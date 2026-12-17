@@ -22,7 +22,7 @@ import { FieldValue }                   from 'firebase-admin/firestore';
 import { getClientIp }                  from '@/lib/security';
 import { rateLimit }                    from '@/lib/rateLimit';
 import { uberDirectWebhookSecret, uberPincode, uberReturnId } from '@/lib/uber-direct';
-import { applyUberStatus, courierUpdate, ensureRoutePoints, markCourierImminent, recordUberRefund, applyUberReturnStatus, type CourierInfo } from '@/lib/uberDeliverySync';
+import { applyUberStatus, courierUpdate, ensureRoutePoints, gravarLigacaoEntregador, markCourierImminent, recordUberRefund, applyUberReturnStatus, type CourierInfo } from '@/lib/uberDeliverySync';
 import { uberWebhookSchema } from './schema';
 import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
 import { readBodyBytes } from '@/lib/body';
@@ -187,6 +187,7 @@ export async function POST(req: NextRequest) {
     };
 
     await orderRef.update(update);
+    await gravarLigacaoEntregador(orderRef, courier, deliveryId);
     console.log(`[uber-webhook] ${orderRef.id}: courier_update, ${courier.name ?? '?'}`);
 
     await ensureRoutePoints(orderRef, orderData, { vehicleType: courier.vehicle_type });

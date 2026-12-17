@@ -400,7 +400,7 @@ test('desistir da compra: o cliente pede pelo site, a loja cancela e devolve o d
   await panel.getByRole('dialog').getByRole('button', { name: 'Cancelar e estornar' }).click();
   await expect.poll(async () => (await readOrder(orderRef.id)).status).toBe('cancelled');
   await expect.poll(async () => (await readOrder(orderRef.id)).payment?.refundStatus).toBe('done');
-  const notas = ((await orderRef.get()).get('timeline') as { note?: string }[]).map(e => e.note);
+  const notas = ((await readOrder(orderRef.id)).timeline ?? []).map(e => e.note);
   expect(notas).toContain('Cancelado a pedido do cliente');
   expect(await stockOf('p3_v1')).toBe(antes + 1);
   await staff.close();

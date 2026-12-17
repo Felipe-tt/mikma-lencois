@@ -9,6 +9,8 @@ import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { staffName } from '@/lib/staffName';
 import { formatCurrency } from '@/lib/utils/format';
+import { pagoPorFora } from '@/lib/orders/custosInternos';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 
 const bodySchema = z.object({ reason: z.string().trim().max(300).optional() });
 
@@ -41,7 +43,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     const o = snap.data()!;
     const p = (o.payment ?? {}) as {
       method?: string; txId?: string; checkoutId?: string; paidAt?: unknown; lateCaptureTxId?: string;
-      refundStatus?: string; confirmedManuallyBy?: string; abacateSandbox?: boolean; refundClaimAt?: number;
+      refundStatus?: string; confirmedManually?: boolean; confirmedManuallyBy?: string; abacateSandbox?: boolean; refundClaimAt?: number;
     };
     if (p.refundStatus === 'done') return { error: 'O estorno já foi feito.', status: 409 } as const;
     if (p.refundStatus === 'processing' && Date.now() - (p.refundClaimAt ?? 0) < 5 * 60_000) {
@@ -51,7 +53,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     if (!late && !(o.status === 'cancelled' && p.paidAt)) {
       return { error: 'Só dá para estornar um pedido pago que foi cancelado.', status: 400 } as const;
     }
-    if (!late && p.confirmedManuallyBy) {
+    if (!late && pagoPorFora(p)) {
       return { error: 'Este pedido foi pago por fora da AbacatePay. Devolva pelo mesmo meio e marque como feito.', status: 400 } as const;
     }
     // Cartão no próprio site (card_) e PIX são cobranças transparentes;
@@ -99,7 +101,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       'payment.refundId': result.data.id,
       'payment.refundClaimAt': FieldValue.delete(),
       updatedAt: FieldValue.serverTimestamp(),
-      timeline: FieldValue.arrayUnion({
+      ...timelineNoPedido(tx, ref, {
         status: 'cancelled',
         at: new Date().toISOString(),
         note: `Estorno de ${brl} feito pela AbacatePay por ${quem}`,
