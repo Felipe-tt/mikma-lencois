@@ -11,7 +11,7 @@ import { computeProductsCents, validateCoupon } from '@/lib/orderPricing';
 import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
-import { consumeCouponUse, couponCustomerUsage, customerCouponKeys } from '@/lib/orders/couponUsage';
+import { CPF_KEY_PREFIX, consumeCouponUse, couponCustomerUsage, customerCouponKeys } from '@/lib/orders/couponUsage';
 import type { getSettings } from '@/lib/settings';
 import type { Coupon } from '@/types';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
@@ -133,8 +133,15 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
   return { sanitizedItems, verifiedItems, productMap, productsCents, totalWeightKg, cartCouponCode };
 }
 
-/** couponKeys: CPF e e-mail do cliente (HMAC) que somam o uso, ver customerCouponKeys. */
-export type CouponQuote = { couponDiscountCents: number; couponCode: string | null; couponPaidBefore: boolean; couponKeys?: string[] };
+/**
+ * couponKeys: CPF do cliente (HMAC) que soma o uso, ver customerCouponKeys.
+ * needsCpf: cupom limitado por cliente sem CPF no perfil (o pedido para).
+ */
+export type CouponQuote = { couponDiscountCents: number; couponCode: string | null; couponPaidBefore: boolean; couponKeys?: string[]; needsCpf?: true };
+
+/** Cupom de primeira compra ou com limite por cliente: conta pelo CPF. */
+export const couponLimitedPerCustomer = (c: Pick<Coupon, 'firstPurchaseOnly' | 'maxUsesPerCustomer'>) =>
+  !!c.firstPurchaseOnly || (c.maxUsesPerCustomer != null && c.maxUsesPerCustomer > 0);
 
 /**
  * Só calcula o desconto. O uso do cupom é gasto (com nova checagem) na
@@ -153,7 +160,15 @@ export async function quoteCartCoupon(code: string | null, uid: string, products
     ]);
     const couponPaidBefore = usage.hasPaidOrder;
     if (!couponSnap.exists) return { ...none, couponPaidBefore };
-    const result = validateCoupon(couponSnap.data() as Coupon, productsCents, new Date(), usage);
+    const coupon = couponSnap.data() as Coupon;
+    const result = validateCoupon(coupon, productsCents, new Date(), usage);
+    // Sem o CPF no perfil o uso não somaria no CPF: bastava apagar o perfil
+    // (ou uma conta de convidado nova) para usar de novo. O checkout grava o
+    // CPF antes de cobrar, então só quem chama a API direto cai aqui.
+    if (result.valid && result.discountCents > 0 && process.env.PII_ENCRYPTION_KEY
+      && couponLimitedPerCustomer(coupon) && !couponKeys.some(k => k.startsWith(CPF_KEY_PREFIX))) {
+      return { ...none, couponPaidBefore, needsCpf: true };
+    }
     return result.valid && result.discountCents > 0
       ? { couponDiscountCents: result.discountCents, couponCode: code, couponPaidBefore, couponKeys }
       : { ...none, couponPaidBefore };
@@ -219,6 +234,9 @@ export async function quoteOrder(
   const cart = await loadVerifiedCart(uid, decoded, settings);
   if (cart instanceof NextResponse) return cart;
   const coupon = await quoteCartCoupon(cart.cartCouponCode, uid, cart.productsCents);
+  if (coupon.needsCpf) {
+    return NextResponse.json({ error: 'Informe o seu CPF para usar este cupom.', code: 'COUPON_NEEDS_CPF' }, { status: 400 });
+  }
   const shippingChoice = await chooseShipping(cep, carrier, settings, cart, coupon.couponDiscountCents);
   if (shippingChoice instanceof NextResponse) return shippingChoice;
   return { cart, coupon, shippingChoice };
@@ -291,7 +309,7 @@ export async function reserveStockAndCreateOrder(opts: {
       const invSnaps = await Promise.all(invRefs.map(ref => tx.get(ref)));
       const couponRef = couponCode ? adminDb.collection('coupons').doc(couponCode) : null;
       const couponSnap = couponRef ? await tx.get(couponRef) : null;
-      // Uso deste cliente (conta, CPF e e-mail) lido na mesma transação:
+      // Uso deste cliente (conta e CPF) lido na mesma transação:
       // dois pedidos ao mesmo tempo, mesmo de contas diferentes da mesma
       // pessoa, não passam do limite por cliente.
       const usage = couponCode ? await couponCustomerUsage(couponCode, uid, tx, couponPaidBefore, couponKeys) : undefined;

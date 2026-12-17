@@ -1,5 +1,8 @@
 import { connection } from 'next/server';
 import { getAgentCatalog, brl, SITE_URL } from '@/lib/agentCatalog';
+import { getSettings } from '@/lib/settings';
+import { publicCardFees } from '@/lib/gatewayFees';
+import { computePixDiscountCents, listedPriceCents } from '@/lib/orderPricing';
 
 const money = (cents: number) => `R$ ${brl(cents).replace('.', ',')}`;
 
@@ -9,7 +12,10 @@ const money = (cents: number) => `R$ ${brl(cents).replace('.', ',')}`;
  */
 export async function GET() {
   await connection(); // na hora, não no build (o build não lê o banco)
-  const products = await getAgentCatalog();
+  const [products, s] = await Promise.all([getAgentCatalog(), getSettings()]);
+  // Os mesmos preços da página do produto: cartão em destaque, PIX ao lado.
+  const cardFees = publicCardFees(s);
+  const prices = (cents: number) => `${money(listedPriceCents(cents, cardFees))} no cartão ou ${money(cents - computePixDiscountCents(cents, s))} no PIX`;
   const byCategory = new Map<string, typeof products>();
   for (const p of products) byCategory.set(p.category, [...(byCategory.get(p.category) ?? []), p]);
 
@@ -19,7 +25,7 @@ export async function GET() {
     ...list.map(p => {
       const sizes = [...new Set(p.variants.filter(v => v.inStock).map(v => v.size))];
       const stock = sizes.length > 0 ? `tamanhos disponíveis: ${sizes.join(', ')}` : 'esgotado no momento';
-      return `- [${p.name}](${p.url}): ${money(p.priceCents)}, ${stock}`;
+      return `- [${p.name}](${p.url}): ${prices(p.priceCents)}, ${stock}`;
     }),
   ].join('\n'));
 

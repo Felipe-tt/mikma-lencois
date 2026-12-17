@@ -16,6 +16,7 @@ import { PIXModal } from '@/components/checkout/PIXModal';
 import { copyText } from '@/lib/clipboard';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
+import { hasValidPix } from '@/lib/orders/pendingPayment';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
@@ -85,6 +86,8 @@ export default function PedidosPage() {
       message: 'Cancelar este pedido?',
       detail: 'Esta ação não pode ser desfeita.',
       confirmLabel: 'Cancelar pedido',
+      // Dois botões "Cancelar" lado a lado: o que fecha a pergunta diz o que faz.
+      cancelLabel: 'Manter o pedido',
       variant: 'danger',
     });
     if (!confirmed) return;
@@ -241,6 +244,8 @@ export default function PedidosPage() {
                       <p className="text-xs leading-relaxed text-amber-700">
                         {order.status === 'payment_expired'
                           ? 'O PIX deste pedido expirou. Gere um novo código para pagar.'
+                          : hasValidPix(order)
+                          ? 'Este pedido está aguardando pagamento. O PIX ainda vale: abra para pagar ou cancele se não quiser mais.'
                           : 'Este pedido está aguardando pagamento. Gere o PIX para pagar ou cancele se não quiser mais.'}
                       </p>
                     </div>

@@ -19,7 +19,7 @@ import { formatCurrency } from '@/lib/utils/format';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import type { Product, InventoryItem, ProductVariant, CartItem } from '@/types';
 import { getStockUrgency } from '@/lib/stockUrgency';
-import { restockVariants, variantStock } from '@/lib/variantStock';
+import { defaultVariantId, restockVariants, variantStock } from '@/lib/variantStock';
 import { StockAlert } from '@/components/product/StockAlert';
 import { trackAddToCart } from '@/lib/analytics';
 import { useOverlay } from '@/lib/hooks/useOverlay';
@@ -65,10 +65,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
   const router = useRouter();
   // Começa no primeiro tamanho com estoque: se o primeiro estivesse
   // esgotado, a página inteira parecia "Fora de estoque".
-  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() => {
-    const inStock = product.variants.find(v => variantStock(product.id, v.id, inventory) > 0);
-    return (inStock ?? product.variants[0])?.id ?? null;
-  });
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() => defaultVariantId(product.id, product.variants, inventory));
   const [addedQty, setAddedQty] = useState(0);
   const [qtyState, setQty] = useState(1);
   const [adding, setAdding] = useState(false);
@@ -349,6 +346,8 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
 
         {canAlert && (
           <StockAlert
+            // Trocou de variação esgotada: o aviso já vem nela.
+            key={selectedVariant?.id}
             productId={product.id}
             defaultVariantId={selectedVariant?.id}
             options={alertVariants
@@ -396,16 +395,20 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
                   return (
                     <button
                       key={variant.id}
-                      onClick={() => { if (!unavailable) { setSelectedVariantId(variant.id); setQty(1); } }}
-                      disabled={unavailable}
-                      title={unavailable ? 'Fora de estoque' : undefined}
+                      // Esgotada também se escolhe: é assim que o "avise-me"
+                      // daquela variação aparece. O comprar fica desligado.
+                      onClick={() => { setSelectedVariantId(variant.id); setQty(1); }}
+                      title={unavailable ? 'Esgotado: escolha para ser avisado' : undefined}
+                      aria-label={unavailable ? `${variantLabel(variant)} (esgotado)` : undefined}
                       aria-pressed={isSelected}
                       className={[
                         'relative rounded-full border px-4 py-2.5 text-[13px] font-medium transition-all duration-150',
-                        isSelected
+                        isSelected && unavailable
+                          ? 'border-ink bg-warm text-faint'
+                          : isSelected
                           ? 'border-ink bg-ink text-paper'
                           : unavailable
-                          ? 'cursor-not-allowed border-mist text-faint'
+                          ? 'border-mist text-faint hover:border-ink/40'
                           : 'border-mist text-mid hover:border-ink/50 hover:text-ink',
                       ].join(' ')}
                     >

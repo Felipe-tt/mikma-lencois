@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { restockVariants, variantStock } from './variantStock';
+import { defaultVariantId, restockVariants, variantStock } from './variantStock';
 
 const inv = (variantId: string, quantity: number, reserved = 0) => ({ sku: `p1_${variantId}`, quantity, reserved });
 const variants = [{ id: 'casal' }, { id: 'queen' }, { id: 'king' }];
@@ -34,5 +34,27 @@ describe('restockVariants', () => {
 
   it('sem variação escolhida: nada a avisar', () => {
     expect(restockVariants('p1', variants, [], null)).toEqual([]);
+  });
+});
+
+describe('defaultVariantId', () => {
+  it('começa na primeira com estoque, pulando a esgotada', () => {
+    expect(defaultVariantId('p1', variants, [inv('casal', 0), inv('queen', 2)])).toBe('queen');
+  });
+
+  it('tudo esgotado: a primeira', () => {
+    expect(defaultVariantId('p1', variants, [])).toBe('casal');
+  });
+
+  it('sem variações: nada', () => {
+    expect(defaultVariantId('p1', [], [])).toBeNull();
+  });
+});
+
+describe('restockVariants com outra variação em estoque', () => {
+  it('escolher a esgotada mostra o aviso dela, mesmo com outra em estoque', () => {
+    const stock = [inv('casal', 3), inv('queen', 0), inv('king', 1)];
+    expect(restockVariants('p1', variants, stock, 'queen').map(v => v.id)).toEqual(['queen']);
+    expect(restockVariants('p1', variants, stock, 'casal')).toEqual([]);
   });
 });

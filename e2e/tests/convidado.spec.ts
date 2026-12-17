@@ -24,6 +24,8 @@ test('visitante põe no carrinho sem login e, ao entrar na conta no checkout, o 
   // No checkout, quem já tem conta entra ali mesmo.
   await page.goto('/checkout');
   await expect(page.getByText('Comprando sem cadastro.')).toBeVisible();
+  // Nunca se identificou: nada de "Não é você? Sair" (só jogaria fora o carrinho).
+  await expect(page.getByRole('button', { name: 'Não é você? Sair' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Já tem conta? Entrar' }).click();
   const modal = page.getByRole('dialog', { name: 'Entrar na sua conta' });
   await modal.locator('#modal-login-email').fill('volta@e2e.mikma');

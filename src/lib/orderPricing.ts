@@ -231,6 +231,15 @@ export function interestFreeHint(baseCents: number, fees?: Partial<PublicCardFee
 }
 
 /**
+ * Preço anunciado de uma unidade: o total no cartão, o maior na página do
+ * produto (BuyBox). Feed do Google, JSON-LD e catálogos usam este, para o
+ * Google ver o mesmo preço da página (o PIX aparece como desconto).
+ */
+export function listedPriceCents(priceCents: number, fees?: Partial<PublicCardFees>): number {
+  return interestFreeHint(priceCents, fees).totalCents;
+}
+
+/**
  * Taxa efetiva de juros ao mês de um parcelamento (CDC art. 52, II: o
  * cliente vê a taxa, não só o valor dos juros): a taxa i em que n parcelas
  * iguais de `installmentCents`, a primeira em 30 dias, valem hoje

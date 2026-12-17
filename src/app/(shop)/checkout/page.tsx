@@ -38,6 +38,9 @@ import { readTypedCep } from '@/lib/cartCep';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
 import { fetchViaCep } from '@/lib/viaCep';
 import { fetchPublicSettings } from '@/lib/publicSettings';
+import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { callApi } from '@/lib/callApi';
 
 interface CustomerData { name: string; cpf: string; phone: string; email: string }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -186,6 +189,10 @@ export default function CheckoutPage() {
   const { buyer: user, isGuest, loading, logout } = useAuth();
   const { requireAuth } = useAuthModal();
   const [termsOk, setTermsOk] = useState(false);
+  // Convidado que já comprou neste aparelho: o formulário vem preenchido com
+  // os dados dele, e só aí cabe o "Não é você? Sair". Para quem nunca se
+  // identificou, sair só jogava fora o carrinho.
+  const [guestSaved, setGuestSaved] = useState(false);
   const formTouched = useRef(false);
   const router = useRouter();
 
@@ -221,7 +228,14 @@ export default function CheckoutPage() {
   const pixShownRef = useRef(false);
   // PIX gerado há pouco e ainda não pago (ex: a pessoa recarregou a página
   // ou voltou depois): mostra um aviso pra pagar esse em vez de gerar outro.
-  const [openPix, setOpenPix] = useState<{ id: string; totalCents: number } | null>(null);
+  const [openPix, setOpenPix] = useState<PendingPix | null>(null);
+  // Idem para o cartão: quem volta da página de pagamento pelo navegador
+  // encontra o pedido aberto, com o link para retomar ou cancelar.
+  const [openCard, setOpenCard] = useState<PendingCard | null>(null);
+  const [cardCancelling, setCardCancelling] = useState(false);
+  const [cardCancelErr, setCardCancelErr] = useState('');
+  // Volta pelo navegador (página do cache): busca os pendentes de novo.
+  const [pendingTick, setPendingTick] = useState(0);
   const apiErrorRef = useRef<HTMLDivElement>(null);
   // O erro aparece no topo do formulário e o botão de pagar fica no fim:
   // no celular parecia que nada tinha acontecido.
@@ -341,6 +355,7 @@ export default function CheckoutPage() {
     // CPF e telefone vêm da API (criptografados no banco, ver lib/piiCrypto.ts).
     Promise.all([getDoc(doc(db, 'users', user.uid)), fetchMyPii(user).catch(() => ({ cpf: '', phone: '' }))]).then(([s, pii]) => {
       const d = s.data();
+      setGuestSaved(user.isAnonymous && !!(d?.name || d?.email));
       const norm = toAddress(d?.address);
       // Sem endereço salvo: o CEP digitado no produto ou no carrinho para ver
       // o frete já vem aqui, com a rua buscada (antes digitava de novo). Vale
@@ -526,17 +541,34 @@ export default function CheckoutPage() {
     getDocs(query(collection(db, 'orders'), where('userId', '==', user.uid), orderBy('createdAt', 'desc'), limit(5)))
       .then(snap => {
         if (cancelled) return;
-        const recent = snap.docs.map(d => ({ id: d.id, ...d.data() } as Order)).find(o => {
-          if (o.status !== 'pending_payment' || o.payment.method !== 'pix' || !o.payment.pixCopyPaste) return false;
-          const raw = o.payment.expiresAt as { toDate?: () => Date } | string | undefined;
-          const exp = typeof raw === 'string' ? new Date(raw) : raw?.toDate?.();
-          return !!exp && exp.getTime() > Date.now();
-        });
-        setOpenPix(recent ? { id: recent.id, totalCents: recent.totalCents } : null);
+        const { pix, card } = findPendingPayments(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order)));
+        setOpenPix(pix);
+        setOpenCard(card);
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [user]);
+  }, [user, pendingTick]);
+
+  async function cancelOpenCard() {
+    if (!openCard) return;
+    const { confirmed } = await confirmDialog({
+      message: 'Cancelar este pedido?',
+      detail: 'O pagamento no cartão não foi concluído. Esta ação não pode ser desfeita.',
+      confirmLabel: 'Cancelar pedido',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
+    setCardCancelling(true); setCardCancelErr('');
+    try {
+      const { res, data } = await callApi(`/api/orders/${openCard.id}/cancel`, { method: 'POST' });
+      if (!res.ok) throw new Error((data as { error?: string }).error ?? 'Não foi possível cancelar. Tente de novo.');
+      setOpenCard(null);
+    } catch (err) {
+      setCardCancelErr(userMessage(err, 'Não foi possível cancelar. Tente de novo.'));
+    } finally {
+      setCardCancelling(false);
+    }
+  }
 
   useEffect(() => {
     if (!user || isGuest) return;
@@ -555,7 +587,7 @@ export default function CheckoutPage() {
   // Voltar do pagamento pelo botão do navegador restaura a página do cache
   // com o botão ainda em "enviando": libera de novo.
   useEffect(() => {
-    const onShow = (e: PageTransitionEvent) => { if (e.persisted) setSub(false); };
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) { setSub(false); setPendingTick(t => t + 1); } };
     window.addEventListener('pageshow', onShow);
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
@@ -912,6 +944,22 @@ export default function CheckoutPage() {
             </Link>
           </div>
         )}
+        {openCard && (
+          <div role="status" className="border mb-6 flex animate-fade-in flex-col justify-between gap-3 rounded-2xl border-amber-200 bg-amber-50 px-5 py-4 text-amber-900 sm:flex-row sm:items-center">
+            <div className="text-[13.5px] leading-snug">
+              <p>Você tem um pagamento no cartão não concluído ({formatCurrency(openCard.totalCents)}). Conclua esse pedido ou cancele para não gerar outro.</p>
+              {cardCancelErr && <p role="alert" className="mt-1.5 text-[12.5px] text-red-700">{cardCancelErr}</p>}
+            </div>
+            <div className="flex shrink-0 items-center gap-3 self-start sm:self-auto">
+              <a href={openCard.checkoutUrl} className="inline-flex h-10 items-center rounded-full bg-amber-900 px-5 text-[13px] font-semibold text-amber-50 transition-colors hover:bg-amber-800">
+                Retomar pagamento
+              </a>
+              <button type="button" onClick={cancelOpenCard} disabled={cardCancelling} className="inline-flex min-h-10 items-center px-1 text-[13px] font-medium underline underline-offset-2 hover:text-red-700 disabled:opacity-50">
+                {cardCancelling ? 'Cancelando…' : 'Cancelar pedido'}
+              </button>
+            </div>
+          </div>
+        )}
         <div className="flex flex-col items-start gap-6 lg:grid lg:grid-cols-[1fr_400px] lg:gap-12">
 
           {/* ── Formulário accordion ── */}
@@ -953,10 +1001,14 @@ export default function CheckoutPage() {
                     <button type="button" onClick={() => requireAuth(() => {}, 'Entre na sua conta. O carrinho vai junto.')} className="font-semibold text-clay underline underline-offset-4 hover:text-ink">
                       Já tem conta? Entrar
                     </button>
-                    {' · '}
-                    <button type="button" onClick={() => { void logout().then(() => router.push('/')); }} className="underline decoration-mist-d underline-offset-4 hover:text-ink">
-                      Não é você? Sair
-                    </button>
+                    {guestSaved && (
+                      <>
+                        {' · '}
+                        <button type="button" onClick={() => { void logout().then(() => router.push('/')); }} className="underline decoration-mist-d underline-offset-4 hover:text-ink">
+                          Não é você? Sair
+                        </button>
+                      </>
+                    )}
                   </p>
                 )}
                 {isGuest && (

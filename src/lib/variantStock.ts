@@ -26,3 +26,15 @@ export function restockVariants<V extends Pick<ProductVariant, 'id'>>(
   if (!selected || variantStock(productId, selected.id, inventory) > 0) return [];
   return variants.filter(v => variantStock(productId, v.id, inventory) === 0);
 }
+
+/**
+ * Variação que já vem escolhida: a primeira com estoque. Se o primeiro
+ * tamanho estivesse esgotado, a página inteira parecia "Fora de estoque".
+ * Tudo esgotado: a primeira, para o "avise-me" aparecer.
+ */
+export function defaultVariantId<V extends Pick<ProductVariant, 'id'>>(
+  productId: string, variants: V[], inventory: StockRow[],
+): string | null {
+  const inStock = variants.find(v => variantStock(productId, v.id, inventory) > 0);
+  return (inStock ?? variants[0])?.id ?? null;
+}
