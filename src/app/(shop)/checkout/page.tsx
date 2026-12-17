@@ -218,7 +218,14 @@ export default function CheckoutPage() {
   const [cepLoading, setCepL] = useState(false);
   const [errors, setErrors]   = useState<Record<string, string>>({});
   const [apiError, setApiErr] = useState('');
-  const [submitting, setSub]  = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  // Trava síncrona contra o clique duplo: o estado só muda no próximo
+  // render, e dois cliques no mesmo quadro passavam os dois.
+  const submittingRef = useRef(false);
+  const setSub = useCallback((v: boolean) => { submittingRef.current = v; setSubmitting(v); }, []);
+  // Servidor respondeu que o valor mudou (cupom que caiu, preço ou frete
+  // novo): refaz a conferência do cupom e dos preços desta tela.
+  const [refreshTick, setRefreshTick] = useState(0);
   // Vendas pausadas no painel: mostra o aviso e não deixa pagar (o servidor
   // também recusa). O carrinho e os dados continuam salvos.
   const [pausedNotice, setPausedNotice] = useState<string | null>(null);
@@ -288,9 +295,14 @@ export default function CheckoutPage() {
   const [cardFees, setCardFees] = useState<PublicCardFees>(() => publicCardFees(undefined));
 
 
-  const quoteShipping = useCallback(async (cep: string) => {
+  // CEP da última cotação pedida: a resposta de um CEP anterior que chega
+  // depois (trocou o CEP com a cotação em andamento) não vale mais.
+  const quoteCepRef = useRef('');
+  const quoteShipping = useCallback(async (cep: string, opts: { force?: boolean; keep?: string } = {}) => {
     const clean = onlyDigits(cep);
-    if (clean.length !== 8 || clean === quotedCep) return;
+    if (clean.length !== 8 || (clean === quotedCep && !opts.force)) return;
+    quoteCepRef.current = clean;
+    const stale = () => quoteCepRef.current !== clean;
     setShipLoad(true); setShipErr(''); setShipOpts([]); setSelShip(null);
     try {
       const token = await auth.currentUser!.getIdToken();
@@ -299,16 +311,22 @@ export default function CheckoutPage() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ destCep: clean }),
       });
-      if (!res.ok) { setShipErr((await res.json().catch(() => ({}))).error ?? 'Erro ao calcular frete'); return; }
+      if (!res.ok) {
+        const msg = (await res.json().catch(() => ({}))).error ?? 'Erro ao calcular frete';
+        if (!stale()) setShipErr(msg);
+        return;
+      }
       const data = await res.json().catch(() => ({}));
-      setShipOpts(data.options);
+      if (stale()) return;
+      const options = (Array.isArray(data.options) ? data.options : []) as ShippingOption[];
+      setShipOpts(options);
       // Nunca pré-seleciona a retirada: quem passa rápido pagaria por uma
-      // retirada sem perceber. Marca a entrega mais barata.
-      const opts = data.options as ShippingOption[];
-      setSelShip(opts.find(o => o.carrier !== 'pickup') ?? null);
+      // retirada sem perceber. Marca a entrega mais barata (ou, ao cotar de
+      // novo o mesmo CEP, a que a pessoa já tinha escolhido).
+      setSelShip(options.find(o => o.carrier === opts.keep) ?? options.find(o => o.carrier !== 'pickup') ?? null);
       setQuotedCep(clean);
-    } catch { setShipErr('Não foi possível calcular o frete. Tente novamente.'); }
-    finally { setShipLoad(false); }
+    } catch { if (!stale()) setShipErr('Não foi possível calcular o frete. Tente novamente.'); }
+    finally { if (!stale()) setShipLoad(false); }
   }, [quotedCep]);
 
   // "Montar junto" ligado: trava o carrinho para quem tem o link enquanto o
@@ -458,7 +476,7 @@ export default function CheckoutPage() {
       })
       .catch(() => { /* falha na checagem não deve travar o checkout */ });
     return () => { cancelled = true; };
-  }, [cart, router, user]);
+  }, [cart, router, user, refreshTick]);
 
   async function lookupCep(raw: string) {
     const c = onlyDigits(raw);
@@ -599,11 +617,11 @@ export default function CheckoutPage() {
     const onShow = (e: PageTransitionEvent) => { if (e.persisted) { setSub(false); setPendingTick(t => t + 1); } };
     window.addEventListener('pageshow', onShow);
     return () => window.removeEventListener('pageshow', onShow);
-  }, []);
+  }, [setSub]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (pausedNotice || !selectedShipping || !user || !cart) return;
+    if (submittingRef.current || pausedNotice || !selectedShipping || !user || !cart) return;
     // Revalida tudo antes de pagar: dá para reabrir uma etapa já concluída,
     // mexer nela e pular para o pagamento pelo cabeçalho de outra etapa.
     if (!validateStep1()) { setS1Done(false); goToStep(1); return; }
@@ -709,6 +727,12 @@ export default function CheckoutPage() {
     }
     // Conta sem cartão no site (ou chave errada): volta para a página da AbacatePay.
     if (d.code === 'UNAVAILABLE') setCardKey(null);
+    // Valor do servidor diferente do da tela: sem atualizar a tela, cada
+    // nova tentativa ia com o mesmo total errado e voltava com o mesmo erro.
+    if (d.code === 'AMOUNT_CHANGED') {
+      setRefreshTick(t => t + 1);
+      void quoteShipping(addr.cep, { force: true, keep: selectedShipping?.carrier });
+    }
     throw new Error(d.error ?? 'Não foi possível concluir o pagamento. Tente novamente.');
   }
 
@@ -777,7 +801,7 @@ export default function CheckoutPage() {
       else setCouponApplied(c => (c?.code === cartCoupon ? c : null));
     }).catch(() => { if (!cancelled) setCouponApplied(c => (c?.code === cartCoupon ? c : null)); });
     return () => { cancelled = true; };
-  }, [user, cartCoupon, subtotal]);
+  }, [user, cartCoupon, subtotal, refreshTick]);
 
   if (loading || cartLoading) return <CheckoutSkeleton />;
   if (pixData) return (
