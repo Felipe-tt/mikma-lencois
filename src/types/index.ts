@@ -144,6 +144,8 @@ export interface Order {
   } | {
     method: 'card'
     installments: number
+    // Página de pagamento da operadora (cartão fora do site).
+    checkoutUrl?: string
     // Cartão no próprio site: cobrança `card_` e o final do cartão usado.
     txId?: string
     cardBrand?: string
