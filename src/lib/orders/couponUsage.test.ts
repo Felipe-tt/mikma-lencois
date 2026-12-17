@@ -11,13 +11,14 @@ const db = vi.hoisted(() => ({
   ordersByCpf: [] as { cpfHash: string; status: string }[],
 }));
 vi.mock('@/lib/firebase/admin', () => {
-  const query = (name: string, filters: [string, unknown][] = []) => ({
-    where: (field: string, _op: string, value: unknown) => query(name, [...filters, [field, value]]),
-    limit: () => query(name, filters),
+  const query = (name: string, filters: [string, unknown][] = [], max = Infinity): unknown => ({
+    where: (field: string, _op: string, value: unknown) => query(name, [...filters, [field, value]], max),
+    limit: (n: number) => query(name, filters, n),
     get: async () => {
       if (name === 'orders' && filters.some(([f]) => f === 'cpfHash')) {
         const hash = filters.find(([f]) => f === 'cpfHash')?.[1];
-        return { docs: db.ordersByCpf.filter(o => o.cpfHash === hash).map(o => ({ get: (k: string) => o[k as 'status'] })) };
+        const status = filters.find(([f]) => f === 'status')?.[1] as string[] | undefined;
+        return { docs: db.ordersByCpf.filter(o => o.cpfHash === hash && (!status || status.includes(o.status))).slice(0, max).map(o => ({ get: (k: string) => o[k as 'status'] })) };
       }
       if (name === 'orders') {
         const uid = filters.find(([f]) => f === 'userId')?.[1] as string;
@@ -81,5 +82,16 @@ describe('customerHasPaidOrder (cupom de primeira compra)', () => {
       { cpfHash: cpfBlindIndex('11144477735'), status: 'paid' },
     ];
     expect(await customerHasPaidOrder('nova')).toBe(false);
+  });
+
+  it('muitos pedidos cancelados com o CPF não escondem a compra paga', async () => {
+    vi.stubEnv('PII_ENCRYPTION_KEY', TEST_KEY);
+    db.users = { nova: { cpf: '52998224725' } };
+    const hash = cpfBlindIndex('52998224725');
+    db.ordersByCpf = [
+      ...Array.from({ length: 25 }, () => ({ cpfHash: hash, status: 'cancelled' })),
+      { cpfHash: hash, status: 'delivered' },
+    ];
+    expect(await customerHasPaidOrder('nova')).toBe(true);
   });
 });

@@ -39,7 +39,7 @@ const STATUS_PT: Record<string, string> = {
 function exportCsv(rows: Order[], periodLabel: string) {
   const money = (c: number) => (c / 100).toFixed(2).replace('.', ',');
   const cell = csvCell;
-  const header = ['Pedido', 'Pago em', 'Status', 'Pagamento', 'Itens', 'Produtos (R$)', 'Frete (R$)', 'Desconto (R$)', 'Total (R$)', 'Devolvido (R$)'];
+  const header = ['Pedido', 'Pago em', 'Status', 'Pagamento', 'Itens', 'Produtos (R$)', 'Frete (R$)', 'Taxa do cartão (R$)', 'Desconto (R$)', 'Total (R$)', 'Devolvido (R$)'];
   const lines = rows.map(o => {
     const partes = partesDoPedido(o);
     return [
@@ -50,6 +50,7 @@ function exportCsv(rows: Order[], periodLabel: string) {
       o.items.map(i => `${i.quantity}x ${i.productName}`).join(' + '),
       money(partes.produtos),
       money(partes.frete),
+      money(partes.taxaCartao),
       money(partes.desconto),
       money(o.totalCents),
       money(refundedCents(o)),
@@ -211,10 +212,12 @@ export default function RelatoriosPage() {
             ))}
           </div>
 
-          <section className="panel-card grid grid-cols-1 gap-3 px-5 py-4 sm:grid-cols-3 sm:gap-6">
+          <section className={`panel-card grid grid-cols-1 gap-3 px-5 py-4 sm:gap-6 ${stats.cardFeeCents > 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
             {[
               { label: 'Produtos', value: stats.productsCents, hint: 'o que a loja vendeu' },
               { label: 'Frete cobrado', value: stats.shippingCents, hint: 'repassado às transportadoras' },
+              // Taxa do cartão repassada ao cliente: vai para a operadora.
+              ...(stats.cardFeeCents > 0 ? [{ label: 'Taxa do cartão', value: stats.cardFeeCents, hint: 'repassada à operadora' }] : []),
               { label: 'Descontos', value: -stats.discountCents, hint: 'cupons usados' },
             ].map(r => (
               <div key={r.label} className="flex items-baseline justify-between gap-1 sm:flex-col sm:items-start">
