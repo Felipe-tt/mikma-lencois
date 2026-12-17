@@ -4,6 +4,9 @@ import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { readJson } from '@/lib/body';
+import { DEVICE_COOKIE } from '@/lib/staffDevices';
+import { isDeviceId } from '@/lib/userDevices';
+import { pushDeviceKey, tokensToReplace } from '@/lib/push/pushTokens';
 
 const saveSchema = z.object({
   token: z.string().min(20).max(4096),
@@ -37,25 +40,25 @@ export async function POST(req: NextRequest) {
   const { token } = parsed.data;
   const uid = auth.decoded.uid;
 
-  // Remove tokens antigos do MESMO uid antes de salvar o novo. Sem isso,
-  // cada vez que o vendor reativa (ex: depois de limpar dados do
-  // navegador, trocar de aba, etc.) um token "zumbi" antigo pode continuar
-  // válido por um tempo e receber a notificação em duplicidade junto com
-  // o novo. Mantemos só o token mais recente por vendor.
-  const staleTokensSnap = await adminDb
+  // Tokens antigos do MESMO aparelho saem antes de salvar o novo: o token
+  // velho pode continuar válido por um tempo e receber a notificação em
+  // dobro. Os dos outros aparelhos da pessoa ficam (ver pushTokens.ts).
+  const deviceCookie = req.cookies.get(DEVICE_COOKIE)?.value;
+  const device = isDeviceId(deviceCookie) ? pushDeviceKey(deviceCookie) : null;
+  const mineSnap = await adminDb
     .collection('pushTokens')
     .where('uid', '==', uid)
     .get();
-
-  const batch = adminDb.batch();
-  let hasStale = false;
-  staleTokensSnap.docs.forEach((doc) => {
-    if (doc.id !== token) {
-      batch.delete(doc.ref);
-      hasStale = true;
-    }
-  });
-  if (hasStale) await batch.commit();
+  const replaced = tokensToReplace(mineSnap.docs.map((doc) => ({
+    id: doc.id,
+    device: typeof doc.data().device === 'string' ? doc.data().device : undefined,
+    updatedAtMs: 0,
+  })), token, device);
+  if (replaced.length > 0) {
+    const batch = adminDb.batch();
+    for (const id of replaced) batch.delete(adminDb.collection('pushTokens').doc(id));
+    await batch.commit();
+  }
 
   // Um documento por token (não por uid), o mesmo vendor pode ter o token
   // trocado ao reinstalar/limpar o navegador; guardamos por token para
@@ -64,6 +67,7 @@ export async function POST(req: NextRequest) {
     uid,
     role: (auth.decoded as { role?: string }).role ?? 'seller',
     token,
+    ...(device ? { device } : {}),
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
