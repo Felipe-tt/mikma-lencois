@@ -1,0 +1,147 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextResponse } from 'next/server';
+
+vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+let trusted = true;
+vi.mock('@/lib/auth/loginTicket', () => ({
+  requireTrustedLogin: async () => (trusted ? null : NextResponse.json({ error: 'login_check' }, { status: 403 })),
+}));
+const revalidateTag = vi.fn();
+vi.mock('next/cache', () => ({ revalidateTag: (...a: unknown[]) => revalidateTag(...a) }));
+
+import { apiReq, read, resetDb, seed, paths } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
+import { publicReviewId } from '@/lib/reviews';
+import { DELETE, POST } from './route';
+
+const post = (body: unknown, token: string | null = 'cliente') => POST(apiReq('/api/reviews', { token, body }));
+const del = (id: string | null, token: string | null = 'vendedor') =>
+  DELETE(apiReq(`/api/reviews${id === null ? '' : `?id=${encodeURIComponent(id)}`}`, { method: 'DELETE', token }));
+
+const valid = { orderId: 'pedido1', productId: 'lencol1', rating: 5, comment: 'Muito bom' };
+
+describe('POST /api/reviews', () => {
+  beforeEach(() => {
+    resetDb();
+    trusted = true;
+    vi.mocked(rateLimit).mockResolvedValue(true);
+    revalidateTag.mockClear();
+    seed('orders/pedido1', { userId: 'cliente1', status: 'delivered', items: [{ productId: 'lencol1' }, { productId: 'fronha1' }] });
+  });
+
+  it('sem login: 401', async () => {
+    expect((await post(valid, null)).status).toBe(401);
+    expect(paths('reviews/')).toEqual([]);
+  });
+
+  it('login sem a checagem do site: 403', async () => {
+    trusted = false;
+    expect((await post(valid)).status).toBe(403);
+    expect(paths('reviews/')).toEqual([]);
+  });
+
+  it('pedido de outra pessoa: 403', async () => {
+    expect((await post(valid, 'outro')).status).toBe(403);
+    expect(paths('reviews/')).toEqual([]);
+  });
+
+  it.each([
+    [{ ...valid, rating: 0 }],
+    [{ ...valid, rating: 6 }],
+    [{ ...valid, rating: 4.5 }],
+    [{ ...valid, orderId: '' }],
+    [{ ...valid, comment: 'x'.repeat(1001) }],
+    [{ productId: 'lencol1', rating: 5 }],
+  ])('dados inválidos: 400 (%j)', async body => {
+    expect((await post(body)).status).toBe(400);
+  });
+
+  it('pedido ainda não entregue: 400', async () => {
+    seed('orders/pedido1', { userId: 'cliente1', status: 'shipped', items: [{ productId: 'lencol1' }] });
+    expect((await post(valid)).status).toBe(400);
+    expect(paths('reviews/')).toEqual([]);
+  });
+
+  it('produto que não está no pedido: 400', async () => {
+    expect((await post({ ...valid, productId: 'edredom9' })).status).toBe(400);
+  });
+
+  it('pedido inexistente: 404', async () => {
+    expect((await post({ ...valid, orderId: 'nada' })).status).toBe(404);
+  });
+
+  it('cria com id fixo por pedido e produto, nome curto e id público', async () => {
+    const res = await post(valid);
+    expect(res.status).toBe(201);
+    const json = await res.json();
+    expect(json).toEqual({ id: publicReviewId('pedido1_lencol1'), userName: 'Maria S.' });
+    expect(read('reviews/pedido1_lencol1')).toMatchObject({
+      productId: 'lencol1', orderId: 'pedido1', userId: 'cliente1', userName: 'Maria S.', rating: 5, comment: 'Muito bom',
+    });
+    expect(revalidateTag).toHaveBeenCalledWith('avaliacoes-lencol1', { expire: 0 });
+  });
+
+  it('segunda avaliação do mesmo produto no mesmo pedido: 409', async () => {
+    expect((await post(valid)).status).toBe(201);
+    const again = await post({ ...valid, rating: 1 });
+    expect(again.status).toBe(409);
+    expect(read('reviews/pedido1_lencol1')?.rating).toBe(5);
+  });
+
+  it('outro produto do mesmo pedido pode ser avaliado', async () => {
+    expect((await post(valid)).status).toBe(201);
+    expect((await post({ ...valid, productId: 'fronha1' })).status).toBe(201);
+  });
+
+  it('token sem nome: usa o nome do perfil', async () => {
+    seed('orders/pedido2', { userId: 'cliente2', status: 'delivered', items: [{ productId: 'lencol1' }] });
+    seed('users/cliente2', { name: 'João Pereira' });
+    const res = await post({ ...valid, orderId: 'pedido2' }, 'outro');
+    expect((await res.json()).userName).toBe('João P.');
+  });
+
+  it('passou do limite: 429 sem gravar', async () => {
+    vi.mocked(rateLimit).mockResolvedValue(false);
+    expect((await post(valid)).status).toBe(429);
+    expect(paths('reviews/')).toEqual([]);
+  });
+});
+
+describe('DELETE /api/reviews', () => {
+  beforeEach(() => {
+    resetDb();
+    revalidateTag.mockClear();
+    seed('reviews/pedido1_lencol1', { productId: 'lencol1', rating: 1 });
+  });
+
+  it('sem login: 401', async () => {
+    expect((await del('pedido1_lencol1', null)).status).toBe(401);
+  });
+
+  it('cliente não apaga avaliação: 403', async () => {
+    expect((await del('pedido1_lencol1', 'cliente')).status).toBe(403);
+    expect(read('reviews/pedido1_lencol1')).toBeDefined();
+  });
+
+  it('equipe sem a segunda etapa: 403', async () => {
+    expect((await del('pedido1_lencol1', 'vendedor-sem-2fa')).status).toBe(403);
+    expect(read('reviews/pedido1_lencol1')).toBeDefined();
+  });
+
+  it('sem id: 400', async () => {
+    expect((await del(null)).status).toBe(400);
+  });
+
+  it('id que não existe: 404', async () => {
+    expect((await del('outra')).status).toBe(404);
+  });
+
+  it('equipe apaga e a página do produto é revalidada', async () => {
+    const res = await del('pedido1_lencol1');
+    expect(res.status).toBe(200);
+    expect(read('reviews/pedido1_lencol1')).toBeUndefined();
+    expect(revalidateTag).toHaveBeenCalledWith('avaliacoes-lencol1', { expire: 0 });
+  });
+});
