@@ -48,6 +48,37 @@ export function decodeValue(v, make) {
   return out;
 }
 
+/**
+ * Lê as coleções (e subcoleções) para o backup. Recebe as coleções do
+ * firebase-admin (get, listDocuments, ref.listCollections).
+ * Coleção sem nenhum documento pode ter documentos "fantasma", que só
+ * existem por ter subcoleção (ex.: notifications/seller/items): o get() não
+ * os traz, então ali procura com listDocuments. Só nas vazias, para não
+ * dobrar as leituras das coleções grandes.
+ */
+export async function collectDocs(collections, { skip = SKIP_COLLECTIONS, maxDocs = Infinity } = {}) {
+  const lines = [];
+  const counts = {};
+  async function dump(collection, root) {
+    const snap = await collection.get();
+    for (const doc of snap.docs) {
+      if (lines.length >= maxDocs) throw new Error(`Mais de ${maxDocs} documentos: ajuste BACKUP_MAX_DOCS (custo de leitura)`);
+      lines.push(JSON.stringify({ p: doc.ref.path, d: encodeValue(doc.data()) }));
+      counts[root] = (counts[root] ?? 0) + 1;
+      for (const sub of await doc.ref.listCollections()) await dump(sub, root);
+    }
+    if (snap.docs.length) return;
+    for (const ref of await collection.listDocuments()) {
+      for (const sub of await ref.listCollections()) await dump(sub, root);
+    }
+  }
+  for (const col of collections) {
+    if (skip.has(col.id)) continue;
+    await dump(col, col.id);
+  }
+  return { lines, counts };
+}
+
 function keyFrom(password, salt) {
   if (!password || password.length < 16) throw new Error('BACKUP_KEY precisa ter pelo menos 16 caracteres');
   return scryptSync(password, salt, 32, { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
