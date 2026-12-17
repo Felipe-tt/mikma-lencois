@@ -19,7 +19,12 @@ vi.mock('@/lib/firebase/admin', () => {
       return { docs: h.orders.map(o => ({ data: () => o })) };
     },
   };
-  return { adminDb: { collection: (c: string) => (c === 'stats' ? { doc: () => ledgerRef } : orders) } };
+  return {
+    adminDb: {
+      collection: (c: string) => (c === 'stats' ? { doc: () => ledgerRef } : orders),
+      collectionGroup: () => ({ get: async () => ({ docs: [] }) }),
+    },
+  };
 });
 
 const { readShippingLedger } = await import('./shipping-ledger');
