@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import { adminDb } from '@/lib/firebase/admin';
-import { FieldValue } from 'firebase-admin/firestore';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { randomBytes } from 'crypto';
 import { validateBody, getClientIp } from '@/lib/security';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
@@ -406,10 +406,12 @@ async function chargeCardOnSite(input: {
         extra: { orderId, error: providerErrorBody(false, res.error, 500) },
       });
       const at = new Date().toISOString();
-      await orderRef.update({
+      const b = adminDb.batch();
+      b.update(orderRef, {
         updatedAt: at,
-        timeline: FieldValue.arrayUnion({ status: 'payment_processing', at, note: 'Cartão em análise: sem resposta imediata da AbacatePay' }),
-      }).catch(() => {});
+        ...timelineNoPedido(b, orderRef, { status: 'payment_processing', at, note: 'Cartão em análise: sem resposta imediata da AbacatePay' }),
+      });
+      await b.commit().catch(() => {});
       // A trava do cartão salvo fica até vencer: não cobrar de novo antes de saber.
       return NextResponse.json({ orderId, status: 'processing' }, { status: 202 });
     }

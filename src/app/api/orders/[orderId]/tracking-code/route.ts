@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { isManualDispatch, isValidTrackingCodeFor, normalizeTrackingCode, type CarrierKey } from '@/lib/carriers';
 
@@ -43,7 +44,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     tx.update(ref, {
       'delivery.trackingCode': code,
       updatedAt: FieldValue.serverTimestamp(),
-      timeline: FieldValue.arrayUnion({
+      ...timelineNoPedido(tx, ref, {
         status: 'shipped',
         at: new Date().toISOString(),
         note: `Código de rastreio corrigido${previous ? ` (era ${previous})` : ''}`,

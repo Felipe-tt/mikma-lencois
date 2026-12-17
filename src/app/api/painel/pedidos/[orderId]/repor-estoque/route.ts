@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { requireStaff, limitPerMinute } from '@/lib/security';
 import { orderStockLines } from '@/lib/orderStockLines';
 import { orderStockLog } from '@/lib/stockHistory';
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
         restockPending: false,
         restockedAt: now,
         updatedAt: FieldValue.serverTimestamp(),
-        timeline: FieldValue.arrayUnion({ status: 'cancelled', at: now, note: `Pacote de volta na loja: peças devolvidas ao estoque por ${who}.` }),
+        ...timelineNoPedido(tx, ref, { status: 'cancelled', at: now, note: `Pacote de volta na loja: peças devolvidas ao estoque por ${who}.` }),
       });
       lines.forEach((line, i) => {
         if (!invSnaps[i].exists) return;

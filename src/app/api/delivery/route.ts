@@ -40,6 +40,7 @@ import { staffName } from '@/lib/staffName';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { formatCurrency } from '@/lib/utils/format';
 import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 
 async function getStoreSettings(): Promise<StoreSettings> {
   const snap = await adminDb.collection('settings').doc('store').get();
@@ -344,7 +345,8 @@ export async function POST(req: NextRequest) {
         'delivery.pinRequired':           dropoffRules.pin,
         'delivery.pin':                   uberDelivery.pincode ?? null,
         updatedAt:                        FieldValue.serverTimestamp(),
-        timeline: FieldValue.arrayUnion({
+        // Custo e status da Uber ficam só no histórico da equipe.
+        ...timelineNoPedido(shippedBatch, uberOrderRef, {
           status: 'shipped',
           at:     new Date().toISOString(),
           note:   overspendCents > marginCents
@@ -439,7 +441,9 @@ export async function DELETE(req: NextRequest) {
     // fora daqui: só volta o pedido pra fila de despacho.
 
     const quem = await staffName(decoded);
-    await adminDb.collection('orders').doc(orderId).update({
+    const cancelRef = adminDb.collection('orders').doc(orderId);
+    const cancelBatch = adminDb.batch();
+    cancelBatch.update(cancelRef, {
       status: 'preparing',
       // Volta pra transportadora que o cliente escolheu. Antes ficava null e
       // o novo despacho saía sem nome de transportadora nem link de rastreio
@@ -454,12 +458,14 @@ export async function DELETE(req: NextRequest) {
       'delivery.labelUrl':             null,
       'delivery.dispatchedAt':         null,
       updatedAt: FieldValue.serverTimestamp(),
-      timeline: FieldValue.arrayUnion({
+      // Quem cancelou e o motivo ficam só no histórico da equipe.
+      ...timelineNoPedido(cancelBatch, cancelRef, {
         status: 'delivery_cancelled',
         at:    new Date().toISOString(),
         note:  `Entrega cancelada por ${quem} · Motivo: ${reason}`,
       }),
     });
+    await cancelBatch.commit();
 
     return NextResponse.json({ ok: true });
   } catch (err) {

@@ -227,9 +227,12 @@ describe('POST /api/delivery (Uber Direct, custo recotado)', () => {
     const res = await POST(req('POST', { orderId: 'order-1' }));
     expect(res.status).toBe(200);
     expect(orders['order-1'].status).toBe('shipped');
-    expect(custos['order-1']).toEqual({ realPriceCents: 1500, shippingCostCents: 1500 });
+    expect(custos['order-1']).toMatchObject({ realPriceCents: 1500, shippingCostCents: 1500 });
     // O pedido, que o cliente lê, não leva custo.
     expect((orders['order-1'].delivery as Record<string, unknown>).shippingCostCents).toBeUndefined();
+    // Nem a nota do despacho com o status da Uber: essa fica com a equipe.
+    expect(orders['order-1'].timeline).toEqual([{ status: 'shipped', at: expect.any(String) }]);
+    expect(custos['order-1'].timeline).toEqual(expect.objectContaining({ note: expect.stringContaining('Despachado via Uber Direct') }));
   });
 
   it('pedido novo: custo subiu desde o checkout pede confirmação', async () => {
@@ -260,6 +263,7 @@ describe('DELETE /api/delivery (cancelamento)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     for (const k of Object.keys(orders)) delete orders[k];
+    for (const k of Object.keys(custos)) delete custos[k];
     (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', email: 'seller@mikma.com.br', firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp' } });
   });
 
@@ -281,5 +285,8 @@ describe('DELETE /api/delivery (cancelamento)', () => {
     const delivery = orders['order-1'].delivery as Record<string, unknown>;
     expect(delivery.carrier).toBeNull();
     expect(delivery.trackingCode).toBeNull();
+    // Quem cancelou e o motivo não vão para o pedido, que o cliente lê.
+    expect(orders['order-1'].timeline).toEqual([{ status: 'delivery_cancelled', at: expect.any(String) }]);
+    expect(custos['order-1'].timeline).toEqual(expect.objectContaining({ note: expect.stringContaining('endereço errado') }));
   });
 });

@@ -144,15 +144,19 @@ describe('orders/{orderId}/interno/custos', () => {
   async function seedOrder(withOrder = true) {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       if (withOrder) await setDoc(doc(ctx.firestore(), 'orders/order1'), { userId: 'buyer1', status: 'delivered' });
-      await setDoc(doc(ctx.firestore(), custos), { realPriceCents: 2500, shippingCostCents: 2300 });
+      await setDoc(doc(ctx.firestore(), custos), {
+        realPriceCents: 2500, shippingCostCents: 2300, confirmedManuallyBy: 'seller1',
+        timeline: [{ status: 'cancelled', at: '2026-12-17T10:00:00Z', note: 'Estorno de R$ 10,00 feito por Ana' }],
+      });
     });
   }
 
-  it('CRÍTICO: o dono do pedido não lê os custos internos', async () => {
+  it('CRÍTICO: o dono do pedido não lê os custos internos nem as notas da equipe', async () => {
     await seedOrder();
     const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
     await assertSucceeds(getDoc(doc(buyer.firestore(), 'orders/order1')));
     await assertFails(getDoc(doc(buyer.firestore(), custos)));
+    await assertFails(getDocs(collection(buyer.firestore(), 'orders/order1/interno')));
   });
 
   it('equipe lê, mas ninguém grava pelo client SDK', async () => {

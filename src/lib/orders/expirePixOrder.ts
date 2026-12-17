@@ -1,4 +1,5 @@
 import { adminDb } from '@/lib/firebase/admin';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { FieldValue } from 'firebase-admin/firestore';
 import { sendEmail } from '@/lib/email';
 import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
@@ -35,7 +36,7 @@ export async function expirePixOrder(orderId: string, txId: string | undefined, 
     tx.update(orderRef, {
       status: 'payment_expired',
       updatedAt: FieldValue.serverTimestamp(),
-      timeline: FieldValue.arrayUnion({ status: 'payment_expired', at: new Date().toISOString(), note }),
+      ...timelineNoPedido(tx, orderRef, { status: 'payment_expired', at: new Date().toISOString(), note }),
     });
     release();
     return data;

@@ -139,6 +139,9 @@ export interface Order {
     expiresAt?: unknown // Timestamp do Firestore (ou ISO, em pedidos antigos)
     paidAt?: string
     abacateSandbox?: boolean
+    // Pago por fora: pedidos novos só têm o booleano; quem marcou e a nota
+    // ficam em orders/{id}/interno/custos. Leia com pagoPorFora.
+    confirmedManually?: boolean
     confirmedManuallyBy?: string
     confirmedManuallyNote?: string
   } | {
@@ -152,6 +155,9 @@ export interface Order {
     cardLastFour?: string
     paidAt?: string
     abacateSandbox?: boolean
+    // Pago por fora: pedidos novos só têm o booleano; quem marcou e a nota
+    // ficam em orders/{id}/interno/custos. Leia com pagoPorFora.
+    confirmedManually?: boolean
     confirmedManuallyBy?: string
     confirmedManuallyNote?: string
   }) & {
@@ -210,6 +216,7 @@ export interface Order {
     dropoffImminentAt?: string  // ISO, entregador a 1 minuto do cliente
     pinRequired?: boolean       // a corrida pede o código de entrega
     pin?: string                // código de 4 números que o cliente fala ao entregador
+    // [custos] Pedidos novos: interno/custos.courierCall (o cliente não usa).
     courierCallPhone?: string   // número anônimo da Uber para a loja ligar ao entregador
     courierCallPin?: string     // código que esse número pede para conectar ao entregador
     // Foto e assinatura copiadas para o Storage (lib/uberProof.ts), só a equipe lê o arquivo

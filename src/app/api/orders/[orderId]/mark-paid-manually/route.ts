@@ -28,9 +28,9 @@ const bodySchema = z.object({
  * Passa pelo MESMO caminho de código do webhook real (confirmOrderPaid):
  * debita estoque, libera reserva, limpa carrinho, notifica vendedor e
  * envia o e-mail de confirmação pro cliente — a única diferença é a
- * origem da confirmação, registrada em payment.confirmedManuallyBy /
- * confirmedManuallyNote para não se confundir nunca com um pagamento
- * real passado pela AbacatePay.
+ * origem da confirmação, marcada em payment.confirmedManually (quem e a
+ * observação ficam em interno/custos, que o cliente não lê) para não se
+ * confundir nunca com um pagamento real passado pela AbacatePay.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;

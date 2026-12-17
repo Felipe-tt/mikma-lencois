@@ -1,6 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { adminDb } from '@/lib/firebase/admin';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { sendEmail } from '@/lib/email';
 import type { Order, OrderStatus, User } from '@/types';
 import { buildPreparing, buildShipped, buildDelivered } from '@/lib/email/orderStatusEmails';
@@ -58,7 +59,7 @@ export async function advanceOrderStatus(
     const update: Record<string, unknown> = {
       status: target,
       updatedAt: FieldValue.serverTimestamp(),
-      timeline: FieldValue.arrayUnion({ status: target, at: now, ...(opts.note ? { note: opts.note } : {}) }),
+      ...timelineNoPedido(tx, ref, { status: target, at: now, ...(opts.note ? { note: opts.note } : {}) }),
     };
     if (target === 'shipped') {
       if (opts.trackingCode) update['delivery.trackingCode'] = opts.trackingCode;

@@ -63,6 +63,7 @@ const INTERNAL_EVENT = [
   /^Não foi possível cancelar a corrida/, /^O pacote já estava com a transportadora/, /^Pacote de volta na loja/,
 ];
 const REFUND = /^Estorno/;
+const CARD_NOTE = /^(Cartão no site|Checkout cartão iniciado) \((\d+)x\)$/;
 
 function cancelReasonIsPublic(note: string): boolean {
   // No cancelamento, a nota livre é o motivo que o lojista escreveu pro
@@ -75,7 +76,7 @@ function toEvent(e: TimelineEntry): CustomerEvent | null {
   if (note && INTERNAL_EVENT.some(r => r.test(note))) return null;
   if (note && REFUND.test(note)) return { status: 'refunded', at: e.at, title: 'Reembolso feito' };
 
-  if (note && note in UBER_TITLE) {
+  if (note && Object.hasOwn(UBER_TITLE, note)) {
     const t = UBER_TITLE[note];
     return t ? { status: e.status, at: e.at, title: t } : null;
   }
@@ -85,8 +86,8 @@ function toEvent(e: TimelineEntry): CustomerEvent | null {
 
   let detail: string | undefined;
   if (note) {
-    if (note in NOTE_TEXT) detail = NOTE_TEXT[note] ?? undefined;
-    else if (/^(Cartão no site|Checkout cartão iniciado) \((\d+)x\)$/.test(note)) {
+    if (Object.hasOwn(NOTE_TEXT, note)) detail = NOTE_TEXT[note] ?? undefined;
+    else if (CARD_NOTE.test(note)) {
       const n = Number(note.match(/\((\d+)x\)/)![1]);
       detail = n > 1 ? `Cartão de crédito em ${n}x` : 'Cartão de crédito';
     } else if (e.status === 'cancelled' && cancelReasonIsPublic(note)) {
@@ -118,4 +119,23 @@ export function customerCancelReason(timeline: TimelineEntry[] | undefined): str
     if (ev?.detail) return ev.detail;
   }
   return undefined;
+}
+
+/**
+ * O evento como pode ficar gravado no pedido, que o cliente lê direto do
+ * banco. Só sobra nota de texto fixo (ou o motivo do cancelamento escrito
+ * pro cliente); estorno vira "Estorno" e evento só de operação some (null).
+ * O cliente vê o mesmo histórico que veria com o evento completo, que fica
+ * em orders/{id}/interno/custos (lib/orders/timelineInterna.ts).
+ */
+export function eventoParaPedido(e: TimelineEntry): { status: string; at: string; note?: string } | null {
+  const base = { status: e.status, at: e.at };
+  const note = (e.note ?? '').trim();
+  if (!note) return base;
+  if (INTERNAL_EVENT.some(r => r.test(note))) return null;
+  if (REFUND.test(note)) return { ...base, note: 'Estorno' };
+  if (Object.hasOwn(UBER_TITLE, note)) return UBER_TITLE[note] ? { ...base, note } : null;
+  if (Object.hasOwn(NOTE_TEXT, note) || CARD_NOTE.test(note)) return { ...base, note };
+  if (e.status === 'cancelled' && cancelReasonIsPublic(note)) return { ...base, note: note.slice(0, 300) };
+  return base;
 }

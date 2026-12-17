@@ -8,6 +8,7 @@
  */
 
 import { adminDb } from '@/lib/firebase/admin';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { FieldValue } from 'firebase-admin/firestore';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { notifyInApp } from '@/lib/push/notifyInApp';
@@ -201,7 +202,7 @@ export async function applyUberStatus(
 
     const update: Record<string, unknown> = {
       updatedAt: FieldValue.serverTimestamp(),
-      timeline:  FieldValue.arrayUnion({
+      ...timelineNoPedido(tx, orderRef, {
         status: newStatus,
         at:     new Date().toISOString(),
         note:   STATUS_NOTE[uberStatus] ?? `Uber Direct: ${uberStatus}`,
@@ -325,11 +326,7 @@ export function courierUpdate(
   if (make || model) update['delivery.courierCar'] = [make, model].filter(Boolean).join(' ');
   if (color)         update['delivery.courierCarColor'] = color;
   if (plate)         update['delivery.courierPlate'] = plate.toUpperCase();
-  // Ligação da loja: número anônimo da Uber + código que conecta ao entregador.
-  const callPhone = text(courier?.public_phone_info?.phone_number, 20);
-  const callPin = text(courier?.public_phone_info?.pin_code, 12);
-  if (callPhone && /^\+?\d{8,15}$/.test(callPhone)) update['delivery.courierCallPhone'] = callPhone;
-  if (callPin && /^\d{4,12}$/.test(callPin)) update['delivery.courierCallPin'] = callPin;
+  // Ligação da loja ao entregador: fica fora do pedido (gravarLigacaoEntregador).
   // Recado do entregador sobre onde parou: texto livre, guardado curto.
   const spot = text(courier?.unmarked_location_description, 200);
   if (spot) update['delivery.courierSpot'] = spot;
@@ -343,6 +340,31 @@ export function courierUpdate(
   if (etas.dropoffEta) update['delivery.dropoffEta'] = etas.dropoffEta;
   if (etas.pickupEta)  update['delivery.pickupEta']  = etas.pickupEta;
   return update;
+}
+
+/**
+ * Número anônimo da Uber + código que liga a loja ao entregador. O cliente
+ * não usa (liga pelo telefone mascarado), então fica em interno/custos.
+ */
+export function ligacaoEntregador(courier: CourierInfo | null | undefined, deliveryId: string): NonNullable<CustosInternos['courierCall']> | null {
+  const phone = text(courier?.public_phone_info?.phone_number, 20);
+  const pin = text(courier?.public_phone_info?.pin_code, 12);
+  if (!phone || !/^\+?\d{8,15}$/.test(phone)) return null;
+  return { deliveryId, phone, ...(pin && /^\d{4,12}$/.test(pin) ? { pin } : {}) };
+}
+
+/** Grava a ligação da corrida atual, só quando muda (melhor esforço). */
+export async function gravarLigacaoEntregador(orderRef: DocRef, courier: CourierInfo | null | undefined, deliveryId: string): Promise<void> {
+  const call = ligacaoEntregador(courier, deliveryId);
+  if (!call) return;
+  try {
+    const ref = custosRef(orderRef);
+    const cur = (await ref.get()).get('courierCall') as CustosInternos['courierCall'] | undefined;
+    if (cur?.deliveryId === call.deliveryId && cur.phone === call.phone && cur.pin === call.pin) return;
+    await ref.set({ courierCall: call }, { mergeFields: ['courierCall'] });
+  } catch (err) {
+    console.warn('[uber] falha ao gravar a ligação do entregador:', err);
+  }
 }
 
 /**
@@ -381,6 +403,7 @@ export async function syncUberDelivery(orderId: string): Promise<string | null> 
     if (isCoord(d.dropoff?.location) && !order.delivery?.dropoffPoint) {
       update['delivery.dropoffPoint'] = { lat: d.dropoff.location.lat, lng: d.dropoff.location.lng };
     }
+    await gravarLigacaoEntregador(orderRef, d.courier, deliveryId);
     if (Object.keys(update).length) {
       // Só grava se a corrida ainda é a mesma (pode ter sido cancelada nesse meio-tempo).
       await adminDb.runTransaction(async tx => {
@@ -511,7 +534,7 @@ export async function applyUberReturnStatus(orderRef: DocRef, returnId: string, 
       'delivery.uberReturn.status': uberStatus,
       'delivery.uberReturn.updatedAt': new Date().toISOString(),
       updatedAt: FieldValue.serverTimestamp(),
-      timeline: FieldValue.arrayUnion({ status: cur.status, at: new Date().toISOString(), note: RETURN_NOTE[uberStatus] }),
+      ...timelineNoPedido(tx, orderRef, { status: cur.status, at: new Date().toISOString(), note: RETURN_NOTE[uberStatus] }),
     };
     if (trackingUrl && /^https:\/\//.test(trackingUrl)) update['delivery.uberReturn.trackingUrl'] = trackingUrl.slice(0, 300);
     if (uberStatus === 'delivered') update['delivery.uberReturn.deliveredAt'] = new Date().toISOString();

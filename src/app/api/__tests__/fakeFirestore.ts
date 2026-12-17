@@ -110,7 +110,7 @@ export class FakeDocRef {
   get id(): string { return this.path.split('/').pop()!; }
   collection(name: string) { return new FakeQuery(`${this.path}/${name}`); }
   async get() { return snapshot(this); }
-  async set(data: Data, opts?: { merge?: boolean }) { writeSet(this, data, opts); }
+  async set(data: Data, opts?: { merge?: boolean; mergeFields?: string[] }) { writeSet(this, data, opts); }
   async update(data: Data) { writeUpdate(this, data); }
   async create(data: Data) { writeCreate(this, data); }
   async delete() { docs.delete(this.path); }
@@ -120,7 +120,14 @@ function checkId(id: string): void {
   if (!id || id.includes('/')) throw new Error(`id de documento inválido: ${id}`);
 }
 
-function writeSet(ref: FakeDocRef, data: Data, opts?: { merge?: boolean }) {
+function writeSet(ref: FakeDocRef, data: Data, opts?: { merge?: boolean; mergeFields?: string[] }) {
+  if (opts?.mergeFields) {
+    // Só os campos listados mudam, cada um por inteiro (sem fundir mapas).
+    const base = structuredClone(docs.get(ref.path) ?? {});
+    for (const f of opts.mergeFields) setPath(base, f, getPath(data, f));
+    docs.set(ref.path, base);
+    return;
+  }
   const base = opts?.merge ? structuredClone(docs.get(ref.path) ?? {}) : {};
   deepMerge(base, data);
   docs.set(ref.path, base);
@@ -187,10 +194,22 @@ async function runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
   return result;
 }
 
+function batch() {
+  const writes: Array<() => void> = [];
+  const b = {
+    update: (ref: FakeDocRef, data: Data) => { writes.push(() => writeUpdate(ref, data)); return b; },
+    set: (ref: FakeDocRef, data: Data, opts?: { merge?: boolean }) => { writes.push(() => writeSet(ref, data, opts)); return b; },
+    delete: (ref: FakeDocRef) => { writes.push(() => docs.delete(ref.path)); return b; },
+    commit: async () => { for (const w of writes) w(); },
+  };
+  return b;
+}
+
 export const adminDb = {
   collection: (name: string) => new FakeQuery(name),
   doc: (path: string) => new FakeDocRef(path),
   runTransaction,
+  batch,
 };
 
 // ── Auth ────────────────────────────────────────────────────────────────────

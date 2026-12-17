@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { readPii } from '@/lib/piiCrypto';
 import { getPixTransfer, refundCharge, sendPixTransfer } from '@/lib/abacatepayApi';
@@ -190,7 +191,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
         ...(extra.transferId ? { 'payment.refundId': extra.transferId } : {}),
       } : { 'payment.partialRefundCents': FieldValue.increment(valor.cents) }),
       updatedAt: FieldValue.serverTimestamp(),
-      timeline: FieldValue.arrayUnion({
+      ...timelineNoPedido(tx, orderRef, {
         status: o?.status ?? 'delivered', at,
         note: via === 'abacatepay' ? `Devolução: ${formatCurrency(valor.cents)} estornados pela AbacatePay por ${quem}`
           : via === 'pix' ? `Devolução: ${formatCurrency(valor.cents)} enviados por PIX ao CPF do cliente pela AbacatePay (${quem})`
@@ -231,7 +232,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ retu
       if (order.exists) {
         tx.update(orderRef, {
           'payment.partialRefundCents': FieldValue.increment(-e.cents),
-          timeline: FieldValue.arrayUnion({ status: 'delivered', at: new Date().toISOString(), note: `PIX da devolução (${formatCurrency(e.cents)}) recusado pelo banco do cliente` }),
+          ...timelineNoPedido(tx, orderRef, { status: 'delivered', at: new Date().toISOString(), note: `PIX da devolução (${formatCurrency(e.cents)}) recusado pelo banco do cliente` }),
         });
       }
       return falhou;
