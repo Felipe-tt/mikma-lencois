@@ -11,7 +11,7 @@ import { computeProductsCents, validateCoupon } from '@/lib/orderPricing';
 import { computeShippingOptions } from '@/lib/shipping-pricing';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
-import { consumeCouponUse, couponCustomerUsage } from '@/lib/orders/couponUsage';
+import { consumeCouponUse, couponCustomerUsage, customerCouponKeys } from '@/lib/orders/couponUsage';
 import type { getSettings } from '@/lib/settings';
 import type { Coupon } from '@/types';
 
@@ -132,7 +132,8 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
   return { sanitizedItems, verifiedItems, productMap, productsCents, totalWeightKg, cartCouponCode };
 }
 
-export type CouponQuote = { couponDiscountCents: number; couponCode: string | null; couponPaidBefore: boolean };
+/** couponKeys: CPF e e-mail do cliente (HMAC) que somam o uso, ver customerCouponKeys. */
+export type CouponQuote = { couponDiscountCents: number; couponCode: string | null; couponPaidBefore: boolean; couponKeys?: string[] };
 
 /**
  * Só calcula o desconto. O uso do cupom é gasto (com nova checagem) na
@@ -143,16 +144,21 @@ export type CouponQuote = { couponDiscountCents: number; couponCode: string | nu
 export async function quoteCartCoupon(code: string | null, uid: string, productsCents: number): Promise<CouponQuote> {
   const none: CouponQuote = { couponDiscountCents: 0, couponCode: null, couponPaidBefore: false };
   if (!code) return none;
-  return Promise.all([adminDb.collection('coupons').doc(code).get(), couponCustomerUsage(code, uid)])
-    .then(([couponSnap, usage]): CouponQuote => {
-      const couponPaidBefore = usage.hasPaidOrder;
-      if (!couponSnap.exists) return { ...none, couponPaidBefore };
-      const result = validateCoupon(couponSnap.data() as Coupon, productsCents, new Date(), usage);
-      return result.valid && result.discountCents > 0
-        ? { couponDiscountCents: result.discountCents, couponCode: code, couponPaidBefore }
-        : { ...none, couponPaidBefore };
-    })
-    .catch(() => none);
+  try {
+    const couponKeys = await customerCouponKeys(uid);
+    const [couponSnap, usage] = await Promise.all([
+      adminDb.collection('coupons').doc(code).get(),
+      couponCustomerUsage(code, uid, undefined, undefined, couponKeys),
+    ]);
+    const couponPaidBefore = usage.hasPaidOrder;
+    if (!couponSnap.exists) return { ...none, couponPaidBefore };
+    const result = validateCoupon(couponSnap.data() as Coupon, productsCents, new Date(), usage);
+    return result.valid && result.discountCents > 0
+      ? { couponDiscountCents: result.discountCents, couponCode: code, couponPaidBefore, couponKeys }
+      : { ...none, couponPaidBefore };
+  } catch {
+    return none;
+  }
 }
 
 type ShippingResult = Awaited<ReturnType<typeof computeShippingOptions>>;
@@ -265,7 +271,7 @@ export async function reserveStockAndCreateOrder(opts: {
   orderRef: DocumentReference;
   order: Record<string, unknown>;
 }): Promise<NextResponse | null> {
-  const { uid, cart, coupon: { couponCode, couponDiscountCents, couponPaidBefore }, orderRef, order } = opts;
+  const { uid, cart, coupon: { couponCode, couponDiscountCents, couponPaidBefore, couponKeys = [] }, orderRef, order } = opts;
   const stockLines = expandStockLines(cart.sanitizedItems);
   const nameOf = (i: number) => cart.productMap[stockLines[i].productId]?.name;
   // O ID do documento de estoque é o próprio SKU (produtos importados por
@@ -284,9 +290,10 @@ export async function reserveStockAndCreateOrder(opts: {
       const invSnaps = await Promise.all(invRefs.map(ref => tx.get(ref)));
       const couponRef = couponCode ? adminDb.collection('coupons').doc(couponCode) : null;
       const couponSnap = couponRef ? await tx.get(couponRef) : null;
-      // Uso deste cliente lido na mesma transação: dois pedidos ao mesmo
-      // tempo não passam do limite por cliente.
-      const usage = couponCode ? await couponCustomerUsage(couponCode, uid, tx, couponPaidBefore) : undefined;
+      // Uso deste cliente (conta, CPF e e-mail) lido na mesma transação:
+      // dois pedidos ao mesmo tempo, mesmo de contas diferentes da mesma
+      // pessoa, não passam do limite por cliente.
+      const usage = couponCode ? await couponCustomerUsage(couponCode, uid, tx, couponPaidBefore, couponKeys) : undefined;
       if (couponRef) {
         const result = couponSnap?.exists
           ? validateCoupon(couponSnap.data() as Coupon, cart.productsCents, new Date(), usage)
@@ -308,7 +315,7 @@ export async function reserveStockAndCreateOrder(opts: {
         reserved: FieldValue.increment(stockLines[i].quantity),
         updatedAt: FieldValue.serverTimestamp(),
       }));
-      if (couponCode) consumeCouponUse(tx, couponCode, uid);
+      if (couponCode) consumeCouponUse(tx, couponCode, uid, couponKeys);
       tx.set(orderRef, order);
     });
   } catch (err) {

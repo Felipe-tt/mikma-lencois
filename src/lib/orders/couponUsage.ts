@@ -1,7 +1,7 @@
-import { adminDb } from '@/lib/firebase/admin';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { FieldValue, type Transaction } from 'firebase-admin/firestore';
 import type { CouponCustomerUsage } from '@/lib/orderPricing';
-import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
+import { cpfBlindIndex, emailBlindIndex, readPii } from '@/lib/piiCrypto';
 
 /** Status de pedido que contam como compra paga (para "só na primeira compra"). */
 const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'];
@@ -44,20 +44,62 @@ export async function customerHasPaidOrder(uid: string): Promise<boolean> {
   return false;
 }
 
-/** Uso do cupom por este cliente. Dentro de uma transação quando `tx` vem. */
-export async function couponCustomerUsage(code: string, uid: string, tx?: Transaction, hasPaidOrder?: boolean): Promise<CouponCustomerUsage> {
-  const ref = couponCustomerRef(code, uid);
-  const [snap, paid] = await Promise.all([
-    tx ? tx.get(ref) : ref.get(),
-    hasPaidOrder ?? customerHasPaidOrder(uid),
-  ]);
-  return { uses: Math.max(0, (snap.get('usos') as number | undefined) ?? 0), hasPaidOrder: paid };
+/**
+ * Outras chaves do mesmo cliente para o limite do cupom, além do uid: o CPF
+ * do perfil e o e-mail verificado, em HMAC (nada em claro). Sem elas, cada
+ * conta nova (convidado é de graça) recomeçava o "1 uso por cliente", e duas
+ * contas com o mesmo CPF usavam juntas o cupom de primeira compra.
+ * Sem a chave de PII ou se a leitura falhar, fica só o uid (como antes).
+ */
+export async function customerCouponKeys(uid: string): Promise<string[]> {
+  if (!process.env.PII_ENCRYPTION_KEY) return [];
+  try {
+    const [profile, user] = await Promise.all([
+      adminDb.collection('users').doc(uid).get(),
+      adminAuth.getUser(uid).catch(() => null),
+    ]);
+    const keys: string[] = [];
+    const cpf = readPii(profile.data()).cpf.replace(/\D/g, '');
+    if (cpf.length === 11) keys.push(`cpf_${cpfBlindIndex(cpf)}`);
+    if (user?.email && user.emailVerified) keys.push(`email_${emailBlindIndex(user.email)}`);
+    return keys;
+  } catch (err) {
+    console.error('[coupon] falha ao ler CPF/e-mail do cliente', err);
+    return [];
+  }
 }
 
-/** Na transação do pedido: soma 1 uso no total e 1 no cliente. */
-export function consumeCouponUse(tx: Transaction, code: string, uid: string): void {
+/**
+ * Uso do cupom por este cliente: o maior entre a conta e as outras chaves
+ * (CPF, e-mail), que somam os usos de todas as contas da mesma pessoa.
+ * Dentro de uma transação quando `tx` vem. `keys` já calculadas evitam ler
+ * o perfil de novo (e são as mesmas que consumeCouponUse grava).
+ */
+export async function couponCustomerUsage(code: string, uid: string, tx?: Transaction, hasPaidOrder?: boolean, keys?: string[]): Promise<CouponCustomerUsage> {
+  const ids = [uid, ...(keys ?? await customerCouponKeys(uid))];
+  const refs = ids.map(id => couponCustomerRef(code, id));
+  const [snaps, paid] = await Promise.all([
+    Promise.all(refs.map(ref => (tx ? tx.get(ref) : ref.get()))),
+    hasPaidOrder ?? customerHasPaidOrder(uid),
+  ]);
+  const uses = Math.max(0, ...snaps.map(snap => (snap.get('usos') as number | undefined) ?? 0));
+  return { uses, hasPaidOrder: paid };
+}
+
+/**
+ * Na transação do pedido: soma 1 uso no total, 1 na conta e 1 em cada
+ * chave do cliente. A conta guarda as chaves usadas, para a devolução.
+ */
+export function consumeCouponUse(tx: Transaction, code: string, uid: string, keys: string[] = []): void {
   tx.update(adminDb.collection('coupons').doc(code), { usedCount: FieldValue.increment(1) });
-  tx.set(couponCustomerRef(code, uid), { usos: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  tx.set(couponCustomerRef(code, uid), {
+    usos: FieldValue.increment(1),
+    ...(keys.length ? { chaves: FieldValue.arrayUnion(...keys) } : {}),
+    updatedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+  for (const key of keys) {
+    tx.set(couponCustomerRef(code, key), { usos: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  }
 }
 
 /**
@@ -80,10 +122,19 @@ export async function releaseCouponUse(couponCode: string | null | undefined, ui
     await adminDb.runTransaction(async (tx) => {
       const [snap, customerSnap] = await Promise.all([tx.get(ref), customerRef ? tx.get(customerRef) : null]);
       if (!snap.exists) return;
+      // Chaves (CPF, e-mail) que esta conta somou ao usar o cupom.
+      const keys = ((customerSnap?.get('chaves') as unknown[] | undefined) ?? []).filter((k): k is string => typeof k === 'string' && k.length > 0);
+      const keyRefs = keys.map(k => couponCustomerRef(couponCode, k));
+      const keySnaps = await Promise.all(keyRefs.map(r => tx.get(r)));
       if (((snap.data()!.usedCount as number | undefined) ?? 0) > 0) tx.update(ref, { usedCount: FieldValue.increment(-1) });
       if (customerRef && ((customerSnap?.get('usos') as number | undefined) ?? 0) > 0) {
         tx.update(customerRef, { usos: FieldValue.increment(-1), updatedAt: FieldValue.serverTimestamp() });
       }
+      keySnaps.forEach((ks, i) => {
+        if (((ks.get('usos') as number | undefined) ?? 0) > 0) {
+          tx.update(keyRefs[i], { usos: FieldValue.increment(-1), updatedAt: FieldValue.serverTimestamp() });
+        }
+      });
     });
   } catch (err) {
     console.error('[coupon] falha ao devolver uso do cupom', couponCode, err);
@@ -103,7 +154,9 @@ export async function moveCouponUsage(code: string, fromUid: string, toUid: stri
       const snap = await tx.get(from);
       const usos = (snap.get('usos') as number | undefined) ?? 0;
       if (!snap.exists) return;
-      if (usos > 0) tx.set(to, { usos: FieldValue.increment(usos), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      const chaves = ((snap.get('chaves') as unknown[] | undefined) ?? []).filter((k): k is string => typeof k === 'string');
+      // As chaves (CPF, e-mail) já contam esses usos: só a conta muda de dono.
+      if (usos > 0) tx.set(to, { usos: FieldValue.increment(usos), ...(chaves.length ? { chaves: FieldValue.arrayUnion(...chaves) } : {}), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       tx.delete(from);
     });
   } catch (err) {
