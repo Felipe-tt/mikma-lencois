@@ -482,7 +482,7 @@ export default function ImportarCsvPage() {
             clicar em publicar.
           </p>
         </div>
-        <Link href="/painel/produtos" className="shrink-0 text-[12px] font-semibold whitespace-nowrap text-mid hover:text-ink">Voltar</Link>
+        <Link href="/painel/produtos" className="inline-flex min-h-11 shrink-0 items-center text-[12px] font-semibold whitespace-nowrap text-mid hover:text-ink">Voltar</Link>
       </div>
 
       {/* ── Passo 1: upload + edição antes de salvar ── */}
@@ -583,13 +583,13 @@ export default function ImportarCsvPage() {
                         <input className={inputSm} value={it.colorName} onChange={(e) => updateStaging(idx, { colorName: e.target.value })} />
                       </td>
                       <td className="p-1.5">
-                        <input className={inputSm} value={it.priceInput} onChange={(e) => updateStaging(idx, { priceInput: e.target.value })} placeholder="0,00" />
+                        <input className={inputSm} inputMode="decimal" value={it.priceInput} onChange={(e) => updateStaging(idx, { priceInput: e.target.value })} placeholder="0,00" />
                       </td>
                       <td className="p-1.5">
-                        <input className={inputSm} value={it.weightInput} onChange={(e) => updateStaging(idx, { weightInput: e.target.value })} placeholder="0,800" />
+                        <input className={inputSm} inputMode="decimal" value={it.weightInput} onChange={(e) => updateStaging(idx, { weightInput: e.target.value })} placeholder="0,800" />
                       </td>
                       <td className="p-1.5">
-                        <input className={inputSm} value={it.pieceCountInput} onChange={(e) => updateStaging(idx, { pieceCountInput: e.target.value })} placeholder="3" />
+                        <input className={inputSm} inputMode="numeric" value={it.pieceCountInput} onChange={(e) => updateStaging(idx, { pieceCountInput: e.target.value })} placeholder="3" />
                       </td>
                       <td className="p-1.5 text-center">
                         <button onClick={() => removeStaging(idx)} aria-label="Remover linha" className="text-faint hover:text-red-600">
@@ -753,6 +753,7 @@ export default function ImportarCsvPage() {
                       <label className="label">Peças</label>
                       <input
                         className={inputSm}
+                        inputMode="numeric"
                         value={d.pieceCount != null ? String(d.pieceCount) : ''}
                         onChange={(e) => {
                           const v = parseInt(e.target.value, 10);

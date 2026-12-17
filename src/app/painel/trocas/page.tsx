@@ -286,7 +286,7 @@ export default function TrocasPage() {
           <button
             key={f.key}
             onClick={() => setFilter(f.key)}
-            className={`border flex min-h-9 shrink-0 items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold transition-colors ${ filter === f.key ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm' } rounded-xl`}
+            className={`border flex min-h-11 shrink-0 items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold transition-colors ${ filter === f.key ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm' } rounded-xl`}
           >
             {f.label} {counts[f.key] ? <span className="opacity-60">({counts[f.key]})</span> : null}
           </button>
@@ -332,7 +332,7 @@ export default function TrocasPage() {
                       </span>
                     )}
                   </div>
-                  <Link href={`/painel/pedidos/${r.orderId}`} className="mt-1 inline-block text-[13px] font-semibold text-clay hover:text-clay-d">
+                  <Link href={`/painel/pedidos/${r.orderId}`} className="relative mt-1 inline-block text-[13px] font-semibold text-clay after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:text-clay-d">
                     Pedido #{r.orderId.slice(-8).toUpperCase()}
                   </Link>
                   {r.customerName && <span className="text-[13px] text-mid">, {r.customerName}</span>}

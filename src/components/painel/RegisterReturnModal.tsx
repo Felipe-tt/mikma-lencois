@@ -97,7 +97,7 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
       {close => (<>
         <div className="border-mist flex shrink-0 items-center justify-between border-b px-5 py-4">
           <p id="return-title" className="text-[14px] font-bold text-ink">Registrar troca ou devolução</p>
-          <button type="button" onClick={close} className="rounded-lg p-1.5 text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90" aria-label="Fechar"><IconX size={18} /></button>
+          <button type="button" onClick={close} className="-m-2.5 flex h-11 w-11 items-center justify-center rounded-lg text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90" aria-label="Fechar"><IconX size={18} /></button>
         </div>
 
         <div className="flex flex-col gap-4 overflow-y-auto px-5 py-4">
@@ -126,7 +126,7 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
                   </div>
                   {i in selected && it.quantity > 1 && (
                     <input
-                      type="number" min={1} max={it.quantity} value={selected[i]}
+                      type="number" inputMode="numeric" min={1} max={it.quantity} value={selected[i]}
                       onChange={e => setQty(i, Number(e.target.value), it.quantity)}
                       onClick={e => e.stopPropagation()}
                       className="border border-mist w-14 shrink-0 rounded-xl px-1.5 py-1 text-center text-[12px]"

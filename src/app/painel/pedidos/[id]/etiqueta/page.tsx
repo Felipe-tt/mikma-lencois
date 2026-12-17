@@ -77,7 +77,7 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
   return (
     <div className="max-w-2xl">
       <div data-no-print className="mb-6 flex items-center justify-between">
-        <Link href={`/painel/pedidos/${order.id}`} className="flex items-center gap-1.5 text-[12px] font-semibold text-mid transition-colors hover:text-ink">
+        <Link href={`/painel/pedidos/${order.id}`} className="flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-mid transition-colors hover:text-ink">
           <IconArrowRight size={13} className="rotate-180" /> Voltar pro pedido
         </Link>
         <button
