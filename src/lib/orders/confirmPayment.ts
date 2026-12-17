@@ -187,6 +187,8 @@ export async function confirmOrderPaid(
         status: 'paid',
         'payment.paidAt': FieldValue.serverTimestamp(),
         'payment.txId': txId,
+        // Marca para o cron da NF-e: só os pedidos ainda sem nota são lidos.
+        nfePendente: true,
         ...(txMismatch ? { 'payment.txIdMismatch': true, 'payment.previousTxId': registeredTxId } : {}),
         ...(underpaid ? { 'payment.amountMismatch': { paidCents, totalCents } } : {}),
         // Pagamento atrasado aceito: não há mais o que estornar.

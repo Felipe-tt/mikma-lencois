@@ -185,6 +185,20 @@
       "queryScope": "COLLECTION",
       "fields": [
         {
+          "fieldPath": "nfePendente",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "payment.paidAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
           "fieldPath": "cpfHash",
           "order": "ASCENDING"
         },
