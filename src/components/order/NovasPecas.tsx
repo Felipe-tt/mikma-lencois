@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { collection, getDocs, query, where } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
+import { loadCatalog } from '@/lib/catalogClient';
 import { variantLabel } from '@/lib/variantLabel';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order, Product } from '@/types';
@@ -32,8 +31,8 @@ export function NovasPecas({ order, qty, defeito, getToken, onChange }: {
 
   useEffect(() => {
     if (defeito) return;
-    getDocs(query(collection(db, 'products'), where('active', '==', true)))
-      .then(s => setProdutos(s.docs.map(d => ({ ...(d.data() as Product), id: d.id }))))
+    loadCatalog()
+      .then(setProdutos)
       .catch(() => setProdutos([]));
   }, [defeito]);
 
