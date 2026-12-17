@@ -98,6 +98,25 @@ export function prePostagemProblems(order: Pick<Order, 'delivery' | 'address' | 
 }
 
 /**
+ * Itens da declaração de conteúdo: um por nome, com a quantidade somada e o
+ * valor unitário médio (total pago dividido pela quantidade). `minCents` é o
+ * valor mínimo por unidade (a reversa não aceita item de valor 0).
+ */
+export function declaracaoItens(items: { nome: string; quantidade: number; valor: number }[], minCents = 0) {
+  const porNome = new Map<string, { quantidade: number; totalCents: number }>();
+  for (const i of items) {
+    const nome = cut(i.nome, 60).padEnd(2, '.');
+    const prev = porNome.get(nome) ?? { quantidade: 0, totalCents: 0 };
+    porNome.set(nome, { quantidade: prev.quantidade + i.quantidade, totalCents: prev.totalCents + i.valor * i.quantidade });
+  }
+  return [...porNome].map(([conteudo, v]) => ({
+    conteudo,
+    quantidade: String(v.quantidade),
+    valor: (Math.max(minCents, Math.round(v.totalCents / Math.max(1, v.quantidade))) / 100).toFixed(2),
+  }));
+}
+
+/**
  * Corpo da pré-postagem. A declaração de conteúdo é obrigatória (mesmo com
  * NF-e): vai cada item do pedido com quantidade e valor unitário.
  */
@@ -108,13 +127,10 @@ export function buildPrePostagem(
 ) {
   const pkg = packageFor(opts.weightKg);
   const chave = digits(order.nfe?.status === 'autorizada' ? order.nfe.chave : '');
-  // Itens iguais (mesmo nome) somam: a declaração aceita um por tipo.
-  const itens = new Map<string, { quantidade: number; valor: number }>();
-  for (const i of order.items) {
-    const nome = cut(i.productName, 60).padEnd(2, '.');
-    const prev = itens.get(nome);
-    itens.set(nome, { quantidade: (prev?.quantidade ?? 0) + i.quantity, valor: i.unitPrice });
-  }
+  // Itens iguais (mesmo nome) somam: a declaração aceita um por tipo. O
+  // valor unitário é a média do que foi pago (antes ficava o preço do último
+  // item, e o total declarado saía errado com preços diferentes).
+  const itens = declaracaoItens(order.items.map(i => ({ nome: i.productName, quantidade: i.quantity, valor: i.unitPrice })));
   return {
     remetente: {
       nome: cut(remetente.nome, 50),
@@ -136,7 +152,7 @@ export function buildPrePostagem(
     alturaInformada: String(pkg.heightCm),
     cienteObjetoNaoProibido: '1',
     solicitarColeta: opts.coleta ? 'S' : 'N',
-    itensDeclaracaoConteudo: [...itens].map(([conteudo, v]) => ({ conteudo, quantidade: String(v.quantidade), valor: (v.valor / 100).toFixed(2) })),
+    itensDeclaracaoConteudo: itens,
     ...(chave.length === 44 ? { chaveNFe: chave } : {}),
     observacao: cut(`Pedido ${order.id.replace(/^ord_/, '').slice(0, 8).toUpperCase()}`, 50),
     pedidoExternoOrigem: cut(order.id, 25),

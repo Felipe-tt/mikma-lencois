@@ -186,4 +186,19 @@ describe('computeShippingOptions: contrato dos Correios e Melhor Envio', () => {
     const { options } = await computeShippingOptions('01310100', settings, 39990, 1.5);
     expect(options.map(o => o.carrier).sort()).toEqual(['correios_pac', 'correios_sedex', 'jadlog_package']);
   });
+
+  it('retirada adiada: o prazo conta os dias úteis até a loja abrir', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      // quarta 23/12/2026 20:00 em Brasília, loja fechada até 04/01
+      vi.setSystemTime(new Date('2026-12-23T23:00:00Z'));
+      const ferias = JSON.stringify({ on: true, days: Object.fromEntries(['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'].map(d => [d, { closed: true }])) });
+      stubApis(contratoOk);
+      const { options } = await computeShippingOptions('89010000', { ...settings, holidayHours: ferias } as StoreSettings, 39990, 1.5);
+      expect(options.find(o => o.carrier === 'pickup')).toMatchObject({ estimatedDays: 6, whenLabel: 'Pronto para retirar dia 04/01, a partir das 08:00' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
+

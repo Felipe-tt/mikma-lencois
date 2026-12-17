@@ -10,7 +10,7 @@
  *  - mais barata: a diferença abate o frete e o que sobrar volta por PIX.
  */
 import { adminDb } from '@/lib/firebase/admin';
-import { computeShippingOptions } from '@/lib/shipping-pricing';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
 import type { StoreSettings } from '@/lib/store-settings';
 import type { OrderItem, ProductVariant } from '@/types';
 
@@ -24,7 +24,7 @@ export function saldoDaTroca(devolvidosCents: number, novosCents: number, freteC
 const somaItens = (items: { unitPrice: number; quantity: number }[]) => items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
 
 /** Confere as peças novas no catálogo (ativas, variante existe) e monta os itens do pedido. */
-async function resolverNovos(novos: NovoEscolhido[]): Promise<{ ok: true; items: OrderItem[]; pesoKg: number } | { ok: false; error: string }> {
+async function resolverNovos(novos: NovoEscolhido[], defaultWeightKg?: number): Promise<{ ok: true; items: OrderItem[]; pesoKg: number } | { ok: false; error: string }> {
   const ids = [...new Set(novos.map(n => n.productId))];
   const snaps = await Promise.all(ids.map(id => adminDb.collection('products').doc(id).get()));
   const prods = new Map(snaps.filter(s => s.exists).map(s => [s.id, s.data() as {
@@ -41,7 +41,8 @@ async function resolverNovos(novos: NovoEscolhido[]): Promise<{ ok: true; items:
       productId: n.productId, productName: p.name, sku: `${n.productId}_${variant.id}`, variant,
       quantity: n.quantity, unitPrice: p.price, ...(p.images?.[0] ? { image: p.images[0] } : {}),
     });
-    pesoKg += (p.weightKg || 0.8) * n.quantity;
+    // Mesmo peso do checkout: o do cadastro, senão o padrão das Configurações.
+    pesoKg += unitWeightKg(p.weightKg, defaultWeightKg) * n.quantity;
   }
   return { ok: true, items, pesoKg };
 }
@@ -81,7 +82,7 @@ export async function calcularTroca(
   defeito: boolean,
   settings: StoreSettings,
 ): Promise<{ ok: true; calculo: CalculoTroca } | { ok: false; error: string }> {
-  const r = await resolverNovos(escolhidos);
+  const r = await resolverNovos(escolhidos, settings.defaultItemWeightKg);
   if (!r.ok) return r;
   const novosCents = somaItens(r.items);
   const frete = await cotarReenvio(order.address?.cep ?? '', order.delivery?.carrier ?? undefined, novosCents, r.pesoKg, settings);

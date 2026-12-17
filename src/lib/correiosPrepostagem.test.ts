@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
 vi.mock('@/lib/uber-direct', () => ({}));
 
-import { buildPrePostagem, cancelPrePostagem, createPrePostagem, labelPdf, prePostagemProblems, remetenteFrom, remetenteProblems, type Remetente } from './correiosPrepostagem';
+import { buildPrePostagem, cancelPrePostagem, declaracaoItens, createPrePostagem, labelPdf, prePostagemProblems, remetenteFrom, remetenteProblems, type Remetente } from './correiosPrepostagem';
 import { withStoreDefaults } from './store-settings';
 import { resetCorreiosToken } from './correiosContrato';
 import type { Order } from '@/types';
@@ -188,5 +188,22 @@ describe('chamadas à API de pré-postagem', () => {
     }));
     await expect(cancelPrePostagem('pp1')).resolves.toBeUndefined();
     await expect(cancelPrePostagem('pp9')).resolves.toBeUndefined();
+  });
+});
+
+describe('declaracaoItens', () => {
+  it('mesmo nome com preços diferentes: valor unitário é a média do que foi pago', () => {
+    expect(declaracaoItens([
+      { nome: 'Lençol Percal', quantidade: 1, valor: 20000 },
+      { nome: 'Lençol Percal', quantidade: 2, valor: 35000 },
+      { nome: 'Fronha', quantidade: 1, valor: 3990 },
+    ])).toEqual([
+      { conteudo: 'Lençol Percal', quantidade: '3', valor: '300.00' },
+      { conteudo: 'Fronha', quantidade: '1', valor: '39.90' },
+    ]);
+  });
+
+  it('valor mínimo por unidade (reversa não aceita 0)', () => {
+    expect(declaracaoItens([{ nome: 'Brinde', quantidade: 1, valor: 0 }], 1)).toEqual([{ conteudo: 'Brinde', quantidade: '1', valor: '0.01' }]);
   });
 });
