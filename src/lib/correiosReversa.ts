@@ -10,7 +10,7 @@
  * a loja. A resposta traz `codigoObjeto` e `emailLogisticaReversaEnviado`.
  */
 import { packageFor } from '@/lib/shipping-pricing';
-import { cut, digits, endereco, phoneFields, type Remetente } from '@/lib/correiosPrepostagem';
+import { cut, declaracaoItens, digits, endereco, phoneFields, type Remetente } from '@/lib/correiosPrepostagem';
 import type { Address, Order, ReturnRequest } from '@/types';
 
 export const SERVICO_REVERSO = '03301'; // PAC reverso
@@ -65,12 +65,7 @@ export function buildReversa(
   const validade = new Date((opts.now ?? new Date()).getTime() + PRAZO_REVERSA_DIAS * 86_400_000);
   // Valor de cada item: o que o cliente pagou no pedido.
   const preco = new Map(order.items.map(i => [i.sku, i.unitPrice]));
-  const itens = new Map<string, { quantidade: number; valor: number }>();
-  for (const i of devolucao.items) {
-    const nome = cut(i.productName, 60).padEnd(2, '.');
-    const prev = itens.get(nome);
-    itens.set(nome, { quantidade: (prev?.quantidade ?? 0) + i.quantity, valor: preco.get(i.sku) ?? 0 });
-  }
+  const itens = declaracaoItens(devolucao.items.map(i => ({ nome: i.productName, quantidade: i.quantity, valor: preco.get(i.sku) ?? 0 })), 1);
   return {
     body: {
       remetente: {
@@ -96,7 +91,7 @@ export function buildReversa(
       cienteObjetoNaoProibido: '1',
       logisticaReversa: 'S',
       dataValidadeLogReversa: brDate(validade),
-      itensDeclaracaoConteudo: [...itens].map(([conteudo, v]) => ({ conteudo, quantidade: String(v.quantidade), valor: (Math.max(v.valor, 1) / 100).toFixed(2) })),
+      itensDeclaracaoConteudo: itens,
       observacao: cut(`${devolucao.type === 'troca' ? 'Troca' : 'Devolucao'} pedido ${devolucao.orderId.replace(/^ord_/, '').slice(0, 8).toUpperCase()}`, 50),
       pedidoExternoOrigem: cut(devolucao.id, 25),
     },
