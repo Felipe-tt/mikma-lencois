@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom, type NfeEnvironment } from '@/lib/nfe/config';
-import { issueNfe, nfeField, syncNfe, warnStaleNfeErrors } from '@/lib/nfe/service';
+import { issueNfe, nfeField, retryNfePassageira, syncNfe, warnStaleNfeErrors } from '@/lib/nfe/service';
+import { retentativaNfe } from '@/lib/nfe/retentativa';
+import type { NfeRecord } from '@/lib/nfe/types';
 import { certificateInfo } from '@/lib/nfe/certificate';
 import { cronUnauthorized } from '@/lib/cronAuth';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -33,7 +35,8 @@ async function marcadorDesde(): Promise<number> {
 /**
  * GET /api/cron/nfe (a cada 10 min): consulta na SEFAZ as notas em
  * processamento (reenvia as que nunca chegaram) e, com a emissão automática
- * ligada, emite as dos pedidos pagos que ficaram sem nota.
+ * ligada, emite as dos pedidos pagos que ficaram sem nota e tenta de novo as
+ * rejeitadas por falha passageira da SEFAZ (com espera e teto).
  */
 export async function GET(req: NextRequest) {
   const unauthorized = cronUnauthorized(req);
@@ -42,7 +45,7 @@ export async function GET(req: NextRequest) {
   // Sem certificado importado, não há nota: nada a fazer.
   if (!(await certificateInfo())) return NextResponse.json({ ok: true, skipped: 'sem certificado' });
 
-  const results = { synced: 0, issued: 0, errors: 0 };
+  const results = { synced: 0, issued: 0, retried: 0, errors: 0 };
   const run = async (fn: () => Promise<unknown>) => {
     try { await fn(); } catch (err) { results.errors++; console.error('[cron nfe]', err); }
   };
@@ -76,11 +79,15 @@ export async function GET(req: NextRequest) {
           const order = doc.data();
           // Peça nova de troca: a nota da troca sai junto com a de devolução, pelo painel.
           const fora = !PAID.has(order.status as string) || order.troca;
+          // Rejeitada por falha passageira, ainda abaixo do teto: fica na fila.
+          const retentar = retentativaNfe(order[field] as NfeRecord | undefined);
           // Cancelado, troca ou já com nota de produção: sai da fila de vez.
-          if (pendingMarker && (fora || order.nfe)) await run(() => doc.ref.update({ nfePendente: FieldValue.delete() }));
-          if (fora || order[field] || order.risk?.hold) continue;
+          if (pendingMarker && (fora || (order.nfe && !retentar))) await run(() => doc.ref.update({ nfePendente: FieldValue.delete() }));
+          if (fora || order.risk?.hold) continue;
+          if (order[field] && retentar !== 'agora') continue;
           if (attempts++ >= MAX_ISSUE_PER_RUN) break;
-          await run(async () => { await issueNfe(doc.id, config.environment, { by: 'cron' }); results.issued++; });
+          if (retentar) await run(async () => { await retryNfePassageira(doc.id, config.environment); results.retried++; });
+          else await run(async () => { await issueNfe(doc.id, config.environment, { by: 'cron' }); results.issued++; });
         }
         if (page.size < PAGE) break;
         last = page.docs[page.docs.length - 1];
