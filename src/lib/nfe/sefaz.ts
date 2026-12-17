@@ -15,7 +15,7 @@ export interface SefazCert { pfx: Buffer; password: string }
 
 type AuthorizeResult =
   | { kind: 'autorizada'; nProt: string; dhRecbto?: string; xml?: string; proc: unknown }
-  | { kind: 'rejeitada'; cStat: string; motivo: string }
+  | { kind: 'rejeitada'; cStat: string; motivo: string; passageira?: boolean }
   | { kind: 'denegada'; cStat: string; motivo: string }
   | { kind: 'duplicada' } // a SEFAZ já tem esta chave: consultar
   // 539: número e série já usados por outra chave (a chave dela vem no motivo).
@@ -30,6 +30,19 @@ type ConsultResult =
   | { kind: 'erro'; motivo: string };
 
 const DENEGADA = new Set(['110', '205', '301', '302', '303']);
+
+/**
+ * Rejeições que não dependem da nota: serviço paralisado (108/109), erro não
+ * catalogado (999) e consumo indevido (656, bloqueio temporário por excesso
+ * de envios). A mesma nota pode ir de novo mais tarde.
+ */
+const PASSAGEIRA = new Set(['108', '109', '656', '999']);
+export function rejeicaoPassageira(cStat: string, motivo: string): boolean {
+  return PASSAGEIRA.has(cStat) || /servi[çc]o paralisado|erro n[ãa]o catalogado|consumo indevido/i.test(motivo);
+}
+const rejeitada = (cStat: string, motivo: string): AuthorizeResult => ({
+  kind: 'rejeitada', cStat, motivo, ...(rejeicaoPassageira(cStat, motivo) ? { passageira: true } : {}),
+});
 
 type Wizard = {
   NFE_LoadEnvironment(args: { config: unknown }): Promise<void>;
@@ -140,7 +153,7 @@ export async function authorize(env: NfeEnvironment, cert: SefazCert, uf: string
       if (cStat === '539') return { kind: 'numero_usado', chaveExistente: chaveNoMotivo(motivo), motivo };
       if (cStat === '204') return { kind: 'duplicada' };
       if (!cStat) return { kind: 'incerta', motivo: 'resposta da SEFAZ sem protocolo' };
-      return { kind: 'rejeitada', cStat, motivo: motivo || 'sem motivo informado' };
+      return rejeitada(cStat, motivo || 'sem motivo informado');
     });
   } catch (err) {
     if (isNetworkError(err)) return { kind: 'incerta', motivo: (err as Error).message };
@@ -152,7 +165,7 @@ export async function authorize(env: NfeEnvironment, cert: SefazCert, uf: string
     if (code === '539' || NUMERO_USADO.test(message)) return { kind: 'numero_usado', chaveExistente: chaveNoMotivo(message), motivo };
     if (code === '204' || /duplicidade de nf-?e/i.test(message)) return { kind: 'duplicada' };
     if ((code && DENEGADA.has(code)) || /uso denegado|denegad/i.test(message)) return { kind: 'denegada', cStat: code && DENEGADA.has(code) ? code : '110', motivo };
-    return { kind: 'rejeitada', cStat: code ?? '?', motivo };
+    return rejeitada(code ?? '?', motivo);
   }
 }
 

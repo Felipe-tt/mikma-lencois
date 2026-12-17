@@ -7,6 +7,7 @@ const DELETE = Symbol('delete');
 const state = vi.hoisted(() => ({
   orders: new Map<string, Record<string, unknown>>(),
   issued: [] as string[],
+  retried: [] as string[],
   reads: 0,
   marcadorDesde: undefined as number | undefined,
 }));
@@ -26,6 +27,7 @@ vi.mock('@/lib/nfe/service', () => ({
     o.nfe = { status: 'autorizada' };
     delete o.nfePendente;
   },
+  retryNfePassageira: async (id: string) => { state.retried.push(id); },
   warnStaleNfeErrors: async () => 0,
 }));
 vi.mock('@/lib/firebase/admin', () => {
@@ -83,6 +85,7 @@ describe('cron da NF-e: emissão automática', () => {
   beforeEach(() => {
     state.orders.clear();
     state.issued = [];
+    state.retried = [];
     state.reads = 0;
     state.marcadorDesde = Date.now() - 10 * 24 * HOUR; // marca já valendo
     seq = 0;
@@ -153,5 +156,21 @@ describe('cron da NF-e: emissão automática', () => {
     await runCron();
     expect(state.issued).toEqual([]);
     expect(state.reads).toBe(0);
+  });
+
+  it('rejeitada por falha passageira: fica na fila e tenta de novo depois da espera, até o teto', async () => {
+    const MIN = 60_000;
+    const passageira = (min: number, retentativas = 0) => ({
+      nfe: { status: 'erro', passageira: true, numero: 7, chave: '4'.repeat(44), retentativas, updatedAt: new Date(Date.now() - min * MIN).toISOString() },
+    });
+    add('espera', passageira(2));
+    add('pronta', passageira(15));
+    add('teto', passageira(999, 5));
+    await runCron();
+    expect(state.issued).toEqual([]);
+    expect(state.retried).toEqual(['pronta']);
+    expect(state.orders.get('espera')!.nfePendente).toBe(true);
+    expect(state.orders.get('pronta')!.nfePendente).toBe(true);
+    expect(state.orders.get('teto')!.nfePendente).toBeUndefined();
   });
 });

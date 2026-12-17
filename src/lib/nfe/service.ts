@@ -13,6 +13,7 @@ import { loadCertificate } from './certificate';
 import { ibgeFromCep } from './ibge';
 import { authorize, cancel, consult, inutilizar, type SefazCert } from './sefaz';
 import type { NfeRecord, NfeStatus } from './types';
+import { MAX_RETENTATIVAS, retentativaNfe } from './retentativa';
 import { foldText } from '@/lib/text';
 
 
@@ -70,9 +71,9 @@ export function checkDocToken(orderId: string, env: NfeEnvironment, token: strin
   return expected.length > 0 && expected.length === got.length && timingSafeEqual(expected, got);
 }
 
-async function writeRecord(orderId: string, env: NfeEnvironment, patch: Partial<NfeRecord>, slot = nfeField(env)) {
+async function writeRecord(orderId: string, env: NfeEnvironment, patch: Partial<NfeRecord>, slot = nfeField(env), noPedido: Record<string, unknown> = {}) {
   const field = slot;
-  const update: Record<string, unknown> = { [`${field}.updatedAt`]: new Date().toISOString() };
+  const update: Record<string, unknown> = { ...noPedido, [`${field}.updatedAt`]: new Date().toISOString() };
   for (const [k, v] of Object.entries(patch)) update[`${field}.${k}`] = v === undefined ? FieldValue.delete() : v;
   // Nota de devolução fica num mapa (nfeDev.<troca>), que não dá para buscar:
   // a marca no pedido deixa o aviso de número parado achar a rejeitada.
@@ -213,11 +214,30 @@ async function transmit(orderId: string, env: NfeEnvironment, rec: NfeRecord, ce
       return 'denegada';
     case 'rejeitada': {
       const mensagem = `Rejeitada pela SEFAZ${result.cStat === '?' ? '' : ` (${result.cStat})`}: ${result.motivo}`;
-      await writeRecord(orderId, env, { status: 'erro', mensagem }, slot);
+      // Só a nota de venda volta sozinha (o cron lê a fila dos pedidos).
+      if (result.passageira && slot === nfeField(env)) return falhaPassageira(orderId, env, rec.retentativas ?? 0, mensagem);
+      await writeRecord(orderId, env, { status: 'erro', mensagem, passageira: undefined }, slot);
       await notify(orderId, env, mensagem);
       return 'erro';
     }
   }
+}
+
+/**
+ * Falha passageira da SEFAZ na nota de venda: fica como erro, com o número e
+ * a chave, e o pedido volta para a fila do cron, que confere a chave e
+ * reenvia o mesmo conteúdo (retryNfePassageira). No teto, para e avisa.
+ */
+async function falhaPassageira(orderId: string, env: NfeEnvironment, feitas: number, mensagem: string): Promise<NfeStatus> {
+  if (feitas < MAX_RETENTATIVAS) {
+    await writeRecord(orderId, env, { status: 'erro', passageira: true, retentativas: feitas, mensagem: `${mensagem}. O sistema tenta de novo sozinho.` },
+      nfeField(env), env === 'producao' ? { nfePendente: true } : {});
+    return 'erro';
+  }
+  const final = `${mensagem} (sem sucesso em ${feitas} novas tentativas automáticas; emita de novo pelo painel do pedido)`;
+  await writeRecord(orderId, env, { status: 'erro', passageira: undefined, retentativas: feitas, mensagem: final }, nfeField(env), semMarcadorPendente(env));
+  await notify(orderId, env, final);
+  return 'erro';
 }
 
 /**
@@ -249,6 +269,13 @@ async function numeroUsado(
 /** Consulta a chave na SEFAZ e alinha o pedido. `resend`: reenviar se não constar. */
 async function reconcile(orderId: string, env: NfeEnvironment, rec: NfeRecord, cert: SefazCert, config: NfeConfig, resend: boolean, slot = nfeField(env)): Promise<NfeStatus> {
   const res = await consult(env, cert, config.ufEmitente, config.cnpj, rec.chave!);
+  return applyConsult(orderId, env, rec, res, cert, config, resend, slot);
+}
+
+async function applyConsult(
+  orderId: string, env: NfeEnvironment, rec: NfeRecord, res: Awaited<ReturnType<typeof consult>>,
+  cert: SefazCert, config: NfeConfig, resend: boolean, slot: string,
+): Promise<NfeStatus> {
   switch (res.kind) {
     case 'autorizada':
       await markAuthorized(orderId, env, rec, { nProt: res.nProt, dhRecbto: res.dhRecbto, protNFe: res.protNFe }, slot);
@@ -365,6 +392,39 @@ export async function syncNfe(orderId: string, env: NfeEnvironment): Promise<Nfe
   const { cert, config } = await loadContext();
   if (!cert) return rec.status;
   return reconcile(orderId, env, rec, cert, config, true);
+}
+
+/**
+ * Nova tentativa da nota de venda rejeitada por falha passageira (cron).
+ * Nunca duas notas: consulta a chave antes; se não consta, reenvia o mesmo
+ * conteúdo salvo, com a mesma chave. Consulta sem resposta conta tentativa.
+ */
+export async function retryNfePassageira(orderId: string, env: NfeEnvironment, now = Date.now()): Promise<NfeStatus> {
+  const field = nfeField(env);
+  const rec = (await orderRef(orderId).get()).get(field) as NfeRecord | undefined;
+  if (!rec) throw new NfeError('Este pedido ainda não tem nota.');
+  if (retentativaNfe(rec, now) !== 'agora') return rec.status;
+  const { cert, config } = await loadContext();
+  if (!cert) return rec.status;
+  const feitas = rec.retentativas ?? 0;
+  const res = await consult(env, cert, config.ufEmitente, config.cnpj, rec.chave!);
+  if (res.kind === 'erro') return falhaPassageira(orderId, env, feitas + 1, `Consulta à SEFAZ falhou: ${res.motivo}`);
+  if (res.kind !== 'inexistente') return applyConsult(orderId, env, { ...rec, status: 'processando' }, res, cert, config, false, field);
+
+  // Não consta na SEFAZ: volta a "processando" (a mesma de antes) e reenvia.
+  const next = await adminDb.runTransaction(async (tx): Promise<NfeRecord | null> => {
+    const o = (await tx.get(orderRef(orderId))).data();
+    const prev = o?.[field] as NfeRecord | undefined;
+    if (env === 'producao' && !PAID_STATUSES.has(o?.status as string)) return null;
+    if (!prev || prev.status !== 'erro' || !prev.passageira || prev.chave !== rec.chave || (prev.retentativas ?? 0) !== feitas) return null;
+    const iso = new Date(now).toISOString();
+    const { passageira: _, ...resto } = prev;
+    const proxima: NfeRecord = { ...resto, status: 'processando', retentativas: feitas + 1, requestedAt: iso, updatedAt: iso, mensagem: null };
+    tx.update(orderRef(orderId), { [field]: proxima });
+    return proxima;
+  });
+  if (!next) return ((await orderRef(orderId).get()).get(`${field}.status`) as NfeStatus | undefined) ?? rec.status;
+  return transmit(orderId, env, next, cert, config);
 }
 
 /** Cancela a nota autorizada (até 24h depois da autorização). */

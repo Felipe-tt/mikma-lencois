@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   settings: {} as Record<string, unknown>,
   authorize: [] as unknown[],
   consult: [] as string[],
+  consultRes: [] as unknown[],
   sent: [] as unknown[],
   certValidTo: undefined as string | undefined,
 }));
@@ -28,6 +29,7 @@ vi.mock('./sefaz', () => ({
   authorize: async (_e: unknown, _c: unknown, _u: unknown, _n: unknown, nfe: unknown) => { h.sent.push(nfe); return h.authorize.shift(); },
   consult: async (_e: unknown, _c: unknown, _u: unknown, _n: unknown, chave: string) => {
     h.consult.push(chave);
+    if (h.consultRes.length) return h.consultRes.shift();
     return { kind: 'autorizada', nProt: '342260000000999', protNFe: { infProt: { chNFe: chave } } };
   },
   cancel: async () => ({ ok: true }),
@@ -87,7 +89,7 @@ vi.mock('@/lib/firebase/admin', () => {
   };
 });
 
-const { issueNfe, issueNfeDevolucao, inutilizeNfe, warnStaleNfeErrors } = await import('./service');
+const { issueNfe, issueNfeDevolucao, inutilizeNfe, retryNfePassageira, warnStaleNfeErrors } = await import('./service');
 const { buildNfe, chaveAcesso } = await import('./payload');
 const { nfeConfigFrom } = await import('./config');
 
@@ -113,6 +115,7 @@ beforeEach(() => {
   h.docs.clear();
   h.authorize = [];
   h.consult = [];
+  h.consultRes = [];
   h.sent = [];
   h.certValidTo = undefined;
   h.settings = { ...store };
@@ -290,5 +293,76 @@ describe('nota de devolução da troca do pedido inteiro', () => {
     expect(await issueNfeDevolucao('o8', 'r8', 'homologacao')).toBe('autorizada');
     const tot = (h.sent.at(-1) as { NFe: { infNFe: Record<string, any> } }).NFe.infNFe.total.ICMSTot;
     expect(tot).toMatchObject({ vProd: '413.13', vFrete: '25.00', vDesc: '10.00', vNF: '428.13' });
+  });
+});
+
+describe('falha passageira da SEFAZ: nova tentativa automática', () => {
+  const MIN = 60_000;
+  const avisos = () => [...h.docs.keys()].filter(p => p.startsWith('notifications/seller/items/'));
+  const paralisado = { kind: 'rejeitada', cStat: '108', motivo: 'Rejeição: Serviço Paralisado Momentaneamente', passageira: true };
+  const nfe = (id: string) => h.docs.get(`orders/${id}`)!.nfe as Data;
+  const envelhece = (id: string, min: number) => { nfe(id).updatedAt = new Date(Date.now() - min * MIN).toISOString(); };
+
+  it('fica na fila sem aviso; a nova tentativa consulta a chave e reenvia a mesma nota', async () => {
+    h.docs.set('orders/p1', { ...pedido, nfePendente: true });
+    h.authorize = [paralisado];
+    expect(await issueNfe('p1', 'producao')).toBe('erro');
+    const rec = { ...nfe('p1') };
+    expect(rec).toMatchObject({ status: 'erro', passageira: true, retentativas: 0 });
+    expect(h.docs.get('orders/p1')!.nfePendente).toBe(true);
+    expect(avisos()).toHaveLength(0);
+
+    // Ainda na espera: nada acontece.
+    expect(await retryNfePassageira('p1', 'producao')).toBe('erro');
+    expect(h.consult).toEqual([]);
+
+    envelhece('p1', 11);
+    h.consultRes = [{ kind: 'inexistente' }];
+    h.authorize = [{ kind: 'autorizada', nProt: '342260000009000', xml: '<nfeProc/>' }];
+    expect(await retryNfePassageira('p1', 'producao')).toBe('autorizada');
+    expect(h.consult).toEqual([rec.chave]);
+    expect(h.sent).toHaveLength(2);
+    expect(h.sent[1]).toEqual(h.sent[0]);
+    expect(nfe('p1')).toMatchObject({ status: 'autorizada', chave: rec.chave, numero: rec.numero, retentativas: 1 });
+  });
+
+  it('a nota já consta autorizada na SEFAZ: adota sem reenviar', async () => {
+    h.docs.set('orders/p2', { ...pedido });
+    h.authorize = [paralisado];
+    await issueNfe('p2', 'producao');
+    envelhece('p2', 11);
+    expect(await retryNfePassageira('p2', 'producao')).toBe('autorizada');
+    expect(h.sent).toHaveLength(1);
+    expect(nfe('p2')).toMatchObject({ status: 'autorizada', nProt: '342260000000999' });
+  });
+
+  it('no teto: para, avisa a equipe e tira da fila', async () => {
+    h.docs.set('orders/p3', { ...pedido });
+    h.authorize = [paralisado];
+    await issueNfe('p3', 'producao');
+    for (let i = 1; i <= 5; i++) {
+      envelhece('p3', 200);
+      h.consultRes = [{ kind: 'erro', motivo: 'timeout' }];
+      expect(await retryNfePassageira('p3', 'producao')).toBe('erro');
+      expect(nfe('p3').retentativas).toBe(i);
+    }
+    expect(nfe('p3').passageira).toBeUndefined();
+    expect(h.docs.get('orders/p3')!.nfePendente).toBeUndefined();
+    expect(avisos()).toHaveLength(1);
+    envelhece('p3', 1000);
+    expect(await retryNfePassageira('p3', 'producao')).toBe('erro');
+    expect(h.consult).toHaveLength(5);
+  });
+
+  it('rejeição de verdade não volta sozinha e avisa na hora', async () => {
+    h.docs.set('orders/p4', { ...pedido, nfePendente: true });
+    h.authorize = [{ kind: 'rejeitada', cStat: '225', motivo: 'Rejeição: Falha no Schema XML' }];
+    expect(await issueNfe('p4', 'producao')).toBe('erro');
+    expect(nfe('p4').passageira).toBeUndefined();
+    expect(h.docs.get('orders/p4')!.nfePendente).toBeUndefined();
+    expect(avisos()).toHaveLength(1);
+    envelhece('p4', 1000);
+    expect(await retryNfePassageira('p4', 'producao')).toBe('erro');
+    expect(h.consult).toEqual([]);
   });
 });
