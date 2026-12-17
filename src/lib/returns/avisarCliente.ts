@@ -4,6 +4,7 @@ import { sendEmail } from '@/lib/email';
 import { buildTrocaEmail, type AvisoTroca } from '@/lib/email/returnEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { getSettings } from '@/lib/settings';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import type { ReturnRequest } from '@/types';
 
 type Devolucao = ReturnRequest & {
@@ -43,7 +44,7 @@ export async function avisarCliente(returnId: string, kind: AvisoTroca): Promise
     });
     if (!d) return 'ja-avisado';
     marcado = true;
-    const user = (await adminDb.collection('users').doc(d.userId).get()).data() as { email?: string; name?: string } | undefined;
+    const user = (await adminDb.collection('users').doc(d.userId).get()).data() as { email?: string; name?: string; guest?: boolean } | undefined;
     const order = (await adminDb.collection('orders').doc(d.orderId).get()).data() as { customerEmail?: string; customerName?: string } | undefined;
     const to = user?.email || order?.customerEmail;
     if (!to) return 'sem-email';
@@ -56,6 +57,8 @@ export async function avisarCliente(returnId: string, kind: AvisoTroca): Promise
     const mail = buildTrocaEmail({
       kind, type: d.type, orderId: d.orderId, name, reversa: d.reversa,
       devolverPor: d.devolverPor, enderecoLoja, coletaUrl: d.coletaUber?.trackingUrl, motivoRecusa: d.motivoRecusa,
+      // Convidado não tem senha: o botão já abre a troca com o acesso dele.
+      link: guestOrderLink(d.orderId, d.userId, user, GUEST_EMAIL_LINK_TTL_MS, '/troca'),
     });
     await sendEmail({ to, ...mail, from: 'noreply', replyTo: CONTACT_EMAIL });
     return 'enviado';

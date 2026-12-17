@@ -66,4 +66,19 @@ describe('buildTrocaEmail', () => {
     // Devolução parcial volta por PIX no CPF: o e-mail não promete o mesmo meio de pagamento sempre.
     expect(devolucao.html).toContain('por PIX no CPF');
   });
+
+  it('cliente com conta: botão e texto levam à página da troca', () => {
+    const m = buildTrocaEmail({ ...base, kind: 'recebida' });
+    expect(m.html).toContain(`/pedidos/${base.orderId}/troca"`);
+    expect(m.text).toMatch(new RegExp(`/pedidos/${base.orderId}/troca$`));
+  });
+
+  it('convidado: todo aviso usa o link com acesso', () => {
+    const link = `https://loja.example/pedidos/${base.orderId}/troca?acesso=abc.def`;
+    for (const kind of ['recebida', 'aprovada', 'codigo', 'chegou', 'recusada', 'concluida'] as const) {
+      const m = buildTrocaEmail({ ...base, kind, link, reversa: { codigoObjeto: 'LR1BR', validade: '2026-11-26' } });
+      expect(m.html).toContain(link);
+      expect(m.text).toContain(link);
+    }
+  });
 });

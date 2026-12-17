@@ -50,6 +50,14 @@ describe('link do pedido nos e-mails de pagamento', () => {
     expect(readGuestAccessToken(new URL(link).searchParams.get('acesso')!)).toEqual({ orderId: ORDER, uid: UID });
   });
 
+  it('pode cair direto na troca do pedido', async () => {
+    const { guestOrderLink } = await import('./guestAccess');
+    const link = guestOrderLink(ORDER, UID, { guest: true }, GUEST_ACCESS_TTL_MS, '/troca')!;
+    expect(link).toMatch(new RegExp(`/pedidos/${ORDER}/troca\\?acesso=`));
+    expect(readGuestAccessToken(new URL(link).searchParams.get('acesso')!)).toEqual({ orderId: ORDER, uid: UID });
+    expect(guestOrderLink(ORDER, UID, {}, GUEST_ACCESS_TTL_MS, '/troca')).toBeUndefined();
+  });
+
   it('conta de verdade fica com o link normal', async () => {
     const { guestOrderLink } = await import('./guestAccess');
     expect(guestOrderLink(ORDER, UID, { guest: false })).toBeUndefined();

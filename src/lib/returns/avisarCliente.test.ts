@@ -1,10 +1,28 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
+const docs: Record<string, Record<string, unknown> | undefined> = {};
+const docRef = (path: string) => ({
+  get: async () => ({ id: path.split('/')[1], exists: !!docs[path], data: () => docs[path] }),
+  update: vi.fn(async () => {}),
+});
+vi.mock('@/lib/firebase/admin', () => ({
+  adminDb: {
+    collection: (c: string) => ({ doc: (id: string) => docRef(`${c}/${id}`) }),
+    runTransaction: async (fn: (tx: unknown) => unknown) => fn({
+      get: (ref: { get: () => unknown }) => ref.get(),
+      update: () => {},
+    }),
+  },
+}));
+vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => 'del' } }));
 vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }));
 vi.mock('@/lib/settings', () => ({ getSettings: vi.fn() }));
 
-const { avisoDoStatus, trocasSemConfirmacao } = await import('./avisarCliente');
+beforeAll(() => { process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64'); });
+
+const { avisarCliente, avisoDoStatus, trocasSemConfirmacao } = await import('./avisarCliente');
+const { sendEmail } = await import('@/lib/email');
+const { readGuestAccessToken } = await import('@/lib/guestAccess');
 
 describe('avisoDoStatus', () => {
   it('cada status pede o seu e-mail', () => {
@@ -30,5 +48,32 @@ describe('trocasSemConfirmacao', () => {
       { id: 'antiga', createdAt: min(5 * 24 * 60) },
       { id: 'sem-data' },
     ], agora)).toEqual(['falhou']);
+  });
+});
+
+describe('avisarCliente: link do e-mail', () => {
+  const ORDER = 'ord_0123456789abcdef';
+  const UID = 'aB3dE5gH7jK9mN1pQ3sT5vX7zA1c';
+  beforeEach(() => {
+    vi.mocked(sendEmail).mockClear();
+    docs['returns/r1'] = { userId: UID, orderId: ORDER, type: 'troca', status: 'aprovada' };
+    docs[`orders/${ORDER}`] = { userId: UID, customerEmail: 'cliente@example.com', customerName: 'Ana Souza' };
+  });
+  const enviado = () => vi.mocked(sendEmail).mock.calls[0][0] as { to: string; html: string; text: string };
+
+  it('convidado: o botão abre a troca com o acesso dele, sem senha', async () => {
+    docs[`users/${UID}`] = { email: 'cliente@example.com', name: 'Ana', guest: true };
+    expect(await avisarCliente('r1', 'aprovada')).toBe('enviado');
+    const link = enviado().text.match(/https?:\/\/\S+/)![0];
+    expect(link).toMatch(new RegExp(`/pedidos/${ORDER}/troca\\?acesso=`));
+    expect(readGuestAccessToken(new URL(link).searchParams.get('acesso')!)).toEqual({ orderId: ORDER, uid: UID });
+    expect(enviado().html).toContain('?acesso=');
+  });
+
+  it('cliente com conta: link normal da troca, sem acesso', async () => {
+    docs[`users/${UID}`] = { email: 'cliente@example.com', name: 'Ana' };
+    expect(await avisarCliente('r1', 'concluida')).toBe('enviado');
+    expect(enviado().text).toMatch(new RegExp(`/pedidos/${ORDER}/troca$`));
+    expect(enviado().html).not.toContain('acesso=');
   });
 });
