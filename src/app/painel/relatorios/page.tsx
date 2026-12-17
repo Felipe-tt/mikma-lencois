@@ -8,7 +8,7 @@ import { db } from '@/lib/firebase/db';
 import { carrierNameVendor, type CarrierKey } from '@/lib/carriers';
 import type { Order } from '@/types';
 import { refundedCents } from '@/lib/orders/refunded';
-import { formatCurrency } from '@/lib/utils/format';
+import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import { downloadBlob } from '@/lib/download';
 
 type Period = '7d' | '30d' | '90d';
@@ -54,7 +54,7 @@ function exportCsv(rows: Order[], periodLabel: string) {
     const products = o.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
     return [
       o.id.slice(-8).toUpperCase(),
-      new Date(String(o.createdAt)).toLocaleString('pt-BR'),
+      formatTsDateTime(o.createdAt),
       STATUS_PT[o.status] ?? o.status,
       o.payment?.method === 'card' ? 'Cartão' : 'PIX',
       o.items.map(i => `${i.quantity}x ${i.productName}`).join(' + '),
@@ -65,7 +65,7 @@ function exportCsv(rows: Order[], periodLabel: string) {
     ].map(v => cell(String(v))).join(';');
   });
   const blob = new Blob(['\uFEFF' + [header.join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  downloadBlob(blob, `vendas-mikma-${periodLabel.replace(' ', '-')}-${new Date().toISOString().slice(0, 10)}.csv`);
+  downloadBlob(blob, `vendas-mikma-${periodLabel.replace(' ', '-')}-${diaBr(new Date())}.csv`);
 }
 
 export default function RelatoriosPage() {

@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth/AuthContext';
 import { db } from '@/lib/firebase/db';
 import { collection, limit, onSnapshot, orderBy, query, doc } from 'firebase/firestore';
 import { callApi } from '@/lib/callApi';
+import { formatDateTime } from '@/lib/utils/format';
 
 type QueueEntry = {
   id: string;
@@ -154,6 +155,9 @@ export default function ManutencaoPage() {
   const ipEntries = queue.filter(e => !e.uid && !e.isBot);
   const userEntries = queue.filter(e => !!e.uid);
   const waiting = queue.filter(e => !e.released && !e.isBot);
+  // Robôs não contam em nenhum dos dois: antes cada robô parado na fila
+  // aparecia como "liberado".
+  const releasedCount = queue.filter(e => e.released && !e.isBot).length;
 
   if (loading) return (
     <div className="flex flex-col gap-3">
@@ -187,7 +191,7 @@ export default function ManutencaoPage() {
             {status.updatedBy && (
               <p className="mt-1 text-[11px] text-faint">
                 Alterado por {status.updatedBy}
-                {status.updatedAt ? ` · ${new Date(status.updatedAt).toLocaleString('pt-BR')}` : ''}
+                {status.updatedAt ? ` · ${formatDateTime(status.updatedAt)}` : ''}
               </p>
             )}
           </div>
@@ -212,7 +216,7 @@ export default function ManutencaoPage() {
             <div>
               <p className="text-[13px] font-bold text-ink">Fila de visitantes</p>
               <p className="mt-0.5 text-[11px] text-faint">
-                {waiting.length} aguardando · {queue.length - waiting.length} liberados
+                {waiting.length} aguardando · {releasedCount} liberados
               </p>
             </div>
             <div className="flex gap-2">
@@ -290,9 +294,9 @@ export default function ManutencaoPage() {
                       )}
 
                       <p className="mt-0.5 text-[10px] text-faint">
-                        Entrou: {new Date(entry.enteredAt).toLocaleString('pt-BR')}
+                        Entrou: {formatDateTime(entry.enteredAt)}
                         {entry.released && entry.releasedAt && (
-                          <span> · Liberado: {new Date(entry.releasedAt).toLocaleString('pt-BR')}</span>
+                          <span> · Liberado: {formatDateTime(entry.releasedAt)}</span>
                         )}
                       </p>
 

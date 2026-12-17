@@ -53,8 +53,22 @@ export function formatTsDateTime(val: unknown): string {
 }
 
 /** Dia (AAAA-MM-DD) no horário de Brasília. */
-function diaBr(d: Date): string {
+export function diaBr(d: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+
+/**
+ * Meia-noite de hoje e o dia 1º do mês no horário de Brasília, em ISO UTC
+ * (o formato do createdAt dos pedidos). O Brasil não tem horário de verão
+ * desde 2019, então o fuso é sempre -03:00. Antes o painel usava o fuso
+ * do aparelho: num celular fora do fuso, "hoje" e "no mês" cortavam na
+ * hora errada.
+ */
+export function inicioDoDiaBr(agora: Date = new Date()): string {
+  return new Date(`${diaBr(agora)}T00:00:00-03:00`).toISOString();
+}
+export function inicioDoMesBr(agora: Date = new Date()): string {
+  return new Date(`${diaBr(agora).slice(0, 8)}01T00:00:00-03:00`).toISOString();
 }
 
 /**

@@ -625,6 +625,7 @@ test('devolução: a equipe confere as peças e o dinheiro volta pela AbacatePay
   // Sem conferir, não há estorno.
   expect((await orderRef.get()).get('payment.refundStatus')).toBeUndefined();
   await card.getByRole('button', { name: 'Concluir e repor estoque' }).click();
+  await panel.getByRole('dialog').getByRole('button', { name: 'Concluir e devolver o dinheiro' }).click();
   await expect(card.getByText('Dinheiro devolvido ao cliente')).toBeVisible();
   await expect(card.getByText(/Estorno pela AbacatePay/)).toBeVisible();
   await expect(card.getByText(/R\$\s?421,80/)).toBeVisible();
@@ -654,6 +655,7 @@ test('devolução de parte do pedido: a AbacatePay manda PIX no CPF do cliente',
   await panel.goto('/painel/trocas');
   const card = panel.locator('div.border', { hasText: `Pedido #${orderRef.id.slice(-8).toUpperCase()}` }).first();
   await card.getByRole('button', { name: 'Concluir e repor estoque' }).click();
+  await panel.getByRole('dialog').getByRole('button', { name: 'Concluir e devolver o dinheiro' }).click();
   await expect(card.getByText(/PIX no CPF do cliente, pela AbacatePay/)).toBeVisible();
   await expect(card.getByText(/R\$\s?399,90/).first()).toBeVisible();
   // O pedido mostra quanto voltou, como e quando.
