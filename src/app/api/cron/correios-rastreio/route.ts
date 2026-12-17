@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { FieldPath } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { deliveredAt, postedAt, trackObjects } from '@/lib/correiosRastro';
 import { advanceOrderStatus, StatusError } from '@/lib/orders/advanceStatus';
@@ -20,16 +21,40 @@ import { cronUnauthorized } from '@/lib/cronAuth';
  */
 type CorreiosOrder = Order & { delivery: Order['delivery'] & { prePostagem?: { codigoObjeto?: string } } };
 
-const CARRIERS = new Set(['correios_pac', 'correios_sedex']);
+const CARRIERS = ['correios_pac', 'correios_sedex'];
+const PAGE = 300;
+/** Teto por transportadora e rodada (a rodada é a cada 30 min). */
+const MAX_PAGES = 10;
+
+/**
+ * Pedidos dos Correios em "Separando" ou "Enviado", em páginas. Antes eram
+ * os 500 primeiros de todas as transportadoras, sem ordem: com a loja
+ * crescendo, pedidos dos Correios ficavam de fora do acompanhamento.
+ * Índice: delivery.carrier + status (firestore.indexes.json).
+ */
+async function correiosOrders(): Promise<CorreiosOrder[]> {
+  const out: CorreiosOrder[] = [];
+  for (const carrier of CARRIERS) {
+    const base = adminDb.collection('orders')
+      .where('delivery.carrier', '==', carrier)
+      .where('status', 'in', ['preparing', 'shipped'])
+      .orderBy(FieldPath.documentId());
+    let last: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+    for (let i = 0; i < MAX_PAGES; i++) {
+      const page = await (last ? base.startAfter(last) : base).limit(PAGE).get();
+      out.push(...page.docs.map(d => ({ id: d.id, ...d.data() }) as CorreiosOrder));
+      if (page.size < PAGE) break;
+      last = page.docs[page.docs.length - 1];
+    }
+  }
+  return out;
+}
 
 export async function GET(req: NextRequest) {
   const unauthorized = cronUnauthorized(req);
   if (unauthorized) return unauthorized;
 
-  const snap = await adminDb.collection('orders').where('status', 'in', ['preparing', 'shipped']).limit(500).get();
-  const orders = snap.docs
-    .map(d => ({ id: d.id, ...d.data() }) as CorreiosOrder)
-    .filter(o => CARRIERS.has(o.delivery?.carrier ?? ''));
+  const orders = await correiosOrders();
 
   // Código de cada pedido: o da etiqueta gerada no painel (separando) ou o
   // informado no despacho (enviado).
