@@ -250,3 +250,16 @@ export async function removePasskey(uid: string, id: string): Promise<boolean> {
     return true;
   });
 }
+
+/**
+ * Conta apagada: as passkeys saem junto (chave pública, nome do aparelho e
+ * datas de uso eram dados da pessoa). Devolve quantas.
+ */
+export async function forgetPasskeys(uid: string): Promise<number> {
+  const snap = await passkeys().where('uid', '==', uid).limit(100).get();
+  if (snap.empty) return 0;
+  const batch = adminDb.batch();
+  snap.docs.forEach(d => batch.delete(d.ref));
+  await batch.commit();
+  return snap.size;
+}

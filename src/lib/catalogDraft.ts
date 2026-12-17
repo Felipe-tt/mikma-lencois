@@ -18,7 +18,27 @@ const DraftImageSchema = z.object({
     /^products\/\d{4}\/\d{2}\/draft_\d+_[a-z0-9]+\.webp$/,
     'Caminho de imagem inválido'
   ),
-});
+}).refine(
+  // A URL vira a foto do produto ao publicar: tem que ser a do próprio
+  // arquivo enviado (bucket da loja, mesmo caminho). Antes valia qualquer
+  // URL, e com ela a exclusão do produto apagava outro arquivo do bucket.
+  img => draftImageUrlPath(img.url) === img.path,
+  { message: 'URL de imagem inválida', path: ['url'] },
+);
+
+/** Caminho no bucket da loja de uma URL do Firebase Storage, ou null. */
+function draftImageUrlPath(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || u.hostname !== 'firebasestorage.googleapis.com') return null;
+    const m = u.pathname.match(/^\/v0\/b\/([^/]+)\/o\/(.+)$/);
+    const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? '';
+    if (!m || !bucket || m[1] !== bucket) return null;
+    return decodeURIComponent(m[2]);
+  } catch {
+    return null;
+  }
+}
 
 // Campos livres na importação (o CSV de origem raramente bate 100% com o
 // enum de tamanho/categoria da loja), size/category ficam como string aberta

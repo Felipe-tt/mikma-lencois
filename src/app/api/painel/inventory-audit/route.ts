@@ -47,20 +47,34 @@ async function computeExpectedReserved(): Promise<{
   return { expectedBySku: sumExpected(ordersItems), pendingOrdersChecked: pendingOrdersSnap.size };
 }
 
-async function findMismatches(expectedBySku: Record<string, number>): Promise<{
-  mismatches: SkuMismatch[];
-  inventoryItemsChecked: number;
-}> {
+/**
+ * Estoque lido ANTES dos pedidos, de propósito. Um pedido criado entre as
+ * duas leituras já reservou, mas ficaria fora da lista de pendentes: com o
+ * estoque lido depois, a correção via reserva "sobrando", o valor relido na
+ * transação batia com o da auditoria e a reserva do pedido novo era apagada
+ * (a última peça podia ser vendida duas vezes). Lido antes, qualquer
+ * reserva ou liberação no meio muda o valor e a transação pula o SKU.
+ */
+async function readReserved() {
   const inventorySnap = await adminDb.collection('inventory').get();
-  const inventory = inventorySnap.docs.map(doc => ({
+  return inventorySnap.docs.map(doc => ({
     sku: doc.id,
     productId: (doc.data().productId ?? '') as string,
     reserved: (doc.data().reserved ?? 0) as number,
   }));
+}
 
+async function audit(): Promise<{
+  mismatches: SkuMismatch[];
+  inventoryItemsChecked: number;
+  pendingOrdersChecked: number;
+}> {
+  const inventory = await readReserved();
+  const { expectedBySku, pendingOrdersChecked } = await computeExpectedReserved();
   return {
     mismatches: findReservedMismatches(inventory, expectedBySku),
-    inventoryItemsChecked: inventorySnap.size,
+    inventoryItemsChecked: inventory.length,
+    pendingOrdersChecked,
   };
 }
 
@@ -74,8 +88,7 @@ export async function GET(req: NextRequest) {
   const limited = await limitPerMinute(req, 'inventory-audit', auth.decoded.uid, 6, 'Muitas tentativas. Aguarde um pouco antes de rodar a auditoria de novo.');
   if (limited) return limited;
 
-  const { expectedBySku, pendingOrdersChecked } = await computeExpectedReserved();
-  const { mismatches, inventoryItemsChecked } = await findMismatches(expectedBySku);
+  const { mismatches, inventoryItemsChecked, pendingOrdersChecked } = await audit();
 
   // Pedidos cancelados que parecem ter sido pagos. Sinal mais forte de
   // corrupcao: status === 'cancelled' mas payment.paidAt existe (so a
@@ -136,8 +149,7 @@ export async function POST(req: NextRequest) {
   const limited = await limitPerMinute(req, 'inventory-audit-fix', auth.decoded.uid, 3, 'Muitas tentativas. Aguarde um pouco antes de corrigir de novo.');
   if (limited) return limited;
 
-  const { expectedBySku } = await computeExpectedReserved();
-  const { mismatches } = await findMismatches(expectedBySku);
+  const { mismatches } = await audit();
 
   if (mismatches.length === 0) {
     return NextResponse.json({ ok: true, corrected: 0, skipped: 0, details: [] });

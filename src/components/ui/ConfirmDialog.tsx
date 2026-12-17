@@ -11,11 +11,13 @@
  * USAGE (em qualquer componente/arquivo, sem hook):
  *   import { confirmDialog } from '@/components/ui/ConfirmDialog';
  *
- *   // Confirmação simples:
- *   const ok = await confirmDialog({ message: 'Tem certeza?' });
+ *   // Confirmação simples (devolve um objeto: sempre leia o confirmed,
+ *   // `if (!resultado)` nunca barra nada):
+ *   const { confirmed } = await confirmDialog({ message: 'Tem certeza?' });
+ *   if (!confirmed) return;
  *
  *   // Confirmação destrutiva (botão vermelho):
- *   const ok = await confirmDialog({ message: 'Apagar?', variant: 'danger', confirmLabel: 'Apagar' });
+ *   const { confirmed } = await confirmDialog({ message: 'Apagar?', variant: 'danger', confirmLabel: 'Apagar' });
  *
  *   // Prompt com campo de texto:
  *   const { confirmed, value } = await confirmDialog({ message: 'Motivo:', withInput: true });

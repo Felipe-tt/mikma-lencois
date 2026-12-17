@@ -294,7 +294,9 @@ export async function proxy(req: NextRequest) {
       const staffCookie = req.cookies.get(STAFF_SESSION_COOKIE)?.value;
       const staffSecret = process.env.STAFF_SESSION_SECRET;
       if (staffCookie && staffSecret) {
-        staffBypass = !!(await verifyStaffSession(staffCookie, staffSecret));
+        const session = await verifyStaffSession(staffCookie, staffSecret);
+        // Saiu da equipe depois de receber o cookie: não pula mais (lib/staffSessionRevoked.ts).
+        staffBypass = !!session && !(await (await import('@/lib/staffSessionRevoked')).staffSessionRevoked(session));
       }
 
       if (!staffBypass) {

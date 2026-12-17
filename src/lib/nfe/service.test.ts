@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   authorize: [] as unknown[],
   consult: [] as string[],
   sent: [] as unknown[],
+  certValidTo: undefined as string | undefined,
 }));
 const DELETE = Symbol('delete');
 
@@ -19,7 +20,9 @@ vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DELETE,
 vi.mock('@sentry/nextjs', () => ({ captureMessage: () => {}, captureException: () => {} }));
 vi.mock('@/lib/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
 vi.mock('@/lib/settings', () => ({ getSettings: async () => h.settings }));
-vi.mock('./certificate', () => ({ loadCertificate: async () => ({ pfx: Buffer.from('x'), password: 'x' }) }));
+vi.mock('./certificate', () => ({
+  loadCertificate: async () => ({ pfx: Buffer.from('x'), password: 'x', ...(h.certValidTo ? { info: { validTo: h.certValidTo } } : {}) }),
+}));
 vi.mock('./ibge', () => ({ ibgeFromCep: async () => '3550308' }));
 vi.mock('./sefaz', () => ({
   authorize: async (_e: unknown, _c: unknown, _u: unknown, _n: unknown, nfe: unknown) => { h.sent.push(nfe); return h.authorize.shift(); },
@@ -111,6 +114,7 @@ beforeEach(() => {
   h.authorize = [];
   h.consult = [];
   h.sent = [];
+  h.certValidTo = undefined;
   h.settings = { ...store };
   h.docs.set('users/u1', { name: 'Maria da Silva', cpf: '52998224725', email: 'maria@ex.com', phone: '47999990000' });
 });
@@ -226,5 +230,52 @@ describe('aviso de número parado', () => {
     h.docs.set('orders/ord_troca', { nfeDevErro: true, nfeDev: { ret_a: { status: 'erro', numero: 9, serie: 1, updatedAt: novo } } });
     expect(await warnStaleNfeErrors()).toBe(0);
     expect(h.docs.get('orders/ord_troca')).toHaveProperty('nfeDevErro', true);
+  });
+});
+
+describe('emissão: certificado, dados faltando e hora da autorização', () => {
+  it('certificado vencido: não reserva número nem chama a SEFAZ', async () => {
+    h.certValidTo = '2026-01-01T00:00:00.000Z';
+    h.docs.set('orders/o5', { ...pedido });
+    await expect(issueNfe('o5', 'homologacao')).rejects.toThrow(/certificado digital venceu/);
+    expect(order('o5').nfeTeste).toBeUndefined();
+    expect(h.docs.get('secureConfig/nfeNumeracao')).toBeUndefined();
+    expect(h.sent).toHaveLength(0);
+  });
+
+  it('faltam dados depois de uma nota cancelada: não volta a ser "erro" com o número já usado', async () => {
+    h.docs.set('orders/o6', {
+      ...pedido, address: { ...pedido.address, street: '' },
+      nfeTeste: { environment: 'homologacao', status: 'cancelada', attempt: 1, numero: 4, serie: 1, chave: 'x', requestedAt: 'x', updatedAt: 'x' },
+    });
+    expect(await issueNfe('o6', 'homologacao')).toBe('pendente_dados');
+    expect(order('o6').nfeTeste).toMatchObject({ status: 'pendente_dados' });
+  });
+
+  it('as 24h do cancelamento contam da autorização na SEFAZ (dhRecbto)', async () => {
+    h.docs.set('orders/o7', { ...pedido });
+    h.authorize = [{ kind: 'autorizada', nProt: '342260000004000', dhRecbto: '2026-12-01T10:00:05-03:00', xml: '<nfeProc/>' }];
+    expect(await issueNfe('o7', 'homologacao')).toBe('autorizada');
+    expect(order('o7').nfeTeste.authorizedAt).toBe('2026-12-01T13:00:05.000Z');
+  });
+});
+
+describe('nota de devolução da troca do pedido inteiro', () => {
+  it('leva o frete da venda no valor, sem virar desconto', async () => {
+    const cfg = nfeConfigFrom(store);
+    const dhEmi = '2026-12-02T10:00:00-03:00';
+    const chave = chaveAcesso('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
+    const venda = { ...pedido, discountCents: 1000, totalCents: 42813 };
+    const { nfe } = buildNfe({ id: 'o8', ...venda }, { name: 'Maria', cpf: '52998224725' }, cfg, { numero: 3, serie: 1, cNF: '33334444', dhEmi, homologacao: true, cMunDest: '3550308' });
+    h.docs.set(`orders/o8/nfeDocs/${chave}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
+    h.docs.set('orders/o8', {
+      ...venda, status: 'delivered',
+      nfeTeste: { environment: 'homologacao', status: 'autorizada', attempt: 1, numero: 3, serie: 1, chave, dhEmi, cMunDest: '3550308', requestedAt: 'x', updatedAt: 'x' },
+    });
+    h.docs.set('returns/r8', { orderId: 'o8', status: 'concluida', type: 'troca', items });
+    h.authorize = [{ kind: 'autorizada', nProt: '342260000005000', xml: '<nfeProc/>' }];
+    expect(await issueNfeDevolucao('o8', 'r8', 'homologacao')).toBe('autorizada');
+    const tot = (h.sent.at(-1) as { NFe: { infNFe: Record<string, any> } }).NFe.infNFe.total.ICMSTot;
+    expect(tot).toMatchObject({ vProd: '413.13', vFrete: '25.00', vDesc: '10.00', vNF: '428.13' });
   });
 });

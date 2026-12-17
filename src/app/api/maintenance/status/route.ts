@@ -4,6 +4,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { getClientIp } from '@/lib/security';
 import { rateLimit } from '@/lib/rateLimit';
 import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staffSession';
+import { staffSessionRevoked } from '@/lib/staffSessionRevoked';
 import { maintenanceDocId } from '@/lib/maintenanceQueue';
 
 // Endpoint público (sem auth) consultado via polling pela página /manutencao
@@ -18,12 +19,12 @@ export async function GET(req: NextRequest) {
   // e o admin entrava num vaivém entre a home e /manutencao.
   const staffCookie = req.cookies.get(STAFF_SESSION_COOKIE)?.value;
   const staffSecret = process.env.STAFF_SESSION_SECRET;
-  const isStaff = !!(staffCookie && staffSecret && await verifyStaffSession(staffCookie, staffSecret));
+  const session = staffCookie && staffSecret ? await verifyStaffSession(staffCookie, staffSecret) : null;
 
   const ip = getClientIp(req);
   // Rate limit: 20 req/min por IP, cobre um polling de ~20s com folga. Estourou:
   // 429, e o cliente não muda de página (o proxy já barra quem não pode ver).
-  if (!isStaff && !await rateLimit(`maintenance-status:${ip}`, 20, 60 * 1000)) {
+  if (!session && !await rateLimit(`maintenance-status:${ip}`, 20, 60 * 1000)) {
     return NextResponse.json({ error: 'Muitas consultas' }, { status: 429, ...NO_STORE });
   }
 
@@ -41,7 +42,8 @@ export async function GET(req: NextRequest) {
 
   // Mesma checagem de bypass do proxy.ts: sem isso, o MaintenanceGate
   // chutava staff logado pra /manutencao mesmo com o proxy deixando passar.
-  if (isStaff) return NextResponse.json({ active, released: true }, NO_STORE);
+  // Quem saiu da equipe depois de receber o cookie não conta (lib/staffSessionRevoked.ts).
+  if (session && !(await staffSessionRevoked(session))) return NextResponse.json({ active, released: true }, NO_STORE);
 
   const docId = await maintenanceDocId(ip, process.env.STAFF_SESSION_SECRET);
   const queueSnap = await adminDb.doc(`maintenance_queue/${docId}`).get();

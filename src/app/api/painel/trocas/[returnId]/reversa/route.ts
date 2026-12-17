@@ -4,6 +4,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { requireStaff, limitPerMinute } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
 import { readPii } from '@/lib/piiCrypto';
+import { unitWeightKg } from '@/lib/shipping-pricing';
 import { cancelPrePostagem, createPrePostagem, CorreiosError, remetenteFrom } from '@/lib/correiosPrepostagem';
 import { buildReversa, reversaProblems, type ReversaInfo } from '@/lib/correiosReversa';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
@@ -56,9 +57,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
   const ids = [...new Set(devolucao.items.map(i => i.productId))];
   const snaps = await Promise.all(ids.map(id => adminDb.collection('products').doc(id).get()));
-  const fallback = settings.defaultItemWeightKg || 0.8;
-  const weight = new Map(snaps.map(s => [s.id, (s.get('weightKg') as number | undefined) ?? fallback]));
-  const weightKg = devolucao.items.reduce((sum, i) => sum + (weight.get(i.productId) ?? fallback) * i.quantity, 0);
+  const weight = new Map(snaps.map(s => [s.id, unitWeightKg(s.get('weightKg'), settings.defaultItemWeightKg)]));
+  const weightKg = devolucao.items.reduce((sum, i) => sum + (weight.get(i.productId) ?? unitWeightKg(undefined, settings.defaultItemWeightKg)) * i.quantity, 0);
 
   // Trava: dois cliques não geram dois códigos. Vence em 1 minuto.
   const locked = await adminDb.runTransaction(async tx => {

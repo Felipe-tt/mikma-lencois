@@ -11,6 +11,7 @@ import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { deleteUserReviews, deletionBlocker } from '@/lib/accountDeletion';
 import { forgetAuthStamp } from '@/lib/auth/authStamp';
 import { deleteAllSavedCards } from '@/lib/savedCards';
+import { forgetPasskeys } from '@/lib/passkeys';
 
 export async function DELETE(req: NextRequest) {
   const decoded = await requireTrustedUser(req);
@@ -106,6 +107,7 @@ export async function DELETE(req: NextRequest) {
     await forgetTrustedLogins(adminDb, uid).catch(err => console.error('[user/delete] logins confiáveis', err));
     await forgetUserDevices(adminDb, uid).catch(err => console.error('[user/delete] aparelhos', err));
     await forgetStaffDevices(uid).catch(err => console.error('[user/delete] aparelhos da equipe', err));
+    await forgetPasskeys(uid).catch(err => console.error('[user/delete] passkeys', err));
     // Cartões salvos: o cardToken cobra sem a pessoa presente, não pode sobrar.
     await deleteAllSavedCards(adminDb, uid).catch(err => console.error('[user/delete] cartões salvos', err));
 

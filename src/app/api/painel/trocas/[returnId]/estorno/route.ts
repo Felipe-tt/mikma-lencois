@@ -8,7 +8,7 @@ import { getPixTransfer, refundCharge, sendPixTransfer } from '@/lib/abacatepayA
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { cobrancaAbacate, tetoDoPedido, valorDaDevolucao, type PedidoParaEstorno } from '@/lib/returns/estorno';
+import { cobrancaAbacate, estornoTotalAnterior, tetoDoPedido, valorDaDevolucao, type PedidoParaEstorno } from '@/lib/returns/estorno';
 import type { ReturnRequest } from '@/types';
 import { staffName } from '@/lib/staffName';
 import { formatCurrency } from '@/lib/utils/format';
@@ -69,6 +69,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     const order = (await tx.get(orderRef)).data() as PedidoParaEstorno & { userId?: string; status?: string } | undefined;
     if (!order) return { error: 'Pedido não encontrado', status: 404 } as const;
     const valor = trocaComSobra ? { cents: -(d.saldoCents ?? 0), inteira: false } : valorDaDevolucao(order, d.items);
+    // Estorno do total já feito: o desta devolução (tentativa sem resposta
+    // que o aviso da AbacatePay fechou depois) só é registrado; outro qualquer
+    // impede mandar mais dinheiro pela AbacatePay (o cliente já recebeu tudo).
+    const anterior = estornoTotalAnterior(order.payment, returnId);
+    if (anterior === 'desta') {
+      tx.update(retRef, {
+        estorno: { status: 'feito', cents: valor.cents, via: 'abacatepay', at: new Date().toISOString(), by: uid },
+        refundCents: valor.cents, updatedAt: FieldValue.serverTimestamp(),
+      });
+      return { error: 'O estorno desta devolução já tinha sido confirmado pela AbacatePay. Ficou registrado agora.', status: 409 } as const;
+    }
+    if (anterior === 'outro' && modo !== 'fora') {
+      return { error: 'O pagamento deste pedido já foi estornado por inteiro. Confira antes de devolver mais; se ainda faltar algo, devolva por fora e registre.', status: 409 } as const;
+    }
     // Teto por pedido, lido na mesma transação: as outras trocas do pedido
     // com dinheiro devolvido ou a caminho mais esta não passam do total pago.
     const outras = (await tx.get(adminDb.collection('returns').where('orderId', '==', d.orderId))).docs
@@ -106,7 +120,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   const short = d.orderId.slice(-8).toUpperCase();
   const liberar = async () => {
     await retRef.update({ estorno: FieldValue.delete() });
-    if (via === 'abacatepay') await orderRef.update({ 'payment.refundStatus': FieldValue.delete(), 'payment.refundForReturn': FieldValue.delete() });
+    // Só desfaz a marca que esta tentativa pôs: se o aviso da AbacatePay já
+    // fechou o estorno (de uma tentativa anterior), o "done" fica.
+    if (via === 'abacatepay') {
+      await adminDb.runTransaction(async tx => {
+        const p = (await tx.get(orderRef)).get('payment') as { refundStatus?: string; refundForReturn?: string } | undefined;
+        if (p?.refundStatus !== 'processing' || p.refundForReturn !== returnId) return;
+        tx.update(orderRef, { 'payment.refundStatus': FieldValue.delete(), 'payment.refundForReturn': FieldValue.delete() });
+      });
+    }
   };
 
   let extra: Partial<Estorno> = {};

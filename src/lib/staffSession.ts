@@ -25,10 +25,17 @@ export const STAFF_SESSION_COOKIE = '__session';
 // rota de API o aceita) e o logout o apaga.
 export const STAFF_SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 
-interface StaffSessionPayload {
+export interface StaffSessionPayload {
   uid: string;
   role: 'seller' | 'admin';
   exp: number; // epoch seconds
+  /** Emissão (epoch seconds). Cookies de antes do campo: exp menos a validade. */
+  iat?: number;
+}
+
+/** Quando o cookie foi emitido, para comparar com a saída da equipe. */
+export function staffSessionIssuedAt(p: Pick<StaffSessionPayload, 'exp' | 'iat'>): number {
+  return typeof p.iat === 'number' ? p.iat : p.exp - STAFF_SESSION_MAX_AGE_SECONDS;
 }
 
 function toBase64Url(bytes: Uint8Array): string {

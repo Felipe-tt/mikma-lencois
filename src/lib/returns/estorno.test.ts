@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cobrancaAbacate, tetoDoPedido, valorDaDevolucao } from './estorno';
+import { cobrancaAbacate, estornoTotalAnterior, tetoDoPedido, valorDaDevolucao } from './estorno';
 
 const order = {
   items: [{ sku: 'a', quantity: 2, unitPrice: 10000 }, { sku: 'b', quantity: 1, unitPrice: 20000 }],
@@ -41,5 +41,20 @@ describe('tetoDoPedido', () => {
   });
   it('estorno que falhou ou sem estorno não conta', () => {
     expect(tetoDoPedido(38190, [{ estorno: { status: 'falhou', cents: 38190 } }, {}], 38190)).toEqual({ ok: true });
+    });
+  });
+});
+
+describe('estornoTotalAnterior', () => {
+  it('sem estorno feito: segue', () => {
+    expect(estornoTotalAnterior(undefined, 'r1')).toBeNull();
+    expect(estornoTotalAnterior({ refundStatus: 'processing', refundForReturn: 'r1' }, 'r1')).toBeNull();
+  });
+  it('estorno desta devolução já confirmado: não devolve de novo', () => {
+    expect(estornoTotalAnterior({ refundStatus: 'done', refundForReturn: 'r1' }, 'r1')).toBe('desta');
+  });
+  it('pedido já estornado por outro caminho', () => {
+    expect(estornoTotalAnterior({ refundStatus: 'done' }, 'r1')).toBe('outro');
+    expect(estornoTotalAnterior({ refundStatus: 'done', refundForReturn: 'r2' }, 'r1')).toBe('outro');
   });
 });

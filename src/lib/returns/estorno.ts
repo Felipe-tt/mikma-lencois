@@ -11,7 +11,7 @@
 interface ItemPedido { sku: string; quantity: number; unitPrice: number }
 interface Pagamento {
   method?: string; txId?: string; checkoutId?: string; paidAt?: unknown;
-  confirmedManuallyBy?: string; abacateSandbox?: boolean; refundStatus?: string;
+  confirmedManuallyBy?: string; abacateSandbox?: boolean; refundStatus?: string; refundForReturn?: string;
 }
 export interface PedidoParaEstorno {
   items: ItemPedido[];
@@ -66,4 +66,15 @@ export function tetoDoPedido(
   }, 0);
   const restanteCents = Math.max(0, totalCents - devolvido);
   return cents <= restanteCents ? { ok: true } : { ok: false, restanteCents };
+}
+
+/**
+ * Estorno do total já feito no pedido. "desta": o desta devolução, que ficou
+ * sem resposta e o aviso da AbacatePay fechou depois. "outro": o pedido já
+ * voltou inteiro por outro caminho. Sem isso, a nova tentativa via o pedido
+ * "estornado", não estornava de novo e mandava o valor também por PIX.
+ */
+export function estornoTotalAnterior(p: Pagamento | undefined, returnId: string): 'desta' | 'outro' | null {
+  if (p?.refundStatus !== 'done') return null;
+  return p.refundForReturn === returnId ? 'desta' : 'outro';
 }

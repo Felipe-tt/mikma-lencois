@@ -182,7 +182,7 @@ export default function PedidosPage() {
                 {/* Itens */}
                 <div className="border-mist flex flex-col gap-2 border-t px-5 py-4 sm:px-6">
                   {order.items.map(item => (
-                    <div key={item.sku} className="flex justify-between text-sm text-mid">
+                    <div key={item.note ? `${item.sku}::${item.note}` : item.sku} className="flex justify-between text-sm text-mid">
                       <span className="mr-4 truncate font-medium text-ink">{item.productName}</span>
                       <span className="shrink-0">{item.quantity}× {formatCurrency(item.unitPrice)}</span>
                     </div>

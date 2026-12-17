@@ -84,9 +84,14 @@ vi.mock('@/lib/uber-direct', () => ({
   uberQuote: vi.fn(),
   buildUberAddress: vi.fn(() => '{}'),
   formatPhone: (p: string) => p,
+  uberItemSize: () => ({ size: 'medium' }),
+  uberDropoffRules: () => ({ verification: undefined, undeliverableAction: undefined, pin: false }),
+  uberCreateRejectedStatus: () => null,
+  uberErrorMessage: (e: unknown) => String(e),
 }));
 
 import { adminAuth } from '@/lib/firebase/admin';
+import { uberDirectConfigured, uberQuote, uberCreateDelivery } from '@/lib/uber-direct';
 import { POST, DELETE } from './route';
 
 function req(method: 'POST' | 'DELETE', body: unknown, token = 'valid-token') {
@@ -169,6 +174,42 @@ describe('POST /api/delivery (despacho)', () => {
       expect(res.status).toBe(400);
       expect(orders['order-1'].status).toBe('paid');
     }
+  });
+});
+
+describe('POST /api/delivery (Uber Direct, custo recotado)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    for (const k of Object.keys(orders)) delete orders[k];
+    for (const k of Object.keys(users)) delete users[k];
+    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp' } });
+    vi.mocked(uberDirectConfigured).mockReturnValue(true);
+    vi.mocked(uberCreateDelivery).mockResolvedValue({ deliveryId: 'del_1', status: 'pending', trackingUrl: 'https://uber/t', feeCents: 1500 } as Awaited<ReturnType<typeof uberCreateDelivery>>);
+  });
+
+  const uberOrder = (delivery: Record<string, unknown>) => ({
+    status: 'paid', userId: 'user-1', address: validAddress,
+    items: [{ productId: 'p1', productName: 'Lençol', quantity: 1, unitPrice: 30000 }],
+    delivery: { carrier: 'uber_direct', ...delivery },
+  });
+
+  it('frete grátis: compara com o custo cotado, não com o 0 que o cliente pagou', async () => {
+    orders['order-1'] = uberOrder({ priceCents: 0, realPriceCents: 1500 });
+    vi.mocked(uberQuote).mockResolvedValue({ quoteId: 'q1', feeCents: 1500 } as Awaited<ReturnType<typeof uberQuote>>);
+    const res = await POST(req('POST', { orderId: 'order-1' }));
+    expect(res.status).toBe(200);
+    expect(orders['order-1'].status).toBe('shipped');
+  });
+
+  it('pede confirmação quando a Uber subiu o preço desde o checkout', async () => {
+    orders['order-1'] = uberOrder({ priceCents: 0, realPriceCents: 1500 });
+    vi.mocked(uberQuote).mockResolvedValue({ quoteId: 'q1', feeCents: 2600 } as Awaited<ReturnType<typeof uberQuote>>);
+    const res = await POST(req('POST', { orderId: 'order-1' }));
+    const json = await res.json();
+    expect(res.status).toBe(409);
+    expect(json.error).toBe('overspend_confirmation_required');
+    expect(json.overspendCents).toBe(1100);
+    expect(uberCreateDelivery).not.toHaveBeenCalled();
   });
 });
 
