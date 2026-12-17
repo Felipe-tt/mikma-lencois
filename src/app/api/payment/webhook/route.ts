@@ -94,12 +94,18 @@ export async function POST(req: NextRequest) {
 
   if (eventType === 'transparent.completed') {
     const transparent = data.transparent;
-    const txId = transparent.id as string;
+    const txId = typeof transparent.id === 'string' ? transparent.id : '';
     const orderId = chargeOrderId(transparent);
 
     if (!orderId) {
       console.error('transparent.completed missing externalId, txId:', txId);
       return NextResponse.json({ ok: true });
+    }
+    // Sem o id da cobrança não há o que conferir. Antes caía no
+    // txId.startsWith e respondia 500: a AbacatePay reenviava para sempre.
+    if (!txId) {
+      console.error('transparent.completed missing id, orderId:', orderId);
+      return NextResponse.json({ ok: true, ignored: true });
     }
 
     const gate = await gateCharge(orderId, txId, parsed.devMode);

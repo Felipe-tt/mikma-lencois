@@ -1,0 +1,217 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
+vi.mock('@/lib/settings', async () => {
+  const { STORE_DEFAULTS } = await vi.importActual<typeof import('@/lib/store-settings')>('@/lib/store-settings');
+  return { getSettingsNow: async () => ({ settings: STORE_DEFAULTS, pausedNotice: null }) };
+});
+vi.mock('@/lib/shipping-pricing', async () => ({
+  ...(await vi.importActual<object>('@/lib/shipping-pricing')),
+  computeShippingOptions: vi.fn(async () => ({
+    options: [{ carrier: 'correios_pac', label: 'PAC', priceCents: 2000, estimatedDays: 6, available: true }],
+    uberSandbox: false,
+  })),
+}));
+vi.mock('@/lib/shipping-ledger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
+vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
+vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
+vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
+const confirmOrderPaid = vi.fn(async (..._a: unknown[]) => {});
+vi.mock('@/lib/orders/confirmPayment', () => ({ confirmOrderPaid }));
+const recordCardDecline = vi.fn(async (..._a: unknown[]) => {});
+vi.mock('@/lib/orders/risk', () => ({ recordCardDecline }));
+vi.mock('@/lib/savedCardAlert', () => ({ notifyCardSaved: vi.fn(async () => {}) }));
+type Charge = { ok: true; data: Record<string, unknown> } | { ok: false; status: number; error: string };
+const createCardCharge = vi.fn(async (..._a: unknown[]): Promise<Charge> => ({ ok: true, data: { id: 'char_card_1', status: 'APPROVED', lastFour: '4242' } }));
+vi.mock('@/lib/abacatepayApi', async () => ({
+  ...(await vi.importActual<object>('@/lib/abacatepayApi')),
+  createCardCharge,
+}));
+
+import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
+import { STORE_DEFAULTS } from '@/lib/store-settings';
+import { cardInstallmentTotalCents } from '@/lib/orderPricing';
+const { POST } = await import('./route');
+
+const ADDRESS = { cep: '01310-100', street: 'Av. Paulista', number: '1000', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP' };
+const HOSTED = { address: ADDRESS, shipping: { carrier: 'correios_pac' }, installments: 1 };
+// Produto R$ 250 + frete R$ 20, à vista no cartão.
+const TOTAL = cardInstallmentTotalCents({ productsCents: 25000, couponDiscountCents: 0, shippingCents: 2000 }, 1, STORE_DEFAULTS);
+const CUSTOMER = { name: 'Maria Silva Souza', taxId: '529.982.247-25', cellphone: '11987654321' };
+const ON_SITE = { ...HOSTED, cardToken: 'ctok_abcdef123456', expectedTotalCents: TOTAL, customer: CUSTOMER };
+
+const checkout = (body: unknown = HOSTED, token: string | null = 'cliente') => POST(apiReq('/api/payment/create-checkout', { token, body }));
+
+const defaultFetch = async (url: unknown, ..._a: unknown[]) => {
+  const u = String(url);
+  if (u.endsWith('/products/create')) return Response.json({ data: { id: 'prod_abacate_1' } });
+  if (u.endsWith('/customers/create')) return Response.json({ data: { id: 'cust_1' } });
+  if (u.endsWith('/checkouts/create')) return Response.json({ data: { id: 'bill_1', url: 'https://pay.example.com/bill_1' } });
+  return Response.json({ data: {} });
+};
+const fetchMock = vi.fn(defaultFetch);
+const calls = (suffix: string) => fetchMock.mock.calls.filter(c => String(c[0]).endsWith(suffix));
+const orders = () => paths('orders/').filter(p => p.split('/').length === 2);
+
+describe('POST /api/payment/create-checkout', () => {
+  beforeEach(() => {
+    resetDb();
+    vi.clearAllMocks();
+    vi.mocked(rateLimit).mockResolvedValue(true);
+    createCardCharge.mockResolvedValue({ ok: true, data: { id: 'char_card_1', status: 'APPROVED', lastFour: '4242' } });
+    fetchMock.mockImplementation(defaultFetch);
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('ABACATEPAY_API_KEY', 'chave-producao');
+    seed('users/cliente1', { name: 'Maria Silva Souza', email: 'maria@example.com', cpf: '52998224725', phone: '11987654321' });
+    seed('carts/cliente1', { items: [{ sku: 'prod1_casal', productId: 'prod1', quantity: 1 }] });
+    seed('products/prod1', { name: 'Jogo de Cama Casal', price: 25000, active: true, category: 'lencol' });
+    seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('sem login: 401', async () => {
+    expect((await checkout(HOSTED, null)).status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('acima do limite: 429 sem criar pedido', async () => {
+    vi.mocked(rateLimit).mockResolvedValue(false);
+    expect((await checkout()).status).toBe(429);
+    expect(orders()).toEqual([]);
+  });
+
+  it('cartão no site sem o total esperado: 400', async () => {
+    const { expectedTotalCents: _t, ...semTotal } = ON_SITE;
+    expect((await checkout(semTotal)).status).toBe(400);
+    expect(createCardCharge).not.toHaveBeenCalled();
+  });
+
+  it('abaixo do mínimo do cartão: 422', async () => {
+    seed('products/prod1', { name: 'Fronha', price: 3000, active: true, category: 'fronha' });
+    expect((await checkout()).status).toBe(422);
+    expect(orders()).toEqual([]);
+  });
+
+  it('mais parcelas do que o valor permite: 422', async () => {
+    expect((await checkout({ ...HOSTED, installments: 8 })).status).toBe(422);
+  });
+
+  it('valor mudou desde que a página gerou o token: 409 AMOUNT_CHANGED, sem pedido nem cobrança', async () => {
+    const res = await checkout({ ...ON_SITE, expectedTotalCents: TOTAL - 500 });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: 'AMOUNT_CHANGED', totalCents: TOTAL });
+    expect(orders()).toEqual([]);
+    expect(createCardCharge).not.toHaveBeenCalled();
+  });
+
+  it('CPF do token diferente do cadastro: 409 CPF_MISMATCH, sem pedido nem cobrança', async () => {
+    const res = await checkout({ ...ON_SITE, customer: { ...CUSTOMER, taxId: '111.444.777-35' } });
+    expect(res.status).toBe(409);
+    expect((await res.json()).code).toBe('CPF_MISMATCH');
+    expect(orders()).toEqual([]);
+    expect(createCardCharge).not.toHaveBeenCalled();
+  });
+
+  it('cadastro sem celular: 400 PROFILE_INCOMPLETE', async () => {
+    seed('users/cliente1', { name: 'Maria Silva Souza', email: 'maria@example.com', cpf: '52998224725' });
+    const res = await checkout(ON_SITE);
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe('PROFILE_INCOMPLETE');
+    expect(createCardCharge).not.toHaveBeenCalled();
+  });
+
+  it('cartão no site aprovado: cobra o total do servidor com os dados do cadastro e confirma', async () => {
+    const res = await checkout(ON_SITE);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.status).toBe('paid');
+    const input = createCardCharge.mock.calls[0][0] as Record<string, unknown>;
+    expect(input).toMatchObject({ amount: TOTAL, installments: 1, token: 'ctok_abcdef123456', customer: { taxId: '52998224725', cellphone: '11987654321' }, metadata: { orderId: json.orderId } });
+    expect(confirmOrderPaid).toHaveBeenCalledWith(json.orderId, 'char_card_1', expect.any(String));
+    expect(read(`orders/${json.orderId}`)?.payment).toMatchObject({ txId: 'char_card_1', cardLastFour: '4242' });
+  });
+
+  it('cartão recusado: 402, pedido desfeito e recusa contada', async () => {
+    createCardCharge.mockResolvedValue({ ok: false, status: 400, error: 'Card declined' });
+    const res = await checkout(ON_SITE);
+    expect(res.status).toBe(402);
+    expect((await res.json()).code).toBe('DECLINED');
+    expect(orders()).toEqual([]);
+    expect(read('inventory/prod1_casal')?.reserved).toBe(0);
+    expect(recordCardDecline).toHaveBeenCalledWith('cliente1');
+  });
+
+  it('sem resposta da AbacatePay no cartão: 202, pedido fica aguardando (a cobrança pode ter passado)', async () => {
+    createCardCharge.mockResolvedValue({ ok: false, status: 0, error: 'timeout' });
+    const res = await checkout(ON_SITE);
+    expect(res.status).toBe(202);
+    const { orderId } = await res.json();
+    expect(read(`orders/${orderId}`)?.status).toBe('pending_payment');
+    expect(read('inventory/prod1_casal')?.reserved).toBe(1);
+    expect(recordCardDecline).not.toHaveBeenCalled();
+  });
+
+  it('cartão salvo que não é da conta: 404 SAVED_CARD_GONE', async () => {
+    const { cardToken: _c, ...rest } = ON_SITE;
+    const res = await checkout({ ...rest, savedCardId: 'sc_0123456789abcdef' });
+    expect(res.status).toBe(404);
+    expect((await res.json()).code).toBe('SAVED_CARD_GONE');
+    expect(createCardCharge).not.toHaveBeenCalled();
+  });
+
+  it('página de pagamento: cria produto e checkout e grava o link no pedido', async () => {
+    const res = await checkout();
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json).toMatchObject({ checkoutUrl: 'https://pay.example.com/bill_1', totalCents: TOTAL, installments: 1 });
+    expect(read(`orders/${json.orderId}`)?.payment).toMatchObject({ method: 'card', checkoutId: 'bill_1', checkoutUrl: 'https://pay.example.com/bill_1' });
+    const product = JSON.parse((calls('/products/create')[0][1] as RequestInit).body as string);
+    expect(product.price).toBe(TOTAL);
+  });
+
+  it('clique duplo na página de pagamento: devolve o mesmo link, sem outro pedido', async () => {
+    const first = await (await checkout()).json();
+    const second = await (await checkout()).json();
+    expect(second.orderId).toBe(first.orderId);
+    expect(second.checkoutUrl).toBe(first.checkoutUrl);
+    expect(calls('/checkouts/create')).toHaveLength(1);
+    expect(orders()).toHaveLength(1);
+    expect(read('inventory/prod1_casal')?.reserved).toBe(1);
+  });
+
+  it('outra parcela no segundo clique: não devolve o link da primeira', async () => {
+    const first = await (await checkout({ ...HOSTED, installments: 1 })).json();
+    const second = await (await checkout({ ...HOSTED, installments: 2 })).json();
+    expect(second.orderId).not.toBe(first.orderId);
+  });
+
+  it('AbacatePay recusa o checkout: 502, pedido desfeito e produto temporário apagado', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchMock.mockImplementation(async (url: unknown) => {
+      const u = String(url);
+      if (u.endsWith('/products/create')) return Response.json({ data: { id: 'prod_abacate_1' } });
+      if (u.endsWith('/checkouts/create')) return new Response('{"error":"bad"}', { status: 500 });
+      return Response.json({ data: {} });
+    });
+    expect((await checkout()).status).toBe(502);
+    expect(orders()).toEqual([]);
+    expect(read('inventory/prod1_casal')?.reserved).toBe(0);
+    expect(calls('/products/delete')).toHaveLength(1);
+  });
+
+  it('produto não criado (rede): 502 e pedido desfeito', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchMock.mockImplementation(async () => { throw new Error('rede'); });
+    expect((await checkout()).status).toBe(502);
+    expect(orders()).toEqual([]);
+    expect(read('inventory/prod1_casal')?.reserved).toBe(0);
+  });
+});
