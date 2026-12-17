@@ -20,6 +20,7 @@ import { CAMINHO_LABEL } from '@/components/painel/RegisterReturnModal';
 import { EstornoCard, pedirEstorno, type EstornoView } from '@/components/painel/EstornoCard';
 import { RecusaForm } from '@/components/painel/RecusaForm';
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 const STATUS_LABEL: Record<ReturnStatus, string> = {
   solicitada: 'Solicitada', aprovada: 'Aprovada', recusada: 'Recusada', concluida: 'Concluída',
@@ -179,6 +180,19 @@ export default function TrocasPage() {
    *  Item que não existir mais no catálogo é ignorado silenciosamente
    *  ali, mas avisa no final. */
   async function concludeAndRestock(r: ReturnRequest, restock: boolean) {
+    // Concluir já manda o dinheiro de volta (devolução, ou sobra de uma
+    // troca por peça mais barata), e isso não tem como desfazer: pede
+    // confirmação. Antes um toque sem querer já estornava.
+    const devolveDinheiro = r.type === 'devolucao' || (!!extras(r).reenvioOrderId && (extras(r).saldoCents ?? 0) < 0);
+    if (devolveDinheiro) {
+      const { confirmed } = await confirmDialog({
+        message: 'Conferiu as peças?',
+        detail: `Ao concluir, o dinheiro volta para o cliente na hora${restock ? ' e as peças voltam ao estoque' : ''}. Não tem como desfazer.`,
+        confirmLabel: 'Concluir e devolver o dinheiro',
+        variant: 'danger',
+      });
+      if (!confirmed) return;
+    }
     setBusyId(r.id);
     try {
       // Tudo numa transação que relê a troca: antes a reposição e o

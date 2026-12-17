@@ -120,6 +120,8 @@ export default function ConfiguracoesPage() {
   }, [user]);
 
   const [priceMsg, setPriceMsg] = useState('');
+  // Acréscimo gravado mas preços do site ainda não refeitos.
+  const [precosPendentes, setPrecosPendentes] = useState(false);
   const set = (field: keyof StoreSettings, value: string | number | boolean) =>
     setSettings(s => ({ ...s, [field]: value }));
 
@@ -161,22 +163,29 @@ export default function ConfiguracoesPage() {
       Object.entries(settings).filter(([k, v]) =>
         JSON.stringify(v) !== JSON.stringify(savedRef.current[k as keyof StoreSettings]))
     );
-    if (Object.keys(changed).length === 0) {
+    const mudouAcrescimo = ['sitePriceMarkupPct', 'sitePriceRounding', 'abacateFeePixCents', 'abacateFeePixInPrice'].some(k => k in changed);
+    if (Object.keys(changed).length === 0 && !precosPendentes) {
       flashSaved();
       return;
     }
     setSaving(true);
     try {
-      await setDoc(doc(db, 'settings', 'store'), changed, { merge: true });
-      savedRef.current = settings;
-      setSavedSnapshot(settings);
-      // Acréscimo mudou: refaz o preço do site de todos os produtos.
-      if (['sitePriceMarkupPct', 'sitePriceRounding', 'abacateFeePixCents', 'abacateFeePixInPrice'].some(k => k in changed)) {
+      if (Object.keys(changed).length > 0) {
+        await setDoc(doc(db, 'settings', 'store'), changed, { merge: true });
+        savedRef.current = settings;
+        setSavedSnapshot(settings);
+      }
+      // Acréscimo mudou: refaz o preço do site de todos os produtos. Se
+      // falhar, o próximo "Salvar" tenta de novo: antes o acréscimo já
+      // estava gravado, nada mudava no formulário e o salvar não refazia
+      // os preços, apesar do aviso dizer "Salve de novo".
+      if (mudouAcrescimo || precosPendentes) {
         setPriceMsg('');
-        const { res, data: out } = await callApi<{ products: number }>('/api/painel/precos-site', { method: 'POST' });
-        setPriceMsg(res.ok
-          ? `Preços do site atualizados em ${out.products ?? 0} ${out.products === 1 ? 'produto' : 'produtos'}.`
-          : 'O acréscimo foi salvo, mas os preços não foram atualizados. Salve de novo.');
+        const out = await callApi<{ products: number }>('/api/painel/precos-site', { method: 'POST' }).catch(() => null);
+        setPrecosPendentes(!out?.res.ok);
+        setPriceMsg(out?.res.ok
+          ? `Preços do site atualizados em ${out.data.products ?? 0} ${out.data.products === 1 ? 'produto' : 'produtos'}.`
+          : 'O acréscimo foi salvo, mas os preços do site não foram atualizados. Toque em "Atualizar preços do site" para tentar de novo.');
       }
     } catch (err) {
       console.error('[configuracoes] falha ao salvar', err);
@@ -477,7 +486,7 @@ export default function ConfiguracoesPage() {
                   );
                 })}
               </div>
-              {priceMsg && <p role="status" className="mt-3 text-[12px] text-emerald-700 dark:text-emerald-400">{priceMsg}</p>}
+              {priceMsg && <p role="status" className={`mt-3 text-[12px] ${precosPendentes ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-400'}`}>{priceMsg}</p>}
             </div>
           </Card>
 
@@ -817,10 +826,10 @@ export default function ConfiguracoesPage() {
           (antes "Nenhuma alteração" ocupava ~76px o tempo todo); no tablet
           ficava no fim de uma página de 2600px, agora fica fixa até o lg. */}
       {tab !== 'equipe' && (
-      <div className={`${dirty || saved || saving || saveError ? 'fixed' : 'hidden'} above-panel-tabbar right-0 left-0 z-30 animate-fade-up lg:relative lg:bottom-auto lg:mt-8 lg:block lg:animate-none`}>
+      <div className={`${dirty || saved || saving || saveError || precosPendentes ? 'fixed' : 'hidden'} above-panel-tabbar right-0 left-0 z-30 animate-fade-up lg:relative lg:bottom-auto lg:mt-8 lg:block lg:animate-none`}>
         <div className="border-mist border-t bg-paper/95 px-4 py-3 backdrop-blur-md lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
           {saveError && <p className="mb-2 text-center text-[12px] text-red-600">{saveError}</p>}
-          <button onClick={handleSave} disabled={saving || (!dirty && !saved)}
+          <button onClick={handleSave} disabled={saving || (!dirty && !saved && !precosPendentes)}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-sm font-semibold text-paper transition-colors hover:bg-ink/85 disabled:opacity-50 lg:h-14"
           >
             {saving
@@ -829,6 +838,8 @@ export default function ConfiguracoesPage() {
               ? 'Salvo com sucesso!'
               : dirty
               ? 'Salvar alterações'
+              : precosPendentes
+              ? 'Atualizar preços do site'
               : 'Nenhuma alteração'}
           </button>
           {dirty && !saving && <p className="mt-2 text-center text-[11px] text-clay">Você tem mudanças não salvas.</p>}
