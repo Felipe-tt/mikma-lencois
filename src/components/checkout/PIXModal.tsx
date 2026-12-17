@@ -251,7 +251,7 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
           <button
             type="button"
             onClick={requestClose}
-            className="text-sm font-medium text-mid transition-colors hover:text-ink"
+            className="relative text-sm font-medium text-mid transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-ink"
           >
             {confirmed ? 'Ver pedido' : 'Pagar depois'}
           </button>

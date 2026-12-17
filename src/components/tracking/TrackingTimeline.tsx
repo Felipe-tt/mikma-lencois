@@ -93,7 +93,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
   if (error) return (
     <div className="flex flex-col gap-2 py-3">
       <p className="text-[13px] text-mid">{error}</p>
-      <button onClick={fetch_} className="-ml-3 min-h-10 self-start rounded-full px-3 text-[12px] font-semibold text-clay transition-colors hover:bg-clay/5 hover:text-clay-d">
+      <button onClick={fetch_} className="-ml-3 min-h-11 self-start rounded-full px-3 text-[12px] font-semibold text-clay transition-colors hover:bg-clay/5 hover:text-clay-d">
         Tentar novamente
       </button>
     </div>

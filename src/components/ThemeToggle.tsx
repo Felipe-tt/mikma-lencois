@@ -23,7 +23,7 @@ export function ThemeToggle() {
 
   // Evita mismatch de hydration
   if (!mounted) {
-    return <div className="h-10 w-10" />;
+    return <div className="h-11 w-11" />;
   }
 
   return (
@@ -31,7 +31,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={dark ? 'Ativar modo claro' : 'Ativar modo escuro'}
       title={dark ? 'Modo claro' : 'Modo escuro'}
-      className="flex h-10 w-10 items-center justify-center rounded-full text-mid transition-colors duration-150 hover:bg-warm hover:text-ink"
+      className="flex h-11 w-11 items-center justify-center rounded-full text-mid transition-colors duration-150 hover:bg-warm hover:text-ink"
     >
       {dark ? (
         /* Sol */

@@ -137,7 +137,7 @@ export function LikeButton({ names, me, onToggle }: { names: string[]; me: strin
   }
   return (
     <button type="button" onClick={onToggle} aria-pressed={liked}
-      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-colors ${liked ? 'bg-clay/10 text-clay' : 'text-mid hover:text-clay'}`}>
+      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-colors ${liked ? 'bg-clay/10 text-clay' : 'text-mid hover:text-clay'}`}>
       <span key={String(liked)} className={liked ? 'animate-heart-pop' : ''}>{heart}</span>
       {names.length > 0 ? likeText(names) : 'Curtir'}
     </button>

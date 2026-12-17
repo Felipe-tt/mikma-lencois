@@ -125,7 +125,7 @@ export function ProductReviews({ productId, initialReviews }: Props) {
             {eligibleOrderId && !formOpen && (
               <div className="border-mist mt-6 border-t pt-6">
                 <p className="mb-3 text-[13px] leading-relaxed text-mid">Você recebeu este produto. Conte para outros clientes o que achou.</p>
-                <button onClick={() => setFormOpen(true)} className="btn-clay w-full justify-center py-3 text-xs font-semibold tracking-wide">
+                <button onClick={() => setFormOpen(true)} className="btn-clay min-h-11 w-full justify-center py-3 text-xs font-semibold tracking-wide">
                   Avaliar produto
                 </button>
               </div>
@@ -142,7 +142,7 @@ export function ProductReviews({ productId, initialReviews }: Props) {
             {formOpen && (
               <div className="border border-mist mb-8 animate-fade-in rounded-2xl px-5 py-5 sm:px-6 sm:py-6">
                 <p className="mb-3 text-[12px] font-semibold text-ink">Sua nota</p>
-                <div className="mb-4 flex items-center gap-1" onMouseLeave={() => setHoverRating(0)}>
+                <div className="mb-4 -ml-[9px] flex items-center" onMouseLeave={() => setHoverRating(0)}>
                   {[1, 2, 3, 4, 5].map(n => (
                     <button
                       key={n}
@@ -151,7 +151,7 @@ export function ProductReviews({ productId, initialReviews }: Props) {
                       onMouseEnter={() => setHoverRating(n)}
                       aria-label={`${n} estrela${n > 1 ? 's' : ''}`}
                       aria-pressed={rating === n}
-                      className="p-0.5 transition-transform duration-150 active:scale-90"
+                      className="p-[9px] transition-transform duration-150 active:scale-90"
                     >
                       <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"
                         fill={(hoverRating || rating) >= n ? '#b45744' : 'none'}
@@ -172,10 +172,10 @@ export function ProductReviews({ productId, initialReviews }: Props) {
                 />
                 {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
                 <div className="mt-4 flex items-center gap-4">
-                  <button onClick={handleSubmit} disabled={submitting} className="btn-clay px-5 py-2.5 text-xs font-semibold tracking-wide">
+                  <button onClick={handleSubmit} disabled={submitting} className="btn-clay min-h-11 px-5 py-2.5 text-xs font-semibold tracking-wide">
                     {submitting ? <><span className="spinner h-3.5 w-3.5" /> Enviando…</> : 'Publicar avaliação'}
                   </button>
-                  <button onClick={() => setFormOpen(false)} className="text-xs font-medium text-mid transition-colors hover:text-ink">
+                  <button onClick={() => setFormOpen(false)} className="relative text-xs font-medium text-mid transition-colors after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-ink">
                     Cancelar
                   </button>
                 </div>

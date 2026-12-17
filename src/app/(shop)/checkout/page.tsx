@@ -1009,7 +1009,7 @@ export default function CheckoutPage() {
             )}
 
             {apiError && (
-              <div ref={apiErrorRef} role="alert" className="border flex scroll-mt-20 items-start gap-3 rounded-2xl border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-700">
+              <div ref={apiErrorRef} role="alert" className="border flex scroll-mt-36 items-start gap-3 rounded-2xl border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-700">
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="mt-px shrink-0 text-red-500"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/></svg>
                 {apiError}
               </div>
@@ -1031,7 +1031,7 @@ export default function CheckoutPage() {
                     Comprando sem cadastro.{' '}
                     {/* Quem já tem conta entra aqui mesmo: o carrinho vai junto
                         (api/auth/merge-guest) e os dados salvos preenchem o resto. */}
-                    <button type="button" onClick={() => requireAuth(() => {}, 'Entre na sua conta. O carrinho vai junto.')} className="font-semibold text-clay underline underline-offset-4 hover:text-ink">
+                    <button type="button" onClick={() => requireAuth(() => {}, 'Entre na sua conta. O carrinho vai junto.')} className="relative font-semibold text-clay underline underline-offset-4 after:absolute after:-inset-x-1 after:-inset-y-3 hover:text-ink">
                       Já tem conta? Entrar
                     </button>
                     {guestSaved && (

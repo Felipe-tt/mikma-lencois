@@ -301,7 +301,7 @@ export default function LoginPage() {
                 <div className="mb-1.5 flex items-center justify-between">
                   <label htmlFor="login-senha" className="label !mb-0">Senha</label>
                   <button type="button" onClick={() => setShowForgot(true)}
-                    className="-my-2 py-2 text-xs text-clay transition-colors hover:text-clay-d">
+                    className="-my-3.5 py-3.5 text-xs text-clay transition-colors hover:text-clay-d">
                     Esqueci minha senha
                   </button>
                 </div>

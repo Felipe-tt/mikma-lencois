@@ -109,9 +109,9 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
           <label htmlFor="cart-cep" className="sr-only">CEP para calcular o frete</label>
           <input id="cart-cep" value={maskCep(draft)} onChange={e => setDraft(e.target.value)} inputMode="numeric" autoComplete="postal-code"
             placeholder="00000-000" maxLength={9} autoFocus
-            className="border border-mist bg-white h-10 min-w-0 flex-1 rounded-full px-4 text-[13px] text-ink placeholder:text-faint focus:border-ink/40 focus:outline-none dark:bg-warm" />
+            className="border border-mist bg-white h-11 min-w-0 flex-1 rounded-full px-4 text-[13px] text-ink placeholder:text-faint focus:border-ink/40 focus:outline-none dark:bg-warm" />
           <button type="submit" disabled={onlyDigits(draft).length !== 8}
-            className="border h-10 shrink-0 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-warm disabled:opacity-40">
+            className="border h-11 shrink-0 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-warm disabled:opacity-40">
             Calcular
           </button>
         </form>
@@ -167,7 +167,7 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
       <p className="text-right text-[11.5px] text-faint">
         CEP {maskCep(cep)} ·{' '}
         <button type="button" onClick={() => openForm(cep)}
-          className="underline decoration-mist-d underline-offset-4 hover:text-ink">
+          className="relative underline decoration-mist-d underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-ink">
           trocar
         </button>
       </p>

@@ -353,7 +353,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
 
   const tabBtn = (t: Tab, label: string, badge?: number) => (
     <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => { setTab(t); if (t === 'recados') markSeen(); }}
-      className={`relative h-10 flex-1 rounded-full text-[13px] font-semibold transition-colors ${tab === t ? 'bg-ink text-paper' : 'text-mid hover:text-ink'}`}>
+      className={`relative h-11 flex-1 rounded-full text-[13px] font-semibold transition-colors ${tab === t ? 'bg-ink text-paper' : 'text-mid hover:text-ink'}`}>
       {label}
       {!!badge && <span className={`tabular-nums ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${tab === t ? 'bg-paper/20 text-paper' : 'bg-clay text-paper'}`}>{badge}</span>}
     </button>
@@ -404,11 +404,11 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
                           if (ok && item.quantity === 1) setRemoved(item);
                         }}
                           aria-label={item.quantity === 1 ? `Tirar ${item.productName}` : `Diminuir ${item.productName}`}
-                          className="h-9 w-9 text-mid hover:text-ink disabled:opacity-40">{item.quantity === 1 ? '×' : '−'}</button>
+                          className="h-11 w-11 text-mid hover:text-ink disabled:opacity-40">{item.quantity === 1 ? '×' : '−'}</button>
                         <span key={item.quantity} className="tabular-nums animate-badge-bump w-6 text-center text-[13px]" aria-live="polite">{item.quantity}</span>
                         <button type="button" disabled={busy === key || locked || (left !== undefined && item.quantity >= left)} onClick={() => send(key, { op: 'qty', line: key, quantity: item.quantity + 1 })}
                           aria-label={`Aumentar ${item.productName}`}
-                          className="h-9 w-9 text-mid hover:text-ink disabled:opacity-40">+</button>
+                          className="h-11 w-11 text-mid hover:text-ink disabled:opacity-40">+</button>
                       </div>
                       <LikeButton names={share?.likes?.[item.sku] ?? []} me={name} onToggle={() => send(`like:${item.sku}`, { op: 'like', sku: item.sku })} />
                     </div>
@@ -507,7 +507,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
                     if (await send(`quick:${p.id}`, { op: 'add', productId: p.id, variantId: p.variants[0].id })) setJustAdded(p.id);
                   }}
                   aria-label={p.variants.length === 1 ? `Adicionar ${p.name}` : `Escolher opção de ${p.name}`}
-                  className={`absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full shadow-sm transition-colors disabled:opacity-50 ${justAdded === p.id ? 'bg-clay text-paper' : 'bg-paper/95 text-ink hover:bg-ink hover:text-paper'}`}>
+                  className={`absolute top-1.5 right-1.5 flex h-11 w-11 items-center justify-center rounded-full shadow-sm transition-colors disabled:opacity-50 ${justAdded === p.id ? 'bg-clay text-paper' : 'bg-paper/95 text-ink hover:bg-ink hover:text-paper'}`}>
                   {justAdded === p.id
                     ? <svg key="ok" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="animate-badge-bump"><polyline points="20 6 9 17 4 12" /></svg>
                     : <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>}
@@ -570,7 +570,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
       {error && (
         <div role="alert" className="border fixed top-16 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 animate-fade-up items-center gap-3 rounded-2xl border-red-200 bg-red-50 py-1.5 pr-1.5 pl-4 text-red-700 shadow-lg">
           <span className="flex-1 text-[13px] leading-snug">{error}</span>
-          <button type="button" onClick={() => setError('')} aria-label="Fechar aviso" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-red-100">
+          <button type="button" onClick={() => setError('')} aria-label="Fechar aviso" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-red-100">
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>

@@ -241,7 +241,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
               <span className="min-w-0">{i.productName}</span>
               <select value={Math.min(qty[i.sku] ?? 0, max)} onChange={e => setQty(q => ({ ...q, [i.sku]: Number(e.target.value) }))}
                 aria-label={`Quantidade de ${i.productName}`}
-                className="border border-mist bg-paper h-9 shrink-0 rounded-lg px-2 text-[13px]">
+                className="border border-mist bg-paper h-11 shrink-0 rounded-lg px-2 text-[13px]">
                 {Array.from({ length: max + 1 }, (_, n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>
@@ -256,7 +256,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
         <div role="radiogroup" aria-labelledby="motivo-label" className="flex flex-wrap gap-2">
           {MOTIVOS[tipo].map(m => (
             <button key={m} type="button" role="radio" aria-checked={motivo === m} onClick={() => { setMotivo(m); setError(''); }}
-              className={`border h-9 rounded-full px-3.5 text-[12.5px] transition-colors ${motivo === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist text-ink hover:border-ink'}`}>
+              className={`border h-11 rounded-full px-3.5 text-[12.5px] transition-colors ${motivo === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist text-ink hover:border-ink'}`}>
               {m}
             </button>
           ))}
@@ -282,7 +282,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
                 <img src={f.url} alt={`Foto ${i + 1}`} className="border border-mist h-16 w-16 rounded-lg object-cover" />
                 <button type="button" aria-label={`Tirar a foto ${i + 1}`}
                   onClick={() => { URL.revokeObjectURL(f.url); setFotos(prev => prev.filter(x => x !== f)); }}
-                  className="absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full bg-ink text-[11px] leading-none text-paper">×</button>
+                  className="absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full bg-ink text-[11px] leading-none text-paper after:absolute after:-inset-3">×</button>
               </div>
             ))}
             {fotos.length < 4 && (
@@ -297,7 +297,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
         </div>
       )}
       {tipo !== 'defeito' && (
-        <label className="flex items-start gap-2.5 text-[13px] leading-snug text-ink">
+        <label className="-my-3 flex items-start gap-2.5 py-3 text-[13px] leading-snug text-ink">
           <input type="checkbox" checked={semUso} onChange={e => setSemUso(e.target.checked)} className="mt-0.5 h-4 w-4 accent-ink" />
           <span>As peças não foram lavadas nem usadas.</span>
         </label>
@@ -328,7 +328,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
       <p className="text-[11.5px] text-faint">{COMO[por].depois}</p>
       {trocaOk && (
         <button type="button" onClick={() => { setType(tipo === 'defeito' ? 'troca' : 'defeito'); setMotivo(''); setError(''); }}
-          className="self-start text-[11.5px] text-faint underline underline-offset-2 hover:text-mid">
+          className="relative self-start text-[11.5px] text-faint underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-mid">
           {tipo === 'defeito' ? 'Voltar para troca ou devolução' : 'O produto veio com defeito?'}
         </button>
       )}

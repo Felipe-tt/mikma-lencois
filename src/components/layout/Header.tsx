@@ -132,7 +132,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
           {/* Mobile hamburger */}
           <button
             type="button"
-            className={`-ml-2.5 flex h-10 w-10 items-center justify-center rounded-full transition-[color,transform] duration-150 active:scale-90 md:hidden ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:text-ink'}`}
+            className={`-ml-3 flex h-11 w-11 items-center justify-center rounded-full transition-[color,transform] duration-150 active:scale-90 md:hidden ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:text-ink'}`}
             onClick={() => setMenuOpen(true)} aria-label="Abrir menu" aria-haspopup="dialog" aria-expanded={menuOpen}
           >
             <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -201,7 +201,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
             {/* Search */}
             <button
               type="button"
-              className={`flex h-10 w-10 items-center justify-center rounded-full transition-[color,background-color,transform] duration-150 active:scale-90 ${isDark ? 'text-paper/50 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`}
+              className={`flex h-11 w-11 items-center justify-center rounded-full transition-[color,background-color,transform] duration-150 active:scale-90 ${isDark ? 'text-paper/50 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`}
               onClick={onSearchButton} aria-label={searchOpen ? 'Fechar busca' : 'Buscar'} aria-expanded={searchOpen}
             >
               {searchOpen
@@ -245,7 +245,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
 
             {/* Favoritos */}
             {user && (
-              <NavLink href="/favoritos" className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`} aria-label="Favoritos">
+              <NavLink href="/favoritos" className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`} aria-label="Favoritos">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z" />
                 </svg>
@@ -261,7 +261,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
               onMouseEnter={() => router.prefetch('/carrinho')}
               onFocus={() => router.prefetch('/carrinho')}
               onTouchStart={() => router.prefetch('/carrinho')}
-              className={`relative flex h-10 w-10 items-center justify-center rounded-full transition-colors ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`} aria-label={count > 0 ? `Carrinho, ${count} ${count === 1 ? 'item' : 'itens'}` : 'Carrinho'}>
+              className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`} aria-label={count > 0 ? `Carrinho, ${count} ${count === 1 ? 'item' : 'itens'}` : 'Carrinho'}>
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
                 <line x1="3" y1="6" x2="21" y2="6"/>
@@ -316,7 +316,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
               <NavLink href="/" onClick={() => setMenuOpen(false)}>
                 <BrandLogo alt="Mikma Lençóis – início" className="h-9 w-auto object-contain" />
               </NavLink>
-              <button type="button" className="btn-ghost h-10 w-10 !p-0" onClick={() => setMenuOpen(false)} aria-label="Fechar menu">
+              <button type="button" className="btn-ghost h-11 w-11 !p-0" onClick={() => setMenuOpen(false)} aria-label="Fechar menu">
                 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                   <path d="M18 6L6 18M6 6l12 12"/>
                 </svg>
