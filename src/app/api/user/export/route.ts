@@ -6,6 +6,35 @@ import { exportSavedCards } from '@/lib/savedCards';
 import { withPii } from '@/lib/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 
+/**
+ * O que a loja pagou à transportadora (custo real, cotação no despacho,
+ * tarifa final da Uber, reembolsos pedidos à Uber) é dado interno, não do
+ * cliente: o que ele pagou de frete é `delivery.priceCents`. Antes só o
+ * `realPriceCents` saía; os outros custos iam no arquivo.
+ */
+const CUSTOS_INTERNOS_ENTREGA = [
+  'realPriceCents', 'shippingCostCents', 'uberFinalFeeCents', 'uberFeeCheckedFor',
+  'uberRefundRequests', 'uberRefunds', 'uberCanceledRides', 'uberQuoteId',
+] as const;
+const CUSTOS_INTERNOS_VOLTA = ['feeCents', 'fromFeeCents', 'fromShippingCostCents'] as const;
+
+function semCamposInternos(pedido: Record<string, unknown>): Record<string, unknown> {
+  // cpfHash: HMAC interno do CPF (anti-fraude de cupom); addressKey: hash do
+  // endereço para cruzar pedidos no antifraude.
+  const { cpfHash: _cpf, addressKey: _addr, ...o } = pedido;
+  if (o.delivery && typeof o.delivery === 'object') {
+    const delivery = { ...(o.delivery as Record<string, unknown>) };
+    for (const k of CUSTOS_INTERNOS_ENTREGA) delete delivery[k];
+    if (delivery.uberReturn && typeof delivery.uberReturn === 'object') {
+      const volta = { ...(delivery.uberReturn as Record<string, unknown>) };
+      for (const k of CUSTOS_INTERNOS_VOLTA) delete volta[k];
+      delivery.uberReturn = volta;
+    }
+    o.delivery = delivery;
+  }
+  return o;
+}
+
 export async function GET(req: NextRequest) {
   const decoded = await requireTrustedUser(req);
   if (decoded instanceof NextResponse) return decoded;
@@ -39,13 +68,7 @@ export async function GET(req: NextRequest) {
     const userData: Record<string, unknown> = withPii(userSnap.data());
     for (const k of ['passwordHash', 'cpfEnc', 'phoneEnc', 'cpfHash']) delete userData[k];
 
-    // Custo real do frete é dado interno da loja, não do cliente.
-    const orders = ordersSnap.docs.map(d => {
-      const o = d.data();
-      delete o.cpfHash; // HMAC interno do CPF (anti-fraude de cupom)
-      if (o.delivery) { const { realPriceCents: _cost, ...delivery } = o.delivery; o.delivery = delivery; }
-      return { id: d.id, ...o };
-    });
+    const orders = ordersSnap.docs.map(d => ({ id: d.id, ...semCamposInternos(d.data()) }));
 
     const exportData = {
       exportedAt: new Date().toISOString(),
