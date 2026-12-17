@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Banco de mentira com documentos por caminho, transação que aplica as
  * escritas e FieldValue simplificado: o bastante para ver o uso do cupom
- * somado e devolvido na conta e nas chaves do cliente (CPF, e-mail).
+ * somado e devolvido na conta e no CPF do cliente.
  */
 const db = vi.hoisted(() => ({
   docs: new Map<string, Record<string, unknown>>(),
@@ -74,13 +74,11 @@ describe('limite do cupom por cliente, cruzando contas', () => {
     db.auth = {};
   });
 
-  it('chaves: CPF do perfil e só e-mail verificado', async () => {
+  it('chave: só o CPF do perfil, nunca o e-mail', async () => {
     db.docs.set('users/a', { cpf: '529.982.247-25' });
-    db.auth.a = { email: 'Ana@Mail.com ', emailVerified: true };
-    db.auth.b = { email: 'ana@mail.com', emailVerified: false };
-    const a = await customerCouponKeys('a');
-    expect(a).toHaveLength(2);
-    expect(a[0]).toBe(`cpf_${cpfBlindIndex('52998224725')}`);
+    db.auth.a = { email: 'ana@mail.com', emailVerified: true };
+    db.auth.b = { email: 'ana@mail.com', emailVerified: true };
+    expect(await customerCouponKeys('a')).toEqual([`cpf_${cpfBlindIndex('52998224725')}`]);
     expect(await customerCouponKeys('b')).toEqual([]);
   });
 
@@ -99,11 +97,33 @@ describe('limite do cupom por cliente, cruzando contas', () => {
     expect(db.docs.get('coupons/BEMVINDO')?.usedCount).toBe(1);
   });
 
-  it('mesmo e-mail verificado em outra conta também conta', async () => {
+  it('mesmo e-mail sem o mesmo CPF não conta, e chave email_ antiga é ignorada', async () => {
     db.auth.a = { email: 'ana@mail.com', emailVerified: true };
-    db.auth.b = { email: 'ANA@mail.com', emailVerified: true };
+    db.auth.b = { email: 'ana@mail.com', emailVerified: true };
     await use('a');
-    expect(await usos('b')).toBe(1);
+    expect(await usos('b')).toBe(0);
+    // Gravar só aceita chave de CPF.
+    await adminDb.runTransaction(async tx => { consumeCouponUse(tx, 'BEMVINDO', 'c', ['email_x']); });
+    expect(db.docs.has('coupons/BEMVINDO/clientes/email_x')).toBe(false);
+    expect(db.docs.get('coupons/BEMVINDO/clientes/c')?.chaves).toBeUndefined();
+    // Ler também: um contador email_ antigo não soma.
+    db.docs.set('coupons/BEMVINDO/clientes/email_y', { usos: 3 });
+    expect((await couponCustomerUsage('BEMVINDO', 'd', undefined, false, ['email_y'])).uses).toBe(0);
+  });
+
+  it('devolver pedido antigo com chave email_ não mexe nela nem fica negativo', async () => {
+    db.docs.set('users/a', { cpf: '52998224725' });
+    const cpfKey = `cpf_${cpfBlindIndex('52998224725')}`;
+    db.docs.set('coupons/BEMVINDO', { usedCount: 1 });
+    db.docs.set('coupons/BEMVINDO/clientes/a', { usos: 1, chaves: [cpfKey, 'email_z'] });
+    db.docs.set(`coupons/BEMVINDO/clientes/${cpfKey}`, { usos: 1 });
+    db.docs.set('coupons/BEMVINDO/clientes/email_z', { usos: 0 });
+    await releaseCouponUse('BEMVINDO', 'a');
+    expect(db.docs.get(`coupons/BEMVINDO/clientes/${cpfKey}`)?.usos).toBe(0);
+    expect(db.docs.get('coupons/BEMVINDO/clientes/a')?.usos).toBe(0);
+    expect(db.docs.get('coupons/BEMVINDO/clientes/email_z')?.usos).toBe(0);
+    await releaseCouponUse('BEMVINDO', 'a');
+    expect(db.docs.get(`coupons/BEMVINDO/clientes/${cpfKey}`)?.usos).toBe(0);
   });
 
   it('devolver o uso tira da conta e das chaves, sem ficar negativo', async () => {
