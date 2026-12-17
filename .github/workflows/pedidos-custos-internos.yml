@@ -1,0 +1,89 @@
+name: Firestore · custos internos dos pedidos antigos
+
+# Rodado manualmente, uma vez. Sem "aplicar", só conta os pedidos antigos que
+# ainda têm custos, notas da equipe e ligação do entregador no próprio pedido
+# (ver scripts/pedidos-custos-internos.mjs). Com "aplicar", faz antes um
+# backup do banco (igual ao diário, guardado 14 dias) e então move os campos
+# para orders/{id}/interno/custos.
+
+on:
+  workflow_dispatch:
+    inputs:
+      aplicar:
+        description: 'Gravar a mudança (sem isso, só conta)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write # identidade federada no Google Cloud
+
+concurrency:
+  group: pedidos-custos-internos
+  cancel-in-progress: false
+
+jobs:
+  migrar:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # Entra no Google Cloud pela identidade federada: token de curta duração
+      # emitido para este repositório, sem chave JSON guardada no GitHub.
+      - name: Entrar no Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: mikma-lencois
+          workload_identity_provider: projects/915579306587/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: firebase-adminsdk-fbsvc@mikma-lencois.iam.gserviceaccount.com
+
+      # Mesmo backup do backup-firestore.yml, conferido antes de seguir.
+      - name: Backup antes de gravar
+        if: ${{ inputs.aplicar }}
+        env:
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+        run: |
+          if [ -z "$BACKUP_KEY" ]; then echo "::error::Falta o secret BACKUP_KEY (senha do backup)"; exit 1; fi
+          umask 077
+          dia=$(date -u +%Y-%m-%d-%H%M)
+          node scripts/firestore-backup.mjs "$RUNNER_TEMP/firestore-$dia.mikmabk"
+          node scripts/firestore-restore.mjs "$RUNNER_TEMP/firestore-$dia.mikmabk" > "$RUNNER_TEMP/conferencia.txt"
+          head -1 "$RUNNER_TEMP/conferencia.txt"
+          echo "DIA=$dia" >> "$GITHUB_ENV"
+
+      - name: Guardar o backup por 14 dias
+        if: ${{ inputs.aplicar }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firestore-antes-custos-${{ env.DIA }}
+          path: ${{ runner.temp }}/firestore-${{ env.DIA }}.mikmabk
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Mover custos internos
+        env:
+          APLICAR: ${{ inputs.aplicar }}
+        run: |
+          if [ "$APLICAR" = "true" ]; then
+            node scripts/pedidos-custos-internos.mjs --aplicar
+          else
+            node scripts/pedidos-custos-internos.mjs
+          fi
