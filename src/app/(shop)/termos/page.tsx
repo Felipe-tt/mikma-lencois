@@ -82,7 +82,7 @@ export default async function TermosPage() {
           'Capricamos nas fotos, cores e medidas, mas a cor pode variar um pouco de uma tela para outra, e tecidos têm uma pequena tolerância nas medidas. Na dúvida, consulte o guia de tamanhos.',
         ),
         clause(
-          'Os produtos dependem do estoque. Quando você finaliza o pedido, as peças ficam reservadas para você até o pagamento ser confirmado ou o pedido ser cancelado.',
+          'Os produtos dependem do estoque. Quando você finaliza o pedido, as peças ficam reservadas para você enquanto o pagamento está em aberto. No PIX, a reserva dura o tempo do código: se ele vencer, as peças voltam para a loja e, ao gerar um código novo, reservamos de novo se ainda houver estoque.',
         ),
         clause(
           'Se aparecer um erro evidente de preço ou de estoque, falamos com você antes de seguir: você escolhe se mantém o pedido com a informação certa ou se cancela, com o dinheiro devolvido.',
@@ -111,7 +111,7 @@ export default async function TermosPage() {
           </>,
         ]),
         clause(
-          'Pedido que não for pago em 48 horas é cancelado sozinho, e as peças voltam para o estoque.',
+          'Pedido que não for pago em 48 horas é cancelado sozinho, e as peças que ainda estavam reservadas voltam para o estoque.',
         ),
         clause(
           'Se houver sinais de fraude no pagamento, podemos cancelar o pedido e devolver todo o valor pago.',

@@ -1,8 +1,8 @@
 'use client';
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Script from 'next/script';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { GA_ID, META_PIXEL_ID, trackPageView } from '@/lib/analytics';
+import { GA_ID, META_PIXEL_ID, hasSensitiveParams, trackPageView } from '@/lib/analytics';
 import { useCookieConsent } from '@/lib/cookie-consent';
 
 /**
@@ -25,6 +25,8 @@ function RouteChangeTracker() {
       firstRender.current = false;
       return;
     }
+    // Link com e-mail ou token na barra: essa página não é contada.
+    if (hasSensitiveParams(searchParams)) return;
     const query = searchParams.toString();
     trackPageView(pathname + (query ? `?${query}` : ''));
   }, [pathname, searchParams]);
@@ -38,6 +40,25 @@ export function Analytics() {
   const consent = useCookieConsent();
   if (consent !== 'granted') return null;
   if (!GA_ID && !META_PIXEL_ID) return null;
+
+  return (
+    <Suspense fallback={null}>
+      <TrackingScripts />
+    </Suspense>
+  );
+}
+
+/**
+ * Os scripts só entram com a barra limpa. Ao carregar, o GA e o Pixel mandam
+ * o endereço inteiro da página: abertos pelo link do e-mail (criar senha
+ * nova, confirmar cadastro, pedido sem cadastro), levariam o e-mail e o
+ * código de acesso junto. Depois de carregados, ficam.
+ */
+function TrackingScripts() {
+  const searchParams = useSearchParams();
+  const [started, setStarted] = useState(false);
+  if (!started && !hasSensitiveParams(searchParams)) setStarted(true);
+  if (!started) return null;
 
   return (
     <>
@@ -55,6 +76,9 @@ export function Analytics() {
         </>
       )}
 
+      {/* disablePushState: o Pixel não conta sozinho as trocas de rota (com o
+          endereço inteiro); quem conta é o RouteChangeTracker, que pula os
+          links com e-mail ou token. Sem isso cada página saía em dobro. */}
       {META_PIXEL_ID && (
         <>
           <Script id="meta-pixel-init" strategy="afterInteractive">
@@ -67,6 +91,7 @@ export function Analytics() {
               t.src=v;s=b.getElementsByTagName(e)[0];
               s.parentNode.insertBefore(t,s)}(window, document,'script',
               'https://connect.facebook.net/en_US/fbevents.js');
+              fbq.disablePushState = true;
               fbq('init', '${META_PIXEL_ID}');
               fbq('track', 'PageView');
             `}
@@ -74,9 +99,7 @@ export function Analytics() {
         </>
       )}
 
-      <Suspense fallback={null}>
-        <RouteChangeTracker />
-      </Suspense>
+      <RouteChangeTracker />
     </>
   );
 }

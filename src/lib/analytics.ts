@@ -8,6 +8,19 @@ declare global {
 export const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
+/**
+ * Parâmetros de link com dado pessoal ou código de acesso: e-mail e token dos
+ * links de confirmar cadastro, confirmar login e criar senha nova, e o
+ * ?acesso= do pedido de quem comprou sem cadastro. O GA e o Pixel mandam o
+ * endereço inteiro da página, então com um deles na barra nada é enviado.
+ */
+const SENSITIVE_PARAMS = ['email', 'token', 'acesso'];
+
+export function hasSensitiveParams(search: string | URLSearchParams): boolean {
+  const params = typeof search === 'string' ? new URLSearchParams(search) : search;
+  return SENSITIVE_PARAMS.some(p => params.has(p));
+}
+
 interface AnalyticsProduct {
   id: string;
   name: string;

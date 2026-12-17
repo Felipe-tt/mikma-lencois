@@ -20,6 +20,7 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { isUnverifiedAccount } from '@/lib/guestGuard';
 import { guestOrderLink } from '@/lib/guestAccess';
 import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
+import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
 import { quoteOrder, recentPendingOrder, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 
@@ -199,7 +200,7 @@ export async function POST(req: NextRequest) {
       Sentry.captureMessage('AbacatePay recusou create PIX', {
         level: 'error',
         tags: { route: 'create-pix', abacatePayStatus: String(pixRes.status) },
-        extra: { orderId, responseBody: pixText.slice(0, 1000) },
+        extra: { orderId, responseBody: providerErrorBody(pixRes.ok, pixText) },
       });
       await rollbackUnpaidOrder(orderId);
       return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });
@@ -210,7 +211,7 @@ export async function POST(req: NextRequest) {
       Sentry.captureMessage('AbacatePay respondeu PIX sem o código', {
         level: 'error',
         tags: { route: 'create-pix', abacatePayStatus: String(pixRes.status) },
-        extra: { orderId, responseBody: pixText.slice(0, 300) },
+        extra: { orderId, responseBody: providerErrorBody(pixRes.ok, pixText, 300) },
       });
       await rollbackUnpaidOrder(orderId);
       return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });

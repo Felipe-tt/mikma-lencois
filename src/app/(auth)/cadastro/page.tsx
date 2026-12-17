@@ -504,9 +504,9 @@ function RegisterContent() {
                   </span>
                   <span className="text-[13px] leading-relaxed text-mid">
                     Li e aceito os{' '}
-                    <Link href="/termos" className="text-clay underline underline-offset-2" target="_blank">Termos de Uso</Link>
+                    <Link href="/termos" className="text-clay underline underline-offset-2" target="_blank" rel="noopener noreferrer">Termos de Uso</Link>
                     {' '}e a{' '}
-                    <Link href="/privacidade" className="text-clay underline underline-offset-2" target="_blank">Política de Privacidade</Link>
+                    <Link href="/privacidade" className="text-clay underline underline-offset-2" target="_blank" rel="noopener noreferrer">Política de Privacidade</Link>
                   </span>
                 </label>
                 <FieldError id="err-lgpd" msg={fieldErrors.lgpd} />
