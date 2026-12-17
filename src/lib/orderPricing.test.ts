@@ -9,6 +9,8 @@ import {
   cardMinCents,
   maxInstallments,
   validateCoupon,
+  couponExpired,
+  couponExpiryDate,
   computePixDiscountCents,
   computePixTotalCents,
   computeCardTotalCents,
@@ -121,6 +123,23 @@ describe('validateCoupon', () => {
     const c = { ...base, expiresAt: '2026-12-24' };
     expect(validateCoupon(c, 10000, new Date('2026-12-24T23:30:00-03:00')).valid).toBe(true);
     expect(validateCoupon(c, 10000, new Date('2026-12-25T00:00:00-03:00')).valid).toBe(false);
+  });
+
+  it('validade como Date ou Timestamp do Firestore vale como a data', () => {
+    const now = new Date('2026-12-20T12:00:00Z');
+    const fim = new Date('2026-12-24T23:59:59Z');
+    const secs = Math.floor(fim.getTime() / 1000);
+    for (const expiresAt of [fim, { toDate: () => fim }, { seconds: secs, nanoseconds: 0 }]) {
+      expect(validateCoupon({ ...base, expiresAt }, 10000, now).valid).toBe(true);
+      expect(validateCoupon({ ...base, expiresAt }, 10000, new Date('2026-12-25T00:00:00Z')).reason).toMatch(/expirado/i);
+    }
+    expect(couponExpiryDate({ seconds: secs })?.getTime()).toBe(secs * 1000);
+  });
+
+  it('Date inválida ou objeto sem data contam como vencidos', () => {
+    for (const expiresAt of [new Date('x'), { toDate: () => 'x' }, { foo: 1 }] as never[]) {
+      expect(couponExpired(expiresAt)).toBe(true);
+    }
   });
 
   it('validade ilegível conta como vencida', () => {

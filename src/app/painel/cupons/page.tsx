@@ -10,11 +10,11 @@ import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { Field } from '@/components/ui/Field';
 import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
 import { formatCurrency } from '@/lib/utils/format';
-import { couponExpired } from '@/lib/orderPricing';
+import { couponExpired, couponExpiryDate, type CouponExpiry } from '@/lib/orderPricing';
 
 type Coupon = {
   id: string; code: string; type: 'percent' | 'fixed'; value: number;
-  minOrderCents: number; maxUses: number; usedCount: number; active: boolean; expiresAt: string;
+  minOrderCents: number; maxUses: number; usedCount: number; active: boolean; expiresAt?: CouponExpiry;
   maxUsesPerCustomer?: number | null; firstPurchaseOnly?: boolean;
 };
 type FormState = { code: string; type: 'percent' | 'fixed'; value: number; minOrderReais: number; maxUses: number; expiresAt: string; perCustomer: number; firstPurchaseOnly: boolean };
@@ -266,7 +266,7 @@ export default function CuponsPage() {
                       lojista achava que o cupom ainda valia. */}
                   {c.maxUses && (c.usedCount ?? 0) >= c.maxUses ? <strong className="text-red-700"> · esgotado</strong> : null}
                   {c.expiresAt && couponExpired(c.expiresAt) ? <strong className="text-red-700"> · vencido</strong> : null}
-                  {c.expiresAt && ` · Válido até ${new Date(c.expiresAt.length === 10 ? `${c.expiresAt}T12:00:00` : c.expiresAt).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`}
+                  {c.expiresAt && ` · Válido até ${couponExpiryDate(c.expiresAt)?.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) ?? 'data ilegível'}`}
                 </span>
                 <button onClick={() => remove(c.id)} className="-mr-2 inline-flex min-h-10 items-center px-2 font-semibold text-red-700 transition-colors hover:text-red-800">Apagar</button>
               </div>

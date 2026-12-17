@@ -16,7 +16,7 @@ export interface CouponLike {
   active: boolean
   type: 'percent' | 'fixed'
   value: number // percent: 0-100 · fixed: centavos
-  expiresAt?: string | null
+  expiresAt?: CouponExpiry
   maxUses?: number | null
   usedCount?: number
   minOrderCents?: number | null
@@ -46,14 +46,37 @@ export function computeProductsCents(items: { unitPrice: number; quantity: numbe
   return items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
 }
 
+/** Validade do cupom como veio do banco: texto, Date ou Timestamp do Firestore. */
+export type CouponExpiry = string | Date | { toDate(): Date } | { seconds: number } | null | undefined
+
 /**
- * Cupom vencido? Só a data (cupons antigos, "2026-12-24")
- * vale até o fim do dia em Brasília: lida como meia-noite UTC, o cupom
- * parava às 21h da véspera. Data ilegível conta como vencida (NaN).
+ * Fim da validade do cupom. Só a data (cupons antigos, "2026-12-24") vale
+ * até o fim do dia em Brasília: lida como meia-noite UTC, o cupom parava às
+ * 21h da véspera. Aceita Date e Timestamp do Firestore (toDate ou seconds).
+ * null quando não dá para ler.
  */
-export function couponExpired(expiresAt: string, now: Date = new Date()): boolean {
-  const iso = /^\d{4}-\d{2}-\d{2}$/.test(expiresAt) ? `${expiresAt}T23:59:59.999-03:00` : expiresAt;
-  return !(new Date(iso).getTime() > now.getTime());
+export function couponExpiryDate(expiresAt: unknown): Date | null {
+  let d: Date | null = null;
+  if (typeof expiresAt === 'string') {
+    d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(expiresAt) ? `${expiresAt}T23:59:59.999-03:00` : expiresAt);
+  } else if (expiresAt instanceof Date) {
+    d = expiresAt;
+  } else if (expiresAt && typeof expiresAt === 'object') {
+    const o = expiresAt as { toDate?: unknown; seconds?: unknown; nanoseconds?: unknown };
+    if (typeof o.toDate === 'function') {
+      const v: unknown = (o.toDate as () => unknown).call(expiresAt);
+      d = v instanceof Date ? v : null;
+    } else if (typeof o.seconds === 'number') {
+      d = new Date(o.seconds * 1000 + (typeof o.nanoseconds === 'number' ? o.nanoseconds / 1e6 : 0));
+    }
+  }
+  return d && Number.isFinite(d.getTime()) ? d : null;
+}
+
+/** Cupom vencido? Validade que não dá para ler conta como vencida. */
+export function couponExpired(expiresAt: CouponExpiry, now: Date = new Date()): boolean {
+  const end = couponExpiryDate(expiresAt);
+  return !end || end.getTime() <= now.getTime();
 }
 
 /**
