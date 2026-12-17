@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { createPasskey, passkeyCancelled, passkeySupported, type PasskeySummary } from '@/lib/auth/passkeyClient';
+import { createPasskey, passkeyCancelled, passkeyErrorText, passkeySupported, type PasskeySummary } from '@/lib/auth/passkeyClient';
 import { callApi } from '@/lib/callApi';
 
 const noopSubscribe = () => () => {};
@@ -34,7 +34,7 @@ export function PasskeyManager() {
       setList(l => [...(l ?? []), pk]);
       setMsg({ ok: true, text: 'Passkey criada. Da próxima vez, é só escolher ela ao entrar.' });
     } catch (err) {
-      if (!passkeyCancelled(err)) setMsg({ ok: false, text: err instanceof Error ? err.message : 'Não foi possível criar a passkey.' });
+      if (!passkeyCancelled(err)) setMsg({ ok: false, text: passkeyErrorText(err, 'Não foi possível criar a passkey.') });
     } finally {
       setBusy(null);
     }

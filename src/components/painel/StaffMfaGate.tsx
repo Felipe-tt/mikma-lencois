@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { auth } from '@/lib/firebase/client';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { createPasskey, passkeyCancelled, passkeySupported, signInWithPasskey } from '@/lib/auth/passkeyClient';
+import { createPasskey, passkeyCancelled, passkeyErrorText, passkeySupported, signInWithPasskey } from '@/lib/auth/passkeyClient';
 import { TotpSetup } from '@/components/painel/TotpSetup';
 import { BrandLogo } from '@/components/BrandLogo';
 import { IconArrowLeft, IconArrowRight, IconCheck, IconKey, IconLock, IconLogOut, IconMobile, IconShield } from '@/components/ui/Icon';
@@ -52,7 +52,7 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
     } catch (err) {
       onHold?.(false);
       if (!passkeyCancelled(err)) {
-        setError(err instanceof Error ? err.message : 'Não foi possível concluir. Tente de novo.');
+        setError(passkeyErrorText(err));
         setErrorCount(c => c + 1);
       }
     } finally {
