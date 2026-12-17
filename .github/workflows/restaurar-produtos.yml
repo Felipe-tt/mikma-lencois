@@ -73,8 +73,12 @@ jobs:
           case "$DIAS" in ''|*[!0-9]*) echo "::error::dias inválido"; exit 1;; esac
           desde=$(date -u -d "$DIAS days ago" +%Y-%m-%dT%H:%M:%SZ)
           mkdir -p "$RUNNER_TEMP/bk"
+          # Só artifact de run da main deste repositório: o workflow de um PR
+          # (até de fork) também sobe artifact, com o nome que quiser.
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
-            --jq ".artifacts | map(select((.name | startswith(\"firestore-\")) and (.expired | not) and .created_at >= \"$desde\")) | sort_by(.created_at) | reverse | .[] | \"\(.id) \(.created_at)\"" \
+            --jq ".artifacts | map(select((.name | startswith(\"firestore-\")) and (.expired | not) and .created_at >= \"$desde\"
+                and .workflow_run.head_branch == \"main\" and .workflow_run.head_repository_id == .workflow_run.repository_id))
+                | sort_by(.created_at) | reverse | .[] | \"\(.id) \(.created_at)\"" \
             > "$RUNNER_TEMP/lista.txt"
           n=0
           while read -r id quando; do
