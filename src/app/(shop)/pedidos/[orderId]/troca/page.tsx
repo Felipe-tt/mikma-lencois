@@ -213,13 +213,13 @@ export default function TrocaPage() {
             const isAtual = e.id === atual;
             return (
               <li key={e.id} className="relative flex flex-col items-center gap-2 text-center">
-                {i > 0 && <span aria-hidden="true" className={`absolute top-[13px] right-1/2 -z-0 h-0.5 w-full ${e.feita ? 'bg-clay-l' : 'bg-mist'}`} />}
+                {i > 0 && <span aria-hidden="true" className={`absolute top-[13px] right-1/2 -z-0 h-0.5 w-full ${e.feita ? 'bg-clay' : 'bg-mist'}`} />}
                 <span className={`relative z-10 grid h-7 w-7 place-items-center rounded-full border-2 ${
-                  e.feita && !isAtual ? 'border-clay-l bg-clay-l text-paper' : isAtual ? 'bg-paper border-clay-l text-clay-l' : 'bg-paper border-mist text-faint'
+                  e.feita && !isAtual ? 'border-clay bg-clay text-paper' : isAtual ? 'bg-paper border-clay text-clay' : 'bg-paper border-mist text-faint'
                 }`}>
                   {e.feita && !isAtual
                     ? <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><polyline points="20 6 9 17 4 12" /></svg>
-                    : <span className={`h-2 w-2 rounded-full ${isAtual ? 'bg-clay-l' : 'bg-mist-d'}`} />}
+                    : <span className={`h-2 w-2 rounded-full ${isAtual ? 'bg-clay' : 'bg-mist-d'}`} />}
                 </span>
                 <span className={`text-[11px] leading-tight ${e.feita ? 'font-medium text-ink' : 'text-faint'}`}>
                   {e.label}

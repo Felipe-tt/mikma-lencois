@@ -432,7 +432,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
           ) : (
             // Inline: o pontilhado acompanha só o texto, não a largura toda.
             <p className="mt-2.5 text-[11.5px] text-pretty">
-              <Link href="/guia-de-tamanhos" className="relative border-b border-dotted border-faint-l text-faint transition-colors before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:border-clay-l hover:text-clay-l">
+              <Link href="/guia-de-tamanhos" className="relative border-b border-dotted border-faint-l text-faint transition-colors before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:border-clay hover:text-clay">
                 Não sabe seu tamanho? Meça o colchão e a gente te diz
               </Link>
             </p>
