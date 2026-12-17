@@ -6,7 +6,7 @@ import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, where, limit } from 'firebase/firestore';
 import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
-import { formatCurrency, formatQuando } from '@/lib/utils/format';
+import { diaBr, formatCurrency, formatQuando } from '@/lib/utils/format';
 import type { Order } from '@/types';
 import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
@@ -290,7 +290,7 @@ export default function PainelPedidos() {
     const d = o.payment?.paidAt as unknown;
     if (!d || o.status === 'cancelled') return false;
     const date = typeof d === 'object' && 'seconds' in (d as object) ? new Date((d as {seconds:number}).seconds * 1000) : new Date(d as string);
-    return date.toDateString() === new Date().toDateString();
+    return !Number.isNaN(date.getTime()) && diaBr(date) === diaBr(new Date());
   }).length;
 
   if (loading) return <PainelSkeleton rows={6} />;

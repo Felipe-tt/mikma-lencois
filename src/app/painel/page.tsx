@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase/db';
 import { collection, query, orderBy, limit, where, onSnapshot } from 'firebase/firestore';
 import type { Order } from '@/types';
-import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
+import { formatCurrency, formatTsDateTime, inicioDoDiaBr, inicioDoMesBr } from '@/lib/utils/format';
 import Link from 'next/link';
 import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { IconBox, IconMoney, IconCalendar, IconTrend, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
@@ -21,14 +21,6 @@ const LABEL: Record<string, string> = {
   shipped: 'A caminho', delivered: 'Entregue', cancelled: 'Cancelado',
 };
 
-function startOfMonthISO() {
-  const n = new Date();
-  return new Date(n.getFullYear(), n.getMonth(), 1).toISOString();
-}
-function startOfTodayISO() {
-  const n = new Date();
-  return new Date(n.getFullYear(), n.getMonth(), n.getDate()).toISOString();
-}
 
 export default function PainelDashboard() {
   const { user } = useAuth();
@@ -65,7 +57,7 @@ export default function PainelDashboard() {
       err => { console.error('[painel] pedidos recentes:', err); setRecent([]); setLoadError(true); }
     );
     const unsubMonthly = onSnapshot(
-      query(collection(db, 'orders'), where('createdAt', '>=', startOfMonthISO()), orderBy('createdAt', 'desc')),
+      query(collection(db, 'orders'), where('createdAt', '>=', inicioDoMesBr()), orderBy('createdAt', 'desc')),
       snap => setMonthly(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order))),
       err => { console.error('[painel] pedidos do mês:', err); setMonthly([]); setLoadError(true); }
     );
@@ -97,7 +89,7 @@ export default function PainelDashboard() {
   const counted = monthly.filter(o => PAID.has(o.status));
   // "Hoje" é pelo dia do PAGAMENTO: um PIX gerado ontem e pago hoje é
   // venda de hoje. Pedido sem paidAt (antigos) cai no createdAt.
-  const todayStart = Date.parse(startOfTodayISO());
+  const todayStart = Date.parse(inicioDoDiaBr());
   const paidMs = (o: Order) => {
     const p = o.payment?.paidAt as unknown;
     if (p && typeof p === 'object' && 'seconds' in p) return (p as { seconds: number }).seconds * 1000;
