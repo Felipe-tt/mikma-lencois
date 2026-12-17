@@ -601,13 +601,41 @@ describe('inventory: leitura só da equipe e revogação imediata', () => {
     await assertSucceeds(getDoc(doc(seller.firestore(), 'inventory/p1_v1')));
   });
 
+  // Marca gravada agora; o token antigo é de um login de 10 min atrás.
+  const agora = Math.floor(Date.now() / 1000);
+  const antes = agora - 600;
+
   it('vendedor removido perde o acesso na hora, mesmo com token antigo', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'inventory/p1_v1'), { productId: 'p1', quantity: 2, reserved: 0, history: [] });
-      await setDoc(doc(ctx.firestore(), 'staffRevoked/seller1'), { at: new Date() });
+      await setDoc(doc(ctx.firestore(), 'staffRevoked/seller1'), { at: Timestamp.fromMillis(agora * 1000) });
     });
-    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', auth_time: antes, ...MFA });
     await assertFails(getDoc(doc(seller.firestore(), 'inventory/p1_v1')));
+  });
+
+  it('marca sem hora bloqueia (não abre por engano)', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'inventory/p1_v1'), { productId: 'p1', quantity: 2, reserved: 0, history: [] });
+      await setDoc(doc(ctx.firestore(), 'staffRevoked/seller1'), { by: 'admin1' });
+    });
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', auth_time: agora + 60, ...MFA });
+    await assertFails(getDoc(doc(seller.firestore(), 'inventory/p1_v1')));
+  });
+
+  it('admin rebaixado a vendedor perde o poder de admin com o token antigo', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'products/p1'), { name: 'Lençol' });
+      await setDoc(doc(ctx.firestore(), 'staffRevoked/admin1'), { at: Timestamp.fromMillis(agora * 1000) });
+    });
+    const tokenAntigo = testEnv.authenticatedContext('admin1', { role: 'admin', auth_time: antes, ...MFA }).firestore();
+    await assertFails(getDoc(doc(tokenAntigo, 'inventory/p1_v1')));
+    await assertFails(deleteDoc(doc(tokenAntigo, 'users/buyer1')));
+    // Entrou de novo depois da troca: vale o papel novo (vendedor).
+    const novoLogin = testEnv.authenticatedContext('admin1', { role: 'seller', auth_time: agora + 60, ...MFA }).firestore();
+    await assertSucceeds(getDoc(doc(novoLogin, 'products/p1')));
+    await assertSucceeds(setDoc(doc(novoLogin, 'products/p1'), { name: 'Lençol 2' }));
+    await assertFails(deleteDoc(doc(novoLogin, 'users/buyer1')));
   });
 });
 
