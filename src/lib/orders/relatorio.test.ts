@@ -47,9 +47,23 @@ describe('resumoVendas', () => {
 });
 
 describe('partesDoPedido', () => {
+  it('taxa do cartão não entra como frete', () => {
+    // R$ 200 de produtos, R$ 20 de frete, R$ 9 de taxa do cartão.
+    const o = { items: [item('a', 20000)], totalCents: 22900, payment: { method: 'card', cardFeeCents: 900 } };
+    expect(partesDoPedido(o)).toEqual({ produtos: 20000, frete: 2000, desconto: 0, taxaCartao: 900 });
+    const r = resumoVendas([o]);
+    expect(r.shippingCents).toBe(2000);
+    expect(r.cardFeeCents).toBe(900);
+    expect(r.productsCents + r.shippingCents + r.cardFeeCents - r.discountCents).toBe(22900);
+  });
+
+  it('PIX não tem taxa do cartão', () => {
+    expect(partesDoPedido({ items: [item('a', 20000)], totalCents: 22000, payment: { method: 'pix', cardFeeCents: 900 } }).taxaCartao).toBe(0);
+  });
+
   it('troca sem nada a pagar fica zerada', () => {
     expect(partesDoPedido({ items: [item('b', 15000)], totalCents: 0, discountCents: 17000, troca: {} }))
-      .toEqual({ produtos: 0, frete: 0, desconto: 0 });
+      .toEqual({ produtos: 0, frete: 0, desconto: 0, taxaCartao: 0 });
   });
 });
 

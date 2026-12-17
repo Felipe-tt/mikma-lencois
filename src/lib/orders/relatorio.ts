@@ -29,25 +29,33 @@ export const ehTroca = (o: object) => !!(o as { troca?: unknown }).troca;
 
 const produtosDe = (o: PedidoRelatorio) => o.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
 
+/** Taxa do cartão repassada ao cliente (gravada no pedido desde a criação). */
+const taxaCartaoDe = (o: PedidoRelatorio) => {
+  const p = o.payment as { method?: string; cardFeeCents?: unknown } | undefined;
+  return p?.method === 'card' && typeof p.cardFeeCents === 'number' && p.cardFeeCents > 0 ? Math.round(p.cardFeeCents) : 0;
+};
+
 /**
- * Produtos, frete e desconto do pedido, com produtos + frete - desconto =
- * total. Frete = total - produtos + desconto: bate mesmo em pedido antigo
- * sem shippingCents gravado. Na troca, só a diferença paga: frete primeiro,
- * o resto como produto, sem desconto.
+ * Produtos, frete, taxa do cartão e desconto do pedido, com produtos +
+ * frete + taxa - desconto = total. Frete = total - produtos + desconto -
+ * taxa: bate mesmo em pedido antigo sem shippingCents gravado. Antes a taxa
+ * do cartão entrava como frete ("repassado às transportadoras"). Na troca,
+ * só a diferença paga: frete primeiro, o resto como produto, sem desconto.
  */
-export function partesDoPedido(o: PedidoRelatorio): { produtos: number; frete: number; desconto: number } {
+export function partesDoPedido(o: PedidoRelatorio): { produtos: number; frete: number; desconto: number; taxaCartao: number } {
   const desconto = o.discountCents ?? 0;
-  const frete = Math.max(0, o.totalCents - produtosDe(o) + desconto);
+  const resto = Math.max(0, o.totalCents - produtosDe(o) + desconto);
   if (ehTroca(o)) {
-    const freteTroca = Math.min(frete, o.totalCents);
-    return { produtos: o.totalCents - freteTroca, frete: freteTroca, desconto: 0 };
+    const freteTroca = Math.min(resto, o.totalCents);
+    return { produtos: o.totalCents - freteTroca, frete: freteTroca, desconto: 0, taxaCartao: 0 };
   }
-  return { produtos: produtosDe(o), frete, desconto };
+  const taxaCartao = Math.min(taxaCartaoDe(o), resto);
+  return { produtos: produtosDe(o), frete: resto - taxaCartao, desconto, taxaCartao };
 }
 
 export type ResumoVendas = {
   revenue: number; orders: number; avgTicket: number; refundedCents: number;
-  productsCents: number; shippingCents: number; discountCents: number;
+  productsCents: number; shippingCents: number; discountCents: number; cardFeeCents: number;
   topProducts: { name: string; qty: number; revenue: number }[];
 };
 
@@ -58,12 +66,13 @@ export function resumoVendas(pedidos: PedidoRelatorio[]): ResumoVendas {
   // Devoluções estornadas não contam como venda.
   const revenue = reais.reduce((s, o) => s + o.totalCents - refundedCents(o), 0);
   const refunded = reais.reduce((s, o) => s + refundedCents(o), 0);
-  let productsCents = 0, shippingCents = 0, discountCents = 0;
+  let productsCents = 0, shippingCents = 0, discountCents = 0, cardFeeCents = 0;
   for (const o of reais) {
     const p = partesDoPedido(o);
     productsCents += p.produtos;
     shippingCents += p.frete;
     discountCents += p.desconto;
+    cardFeeCents += p.taxaCartao;
   }
   const productMap: Record<string, { name: string; qty: number; revenue: number }> = {};
   for (const o of vendas) {
@@ -81,6 +90,7 @@ export function resumoVendas(pedidos: PedidoRelatorio[]): ResumoVendas {
     productsCents,
     shippingCents,
     discountCents,
+    cardFeeCents,
     topProducts: Object.values(productMap).sort((a, b) => b.revenue - a.revenue).slice(0, 10),
   };
 }
