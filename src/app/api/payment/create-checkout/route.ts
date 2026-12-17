@@ -15,6 +15,7 @@ import { computeCardTotalCents, cardInstallmentTotalCents, cardMinCents, maxInst
 import { createCheckoutSchema } from './schema';
 import { quoteOrder, recentPendingOrder, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abacatepayApi';
+import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { returnOrigin } from './returnOrigin';
 import { isGuestToken } from '@/lib/guestAccess';
@@ -301,14 +302,14 @@ export async function POST(req: NextRequest) {
 
     const checkText = await checkRes.text();
     // Idem: no sucesso a resposta pode trazer os dados do cliente.
-    if (!checkRes.ok) console.error('AbacatePay checkout status:', checkRes.status, 'body:', checkText.slice(0, 1000));
+    if (!checkRes.ok) console.error('AbacatePay checkout status:', checkRes.status, 'body:', providerErrorBody(false, checkText));
 
     const checkout = checkRes.ok ? parseAbacateData<{ id?: string; url?: string }>(checkText) : null;
     if (!checkout?.id || !checkout.url) {
       Sentry.captureMessage('AbacatePay recusou create checkout', {
         level: 'error',
         tags: { route: 'create-checkout', abacatePayStatus: String(checkRes.status) },
-        extra: { orderId, responseBody: checkText.slice(0, 1000) },
+        extra: { orderId, responseBody: providerErrorBody(checkRes.ok, checkText) },
       });
       await rollbackUnpaidOrder(orderId);
       // Apaga o produto temporário (best-effort). Com await: no Cloud Run a
@@ -396,7 +397,7 @@ async function chargeCardOnSite(input: {
       Sentry.captureMessage('Cartão no site sem resposta da AbacatePay', {
         level: 'warning',
         tags: { route: 'create-checkout', abacatePayStatus: String(res.status) },
-        extra: { orderId, error: res.error.slice(0, 500) },
+        extra: { orderId, error: providerErrorBody(false, res.error, 500) },
       });
       const at = new Date().toISOString();
       await orderRef.update({
@@ -421,7 +422,7 @@ async function chargeCardOnSite(input: {
       Sentry.captureMessage('AbacatePay recusou cartão no site (configuração)', {
         level: 'error',
         tags: { route: 'create-checkout', abacatePayStatus: String(res.status) },
-        extra: { orderId, error: res.error.slice(0, 500) },
+        extra: { orderId, error: providerErrorBody(false, res.error, 500) },
       });
       return NextResponse.json({ error: 'O pagamento com cartão no site está indisponível agora. Use a página de pagamento.', code: 'UNAVAILABLE' }, { status: 503 });
     }
