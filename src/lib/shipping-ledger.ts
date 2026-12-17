@@ -13,7 +13,7 @@
  * prejuízo acumulado passa do teto configurado em settings.freeShippingMaxLossCents.
  */
 import { adminDb } from '@/lib/firebase/admin';
-import { FieldValue } from 'firebase-admin/firestore';
+import { FieldValue, type DocumentReference, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
 import { uberSpentCents, type UberCostFields } from '@/lib/uberCost';
 import { CUSTOS_COLLECTION, CUSTOS_DOC, comCustosInternos, type CustosInternos } from '@/lib/orders/custosInternos';
@@ -126,26 +126,67 @@ export async function readShippingLedger(): Promise<ShippingLedger> {
   return { collectedCents, spentCents, balanceCents: collectedCents - spentCents, updatedAt: at?.toDate?.().toISOString() };
 }
 
-/** Refaz o caixa de frete lendo todos os pedidos (ao apagar pedido, no botão Recalcular e 1 vez por dia). */
+const ORDER_FIELDS = ['status', 'shippingCents', 'payment.abacateSandbox', 'delivery.carrier', 'delivery.shippingCostCents', 'delivery.realPriceCents',
+  'delivery.uberSandbox', 'delivery.uberDirectDeliveryId', 'delivery.uberFinalFeeCents', 'delivery.uberReturn'];
+const CUSTOS_FIELDS = ['shippingCostCents', 'uberFinalFeeCents', 'uberReturnFees', 'realPriceCents'];
+// Status fora de COLLECTED_STATUSES (types/index.ts, OrderStatus).
+const NOT_COLLECTED_STATUSES = ['pending_payment', 'payment_expired', 'cancelled'];
+const GET_ALL_CHUNK = 300;
+
+async function getAllSelected(refs: DocumentReference[], fieldMask: string[]): Promise<DocumentSnapshot[]> {
+  const out: DocumentSnapshot[] = [];
+  for (let i = 0; i < refs.length; i += GET_ALL_CHUNK) {
+    out.push(...await adminDb.getAll(...refs.slice(i, i + GET_ALL_CHUNK), { fieldMask }));
+  }
+  return out.filter(s => s.exists);
+}
+
+/** O custo do pedido pode vir dos custos internos (se não, o pedido não muda a conta, ver ledgerFromOrders). */
+function custosMatter(o: LedgerOrder): boolean {
+  const d = o.delivery;
+  if (!d || d.uberSandbox) return false;
+  return typeof d.shippingCostCents === 'number'
+    || (SHIPPED_STATUSES.has(o.status ?? '') && isManualDispatch((d.carrier ?? '') as CarrierKey));
+}
+
+/**
+ * Refaz o caixa de frete a partir dos pedidos (ao apagar pedido, no botão
+ * Recalcular e 1 vez por dia). Mesmo resultado de somar todos os pedidos,
+ * mas lê só os que podem entrar na conta: os pagos, os outros com custo de
+ * envio gravado (no pedido antigo ou nos custos internos) e os custos
+ * internos só desses. PIX vencido e pedido sem despacho ficam de fora.
+ */
 export async function recomputeShippingLedger(): Promise<ShippingLedger> {
+  const orders = adminDb.collection('orders');
   // Custos de pedidos novos ficam em orders/{id}/interno/custos; os
   // antigos ainda têm os campos no pedido (comCustosInternos junta os dois).
-  const [snap, custosSnap] = await Promise.all([
-    adminDb.collection('orders')
-      .select('status', 'shippingCents', 'payment.abacateSandbox', 'delivery.carrier', 'delivery.shippingCostCents', 'delivery.realPriceCents', 'delivery.uberSandbox',
-        'delivery.uberDirectDeliveryId', 'delivery.uberFinalFeeCents', 'delivery.uberReturn')
-      .get(),
-    adminDb.collectionGroup(CUSTOS_COLLECTION).get(),
+  const [collectedSnap, legacySnap, custosSnap] = await Promise.all([
+    orders.where('status', 'in', [...COLLECTED_STATUSES]).select(...ORDER_FIELDS).get(),
+    orders.where('status', 'in', NOT_COLLECTED_STATUSES).orderBy('delivery.shippingCostCents').select(...ORDER_FIELDS).get(),
+    adminDb.collectionGroup(CUSTOS_COLLECTION).orderBy('shippingCostCents').select(...CUSTOS_FIELDS).get(),
   ]);
+  const byId = new Map<string, LedgerOrder>();
+  for (const d of [...collectedSnap.docs, ...legacySnap.docs]) byId.set(d.id, d.data() as LedgerOrder);
+
   const custos = new Map<string, CustosInternos>();
   for (const c of custosSnap.docs) {
     const order = c.ref.parent.parent;
     if (c.id === CUSTOS_DOC && order?.parent.id === 'orders') custos.set(order.id, c.data() as CustosInternos);
   }
-  const { collectedCents, spentCents } = ledgerFromOrders(snap.docs.map(d => {
-    const o = d.data() as LedgerOrder;
-    return o.delivery ? { ...o, delivery: comCustosInternos(o.delivery, custos.get(d.id)) } : o;
-  }));
+  // Pedido não pago com custo só nos custos internos (despachado e cancelado
+  // depois). Pedido apagado não volta no getAll e sai da conta.
+  const missing = [...custos.keys()].filter(id => !byId.has(id)).map(id => orders.doc(id));
+  for (const s of await getAllSelected(missing, ORDER_FIELDS)) byId.set(s.id, s.data() as LedgerOrder);
+  // Custos internos sem shippingCostCents ainda podem mudar a conta do pedido
+  // despachado (taxa final da Uber, custo cotado do envio manual antigo).
+  const custosRefs = [...byId].filter(([id, o]) => !custos.has(id) && custosMatter(o))
+    .map(([id]) => orders.doc(id).collection(CUSTOS_COLLECTION).doc(CUSTOS_DOC));
+  for (const s of await getAllSelected(custosRefs, CUSTOS_FIELDS)) {
+    custos.set(s.ref.parent.parent!.id, s.data() as CustosInternos);
+  }
+
+  const { collectedCents, spentCents } = ledgerFromOrders([...byId].map(([id, o]) =>
+    o.delivery ? { ...o, delivery: comCustosInternos(o.delivery, custos.get(id)) } : o));
   await LEDGER_REF().set({ collectedCents, spentCents, updatedAt: FieldValue.serverTimestamp() });
   return { collectedCents, spentCents, balanceCents: collectedCents - spentCents, updatedAt: new Date().toISOString() };
 }
