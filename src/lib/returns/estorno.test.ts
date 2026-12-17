@@ -41,7 +41,6 @@ describe('tetoDoPedido', () => {
   });
   it('estorno que falhou ou sem estorno não conta', () => {
     expect(tetoDoPedido(38190, [{ estorno: { status: 'falhou', cents: 38190 } }, {}], 38190)).toEqual({ ok: true });
-    });
   });
 });
 
