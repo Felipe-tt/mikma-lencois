@@ -25,7 +25,7 @@ describe('GET /api/user/export', () => {
     trusted = true;
     vi.mocked(rateLimit).mockResolvedValue(true);
     seed('users/cliente1', { name: 'Maria', passwordHash: 'h', cpfEnc: 'x', phoneEnc: 'y', cpfHash: 'z' });
-    seed('orders/meu', { userId: 'cliente1', totalCents: 100, delivery: { carrier: 'correios_sedex', priceCents: 2000, realPriceCents: 1500 } });
+    seed('orders/meu', { userId: 'cliente1', totalCents: 100, cpfHash: 'h', delivery: { carrier: 'correios_sedex', priceCents: 2000, realPriceCents: 1500 } });
     seed('orders/alheio', { userId: 'cliente2', totalCents: 999 });
     seed('reviews/r1', { userId: 'cliente1', rating: 5 });
     seed('reviews/r2', { userId: 'cliente2', rating: 1 });
@@ -55,6 +55,7 @@ describe('GET /api/user/export', () => {
     expect(data.user).toEqual({ uid: 'cliente1', name: 'Maria', cpf: '52998224725', phone: '47999990000' });
     expect(data.orders.map((o: { id: string }) => o.id)).toEqual(['meu']);
     expect(data.orders[0].delivery).toEqual({ carrier: 'correios_sedex', priceCents: 2000 });
+    expect(data.orders[0]).not.toHaveProperty('cpfHash');
     expect(data.reviews).toEqual([{ id: 'r1', userId: 'cliente1', rating: 5 }]);
     expect(data.passkeys).toEqual([{ name: 'Celular', createdAt: 'c' }]);
     expect(data.savedCards).toEqual([{ brand: 'visa', last4: '4242' }]);
