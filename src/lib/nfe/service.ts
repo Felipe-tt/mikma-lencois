@@ -10,7 +10,7 @@ import {
   type IbsCbsSN, type NfeOrder, type NfeOrderItem,
 } from './payload';
 import { loadCertificate } from './certificate';
-import { ibgeFromCep } from './ibge';
+import { municipioDoCep, type MunicipioCep } from './ibge';
 import { authorize, cancel, consult, inutilizar, type SefazCert } from './sefaz';
 import type { NfeRecord, NfeStatus } from './types';
 import { MAX_RETENTATIVAS, retentativaNfe } from './retentativa';
@@ -123,6 +123,12 @@ const norm = (v: unknown) => foldText(String(v ?? '')).trim();
 /** Cliente da mesma cidade da loja: o código IBGE já é conhecido (sem consulta). */
 function sameCityCode(addr: { city?: string; state?: string } | undefined, config: NfeConfig): string | null {
   return addr && norm(addr.city) === norm(config.municipio) && norm(addr.state) === norm(config.ufEmitente) ? config.codMunicipio : null;
+}
+
+/** Município do cliente: o da nota já montada, o da loja ou o da consulta do CEP. */
+async function municipioDestino(current: NfeRecord | undefined, addr: { cep?: string; city?: string; state?: string } | undefined, config: NfeConfig): Promise<MunicipioCep> {
+  const conhecido = current?.cMunDest ?? sameCityCode(addr, config);
+  return conhecido ? { ibge: conhecido } : municipioDoCep(addr?.cep ?? '', addr?.state ?? '');
 }
 
 /** Grava a nota autorizada (registro + XML) a partir do envio ou da consulta. */
@@ -326,27 +332,45 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
   const customer = await loadCustomer(order);
   const nfeOrder = { id: orderId, ...order } as NfeOrder;
   const problems = nfeProblems(nfeOrder, customer, config, homologacao);
-  const cMunDest = problems.length === 0 ? (current?.cMunDest ?? sameCityCode(order.address, config) ?? await ibgeFromCep(order.address?.cep ?? '', order.address?.state ?? '')) : null;
-  if (problems.length === 0 && !cMunDest) problems.push('não foi possível achar o município do CEP do cliente (tente de novo em instantes)');
-  if (problems.length > 0) {
-    const mensagem = `Faltam dados: ${problems.join('; ')}`;
+  const municipio = problems.length === 0 ? await municipioDestino(current, order.address, config) : null;
+  const cMunDest = municipio && 'ibge' in municipio ? municipio.ibge : null;
+  const falha = municipio && 'falha' in municipio ? municipio.falha : null;
+  // Consulta do CEP fora do ar: não é dado faltando. Fica na fila e o cron
+  // tenta de novo com espera, como a falha passageira da SEFAZ.
+  const passageira = falha === 'indisponivel';
+  // Só conta como nova tentativa se a anterior já era essa mesma falha.
+  const feitas = passageira && current?.status === 'pendente_dados' && current.passageira ? (current.retentativas ?? 0) + 1 : 0;
+  const retentar = passageira && feitas < MAX_RETENTATIVAS;
+  if (falha === 'invalido') problems.push('o CEP do cliente não foi encontrado ou não é do estado informado (corrija o endereço)');
+  if (problems.length > 0 || passageira) {
+    const mensagem = !passageira ? `Faltam dados: ${problems.join('; ')}`
+      : retentar ? 'A consulta do município pelo CEP do cliente falhou agora. O sistema tenta de novo sozinho.'
+        : `A consulta do município pelo CEP do cliente falhou (sem sucesso em ${feitas} novas tentativas automáticas; emita de novo pelo painel do pedido).`;
     // Relido na transação: outra emissão (webhook, cron, painel) pode ter
     // reservado número e enviado a nota nesse meio tempo, e gravar por cima
     // apagaria a chave dela (o pedido ficaria com duas notas).
-    const status = await adminDb.runTransaction(async (tx): Promise<NfeStatus> => {
+    const status = await adminDb.runTransaction(async (tx): Promise<NfeStatus | 'retentar'> => {
       const prev = (await tx.get(orderRef(orderId))).get(field) as NfeRecord | undefined;
       if (prev && IN_FLIGHT_OR_DONE.has(prev.status)) return prev.status;
       // Só a rejeitada tem número reservado e sem nota. O de uma nota
       // cancelada já foi usado: não volta, nem para inutilizar.
       const st: NfeStatus = prev?.status === 'erro' && prev.numero ? 'erro' : 'pendente_dados';
       const now = new Date().toISOString();
+      const { passageira: _p, retentativas: _r, ...resto } = prev ?? {};
+      const fila = st === 'pendente_dados' && retentar;
       tx.update(orderRef(orderId), {
-        [field]: { ...(prev ?? {}), environment: env, status: st, attempt: prev?.attempt ?? 0, requestedAt: prev?.requestedAt ?? now, updatedAt: now, mensagem },
-        ...semMarcadorPendente(env),
+        [field]: {
+          ...(st === 'pendente_dados' ? resto : prev ?? {}), environment: env, status: st, attempt: prev?.attempt ?? 0,
+          requestedAt: prev?.requestedAt ?? now, updatedAt: now, mensagem,
+          ...(st === 'pendente_dados' && passageira ? { retentativas: feitas } : {}),
+          ...(fila ? { passageira: true } : {}),
+        },
+        ...(fila ? (env === 'producao' ? { nfePendente: true } : {}) : semMarcadorPendente(env)),
       });
-      return st;
+      return fila ? 'retentar' : st;
     });
     if (status === 'processando') return syncNfe(orderId, env);
+    if (status === 'retentar') return 'pendente_dados';
     if (status !== 'erro' && status !== 'pendente_dados') return status;
     await notify(orderId, env, mensagem);
     return status;
@@ -404,6 +428,8 @@ export async function retryNfePassageira(orderId: string, env: NfeEnvironment, n
   const rec = (await orderRef(orderId).get()).get(field) as NfeRecord | undefined;
   if (!rec) throw new NfeError('Este pedido ainda não tem nota.');
   if (retentativaNfe(rec, now) !== 'agora') return rec.status;
+  // Parada na consulta do município: nenhum número usado, emite de novo.
+  if (rec.status === 'pendente_dados') return issueNfe(orderId, env, { by: 'cron' });
   const { cert, config } = await loadContext();
   if (!cert) return rec.status;
   const feitas = rec.retentativas ?? 0;
@@ -630,8 +656,13 @@ export async function issueNfeDevolucao(orderId: string, key: string, env: NfeEn
 
   const customer = await loadCustomer(order);
   const nfeOrder = { id: orderId, ...order } as NfeOrder;
-  const cMunDest = current?.cMunDest ?? sameCityCode(order.address, config) ?? await ibgeFromCep(order.address?.cep ?? '', order.address?.state ?? '');
-  if (!cMunDest) throw new NfeError('Não foi possível achar o município do CEP do cliente. Tente de novo em instantes.');
+  const municipio = await municipioDestino(current, order.address, config);
+  if ('falha' in municipio) {
+    throw new NfeError(municipio.falha === 'invalido'
+      ? 'O CEP do cliente não foi encontrado ou não é do estado informado. Corrija o endereço do pedido.'
+      : 'Não foi possível consultar o município do CEP do cliente agora. Tente de novo em instantes.');
+  }
+  const cMunDest = municipio.ibge;
   const espelho = await espelhoDaVenda(orderId, venda, config);
 
   const rec = await adminDb.runTransaction(async (tx): Promise<NfeRecord | NfeStatus> => {
