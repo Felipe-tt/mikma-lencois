@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { withPii } from '@/lib/piiCrypto';
-import { getSettings, getPauseNoticeNow } from '@/lib/settings';
+import { getSettingsNow } from '@/lib/settings';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { tooManyRequests } from '@/lib/security';
 import { guardGuestPayment } from '@/lib/guestGuard';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { abacatePayKey } from '@/lib/abacatepayApi';
 
-type Settings = Awaited<ReturnType<typeof getSettings>>;
+type Settings = Awaited<ReturnType<typeof getSettingsNow>>['settings'];
 
 export type PaymentCaller = {
   decoded: DecodedIdToken;
@@ -61,9 +61,9 @@ export async function openPayment(
     return tooManyRequests(rateLimitRetryAfter(uidKey));
   }
 
-  const settings = await getSettings();
-  // Vendas pausadas no painel: nenhum pedido novo é criado.
-  const paused = await getPauseNoticeNow();
+  // Lidas agora (não do cache de 1 min da instância): o que se cobra segue
+  // o que o painel acabou de salvar. Vendas pausadas: nenhum pedido novo.
+  const { settings, pausedNotice: paused } = await getSettingsNow();
   if (paused) return NextResponse.json({ error: paused, code: 'sales_paused' }, { status: 503 });
 
   const abacateSandbox = !!settings.abacatePaySandboxMode;

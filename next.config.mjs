@@ -1,4 +1,5 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
+import { fileURLToPath } from 'node:url';
 
 // Identifica este build no navegador e no servidor (ver /api/version e
 // lib/chunkErrorReload.ts): uma aba aberta antes de um deploy que quebra ao
@@ -19,6 +20,10 @@ const nextConfig = {
   // da URL chega no mesmo envio. Dados da loja ficam em funções 'use cache'
   // (lib/catalog, lib/settings) que o painel limpa por tag ao salvar.
   cacheComponents: true,
+  // O revalidateTag do painel vale nas duas instâncias do Cloud Run: o
+  // cache continua em memória, só as tags limpas passam pelo Firestore
+  // (ver src/lib/cacheTagSync.mjs).
+  cacheHandlers: { default: fileURLToPath(new URL('./src/lib/cacheTagSync.mjs', import.meta.url)) },
   // Mesmo comportamento de antes (sem valor, o Next já usava false), só sem
   // o aviso no build. Ligar exige testar a navegação e a retomada do PPR.
   partialPrefetching: false,

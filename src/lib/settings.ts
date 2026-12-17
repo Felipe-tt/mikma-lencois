@@ -26,6 +26,32 @@ export async function getSettings(): Promise<StoreSettings> {
   }
 }
 
+/** Esquece o cache de 1 min desta instância (o painel acabou de salvar). */
+export function clearSettingsCache(): void {
+  cached = null;
+  cachedAt = 0;
+}
+
+/**
+ * Configurações e aviso de pausa lidos agora, numa leitura só, para o que
+ * cobra (pagamento, cotação do checkout). O cache de 1 min é por instância
+ * do Cloud Run e o painel só limpa a que recebeu o pedido: na outra, o
+ * pagamento podia sair com o desconto PIX, o frete ou o modo de teste de
+ * até 1 min atrás. Também renova o cache desta instância.
+ */
+export async function getSettingsNow(): Promise<{ settings: StoreSettings; pausedNotice: string | null }> {
+  try {
+    const snap = await adminDb.collection('settings').doc('store').get();
+    const data = snap.exists ? snap.data() : undefined;
+    cached = withStoreDefaults(data);
+    cachedAt = Date.now();
+    return { settings: cached, pausedNotice: pauseNotice((data ?? {}) as PauseSettings) };
+  } catch {
+    // Mesmo pior caso do getSettings: valores padrão, sem bloquear a venda.
+    return { settings: STORE_DEFAULTS, pausedNotice: null };
+  }
+}
+
 /**
  * O que o site anuncia segue o que a cotação cobra: com o frete grátis
  * suspenso pelo teto do caixa de frete, o valor mínimo vira 0 (some a barra
