@@ -93,17 +93,29 @@ export default function PerfilPage() {
     setSaving(true); setError('');
     try {
       await setDoc(doc(db, 'users', user.uid), { name: clean }, { merge: true });
-      if (onlyDigits(phone) !== onlyDigits(savedPhone)) await saveMyPii(user, { phone: onlyDigits(phone) });
-      setSavedPhone(phone);
       setSavedName(clean);
       // Atualiza também o nome do login, que é o que aparece em "Olá, X".
       if (auth.currentUser) await updateProfile(auth.currentUser, { displayName: clean }).catch(() => {});
-      flashSaved();
     } catch {
       setError('Não foi possível salvar. Verifique sua conexão e tente de novo.');
-    } finally {
       setSaving(false);
+      return;
     }
+    // O servidor confere o celular (DDD e número de verdade) e responde o
+    // motivo: antes qualquer recusa aparecia como falha de conexão.
+    if (onlyDigits(phone) !== onlyDigits(savedPhone)) {
+      try {
+        await saveMyPii(user, { phone: onlyDigits(phone) });
+        setSavedPhone(phone);
+      } catch (err) {
+        setPhoneErr(userMessage(err, 'Não foi possível salvar o celular. Tente de novo.'));
+        setSaving(false);
+        document.getElementById('perfil-phone')?.focus();
+        return;
+      }
+    }
+    setSaving(false);
+    flashSaved();
   };
 
   const handleExport = async () => {
@@ -224,7 +236,7 @@ export default function PerfilPage() {
                   aria-invalid={!!phoneErr} aria-describedby={phoneErr ? 'perfil-phone-err' : 'perfil-phone-dica'}
                   className={`input ${phoneErr ? '!border-red-400' : ''}`} />
                 {phoneErr
-                  ? <p id="perfil-phone-err" className="mt-1.5 text-[11.5px] text-red-600">{phoneErr}</p>
+                  ? <p id="perfil-phone-err" role="alert" className="mt-1.5 text-[11.5px] text-red-600">{phoneErr}</p>
                   : <p id="perfil-phone-dica" className="mt-1.5 text-[11.5px] text-faint">Para avisos da entrega. Já vem preenchido no checkout.</p>}
               </div>
               {cpf && (
@@ -505,14 +517,14 @@ function AddressForm({ initial, onSave, onCancel }: { initial: Address; onSave: 
         {errors.cep && <p id="perfil-cep-err" className="mt-1.5 text-[11.5px] text-red-600">{errors.cep}</p>}
         {!errors.cep && cepMsg && <p id="perfil-cep-msg" role="status" className="mt-1.5 text-[11.5px] text-mid">{cepMsg}</p>}
       </div>
-      {field('street', 'Logradouro', { placeholder: 'Rua, Avenida, Travessa…', autoComplete: 'address-line1' })}
+      {field('street', 'Logradouro', { maxLength: 120, placeholder: 'Rua, Avenida, Travessa…', autoComplete: 'address-line1' })}
       <div className="grid grid-cols-2 gap-3">
-        {field('number', 'Número', { placeholder: '123 ou S/N', autoComplete: 'off' })}
-        {field('complement', 'Complemento', { placeholder: 'Opcional', autoComplete: 'address-line2' })}
+        {field('number', 'Número', { maxLength: 20, placeholder: '123 ou S/N', autoComplete: 'off' })}
+        {field('complement', 'Complemento', { maxLength: 60, placeholder: 'Opcional', autoComplete: 'address-line2' })}
       </div>
-      {field('neighborhood', 'Bairro', { autoComplete: 'address-level3' })}
+      {field('neighborhood', 'Bairro', { maxLength: 80, autoComplete: 'address-level3' })}
       <div className="grid grid-cols-[1fr_96px] gap-3">
-        {field('city', 'Cidade', { autoComplete: 'address-level2' })}
+        {field('city', 'Cidade', { maxLength: 80, autoComplete: 'address-level2' })}
         <div>
           <label htmlFor="perfil-state" className="label">UF</label>
           <Select
