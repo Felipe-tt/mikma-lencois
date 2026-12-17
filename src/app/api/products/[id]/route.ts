@@ -4,7 +4,7 @@ import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema } from '@/lib/security';
+import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema, productImagePath } from '@/lib/security';
 import { revalidateProduct } from '@/lib/revalidateProduct';
 import { publicProduct } from '@/lib/utils/serialize';
 
@@ -90,16 +90,17 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     );
   }
 
-  // Apaga imagens do Storage (evita arquivos órfãos acumulando custo)
-  const images: string[] = productData?.images ?? [];
+  // Apaga imagens do Storage (evita arquivos órfãos acumulando custo). Só as
+  // fotos da pasta products/ do bucket da loja: o painel grava `images`
+  // direto no Firestore, e uma URL montada apontando para outro arquivo
+  // (nota fiscal, anexo de cliente) fazia o Admin SDK apagá-lo aqui.
+  const rawImages: unknown = productData?.images;
+  const images: unknown[] = Array.isArray(rawImages) ? rawImages : [];
   await Promise.allSettled(
     images.map(url => {
-      try {
-        const m = url.match(/\/o\/(.+?)\?/);
-        if (!m) return Promise.resolve();
-        const storagePath = decodeURIComponent(m[1]);
-        return adminStorage.bucket().file(storagePath).delete({ ignoreNotFound: true });
-      } catch { return Promise.resolve(); }
+      const storagePath = productImagePath(url);
+      if (!storagePath) return Promise.resolve();
+      return adminStorage.bucket().file(storagePath).delete({ ignoreNotFound: true });
     })
   );
 

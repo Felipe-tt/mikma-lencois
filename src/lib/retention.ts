@@ -20,6 +20,7 @@ import type { StoredFiles } from '@/lib/storageFiles';
  * - pedido de "Avise-me quando chegar": 1 ano;
  * - fila da manutenção: 30 dias;
  * - login confiável: 180 dias;
+ * - notificações do sino da equipe: 90 dias;
  * - links por e-mail (confirmar login, senha nova, cadastro): 1 dia depois
  *   de vencer.
  * A mesma rotina criptografa o CPF e o telefone que ainda estejam em claro
@@ -50,6 +51,8 @@ export const RETENTION = {
    * lista toda sai quando a conta passa esse tempo sem login.
    */
   knownDeviceDays: 400,
+  /** Notificações do sino da equipe (notifications/seller/items). */
+  sellerNotificationDays: 90,
 } as const;
 
 /** Data limite: o que foi criado antes dela passou do prazo. */
@@ -115,6 +118,8 @@ interface RetentionResult {
   emailLinksDeleted: number;
   /** Listas de aparelhos de contas sem login há 13 meses. */
   deviceListsDeleted: number;
+  /** Notificações do sino da equipe com mais de 90 dias. */
+  sellerNotificationsDeleted: number;
 }
 
 // Por rodada: a rotina roda todo dia, então o que sobrar sai no dia seguinte
@@ -126,7 +131,7 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
   const r: RetentionResult = {
     piiEncrypted: 0, ordersAnonymized: 0, orderIpsRemoved: 0, guestsDeleted: 0, restockDeleted: 0, queueDeleted: 0, riskMoved: 0,
     nfeDeleted: 0, conversationsDeleted: 0, returnsDeleted: 0, piiLogDeleted: 0, attachmentsPrivatized: 0, orphanPhotosDeleted: 0,
-    loginTicketsDeleted: 0, emailLinksDeleted: 0, deviceListsDeleted: 0,
+    loginTicketsDeleted: 0, emailLinksDeleted: 0, deviceListsDeleted: 0, sellerNotificationsDeleted: 0,
   };
 
   // Perfis antigos com CPF/telefone em claro: criptografa (ver lib/piiCrypto.ts).
@@ -299,6 +304,13 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
   const devices = await db.collection('userDevices').where('updatedAt', '<', cutoffIso(now, RETENTION.knownDeviceDays)).limit(BATCH).get();
   await Promise.all(devices.docs.map(d => d.ref.delete()));
   r.deviceListsDeleted = devices.size;
+
+  // Sino da equipe: cada pedido, entrega e alerta vira uma linha que ficava
+  // para sempre. O createdAt é Timestamp do servidor (serverTimestamp).
+  const bell = await db.collection('notifications').doc('seller').collection('items')
+    .where('createdAt', '<', new Date(now.getTime() - RETENTION.sellerNotificationDays * DAY_MS)).limit(BATCH).get();
+  await Promise.all(bell.docs.map(d => d.ref.delete()));
+  r.sellerNotificationsDeleted = bell.size;
 
   return r;
 }

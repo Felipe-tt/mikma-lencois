@@ -13,6 +13,7 @@ import { notifyInApp } from '@/lib/push/notifyInApp';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { computeCardTotalCents, cardInstallmentTotalCents, cardMinCents, maxInstallments } from '@/lib/orderPricing';
 import { createCheckoutSchema } from './schema';
+import { isSameOrderRequest } from '@/lib/orders/sameOrder';
 import { quoteOrder, recentPendingOrder, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abacatepayApi';
 import { providerErrorBody } from '@/lib/sentryPrivacy';
@@ -115,7 +116,7 @@ export async function POST(req: NextRequest) {
       const existing = recent?.data;
       if (
         recent && existing &&
-        existing.totalCents === totalCents &&
+        isSameOrderRequest(existing, { items: verifiedItems, address, carrier: matchedShipping.carrier, couponCode, totalCents }) &&
         existing.payment?.installments === parsedInstallments &&
         existing.payment?.checkoutUrl
       ) {

@@ -169,6 +169,16 @@ describe('nfewizard-io com SEFAZ simulada', () => {
     expect(r.ok).toBe(true);
   }, 60_000);
 
+  it('cancelamento: evento recusado sem "Rejeição" no texto não conta como cancelado; 155 conta', async () => {
+    const chave = '42261029966649000143550010000000071876543210';
+    const evento = (cStat: string, motivo: string) => (body: string) => soap(`<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4"><retEnvEvento versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe"><idLote>1</idLote><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>128</cStat><xMotivo>Lote de Evento Processado</xMotivo><retEvento versao="1.00"><infEvento><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>${cStat}</cStat><xMotivo>${motivo}</xMotivo><chNFe>${chaveOf(body)}</chNFe><tpEvento>110111</tpEvento><nSeqEvento>1</nSeqEvento></infEvento></retEvento></retEnvEvento></nfeResultMsg>`);
+    const args = { chave, nProt: '342260000099999', justificativa: 'Venda cancelada a pedido do cliente', dhEvento: '2026-10-27T13:00:00-03:00', ufCode: 42 };
+    reply = evento('501', 'Prazo de cancelamento superior ao previsto na legislacao');
+    expect(await cancel('homologacao', cert, 'SC', CNPJ, args)).toEqual({ ok: false, motivo: '501 Prazo de cancelamento superior ao previsto na legislacao' });
+    reply = evento('155', 'Cancelamento homologado fora de prazo');
+    expect((await cancel('homologacao', cert, 'SC', CNPJ, args)).ok).toBe(true);
+  }, 60_000);
+
   it('gera a DANFE em PDF a partir do XML autorizado', async () => {
     const { nfe, chave } = buildNfe(order, customer, config, { numero: 10, serie: 1, cNF: '99887766', dhEmi: '2026-10-27T12:00:00-03:00', homologacao: true, cMunDest: '3550308' });
     reply = autorizada;

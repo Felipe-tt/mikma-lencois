@@ -226,18 +226,31 @@ export async function requireTrustedUser(req: NextRequest): Promise<DecodedIdTok
  * na hora de excluir o produto/rascunho, o delete usa o Admin SDK, que
  * ignora storage.rules.
  */
-function isValidProductImageUrl(url: string): boolean {
+/**
+ * Caminho no Storage de uma foto de produto da loja (bucket do projeto,
+ * pasta products/), ou null para qualquer outra URL. Quem apaga arquivo a
+ * partir de uma URL salva só apaga o que esta função devolver.
+ */
+export function productImagePath(url: unknown): string | null {
+  if (typeof url !== 'string') return null;
   try {
     const u = new URL(url);
-    if (u.hostname !== 'firebasestorage.googleapis.com') return false;
+    if (u.protocol !== 'https:' || u.hostname !== 'firebasestorage.googleapis.com') return null;
     const m = u.pathname.match(/^\/v0\/b\/([^/]+)\/o\/(.+)$/);
-    if (!m) return false;
+    if (!m) return null;
     const [, bucket, encodedPath] = m;
-    if (bucket !== (process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? '')) return false;
-    return decodeURIComponent(encodedPath).startsWith('products/');
+    const expected = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? '';
+    if (!expected || bucket !== expected) return null;
+    const path = decodeURIComponent(encodedPath);
+    if (!path.startsWith('products/') || path.split('/').includes('..')) return null;
+    return path;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function isValidProductImageUrl(url: string): boolean {
+  return productImagePath(url) !== null;
 }
 
 export const productImageUrlSchema = z

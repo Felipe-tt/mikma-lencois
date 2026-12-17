@@ -89,7 +89,9 @@ export default async function SobrePage() {
           ficava com 18% de opacidade atrás do título, lavada e sem leitura. */}
       <div className="theme-locked relative overflow-hidden bg-ink">
         <div className="pointer-events-none absolute inset-0 select-none">
-          <Image src="/sobre-bg.jpg" alt="Fachada da fábrica da Mikma em Blumenau" fill priority sizes="100vw" className="object-cover object-center" />
+          {/* Maior elemento da primeira tela (LCP): priority só pré-carrega,
+              sem fetchPriority a foto vinha com prioridade baixa. */}
+          <Image src="/sobre-bg.jpg" alt="Fachada da fábrica da Mikma em Blumenau" fill priority fetchPriority="high" sizes="100vw" className="object-cover object-center" />
           <div className="absolute inset-0 bg-[linear-gradient(100deg,rgba(30,18,8,0.88)_0%,rgba(30,18,8,0.7)_42%,rgba(30,18,8,0.15)_100%)]" />
         </div>
         <div className="container-shop relative z-10 pt-24 pb-16 sm:pt-36 sm:pb-24 lg:pt-44 lg:pb-28">

@@ -2,7 +2,7 @@
 import { variantLabel } from '@/lib/variantLabel';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import Image from 'next/image';
-import { interestFreeHint } from '@/lib/orderPricing';
+import { cardMinCents, computePixDiscountCents, interestFreeHint } from '@/lib/orderPricing';
 import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { SwipeToDismiss } from '@/components/ui/SwipeToDismiss';
@@ -73,6 +73,8 @@ export default function CartPage() {
   const [pausedNotice, setPausedNotice] = useState<string | null>(null);
   const [pixRule, setPixRule] = useState<{ thresholdCents: number; pct: number } | null>(null);
   const [cardFees, setCardFees] = useState<PublicCardFees>(() => publicCardFees(undefined));
+  // Mínimo para pagar no cartão (painel): abaixo dele o checkout só aceita PIX.
+  const [cardMin, setCardMin] = useState(cardMinCents());
   const headingRef = useRef<HTMLHeadingElement>(null);
   // Frete da entrega mais barata para o CEP (CartShipping); null = sem CEP ainda.
   const [shipCents, setShipCents] = useState<number | null>(null);
@@ -85,6 +87,7 @@ export default function CartPage() {
     fetch('/api/checkout/pix-discount').then(r => r.ok ? r.json() : null).then(d => {
       if (d) setPixRule({ thresholdCents: Number(d.pixDiscountThresholdCents) || 0, pct: Number(d.pixDiscountPct) || 0 });
       if (d?.cardFees) setCardFees(publicCardFees(d.cardFees));
+      if (typeof d?.cardMinCents === 'number') setCardMin(d.cardMinCents);
     }).catch(() => {});
   }, []);
 
@@ -221,6 +224,7 @@ export default function CartPage() {
           // Cupom deixou de valer (expirou, esgotou): tira do carrinho e avisa.
           // Limite de tentativas ou falha do servidor não dizem nada do cupom.
           setCouponError(data.error ?? `O cupom ${saved} não é mais válido.`);
+          setCouponApplied(null);
           updateDoc(doc(db, 'carts', user.uid), { couponCode: null }).catch(() => {});
         }
       }).catch(() => {});
@@ -335,7 +339,10 @@ export default function CartPage() {
 
   const items: CartItem[] = cart?.items ?? [];
   const subtotal = items.reduce((a, i) => a + i.unitPrice * i.quantity, 0);
-  const discount = couponApplied?.discount ?? 0;
+  // Só vale o cupom que continua gravado no carrinho: quando ele deixava de
+  // valer (ou saía por outra aba), o resumo seguia mostrando o desconto.
+  const coupon = couponApplied && couponApplied.code === cart?.couponCode ? couponApplied : null;
+  const discount = coupon?.discount ?? 0;
   const total = Math.max(0, subtotal - discount);
   // Frete grátis conta os produtos menos o cupom (mesma regra do pagamento).
   const remaining = Math.max(0, threshold - total);
@@ -586,7 +593,7 @@ export default function CartPage() {
 
             {/* Cupom */}
             <div className="mt-4 border-t border-mist/70 pt-4">
-              {!couponOpen && !couponApplied ? (
+              {!couponOpen && !coupon ? (
                 <button
                   onClick={() => setCouponOpen(true)}
                   className="-my-3 flex items-center gap-2 rounded-full py-3 pr-3 text-xs font-medium text-mid transition-colors hover:text-clay"
@@ -597,13 +604,13 @@ export default function CartPage() {
                   </svg>
                   Adicionar cupom de desconto
                 </button>
-              ) : couponApplied ? (
+              ) : coupon ? (
                 <div className="border flex items-center justify-between rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3">
                   <div className="flex items-center gap-2.5">
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="shrink-0 text-emerald-700"><polyline points="20 6 9 17 4 12"/></svg>
                     <div>
-                      <span className="text-xs font-bold tracking-[0.1em] text-emerald-800">{couponApplied.code}</span>
-                      <span className="ml-2 text-xs text-emerald-700">{formatCurrency(couponApplied.discount)} de desconto</span>
+                      <span className="text-xs font-bold tracking-[0.1em] text-emerald-800">{coupon.code}</span>
+                      <span className="ml-2 text-xs text-emerald-700">{formatCurrency(coupon.discount)} de desconto</span>
                     </div>
                   </div>
                   <button onClick={() => { removeCoupon(); setCouponOpen(false); }} className="-mx-2 -my-2 rounded-full px-2 py-2 text-xs font-medium text-mid transition-colors hover:text-red-600">Remover</button>
@@ -651,10 +658,10 @@ export default function CartPage() {
                   <span className="font-medium text-ink">{formatCurrency(subtotal)}</span>
                 </div>
 
-                {couponApplied && (
+                {coupon && (
                   <div className="flex justify-between text-sm text-emerald-700">
-                    <span>Desconto ({couponApplied.code})</span>
-                    <span className="font-semibold">−{formatCurrency(couponApplied.discount)}</span>
+                    <span>Desconto ({coupon.code})</span>
+                    <span className="font-semibold">−{formatCurrency(coupon.discount)}</span>
                   </div>
                 )}
 
@@ -665,7 +672,7 @@ export default function CartPage() {
                 <span className="text-sm font-semibold text-ink">Total estimado</span>
                 <span className="font-display text-2xl text-ink">{formatCurrency(totalWithShipping)}</span>
               </div>
-              <PaymentHint total={totalWithShipping} subtotal={subtotal} pixRule={pixRule} cardFees={cardFees} />
+              <PaymentHint total={totalWithShipping} subtotal={subtotal} discount={discount} pixRule={pixRule} cardFees={cardFees} cardMin={cardMin} />
 
               <div className="px-5 pb-5">
                 {hasUnavailableItem ? (
@@ -717,10 +724,15 @@ export default function CartPage() {
 // quando o pedido chega no mínimo) e o parcelamento sem juros no cartão. Mesma
 // regra do checkout: cartão a partir de R$ 100, parcela mínima de R$ 100,
 // até 8x, sem juros até 3x (lib/orderPricing).
-function PaymentHint({ total, subtotal, pixRule, cardFees }: { total: number; subtotal: number; pixRule: { thresholdCents: number; pct: number } | null; cardFees: PublicCardFees }) {
-  const pixEligible = !!pixRule && pixRule.thresholdCents > 0 && pixRule.pct > 0 && subtotal >= pixRule.thresholdCents;
-  const pixPrice = pixEligible ? total - Math.round(subtotal * (pixRule!.pct / 100)) : null;
-  const { n: noFee, perCents, totalCents: cardTotal } = interestFreeHint(total, cardFees);
+function PaymentHint({ total, subtotal, discount, pixRule, cardFees, cardMin }: { total: number; subtotal: number; discount: number; pixRule: { thresholdCents: number; pct: number } | null; cardFees: PublicCardFees; cardMin: number }) {
+  // Mesma conta do pagamento: com o cupom, o PIX nunca abate o frete.
+  const pixOff = pixRule && pixRule.pct > 0
+    ? computePixDiscountCents(subtotal, { pixDiscountThresholdCents: pixRule.thresholdCents, pixDiscountPct: pixRule.pct }, discount)
+    : 0;
+  const pixPrice = pixOff > 0 ? total - pixOff : null;
+  const hint = interestFreeHint(total, cardFees);
+  // Abaixo do mínimo do cartão o checkout não oferece cartão: nada de parcela.
+  const { n: noFee, perCents, totalCents: cardTotal } = total >= cardMin ? hint : { ...hint, n: 1 };
   if (!pixPrice && noFee < 2) return null;
   return (
     <ul className="-mt-1 flex flex-col gap-1.5 px-5 pb-4 text-[12.5px]">

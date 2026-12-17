@@ -77,8 +77,11 @@ jobs:
           umask 077
           dia=$(date -u +%Y-%m-%d)
           node scripts/firestore-backup.mjs "$RUNNER_TEMP/firestore-$dia.mikmabk"
-          # Confere que o arquivo abre com a senha antes de guardar.
-          node scripts/firestore-restore.mjs "$RUNNER_TEMP/firestore-$dia.mikmabk" | head -1
+          # Confere que o arquivo abre com a senha antes de guardar. Sem pipe
+          # direto no head: o erro do restore ficava escondido e o backup
+          # ilegível era guardado como se estivesse bom.
+          node scripts/firestore-restore.mjs "$RUNNER_TEMP/firestore-$dia.mikmabk" > "$RUNNER_TEMP/conferencia.txt"
+          head -1 "$RUNNER_TEMP/conferencia.txt"
           echo "DIA=$dia" >> "$GITHUB_ENV"
 
       - name: Guardar por 14 dias

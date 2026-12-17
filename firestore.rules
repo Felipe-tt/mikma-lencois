@@ -19,9 +19,17 @@ service cloud.firestore {
         || (request.auth.token.firebase.sign_in_provider == 'custom'
             && request.auth.token.get('passkey', false) == true);
     }
+    // staffRevoked/{uid}.at é a hora em que o papel foi tirado ou rebaixado
+    // (admin que vira vendedor). Só vale token de login feito depois dela: o
+    // servidor encerra as sessões na mesma hora, então o login seguinte já
+    // traz o papel novo. Antes a marca bloqueava tudo, e o admin rebaixado a
+    // vendedor seguia com poder de admin no banco por até 1h.
+    function notRevoked() {
+      let mark = /databases/$(database)/documents/staffRevoked/$(request.auth.uid);
+      return !exists(mark) || request.auth.token.auth_time * 1000 > get(mark).data.at.toMillis();
+    }
     function hasRole(role) {
-      return isAuth() && request.auth.token.role == role && hasSecondFactor()
-        && !exists(/databases/$(database)/documents/staffRevoked/$(request.auth.uid));
+      return isAuth() && request.auth.token.role == role && hasSecondFactor() && notRevoked();
     }
     function isSellerOrAdmin() {
       return hasRole('seller') || hasRole('admin');
@@ -114,12 +122,16 @@ service cloud.firestore {
       // 'reserved' é gerido só pelo fluxo de pedidos (Admin SDK, que ignora
       // estas regras), o painel de estoque nunca deve poder mexer nele.
       // 'history' só pode crescer (arrayUnion), nunca ser reduzido/apagado.
+      // Mudou a quantidade? Tem que vir com a linha no histórico: sem isso
+      // um ajuste podia mudar o estoque sem deixar rastro.
       allow update: if isSellerOrAdmin()
         && request.resource.data.quantity is number
         && request.resource.data.lowStockThreshold is number
         && request.resource.data.lowStockThreshold >= 0
         && request.resource.data.reserved == resource.data.reserved
-        && request.resource.data.history.size() >= resource.data.history.size();
+        && request.resource.data.history.size() >= resource.data.history.size()
+        && (request.resource.data.quantity == resource.data.quantity
+          || request.resource.data.history.size() > resource.data.history.size());
       allow create: if isSellerOrAdmin();
       // Variação removida do produto (ProductForm): o painel apaga o SKU.
       // Antes era 'if false' e o deleteDoc falhava em silêncio, deixando o
@@ -227,8 +239,20 @@ service cloud.firestore {
         (resource.data.userId == request.auth.uid && trustedLogin()) || isSellerOrAdmin()
       );
       // O cliente pede pelo servidor (/api/orders/[id]/troca, que confere
-      // dono, prazo e peças); pelo SDK só seller/admin escreve.
-      allow write: if isSellerOrAdmin();
+      // dono, prazo e peças); pelo SDK só seller/admin escreve, e só o que o
+      // painel grava (RegisterReturnModal e painel/trocas). Dinheiro (estorno,
+      // saldoCents, pixTentativas), peças e pedido novo são só do servidor:
+      // antes a equipe podia apagar o estorno "feito" e devolver de novo, ou
+      // pôr qualquer saldoCents numa troca e mandar esse PIX ao cliente.
+      allow create: if isSellerOrAdmin()
+        && request.resource.data.keys().hasOnly(['orderId', 'userId', 'customerName', 'type', 'reason',
+             'devolverPor', 'items', 'status', 'restocked', 'createdAt', 'createdBy'])
+        && request.resource.data.status == 'solicitada'
+        && request.resource.data.restocked == false;
+      allow update: if isSellerOrAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt',
+             'motivoRecusa', 'recusadaEm', 'recebidaEm', 'restocked', 'devolverPor', 'note']);
+      allow delete: if false;
     }
 
     // ── Settings ─────────────────────────────────────────────────────────────

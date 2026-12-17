@@ -301,6 +301,22 @@ describe('retenção (LGPD)', () => {
   });
 });
 
+describe('sino da equipe', () => {
+  it('apaga as notificações com mais de 90 dias e deixa as recentes', async () => {
+    const at = (n: number) => new Date(NOW.getTime() - n * 86400000);
+    const data: Record<string, Record<string, Doc>> = {
+      'notifications/seller/items': {
+        velha: { type: 'new_order', message: 'Novo pedido', createdAt: at(120) },
+        quase: { type: 'new_order', message: 'Novo pedido', createdAt: at(89) },
+        nova: { type: 'low_stock', message: 'Estoque', createdAt: at(1) },
+      },
+    };
+    const r = await runRetention(fakeDb(data) as never, fakeAuth([]) as never, NOW);
+    expect(r.sellerNotificationsDeleted).toBe(1);
+    expect(Object.keys(data['notifications/seller/items']).sort()).toEqual(['nova', 'quase']);
+  });
+});
+
 describe('fotos de troca sem troca', () => {
   it('apaga a foto com mais de 2 dias que nenhuma troca usa; a da troca fica', async () => {
     const data: Record<string, Record<string, Doc>> = {

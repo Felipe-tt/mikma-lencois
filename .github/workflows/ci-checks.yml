@@ -27,16 +27,22 @@ jobs:
           fetch-depth: 0
 
       - name: Run checks
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            BASE="${{ github.event.pull_request.base.sha }}"
-            HEAD="${{ github.event.pull_request.head.sha }}"
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "$EVENT" = "pull_request" ]; then
+            BASE="$PR_BASE"
+            HEAD="$PR_HEAD"
+          elif [ "$EVENT" = "workflow_dispatch" ]; then
             BASE="$(git merge-base origin/main HEAD)"
-            HEAD="${{ github.sha }}"
+            HEAD="$SHA"
           else
-            BASE="${{ github.event.before }}"
-            HEAD="${{ github.sha }}"
+            BASE="$BEFORE"
+            HEAD="$SHA"
           fi
           chmod +x scripts/repo-checks.sh
           scripts/repo-checks.sh "$BASE" "$HEAD"

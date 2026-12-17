@@ -3,6 +3,12 @@ service firebase.storage {
   match /b/{bucket}/o {
 
     // Equipe com verificação em duas etapas nesta sessão (ver firestore.rules).
+    // Não confere staffRevoked: quem sai da equipe segue com o token antigo
+    // por até 1h aqui. firestore.exists() no Storage exige o papel
+    // roles/firebaserules.firestoreServiceAgent na conta de serviço do
+    // Storage, e o deploy pelo CI não concede (sem ele, toda regra com a
+    // consulta nega e a equipe inteira para de enviar fotos). Só incluir a
+    // consulta depois de conceder o papel no projeto.
     function isStaff() {
       return request.auth != null
         && (request.auth.token.role == 'seller' || request.auth.token.role == 'admin')
