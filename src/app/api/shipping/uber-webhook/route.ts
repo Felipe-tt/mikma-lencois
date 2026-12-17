@@ -98,7 +98,10 @@ export async function POST(req: NextRequest) {
   // delivery-status-webhook e .../courier-update-webhook.
   const eventType  = (payload.kind ?? payload.event_type) as string | undefined;
   const data       = payload.data as Record<string, unknown> | undefined;
-  const deliveryId = (payload.delivery_id ?? data?.id ?? payload.resource_id) as string | undefined;
+  // resource_id pode vir número (o schema aceita): sem String() o
+  // startsWith abaixo quebrava e a Uber reenviava o evento sem fim.
+  const rawId = payload.delivery_id ?? data?.id ?? payload.resource_id;
+  const deliveryId = rawId === undefined || rawId === null || rawId === '' ? undefined : String(rawId);
 
   if (!deliveryId) return NextResponse.json({ ok: true });
 
