@@ -6,8 +6,8 @@
  *   vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
  *
  * Cobre o que as rotas usam: doc/collection, get/set/update/create/delete,
- * where('==')/limit, add, runTransaction (escritas aplicadas no fim) e os
- * FieldValue increment, arrayUnion, serverTimestamp e delete.
+ * where('==')/limit/select, add, runTransaction e batch (escritas aplicadas
+ * no fim) e os FieldValue increment, arrayUnion, serverTimestamp e delete.
  */
 import { vi } from 'vitest';
 import { NextRequest } from 'next/server';
@@ -150,6 +150,7 @@ export class FakeQuery {
     return new FakeQuery(this.path, [...this.filters, [field, op, value]], this.max);
   }
   orderBy() { return this; }
+  select() { return this; }
   limit(n: number) { return new FakeQuery(this.path, this.filters, n); }
   async add(data: Data) {
     const ref = this.doc();
@@ -187,10 +188,22 @@ async function runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
   return result;
 }
 
+function batch() {
+  const writes: Array<() => void> = [];
+  const b = {
+    set: (ref: FakeDocRef, data: Data, opts?: { merge?: boolean }) => { writes.push(() => writeSet(ref, data, opts)); return b; },
+    update: (ref: FakeDocRef, data: Data) => { writes.push(() => writeUpdate(ref, data)); return b; },
+    delete: (ref: FakeDocRef) => { writes.push(() => docs.delete(ref.path)); return b; },
+    commit: async () => { for (const w of writes) w(); },
+  };
+  return b;
+}
+
 export const adminDb = {
   collection: (name: string) => new FakeQuery(name),
   doc: (path: string) => new FakeDocRef(path),
   runTransaction,
+  batch,
 };
 
 // ── Auth ────────────────────────────────────────────────────────────────────

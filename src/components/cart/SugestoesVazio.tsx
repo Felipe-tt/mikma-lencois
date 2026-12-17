@@ -1,12 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { collection, getDocs, query, where } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
+import { loadCatalog } from '@/lib/catalogClient';
 import { ProductCard } from '@/components/product/ProductCard';
 import { ProductCardSkeleton } from '@/components/ui/Skeleton';
 import { pickFeatured } from '@/lib/featuredPicks';
-import { publicProduct } from '@/lib/utils/serialize';
 import type { Product } from '@/types';
 
 /**
@@ -19,12 +17,11 @@ export function SugestoesVazio() {
 
   useEffect(() => {
     let vivo = true;
-    getDocs(query(collection(db, 'products'), where('active', '==', true)))
-      .then(snap => {
+    loadCatalog()
+      .then(catalogo => {
         if (!vivo) return;
         // Mais novos primeiro, como o catálogo da home (pickFeatured conta com isso).
-        const todos = snap.docs
-          .map(d => publicProduct<Product>({ id: d.id, ...d.data() }))
+        const todos = [...catalogo]
           .sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')));
         setProdutos(pickFeatured(todos, 4));
       })
