@@ -176,3 +176,36 @@ describe('lembrete de avaliação', () => {
     expect(m.html).toContain('/conta/pedidos');
   });
 });
+
+describe('lembrete de avaliação e devolução', () => {
+  const comSku = (userId: string, items: [string, string, number][]) => ({
+    userId, status: 'delivered', delivery: { deliveredAt: daysAgo(6) },
+    items: items.map(([productId, sku, quantity]) => ({ productId, productName: productId, sku, quantity })),
+  });
+
+  it('pedido devolvido por inteiro não recebe lembrete', async () => {
+    data.orders = { p1: comSku('ana', [['lencol', 'l1', 1]]) };
+    data.returns = { d1: { orderId: 'p1', type: 'devolucao', status: 'concluida', items: [{ sku: 'l1', quantity: 1 }] } };
+    const r = await sendReviewReminders(NOW);
+    expect(sent).toHaveLength(0);
+    expect(r.skipped).toBe(1);
+    expect(data.orders.p1.reviewReminderResult).toBe('devolvido');
+  });
+
+  it('devolução de parte, recusada ou troca: lembra do que ficou com o cliente', async () => {
+    data.orders = {
+      parte: comSku('ana', [['lencol', 'l1', 1], ['fronha', 'f1', 2]]),
+      recusada: comSku('ana', [['lencol', 'l1', 1]]),
+      troca: comSku('ana', [['lencol', 'l1', 1]]),
+    };
+    data.returns = {
+      a: { orderId: 'parte', type: 'devolucao', status: 'aprovada', items: [{ sku: 'l1', quantity: 1 }, { sku: 'f1', quantity: 1 }] },
+      b: { orderId: 'recusada', type: 'devolucao', status: 'recusada', items: [{ sku: 'l1', quantity: 1 }] },
+      c: { orderId: 'troca', type: 'troca', status: 'concluida', items: [{ sku: 'l1', quantity: 1 }] },
+    };
+    await sendReviewReminders(NOW);
+    expect(sent).toHaveLength(3);
+    const parte = sent.find(m => m.text.includes('fronha'))!;
+    expect(parte.text).not.toContain('/produtos/lencol');
+  });
+});
