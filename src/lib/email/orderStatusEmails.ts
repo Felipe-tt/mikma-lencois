@@ -110,23 +110,26 @@ export function buildDelivered(order: OrderDoc, name: string, link?: string): Em
   const reviewUrl = link
     ? link
     : productIds.length === 1 ? `${BASE_URL}/produtos/${productIds[0]}#avaliacoes` : `${BASE_URL}/conta/pedidos`;
+  // Retirada na loja: o cliente buscou, nada "chegou".
+  const pickup = order.delivery?.carrier === 'pickup';
+  const chegou = pickup ? 'Você retirou seu pedido na loja.' : 'Seu pedido chegou.';
   const html = emailLayout(`
     ${emailSection({
       eyebrow: `Pedido #${id}`,
-      title: 'Pedido entregue',
+      title: pickup ? 'Pedido retirado' : 'Pedido entregue',
       html: `
-        ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>! Seu pedido chegou. Esperamos que você ame seus novos lençóis.`)}
+        ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>! ${chegou} Esperamos que você ame seus novos lençóis.`)}
         ${emailParagraph('Se algo não estiver certo, é só responder este e-mail que a gente resolve.', { muted: true })}
         ${emailItemsTable(order)}
         <div style="padding-top:20px;">${emailParagraph('Sua avaliação ajuda outras pessoas a escolher e leva menos de um minuto.', { muted: true })}</div>
         ${emailCta('Avaliar minha compra', reviewUrl)}
         ${emailCta('Ver detalhes do pedido', url, { secondary: true })}`,
     })}
-    ${emailSignature()}`, { preheader: 'Seu pedido chegou. Conta pra gente o que achou?' });
+    ${emailSignature()}`, { preheader: `${chegou} Conta pra gente o que achou?` });
   return {
-    subject: orderSubject(id, 'entregue'),
+    subject: orderSubject(id, pickup ? 'retirado' : 'entregue'),
     html,
-    text: `Olá, ${name}! Pedido #${id} entregue. Se algo não estiver certo, responda este e-mail. Avalie sua compra: ${reviewUrl}. Pedido: ${url}`,
+    text: `Olá, ${name}! Pedido #${id} ${pickup ? 'retirado na loja' : 'entregue'}. Se algo não estiver certo, responda este e-mail. Avalie sua compra: ${reviewUrl}. Pedido: ${url}`,
   };
 }
 
