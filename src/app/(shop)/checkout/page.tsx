@@ -563,6 +563,7 @@ export default function CheckoutPage() {
       message: 'Cancelar este pedido?',
       detail: 'O pagamento no cartão não foi concluído. Esta ação não pode ser desfeita.',
       confirmLabel: 'Cancelar pedido',
+      cancelLabel: 'Manter o pedido',
       variant: 'danger',
     });
     if (!confirmed) return;
