@@ -173,4 +173,19 @@ describe('cron da NF-e: emissão automática', () => {
     expect(state.orders.get('pronta')!.nfePendente).toBe(true);
     expect(state.orders.get('teto')!.nfePendente).toBeUndefined();
   });
+
+  it('consulta do município fora do ar (sem número): fica na fila e tenta de novo depois da espera', async () => {
+    const MIN = 60_000;
+    const semMunicipio = (min: number) => ({
+      nfe: { status: 'pendente_dados', passageira: true, retentativas: 0, updatedAt: new Date(Date.now() - min * MIN).toISOString() },
+    });
+    add('cepEspera', semMunicipio(2));
+    add('cepPronta', semMunicipio(15));
+    add('cepInvalido', { nfe: { status: 'pendente_dados', updatedAt: new Date(0).toISOString() } });
+    await runCron();
+    expect(state.issued).toEqual([]);
+    expect(state.retried).toEqual(['cepPronta']);
+    expect(state.orders.get('cepEspera')!.nfePendente).toBe(true);
+    expect(state.orders.get('cepInvalido')!.nfePendente).toBeUndefined();
+  });
 });

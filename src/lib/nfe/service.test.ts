@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   consultRes: [] as unknown[],
   sent: [] as unknown[],
   certValidTo: undefined as string | undefined,
+  municipio: [] as unknown[],
 }));
 const DELETE = Symbol('delete');
 
@@ -24,7 +25,7 @@ vi.mock('@/lib/settings', () => ({ getSettings: async () => h.settings }));
 vi.mock('./certificate', () => ({
   loadCertificate: async () => ({ pfx: Buffer.from('x'), password: 'x', ...(h.certValidTo ? { info: { validTo: h.certValidTo } } : {}) }),
 }));
-vi.mock('./ibge', () => ({ ibgeFromCep: async () => '3550308' }));
+vi.mock('./ibge', () => ({ municipioDoCep: async () => h.municipio.shift() ?? { ibge: '3550308' } }));
 vi.mock('./sefaz', () => ({
   authorize: async (_e: unknown, _c: unknown, _u: unknown, _n: unknown, nfe: unknown) => { h.sent.push(nfe); return h.authorize.shift(); },
   consult: async (_e: unknown, _c: unknown, _u: unknown, _n: unknown, chave: string) => {
@@ -118,6 +119,7 @@ beforeEach(() => {
   h.consultRes = [];
   h.sent = [];
   h.certValidTo = undefined;
+  h.municipio = [];
   h.settings = { ...store };
   h.docs.set('users/u1', { name: 'Maria da Silva', cpf: '52998224725', email: 'maria@ex.com', phone: '47999990000' });
 });
@@ -364,5 +366,82 @@ describe('falha passageira da SEFAZ: nova tentativa automática', () => {
     envelhece('p4', 1000);
     expect(await retryNfePassageira('p4', 'producao')).toBe('erro');
     expect(h.consult).toEqual([]);
+  });
+});
+
+describe('consulta do município pelo CEP fora do ar', () => {
+  const MIN = 60_000;
+  const avisos = () => [...h.docs.keys()].filter(p => p.startsWith('notifications/seller/items/'));
+  const fora = { falha: 'indisponivel' };
+  const nfe = (id: string) => h.docs.get(`orders/${id}`)!.nfe as Data;
+  const envelhece = (id: string, min: number) => { nfe(id).updatedAt = new Date(Date.now() - min * MIN).toISOString(); };
+
+  it('fica na fila sem aviso e sem número; o cron emite depois da espera', async () => {
+    h.docs.set('orders/m1', { ...pedido, nfePendente: true });
+    h.municipio = [fora];
+    expect(await issueNfe('m1', 'producao')).toBe('pendente_dados');
+    expect(nfe('m1')).toMatchObject({ status: 'pendente_dados', passageira: true, retentativas: 0 });
+    expect(nfe('m1').numero).toBeUndefined();
+    expect(h.docs.get('orders/m1')!.nfePendente).toBe(true);
+    expect(avisos()).toHaveLength(0);
+    expect(h.docs.get('secureConfig/nfeNumeracao')).toBeUndefined();
+
+    // Ainda na espera: nada.
+    expect(await retryNfePassageira('m1', 'producao')).toBe('pendente_dados');
+    expect(h.sent).toHaveLength(0);
+
+    envelhece('m1', 11);
+    h.authorize = [{ kind: 'autorizada', nProt: '342260000009100', xml: '<nfeProc/>' }];
+    expect(await retryNfePassageira('m1', 'producao')).toBe('autorizada');
+    expect(nfe('m1')).toMatchObject({ status: 'autorizada', cMunDest: '3550308' });
+    expect(nfe('m1').passageira).toBeUndefined();
+    expect(h.docs.get('orders/m1')!.nfePendente).toBeUndefined();
+  });
+
+  it('no teto: para, tira da fila e avisa a equipe', async () => {
+    h.docs.set('orders/m2', { ...pedido, nfePendente: true });
+    h.municipio = [fora];
+    await issueNfe('m2', 'producao');
+    for (let i = 1; i < 5; i++) {
+      envelhece('m2', 1000);
+      h.municipio = [fora];
+      expect(await retryNfePassageira('m2', 'producao')).toBe('pendente_dados');
+      expect(nfe('m2')).toMatchObject({ passageira: true, retentativas: i });
+      expect(h.docs.get('orders/m2')!.nfePendente).toBe(true);
+    }
+    expect(avisos()).toHaveLength(0);
+    envelhece('m2', 1000);
+    h.municipio = [fora];
+    expect(await retryNfePassageira('m2', 'producao')).toBe('pendente_dados');
+    expect(nfe('m2')).toMatchObject({ status: 'pendente_dados', retentativas: 5 });
+    expect(nfe('m2').passageira).toBeUndefined();
+    expect(h.docs.get('orders/m2')!.nfePendente).toBeUndefined();
+    expect(avisos()).toHaveLength(1);
+    // Parada de vez: o cron não tenta mais.
+    envelhece('m2', 9999);
+    expect(await retryNfePassageira('m2', 'producao')).toBe('pendente_dados');
+    expect(h.municipio).toEqual([]);
+  });
+
+  it('CEP inexistente: faltam dados, sai da fila e avisa na hora', async () => {
+    h.docs.set('orders/m3', { ...pedido, nfePendente: true });
+    h.municipio = [{ falha: 'invalido' }];
+    expect(await issueNfe('m3', 'producao')).toBe('pendente_dados');
+    expect(nfe('m3').passageira).toBeUndefined();
+    expect(String(nfe('m3').mensagem)).toMatch(/^Faltam dados: o CEP do cliente não foi encontrado/);
+    expect(h.docs.get('orders/m3')!.nfePendente).toBeUndefined();
+    expect(avisos()).toHaveLength(1);
+  });
+
+  it('CEP corrigido depois de uma falha passageira: a definitiva zera as tentativas', async () => {
+    h.docs.set('orders/m4', { ...pedido, nfePendente: true });
+    h.municipio = [fora, { falha: 'invalido' }];
+    await issueNfe('m4', 'producao');
+    envelhece('m4', 11);
+    expect(await retryNfePassageira('m4', 'producao')).toBe('pendente_dados');
+    expect(nfe('m4').passageira).toBeUndefined();
+    expect(nfe('m4').retentativas).toBeUndefined();
+    expect(h.docs.get('orders/m4')!.nfePendente).toBeUndefined();
+    expect(avisos()).toHaveLength(1);
   });
 });

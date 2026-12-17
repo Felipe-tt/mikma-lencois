@@ -26,6 +26,16 @@ describe('retentativa da NF-e rejeitada por falha passageira', () => {
     expect(retentativaNfe(undefined, agora)).toBeNull();
   });
 
+  it('consulta do município fora do ar (pendente_dados, sem número): mesma espera e teto', () => {
+    const semMunicipio = (extra: Partial<NfeRecord> = {}, minAtras = 0) =>
+      rec({ status: 'pendente_dados', numero: undefined, serie: undefined, chave: undefined, retentativas: 0, ...extra }, minAtras);
+    expect(retentativaNfe(semMunicipio({}, 5), agora)).toBe('depois');
+    expect(retentativaNfe(semMunicipio({}, 10), agora)).toBe('agora');
+    expect(retentativaNfe(semMunicipio({ retentativas: MAX_RETENTATIVAS }, 9999), agora)).toBeNull();
+    // Faltam dados de verdade (CEP inexistente): não volta sozinha.
+    expect(retentativaNfe(semMunicipio({ passageira: undefined }, 9999), agora)).toBeNull();
+  });
+
   it('classifica as rejeições passageiras da SEFAZ', () => {
     expect(rejeicaoPassageira('108', 'Serviço Paralisado Momentaneamente')).toBe(true);
     expect(rejeicaoPassageira('?', 'Rejeição: Erro não catalogado')).toBe(true);

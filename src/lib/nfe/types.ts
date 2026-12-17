@@ -34,9 +34,13 @@ export interface NfeRecord {
   numeroUsado?: boolean;
   /** Já avisou que o número desta nota rejeitada está parado (corrigir ou inutilizar). */
   avisoNumero?: boolean;
-  /** Rejeição passageira (SEFAZ fora, erro não catalogado): o cron tenta de novo com a mesma chave. */
+  /**
+   * Falha passageira: rejeição da SEFAZ (fora, erro não catalogado; o cron
+   * reenvia a mesma chave) ou, em pendente_dados, consulta do município do CEP
+   * fora do ar (o cron emite de novo).
+   */
   passageira?: boolean;
-  /** Novas tentativas automáticas já feitas por rejeição passageira (teto em retentativa.ts). */
+  /** Novas tentativas automáticas já feitas por falha passageira (teto em retentativa.ts). */
   retentativas?: number;
   by?: string;
 }
