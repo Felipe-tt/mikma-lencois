@@ -102,7 +102,8 @@ async function getFronhaInventory(fronhaIds: string[]): Promise<InventoryItem[]>
  * Tudo que a página do produto lê do banco, numa entrada de cache só por
  * produto ('use cache', 5 min). generateMetadata e a página usam a mesma
  * entrada. O painel limpa na hora (revalidateTag 'products' ao salvar um
- * produto, 'avaliacoes-<id>' ao moderar uma avaliação).
+ * produto, 'avaliacoes-<id>' ao moderar uma avaliação) e toda mudança de
+ * estoque limpa 'produto-<id>' (lib/revalidarEstoque.ts).
  */
 async function getProductPage(id: string) {
   'use cache';
@@ -112,6 +113,9 @@ async function getProductPage(id: string) {
   const [product, inventory] = await Promise.all([getProduct(id), getInventory(id)]);
   if (!product) return null;
   const [related, reviews, fronhaOptions] = await Promise.all([getRelated(product), getReviews(product.id), getFronhaOptions(product)]);
+  // A página do Jogo de Cama mostra o estoque das fronhas para troca: a
+  // venda de uma fronha também limpa esta entrada (lib/revalidarEstoque.ts).
+  if (fronhaOptions.length) cacheTag(...fronhaOptions.map(f => `produto-${f.id}`));
   const fronhaInventory = await getFronhaInventory(fronhaOptions.map(f => f.id));
   return { product, inventory, related, reviews, fronhaOptions, fronhaInventory };
 }

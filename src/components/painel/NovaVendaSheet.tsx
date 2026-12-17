@@ -14,6 +14,7 @@ import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 import { staffActor } from '@/lib/staffActor';
 import { foldText } from '@/lib/text';
+import { avisarEstoque } from '@/lib/avisarEstoque';
 import { Thumb } from '@/components/ui/Thumb';
 import { vibrate } from '@/lib/haptics';
 import { readLocal, writeLocal } from '@/lib/safeStorage';
@@ -207,6 +208,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
           });
         }
         await undoBatch.commit();
+        avisarEstoque(withItems.map(e => e.item.productId));
       } catch (err) {
         console.error('[nova-venda] falha ao desfazer', err);
         // Sem o aviso o vendedor achava que tinha desfeito e o estoque ficava baixado.
@@ -219,7 +221,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
     // A tela já seguiu em frente (o vendedor não espera isso). Só se der um
     // erro de verdade, não simplesmente "ainda sem sincronizar", que avisa,
     // porque isso não se resolve sozinho quando a internet voltar.
-    commitPromise.catch(err => {
+    commitPromise.then(() => avisarEstoque(withItems.map(e => e.item.productId)), err => {
       console.error('[nova-venda] falha ao sincronizar', err);
       onDone('Atenção: uma venda não terminou de salvar (erro, não só rede fraca), confira o estoque desse produto.');
     });

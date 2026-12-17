@@ -14,6 +14,7 @@ import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { consumeCouponUse, couponCustomerUsage, customerCouponKeys } from '@/lib/orders/couponUsage';
 import type { getSettings } from '@/lib/settings';
 import type { Coupon } from '@/types';
+import { revalidarEstoque } from '@/lib/revalidarEstoque';
 
 /*
  * Passos comuns a create-pix e create-checkout: carrinho conferido no
@@ -322,5 +323,6 @@ export async function reserveStockAndCreateOrder(opts: {
     if (err instanceof StockError) return conflict(err.message);
     throw err;
   }
+  revalidarEstoque(stockLines.map(l => l.productId));
   return null;
 }

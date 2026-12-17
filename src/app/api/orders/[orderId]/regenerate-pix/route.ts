@@ -9,6 +9,7 @@ import { expandStockLines } from '@/lib/orderStockLines';
 import { StockError } from '@/lib/errors';
 import { getPauseNoticeNow } from '@/lib/settings';
 import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
+import { revalidarEstoque } from '@/lib/revalidarEstoque';
 
 
 /** Mesmo prazo do cron expire-orders: depois disso o pedido é cancelado. */
@@ -208,6 +209,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     }
     throw err;
   }
+  revalidarEstoque(stockLines.map(l => l.productId));
 
   return NextResponse.json({
     orderId,

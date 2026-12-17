@@ -14,6 +14,7 @@ import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
 import { liberarPecasDoPedido } from '@/lib/pecasServer';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 // Statuses que ainda não tiveram o estoque debitado (só reservado)
 const PENDING_STATUSES = new Set(['pending_payment']);
@@ -143,6 +144,7 @@ export async function POST(
     throw err;
   }
 
+  revalidarEstoqueDoPedido((cancelled as { items?: unknown } | null)?.items);
   if (pecasDeVolta) await liberarPecasDoPedido(orderId);
   await releaseCouponUse(unpaidCouponCode, (cancelled as { userId?: string } | null)?.userId);
   await archiveOrderProduct(unpaidPayment);

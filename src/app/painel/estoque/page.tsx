@@ -21,6 +21,7 @@ import { variantLabel } from '@/lib/variantLabel';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
 import { foldText } from '@/lib/text';
+import { avisarEstoque } from '@/lib/avisarEstoque';
 
 type MovementLog = { type: 'in' | 'out' | 'adjust'; quantity: number; reason: string; date: string; by?: string; saleId?: string; source?: OrderStockSource };
 type InventoryItem = {
@@ -127,14 +128,15 @@ export default function EstoquePage() {
    *  buscada de novo depois -- isso evitaria desfazer a coisa errada se o
    *  histórico já tiver mudado). Nunca apaga/edita o histórico original,
    *  só lança o inverso, então a trilha de auditoria continua íntegra. */
-  async function reverseMovement(itemId: string, log: MovementLog) {
+  async function reverseMovement(item: InventoryItem, log: MovementLog) {
     const reversedType = log.type === 'out' ? 'in' : 'out';
     try {
-      await updateDoc(doc(db, 'inventory', itemId), {
+      await updateDoc(doc(db, 'inventory', item.id), {
         quantity: increment(reversedType === 'out' ? -log.quantity : log.quantity),
         history: arrayUnion(baseLog(reversedType, log.quantity, `Desfeito: ${log.reason}`)),
         updatedAt: serverTimestamp(),
       });
+      avisarEstoque([item.productId]);
       showToast('Desfeito.');
     } catch (err) {
       console.error('[estoque] falha ao desfazer', err);
@@ -164,8 +166,9 @@ export default function EstoquePage() {
         history: arrayUnion(log),
         updatedAt: serverTimestamp(),
       });
+      avisarEstoque([item.productId]);
       setActionFor(null);
-      showToast(type === 'out' ? 'Venda registrada.' : 'Entrada registrada.', () => reverseMovement(item.id, log));
+      showToast(type === 'out' ? 'Venda registrada.' : 'Entrada registrada.', () => reverseMovement(item, log));
     } catch (err) {
       console.error('[estoque] falha ao registrar movimentação', err);
       showToast('Não deu pra salvar, tenta de novo.');
@@ -189,8 +192,9 @@ export default function EstoquePage() {
         history: arrayUnion(log),
         updatedAt: serverTimestamp(),
       });
+      avisarEstoque([item.productId]);
       setActionFor(null);
-      showToast('Estoque corrigido.', () => reverseMovement(item.id, log));
+      showToast('Estoque corrigido.', () => reverseMovement(item, log));
     } catch (err) {
       console.error('[estoque] falha ao corrigir', err);
       showToast('Não deu pra salvar, tenta de novo.');
@@ -216,7 +220,7 @@ export default function EstoquePage() {
     if (!confirmed) return;
     setSubmittingId(item.id);
     try {
-      await reverseMovement(item.id, last);
+      await reverseMovement(item, last);
     } finally {
       setSubmittingId(null);
     }
@@ -324,11 +328,13 @@ export default function EstoquePage() {
     try {
       const batch = writeBatch(db);
       let changed = 0;
+      const produtos: string[] = [];
       for (const item of items) {
         const newQty = target(item);
         if (newQty === undefined || newQty === item.quantity) continue;
         const diff = newQty - item.quantity;
         changed++;
+        produtos.push(item.productId);
         // Diferença, não valor absoluto: um pagamento confirmado entre a
         // leitura dos pedidos e o commit já debitou a peça; gravar newQty
         // apagava esse débito e criava estoque fantasma.
@@ -338,7 +344,10 @@ export default function EstoquePage() {
           updatedAt: serverTimestamp(),
         });
       }
-      if (changed > 0) await batch.commit();
+      if (changed > 0) {
+        await batch.commit();
+        avisarEstoque(produtos);
+      }
       showToast(changed > 0 ? `Contagem salva, ${changed} ${changed === 1 ? 'item atualizado' : 'itens atualizados'}.` : 'Nada mudou desde a última contagem.');
       setMode('dia');
     } catch (err) {

@@ -6,6 +6,7 @@ import { orderStockLines } from '@/lib/orderStockLines';
 import { orderStockLog } from '@/lib/stockHistory';
 import { staffName } from '@/lib/staffName';
 import { liberarPecasDoPedido } from '@/lib/pecasServer';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 /**
  * POST /api/painel/pedidos/[orderId]/repor-estoque (equipe): o pedido foi
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const ref = adminDb.collection('orders').doc(orderId);
   const now = new Date().toISOString();
   try {
-    await adminDb.runTransaction(async tx => {
+    const items = await adminDb.runTransaction(async tx => {
       const snap = await tx.get(ref);
       if (!snap.exists) throw new Error('NOT_FOUND');
       const order = snap.data()!;
@@ -47,7 +48,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
           updatedAt: FieldValue.serverTimestamp(),
         });
       });
+      return order.items;
     });
+    revalidarEstoqueDoPedido(items);
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
     if (message === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });

@@ -12,6 +12,7 @@ import { deleteUserReviews, deletionBlocker } from '@/lib/accountDeletion';
 import { forgetAuthStamp } from '@/lib/auth/authStamp';
 import { deleteAllSavedCards } from '@/lib/savedCards';
 import { forgetPasskeys } from '@/lib/passkeys';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 export async function DELETE(req: NextRequest) {
   const decoded = await requireTrustedUser(req);
@@ -57,6 +58,7 @@ export async function DELETE(req: NextRequest) {
           release();
           return data;
         });
+        if (cancelled?.status === 'pending_payment') revalidarEstoqueDoPedido(cancelled.items);
         if (cancelled) await releaseCouponUse(cancelled.couponCode as string | undefined, cancelled.userId as string | undefined);
       } catch (err) {
         console.error('[user/delete] falha ao cancelar pedido', orderDoc.id, err);

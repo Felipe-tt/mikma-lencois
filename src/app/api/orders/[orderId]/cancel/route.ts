@@ -7,6 +7,7 @@ import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReser
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
@@ -59,6 +60,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     throw err;
   }
 
+  if (order.status === 'pending_payment') revalidarEstoqueDoPedido(order.items);
   // Pedido nunca pago: devolve o uso do cupom.
   await releaseCouponUse(order.couponCode as string | undefined, order.userId as string | undefined);
   await archiveOrderProduct(order.payment);

@@ -1,6 +1,7 @@
 import { adminDb } from '@/lib/firebase/admin';
 import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 /**
  * Desfaz um pedido recém-criado cuja cobrança não chegou a existir (gateway
@@ -14,7 +15,7 @@ import { releaseCouponUse } from '@/lib/orders/couponUsage';
  */
 export async function rollbackUnpaidOrder(orderId: string): Promise<boolean> {
   const orderRef = adminDb.collection('orders').doc(orderId);
-  const result = await adminDb.runTransaction(async (tx): Promise<{ code: string | null; uid?: string } | false> => {
+  const result = await adminDb.runTransaction(async (tx): Promise<{ code: string | null; uid?: string; items: unknown } | false> => {
     const snap = await tx.get(orderRef);
     if (!snap.exists) return false;
     const order = snap.data()!;
@@ -22,9 +23,10 @@ export async function rollbackUnpaidOrder(orderId: string): Promise<boolean> {
     const release = await prepareReservationRelease(tx, order.items);
     tx.delete(orderRef);
     release();
-    return { code: (order.couponCode as string | undefined) ?? null, uid: order.userId as string | undefined };
+    return { code: (order.couponCode as string | undefined) ?? null, uid: order.userId as string | undefined, items: order.items };
   });
   if (result === false) return false;
+  revalidarEstoqueDoPedido(result.items);
   await releaseCouponUse(result.code, result.uid);
   return true;
 }
