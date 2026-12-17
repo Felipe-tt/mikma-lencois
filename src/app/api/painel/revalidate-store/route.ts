@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { revalidateProduct } from '@/lib/revalidateProduct';
+import { revalidarEstoque } from '@/lib/revalidarEstoque';
 import { readJson } from '@/lib/body';
 
 /**
@@ -19,12 +20,23 @@ export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   if (!auth.ok) return auth.response;
 
+  const body = await readJson(req).catch(() => null) as { productId?: unknown; estoque?: unknown } | null;
+
+  // Com { estoque: [ids] }: o painel mexeu no estoque direto no Firestore
+  // (venda no balcão, contagem, troca). Só limpa a página desses produtos,
+  // com limite próprio: o balcão registra várias vendas por minuto.
+  if (Array.isArray(body?.estoque)) {
+    const limited = await limitPerMinute(req, 'revalidar-estoque', auth.decoded.uid, 60);
+    if (limited) return limited;
+    revalidarEstoque(body.estoque.slice(0, 100).filter((id): id is string => typeof id === 'string'));
+    return NextResponse.json({ ok: true });
+  }
+
   const limited = await limitPerMinute(req, 'revalidate', auth.decoded.uid, 15);
   if (limited) return limited;
 
   // Com { productId }: só as páginas que mostram aquele produto (o
   // formulário de produto do painel grava direto no Firestore).
-  const body = await readJson(req).catch(() => null) as { productId?: unknown } | null;
   if (typeof body?.productId === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(body.productId)) {
     revalidateProduct(body.productId);
     return NextResponse.json({ ok: true });

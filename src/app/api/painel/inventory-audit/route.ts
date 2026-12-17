@@ -5,6 +5,7 @@ import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { computeExpectedReserved as sumExpected, findReservedMismatches, type SkuMismatch } from '@/lib/inventoryAudit';
+import { revalidarEstoque } from '@/lib/revalidarEstoque';
 
 interface SuspiciousCancellation {
   orderId: string;
@@ -161,6 +162,7 @@ export async function POST(req: NextRequest) {
   const details: Array<{ sku: string; from: number; to: number; status: 'corrigido' | 'pulado' }> = [];
   let corrected = 0;
   let skipped = 0;
+  const produtos: unknown[] = [];
 
   for (const m of mismatches) {
     const ref = adminDb.collection('inventory').doc(m.sku);
@@ -190,10 +192,11 @@ export async function POST(req: NextRequest) {
             by,
           }),
         });
-        return true;
+        return { productId: snap.data()?.productId as unknown };
       });
 
       if (applied) {
+        produtos.push(applied.productId);
         corrected++;
         details.push({ sku: m.sku, from: m.currentReserved, to: m.expectedReserved, status: 'corrigido' });
       } else {
@@ -207,5 +210,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // A reserva corrigida muda o "disponível" da página do produto.
+  revalidarEstoque(produtos.filter((id): id is string => typeof id === 'string'));
   return NextResponse.json({ ok: true, corrected, skipped, details });
 }

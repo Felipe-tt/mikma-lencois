@@ -14,6 +14,7 @@ import { autoIssueNfe } from '@/lib/nfe/service';
 import { storeOrderRisk } from '@/lib/orders/risk';
 import { cancelOrdersReplacedBy } from '@/lib/orders/replacedOrder';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 /**
  * Confirmação manual de um PIX expirado sem estoque livre pra cobrir: a
@@ -257,6 +258,7 @@ export async function confirmOrderPaid(
     console.log('Order not found or already processed:', orderId);
     return false;
   }
+  revalidarEstoqueDoPedido(order.items);
 
   if (underpaidOrder) {
     const { paidCents: got, totalCents: due } = underpaidOrder;

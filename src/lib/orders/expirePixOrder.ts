@@ -7,6 +7,7 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { cancelReplaced, paidReplacement } from '@/lib/orders/replacedOrder';
 import { guestOrderLink } from '@/lib/guestAccess';
 import { customerContact } from '@/lib/email/customerContact';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 /**
  * PIX venceu sem pagamento: pedido vai para payment_expired e a reserva de
@@ -40,6 +41,7 @@ export async function expirePixOrder(orderId: string, txId: string | undefined, 
     return data;
   });
   if (!order) return false;
+  revalidarEstoqueDoPedido(order.items);
 
   // O cliente já refez a compra e pagou o pedido novo: este sai sem o
   // "PIX expirou" (lib/orders/replacedOrder.ts).

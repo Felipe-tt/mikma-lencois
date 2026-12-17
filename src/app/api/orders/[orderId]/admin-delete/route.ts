@@ -9,6 +9,7 @@ import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { uberCancelDelivery } from '@/lib/uber-direct';
 import { recomputeShippingLedger } from '@/lib/shipping-ledger';
 import { liberarPecasDoPedido } from '@/lib/pecasServer';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 const PAID_ACTIVE = new Set(['paid', 'preparing', 'shipped']);
 
@@ -45,6 +46,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   let uberToCancel: { id: string; sandbox: boolean } | null = null;
   // Pedido apagado antes de entregar: as peças bipadas no pacote voltam ao estoque.
   let pecasDeVolta = false;
+  let items: unknown;
 
   try {
     await adminDb.runTransaction(async (tx) => {
@@ -55,6 +57,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       if (Date.now() - lockAt < 2 * 60_000) throw new Error('DISPATCHING');
 
       const delivered = order.status === 'delivered';
+      items = order.items;
       pecasDeVolta = !delivered;
       const code = orderCode(orderId);
       const uberId = order.delivery?.uberDirectDeliveryId as string | undefined;
@@ -107,6 +110,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     return NextResponse.json({ error: 'Não foi possível apagar o pedido. Tente de novo.' }, { status: 500 });
   }
 
+  revalidarEstoqueDoPedido(items);
   if (pecasDeVolta) await liberarPecasDoPedido(orderId);
   await releaseCouponUse(couponCode, couponUid);
 

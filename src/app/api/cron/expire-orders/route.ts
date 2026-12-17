@@ -11,6 +11,7 @@ import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout'
 import { paidReplacement } from '@/lib/orders/replacedOrder';
 import { guestOrderLink } from '@/lib/guestAccess';
 import { cronUnauthorized } from '@/lib/cronAuth';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 // ── Timings ────────────────────────────────────────────────────────────────────
 // Pedido sem pagamento por WARN_AFTER_MS → envia aviso "vai cancelar em 24h"
@@ -152,6 +153,7 @@ export async function GET(req: NextRequest) {
           // de estoque, que já foram tratados em outro lugar.
           continue;
         }
+        if (cancelResult === 'release') revalidarEstoqueDoPedido(order.items);
 
         await releaseCouponUse(order.couponCode as string | undefined, order.userId as string | undefined);
         // Página de pagamento do cartão: o produto de uso único do pedido sai

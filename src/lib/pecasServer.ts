@@ -4,6 +4,7 @@ import { variantLabel } from '@/lib/variantLabel';
 import { baixaDasPerdidas, MOTIVO_SAIDA_LABEL, novoCodigo, type MotivoSaida, type Peca } from '@/lib/pecas';
 import { orderStockLines } from '@/lib/orderStockLines';
 import { plural } from '@/lib/plural';
+import { revalidarEstoque } from '@/lib/revalidarEstoque';
 
 /**
  * Operações das peças etiquetadas (ver lib/pecas.ts). Cada uma roda numa
@@ -69,7 +70,7 @@ export async function entradaPecas(
   // Peças de pedidos pagos ainda na prateleira também levam etiqueta.
   const pagas = existente ? (await pagasNaPrateleira([sku])).get(sku) ?? 0 : 0;
 
-  return adminDb.runTransaction(async tx => {
+  const criadas = await adminDb.runTransaction(async tx => {
     const atual = await tx.get(invRef);
     if (!atual.exists) throw new PecaErro('Variação não encontrada no estoque.', 404);
     if (existente) {
@@ -95,6 +96,8 @@ export async function entradaPecas(
     }
     return novas;
   });
+  if (!existente) revalidarEstoque([productId]);
+  return criadas;
 }
 
 export async function buscarPeca(codigo: string): Promise<Peca | null> {
@@ -160,7 +163,7 @@ export async function saidaPecas(
   const em = new Date().toISOString();
   const saleId = `pecas-${novoCodigo()}`;
   const reason = MOTIVO_SAIDA_LABEL[motivo];
-  await adminDb.runTransaction(async tx => {
+  const movidas = await adminDb.runTransaction(async tx => {
     const lista = await lerPecas(tx, codigos);
     const fora = lista.find(l => l.peca.status !== 'estoque');
     if (fora) throw new PecaErro(`A peça ${fora.peca.codigo} já saiu do estoque.`);
@@ -199,7 +202,9 @@ export async function saidaPecas(
         updatedAt: FieldValue.serverTimestamp(),
       });
     });
+    return lista;
   });
+  revalidarEstoque(movidas.map(l => l.peca.productId));
   return { saleId };
 }
 
@@ -217,7 +222,7 @@ export async function marcarPerdidas(codigos: string[], por: string): Promise<{ 
   const skusPrevia = [...new Set(previa.filter(s => s.exists).map(s => (s.data() as Peca).sku))];
   const pagas = await pagasNaPrateleira(skusPrevia);
   let baixa = 0;
-  await adminDb.runTransaction(async tx => {
+  const movidas = await adminDb.runTransaction(async tx => {
     baixa = 0;
     const lista = await lerPecas(tx, codigos);
     const fora = lista.find(l => l.peca.status !== 'estoque');
@@ -249,7 +254,9 @@ export async function marcarPerdidas(codigos: string[], por: string): Promise<{ 
       const semBaixa = u >= (descontar.get(peca.sku) ?? 0);
       tx.update(ref, { status: 'saida', saida: { motivo: 'perdida', em, por, ...(semBaixa ? { semBaixa: true } : {}) } });
     }
+    return lista;
   });
+  if (baixa > 0) revalidarEstoque(movidas.map(l => l.peca.productId));
   return { baixa };
 }
 
@@ -262,7 +269,7 @@ export const DESFAZER_MS = 30 * 60_000;
  */
 export async function desfazerSaida(codigos: string[], por: string, agora = Date.now()): Promise<void> {
   const em = new Date(agora).toISOString();
-  await adminDb.runTransaction(async tx => {
+  const movidas = await adminDb.runTransaction(async tx => {
     const lista = await lerPecas(tx, codigos);
     for (const { peca } of lista) {
       if (peca.status !== 'saida' || !peca.saida) {
@@ -289,7 +296,9 @@ export async function desfazerSaida(codigos: string[], por: string, agora = Date
         updatedAt: FieldValue.serverTimestamp(),
       });
     });
+    return lista;
   });
+  revalidarEstoque(movidas.map(l => l.peca.productId));
 }
 
 /* ── Peças do pedido ──────────────────────────────────────────────────── */

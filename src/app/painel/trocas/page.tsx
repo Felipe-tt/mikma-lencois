@@ -22,6 +22,7 @@ import { EstornoCard, pedirEstorno, type EstornoView } from '@/components/painel
 import { RecusaForm } from '@/components/painel/RecusaForm';
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { avisarEstoque } from '@/lib/avisarEstoque';
 
 const STATUS_LABEL: Record<ReturnStatus, string> = {
   solicitada: 'Solicitada', aprovada: 'Aprovada', recusada: 'Recusada', concluida: 'Concluída',
@@ -235,6 +236,7 @@ export default function TrocasPage() {
         tx.update(returnRef, { status: 'concluida', restocked: restock, updatedAt: serverTimestamp() });
         return notFound;
       });
+      if (restock) avisarEstoque(expandStockLines(r.items).map(l => l.productId));
       void avisar(r);
       // Troca conferida: libera o envio da peça nova.
       if (extras(r).reenvioOrderId) {

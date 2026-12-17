@@ -7,6 +7,7 @@ import { expandStockLines } from '@/lib/orderStockLines';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import type { FreteReenvio } from '@/lib/returns/reenvio';
 import type { Order, OrderItem, ReturnRequest } from '@/types';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 /**
  * Pedido da peça nova de uma troca (equipe).
@@ -90,8 +91,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       updatedAt: now,
     });
     tx.update(retRef, { reenvioOrderId: orderId, updatedAt: FieldValue.serverTimestamp() });
-    return { criado: orderId, saldo, short } as const;
+    return { criado: orderId, saldo, short, items } as const;
   });
+  if ('criado' in r) revalidarEstoqueDoPedido(r.items);
 
   if ('error' in r) return NextResponse.json({ error: r.error }, { status: r.status });
   const id = 'existe' in r ? String(r.existe) : r.criado;
