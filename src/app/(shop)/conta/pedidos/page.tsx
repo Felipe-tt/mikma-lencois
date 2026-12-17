@@ -85,6 +85,8 @@ export default function PedidosPage() {
       message: 'Cancelar este pedido?',
       detail: 'Esta ação não pode ser desfeita.',
       confirmLabel: 'Cancelar pedido',
+      // Dois botões "Cancelar" lado a lado: o que fecha a pergunta diz o que faz.
+      cancelLabel: 'Manter o pedido',
       variant: 'danger',
     });
     if (!confirmed) return;

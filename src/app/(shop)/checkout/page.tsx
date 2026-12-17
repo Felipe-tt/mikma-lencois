@@ -186,6 +186,10 @@ export default function CheckoutPage() {
   const { buyer: user, isGuest, loading, logout } = useAuth();
   const { requireAuth } = useAuthModal();
   const [termsOk, setTermsOk] = useState(false);
+  // Convidado que já comprou neste aparelho: o formulário vem preenchido com
+  // os dados dele, e só aí cabe o "Não é você? Sair". Para quem nunca se
+  // identificou, sair só jogava fora o carrinho.
+  const [guestSaved, setGuestSaved] = useState(false);
   const formTouched = useRef(false);
   const router = useRouter();
 
@@ -341,6 +345,7 @@ export default function CheckoutPage() {
     // CPF e telefone vêm da API (criptografados no banco, ver lib/piiCrypto.ts).
     Promise.all([getDoc(doc(db, 'users', user.uid)), fetchMyPii(user).catch(() => ({ cpf: '', phone: '' }))]).then(([s, pii]) => {
       const d = s.data();
+      setGuestSaved(user.isAnonymous && !!(d?.name || d?.email));
       const norm = toAddress(d?.address);
       // Sem endereço salvo: o CEP digitado no produto ou no carrinho para ver
       // o frete já vem aqui, com a rua buscada (antes digitava de novo). Vale
@@ -953,10 +958,14 @@ export default function CheckoutPage() {
                     <button type="button" onClick={() => requireAuth(() => {}, 'Entre na sua conta. O carrinho vai junto.')} className="font-semibold text-clay underline underline-offset-4 hover:text-ink">
                       Já tem conta? Entrar
                     </button>
-                    {' · '}
-                    <button type="button" onClick={() => { void logout().then(() => router.push('/')); }} className="underline decoration-mist-d underline-offset-4 hover:text-ink">
-                      Não é você? Sair
-                    </button>
+                    {guestSaved && (
+                      <>
+                        {' · '}
+                        <button type="button" onClick={() => { void logout().then(() => router.push('/')); }} className="underline decoration-mist-d underline-offset-4 hover:text-ink">
+                          Não é você? Sair
+                        </button>
+                      </>
+                    )}
                   </p>
                 )}
                 {isGuest && (

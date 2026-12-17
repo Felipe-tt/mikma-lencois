@@ -41,6 +41,8 @@ export function DesistirCard({ order, user }: {
       message: 'Desistir da compra?',
       detail: `Vamos cancelar o pedido e devolver ${total}, frete incluso, pelo mesmo meio de pagamento.${saiu ? ' O pedido já saiu: se ele chegar, você pode recusar o recebimento.' : ''}`,
       confirmLabel: 'Desistir da compra',
+      // "Cancelar" aqui parecia cancelar o pedido (o texto fala em cancelar).
+      cancelLabel: 'Manter o pedido',
       variant: 'danger',
     });
     if (!confirmed) return;
