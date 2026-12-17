@@ -3,7 +3,7 @@ import { useAuth } from '@/lib/auth/AuthContext';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
+import { collection, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useWishlist } from '@/lib/hooks/useWishlist';
@@ -60,6 +60,8 @@ const STEPS: { key: OrderStatus; label: string }[] = [
 ];
 const STEP_INDEX: Partial<Record<OrderStatus, number>> = { pending_payment: -1, paid: 0, preparing: 1, shipped: 2, delivered: 3 };
 const ACTIVE: OrderStatus[] = ['pending_payment', 'paid', 'preparing', 'shipped'];
+// Pedido feito de verdade: tudo menos cancelado e PIX vencido.
+const PLACED: OrderStatus[] = ['pending_payment', 'paid', 'preparing', 'shipped', 'delivered'];
 
 function memberSince(creationTime?: string) {
   if (!creationTime) return null;
@@ -90,6 +92,9 @@ export default function ContaPage() {
   const router = useRouter();
   const { productIds } = useWishlist();
   const [orders, setOrders] = useState<Order[] | null>(null);
+  // Pedidos feitos (sem cancelados e PIX vencidos), contados no servidor:
+  // antes a conta saía dos 20 últimos e travava em 20.
+  const [placed, setPlaced] = useState<number | null | undefined>(undefined);
   const [address, setAddress] = useState<Address | null | undefined>(undefined);
 
   useEffect(() => {
@@ -104,6 +109,9 @@ export default function ContaPage() {
     getDocs(query(collection(db, 'orders'), where('userId', '==', user.uid), orderBy('createdAt', 'desc'), limit(20)))
       .then(snap => { if (!cancelled) setOrders(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order))); })
       .catch(() => { if (!cancelled) setOrders([]); });
+    getCountFromServer(query(collection(db, 'orders'), where('userId', '==', user.uid), where('status', 'in', PLACED)))
+      .then(snap => { if (!cancelled) setPlaced(snap.data().count); })
+      .catch(() => { if (!cancelled) setPlaced(null); });
     getDoc(doc(db, 'users', user.uid))
       .then(snap => { if (!cancelled) setAddress(toAddress(snap.data()?.address)); })
       .catch(() => { if (!cancelled) setAddress(null); });
@@ -116,7 +124,7 @@ export default function ContaPage() {
   const initial = (user.displayName || user.email || '?').trim().charAt(0).toUpperCase();
   const since = memberSince(auth.currentUser?.metadata.creationTime);
   const current = orders?.find(o => ACTIVE.includes(o.status));
-  const placed = orders?.filter(o => o.status !== 'cancelled' && o.status !== 'payment_expired').length;
+  const hasPlaced = !!placed || !!orders?.some(o => PLACED.includes(o.status));
 
   return (
     <div>
@@ -153,7 +161,7 @@ export default function ContaPage() {
             <div className="border flex flex-col justify-between gap-5 rounded-3xl border-dashed border-mist-d px-6 py-8 sm:flex-row sm:items-center sm:px-8">
               <div>
                 <p className="font-display text-[1.35rem] leading-tight text-ink">Nenhum pedido em andamento</p>
-                <p className="mt-1.5 text-[13px] text-mid">{placed ? 'Seus pedidos anteriores ficam em Meus pedidos.' : 'Quando você comprar, acompanha tudo por aqui.'}</p>
+                <p className="mt-1.5 text-[13px] text-mid">{hasPlaced ? 'Seus pedidos anteriores ficam em Meus pedidos.' : 'Quando você comprar, acompanha tudo por aqui.'}</p>
               </div>
               <Link href="/produtos" className="btn-primary shrink-0 self-start sm:self-auto">Ver produtos</Link>
             </div>
@@ -165,7 +173,8 @@ export default function ContaPage() {
           {/* As contagens e o endereço vão na própria linha do atalho (antes
               eram cartões à parte que repetiam os mesmos links). */}
           {LINKS.map(({ href, label, desc: baseDesc, icon }) => {
-            const desc = href === '/conta/pedidos' && orders !== null
+            // Sem a contagem (falhou), fica o texto padrão, sem número errado.
+            const desc = href === '/conta/pedidos' && typeof placed === 'number'
               ? `${placed} ${placed === 1 ? 'pedido' : 'pedidos'} · status e rastreio`
               : href === '/favoritos'
                 ? `${productIds.length} ${productIds.length === 1 ? 'produto salvo' : 'produtos salvos'}`

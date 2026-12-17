@@ -3,14 +3,14 @@
 import { plural } from '@/lib/plural';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconMoney, IconBox, IconReceipt, IconTrophy, IconTruck, IconReports, IconAlert } from '@/components/ui/Icon';
-import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
+import { collection, query, where, orderBy, getDocs, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { carrierNameVendor, type CarrierKey } from '@/lib/carriers';
 import type { Order } from '@/types';
 import { refundedCents } from '@/lib/orders/refunded';
 import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import { downloadBlob } from '@/lib/download';
-import { csvCell, ehTeste, inicioDoPeriodoBr, partesDoPedido, resumoVendas, type ResumoVendas } from '@/lib/orders/relatorio';
+import { csvCell, ehTeste, inicioDoPeriodoBr, msDaVenda, partesDoPedido, resumoVendas, STATUS_PAGOS, type ResumoVendas } from '@/lib/orders/relatorio';
 
 type Period = '7d' | '30d' | '90d';
 // Faturamento separado (produtos, frete, descontos): frete é repassado à
@@ -39,12 +39,12 @@ const STATUS_PT: Record<string, string> = {
 function exportCsv(rows: Order[], periodLabel: string) {
   const money = (c: number) => (c / 100).toFixed(2).replace('.', ',');
   const cell = csvCell;
-  const header = ['Pedido', 'Data', 'Status', 'Pagamento', 'Itens', 'Produtos (R$)', 'Frete (R$)', 'Taxa do cartão (R$)', 'Desconto (R$)', 'Total (R$)', 'Devolvido (R$)'];
+  const header = ['Pedido', 'Pago em', 'Status', 'Pagamento', 'Itens', 'Produtos (R$)', 'Frete (R$)', 'Taxa do cartão (R$)', 'Desconto (R$)', 'Total (R$)', 'Devolvido (R$)'];
   const lines = rows.map(o => {
     const partes = partesDoPedido(o);
     return [
       o.id.slice(-8).toUpperCase(),
-      formatTsDateTime(o.createdAt),
+      formatTsDateTime(new Date(msDaVenda(o))),
       STATUS_PT[o.status] ?? o.status,
       o.payment?.method === 'card' ? 'Cartão' : 'PIX',
       o.items.map(i => `${i.quantity}x ${i.productName}`).join(' + '),
@@ -78,24 +78,34 @@ export default function RelatoriosPage() {
     try {
       const days = PERIODS.find(p => p.id === period)!.days;
 
-      // createdAt é gravado como string ISO (new Date().toISOString() em
-      // create-pix/create-checkout), então o corte do período também tem
-      // que ser string ISO. Antes isso comparava contra Timestamp: no
-      // Firestore tipos diferentes nunca se comparam entre si, e string
-      // ordena sempre depois de timestamp, então o filtro deixava passar
-      // TODOS os pedidos — o seletor de 7/30/90 dias não fazia nada e a
-      // tela sempre mostrava o período inteiro. Como ISO-8601 ordena
-      // igual lexicograficamente e cronologicamente, comparar string com
-      // string funciona direto.
-      const snap = await getDocs(query(
-        collection(db, 'orders'),
-        where('status', 'in', ['paid', 'preparing', 'shipped', 'delivered']),
-        where('createdAt', '>=', inicioDoPeriodoBr(days)),
-        orderBy('createdAt', 'desc'),
-      ));
+      // Venda conta pelo dia do PAGAMENTO (payment.paidAt, Timestamp), como
+      // no Início. Antes o período era pelo createdAt: um PIX gerado no dia
+      // 31 e pago no dia 1º caía em meses diferentes nas duas telas.
+      const inicio = inicioDoPeriodoBr(days);
+      const pagos = [...STATUS_PAGOS];
+      const [porPagamento, antigos] = await Promise.all([
+        getDocs(query(
+          collection(db, 'orders'),
+          where('status', 'in', pagos),
+          where('payment.paidAt', '>=', Timestamp.fromDate(new Date(inicio))),
+          orderBy('payment.paidAt', 'desc'),
+        )),
+        // Pedido pago sem paidAt (não deveria existir) fica de fora da
+        // consulta acima: entra pelo createdAt, como antes.
+        getDocs(query(
+          collection(db, 'orders'),
+          where('status', 'in', pagos),
+          where('createdAt', '>=', inicio),
+          orderBy('createdAt', 'desc'),
+        )),
+      ]);
+      const semPagamento = antigos.docs.filter(d => !(d.get('payment') as { paidAt?: unknown } | undefined)?.paidAt);
 
       // Pedido de teste (modo de teste do pagamento) não é venda.
-      const orders = snap.docs.map(d => ({ id: d.id, ...d.data() } as Order)).filter(o => !ehTeste(o));
+      const orders = [...porPagamento.docs, ...semPagamento]
+        .map(d => ({ id: d.id, ...d.data() } as Order))
+        .filter(o => !ehTeste(o))
+        .sort((a, b) => msDaVenda(b) - msDaVenda(a));
 
       const carrierMap: Record<string, number> = {};
       for (const order of orders) {

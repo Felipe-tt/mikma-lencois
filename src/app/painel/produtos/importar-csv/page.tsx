@@ -419,21 +419,21 @@ export default function ImportarCsvPage() {
         body: JSON.stringify({
           files: webps.map((b) => ({ contentType: 'image/webp', sizeBytes: b.size })),
         }),
-      }) as { uploads: { signedUrl: string; publicUrl: string; destination: string }[] };
+      }) as { uploads: { signedUrl: string; publicUrl: string; destination: string; headers: Record<string, string> }[] };
 
-      await Promise.all(
+      const responses = await Promise.all(
         webps.map((blob, i) =>
           fetch(uploads[i].signedUrl, {
             method: 'PUT',
-            headers: {
-              'Content-Type': 'image/webp',
-              'x-goog-meta-firebasestoragedownloadtokens': uploads[i].publicUrl.match(/token=([^&]+)/)?.[1] ?? '',
-              'x-goog-meta-cache-control': 'public, max-age=31536000, immutable',
-            },
+            // Os cabeçalhos vêm da rota porque fazem parte da assinatura
+            // (inclusive o limite de tamanho que o Storage confere).
+            headers: { 'Content-Type': 'image/webp', ...uploads[i].headers },
             body: blob,
           })
         )
       );
+      // Upload recusado (ex.: maior que o limite) não pode virar foto do rascunho.
+      if (responses.some((r) => !r.ok)) throw new Error('Não deu pra enviar essas imagens, tente de novo.');
 
       const newImages: DraftImage[] = uploads.map((u) => ({ url: u.publicUrl, path: u.destination }));
       const allImages = [...draft.images, ...newImages];

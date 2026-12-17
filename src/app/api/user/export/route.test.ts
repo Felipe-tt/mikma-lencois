@@ -25,7 +25,16 @@ describe('GET /api/user/export', () => {
     trusted = true;
     vi.mocked(rateLimit).mockResolvedValue(true);
     seed('users/cliente1', { name: 'Maria', passwordHash: 'h', cpfEnc: 'x', phoneEnc: 'y', cpfHash: 'z' });
-    seed('orders/meu', { userId: 'cliente1', totalCents: 100, cpfHash: 'h', delivery: { carrier: 'correios_sedex', priceCents: 2000, realPriceCents: 1500 } });
+    seed('orders/meu', {
+      userId: 'cliente1', totalCents: 100, cpfHash: 'h', addressKey: 'k',
+      delivery: {
+        carrier: 'uber_direct', priceCents: 2000, realPriceCents: 1500, shippingCostCents: 1400, uberFinalFeeCents: 1450,
+        uberFeeCheckedFor: 'd1', uberQuoteId: 'q', uberCanceledRides: [{ id: 'd0', at: 'a' }],
+        uberRefundRequests: [{ deliveryId: 'd1', reason: 'x', amountCents: 300, at: 'a', by: 'Equipe', ok: true, message: '' }],
+        uberRefunds: [{ id: 'r', at: 'a', uberCents: 1, partnerCents: 2, reasons: [] }],
+        uberReturn: { id: 'v1', fromDeliveryId: 'd1', status: 'delivered', startedAt: 's', feeCents: 900, fromFeeCents: 1450, fromShippingCostCents: 1400 },
+      },
+    });
     seed('orders/alheio', { userId: 'cliente2', totalCents: 999 });
     seed('reviews/r1', { userId: 'cliente1', rating: 5 });
     seed('reviews/r2', { userId: 'cliente2', rating: 1 });
@@ -54,8 +63,12 @@ describe('GET /api/user/export', () => {
     const data = await res.json();
     expect(data.user).toEqual({ uid: 'cliente1', name: 'Maria', cpf: '52998224725', phone: '47999990000' });
     expect(data.orders.map((o: { id: string }) => o.id)).toEqual(['meu']);
-    expect(data.orders[0].delivery).toEqual({ carrier: 'correios_sedex', priceCents: 2000 });
+    expect(data.orders[0].delivery).toEqual({
+      carrier: 'uber_direct', priceCents: 2000,
+      uberReturn: { id: 'v1', fromDeliveryId: 'd1', status: 'delivered', startedAt: 's' },
+    });
     expect(data.orders[0]).not.toHaveProperty('cpfHash');
+    expect(data.orders[0]).not.toHaveProperty('addressKey');
     expect(data.reviews).toEqual([{ id: 'r1', userId: 'cliente1', rating: 5 }]);
     expect(data.passkeys).toEqual([{ name: 'Celular', createdAt: 'c' }]);
     expect(data.savedCards).toEqual([{ brand: 'visa', last4: '4242' }]);

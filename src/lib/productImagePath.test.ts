@@ -49,3 +49,14 @@ describe('foto do rascunho do catálogo', () => {
     expect(CatalogDraftSchema.partial().safeParse({ images: [{ url: 'https://exemplo.com/a.webp', path }] }).success).toBe(false);
   });
 });
+
+describe('PATCH parcial do rascunho do catálogo', () => {
+  it('não preenche com o padrão os campos que não vieram', async () => {
+    const { CatalogDraftPatchSchema } = await import('./catalogDraft');
+    const path = 'products/2026/07/draft_1720000000000_ab12cd.webp';
+    const soImagens = CatalogDraftPatchSchema.safeParse({ images: [{ url: url(path), path }] });
+    expect(soImagens.success && soImagens.data).toEqual({ images: [{ url: url(path), path }] });
+    const soNome = CatalogDraftPatchSchema.safeParse({ name: 'Jogo', priceBRL: 10 });
+    expect(soNome.success && soNome.data).toEqual({ name: 'Jogo', priceBRL: 10 });
+  });
+});

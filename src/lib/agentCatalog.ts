@@ -5,6 +5,22 @@ import { SIZE_LABEL, FABRIC_LABEL, DEFAULT_COMPOSITION } from '@/lib/productOpti
 
 export const SITE_URL = 'https://mikma.com.br';
 
+/**
+ * Tag só do catálogo para máquinas (feed do Google, catalogo.json,
+ * llms.txt). Limpa quando uma variação esgota ou volta ao estoque (ver
+ * lib/revalidarEstoque.ts), sem mexer no cache da home e do catálogo, que
+ * não mostram estoque.
+ */
+export const VITRINE_ESTOQUE_TAG = 'vitrine-estoque';
+
+/** Disponível (quantidade menos reservado) que conta como "em estoque". */
+export function availableFromDoc(d: { get(field: string): unknown }): number {
+  return ((d.get('quantity') as number) ?? 0) - ((d.get('reserved') as number) ?? 0);
+}
+
+/** Meio par de fronha (sobra da troca no solteiro) não se vende sozinho. */
+export const isInStock = (available: number) => available >= 1;
+
 interface CatalogVariant {
   sku: string;
   size: string;
@@ -36,17 +52,18 @@ interface CatalogEntry {
 /**
  * Catálogo legível por máquina (Google Merchant, assistentes de IA): o que
  * a loja mostra, com disponibilidade por variação. Nunca expõe a quantidade
- * em estoque, só se há ou não. Mesmo cache e tag do catálogo da loja.
+ * em estoque, só se há ou não. Mesmo cache e tag do catálogo da loja, mais
+ * a VITRINE_ESTOQUE_TAG para a disponibilidade.
  */
 export async function getAgentCatalog(): Promise<CatalogEntry[]> {
   'use cache';
   cacheLife({ stale: 300, revalidate: 600, expire: 86_400 });
-  cacheTag('products');
+  cacheTag('products', VITRINE_ESTOQUE_TAG);
   const [products, invSnap] = await Promise.all([
     getCatalog(),
     adminDb.collection('inventory').select('quantity', 'reserved').get(),
   ]);
-  const available = new Map(invSnap.docs.map(d => [d.id, ((d.get('quantity') as number) ?? 0) - ((d.get('reserved') as number) ?? 0)]));
+  const available = new Map(invSnap.docs.map(d => [d.id, availableFromDoc(d)]));
   return products.map(p => ({
     id: p.id,
     name: p.name,
@@ -68,8 +85,7 @@ export async function getAgentCatalog(): Promise<CatalogEntry[]> {
         size: SIZE_LABEL[v.size] ?? v.size,
         sizeKey: v.size,
         color: v.colorName || v.color,
-        // Meio par de fronha (sobra da troca no solteiro) não se vende sozinho.
-        inStock: (available.get(sku) ?? 0) >= 1,
+        inStock: isInStock(available.get(sku) ?? 0),
       };
     }),
   }));

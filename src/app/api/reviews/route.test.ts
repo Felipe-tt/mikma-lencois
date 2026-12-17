@@ -134,6 +134,11 @@ describe('DELETE /api/reviews', () => {
     expect((await del(null)).status).toBe(400);
   });
 
+  it.each(['a/b', 'reviews/pedido1_lencol1', '.', '..', '__x__'])('id inválido (%s): 400', async (id) => {
+    expect((await del(id)).status).toBe(400);
+    expect(read('reviews/pedido1_lencol1')).toBeDefined();
+  });
+
   it('id que não existe: 404', async () => {
     expect((await del('outra')).status).toBe(404);
   });

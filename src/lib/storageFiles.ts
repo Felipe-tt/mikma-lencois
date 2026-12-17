@@ -13,16 +13,19 @@ export interface StoredFiles {
    * mudaram; os já fechados ficam marcados e não são mexidos de novo.
    */
   privatizePrefix(prefix: string): Promise<number>;
-  /** Caminhos dos arquivos do prefixo criados antes de `beforeMs`. */
-  listOlderThan(prefix: string, beforeMs: number): Promise<string[]>;
+  /**
+   * Caminhos dos arquivos do prefixo criados antes de `beforeMs`; com
+   * `matchGlob`, só os que batem com ele (o Storage filtra na listagem).
+   */
+  listOlderThan(prefix: string, beforeMs: number, matchGlob?: string): Promise<string[]>;
 }
 
 export function storageFiles(): StoredFiles {
   return {
     deletePrefix: async prefix => { await adminStorage.bucket().deleteFiles({ prefix }); },
     deletePath: async path => { await adminStorage.bucket().file(path).delete({ ignoreNotFound: true }); },
-    listOlderThan: async (prefix, beforeMs) => {
-      const [found] = await adminStorage.bucket().getFiles({ prefix });
+    listOlderThan: async (prefix, beforeMs, matchGlob) => {
+      const [found] = await adminStorage.bucket().getFiles(matchGlob ? { prefix, matchGlob } : { prefix });
       return found.filter(f => Date.parse(String(f.metadata.timeCreated ?? '')) < beforeMs).map(f => f.name);
     },
     privatizePrefix: async prefix => {

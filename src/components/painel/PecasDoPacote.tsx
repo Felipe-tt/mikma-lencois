@@ -24,13 +24,22 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
   const [retorno, setRetorno] = useState<RetornoLeitura | null>(null);
   const embalando = EMBALANDO.has(order.status);
 
+  // Antes, falha ao carregar deixava o card mudo, como se nada tivesse sido
+  // bipado. Agora mostra o erro e um botão pra tentar de novo.
+  const [erroCarga, setErroCarga] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
+
   useEffect(() => {
     let vivo = true;
     callApi<{ pecas: Peca[] }>(`/api/painel/pecas?pedido=${encodeURIComponent(order.id)}`)
-      .then(({ res, data }) => { if (vivo && res.ok) setPecas(data.pecas ?? []); })
-      .catch(() => { /* sem conexão: o card fica sem a lista */ });
+      .then(({ res, data }) => {
+        if (!vivo) return;
+        if (res.ok) { setPecas(data.pecas ?? []); setErroCarga(null); }
+        else setErroCarga(data.error ?? 'Não foi possível carregar as peças deste pedido.');
+      })
+      .catch(() => { if (vivo) setErroCarga('Sem conexão. Não foi possível carregar as peças deste pedido.'); });
     return () => { vivo = false; };
-  }, [order.id]);
+  }, [order.id, tentativa]);
 
   // Uma linha por variação do pacote, com a fronha trocada separada.
   const linhas = useMemo(() => expandStockLines(order.items).map(l => {
@@ -83,7 +92,7 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
   }
 
   // Pedido que já saiu sem peças bipadas: nada a mostrar.
-  if (!embalando && !bipadas) return null;
+  if (!embalando && !bipadas && !erroCarga) return null;
 
   return (
     <section className="border border-mist bg-paper overflow-hidden rounded-2xl">
@@ -97,6 +106,16 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
           <div className="h-1.5 overflow-hidden rounded-full bg-warm" aria-hidden="true">
             <div className={`h-full rounded-full transition-all duration-500 ${completo ? 'bg-emerald-600' : 'bg-ink'}`}
               style={{ width: `${Math.min(100, Math.round((bipadas / total) * 100))}%` }} />
+          </div>
+        )}
+        {erroCarga && !pecas && (
+          <div role="alert" className="flex flex-col gap-2 rounded-xl bg-red-50 px-3.5 py-3 text-[13.5px] text-red-900 dark:bg-red-950/40 dark:text-red-200">
+            <p className="font-semibold">{erroCarga}</p>
+            <p>Enquanto isso, não dá pra saber quais peças já foram bipadas.</p>
+            <button type="button" onClick={() => { setErroCarga(null); setTentativa(n => n + 1); }}
+              className="self-start rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-paper hover:bg-ink/85">
+              Tentar de novo
+            </button>
           </div>
         )}
         {completo ? (
@@ -140,7 +159,8 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
 
         {aviso && <Aviso key={retorno?.n} {...aviso} />}
 
-        {embalando && !completo && (
+        {/* Sem a lista carregada, bipar mostraria contagem errada. */}
+        {embalando && !completo && !(erroCarga && !pecas) && (
           aberto ? (
             <>
               <LeitorEtiqueta onCodigo={aoLer} retorno={retorno} />

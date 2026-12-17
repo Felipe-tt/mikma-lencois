@@ -330,3 +330,20 @@ describe('fotos de troca sem troca', () => {
     expect(Object.keys(data.returns)).toEqual(['t1']);
   });
 });
+
+describe('imagens de rascunho do catálogo sem dono', () => {
+  it('apaga a imagem antiga que nenhum rascunho nem produto cita', async () => {
+    const noRascunho = 'products/2026/10/draft_1760000000000_aaaaaa.webp';
+    const noProduto = 'products/2026/10/draft_1760000000001_bbbbbb.webp';
+    const orfa = 'products/2026/10/draft_1760000000002_cccccc.webp';
+    const data: Record<string, Record<string, Doc>> = {
+      catalogDrafts: { d1: { status: 'draft', images: [{ url: 'x', path: noRascunho }] } },
+      products: { p1: { images: [`https://firebasestorage.googleapis.com/v0/b/b/o/${encodeURIComponent(noProduto)}?alt=media&token=t`] } },
+    };
+    const files = fakeFiles();
+    files.older.push(noRascunho, noProduto, orfa, 'products/2026/10/foto-normal.webp');
+    const r = await runRetention(fakeDb(data) as never, fakeAuth([]) as never, NOW, files);
+    expect(r.orphanDraftImagesDeleted).toBe(1);
+    expect(files.paths).toEqual([orfa]);
+  });
+});
