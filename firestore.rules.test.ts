@@ -999,3 +999,117 @@ describe('returns/{id}: dinheiro da devolução só pelo servidor', () => {
     await assertFails(deleteDoc(doc(seller(), 'returns/r1')));
   });
 });
+
+describe('dados novos: CPF do pedido, fila da NF-e, custos internos, cache e rascunhos', () => {
+  const agora = Math.floor(Date.now() / 1000);
+  const cliente = () => testEnv.authenticatedContext('buyer1', { role: 'buyer' }).firestore();
+  const outro = () => testEnv.authenticatedContext('buyer2', { role: 'buyer' }).firestore();
+  const convidado = () => testEnv.authenticatedContext('buyer1', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  const visitante = () => testEnv.unauthenticatedContext().firestore();
+  const vendedor = (extra: object = {}) => testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA, ...extra }).firestore();
+  const admin = () => testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA }).firestore();
+  const vendedorSemSegundaEtapa = () => testEnv.authenticatedContext('seller1', { role: 'seller', firebase: { sign_in_provider: 'password' } }).firestore();
+  const adminSemSegundaEtapa = () => testEnv.authenticatedContext('admin1', { role: 'admin', firebase: { sign_in_provider: 'google.com' } }).firestore();
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'orders/o1'), {
+        userId: 'buyer1', status: 'paid', cpfHash: 'abc', nfePendente: true,
+        payment: { method: 'pix', paidAt: '2026-12-01T00:00:00Z' }, total: 10000,
+      });
+      await setDoc(doc(db, 'orders/o1/interno/custos'), { realPriceCents: 2500, confirmedManuallyBy: 'seller1' });
+      await setDoc(doc(db, 'cacheTags/site'), { tags: { settings: 1 } });
+      await setDoc(doc(db, 'stats/nfe-cron'), { lastRunAt: 'x' });
+      await setDoc(doc(db, 'stats/shipping-ledger'), { collectedCents: 100, spentCents: 50 });
+      await setDoc(doc(db, 'catalogDrafts/d1'), { name: 'Rascunho', images: ['products/2026/12/draft_1_abc.webp'] });
+      await setDoc(doc(db, 'restockRequests/rr1'), { email: 'a@b.c', productId: 'p1', claimedAt: 'x' });
+      await setDoc(doc(db, 'ops/retention'), { cursor: 'x' });
+      await setDoc(doc(db, 'returns/r1'), {
+        userId: 'buyer1', orderId: 'o1', status: 'aprovada', devolverPor: 'uber',
+        coletaUber: { deliveryId: 'del1', feeCents: 1500, sandbox: false },
+      });
+    });
+  });
+
+  it('CRÍTICO: o dono (e o convidado) lê o pedido, mas não grava cpfHash, nfePendente nem pagamento', async () => {
+    for (const db of [cliente(), convidado()]) {
+      await assertSucceeds(getDoc(doc(db, 'orders/o1')));
+      await assertFails(updateDoc(doc(db, 'orders/o1'), { cpfHash: 'outro' }));
+      await assertFails(updateDoc(doc(db, 'orders/o1'), { cpfHash: deleteField() }));
+      await assertFails(updateDoc(doc(db, 'orders/o1'), { nfePendente: deleteField() }));
+      await assertFails(updateDoc(doc(db, 'orders/o1'), { 'payment.paidAt': '2026-12-02T00:00:00Z' }));
+      await assertFails(updateDoc(doc(db, 'orders/o1'), { status: 'delivered' }));
+      await assertFails(deleteDoc(doc(db, 'orders/o1')));
+    }
+  });
+
+  it('CRÍTICO: outro cliente, visitante e equipe sem segunda etapa não leem o pedido (cpfHash)', async () => {
+    for (const db of [outro(), visitante(), vendedorSemSegundaEtapa(), adminSemSegundaEtapa()]) {
+      await assertFails(getDoc(doc(db, 'orders/o1')));
+    }
+    await assertFails(getDocs(query(collection(outro(), 'orders'), where('cpfHash', '==', 'abc'))));
+  });
+
+  it('CRÍTICO: nem a equipe grava cpfHash, nfePendente ou pagamento pelo app', async () => {
+    for (const db of [vendedor(), admin()]) {
+      await assertSucceeds(getDoc(doc(db, 'orders/o1')));
+      await assertFails(updateDoc(doc(db, 'orders/o1'), { nfePendente: deleteField() }));
+      await assertFails(updateDoc(doc(db, 'orders/o1'), { cpfHash: 'outro' }));
+      await assertFails(updateDoc(doc(db, 'orders/o1'), { 'payment.paidAt': null }));
+    }
+  });
+
+  it('CRÍTICO: custos internos: só a equipe com segunda etapa lê; cliente, convidado, visitante não', async () => {
+    const custos = 'orders/o1/interno/custos';
+    for (const db of [cliente(), convidado(), outro(), visitante(), vendedorSemSegundaEtapa(), adminSemSegundaEtapa()]) {
+      await assertFails(getDoc(doc(db, custos)));
+      await assertFails(setDoc(doc(db, custos), { realPriceCents: 0 }));
+    }
+    await assertFails(setDoc(doc(cliente(), 'orders/o1/interno/outro'), { x: 1 }));
+    await assertSucceeds(getDoc(doc(admin(), custos)));
+    const passkey = testEnv.authenticatedContext('seller1', { role: 'seller', passkey: true, firebase: { sign_in_provider: 'custom' } }).firestore();
+    await assertSucceeds(getDoc(doc(passkey, custos)));
+  });
+
+  it('CRÍTICO: vendedor removido da equipe não lê custos nem pedido com o token antigo', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'staffRevoked/seller1'), { at: Timestamp.fromMillis(agora * 1000) });
+    });
+    const antigo = vendedor({ auth_time: agora - 600 });
+    await assertFails(getDoc(doc(antigo, 'orders/o1/interno/custos')));
+    await assertFails(getDoc(doc(antigo, 'orders/o1')));
+    await assertFails(getDoc(doc(antigo, 'returns/r1')));
+    await assertFails(updateDoc(doc(antigo, 'returns/r1'), { status: 'recusada' }));
+  });
+
+  it('CRÍTICO: cache, contadores, caixa de frete, rascunhos, avise-me e rotinas: só o servidor', async () => {
+    const paths = ['cacheTags/site', 'stats/nfe-cron', 'stats/shipping-ledger', 'catalogDrafts/d1', 'restockRequests/rr1', 'ops/retention'];
+    for (const db of [cliente(), convidado(), visitante(), vendedor(), admin()]) {
+      for (const p of paths) {
+        await assertFails(getDoc(doc(db, p)));
+        await assertFails(setDoc(doc(db, p), { x: 1 }));
+        await assertFails(deleteDoc(doc(db, p)));
+      }
+      await assertFails(updateDoc(doc(db, 'restockRequests/rr1'), { claimedAt: deleteField() }));
+      await assertFails(updateDoc(doc(db, 'stats/shipping-ledger'), { spentCents: 0 }));
+      await assertFails(getDocs(collection(db, 'catalogDrafts')));
+      await assertFails(getDocs(collection(db, 'cacheTags')));
+    }
+  });
+
+  it('CRÍTICO: coleta da Uber na troca só o servidor grava; cliente não mexe na própria troca', async () => {
+    await assertSucceeds(getDoc(doc(cliente(), 'returns/r1')));
+    await assertFails(getDoc(doc(outro(), 'returns/r1')));
+    await assertFails(getDoc(doc(visitante(), 'returns/r1')));
+    await assertFails(updateDoc(doc(cliente(), 'returns/r1'), { status: 'concluida' }));
+    await assertFails(updateDoc(doc(cliente(), 'returns/r1'), { coletaUber: deleteField() }));
+    for (const db of [vendedor(), admin()]) {
+      await assertFails(updateDoc(doc(db, 'returns/r1'), { coletaUber: deleteField() }));
+      await assertFails(updateDoc(doc(db, 'returns/r1'), { 'coletaUber.entregueEm': '2026-12-02T00:00:00Z' }));
+      await assertFails(updateDoc(doc(db, 'returns/r1'), { coletaLock: 1 }));
+      await assertFails(updateDoc(doc(db, 'returns/r1'), { coletaTentativas: 0 }));
+    }
+    await assertFails(updateDoc(doc(vendedorSemSegundaEtapa(), 'returns/r1'), { status: 'recusada' }));
+  });
+});
