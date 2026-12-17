@@ -38,6 +38,7 @@ import {
 import { productWeights } from '@/lib/productWeights';
 import { staffName } from '@/lib/staffName';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { formatCurrency } from '@/lib/utils/format';
 
 async function getStoreSettings(): Promise<StoreSettings> {
   const snap = await adminDb.collection('settings').doc('store').get();
@@ -225,7 +226,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             error: 'overspend_confirmation_required',
-            message: `O custo atual da Uber Direct (R$ ${(currentFeeCents / 100).toFixed(2)}) é maior do que o cotado no checkout (R$ ${(chargedCents / 100).toFixed(2)}), acima da margem tolerada (R$ ${(marginCents / 100).toFixed(2)}). Confirme para despachar mesmo assim.`,
+            message: `O custo atual da Uber Direct (${formatCurrency(currentFeeCents)}) é maior do que o cotado no checkout (${formatCurrency(chargedCents)}), acima da margem tolerada (${formatCurrency(marginCents)}). Confirme para despachar mesmo assim.`,
             chargedCents,
             currentFeeCents,
             marginCents,
@@ -341,7 +342,7 @@ export async function POST(req: NextRequest) {
           status: 'shipped',
           at:     new Date().toISOString(),
           note:   overspendCents > marginCents
-            ? `Despachado via Uber Direct · status: ${uberDelivery.status} · ATENÇÃO: custo R$ ${(currentFeeCents/100).toFixed(2)} acima do cotado no checkout (R$ ${(chargedCents/100).toFixed(2)}), confirmado manualmente pelo vendedor (diferença R$ ${(overspendCents/100).toFixed(2)})`
+            ? `Despachado via Uber Direct · status: ${uberDelivery.status} · ATENÇÃO: custo ${formatCurrency(currentFeeCents)} acima do cotado no checkout (${formatCurrency(chargedCents)}), confirmado manualmente pelo vendedor (diferença ${formatCurrency(overspendCents)})`
             : `Despachado via Uber Direct · status: ${uberDelivery.status}`,
         }),
       });

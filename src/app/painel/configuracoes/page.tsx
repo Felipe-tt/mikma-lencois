@@ -655,7 +655,7 @@ export default function ConfiguracoesPage() {
               onChange={v => set('freeShippingThresholdCents', Math.round(v * 100))}
               hint={settings.freeShippingThresholdCents === 0
                 ? 'Digite 0 para manter desativado'
-                : `Frete grátis em pedidos acima de R$ ${(settings.freeShippingThresholdCents/100).toFixed(2)}`}
+                : `Frete grátis em pedidos acima de ${formatCurrency(settings.freeShippingThresholdCents)}`}
               min={0} />
           </Card>
 
@@ -665,18 +665,18 @@ export default function ConfiguracoesPage() {
               onChange={v => set('freeShippingMaxLossCents', Math.round(v * 100))}
               hint={settings.freeShippingMaxLossCents === 0
                 ? 'Digite 0 pra desativar o teto (frete grátis sempre vale, sem limite)'
-                : `Se o "caixa de frete" acumular R$ ${(settings.freeShippingMaxLossCents/100).toFixed(2)} de prejuízo, o frete grátis é desligado sozinho até o saldo se recuperar. A oferta some do site junto (barra do carrinho e faixa de aviso que fala de grátis), para o site nunca prometer o que não vai cobrar.`}
+                : `Se o "caixa de frete" acumular ${formatCurrency(settings.freeShippingMaxLossCents)} de prejuízo, o frete grátis é desligado sozinho até o saldo se recuperar. A oferta some do site junto (barra do carrinho e faixa de aviso que fala de grátis), para o site nunca prometer o que não vai cobrar.`}
               min={0} />
             {shippingLedger && (
               <div className="mt-3 flex items-center justify-between rounded-lg bg-[#F0EBE1] px-4 py-3">
                 <div>
                   <p className="text-[11px] font-semibold tracking-wide text-[#B09C8C] uppercase">Saldo atual do caixa de frete</p>
                   <p className="mt-0.5 text-[10px] text-[#B09C8C]">
-                    Cobrado dos clientes: R$ {(shippingLedger.collectedCents/100).toFixed(2)} · Gasto real: R$ {(shippingLedger.spentCents/100).toFixed(2)}
+                    Cobrado dos clientes: {formatCurrency(shippingLedger.collectedCents)} · Gasto real: {formatCurrency(shippingLedger.spentCents)}
                   </p>
                 </div>
                 <p className={`text-[18px] font-bold ${shippingLedger.balanceCents < 0 ? 'text-red-600' : 'text-[#1E1208]'}`}>
-                  R$ {(shippingLedger.balanceCents/100).toFixed(2)}
+                  {formatCurrency(shippingLedger.balanceCents)}
                 </p>
               </div>
             )}
@@ -708,7 +708,7 @@ export default function ConfiguracoesPage() {
               value={settings.creditMinOrderCents / 100}
               onChange={v => set('creditMinOrderCents', Math.round(v * 100))}
               min={0}
-              hint={`Cartão aceito a partir de R$ ${(cardMinCents(settings.creditMinOrderCents) / 100).toFixed(2)} (produtos, cupom e frete). O mínimo nunca fica abaixo de R$ 100.`} />
+              hint={`Cartão aceito a partir de ${formatCurrency(cardMinCents(settings.creditMinOrderCents))} (produtos, cupom e frete). O mínimo nunca fica abaixo de R$ 100,00.`} />
           </Card>
 
           <Card icon="tag" title="Desconto PIX" desc="Ofereça desconto percentual para pagamentos via PIX acima de um valor mínimo, 0 desativa">
@@ -719,7 +719,7 @@ export default function ConfiguracoesPage() {
                 min={0}
                 hint={(settings.pixDiscountThresholdCents ?? 0) === 0
                   ? 'Desconto PIX desativado'
-                  : `Ativa o desconto para pedidos acima de R$ ${((settings.pixDiscountThresholdCents ?? 0)/100).toFixed(2)}`}
+                  : `Ativa o desconto para pedidos acima de ${formatCurrency(settings.pixDiscountThresholdCents ?? 0)}`}
               />
               <Num label="Percentual de desconto (%)"
                 value={settings.pixDiscountPct ?? 10}
