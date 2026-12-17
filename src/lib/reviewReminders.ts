@@ -82,6 +82,28 @@ export function reviewReminderEmail(name: string, orderId: string, products: Pen
   return { subject: one ? `O que achou do ${links[0].productName}?` : 'O que achou da sua compra?', html, text };
 }
 
+type ItemPedido = { productId?: string; productName?: string; sku?: string; quantity?: number };
+
+/**
+ * Produtos que continuam com o cliente: tira os de devolução (não recusada)
+ * que voltaram por inteiro. Antes o lembrete pedia avaliação do lençol que o
+ * cliente já tinha devolvido. Troca não conta: ele ficou com a peça nova.
+ */
+export function produtosComOCliente(items: ItemPedido[], devolucoes: { type?: string; status?: string; items?: { sku?: string; quantity?: number }[] }[]): Map<string, string> {
+  const voltou = new Map<string, number>();
+  for (const d of devolucoes) {
+    if (d.type !== 'devolucao' || d.status === 'recusada') continue;
+    for (const i of d.items ?? []) if (i.sku) voltou.set(i.sku, (voltou.get(i.sku) ?? 0) + (i.quantity ?? 0));
+  }
+  const comCliente = new Map<string, string>();
+  for (const it of items) {
+    if (!it.productId) continue;
+    const fica = !it.sku || (voltou.get(it.sku) ?? 0) < (it.quantity ?? 1);
+    if (fica) comCliente.set(it.productId, it.productName || 'seu produto');
+  }
+  return comCliente;
+}
+
 function toMillis(v: unknown): number {
   if (!v) return NaN;
   if (typeof v === 'string') return Date.parse(v);
@@ -124,7 +146,7 @@ export async function sendReviewReminders(now = new Date()): Promise<{ checked: 
   for await (const doc of deliveredBetween(oldest, newest)) {
     if (result.sent >= MAX_PER_RUN) break;
     const order = doc.data() as {
-      userId?: string; reviewReminderAt?: unknown; items?: { productId?: string; productName?: string }[];
+      userId?: string; reviewReminderAt?: unknown; items?: ItemPedido[];
       delivery?: { deliveredAt?: unknown };
     };
     if (order.reviewReminderAt) continue;
@@ -134,8 +156,9 @@ export async function sendReviewReminders(now = new Date()): Promise<{ checked: 
     const mark = (reason: string) => doc.ref.update({ reviewReminderAt: now.toISOString(), reviewReminderResult: reason }).catch(() => {});
 
     try {
-      const products = new Map<string, string>();
-      for (const it of order.items ?? []) if (it.productId) products.set(it.productId, it.productName || 'seu produto');
+      const devolucoes = await adminDb.collection('returns').where('orderId', '==', doc.id).get();
+      const products = produtosComOCliente(order.items ?? [], devolucoes.docs.map(d => d.data()));
+      if (!products.size && devolucoes.size) { result.skipped++; await mark('devolvido'); continue; }
       const reviewed = await adminDb.collection('reviews').where('orderId', '==', doc.id).get();
       for (const r of reviewed.docs) products.delete(String(r.data().productId));
       if (!products.size || !order.userId) { result.skipped++; await mark(products.size ? 'sem conta' : 'ja avaliado'); continue; }

@@ -85,9 +85,15 @@ export async function POST(req: NextRequest) {
       // parava em 'shipped' ("A caminho") e dependia de um segundo clique
       // que, esquecido, deixava o pedido a caminho pra sempre.
       const orderRef = adminDb.collection('orders').doc(orderId);
-      const ok = await adminDb.runTransaction(async tx => {
+      // Relê na transação o status e as travas de envio: o cliente pode ter
+      // desistido da compra (ou o pagamento ter sido estornado) depois da
+      // checagem acima, e o pedido saía como "retirado" mesmo assim.
+      const ok = await adminDb.runTransaction(async (tx): Promise<true | 'despachado' | string> => {
         const fresh = await tx.get(orderRef);
-        if (!['paid', 'preparing'].includes(fresh.data()?.status)) return false;
+        const atual = fresh.data();
+        if (!atual || !['paid', 'preparing'].includes(atual.status)) return 'despachado';
+        const travado = shippingBlockReason(atual, { nfeProducao: settings.nfeEnvironment === 'producao' });
+        if (travado) return travado;
         const at = new Date().toISOString();
         tx.update(orderRef, {
           status: 'delivered',
@@ -100,7 +106,8 @@ export async function POST(req: NextRequest) {
         });
         return true;
       });
-      if (!ok) return NextResponse.json({ error: 'Este pedido já foi despachado. Atualize a página.' }, { status: 409 });
+      if (ok === 'despachado') return NextResponse.json({ error: 'Este pedido já foi despachado. Atualize a página.' }, { status: 409 });
+      if (ok !== true) return NextResponse.json({ error: ok }, { status: 409 });
 
       // E-mail de entregue (best-effort, o pedido já foi atualizado).
       try {

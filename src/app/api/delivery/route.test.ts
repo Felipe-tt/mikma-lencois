@@ -148,6 +148,19 @@ describe('POST /api/delivery (despacho)', () => {
     expect(orders['order-1'].status).toBe('delivered');
   });
 
+  it('retirada na loja: desistência que chega depois da primeira leitura trava na transação', async () => {
+    // Primeira leitura sem a desistência; a releitura (na transação) já com ela.
+    let leituras = 0;
+    orders['order-1'] = {
+      status: 'paid', items: [], delivery: { carrier: 'pickup' },
+      get cancelRequest() { return leituras++ === 0 ? undefined : { at: '2026-12-17T10:00:00Z' }; },
+    };
+    const res = await POST(req('POST', { orderId: 'order-1' }));
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/desistir/);
+    expect(orders['order-1'].status).toBe('paid');
+  });
+
   it('Correios/Jadlog: não despacha por aqui (é manual, com código de rastreio)', async () => {
     for (const carrier of ['correios_sedex', 'correios_pac', 'jadlog_package']) {
       orders['order-1'] = {

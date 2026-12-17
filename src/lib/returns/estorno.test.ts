@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cobrancaAbacate, estornoTotalAnterior, valorDaDevolucao } from './estorno';
+import { cobrancaAbacate, estornoTotalAnterior, tetoDoPedido, valorDaDevolucao } from './estorno';
 
 const order = {
   items: [{ sku: 'a', quantity: 2, unitPrice: 10000 }, { sku: 'b', quantity: 1, unitPrice: 20000 }],
@@ -27,6 +27,20 @@ describe('cobrancaAbacate', () => {
   it('pago por fora ou sem pagamento: não dá', () => {
     expect(cobrancaAbacate({ method: 'pix', txId: 'p', paidAt: 'x', confirmedManuallyBy: 'u' }).ok).toBe(false);
     expect(cobrancaAbacate({ method: 'pix', txId: 'p' }).ok).toBe(false);
+  });
+});
+
+describe('tetoDoPedido', () => {
+  it('cabe no que ainda não voltou', () => {
+    expect(tetoDoPedido(38190, [], 38190)).toEqual({ ok: true });
+    expect(tetoDoPedido(38190, [{ estorno: { status: 'feito', cents: 18000 } }], 9000)).toEqual({ ok: true });
+  });
+  it('outra devolução do pedido inteiro já feita ou em andamento: barra', () => {
+    expect(tetoDoPedido(38190, [{ estorno: { status: 'feito', cents: 38190 } }], 38190)).toEqual({ ok: false, restanteCents: 0 });
+    expect(tetoDoPedido(38190, [{ estorno: { status: 'processando', cents: 30000 } }], 9000)).toEqual({ ok: false, restanteCents: 8190 });
+  });
+  it('estorno que falhou ou sem estorno não conta', () => {
+    expect(tetoDoPedido(38190, [{ estorno: { status: 'falhou', cents: 38190 } }, {}], 38190)).toEqual({ ok: true });
   });
 });
 

@@ -10,6 +10,7 @@ import { auth } from '@/lib/firebase/client';
 import { callApi } from '@/lib/callApi';
 import type { ReturnRequest, ReturnStatus } from '@/types';
 import { expandStockLines } from '@/lib/orderStockLines';
+import { bloqueioStatusTroca } from '@/lib/returns/statusTroca';
 import { formatCurrency, formatDateTime } from '@/lib/utils/format';
 import { IconExchange, IconCheck, IconX, IconBox } from '@/components/ui/Icon';
 import { staffActor } from '@/lib/staffActor';
@@ -129,10 +130,19 @@ export default function TrocasPage() {
   async function setStatus(r: ReturnRequest, status: ReturnStatus, motivoRecusa?: string) {
     setBusyId(r.id);
     try {
-      await updateDoc(doc(db, 'returns', r.id), {
-        status, updatedAt: serverTimestamp(),
-        ...(status === 'recusada' && motivoRecusa ? { motivoRecusa, recusadaEm: new Date().toISOString() } : {}),
+      // Relê na transação: outro aparelho pode ter respondido antes.
+      const bloqueio = await runTransaction(db, async tx => {
+        const ref = doc(db, 'returns', r.id);
+        const atual = await tx.get(ref);
+        const motivo = bloqueioStatusTroca(atual.data()?.status as ReturnStatus | undefined, status);
+        if (motivo) return motivo;
+        tx.update(ref, {
+          status, updatedAt: serverTimestamp(),
+          ...(status === 'recusada' && motivoRecusa ? { motivoRecusa, recusadaEm: new Date().toISOString() } : {}),
+        });
+        return null;
       });
+      if (bloqueio) { showToast(bloqueio); return; }
       if (status === 'recusada') setRecusando(null);
       showToast(status === 'aprovada' ? 'Aprovada. O cliente recebe um e-mail.' : status === 'recusada' ? 'Recusada. O cliente recebe um e-mail.' : 'Atualizado.');
       // Troca com peça nova: cria o pedido dela (com o PIX da diferença, se houver).
@@ -201,7 +211,10 @@ export default function TrocasPage() {
       const missing = await runTransaction(db, async tx => {
         const returnRef = doc(db, 'returns', r.id);
         const current = await tx.get(returnRef);
-        if (!current.exists() || current.data().status === 'concluida') throw new Error('ALREADY_DONE');
+        if (!current.exists()) throw new Error('NOT_FOUND');
+        // Só a aprovada: recusada ou ainda não aprovada não repõe estoque.
+        const bloqueio = bloqueioStatusTroca(current.data().status as ReturnStatus, 'concluida');
+        if (bloqueio) throw new Error(`BLOQUEIO:${bloqueio}`);
         let notFound = 0;
         const lines = restock ? expandStockLines(r.items) : [];
         const invRefs = lines.map(line => doc(db, 'inventory', line.sku));
@@ -244,8 +257,10 @@ export default function TrocasPage() {
           : 'Concluído (sem repor estoque).'
       );
     } catch (err) {
-      if (err instanceof Error && err.message === 'ALREADY_DONE') {
-        showToast('Essa troca já tinha sido concluída.');
+      if (err instanceof Error && err.message === 'NOT_FOUND') {
+        showToast('Essa troca não existe mais. Atualize a página.');
+      } else if (err instanceof Error && err.message.startsWith('BLOQUEIO:')) {
+        showToast(err.message.slice('BLOQUEIO:'.length));
       } else {
         console.error('[trocas] falha ao concluir', err);
         showToast('Não deu pra concluir agora.');

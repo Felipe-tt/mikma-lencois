@@ -8,7 +8,7 @@ import { getPixTransfer, refundCharge, sendPixTransfer } from '@/lib/abacatepayA
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { cobrancaAbacate, estornoTotalAnterior, valorDaDevolucao, type PedidoParaEstorno } from '@/lib/returns/estorno';
+import { cobrancaAbacate, estornoTotalAnterior, tetoDoPedido, valorDaDevolucao, type PedidoParaEstorno } from '@/lib/returns/estorno';
 import type { ReturnRequest } from '@/types';
 import { staffName } from '@/lib/staffName';
 import { formatCurrency } from '@/lib/utils/format';
@@ -82,6 +82,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     }
     if (anterior === 'outro' && modo !== 'fora') {
       return { error: 'O pagamento deste pedido já foi estornado por inteiro. Confira antes de devolver mais; se ainda faltar algo, devolva por fora e registre.', status: 409 } as const;
+    }
+    // Teto por pedido, lido na mesma transação: as outras trocas do pedido
+    // com dinheiro devolvido ou a caminho mais esta não passam do total pago.
+    const outras = (await tx.get(adminDb.collection('returns').where('orderId', '==', d.orderId))).docs
+      .filter(o => o.id !== returnId).map(o => o.data() as Devolucao);
+    const teto = tetoDoPedido(order.totalCents, outras, valor.cents);
+    if (!teto.ok) {
+      return { error: teto.restanteCents > 0
+        ? `As outras devoluções deste pedido já somam quase o total pago: só faltam ${formatCurrency(teto.restanteCents)}, menos que os ${formatCurrency(valor.cents)} desta. Confira antes de devolver.`
+        : 'O total pago neste pedido já foi devolvido em outras trocas ou devoluções. Confira antes de devolver de novo.', status: 409 } as const;
     }
     if (modo === 'fora') return { d, order, orderRef, valor, via: 'fora' as Via, cobranca: null, tentativa: 0 } as const;
 
