@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
+import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { sendEmail } from '@/lib/email';
 import { adminEmails } from '@/lib/adminEmails';
@@ -123,17 +124,40 @@ function contabilEmail(month: string, url: string, expiresAt: number, lembrete: 
   return { subject, text, html };
 }
 
-/** Manda o link (novo) para a contabilidade e registra o envio. */
-export async function sendContabilLink(state: ContabilState, month: string, now: number, lembrete: boolean): Promise<void> {
-  if (!state.email) throw new Error('Sem e-mail da contabilidade');
+/**
+ * O que gravar antes de mandar: link novo, contagem e hora do envio, tudo
+ * de uma vez. Gravar depois de mandar repetia o e-mail se a gravação
+ * falhasse, e a contagem do mês anterior ficava valendo (sem lembretes).
+ */
+function claimFor(state: ContabilState, month: string, now: number, lembrete: boolean) {
   const link = newLink(month, now);
   const sends = lembrete && state.tokenMonth === month ? (state.sends ?? 0) + 1 : 1;
-  // Grava antes de mandar: se o envio falhar, o link do e-mail anterior
-  // deixa de valer, mas o cron manda de novo (sends não sobe).
-  await contabilDoc().set({ ...link.fields, lastSentAt: now }, { merge: true });
-  const mail = contabilEmail(month, link.url, link.fields.tokenExpiresAt!, lembrete);
-  await sendEmail({ to: state.email, ...mail, from: 'contato' });
-  await contabilDoc().set({ sends }, { merge: true });
+  return { link, sends, fields: { ...link.fields, sends, lastSentAt: now } };
+}
+
+/**
+ * Manda o e-mail já registrado. Se o envio falhar, devolve a contagem, o
+ * mês e a hora de antes, para o cron tentar de novo; o link do e-mail
+ * anterior deixa de valer (o próximo leva um novo).
+ */
+async function deliver(state: ContabilState, month: string, claim: ReturnType<typeof claimFor>, lembrete: boolean): Promise<void> {
+  const mail = contabilEmail(month, claim.link.url, claim.link.fields.tokenExpiresAt!, lembrete);
+  try {
+    await sendEmail({ to: state.email!, ...mail, from: 'contato' });
+  } catch (err) {
+    const prev = (v: unknown) => (v === undefined ? FieldValue.delete() : v);
+    await contabilDoc().set({ tokenMonth: prev(state.tokenMonth), sends: prev(state.sends), lastSentAt: prev(state.lastSentAt) }, { merge: true })
+      .catch(e => console.error('[contabilidade] desfazer registro do envio', e));
+    throw err;
+  }
+}
+
+/** Manda o link (novo) para a contabilidade, registrando o envio antes. */
+export async function sendContabilLink(state: ContabilState, month: string, now: number, lembrete: boolean): Promise<void> {
+  if (!state.email) throw new Error('Sem e-mail da contabilidade');
+  const claim = claimFor(state, month, now, lembrete);
+  await contabilDoc().set(claim.fields, { merge: true });
+  await deliver(state, month, claim, lembrete);
 }
 
 /** Aviso aos admins (e-mail) quando a contabilidade não respondeu até o dia 10. */
@@ -144,15 +168,26 @@ export async function warnAdminsLate(month: string): Promise<void> {
   await Promise.all(to.map(addr => sendEmail({ to: addr, subject: `Alíquotas do IBS e da CBS de ${mes} ainda não vieram`, text }).catch(err => console.error('[contabilidade] aviso admin', err))));
 }
 
-/** Rodada diária (cron): manda o e-mail do mês ou o lembrete, se for o dia. */
+/**
+ * Rodada diária (cron): manda o e-mail do mês ou o lembrete, se for o dia.
+ * Decide e registra o envio numa transação: duas rodadas ao mesmo tempo
+ * (cron repetido) não mandam o mesmo e-mail duas vezes.
+ */
 export async function runContabil(config: NfeConfig, now = Date.now()): Promise<string> {
-  const state = (await contabilDoc().get()).data() as ContabilState | undefined ?? {};
-  const action = contabilAction(state, config, now);
-  if (!action) return 'nada';
   const { month } = brMonth(now);
-  await sendContabilLink(state, month, now, action === 'lembrar');
+  const claimed = await adminDb.runTransaction(async tx => {
+    const state = (await tx.get(contabilDoc())).data() as ContabilState | undefined ?? {};
+    const action = contabilAction(state, config, now);
+    if (!action) return null;
+    const claim = claimFor(state, month, now, action === 'lembrar');
+    tx.set(contabilDoc(), claim.fields, { merge: true });
+    return { state, action, claim };
+  });
+  if (!claimed) return 'nada';
+  const { state, action, claim } = claimed;
+  await deliver(state, month, claim, action === 'lembrar');
   // O último lembrete (3º e-mail do mês) também avisa os admins.
-  if (action === 'lembrar' && (state.sends ?? 0) + 1 >= SEND_DAYS.length) await warnAdminsLate(month);
+  if (action === 'lembrar' && claim.sends >= SEND_DAYS.length) await warnAdminsLate(month);
   return action;
 }
 

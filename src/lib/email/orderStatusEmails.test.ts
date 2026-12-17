@@ -177,6 +177,17 @@ describe('convidado: avaliar e pós-venda pelo link de acesso', () => {
     expect(buildDelivered(one, 'Ana').text).toContain('/produtos/p1#avaliacoes');
     expect(buildDelivered(two, 'Ana').text).toContain('/conta/pedidos');
   });
+  it('retirada na loja: fala em retirado, não em "chegou"', () => {
+    const retirado = { ...one, delivery: { carrier: 'pickup' } } as unknown as Parameters<typeof buildDelivered>[0];
+    const e = buildDelivered(retirado, 'Ana');
+    expect(e.subject).toContain('retirado');
+    expect(e.html).toContain('Pedido retirado');
+    expect(e.html).not.toContain('chegou');
+    expect(e.text).toContain('retirado na loja');
+    const entregue = buildDelivered(one, 'Ana');
+    expect(entregue.subject).toContain('entregue');
+    expect(entregue.html).toContain('Seu pedido chegou');
+  });
   it('cancelado, desistência, estorno e pagamento em dobro usam o link', () => {
     const emails = [
       buildCancelled(base, 'Ana', { refund: true }, link),

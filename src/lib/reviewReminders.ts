@@ -67,7 +67,7 @@ export function reviewReminderEmail(name: string, orderId: string, products: Pen
     emailSection({
       eyebrow: `Pedido #${id}`,
       title: 'Como estão os seus lençóis?',
-      html: emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>! Já faz alguns dias que o seu pedido chegou. Conta pra gente o que achou${one ? ` do <strong>${escapeHtml(links[0].productName)}</strong>` : ''}?`)
+      html: emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>! Já faz alguns dias que o seu pedido chegou. Conta pra gente o que achou${one ? ` de <strong>${escapeHtml(links[0].productName)}</strong>` : ''}?`)
         + emailParagraph('Sua avaliação ajuda outras pessoas a escolher e leva menos de um minuto.', { muted: true })
         + list
         + (one || accessUrl ? emailCta('Avaliar minha compra', links[0].url) : emailCta('Ver meus pedidos', `${BASE_URL}/conta/pedidos`))
@@ -79,7 +79,9 @@ export function reviewReminderEmail(name: string, orderId: string, products: Pen
     + links.map(p => `${p.productName}: ${p.url}`).join('\n')
     + (googleReviewUrl ? `\n\nGostou da loja? Avalie no Google: ${googleReviewUrl}` : '')
     + '\n\nEste é o único lembrete de avaliação deste pedido.';
-  return { subject: one ? `O que achou do ${links[0].productName}?` : 'O que achou da sua compra?', html, text };
+  // "de" sem artigo: o nome do produto pode ser masculino ou feminino
+  // ("Fronha Avulsa"), e "do" errava o gênero.
+  return { subject: one ? `Conte o que achou de ${links[0].productName}` : 'O que achou da sua compra?', html, text };
 }
 
 type ItemPedido = { productId?: string; productName?: string; sku?: string; quantity?: number };

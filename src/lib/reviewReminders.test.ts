@@ -102,7 +102,7 @@ describe('lembrete de avaliação', () => {
     const r = await sendReviewReminders(NOW);
     expect(r.sent).toBe(1);
     expect(sent[0].to).toBe('ana@x.com');
-    expect(sent[0].subject).toBe('O que achou do Lençol Floral?');
+    expect(sent[0].subject).toBe('Conte o que achou de Lençol Floral');
     expect(sent[0].text).toContain('/produtos/lencol#avaliacoes');
     expect(sent[0].text).not.toContain('fronha#');
     expect(data.orders.p1.reviewReminderAt).toBe(NOW.toISOString());
@@ -201,6 +201,13 @@ describe('lembrete de avaliação', () => {
     expect(m.html).toContain('Lençol &lt;Rosa&gt;');
     expect(m.html).not.toContain('<Rosa>');
     expect(m.html).toContain('/conta/pedidos');
+  });
+
+  it('com um produto feminino, o assunto não erra o gênero', () => {
+    const m = reviewReminderEmail('Bia', 'abcdef123456', [{ productId: 'f', productName: 'Fronha Avulsa' }]);
+    expect(m.subject).toBe('Conte o que achou de Fronha Avulsa');
+    expect(m.html).toContain('o que achou de <strong>Fronha Avulsa</strong>');
+    expect(m.html).not.toMatch(/achou do /);
   });
 });
 
