@@ -3,6 +3,7 @@ import { verifyAuth } from '@/lib/security';
 import { listPasskeys, removePasskey, summarize } from '@/lib/passkeys';
 import { adminDb } from '@/lib/firebase/admin';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { hasSecondFactor } from '@/lib/staffMfa';
 
 /** Passkeys da conta logada (perfil). */
 export async function GET(req: NextRequest) {
@@ -21,6 +22,13 @@ export async function DELETE(req: NextRequest) {
   if (!auth.ok) return auth.response;
   const untrusted = await requireTrustedLogin(adminDb, auth.decoded);
   if (untrusted) return untrusted;
+  // Equipe só apaga passkey com a segunda etapa nesta sessão. Sem isso, quem
+  // tem só a senha apagava as passkeys da pessoa e cadastrava a própria como
+  // "primeira" (ver passkey/register), ganhando a segunda etapa.
+  const role = (auth.decoded as { role?: string }).role;
+  if ((role === 'seller' || role === 'admin') && !hasSecondFactor(auth.decoded)) {
+    return NextResponse.json({ error: 'Entre com a passkey ou o app autenticador para apagar uma passkey.', code: 'mfa_required' }, { status: 403 });
+  }
   const id = req.nextUrl.searchParams.get('id') ?? '';
   if (!/^[A-Za-z0-9_-]{16,1400}$/.test(id)) return NextResponse.json({ error: 'Passkey inválida' }, { status: 400 });
   const ok = await removePasskey(auth.decoded.uid, id);

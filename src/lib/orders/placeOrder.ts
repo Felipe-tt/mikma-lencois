@@ -8,7 +8,7 @@ import { sanitizeSwaps, type ProductLookup } from '@/lib/fronhaSwap';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { StockError } from '@/lib/errors';
 import { computeProductsCents, validateCoupon } from '@/lib/orderPricing';
-import { computeShippingOptions } from '@/lib/shipping-pricing';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { consumeCouponUse, couponCustomerUsage, customerCouponKeys } from '@/lib/orders/couponUsage';
@@ -125,7 +125,7 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
     return NextResponse.json({ error: 'Valor inválido' }, { status: 400 });
   }
   const totalWeightKg = cartItems.reduce(
-    (s, ci) => s + (productMap[ci.productId]?.weightKg ?? settings.defaultItemWeightKg ?? 0.8) * ci.quantity,
+    (s, ci) => s + unitWeightKg(productMap[ci.productId]?.weightKg, settings.defaultItemWeightKg) * ci.quantity,
     0
   );
 

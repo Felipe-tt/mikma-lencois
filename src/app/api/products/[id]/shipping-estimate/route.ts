@@ -5,7 +5,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getSettings } from '@/lib/settings';
-import { computeShippingOptions } from '@/lib/shipping-pricing';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
 import { shippingEstimateSchema } from './schema';
 
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       cleanCep,
       settings,
       product.price * quantity,
-      (product.weightKg || 0.5) * quantity,
+      unitWeightKg(product.weightKg, settings.defaultItemWeightKg) * quantity,
       ledgerBalanceCents,
     );
 
