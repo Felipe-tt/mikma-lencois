@@ -10,6 +10,7 @@ import { doc, onSnapshot, getDoc, setDoc, updateDoc, runTransaction, collection,
 import { CHECKOUT_LOCK_MS } from '@/lib/sharedCart';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
+import { ESPERA_SERVIDOR } from '@/lib/firebase/snapshotServidor';
 import { fetchMyPii, saveMyPii } from '@/lib/piiClient';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useAuthModal } from '@/lib/auth/AuthModalContext';
@@ -350,7 +351,7 @@ export default function CheckoutPage() {
     // pro login de novo.
     // Visitante sem sessão não tem carrinho: o carrinho explica e oferece entrar.
     if (!user) { router.replace('/carrinho'); return; }
-    const unsub = onSnapshot(doc(db, 'carts', user.uid), snap => {
+    const unsub = onSnapshot(doc(db, 'carts', user.uid), ESPERA_SERVIDOR, snap => {
       if (!snap.exists() || !snap.data()?.items?.length) {
         // Só com a resposta do servidor: o item que acabou de entrar (numa
         // transação, que não passa pelo cache) ainda não está no cache do
