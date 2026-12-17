@@ -10,15 +10,14 @@ import type { Order } from '@/types';
 import { refundedCents } from '@/lib/orders/refunded';
 import { formatCurrency } from '@/lib/utils/format';
 import { downloadBlob } from '@/lib/download';
+import { csvCell, ehTeste, partesDoPedido, resumoVendas, type ResumoVendas } from '@/lib/orders/relatorio';
 
 type Period = '7d' | '30d' | '90d';
-type Stats = {
-  revenue: number; orders: number; avgTicket: number; refundedCents: number;
-  // Faturamento separado: frete é repassado à transportadora, então
-  // "Faturamento" sozinho fazia a loja parecer vender mais do que vende.
-  productsCents: number; shippingCents: number; discountCents: number;
+// Faturamento separado (produtos, frete, descontos): frete é repassado à
+// transportadora, então "Faturamento" sozinho fazia a loja parecer vender
+// mais do que vende.
+type Stats = ResumoVendas & {
   rows: Order[];
-  topProducts: { name: string; qty: number; revenue: number }[];
   byCarrier: { name: string; count: number }[];
 };
 
@@ -29,16 +28,7 @@ const PERIODS: { id: Period; label: string; days: number }[] = [
   { id: '90d', label: '90 dias', days: 90 },
 ];
 
-// Frete = total - produtos + desconto: bate sempre com o total, mesmo em
-// pedido antigo sem shippingCents gravado.
-function shippingOf(o: Order): { carrier?: string; cents: number } {
-  const x = o as Order & { selectedShipping?: { carrier?: string } };
-  const products = o.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
-  return { carrier: x.selectedShipping?.carrier, cents: Math.max(0, o.totalCents - products + (o.discountCents ?? 0)) };
-}
-
-// Dinheiro que voltou ao cliente (devolução): estorno total ou parcial.
-const refundedOf = refundedCents;
+const chosenCarrier = (o: Order) => (o as Order & { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier;
 
 const STATUS_PT: Record<string, string> = {
   paid: 'Pago', preparing: 'Separando', shipped: 'Enviado', delivered: 'Entregue',
@@ -48,20 +38,21 @@ const STATUS_PT: Record<string, string> = {
 // vírgula decimal e BOM pra acentuação.
 function exportCsv(rows: Order[], periodLabel: string) {
   const money = (c: number) => (c / 100).toFixed(2).replace('.', ',');
-  const cell = (v: string) => /[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-  const header = ['Pedido', 'Data', 'Status', 'Pagamento', 'Itens', 'Produtos (R$)', 'Frete (R$)', 'Desconto (R$)', 'Total (R$)'];
+  const cell = csvCell;
+  const header = ['Pedido', 'Data', 'Status', 'Pagamento', 'Itens', 'Produtos (R$)', 'Frete (R$)', 'Desconto (R$)', 'Total (R$)', 'Devolvido (R$)'];
   const lines = rows.map(o => {
-    const products = o.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
+    const partes = partesDoPedido(o);
     return [
       o.id.slice(-8).toUpperCase(),
       new Date(String(o.createdAt)).toLocaleString('pt-BR'),
       STATUS_PT[o.status] ?? o.status,
       o.payment?.method === 'card' ? 'Cartão' : 'PIX',
       o.items.map(i => `${i.quantity}x ${i.productName}`).join(' + '),
-      money(products),
-      money(shippingOf(o).cents),
-      money(o.discountCents ?? 0),
+      money(partes.produtos),
+      money(partes.frete),
+      money(partes.desconto),
       money(o.totalCents),
+      money(refundedCents(o)),
     ].map(v => cell(String(v))).join(';');
   });
   const blob = new Blob(['\uFEFF' + [header.join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -104,40 +95,23 @@ export default function RelatoriosPage() {
         orderBy('createdAt', 'desc'),
       ));
 
-      const orders = snap.docs.map(d => ({ id: d.id, ...d.data() } as Order));
-      // Devoluções estornadas não contam como venda.
-      const revenue = orders.reduce((s, o) => s + o.totalCents - refundedOf(o), 0);
-
-      const productMap: Record<string, { name: string; qty: number; revenue: number }> = {};
-      for (const order of orders) {
-        for (const item of order.items) {
-          if (!productMap[item.productId]) productMap[item.productId] = { name: item.productName, qty: 0, revenue: 0 };
-          productMap[item.productId].qty += item.quantity;
-          productMap[item.productId].revenue += item.unitPrice * item.quantity;
-        }
-      }
+      // Pedido de teste (modo de teste do pagamento) não é venda.
+      const orders = snap.docs.map(d => ({ id: d.id, ...d.data() } as Order)).filter(o => !ehTeste(o));
 
       const carrierMap: Record<string, number> = {};
       for (const order of orders) {
         // carrierName traduz a chave interna (uber_direct, correios_pac)
         // pro nome que a pessoa reconhece. Pedido ainda não despachado usa
         // a escolha do cliente no checkout.
-        const key = order.delivery?.carrier ?? shippingOf(order).carrier;
+        const key = order.delivery?.carrier ?? chosenCarrier(order);
         const name = key ? carrierNameVendor(key as CarrierKey) : 'Não informado';
         carrierMap[name] = (carrierMap[name] ?? 0) + 1;
       }
 
       if (requestId !== requestRef.current) return;
       setStats({
-        revenue,
-        refundedCents: orders.reduce((s, o) => s + refundedOf(o), 0),
-        orders: orders.length,
-        avgTicket: orders.length ? revenue / orders.length : 0,
-        productsCents: orders.reduce((s, o) => s + o.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0), 0),
-        shippingCents: orders.reduce((s, o) => s + shippingOf(o).cents, 0),
-        discountCents: orders.reduce((s, o) => s + (o.discountCents ?? 0), 0),
+        ...resumoVendas(orders),
         rows: orders,
-        topProducts: Object.values(productMap).sort((a, b) => b.revenue - a.revenue).slice(0, 10),
         byCarrier: Object.entries(carrierMap).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
       });
     } catch (err) {
@@ -216,7 +190,7 @@ export default function RelatoriosPage() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
               { Icon: IconMoney,   label: 'Faturamento', value: formatCurrency(stats.revenue),   desc: 'pedidos pagos, menos devoluções' },
-              { Icon: IconBox,     label: 'Pedidos',     value: String(stats.orders), desc: 'pedidos no período' },
+              { Icon: IconBox,     label: 'Pedidos',     value: String(stats.orders), desc: 'pedidos no período, sem trocas' },
               { Icon: IconReceipt, label: 'Ticket médio', value: formatCurrency(stats.avgTicket), desc: 'valor médio por pedido' },
               ...(stats.refundedCents > 0 ? [{ Icon: IconMoney, label: 'Devolvido', value: formatCurrency(stats.refundedCents), desc: 'estornos e devoluções aos clientes' }] : []),
             ].map((k, i) => (
