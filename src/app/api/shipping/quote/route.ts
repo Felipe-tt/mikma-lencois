@@ -3,7 +3,7 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { tooManyRequests, validateBody, getClientIp, isValidCart } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
-import { computeShippingOptions } from '@/lib/shipping-pricing';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
 import { cartCouponDiscountCents } from '@/lib/orders/cartCoupon';
 import { quoteSchema } from './schema';
@@ -59,12 +59,12 @@ export async function POST(req: NextRequest) {
     for (const snap of productDocs) {
       if (snap.exists) {
         priceMap[snap.id] = snap.data()!.price as number;
-        weightMap[snap.id] = (snap.data()!.weightKg as number | undefined) ?? (settings.defaultItemWeightKg || 0.8);
+        weightMap[snap.id] = unitWeightKg(snap.data()!.weightKg, settings.defaultItemWeightKg);
       }
     }
 
     const productValueCents = cartItems.reduce((s, i) => s + (priceMap[i.productId] ?? 0) * i.quantity, 0);
-    const totalWeightKg = cartItems.reduce((s, i) => s + (weightMap[i.productId] ?? settings.defaultItemWeightKg ?? 0.8) * i.quantity, 0);
+    const totalWeightKg = cartItems.reduce((s, i) => s + (weightMap[i.productId] ?? unitWeightKg(undefined, settings.defaultItemWeightKg)) * i.quantity, 0);
 
     // Frete grátis conta os produtos menos o cupom do carrinho, igual ao
     // pagamento (senão a cotação mostrava grátis e o checkout cobrava).

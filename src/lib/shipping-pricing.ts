@@ -217,6 +217,25 @@ async function quoteMelhorEnvio(
   }
 }
 
+// Preço fixo de reserva (sem cotação de verdade da transportadora).
+const PLACEHOLDER = new WeakSet<ShippingOption>();
+const placeholder = (o: ShippingOption) => { PLACEHOLDER.add(o); return o; };
+
+/**
+ * True só quando o ViaCEP responde que o CEP não existe. Fora do ar ou
+ * lento conta como "não sei" (false), para a venda não parar.
+ */
+async function cepNotFound(cep: string): Promise<boolean> {
+  const clean = cep.replace(/\D/g, '');
+  if (clean.length !== 8) return true;
+  try {
+    const res = await fetch(`https://viacep.com.br/ws/${clean}/json/`, { signal: AbortSignal.timeout(3000) });
+    if (!res.ok) return false;
+    const d = await res.json();
+    return !!d?.erro;
+  } catch { return false; }
+}
+
 // ── Jadlog (fallback direto sem Melhor Envio) ────────────────────────────────
 
 async function quoteJadlog(
@@ -228,7 +247,7 @@ async function quoteJadlog(
   const token   = process.env.JADLOG_TOKEN;
   const account = process.env.JADLOG_ACCOUNT;
   if (!token || !account) {
-    return [{ carrier: 'jadlog_package', label: 'Jadlog Package', priceCents: 3200, estimatedDays: 5, available: true, tag: 'economico' as const }];
+    return [placeholder({ carrier: 'jadlog_package', label: 'Jadlog Package', priceCents: 3200, estimatedDays: 5, available: true, tag: 'economico' as const })];
   }
 
   const services = [
@@ -275,10 +294,23 @@ async function quoteJadlog(
   }
 
   if (results.length === 0) {
-    results.push({ carrier: 'jadlog_package', label: 'Jadlog Package', priceCents: 3200, estimatedDays: 5, available: true, tag: 'economico' });
+    results.push(placeholder({ carrier: 'jadlog_package', label: 'Jadlog Package', priceCents: 3200, estimatedDays: 5, available: true, tag: 'economico' }));
   }
 
   return results;
+}
+
+/**
+ * Peso de uma unidade para o frete: o do cadastro, senão o padrão das
+ * Configurações, senão 0,8 kg. Mesma regra na página do produto, no
+ * carrinho, no checkout e na etiqueta: antes a página do produto cotava
+ * com 0,5 kg e o checkout cobrava com o padrão, e um produto com peso 0
+ * saía com o mínimo dos Correios.
+ */
+export function unitWeightKg(weightKg: unknown, defaultKg?: number): number {
+  const w = Number(weightKg);
+  if (weightKg != null && Number.isFinite(w) && w > 0) return w;
+  return defaultKg && Number.isFinite(defaultKg) && defaultKg > 0 ? defaultKg : 0.8;
 }
 
 /**
@@ -419,14 +451,22 @@ export async function computeShippingOptions(
     const existing = seen.get(o.carrier);
     if (!existing || o.priceCents < existing.priceCents) seen.set(o.carrier, o);
   }
-  const deduped = Array.from(seen.values());
+  let deduped = Array.from(seen.values());
+
+  // Nenhuma transportadora cotou de verdade e o ViaCEP diz que o CEP não
+  // existe: sem os preços fixos de reserva. Antes um CEP inexistente
+  // recebia PAC, SEDEX e Jadlog a preço fixo, o pedido era pago e a
+  // etiqueta não saía. Só a retirada na loja continua (não usa o CEP).
+  const realQuote = deduped.some(o => o.carrier !== 'pickup' && !PLACEHOLDER.has(o));
+  const invalidCep = !realQuote && await cepNotFound(destCep);
+  if (invalidCep) deduped = deduped.filter(o => o.carrier === 'pickup');
 
   if (freeShipping) for (const o of deduped) { o.realPriceCents = o.priceCents; o.priceCents = 0; }
   else for (const o of deduped) o.realPriceCents = o.priceCents;
 
   // Fallback se correios/jadlog não retornaram (sem credenciais configuradas)
   const hasCarrier = deduped.some(o => o.carrier !== 'pickup');
-  if (!hasCarrier) {
+  if (!hasCarrier && !invalidCep) {
     deduped.push(
       { carrier: 'correios_pac',   label: 'Correios PAC',   priceCents: freeShipping ? 0 : 2500, realPriceCents: 2500, estimatedDays: 10, available: true, tag: 'economico' },
       { carrier: 'correios_sedex', label: 'Correios SEDEX', priceCents: freeShipping ? 0 : 4500, realPriceCents: 4500, estimatedDays: 3,  available: true, tag: 'rapido'    },
