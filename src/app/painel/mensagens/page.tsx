@@ -525,7 +525,7 @@ function ConversationThread({
             <button
               onClick={handleSend}
               disabled={!reply.trim() || sending}
-              className="flex items-center gap-2 rounded-full bg-clay-l px-5 py-2.5 text-[12px] font-bold tracking-wide text-paper uppercase transition-colors hover:bg-clay-d disabled:opacity-40"
+              className="flex items-center gap-2 rounded-full bg-clay px-5 py-2.5 text-[12px] font-bold tracking-wide text-paper uppercase transition-colors hover:bg-clay-d disabled:opacity-40"
             >
               {sending ? (
                 <>

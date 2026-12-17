@@ -1113,7 +1113,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             <p className="mb-1 text-[15px] font-bold text-ink">Próximo passo: separar as peças</p>
             <p className="mb-3 text-[13px] text-mid">O pagamento caiu. Pegue as peças da lista &quot;O que separar&quot; e toque no botão quando começar.</p>
             <button onClick={advanceStatus} disabled={updating}
-              className="w-full rounded-xl bg-clay-l py-3 text-[13px] font-bold text-paper transition-colors hover:bg-clay-d disabled:opacity-50">
+              className="w-full rounded-xl bg-clay py-3 text-[13px] font-bold text-paper transition-colors hover:bg-clay-d disabled:opacity-50">
               {updating ? 'Salvando…' : 'Comecei a separar o pedido'}
             </button>
           </div>

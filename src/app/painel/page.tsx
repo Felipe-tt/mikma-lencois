@@ -157,7 +157,7 @@ export default function PainelDashboard() {
             </Link>
           )}
           {needAction > 0 && (
-            <Link href="/painel/pedidos?status=enviar" className="group flex items-center justify-between gap-3 rounded-2xl bg-clay-l px-5 py-4 text-paper shadow-card transition-colors duration-200 hover:bg-clay-d hover:shadow-card-hover">
+            <Link href="/painel/pedidos?status=enviar" className="group flex items-center justify-between gap-3 rounded-2xl bg-clay px-5 py-4 text-paper shadow-card transition-colors duration-200 hover:bg-clay-d hover:shadow-card-hover">
               <span className="flex min-w-0 items-center gap-3">
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-paper/15">
                   <IconBox size={17} />
@@ -166,7 +166,7 @@ export default function PainelDashboard() {
                   <span className="block text-[13px] font-bold">
                     {needAction} {needAction === 1 ? 'pedido para separar' : 'pedidos para separar'}
                   </span>
-                  <span className="block text-[11px] opacity-80">Já foram pagos e estão esperando</span>
+                  <span className="block text-[11px]">Já foram pagos e estão esperando</span>
                 </span>
               </span>
               <IconArrowRight size={16} className="shrink-0 opacity-60 transition-opacity group-hover:opacity-100" />

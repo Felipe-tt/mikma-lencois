@@ -923,7 +923,7 @@ export default function ProductForm({ initial }: Props) {
                 id="prod-fotos"
                 type="button"
                 onClick={() => setShowCamera(true)}
-                className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-clay/40 text-clay-d transition-colors hover:border-clay ${images.length === 0 ? 'h-32 w-full bg-clay/[0.04]' : 'h-20 w-20'}`}
+                className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-clay/40 text-clay-d transition-colors hover:border-clay dark:text-clay ${images.length === 0 ? 'h-32 w-full bg-clay/[0.04]' : 'h-20 w-20'}`}
               >
                 <svg aria-hidden="true" width={images.length === 0 ? 30 : 22} height={images.length === 0 ? 30 : 22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 <span className={images.length === 0 ? 'text-[15px] font-semibold' : 'text-[10px] font-medium'}>{images.length > 0 ? 'Mais fotos' : 'Tirar ou escolher foto'}</span>

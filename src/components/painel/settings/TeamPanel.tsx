@@ -158,7 +158,7 @@ export function TeamPanel() {
           </div>
           {error && <p className="text-[12px] text-red-600">{error}</p>}
           <button type="submit" disabled={busy || !selected}
-            className="bg-clay-l py-3 text-[13px] font-semibold text-paper transition-colors hover:bg-clay disabled:opacity-50">
+            className="bg-clay py-3 text-[13px] font-semibold text-paper transition-colors hover:bg-clay-d disabled:opacity-50">
             {busy ? 'Adicionando…' : selected ? `Adicionar ${selected.displayName || selected.email}` : 'Escolha alguém acima'}
           </button>
         </form>

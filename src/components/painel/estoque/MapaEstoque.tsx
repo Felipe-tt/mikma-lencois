@@ -166,7 +166,8 @@ function Pilha({ item, ordem, onAbrir, titulo, sub }: {
       <button
         type="button"
         onClick={onAbrir}
-        aria-label={`${titulo}${sub ? `, ${sub}` : ''}: ${n === 0 ? 'esgotado' : plural(n, 'peça', 'peças')}. Ver foto`}
+        // Mesma ordem do texto na tela (o nome falado contém o que se vê).
+        aria-label={`${camadas === 0 ? 'Acabou ' : ''}${n} ${n === 1 ? 'peça' : 'peças'} ${titulo}${sub ? ` ${sub}` : ''}${baixo ? ' Acabando' : ''}. Ver foto`}
         className="group flex flex-1 flex-col items-center rounded-2xl pt-1 transition-transform duration-200 focus-visible:outline-offset-4 active:scale-[0.97]"
       >
         <div className="relative flex h-[132px] w-full max-w-[104px] flex-col-reverse items-stretch">
@@ -201,14 +202,19 @@ function Pilha({ item, ordem, onAbrir, titulo, sub }: {
             )}
           </span>
         </div>
+        {/* Espaços: no flex não aparecem, mas separam as palavras no texto lido. */}
+        {' '}
         <span className="mt-2 flex items-baseline gap-1">
-          <span className={`font-display text-[26px] leading-none ${n === 0 ? 'text-faint' : 'text-ink'}`}>{n}</span>
+          <span className={`font-display text-[26px] leading-none ${n === 0 ? 'text-faint' : 'text-ink'}`}>{n}</span>{' '}
           <span className="text-[11px] text-faint">{n === 1 ? 'peça' : 'peças'}</span>
         </span>
+        {' '}
         <span className="mt-1 line-clamp-2 max-w-full text-center text-[12.5px] leading-tight font-semibold text-ink">{titulo}</span>
+        {' '}
         {sub && (
           <span className="mt-0.5 line-clamp-2 max-w-full text-center text-[10.5px] leading-tight text-faint">{sub}</span>
         )}
+        {' '}
         {baixo && (
           <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Acabando

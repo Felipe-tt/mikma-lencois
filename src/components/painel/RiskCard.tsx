@@ -80,7 +80,7 @@ export function RiskCard({ order, user }: { order: Order; user: { getIdToken: ()
           </button>
         </>
       ) : !risk.releasedBy && (
-        <p className="mt-1 text-[11px] text-faint">Não é confirmação de fraude, só um cruzamento de dados. Use seu julgamento.</p>
+        <p className="mt-1 text-[11px] text-mid">Não é confirmação de fraude, só um cruzamento de dados. Use seu julgamento.</p>
       )}
       {error && <p role="alert" className="mt-2 text-[12px] text-red-700">{error}</p>}
     </div>
