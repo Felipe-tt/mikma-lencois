@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { loadFirestore } from '@/lib/firebase/lazyDb';
+import { loadCatalog } from '@/lib/catalogClient';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
 import { foldText } from '@/lib/text';
@@ -10,18 +10,12 @@ import { foldText } from '@/lib/text';
 /**
  * Sugestões enquanto a pessoa digita na busca do cabeçalho: produtos que
  * batem com o nome ou a categoria, com foto e preço. O catálogo é lido uma
- * vez só (na primeira letra) e fica em memória; antes, a busca só fazia
- * algo depois do Enter.
+ * vez só (na primeira letra), da API pública em cache, e fica em memória;
+ * antes, a busca só fazia algo depois do Enter.
  */
-let cache: Promise<Product[]> | null = null;
-function loadProducts() {
-  cache ??= loadFirestore()
-    .then(({ db, collection, getDocs, query, where }) => getDocs(query(collection(db, 'products'), where('active', '==', true))))
-    .then(s => s.docs.map(d => ({ id: d.id, ...d.data() }) as Product))
-    .catch(() => { cache = null; return []; });
-  return cache;
+function loadProducts(): Promise<Product[]> {
+  return loadCatalog().catch(() => []);
 }
-
 
 export function SearchSuggestions({ query, onPick, className = '' }: { query: string; onPick: () => void; className?: string }) {
   const [products, setProducts] = useState<Product[] | null>(null);

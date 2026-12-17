@@ -5,7 +5,8 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 import type { CartItem } from '@/types';
 import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
-import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
+import { cpfBlindIndex, piiPatch, readPii } from '@/lib/piiCrypto';
+import { isValidCpf } from '@/lib/masks';
 import { isGuestToken } from '@/lib/guestAccess';
 
 const schema = z.object({ guestToken: z.string().min(20).max(4096) });
@@ -97,6 +98,11 @@ export async function POST(req: NextRequest) {
   // Usos de cupom do convidado contam para a conta (limite por cliente).
   const codes = new Set(orders.docs.map(d => d.get('couponCode')).filter((c): c is string => typeof c === 'string' && c.length > 0));
   for (const code of codes) await moveCouponUsage(code, guest.uid, account.uid);
+  // Conta sem CPF: fica com o do convidado (o mesmo dos pedidos que acabaram
+  // de passar). Sem isso a conta tinha compra paga e nenhum CPF, e o primeiro
+  // CPF gravado depois podia ser qualquer um, furando a trava do CPF
+  // (lib/orders/cpfLock.ts). Conta que já tem CPF fica com o dela.
+  await adoptGuestCpf(account.uid, guestProfile).catch(err => console.error('[merge-guest] CPF do convidado não passou (ignorado):', err));
   await adminAuth.deleteUser(guest.uid).catch(() => {});
 
   return NextResponse.json({ ok: true, merged: orders.size });
@@ -112,4 +118,22 @@ function guestCpfIndex(profile: Record<string, unknown> | undefined): string | n
   } catch {
     return null;
   }
+}
+
+/**
+ * Grava o CPF do convidado na conta (criptografado, com o cpfHash) só se a
+ * conta ainda não tem CPF: é o mesmo caso do primeiro CPF no PUT
+ * /api/user/pii, que a trava deixa passar. Relê a conta numa transação para
+ * não sobrescrever um CPF gravado nesse meio tempo.
+ */
+async function adoptGuestCpf(accountUid: string, guestProfile: Record<string, unknown> | undefined): Promise<void> {
+  if (!guestProfile || !process.env.PII_ENCRYPTION_KEY) return;
+  const cpf = readPii(guestProfile).cpf.replace(/\D/g, '');
+  if (!isValidCpf(cpf)) return;
+  const ref = adminDb.collection('users').doc(accountUid);
+  await adminDb.runTransaction(async tx => {
+    const current = readPii((await tx.get(ref)).data()).cpf.replace(/\D/g, '');
+    if (current) return;
+    tx.set(ref, piiPatch({ cpf }), { merge: true });
+  });
 }
