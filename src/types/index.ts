@@ -176,10 +176,13 @@ export interface Order {
     melhorEnvioOrderId?: string
     uberDirectDeliveryId?: string
     uberSandbox?: boolean
-    uberQuoteId?: string          // quoteId da cotação, passado no despacho para garantir o preço
+    uberQuoteId?: string          // só em pedidos antigos (o despacho sempre recota)
     labelUrl?: string
     priceCents?: number          // valor efetivamente cobrado do cliente (pode ser 0 com frete grátis)
-    realPriceCents?: number      // custo real de despacho, SEMPRE preenchido, mesmo com frete grátis. Nunca exposto ao cliente.
+    // Custos abaixo marcados com [custos]: pedidos novos guardam em
+    // orders/{id}/interno/custos (o cliente lê o pedido); aqui só nos antigos.
+    // Leia com comCustosInternos (lib/orders/custosInternos.ts).
+    realPriceCents?: number      // [custos] custo real de despacho, mesmo com frete grátis
     dispatchedAt?: string
     deliveredAt?: string
     estimatedDelivery?: string
@@ -212,16 +215,17 @@ export interface Order {
     // Foto e assinatura copiadas para o Storage (lib/uberProof.ts), só a equipe lê o arquivo
     proof?: { deliveryId: string; picture?: string; signature?: string; signerName?: string; savedAt: string }
     courierSpot?: string        // onde o entregador diz que parou (unmarked_location_description)
-    // Corrida de volta quando ninguém recebe (lib/uberDeliverySync.ts, applyUberReturnStatus)
+    // Corrida de volta quando ninguém recebe (lib/uberDeliverySync.ts, applyUberReturnStatus).
+    // Os valores (feeCents, from*) são [custos], em uberReturnFees[id].
     uberReturn?: { id: string; fromDeliveryId: string; status: string; startedAt: string; updatedAt?: string; deliveredAt?: string;
       trackingUrl?: string; feeCents?: number; fromFeeCents?: number; fromShippingCostCents?: number }
-    shippingCostCents?: number  // custo cotado pela transportadora no despacho (caixa de frete)
-    uberFinalFeeCents?: number  // custo final que a Uber cobrou pela corrida entregue
-    uberFeeCheckedFor?: string  // corrida cujo custo final já foi conferido
-    // Pedidos de reembolso feitos à Uber pelo painel (api/painel/pedidos/[id]/uber-reembolso)
+    shippingCostCents?: number  // [custos] custo cotado pela transportadora no despacho (caixa de frete)
+    uberFinalFeeCents?: number  // [custos] custo final que a Uber cobrou pela corrida entregue
+    uberFeeCheckedFor?: string  // [custos] corrida cujo custo final já foi conferido
+    // [custos] Pedidos de reembolso feitos à Uber pelo painel (api/painel/pedidos/[id]/uber-reembolso)
     uberCanceledRides?: { id: string; at: string }[]  // corridas canceladas pela Uber (reembolso de entregador que cancelou)
     uberRefundRequests?: { deliveryId: string; reason: string; amountCents: number; at: string; by: string; ok: boolean; message: string }[]
-    // Reembolsos registrados pela Uber (lib/uberDeliverySync.ts, recordUberRefund)
+    // [custos] Reembolsos registrados pela Uber (lib/uberDeliverySync.ts, recordUberRefund)
     uberRefunds?: { id: string; at: string; currency?: string; uberCents: number; partnerCents: number;
       reasons: { reason: string; faultOf?: string; items: string[] }[] }[]
   }

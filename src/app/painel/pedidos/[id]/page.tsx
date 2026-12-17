@@ -2,7 +2,7 @@
 import { SIZE_LABEL } from '@/lib/productOptions';
 
 import { plural } from '@/lib/plural';
-import { use, useCallback, useEffect, useState } from 'react';
+import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { DinheiroDevolvido } from '@/components/painel/DinheiroDevolvido';
@@ -15,6 +15,7 @@ import { callApi } from '@/lib/callApi';
 import { fetchCustomerPii } from '@/lib/piiClient';
 import { maskCep, maskPhone } from '@/lib/masks';
 import type { Order, User } from '@/types';
+import { CUSTOS_COLLECTION, CUSTOS_DOC, comCustosInternos, type CustosInternos } from '@/lib/orders/custosInternos';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { useUberSync } from '@/components/tracking/useUberSync';
 import { UberTracking } from '@/components/tracking/UberTracking';
@@ -210,7 +211,14 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   const { id } = use(params);
   const { user } = useAuth();
   const router = useRouter();
-  const [order, setOrder] = useState<Order | null>(null);
+  const [pedido, setOrder] = useState<Order | null>(null);
+  // Custos do frete e da Uber ficam fora do pedido (o cliente lê o pedido):
+  // orders/{id}/interno/custos, só a equipe lê. Pedido antigo os tem no pedido.
+  const [custos, setCustos] = useState<CustosInternos | null>(null);
+  const order = useMemo(
+    () => (pedido ? { ...pedido, delivery: comCustosInternos(pedido.delivery, custos) } : null),
+    [pedido, custos],
+  );
   // Certificado da nota fiscal importado? (settings guarda só a validade)
   const [hasNfeCert, setHasNfeCert] = useState(false);
   useEffect(() => {
@@ -299,6 +307,15 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
       setLoading(false);
     });
   }, [id, user, router]);
+
+  useEffect(() => {
+    if (!user || (user.role !== 'seller' && user.role !== 'admin')) return;
+    return onSnapshot(
+      doc(db, 'orders', id, CUSTOS_COLLECTION, CUSTOS_DOC),
+      snap => setCustos((snap.data() as CustosInternos | undefined) ?? null),
+      err => console.error('[painel/pedido] custos:', err),
+    );
+  }, [id, user]);
 
   // Cliente buscado uma vez por pedido, não a cada snapshot (antes cada
   // mudança de status refazia a leitura do usuário).
@@ -733,6 +750,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         }
       } else {
         await deleteDoc(doc(db, 'orders', id));
+        deleteDoc(doc(db, 'orders', id, CUSTOS_COLLECTION, CUSTOS_DOC)).catch(() => {});
         // Refaz o caixa de frete sem o pedido apagado (o servidor relê os pedidos).
         callApi('/api/painel/shipping-ledger').catch(() => {});
       }

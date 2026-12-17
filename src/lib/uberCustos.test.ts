@@ -1,0 +1,79 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * Custos e reembolsos da Uber vão para orders/{id}/interno/custos (só a
+ * equipe lê), não para o pedido, que o cliente lê pelo Firestore.
+ */
+vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn() }));
+vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn() }));
+vi.mock('@/lib/email/deliveryStatusEmail', () => ({ notifyCustomerDeliveryStatus: vi.fn() }));
+vi.mock('@/lib/settings', () => ({ getSettings: vi.fn() }));
+vi.mock('@/lib/shipping-pricing', () => ({ geocodeCep: vi.fn() }));
+vi.mock('@/lib/routing', () => ({ fetchRoute: vi.fn() }));
+vi.mock('@/lib/uber-direct', () => ({ uberGetDelivery: vi.fn(), uberPincode: vi.fn(), uberReturnId: vi.fn() }));
+vi.mock('@/lib/uberProof', () => ({ saveUberProof: vi.fn() }));
+vi.mock('@/lib/shipping-ledger', () => ({ recordShippingSpent: vi.fn(async () => {}) }));
+
+const { adminDb, read, resetDb, seed } = await import('@/app/api/__tests__/fakeFirestore');
+const { applyUberStatus, reconcileUberFees, recordUberRefund } = await import('./uberDeliverySync');
+const { uberGetDelivery } = await import('@/lib/uber-direct');
+const { recordShippingSpent } = await import('@/lib/shipping-ledger');
+
+const ORDER = 'orders/o1';
+const CUSTOS = 'orders/o1/interno/custos';
+const ref = () => adminDb.collection('orders').doc('o1') as unknown as FirebaseFirestore.DocumentReference;
+const delivery = () => read(ORDER)?.delivery as Record<string, unknown>;
+
+beforeEach(() => { resetDb(); vi.clearAllMocks(); });
+
+describe('custos da Uber fora do pedido', () => {
+  it('reembolso da Uber vai para os custos, uma vez, mesmo com reembolso antigo no pedido', async () => {
+    seed(ORDER, { status: 'delivered', items: [], delivery: { uberRefunds: [{ id: 'r0', at: 'x', uberCents: 1, partnerCents: 0, reasons: [] }] } });
+    expect(await recordUberRefund(ref(), { id: 'r0' })).toBe(false);
+    expect(await recordUberRefund(ref(), { id: 'r1', total_uber_refund: 500 })).toBe(true);
+    expect(await recordUberRefund(ref(), { id: 'r1', total_uber_refund: 500 })).toBe(false);
+    expect((read(CUSTOS)?.uberRefunds as { id: string }[]).map(r => r.id)).toEqual(['r1']);
+    expect((delivery().uberRefunds as unknown[]).length).toBe(1);
+  });
+
+  it('corrida cancelada e volta do pacote: ids e custo da ida nos custos', async () => {
+    seed(ORDER, { status: 'shipped', items: [], delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1' } });
+    seed(CUSTOS, { shippingCostCents: 1500 });
+    expect(await applyUberStatus(ref(), 'del_1', 'returned', { returnId: 'ret_1' })).toBe(true);
+    expect(delivery().uberReturn).toMatchObject({ id: 'ret_1', fromDeliveryId: 'del_1', status: 'pending' });
+    expect(delivery().uberReturn).not.toHaveProperty('fromShippingCostCents');
+    expect(read(CUSTOS)?.uberReturnFees).toEqual({ ret_1: { fromShippingCostCents: 1500 } });
+
+    seed(ORDER, { status: 'shipped', items: [], delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_2' } });
+    expect(await applyUberStatus(ref(), 'del_2', 'canceled')).toBe(true);
+    expect(read(CUSTOS)?.uberCanceledRides).toEqual([{ id: 'del_2', at: expect.any(String) }]);
+    expect(delivery()).not.toHaveProperty('uberCanceledRides');
+  });
+
+  it('custo final da corrida: conferido uma vez e gravado nos custos', async () => {
+    seed(ORDER, { status: 'delivered', items: [], delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1', uberLastStatus: 'delivered' } });
+    seed(CUSTOS, { shippingCostCents: 1500 });
+    vi.mocked(uberGetDelivery).mockResolvedValue({ status: 'delivered', fee: 1700 } as Awaited<ReturnType<typeof uberGetDelivery>>);
+    await reconcileUberFees(ref());
+    await reconcileUberFees(ref());
+    expect(read(CUSTOS)).toMatchObject({ shippingCostCents: 1500, uberFinalFeeCents: 1700, uberFeeCheckedFor: 'del_1' });
+    expect(delivery()).not.toHaveProperty('uberFinalFeeCents');
+    expect(recordShippingSpent).toHaveBeenCalledTimes(1);
+    expect(recordShippingSpent).toHaveBeenCalledWith(200);
+  });
+
+  it('pedido antigo (custo da ida no pedido): volta conferida usa esse custo', async () => {
+    seed(ORDER, { status: 'preparing', items: [], delivery: {
+      uberSandbox: false, shippingCostCents: 1500,
+      uberReturn: { id: 'ret_1', fromDeliveryId: 'del_1', status: 'delivered', startedAt: 'x', fromShippingCostCents: 1500 },
+    } });
+    vi.mocked(uberGetDelivery).mockImplementation(async (id: string) => ({ status: 'delivered', fee: id === 'ret_1' ? 900 : 1600 }) as Awaited<ReturnType<typeof uberGetDelivery>>);
+    await reconcileUberFees(ref());
+    await reconcileUberFees(ref());
+    expect(read(CUSTOS)?.uberReturnFees).toEqual({ ret_1: { feeCents: 900, fromFeeCents: 1600 } });
+    expect(recordShippingSpent).toHaveBeenCalledTimes(1);
+    expect(recordShippingSpent).toHaveBeenCalledWith(900 + 100);
+  });
+});

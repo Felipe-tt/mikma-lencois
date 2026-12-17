@@ -10,6 +10,7 @@ import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { getSettings } from '@/lib/settings';
 import { storeIdentity } from '@/lib/legal';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 
 /**
  * Avança o pedido uma etapa (pago, separando, enviado, entregue) e manda o
@@ -31,16 +32,19 @@ export async function advanceOrderStatus(
   opts: { fromStatus?: string; trackingCode?: string; note?: string } = {},
 ): Promise<{ order: Order; next: OrderStatus; emailError: string | null }> {
   const ref = adminDb.collection('orders').doc(orderId);
+  const custos = custosRef(ref);
   const now = new Date().toISOString();
 
   // Leitura e escrita na mesma transação: antes eram separadas, e dois
   // toques seguidos faziam o pedido pular de "pago" direto pra "enviado"
   // (sem rastreio) com dois e-mails pro cliente.
   const nfeProducao = (await getSettings()).nfeEnvironment === 'producao';
-  const { order, next } = await adminDb.runTransaction(async (tx): Promise<{ order: Order; next: OrderStatus }> => {
-    const snap = await tx.get(ref);
+  const { order, next, realPriceCents } = await adminDb.runTransaction(async (tx): Promise<{ order: Order; next: OrderStatus; realPriceCents: number }> => {
+    const [snap, custosSnap] = await Promise.all([tx.get(ref), tx.get(custos)]);
     if (!snap.exists) throw new StatusError(404, 'Pedido não encontrado');
     const current = { id: snap.id, ...snap.data() } as Order;
+    // Custo do frete: no documento de custos; em pedido antigo, no próprio pedido.
+    const cost = comCustosInternos(current.delivery, custosSnap.data() as CustosInternos | undefined).realPriceCents ?? 0;
     if (opts.fromStatus && opts.fromStatus !== current.status) {
       throw new StatusError(409, 'Este pedido já foi atualizado. Atualize a página.');
     }
@@ -61,14 +65,13 @@ export async function advanceOrderStatus(
       update['delivery.dispatchedAt'] = FieldValue.serverTimestamp();
       // Custo do frete deste pedido, para o caixa de frete poder ser refeito
       // a partir dos pedidos (ver recomputeShippingLedger).
-      const cost = (current.delivery as { realPriceCents?: number } | undefined)?.realPriceCents ?? 0;
-      if (isManualDispatch(current.delivery?.carrier ?? '') && cost > 0) update['delivery.shippingCostCents'] = cost;
+      if (isManualDispatch(current.delivery?.carrier ?? '') && cost > 0) tx.set(custos, { shippingCostCents: cost }, { merge: true });
     }
     if (target === 'delivered') {
       update['delivery.deliveredAt'] = FieldValue.serverTimestamp();
     }
     tx.update(ref, update);
-    return { order: current, next: target };
+    return { order: current, next: target, realPriceCents: cost };
   });
 
   // Despacho manual (Correios/Jadlog): registra no caixa de frete o valor
@@ -77,9 +80,8 @@ export async function advanceOrderStatus(
   // (freeShippingMaxLossCents) nunca disparava. Best-effort.
   if (next === 'shipped') {
     const carrier = order.delivery?.carrier ?? '';
-    const estimatedCost = (order.delivery as { realPriceCents?: number } | undefined)?.realPriceCents ?? 0;
-    if (isManualDispatch(carrier) && estimatedCost > 0) {
-      try { await recordShippingSpent(estimatedCost); }
+    if (isManualDispatch(carrier) && realPriceCents > 0) {
+      try { await recordShippingSpent(realPriceCents); }
       catch (err) { console.warn('[shipping-ledger] falha ao registrar gasto do pedido %s:', orderId, err); }
     }
   }

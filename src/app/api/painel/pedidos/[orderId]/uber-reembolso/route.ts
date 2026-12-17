@@ -5,6 +5,8 @@ import { adminDb } from '@/lib/firebase/admin';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { staffName } from '@/lib/staffName';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
+import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import type { Order } from '@/types';
 import { UBER_REFUND_REASONS, type UberRefundReason, uberErrorMessage, uberSubmitRefund } from '@/lib/uber-direct';
 
 const schema = z.object({
@@ -21,7 +23,7 @@ const schema = z.object({
  * Pede à Uber o reembolso de uma corrida do pedido (item danificado, não
  * entregue, volta que não chegou...). A Uber só aceita pela API com acordo
  * fechado com ela; sem isso responde 403 e a equipe pede pelo painel da Uber.
- * Cada pedido fica registrado no pedido, com quem pediu e o resultado.
+ * Cada pedido fica registrado nos custos do pedido, com quem pediu e o resultado.
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
@@ -34,11 +36,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const body = parsed.data;
 
   const ref = adminDb.collection('orders').doc(orderId);
-  const order = (await ref.get()).data();
+  const custos = custosRef(ref);
+  const [orderSnap, custosSnap] = await Promise.all([ref.get(), custos.get()]);
+  const order = orderSnap.data();
   if (!order) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
-  const d = order.delivery ?? {};
+  // Corridas canceladas e pedidos de reembolso ficam no documento de custos
+  // (pedido antigo: no próprio pedido).
+  const d = comCustosInternos(order.delivery as Order['delivery'] | undefined, custosSnap.data() as CustosInternos | undefined);
   // Só corridas deste pedido: a atual, a que foi devolvida ou uma cancelada.
-  const canceled = Array.isArray(d.uberCanceledRides) ? d.uberCanceledRides.map((r: { id?: unknown }) => r?.id) : [];
+  const canceled = (d.uberCanceledRides ?? []).map(r => r?.id);
   const allowed = [d.uberDirectDeliveryId, d.uberReturn?.fromDeliveryId, ...canceled].filter((x): x is string => typeof x === 'string');
   const deliveryId = body.deliveryId ?? allowed[0];
   if (!deliveryId || !allowed.includes(deliveryId)) {
@@ -49,7 +55,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (totalCents > 0 && body.amountCents > totalCents) {
     return NextResponse.json({ error: 'O valor passa do total do pedido.' }, { status: 400 });
   }
-  if ((d.uberRefundRequests ?? []).some((r: { deliveryId?: string; reason?: string; ok?: boolean }) => r.deliveryId === deliveryId && r.reason === body.reason && r.ok)) {
+  if ((d.uberRefundRequests ?? []).some(r => r.deliveryId === deliveryId && r.reason === body.reason && r.ok)) {
     return NextResponse.json({ error: 'Já existe um pedido de reembolso com esse motivo para esta corrida.' }, { status: 409 });
   }
 
@@ -72,10 +78,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     console.error('[uber-reembolso]', err);
   }
 
-  await ref.update({
-    'delivery.uberRefundRequests': FieldValue.arrayUnion({
+  await custos.set({
+    uberRefundRequests: FieldValue.arrayUnion({
       deliveryId, reason: body.reason, amountCents: body.amountCents, at: new Date().toISOString(), by, ok, message,
     }),
-  });
+  }, { merge: true });
   return NextResponse.json({ ok, message }, { status: ok ? 200 : 502 });
 }

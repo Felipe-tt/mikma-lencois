@@ -22,7 +22,7 @@ import { guestOrderLink } from '@/lib/guestAccess';
 import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
 import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
-import { quoteOrder, recentPendingOrder, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
+import { quoteOrder, recentPendingOrder, deliveryFields, custosDoFrete, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 
 
 
@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
     const orderId = `ord_${randomBytes(8).toString('hex')}`;
     const orderRef = adminDb.collection('orders').doc(orderId);
     const now = new Date().toISOString();
-    const reserveError = await reserveStockAndCreateOrder({ uid, cart, coupon, orderRef, order: {
+    const reserveError = await reserveStockAndCreateOrder({ uid, cart, coupon, orderRef, custos: custosDoFrete(shippingChoice), order: {
       userId: uid,
       customerName,
       customerEmail,
