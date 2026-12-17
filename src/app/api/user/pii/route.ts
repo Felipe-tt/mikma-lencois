@@ -7,6 +7,7 @@ import { piiPatch, readPii } from '@/lib/piiCrypto';
 import { validateCpf, validatePhone } from '@/lib/validation/signup';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { readJson } from '@/lib/body';
+import { CPF_LOCKED_MESSAGE, hasEverPaidOrder } from '@/lib/orders/cpfLock';
 
 /**
  * CPF e telefone do próprio perfil. Ficam criptografados no banco (ver
@@ -24,7 +25,10 @@ export async function GET(req: NextRequest) {
   const key = `user-pii-read:${auth.decoded.uid}`;
   if (!await rateLimit(key, 60, 10 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key));
   const snap = await adminDb.collection('users').doc(auth.decoded.uid).get();
-  return NextResponse.json(readPii(snap.data()), { headers: { 'Cache-Control': 'private, no-store' } });
+  const pii = readPii(snap.data());
+  // cpfLocked: o checkout e o perfil mostram o CPF só para leitura.
+  const cpfLocked = !!pii.cpf && await hasEverPaidOrder(auth.decoded.uid);
+  return NextResponse.json({ ...pii, cpfLocked }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
 const schema = z.object({
@@ -56,6 +60,16 @@ export async function PUT(req: NextRequest) {
   }
   if (!Object.keys(values).length) return NextResponse.json({ ok: true });
 
-  await adminDb.collection('users').doc(auth.decoded.uid).set(piiPatch(values), { merge: true });
+  const ref = adminDb.collection('users').doc(auth.decoded.uid);
+  if (values.cpf !== undefined) {
+    // Depois da primeira compra paga o CPF não muda (nem some): ver
+    // lib/orders/cpfLock.ts. Primeiro CPF e o mesmo CPF de novo passam.
+    const current = readPii((await ref.get()).data()).cpf.replace(/\D/g, '');
+    if (current && current !== values.cpf && await hasEverPaidOrder(auth.decoded.uid)) {
+      return NextResponse.json({ error: CPF_LOCKED_MESSAGE, field: 'cpf', code: 'CPF_LOCKED' }, { status: 409 });
+    }
+  }
+
+  await ref.set(piiPatch(values), { merge: true });
   return NextResponse.json({ ok: true });
 }

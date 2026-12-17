@@ -22,6 +22,7 @@ import { fetchViaCep } from '@/lib/viaCep';
 import { downloadBlob } from '@/lib/download';
 import { callApi } from '@/lib/callApi';
 import { useFlash } from '@/lib/useFlash';
+import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
 
 export default function PerfilPage() {
   const { user, userData, loading, logout } = useAuth();
@@ -43,6 +44,8 @@ export default function PerfilPage() {
   // aparece, parcialmente oculto: não se troca pelo perfil.
   const [phone, setPhone] = useState('');
   const [cpf, setCpf] = useState('');
+  // Travado depois da primeira compra paga (lib/orders/cpfLock.ts).
+  const [cpfLocked, setCpfLocked] = useState(false);
   const [savedPhone, setSavedPhone] = useState('');
   const [savedName, setSavedName] = useState<string | null>(null);
   const phoneTouched = useRef(false);
@@ -64,7 +67,7 @@ export default function PerfilPage() {
     if (!user) return;
     let cancelled = false;
     // CPF e telefone vêm da API (criptografados no banco, ver lib/piiCrypto.ts).
-    Promise.all([getDoc(doc(db, 'users', user.uid)), fetchMyPii(user).catch(() => ({ cpf: '', phone: '' }))])
+    Promise.all([getDoc(doc(db, 'users', user.uid)), fetchMyPii(user).catch(() => ({ cpf: '', phone: '', cpfLocked: false }))])
       .then(([snap, pii]) => {
         if (cancelled) return;
         const d = snap.data();
@@ -75,6 +78,7 @@ export default function PerfilPage() {
         if (!phoneTouched.current) setPhone(ph);
         setSavedPhone(ph);
         setCpf(cp);
+        setCpfLocked(!!cp && !!pii.cpfLocked);
       })
       .catch(() => { if (!cancelled) setAddress(null); });
     return () => { cancelled = true; };
@@ -247,7 +251,9 @@ export default function PerfilPage() {
                     {`***.${cpf.slice(4, 7)}.${cpf.slice(8, 11)}-**`}
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="shrink-0 text-faint"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
                   </p>
-                  <p className="mt-1.5 text-[11.5px] text-faint">Para corrigir o CPF, fale com a gente.</p>
+                  {cpfLocked
+                    ? <CpfLockedHint />
+                    : <p className="mt-1.5 text-[11.5px] text-faint">Para corrigir o CPF, fale com a gente.</p>}
                 </div>
               )}
               <div className="flex min-h-[44px] items-center gap-3 pt-1">

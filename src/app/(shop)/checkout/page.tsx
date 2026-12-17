@@ -1,6 +1,7 @@
 'use client';
 import { estimatedDate } from '@/lib/deliveryDate';
 import { WhatsAppInline } from '@/components/contact/WhatsApp';
+import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
 import { userMessage } from '@/lib/userMessage';
 import Link from 'next/link';
 import { Fragment, useEffect, useState, useCallback, useRef } from 'react';
@@ -91,12 +92,12 @@ function Err({ msg, id }: { msg?: string; id?: string }) {
 }
 function Input({
   id, value, onChange, onBlur, placeholder, type = 'text', inputMode,
-  maxLength, required, hasError, disabled, autoComplete, isValid,
+  maxLength, required, hasError, disabled, readOnly, autoComplete, isValid,
 }: {
   id?: string;
   value: string; onChange: (v: string) => void; onBlur?: () => void;
   placeholder?: string; type?: string; inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
-  maxLength?: number; required?: boolean; hasError?: boolean; disabled?: boolean; autoComplete?: string;
+  maxLength?: number; required?: boolean; hasError?: boolean; disabled?: boolean; readOnly?: boolean; autoComplete?: string;
   /** Quando o campo está de fato certo (CPF com dígitos válidos etc.). Sem
    *  isso o ✓ verde aparecia pra qualquer coisa digitada, até "123". */
   isValid?: boolean;
@@ -113,6 +114,7 @@ function Input({
         aria-describedby={hasError && id ? `${id}-err` : undefined}
         required={required}
         disabled={disabled}
+        readOnly={readOnly}
         autoComplete={autoComplete}
         inputMode={inputMode}
         maxLength={maxLength}
@@ -125,7 +127,7 @@ function Input({
             : valid
               ? 'bg-white border-emerald-400 focus:border-ink/40 focus:ring-2 focus:ring-ink/5 dark:bg-warm'
               : 'border-mist bg-white focus:border-ink/40 focus:ring-2 focus:ring-ink/5 dark:bg-warm'
-        } disabled:bg-paper disabled:text-faint`}
+        } read-only:!bg-warm/60 read-only:text-mid disabled:bg-paper disabled:text-faint`}
       />
       {valid && (
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-emerald-500">
@@ -194,6 +196,8 @@ export default function CheckoutPage() {
   // identificou, sair só jogava fora o carrinho.
   const [guestSaved, setGuestSaved] = useState(false);
   const formTouched = useRef(false);
+  // CPF travado depois da primeira compra paga (lib/orders/cpfLock.ts).
+  const [cpfLocked, setCpfLocked] = useState(false);
   const router = useRouter();
 
   const [cart, setCart]       = useState<Cart | null>(null);
@@ -353,7 +357,7 @@ export default function CheckoutPage() {
       setApiErr('Não conseguimos carregar seu carrinho. Verifique a conexão e recarregue a página.');
     });
     // CPF e telefone vêm da API (criptografados no banco, ver lib/piiCrypto.ts).
-    Promise.all([getDoc(doc(db, 'users', user.uid)), fetchMyPii(user).catch(() => ({ cpf: '', phone: '' }))]).then(([s, pii]) => {
+    Promise.all([getDoc(doc(db, 'users', user.uid)), fetchMyPii(user).catch(() => ({ cpf: '', phone: '', cpfLocked: false }))]).then(([s, pii]) => {
       const d = s.data();
       setGuestSaved(user.isAnonymous && !!(d?.name || d?.email));
       const norm = toAddress(d?.address);
@@ -367,6 +371,10 @@ export default function CheckoutPage() {
           if (v) setAddr(a => (onlyDigits(a.cep) !== typed ? a : { ...a, street: a.street || v.street, neighborhood: a.neighborhood || v.neighborhood, city: a.city || v.city, state: a.state || v.state }));
         }).catch(() => { /* ViaCEP fora: a pessoa completa à mão */ });
       }
+      // CPF travado: fica o da conta, mesmo se já começou a digitar.
+      const locked = !!pii.cpfLocked && !!pii.cpf;
+      setCpfLocked(locked);
+      if (locked) setCustomer(c => ({ ...c, cpf: maskCpf(pii.cpf) }));
       // A pessoa já começou a digitar (rede lenta): não sobrescreve nem pula etapa.
       if (formTouched.current) return;
       const savedAddr: Address | null = norm ? { ...norm, cep: maskCep(norm.cep) } : null;
@@ -1033,10 +1041,11 @@ export default function CheckoutPage() {
                 <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
                   <div>
                     <Label htmlFor="co-cpf">CPF</Label>
-                    <Input id="co-cpf" value={customer.cpf} onChange={v => setCustomer(c => ({ ...c, cpf: maskCpf(v) }))}
-                      inputMode="numeric" maxLength={14} placeholder="000.000.000-00"
+                    <Input id="co-cpf" value={customer.cpf} onChange={v => { if (!cpfLocked) setCustomer(c => ({ ...c, cpf: maskCpf(v) })); }}
+                      inputMode="numeric" maxLength={14} placeholder="000.000.000-00" readOnly={cpfLocked}
                       required hasError={!!shownErrors.cpf} isValid={isValidCpf(customer.cpf)} autoComplete="off" />
                     <Err id="co-cpf-err" msg={shownErrors.cpf} />
+                    {cpfLocked && !shownErrors.cpf && <CpfLockedHint />}
                   </div>
                   <div>
                     <Label htmlFor="co-phone">Celular / WhatsApp</Label>
