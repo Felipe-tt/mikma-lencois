@@ -49,8 +49,8 @@ describe('/api/user/pii', () => {
     const res = await get();
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('private, no-store');
-    expect(await res.json()).toEqual({ cpf: '52998224725', phone: '47999990000' });
-    expect(await (await get('outro')).json()).toEqual({ cpf: '11144477735', phone: '' });
+    expect(await res.json()).toEqual({ cpf: '52998224725', phone: '47999990000', cpfLocked: false });
+    expect(await (await get('outro')).json()).toEqual({ cpf: '11144477735', phone: '', cpfLocked: false });
   });
 
   it('leitura acima do limite: 429', async () => {
@@ -80,5 +80,56 @@ describe('/api/user/pii', () => {
     expect((await put({ cpf: '111.444.777-35', phone: '(47) 98888-7777' })).status).toBe(200);
     expect(read('users/cliente1')).toEqual({ name: 'Maria', cpfEnc: 'enc:11144477735', phoneEnc: 'enc:47988887777' });
     expect(read('users/cliente2')?.cpfEnc).toBe('enc:11144477735');
+  });
+
+  describe('CPF travado depois da primeira compra paga', () => {
+    const LOCKED = 'O CPF não pode ser trocado depois da primeira compra. Se precisar corrigir, fale com a loja.';
+
+    it('primeiro CPF: grava mesmo com pedido pago', async () => {
+      seed('users/cliente1', { name: 'Maria' });
+      seed('orders/p1', { userId: 'cliente1', status: 'delivered', payment: { paidAt: 'ts' } });
+      expect((await put({ cpf: '111.444.777-35' })).status).toBe(200);
+      expect(read('users/cliente1')?.cpfEnc).toBe('enc:11144477735');
+    });
+
+    it('o mesmo CPF de novo passa (o checkout grava a cada compra)', async () => {
+      seed('orders/p1', { userId: 'cliente1', status: 'paid', payment: { paidAt: 'ts' } });
+      expect((await put({ cpf: '529.982.247-25', phone: '47988887777' })).status).toBe(200);
+      expect(read('users/cliente1')?.phoneEnc).toBe('enc:47988887777');
+    });
+
+    it.each([
+      ['pago', { status: 'paid', payment: { paidAt: 'ts' } }],
+      ['enviado', { status: 'shipped', payment: { paidAt: 'ts' } }],
+      ['cancelado depois de pago', { status: 'cancelled', payment: { paidAt: 'ts', refundStatus: 'done' } }],
+      ['pago depois de expirar', { status: 'payment_expired', payment: { lateCaptureTxId: 'tx1' } }],
+    ])('trocar com pedido %s: 409 e não grava', async (_, order) => {
+      seed('orders/p1', { userId: 'cliente1', ...order });
+      const res = await put({ cpf: '11144477735' });
+      expect(res.status).toBe(409);
+      expect((await res.json()).error).toBe(LOCKED);
+      expect(read('users/cliente1')?.cpfEnc).toBe('enc:52998224725');
+    });
+
+    it('apagar o CPF também é recusado depois da compra', async () => {
+      seed('orders/p1', { userId: 'cliente1', status: 'delivered', payment: { paidAt: 'ts' } });
+      expect((await put({ cpf: '' })).status).toBe(409);
+      expect(read('users/cliente1')?.cpfEnc).toBe('enc:52998224725');
+    });
+
+    it('sem pedido pago troca normalmente (PIX vencido, cancelado sem pagar, pedido de outra conta)', async () => {
+      seed('orders/p1', { userId: 'cliente1', status: 'pending_payment' });
+      seed('orders/p2', { userId: 'cliente1', status: 'payment_expired', payment: {} });
+      seed('orders/p3', { userId: 'cliente1', status: 'cancelled' });
+      seed('orders/p4', { userId: 'cliente2', status: 'delivered', payment: { paidAt: 'ts' } });
+      expect((await put({ cpf: '11144477735' })).status).toBe(200);
+      expect(read('users/cliente1')?.cpfEnc).toBe('enc:11144477735');
+    });
+
+    it('a leitura avisa o checkout e o perfil (cpfLocked)', async () => {
+      seed('orders/p1', { userId: 'cliente1', status: 'preparing', payment: { paidAt: 'ts' } });
+      expect((await (await get()).json()).cpfLocked).toBe(true);
+      expect((await (await get('outro')).json()).cpfLocked).toBe(false);
+    });
   });
 });

@@ -13,8 +13,11 @@ async function call(user: Signed, path: string, init: RequestInit = {}): Promise
   return fetch(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
 }
 
-/** CPF e telefone do próprio perfil (vazios se não houver). */
-export async function fetchMyPii(user: Signed): Promise<Pii> {
+/**
+ * CPF e telefone do próprio perfil (vazios se não houver). cpfLocked: já
+ * houve compra paga e o CPF não se troca mais (lib/orders/cpfLock.ts).
+ */
+export async function fetchMyPii(user: Signed): Promise<Pii & { cpfLocked?: boolean }> {
   const res = await call(user, '/api/user/pii');
   if (!res.ok) throw new Error('pii');
   return res.json();
