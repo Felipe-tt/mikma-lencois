@@ -103,9 +103,13 @@ export function buildDelivered(order: OrderDoc, name: string, link?: string): Em
   const id = shortOrderId(order.id);
   const url = link ?? orderUrl(order);
   // Avaliação é feita na página do produto; com mais de um produto, a lista
-  // de pedidos tem um "Avaliar" para cada um.
+  // de pedidos tem um "Avaliar" para cada um. Convidado (link de acesso)
+  // não tem senha: fora do aparelho da compra, a página do produto não
+  // mostrava o formulário e Minha conta pedia login. Ele entra pelo pedido.
   const productIds = [...new Set(order.items.map(i => (i as { productId?: string }).productId).filter(Boolean))];
-  const reviewUrl = productIds.length === 1 ? `${BASE_URL}/produtos/${productIds[0]}#avaliacoes` : `${BASE_URL}/conta/pedidos`;
+  const reviewUrl = link
+    ? link
+    : productIds.length === 1 ? `${BASE_URL}/produtos/${productIds[0]}#avaliacoes` : `${BASE_URL}/conta/pedidos`;
   const html = emailLayout(`
     ${emailSection({
       eyebrow: `Pedido #${id}`,
@@ -265,9 +269,11 @@ export function buildCancelled(
   order: { id: string; items: EmailItem[]; totalCents: number } & EmailMoney,
   name: string,
   { refund, byCustomer = false, reason, emTransito = false }: { refund: boolean; byCustomer?: boolean; reason?: string; emTransito?: boolean },
+  /** Convidado: link que já abre o pedido (lib/guestAccess.ts). */
+  link?: string,
 ): EmailPayload {
   const id = shortOrderId(order.id);
-  const url = orderUrl(order);
+  const url = link ?? orderUrl(order);
   const total = formatCurrency(order.totalCents);
   const intro = byCustomer
     ? `Olá, <strong>${escapeHtml(name)}</strong>. Confirmamos o cancelamento do seu pedido #${id}, como você pediu.`
@@ -311,9 +317,10 @@ export function buildWithdrawalReceived(
   order: { id: string; items: EmailItem[]; totalCents: number } & EmailMoney,
   name: string,
   { at, emTransito = false }: { at: Date; emTransito?: boolean },
+  link?: string,
 ): EmailPayload {
   const id = shortOrderId(order.id);
-  const url = orderUrl(order);
+  const url = link ?? orderUrl(order);
   const total = formatCurrency(order.totalCents);
   const quando = at.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const devolve = `Vamos cancelar o pedido e devolver todo o valor pago, ${total}, frete incluso, pelo mesmo meio de pagamento.`;
@@ -375,9 +382,9 @@ export function buildPaymentReminder(
 }
 
 /** Estorno concluído: o dinheiro voltou (ou foi devolvido por fora pela loja). */
-export function buildRefunded(order: Pick<Order, 'id' | 'totalCents'>, name: string, method: 'card' | 'pix' | 'outro'): EmailPayload {
+export function buildRefunded(order: Pick<Order, 'id' | 'totalCents'>, name: string, method: 'card' | 'pix' | 'outro', link?: string): EmailPayload {
   const id = shortOrderId(order.id);
-  const url = orderUrl(order);
+  const url = link ?? orderUrl(order);
   const total = formatCurrency(order.totalCents);
   const when = method === 'card'
     ? 'No cartão, o valor aparece na fatura em até duas faturas, conforme o banco.'
@@ -406,9 +413,9 @@ export function buildRefunded(order: Pick<Order, 'id' | 'totalCents'>, name: str
  * O cliente pagou o mesmo pedido duas vezes e a loja devolveu a cobrança a
  * mais. O pedido continua pago e segue normal.
  */
-export function buildDuplicateRefunded(order: Pick<Order, 'id'>, name: string, method: 'card' | 'pix', amountCents?: number): EmailPayload {
+export function buildDuplicateRefunded(order: Pick<Order, 'id'>, name: string, method: 'card' | 'pix', amountCents?: number, link?: string): EmailPayload {
   const id = shortOrderId(order.id);
-  const url = orderUrl(order);
+  const url = link ?? orderUrl(order);
   const amount = typeof amountCents === 'number' && amountCents > 0 ? formatCurrency(amountCents) : null;
   const what = amount ? `os <strong>${amount}</strong> pagos a mais` : 'o pagamento feito a mais';
   const whatText = amount ? `os ${amount} pagos a mais` : 'o pagamento feito a mais';

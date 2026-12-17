@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addBusinessDays, buildCancelled, buildConfirmed, buildDelivered, buildPaymentReminder, buildPixExpired, buildPixPending, buildPreparing, buildShipped, buildWithdrawalReceived,
+  addBusinessDays, buildCancelled, buildConfirmed, buildDelivered, buildDuplicateRefunded, buildRefunded, buildPaymentReminder, buildPixExpired, buildPixPending, buildPreparing, buildShipped, buildWithdrawalReceived,
 } from './orderStatusEmails';
 import type { Order } from '@/types';
 
@@ -155,5 +155,36 @@ describe('convidado: os e-mails do andamento também abrem o pedido', () => {
   });
   it('sem link, o endereço normal do pedido', () => {
     expect(buildShipped(doc, 'Ana').html).not.toContain('acesso=');
+  });
+});
+
+describe('convidado: avaliar e pós-venda pelo link de acesso', () => {
+  const link = 'https://mikma.com.br/pedidos/abcdefgh12345678?acesso=rev.123';
+  const one = { ...base, items: [{ ...items[0], productId: 'p1' }], status: 'delivered', userId: 'u1' } as unknown as Parameters<typeof buildDelivered>[0];
+  const two = { ...one, items: [{ ...items[0], productId: 'p1' }, { ...items[0], productId: 'p2' }] } as unknown as Parameters<typeof buildDelivered>[0];
+  it('entregue: o "Avaliar" do convidado abre o pedido, não Minha conta', () => {
+    for (const o of [one, two]) {
+      const { text, html } = buildDelivered(o, 'Ana', link);
+      expect(text).toContain(`Avalie sua compra: ${link}.`);
+      expect(html).not.toContain('/conta/pedidos');
+      expect(html).not.toContain('/produtos/p1#avaliacoes');
+    }
+  });
+  it('entregue com conta: produto único vai direto à avaliação; vários, à lista', () => {
+    expect(buildDelivered(one, 'Ana').text).toContain('/produtos/p1#avaliacoes');
+    expect(buildDelivered(two, 'Ana').text).toContain('/conta/pedidos');
+  });
+  it('cancelado, desistência, estorno e pagamento em dobro usam o link', () => {
+    const emails = [
+      buildCancelled(base, 'Ana', { refund: true }, link),
+      buildWithdrawalReceived(base, 'Ana', { at: new Date() }, link),
+      buildRefunded(base, 'Ana', 'pix', link),
+      buildDuplicateRefunded(base, 'Ana', 'pix', 100, link),
+    ];
+    for (const e of emails) {
+      expect(e.text).toContain(link);
+      expect(e.html).toContain('acesso=rev.123');
+    }
+    expect(buildRefunded(base, 'Ana', 'pix').html).not.toContain('acesso=');
   });
 });
