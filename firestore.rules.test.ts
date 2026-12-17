@@ -856,3 +856,44 @@ describe('equipe exige verificação em duas etapas', () => {
   });
 });
 
+
+describe('returns/{id}: dinheiro da devolução só pelo servidor', () => {
+  const seller = () => testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore();
+  const nova = {
+    orderId: 'o1', userId: 'buyer1', customerName: 'Ana', type: 'devolucao', reason: 'Defeito',
+    devolverPor: 'correios', items: [{ sku: 's1', quantity: 1 }], status: 'solicitada', restocked: false,
+    createdAt: '2026-12-01T00:00:00Z', createdBy: 'Vendedor',
+  };
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'returns/r1'), {
+        ...nova, type: 'troca', status: 'concluida', saldoCents: -1000,
+        estorno: { status: 'feito', cents: 1000 }, pixTentativas: 1,
+      });
+    });
+  });
+
+  it('equipe registra troca pelo painel e muda status, recebimento e forma de envio', async () => {
+    await assertSucceeds(setDoc(doc(seller(), 'returns/r2'), nova));
+    await assertSucceeds(updateDoc(doc(seller(), 'returns/r1'), { status: 'aprovada', updatedAt: Timestamp.now() }));
+    await assertSucceeds(updateDoc(doc(seller(), 'returns/r1'), { recebidaEm: '2026-12-02T00:00:00Z', devolverPor: 'loja' }));
+  });
+
+  it('CRÍTICO: equipe não apaga o estorno feito para devolver de novo', async () => {
+    await assertFails(updateDoc(doc(seller(), 'returns/r1'), { estorno: deleteField() }));
+    await assertFails(updateDoc(doc(seller(), 'returns/r1'), { pixTentativas: 0 }));
+  });
+
+  it('CRÍTICO: equipe não inventa saldo, peças ou pedido da troca', async () => {
+    await assertFails(updateDoc(doc(seller(), 'returns/r1'), { saldoCents: -999999 }));
+    await assertFails(updateDoc(doc(seller(), 'returns/r1'), { items: [{ sku: 's1', quantity: 9 }] }));
+    await assertFails(updateDoc(doc(seller(), 'returns/r1'), { orderId: 'o2' }));
+    await assertFails(setDoc(doc(seller(), 'returns/r3'), { ...nova, saldoCents: -5000 }));
+    await assertFails(setDoc(doc(seller(), 'returns/r3'), { ...nova, status: 'concluida' }));
+  });
+
+  it('ninguém apaga troca pelo SDK', async () => {
+    await assertFails(deleteDoc(doc(seller(), 'returns/r1')));
+  });
+});
