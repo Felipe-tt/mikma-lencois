@@ -4,6 +4,7 @@
 // já que o app não tem (por design) nenhuma forma de auto-promoção.
 import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 const email = process.env.TARGET_EMAIL;
 const role = process.env.TARGET_ROLE;
@@ -31,11 +32,55 @@ const app = initializeApp({
   projectId: process.env.FIREBASE_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT,
 });
 const auth = getAuth(app);
+const db = getFirestore(app);
 
+// Mesmo efeito da tela de equipe (src/app/api/painel/team/route.ts): antes
+// o script só trocava o papel. Quem saía por aqui seguia com acesso direto
+// ao banco por até 1h, não aparecia (ou não saía) da lista da equipe, e quem
+// voltava por aqui continuava barrado pela marca de acesso revogado.
 const user = await auth.getUserByEmail(email);
 const existingClaims = user.customClaims ?? {};
+const wasStaff = existingClaims.role === 'seller' || existingClaims.role === 'admin';
+const isStaff = role === 'seller' || role === 'admin';
 await auth.setCustomUserClaims(user.uid, { ...existingClaims, role });
+
+// Marca antes de encerrar as sessões: as regras do banco recusam token de
+// login anterior a ela (saiu da equipe ou admin que virou vendedor).
+const revokedRef = db.collection('staffRevoked').doc(user.uid);
+if ((wasStaff && !isStaff) || (existingClaims.role === 'admin' && role === 'seller')) {
+  await revokedRef.set({ at: FieldValue.serverTimestamp(), by: 'set-role' });
+} else {
+  await revokedRef.delete();
+}
 await auth.revokeRefreshTokens(user.uid);
 
+// Mudança feita pela loja: a marca da conta acompanha (src/lib/auth/authStamp.ts),
+// senão o próximo login pedia confirmação por e-mail como se fosse invasão.
+const fresh = await auth.getUser(user.uid);
+await db.collection('auth_stamps').doc(user.uid).set({
+  email: (fresh.email ?? '').trim().toLowerCase(),
+  validAfter: fresh.tokensValidAfterTime ?? '',
+  at: new Date().toISOString(),
+});
+
+if (isStaff) {
+  await db.collection('team').doc(user.uid).set({
+    email: user.email ?? email,
+    displayName: user.displayName ?? null,
+    role,
+    addedBy: 'set-role',
+    addedByEmail: null,
+    addedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+} else {
+  await db.collection('team').doc(user.uid).delete();
+  if (wasStaff) {
+    // Aparelhos do painel e push de pedidos (lib/staffDevices.ts, forgetStaffDevices).
+    await db.collection('staffDevices').doc(user.uid).delete();
+    const push = await db.collection('pushTokens').where('uid', '==', user.uid).get();
+    await Promise.all(push.docs.map(d => d.ref.delete()));
+  }
+}
+
 console.log(`OK: ${email} (uid ${user.uid}) agora tem role="${role}".`);
-console.log('O usuário precisa deslogar e logar de novo (ou esperar o token expirar) pra role valer.');
+console.log('As sessões dessa conta foram encerradas: a pessoa entra de novo para o papel novo valer.');
