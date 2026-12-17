@@ -108,7 +108,14 @@ restaurar() {
   fi
 }
 
-STATE=$(curl -sS -m 15 "$FS" || echo '{}')
+# Sem ler o estado, não age: lido como "sem fallback", em pleno fallback o
+# auto chamaria ativar de novo e trocaria a lista salva de registros por uma
+# vazia, e a Cloudflare nunca mais voltaria na frente. 404 = nunca ativado.
+STATE=$(curl -sS -m 15 "$FS") || { echo "::error::Não consegui ler edge/status no Firestore."; exit 1; }
+if [ "$(echo "$STATE" | jq -r '.error.code // 0')" != "0" ] && [ "$(echo "$STATE" | jq -r '.error.code')" != "404" ]; then
+  echo "::error::Firestore recusou ler edge/status: $(echo "$STATE" | jq -r '.error.message')"
+  exit 1
+fi
 BYPASS=$(echo "$STATE" | jq -r '.fields.bypass.booleanValue // false')
 RECORDS=$(echo "$STATE" | jq -r '.fields.records.stringValue // ""')
 RESTORED=$(echo "$STATE" | jq -r '.fields.restoredAt.integerValue // "0"')
