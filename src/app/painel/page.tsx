@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase/db';
-import { collection, query, orderBy, limit, where, onSnapshot } from 'firebase/firestore';
+import { collection, query, orderBy, limit, where, onSnapshot, Timestamp } from 'firebase/firestore';
 import type { Order } from '@/types';
 import { formatCurrency, formatTsDateTime, inicioDoDiaBr, inicioDoMesBr } from '@/lib/utils/format';
 import Link from 'next/link';
@@ -10,8 +10,7 @@ import { IconBox, IconMoney, IconCalendar, IconTrend, IconHourglass, IconProduct
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { PainelPushOptIn } from '@/components/painel/PainelPushOptIn';
-import { refundedCents } from '@/lib/orders/refunded';
-import { ehTeste, ehTroca } from '@/lib/orders/relatorio';
+import { msDaVenda, resumoVendas, STATUS_PAGOS } from '@/lib/orders/relatorio';
 
 const BADGE: Record<string, string> = {
   pending_payment: 'badge-pending', payment_expired: 'badge-pending', paid: 'badge-paid', preparing: 'badge-preparing',
@@ -36,9 +35,9 @@ export default function PainelDashboard() {
   // pedidos mais recentes, então a partir do 11º pedido do mês os
   // números ficavam errados pra menos, sem nenhum aviso. O mesmo valia
   // pros avisos de "X pedidos precisam ser separados", que travavam em
-  // 10. createdAt é string ISO no Firestore, então o corte do mês
-  // também é string (ISO-8601 ordena igual lexicográfica e
-  // cronologicamente).
+  // 10. O mês é pelo dia do pagamento (payment.paidAt), como nos
+  // Relatórios: antes era pelo createdAt e um PIX gerado no dia 31 e
+  // pago no dia 1º contava no mês errado.
   const [recent, setRecent] = useState<Order[] | null>(null);
   const [monthly, setMonthly] = useState<Order[] | null>(null);
   // Pedidos que pedem ação, sem corte de data: um pedido pago no dia 31
@@ -58,7 +57,12 @@ export default function PainelDashboard() {
       err => { console.error('[painel] pedidos recentes:', err); setRecent([]); setLoadError(true); }
     );
     const unsubMonthly = onSnapshot(
-      query(collection(db, 'orders'), where('createdAt', '>=', inicioDoMesBr()), orderBy('createdAt', 'desc')),
+      query(
+        collection(db, 'orders'),
+        where('status', 'in', [...STATUS_PAGOS]),
+        where('payment.paidAt', '>=', Timestamp.fromDate(new Date(inicioDoMesBr()))),
+        orderBy('payment.paidAt', 'desc'),
+      ),
       snap => setMonthly(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order))),
       err => { console.error('[painel] pedidos do mês:', err); setMonthly([]); setLoadError(true); }
     );
@@ -85,32 +89,22 @@ export default function PainelDashboard() {
   if (loadError) return <PanelErrorState message="Não foi possível carregar o resumo da loja." onRetry={() => window.location.reload()} />;
   if (recent === null || monthly === null || pending === null || refunds === null) return <DashboardSkeleton />;
 
-  // Só pedidos efetivamente pagos (antes payment_expired entrava como receita).
-  const PAID = new Set(['paid', 'preparing', 'shipped', 'delivered']);
-  // Pedido de teste não é venda; a peça nova de uma troca soma só a
-  // diferença paga, sem contar como pedido novo (como nos Relatórios).
-  const counted = monthly.filter(o => PAID.has(o.status) && !ehTeste(o));
-  const vendas = (l: Order[]) => l.filter(o => !ehTroca(o)).length;
-  // "Hoje" é pelo dia do PAGAMENTO: um PIX gerado ontem e pago hoje é
-  // venda de hoje. Pedido sem paidAt (antigos) cai no createdAt.
+  // Mesma conta dos Relatórios (resumoVendas): sem pedido de teste, troca
+  // soma só a diferença paga sem virar pedido, devolução total não é venda
+  // e devolução parcial desconta da receita. "Hoje" é pelo dia do pagamento.
   const todayStart = Date.parse(inicioDoDiaBr());
-  const paidMs = (o: Order) => {
-    const p = o.payment?.paidAt as unknown;
-    if (p && typeof p === 'object' && 'seconds' in p) return (p as { seconds: number }).seconds * 1000;
-    return Date.parse(String(p ?? o.createdAt)) || 0;
-  };
-  const today = counted.filter(o => paidMs(o) >= todayStart);
+  const mes = resumoVendas(monthly);
+  const hoje = resumoVendas(monthly.filter(o => msDaVenda(o) >= todayStart));
 
   const waiting = pending.filter(o => o.status === 'pending_payment').length;
   const needAction = pending.filter(o => o.status === 'paid').length;
   const readyToShip = pending.filter(o => o.status === 'preparing').length;
 
   const kpis = [
-    { label: 'Pedidos hoje',    value: vendas(today),                                    fmt: 'n' as const, desc: 'pedidos pagos',  Icon: IconBox },
-    { label: 'Dinheiro hoje',   value: today.reduce((s, o) => s + o.totalCents - refundedCents(o), 0), fmt: 'c' as const, desc: 'receita do dia',  Icon: IconMoney },
-    { label: 'Pedidos no mês',  value: vendas(counted),                                  fmt: 'n' as const, desc: 'pedidos pagos',  Icon: IconCalendar },
-    // Menos as devoluções parciais, como nos Relatórios (antes os dois números não batiam).
-    { label: 'Dinheiro no mês', value: counted.reduce((s, o) => s + o.totalCents - refundedCents(o), 0), fmt: 'c' as const, desc: 'receita do mês', Icon: IconTrend },
+    { label: 'Pedidos hoje',    value: hoje.orders,  fmt: 'n' as const, desc: 'pedidos pagos',  Icon: IconBox },
+    { label: 'Dinheiro hoje',   value: hoje.revenue, fmt: 'c' as const, desc: 'receita do dia', Icon: IconMoney },
+    { label: 'Pedidos no mês',  value: mes.orders,   fmt: 'n' as const, desc: 'pedidos pagos',  Icon: IconCalendar },
+    { label: 'Dinheiro no mês', value: mes.revenue,  fmt: 'c' as const, desc: 'receita do mês', Icon: IconTrend },
   ];
 
   return (

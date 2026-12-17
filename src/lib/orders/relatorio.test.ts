@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvCell, inicioDoPeriodoBr, partesDoPedido, resumoVendas } from './relatorio';
+import { csvCell, estornadoInteiro, inicioDoPeriodoBr, msDaVenda, partesDoPedido, resumoVendas } from './relatorio';
 
 const item = (productId: string, unitPrice: number, quantity = 1) => ({ productId, productName: `Lençol ${productId}`, unitPrice, quantity });
 
@@ -43,6 +43,44 @@ describe('resumoVendas', () => {
       { items: [item('a', 10001)], totalCents: 10001 },
     ]);
     expect(Number.isInteger(r.avgTicket)).toBe(true);
+  });
+});
+
+describe('devolução total', () => {
+  it('pedido estornado inteiro, ainda pago ou entregue, não é venda', () => {
+    const r = resumoVendas([
+      { items: [item('a', 20000)], totalCents: 22000, payment: { refundStatus: 'done' } },
+      { items: [item('b', 10000)], totalCents: 10000, payment: { partialRefundCents: 4000 } },
+      { items: [item('c', 5000)], totalCents: 5000, payment: { partialRefundCents: 5000 } },
+    ]);
+    expect(r.orders).toBe(1);
+    expect(r.revenue).toBe(6000);
+    expect(r.avgTicket).toBe(6000);
+    expect(r.refundedCents).toBe(31000);
+    expect(r.productsCents).toBe(10000);
+    expect(r.topProducts.map(p => p.name)).toEqual(['Lençol b']);
+  });
+
+  it('estornadoInteiro', () => {
+    expect(estornadoInteiro({ totalCents: 100, payment: { refundStatus: 'done' } })).toBe(true);
+    expect(estornadoInteiro({ totalCents: 100, payment: { partialRefundCents: 100 } })).toBe(true);
+    expect(estornadoInteiro({ totalCents: 100, payment: { partialRefundCents: 99 } })).toBe(false);
+    expect(estornadoInteiro({ totalCents: 100, payment: { refundStatus: 'pending' } })).toBe(false);
+    // Troca sem nada a pagar não é "devolvida".
+    expect(estornadoInteiro({ totalCents: 0, payment: {} })).toBe(false);
+  });
+});
+
+describe('msDaVenda', () => {
+  const pago = Date.parse('2026-12-01T03:10:00Z');
+  it('usa o pagamento (Timestamp), não a criação', () => {
+    const ts = { seconds: pago / 1000, nanoseconds: 0, toMillis: () => pago };
+    expect(msDaVenda({ createdAt: '2026-11-30T20:00:00Z', payment: { paidAt: ts } })).toBe(pago);
+    expect(msDaVenda({ createdAt: '2026-11-30T20:00:00Z', payment: { paidAt: { seconds: pago / 1000 } } })).toBe(pago);
+  });
+  it('sem paidAt cai no createdAt', () => {
+    expect(msDaVenda({ createdAt: '2026-11-30T20:00:00.000Z', payment: {} })).toBe(Date.parse('2026-11-30T20:00:00Z'));
+    expect(msDaVenda({})).toBe(0);
   });
 });
 

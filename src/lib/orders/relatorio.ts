@@ -27,6 +27,36 @@ export const ehTeste = (o: { payment?: unknown }) =>
 
 export const ehTroca = (o: object) => !!(o as { troca?: unknown }).troca;
 
+/** Status de pedido pago (venda). Cancelado e PIX vencido ficam de fora. */
+export const STATUS_PAGOS = ['paid', 'preparing', 'shipped', 'delivered'] as const;
+
+/**
+ * Dinheiro todo devolvido: estorno total feito ou devoluções parciais que
+ * somam o pedido inteiro. O pedido pode continuar "pago" ou "entregue"
+ * (devolução depois da entrega), mas não é mais venda.
+ */
+export function estornadoInteiro(o: { totalCents: number; payment?: unknown }): boolean {
+  if ((o.payment as { refundStatus?: string } | undefined)?.refundStatus === 'done') return true;
+  return o.totalCents > 0 && refundedCents(o) >= o.totalCents;
+}
+
+/**
+ * Momento da venda em ms: o pagamento (payment.paidAt, Timestamp do
+ * Firestore). Pedido sem paidAt cai no createdAt (string ISO).
+ */
+export function msDaVenda(o: { payment?: unknown; createdAt?: unknown }): number {
+  const ms = (v: unknown): number => {
+    if (!v) return 0;
+    if (typeof v === 'object') {
+      if (typeof (v as { toMillis?: unknown }).toMillis === 'function') return (v as { toMillis: () => number }).toMillis();
+      if ('seconds' in v) return Number((v as { seconds: number }).seconds) * 1000 || 0;
+      if (v instanceof Date) return v.getTime() || 0;
+    }
+    return Date.parse(String(v)) || 0;
+  };
+  return ms((o.payment as { paidAt?: unknown } | undefined)?.paidAt) || ms(o.createdAt);
+}
+
 const produtosDe = (o: PedidoRelatorio) => o.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
 
 /**
@@ -51,15 +81,18 @@ export type ResumoVendas = {
   topProducts: { name: string; qty: number; revenue: number }[];
 };
 
-/** Recebe só pedidos pagos (paid, preparing, shipped, delivered). Tudo em centavos inteiros. */
+/** Recebe só pedidos pagos (STATUS_PAGOS). Tudo em centavos inteiros. */
 export function resumoVendas(pedidos: PedidoRelatorio[]): ResumoVendas {
   const reais = pedidos.filter(o => !ehTeste(o));
-  const vendas = reais.filter(o => !ehTroca(o));
-  // Devoluções estornadas não contam como venda.
-  const revenue = reais.reduce((s, o) => s + o.totalCents - refundedCents(o), 0);
+  // Pedido com o dinheiro todo devolvido não é venda: sai da contagem, dos
+  // mais vendidos e da divisão produtos/frete. Fica só em "Devolvido".
+  const valendo = reais.filter(o => !estornadoInteiro(o));
+  const vendas = valendo.filter(o => !ehTroca(o));
+  // Devoluções parciais descontam da receita.
+  const revenue = valendo.reduce((s, o) => s + o.totalCents - refundedCents(o), 0);
   const refunded = reais.reduce((s, o) => s + refundedCents(o), 0);
   let productsCents = 0, shippingCents = 0, discountCents = 0;
-  for (const o of reais) {
+  for (const o of valendo) {
     const p = partesDoPedido(o);
     productsCents += p.produtos;
     shippingCents += p.frete;
@@ -97,7 +130,7 @@ export function csvCell(v: string): string {
 
 /**
  * Início dos "últimos N dias": meia-noite de Brasília de N-1 dias atrás
- * (hoje conta como um dos dias), em ISO UTC como o createdAt. Antes a
+ * (hoje conta como um dos dias), em ISO UTC. Antes a
  * janela corria a partir da hora do aparelho: o primeiro dia entrava pela
  * metade e um celular fora do fuso cortava em outra hora.
  */
