@@ -517,8 +517,10 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   // Cliente desistiu por engano e avisou a loja: tira o pedido de desistência.
   async function keepOrder() {
     if (!order) return;
-    const ok = await confirmDialog({ message: 'O cliente quer manter o pedido?', detail: 'O aviso sai e o envio volta a ser liberado.', confirmLabel: 'Manter o pedido' });
-    if (!ok) return;
+    // confirmDialog devolve { confirmed }: antes o teste era no objeto, que
+    // é sempre verdadeiro, e tocar em Cancelar mantinha o pedido do mesmo jeito.
+    const { confirmed } = await confirmDialog({ message: 'O cliente quer manter o pedido?', detail: 'O aviso sai e o envio volta a ser liberado.', confirmLabel: 'Manter o pedido' });
+    if (!confirmed) return;
     setKeeping(true);
     setKeepError(null);
     try {

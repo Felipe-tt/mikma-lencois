@@ -563,7 +563,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
             Não sei meu CEP
           </a>
 
-          {shipError && <p className="mt-2 text-[12px] text-red-600">{shipError}</p>}
+          {shipError && <p role="alert" className="mt-2 text-[12px] text-red-600">{shipError}</p>}
 
           {shipOptions && shipOptions.length > 0 && (
             <div className="border border-mist mt-3 flex flex-col divide-y divide-mist overflow-hidden rounded-2xl">

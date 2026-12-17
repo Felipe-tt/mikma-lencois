@@ -177,12 +177,42 @@ export async function consult(env: NfeEnvironment, cert: SefazCert, uf: string, 
   }
 }
 
+/**
+ * cStat e xMotivo do evento no retorno da recepção de eventos. A biblioteca
+ * só lança quando o motivo diz "Rejeição": o lote vem com 128 e o evento pode
+ * ter sido recusado com outro texto. Sem retEvento no retorno: null.
+ */
+export function eventoRetorno(res: unknown): { cStat: string; motivo: string } | null {
+  const visit = (v: unknown, dentroRet: boolean): { cStat: string; motivo: string } | null => {
+    if (Array.isArray(v)) {
+      for (const x of v) { const r = visit(x, dentroRet); if (r) return r; }
+      return null;
+    }
+    if (!v || typeof v !== 'object') return null;
+    const o = v as Record<string, unknown>;
+    if (dentroRet && o.infEvento && typeof o.infEvento === 'object') {
+      const inf = first(o.infEvento as unknown[]) as Record<string, unknown>;
+      const cStat = text(inf?.cStat);
+      if (cStat) return { cStat, motivo: text(inf?.xMotivo) ?? '' };
+    }
+    for (const [k, x] of Object.entries(o)) {
+      const r = visit(x, dentroRet || k === 'retEvento');
+      if (r) return r;
+    }
+    return null;
+  };
+  return visit(res, false);
+}
+
+// 135: evento registrado e vinculado; 155: cancelamento homologado fora de prazo.
+const CANCELAMENTO_OK = new Set(['135', '155']);
+
 export async function cancel(
   env: NfeEnvironment, cert: SefazCert, uf: string, cnpj: string,
   args: { chave: string; nProt: string; justificativa: string; dhEvento: string; ufCode: number },
 ): Promise<{ ok: true } | { ok: false; motivo: string }> {
   try {
-    await withWizard(env, cert, uf, cnpj, w => w.NFE_Cancelamento({
+    const res = await withWizard(env, cert, uf, cnpj, w => w.NFE_Cancelamento({
       idLote: Date.now() % 1e15,
       modelo: '55',
       evento: [{
@@ -197,6 +227,8 @@ export async function cancel(
         detEvento: { descEvento: 'Cancelamento', nProt: args.nProt, xJust: args.justificativa },
       }],
     }));
+    const ret = eventoRetorno(res);
+    if (ret && !CANCELAMENTO_OK.has(ret.cStat)) return { ok: false, motivo: `${ret.cStat} ${ret.motivo}`.trim().slice(0, 500) };
     return { ok: true };
   } catch (err) {
     return { ok: false, motivo: String((err as Error)?.message ?? err).slice(0, 500) };

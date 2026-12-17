@@ -22,8 +22,8 @@ export function DesistirCard({ order, user }: {
 
   // Desistiu por engano: tira o pedido de desistência (antes de cancelar).
   async function manter() {
-    const ok = await confirmDialog({ message: 'Manter o pedido?', detail: 'O pedido segue normalmente para a entrega.', confirmLabel: 'Manter o pedido' });
-    if (!ok) return;
+    const { confirmed } = await confirmDialog({ message: 'Manter o pedido?', detail: 'O pedido segue normalmente para a entrega.', confirmLabel: 'Manter o pedido' });
+    if (!confirmed) return;
     setSending(true);
     setError('');
     try {
@@ -37,13 +37,13 @@ export function DesistirCard({ order, user }: {
   }
 
   async function desistir() {
-    const ok = await confirmDialog({
+    const { confirmed } = await confirmDialog({
       message: 'Desistir da compra?',
       detail: `Vamos cancelar o pedido e devolver ${total}, frete incluso, pelo mesmo meio de pagamento.${saiu ? ' O pedido já saiu: se ele chegar, você pode recusar o recebimento.' : ''}`,
       confirmLabel: 'Desistir da compra',
       variant: 'danger',
     });
-    if (!ok) return;
+    if (!confirmed) return;
     setSending(true);
     setError('');
     try {

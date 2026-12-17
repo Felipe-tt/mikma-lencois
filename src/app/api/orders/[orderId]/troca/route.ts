@@ -112,11 +112,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
 
   const now = new Date().toISOString();
-  const ref = await adminDb.collection('returns').add({
-    orderId, userId: uid, customerName: order.customerName ?? '', type: body.type,
-    reason: motivo.reason, ...(body.motivo ? { motivo: body.motivo } : {}), ...(defeito ? { defeito: true } : { semUsoConfirmado: true }), ...(fotos.length ? { fotos } : {}), devolverPor, items, ...troca, status: 'solicitada', restocked: false,
-    createdAt: now, updatedAt: now, createdBy: 'cliente',
+  const ref = adminDb.collection('returns').doc();
+  // Confere de novo na transação: dois envios juntos (toque duplo, duas
+  // abas) passavam os dois pela checagem acima e abriam duas trocas das
+  // mesmas peças, cada uma com o seu estorno.
+  const criada = await adminDb.runTransaction(async tx => {
+    const agora = await tx.get(adminDb.collection('returns').where('orderId', '==', orderId));
+    if (agora.size !== previous.size) return false;
+    tx.create(ref, {
+      orderId, userId: uid, customerName: order.customerName ?? '', type: body.type,
+      reason: motivo.reason, ...(body.motivo ? { motivo: body.motivo } : {}), ...(defeito ? { defeito: true } : { semUsoConfirmado: true }), ...(fotos.length ? { fotos } : {}), devolverPor, items, ...troca, status: 'solicitada', restocked: false,
+      createdAt: now, updatedAt: now, createdBy: 'cliente',
+    });
+    return true;
   });
+  if (!criada) return NextResponse.json({ error: 'Já existe um pedido de troca em andamento para esta compra.' }, { status: 409 });
   const short = orderId.slice(-8).toUpperCase();
   const label = defeito ? 'troca por defeito' : body.type === 'troca' ? 'troca' : 'devolução';
   await notifyInApp({ type: 'new_order', message: `${order.customerName || 'Cliente'} pediu ${label} do pedido ${short}: "${motivo.reason.slice(0, 80)}"`, orderId, url: '/painel/trocas' }).catch(() => {});

@@ -30,7 +30,17 @@ jobs:
     steps:
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
-          egress-policy: audit
+          # Lista tirada dos registros do harden-runner nos últimos runs.
+          egress-policy: block
+          allowed-endpoints: >
+            github.com:443
+            api.github.com:443
+            *.githubusercontent.com:443
+            *.blob.core.windows.net:443
+            nodejs.org:443
+            registry.npmjs.org:443
+            api.cloudflare.com:443
+            *.googleapis.com:443
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -66,6 +76,8 @@ jobs:
       - name: Publicar
         working-directory: workers/cron
         run: |
+          # Vazio, o Worker chamaria as rotinas sem o segredo e todas dariam 401.
+          if [ -z "$CRON_SECRET" ]; then echo "::error::Falta o secret CRON_SECRET do GitHub: nada publicado."; exit 1; fi
           npx -y wrangler@4.147.0 deploy
           printf '%s' "$CRON_SECRET" | npx -y wrangler@4.147.0 secret put CRON_SECRET
           npx -y wrangler@4.147.0 secret put EDGE_SHARED_SECRET < "$RUNNER_TEMP/edge"

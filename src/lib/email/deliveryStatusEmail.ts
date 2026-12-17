@@ -1,7 +1,8 @@
-import { adminAuth } from '@/lib/firebase/admin';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { deliveryStatusEmailHtml } from '@/lib/email-templates';
-import { CONTACT_EMAIL, STORE_NAME } from '@/lib/email/layout';
+import { BASE_URL, CONTACT_EMAIL, STORE_NAME } from '@/lib/email/layout';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 
 interface OrderLike {
   userId?: string;
@@ -40,7 +41,13 @@ export async function notifyCustomerDeliveryStatus(
     if (!email) return;
 
     const shortId = orderId.slice(-8).toUpperCase();
-    const orderUrl = `${process.env.NEXT_PUBLIC_BASE_URL ?? 'https://mikma.com.br'}/pedidos/${orderId}`;
+    // Convidado não tem senha: sem o link de acesso, "Acompanhar entrega"
+    // caía no login e ele não via o mapa nem o código de entrega.
+    const profile = order.userId
+      ? await adminDb.collection('users').doc(order.userId).get().then(s => s.data()).catch(() => undefined)
+      : undefined;
+    const orderUrl = (order.userId && guestOrderLink(orderId, order.userId, profile, GUEST_EMAIL_LINK_TTL_MS))
+      || `${BASE_URL}/pedidos/${orderId}`;
 
     const COPY: Record<typeof uberStatus, { subject: string; headline: string; body: string; button: string }> = {
       pickup_complete: {

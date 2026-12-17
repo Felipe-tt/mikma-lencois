@@ -64,6 +64,22 @@ export type SharedOp =
 
 export const lineKey = (i: Pick<CartItem, 'sku' | 'note'>) => (i.note ? `${i.sku}::${i.note}` : i.sku);
 
+/**
+ * Devolve uma linha tirada por engano ("Desfazer" do link): um "add" só,
+ * com a mesma quantidade e fronha. Em três passos (add, qty e swap pela
+ * linha sem troca), com o mesmo jogo já no carrinho sem troca, o qty
+ * sobrescrevia a quantidade dele e o swap trocava a fronha da linha errada.
+ */
+export function restoreOp(item: Pick<CartItem, 'productId' | 'variant' | 'quantity' | 'swapSku'>): Extract<SharedOp, { op: 'add' }> {
+  return {
+    op: 'add',
+    productId: item.productId,
+    variantId: item.variant.id,
+    quantity: Math.min(MAX_SHARED_QTY, Math.max(1, item.quantity)),
+    ...(item.swapSku ? { swapSku: item.swapSku } : {}),
+  };
+}
+
 async function available(db: Firestore, sku: string): Promise<number> {
   const inv = (await db.collection('inventory').doc(sku).get()).data();
   // Sem documento de estoque = indisponível (mesma regra da loja e do checkout).

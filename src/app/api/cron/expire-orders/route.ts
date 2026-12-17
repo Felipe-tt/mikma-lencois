@@ -179,10 +179,21 @@ export async function GET(req: NextRequest) {
 
       // ── AVISAR: pedido criado há mais de 24h mas ainda não avisado ─────
       if (dueWarn) {
-        await adminDb.collection('orders').doc(orderId).update({
-          cancellationWarningSentAt: FieldValue.serverTimestamp(),
-          updatedAt: FieldValue.serverTimestamp(),
+        // Marca na transação, relendo o pedido: duas rodadas ao mesmo tempo
+        // não mandam o lembrete duas vezes, e o pedido pago no meio da
+        // rodada não recebe "vai cancelar".
+        const ref = adminDb.collection('orders').doc(orderId);
+        const claimed = await adminDb.runTransaction(async tx => {
+          const fresh = (await tx.get(ref)).data();
+          if (!fresh || fresh.cancellationWarningSentAt) return false;
+          if (fresh.status !== 'pending_payment' && fresh.status !== 'payment_expired') return false;
+          tx.update(ref, {
+            cancellationWarningSentAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          return true;
         });
+        if (!claimed) continue;
 
         results.warned++;
 
