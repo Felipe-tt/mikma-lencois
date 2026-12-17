@@ -68,6 +68,16 @@ describe('recomputeShippingLedger', () => {
     expect(reads.docs).toBe(15);
   });
 
+  it('conta a coleta da troca pela Uber, que coleta-uber soma ao chamar o entregador', async () => {
+    seed('orders/o1', { status: 'delivered', shippingCents: 2000, delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'd1' } });
+    seed('orders/o1/interno/custos', { shippingCostCents: 1500 });
+    seed('returns/r1', { orderId: 'o1', coletaUber: { deliveryId: 'c1', feeCents: 1200, sandbox: false } });
+    // Teste da Uber e troca sem coleta não entram.
+    seed('returns/r2', { orderId: 'o1', coletaUber: { deliveryId: 'c2', feeCents: 999, sandbox: true } });
+    seed('returns/r3', { orderId: 'o1' });
+    expect(await recomputeShippingLedger()).toMatchObject({ collectedCents: 2000, spentCents: 2700, balanceCents: -700 });
+  });
+
   it('sem pedido nenhum fica zerado e não chama getAll vazio', async () => {
     expect(await recomputeShippingLedger()).toMatchObject({ collectedCents: 0, spentCents: 0, balanceCents: 0 });
   });

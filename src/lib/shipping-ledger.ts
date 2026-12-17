@@ -141,6 +141,13 @@ async function getAllSelected(refs: DocumentReference[], fieldMask: string[]): P
   return out.filter(s => s.exists);
 }
 
+/** Custo da coleta de uma troca pela Uber (teste da Uber não entra). */
+export function coletaSpentCents(c: unknown): number {
+  const coleta = c as { feeCents?: unknown; sandbox?: unknown } | undefined;
+  if (!coleta || coleta.sandbox) return 0;
+  return typeof coleta.feeCents === 'number' && Number.isFinite(coleta.feeCents) ? Math.max(0, Math.round(coleta.feeCents)) : 0;
+}
+
 /** O custo do pedido pode vir dos custos internos (se não, o pedido não muda a conta, ver ledgerFromOrders). */
 function custosMatter(o: LedgerOrder): boolean {
   const d = o.delivery;
@@ -160,10 +167,14 @@ export async function recomputeShippingLedger(): Promise<ShippingLedger> {
   const orders = adminDb.collection('orders');
   // Custos de pedidos novos ficam em orders/{id}/interno/custos; os
   // antigos ainda têm os campos no pedido (comCustosInternos junta os dois).
-  const [collectedSnap, legacySnap, custosSnap] = await Promise.all([
+  const [collectedSnap, legacySnap, custosSnap, coletasSnap] = await Promise.all([
     orders.where('status', 'in', [...COLLECTED_STATUSES]).select(...ORDER_FIELDS).get(),
     orders.where('status', 'in', NOT_COLLECTED_STATUSES).orderBy('delivery.shippingCostCents').select(...ORDER_FIELDS).get(),
     adminDb.collectionGroup(CUSTOS_COLLECTION).orderBy('shippingCostCents').select(...CUSTOS_FIELDS).get(),
+    // Entregador da Uber que buscou as peças de uma troca: a loja pagou
+    // (coleta-uber soma no caixa ao chamar). Sem isso a conta diária
+    // apagava esse gasto.
+    adminDb.collection('returns').orderBy('coletaUber.feeCents').select('coletaUber.feeCents', 'coletaUber.sandbox').get(),
   ]);
   const byId = new Map<string, LedgerOrder>();
   for (const d of [...collectedSnap.docs, ...legacySnap.docs]) byId.set(d.id, d.data() as LedgerOrder);
@@ -185,8 +196,10 @@ export async function recomputeShippingLedger(): Promise<ShippingLedger> {
     custos.set(s.ref.parent.parent!.id, s.data() as CustosInternos);
   }
 
-  const { collectedCents, spentCents } = ledgerFromOrders([...byId].map(([id, o]) =>
+  const fromOrders = ledgerFromOrders([...byId].map(([id, o]) =>
     o.delivery ? { ...o, delivery: comCustosInternos(o.delivery, custos.get(id)) } : o));
+  const collectedCents = fromOrders.collectedCents;
+  const spentCents = fromOrders.spentCents + coletasSnap.docs.reduce((t, d) => t + coletaSpentCents(d.get('coletaUber')), 0);
   await LEDGER_REF().set({ collectedCents, spentCents, updatedAt: FieldValue.serverTimestamp() });
   return { collectedCents, spentCents, balanceCents: collectedCents - spentCents, updatedAt: new Date().toISOString() };
 }
