@@ -317,7 +317,7 @@ export default function PainelPedidos() {
             <strong>{needActionCount} pedido{needActionCount > 1 ? 's' : ''} pago{needActionCount > 1 ? 's' : ''}</strong> esperando você separar.
           </p>
           <button onClick={() => setFilter('enviar')}
-            className="shrink-0 rounded-full bg-clay-l px-3 py-1.5 text-[11px] font-bold tracking-wide text-paper uppercase transition-colors hover:bg-clay-d">
+            className="shrink-0 rounded-full bg-clay px-3 py-1.5 text-[11px] font-bold tracking-wide text-paper uppercase transition-colors hover:bg-clay-d">
             Ver agora
           </button>
         </div>

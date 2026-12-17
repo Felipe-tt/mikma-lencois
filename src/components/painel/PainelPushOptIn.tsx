@@ -55,7 +55,7 @@ export function PainelPushOptIn() {
       <button
         onClick={handleEnable}
         disabled={status === 'loading' || status === 'done'}
-        className="min-h-9 shrink-0 rounded-full bg-clay-l px-3.5 text-[12px] font-semibold text-paper disabled:opacity-60"
+        className="min-h-9 shrink-0 rounded-full bg-clay px-3.5 text-[12px] font-semibold text-paper disabled:opacity-60"
       >
         {status === 'done' ? 'Ativado ✓' : status === 'loading' ? 'Ativando…' : 'Ativar'}
       </button>

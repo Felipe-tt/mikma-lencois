@@ -258,7 +258,7 @@ export default function ConfiguracoesPage() {
                 <TabIcon size={18} className={tab === t.id ? 'text-paper' : 'text-faint'} />
               )}
               <span className="text-[12px] leading-tight font-bold">{t.label}</span>
-              <span className={`hidden text-[10px] leading-tight sm:block ${tab === t.id ? 'text-paper/50' : 'text-faint'}`}>{t.sub}</span>
+              <span className={`hidden text-[10px] leading-tight sm:block ${tab === t.id ? 'text-paper/70' : 'text-faint'}`}>{t.sub}</span>
             </button>
           );
         })}

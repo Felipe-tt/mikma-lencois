@@ -218,7 +218,7 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
                     <span className="flex items-center gap-2 text-[13px] leading-tight font-semibold">
                       {label}
                       {href === '/painel/mensagens' && unreadCount > 0 && (
-                        <span className="rounded-full bg-clay-l px-1.5 py-0.5 text-[10px] leading-none font-bold text-paper">
+                        <span className="rounded-full bg-clay px-1.5 py-0.5 text-[10px] leading-none font-bold text-paper">
                           {unreadCount}
                         </span>
                       )}

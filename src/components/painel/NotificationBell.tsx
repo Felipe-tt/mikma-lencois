@@ -141,7 +141,7 @@ export function NotificationBell() {
           <path d="M13.73 21a2 2 0 01-3.46 0" />
         </svg>
         {unread.length > 0 && (
-          <span className="absolute top-0.5 right-0.5 h-[15px] min-w-[15px] rounded-full bg-clay-l px-[3px] text-center text-[9px] leading-[15px] font-bold text-paper">
+          <span className="absolute top-0.5 right-0.5 h-[15px] min-w-[15px] rounded-full bg-clay px-[3px] text-center text-[9px] leading-[15px] font-bold text-paper">
             {unread.length > 9 ? '9+' : unread.length}
           </span>
         )}

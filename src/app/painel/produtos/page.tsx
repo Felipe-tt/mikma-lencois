@@ -353,7 +353,7 @@ export default function PainelProdutosPage() {
                   <button
                     onClick={() => toggleActive(p.id, p.active)}
                     disabled={isBusy}
-                    className={`border px-2.5 py-1 text-[10px] font-bold tracking-[0.1em] uppercase transition-colors disabled:cursor-wait disabled:opacity-50 ${ p.active ? 'border-clay-l text-clay hover:bg-clay-l hover:text-paper' : 'border-mist text-faint hover:bg-warm' } rounded-full`}
+                    className={`border px-2.5 py-1 text-[10px] font-bold tracking-[0.1em] uppercase transition-colors disabled:cursor-wait disabled:opacity-50 ${ p.active ? 'border-clay-l text-clay hover:bg-clay hover:text-paper' : 'border-mist text-faint hover:bg-warm' } rounded-full`}
                   >
                     {isBusy ? '…' : p.active ? 'Visível' : 'Oculto'}
                   </button>

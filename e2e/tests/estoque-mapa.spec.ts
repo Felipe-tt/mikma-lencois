@@ -17,7 +17,7 @@ test('painel: estoque por tamanho mostra as pilhas, abre a foto e lembra a tela 
   const casal = page.getByRole('tabpanel', { name: 'Casal' });
   await expect(casal.getByRole('heading', { name: 'Casal' })).toBeVisible();
 
-  await casal.getByRole('button', { name: /^Branco: \d+ peças?\. Ver foto$/ }).click();
+  await casal.getByRole('button', { name: /^\d+ peças? Branco( Acabando)?\. Ver foto$/ }).click();
   const detalhe = page.getByRole('dialog', { name: 'Lençol Casal Malha Branco' });
   await expect(detalhe.getByText('Para vender')).toBeVisible();
   await detalhe.getByRole('button', { name: 'Vender / Chegou' }).click();
