@@ -145,6 +145,22 @@ jobs:
             echo "PR #$num: pedida a aprovação de $owner."
           }
 
+          # PR aberto pelo GitHub Actions: o GitHub segura os testes do
+          # pull_request ("aguardando aprovação") até alguém liberar. A branch é
+          # deste repositório e o mesmo código já roda no deploy disparado pela
+          # auditoria, então libera aqui só os do commit atual do PR.
+          approve_runs() {
+            local num="$1" sha="$2" id
+            for id in $(gh api "repos/$GH_REPO/actions/runs?head_sha=$sha&status=action_required&per_page=50" \
+                --jq ".workflow_runs[] | select(.event == \"pull_request\" and .head_repository.full_name == \"$GH_REPO\") | .id"); do
+              if gh api -X POST "repos/$GH_REPO/actions/runs/$id/approve" >/dev/null 2>&1; then
+                echo "PR #$num: liberado o teste $id."
+              else
+                echo "::warning::PR #$num: não deu para liberar o teste $id."
+              fi
+            done
+          }
+
           if [ "$EVENT" = workflow_run ]; then
             # Logo depois do deploy de um PR: o PR daquela branch, no commit testado.
             if ! automatic_branch "$BRANCH"; then echo "Não é atualização automática."; exit 0; fi
@@ -173,6 +189,7 @@ jobs:
               automatic_branch "$branch" || continue
               bot_author "$author" || continue
               [ "$draft" = "false" ] || continue
+              approve_runs "$num" "$sha"
               try_merge "$num" "$branch" "$sha" 0
             done < "$RUNNER_TEMP/prs.tsv"
           fi
