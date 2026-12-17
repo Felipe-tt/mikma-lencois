@@ -125,6 +125,16 @@ describe('POST /api/payment/webhook', () => {
     expect(confirmOrderPaid).not.toHaveBeenCalled();
   });
 
+  it('PIX pago sem o id da cobrança: 200 ignorado, sem 500 nem reenvio eterno', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await hook({ event: 'transparent.completed', data: { transparent: { externalId: 'pedido1' } } }, { id: 'msg_semid' });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ignored: true });
+    expect(verifyChargePaid).not.toHaveBeenCalled();
+    expect(confirmOrderPaid).not.toHaveBeenCalled();
+    expect(read('orders/pedido1')?.status).toBe('pending_payment');
+  });
+
   it('estorno feito na AbacatePay com o pedido ativo: registra, avisa cliente e equipe', async () => {
     seed('orders/pedido1', { userId: 'cliente1', status: 'paid', totalCents: 25990, payment: paidPix });
     const res = await hook({ event: 'transparent.refunded', data: { transparent: { id: 'pix_abc', externalId: 'pedido1' }, reason: 'Pedido do cliente' } });
