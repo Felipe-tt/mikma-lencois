@@ -9,6 +9,7 @@ const db = vi.hoisted(() => ({
   users: {} as Record<string, Record<string, unknown>>,
   orders: {} as Record<string, Record<string, unknown>>,
   updates: [] as { id: string; data: Record<string, unknown> }[],
+  sets: [] as { col: string; id: string; data: Record<string, unknown> }[],
 }));
 
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
@@ -28,7 +29,7 @@ vi.mock('@/lib/firebase/admin', () => {
         : [];
       return { docs, empty: docs.length === 0, size: docs.length };
     },
-    doc: (id: string) => ({ id, get: async () => ({ data: () => (name === 'users' ? db.users[id] : undefined) }) }),
+    doc: (id: string) => ({ col: name, id, get: async () => ({ data: () => (name === 'users' ? db.users[id] : undefined) }) }),
   });
   return {
     adminAuth: {
@@ -38,8 +39,9 @@ vi.mock('@/lib/firebase/admin', () => {
     adminDb: {
       collection: (name: string) => query(name),
       runTransaction: async (fn: (tx: unknown) => Promise<void>) => fn({
-        get: async () => ({ data: () => undefined }),
-        set: () => {}, delete: () => {},
+        get: async (ref: { col: string; id: string }) => ({ data: () => (ref.col === 'users' ? db.users[ref.id] : undefined) }),
+        set: (ref: { col: string; id: string }, data: Record<string, unknown>) => { db.sets.push({ col: ref.col, id: ref.id, data }); },
+        delete: () => {},
       }),
       batch: () => ({
         update: (ref: { id: string }, data: Record<string, unknown>) => { db.updates.push({ id: ref.id, data }); },
@@ -51,7 +53,7 @@ vi.mock('@/lib/firebase/admin', () => {
 });
 
 const { POST } = await import('./route');
-const { cpfBlindIndex } = await import('@/lib/piiCrypto');
+const { cpfBlindIndex, readPii } = await import('@/lib/piiCrypto');
 
 const merge = () => POST(new NextRequest('http://localhost/api/auth/merge-guest', {
   method: 'POST',
@@ -63,6 +65,7 @@ describe('merge-guest: CPF do convidado nos pedidos', () => {
   beforeEach(() => {
     vi.stubEnv('PII_ENCRYPTION_KEY', Buffer.alloc(32, 7).toString('base64'));
     db.updates = [];
+    db.sets = [];
     db.users = {
       convidado: { email: 'ana@exemplo.com', cpf: '52998224725' },
       conta: { email: 'ana@exemplo.com' },
@@ -86,5 +89,43 @@ describe('merge-guest: CPF do convidado nos pedidos', () => {
     db.users.convidado = { email: 'ana@exemplo.com' };
     await merge();
     expect(db.updates[0].data).toEqual({ userId: 'conta', mergedFromGuest: 'convidado' });
+  });
+});
+
+describe('merge-guest: CPF do convidado na conta', () => {
+  const contaSets = () => db.sets.filter(x => x.col === 'users' && x.id === 'conta');
+
+  beforeEach(() => {
+    vi.stubEnv('PII_ENCRYPTION_KEY', Buffer.alloc(32, 7).toString('base64'));
+    db.updates = [];
+    db.sets = [];
+    db.orders = { p1: { userId: 'convidado', status: 'paid' } };
+  });
+
+  it('conta sem CPF fica com o do convidado, criptografado e com cpfHash', async () => {
+    db.users = { convidado: { email: 'ana@exemplo.com', cpf: '52998224725' }, conta: { email: 'ana@exemplo.com' } };
+    await merge();
+    const [set] = contaSets();
+    expect(set.data.cpfHash).toBe(cpfBlindIndex('52998224725'));
+    expect(readPii(set.data).cpf).toBe('52998224725');
+    expect(JSON.stringify(set.data)).not.toContain('52998224725');
+  });
+
+  it('conta com outro CPF fica com o dela', async () => {
+    db.users = { convidado: { email: 'ana@exemplo.com', cpf: '52998224725' }, conta: { email: 'ana@exemplo.com', cpf: '11144477735' } };
+    await merge();
+    expect(contaSets()).toEqual([]);
+  });
+
+  it('CPF inválido do convidado não passa', async () => {
+    db.users = { convidado: { email: 'ana@exemplo.com', cpf: '11111111111' }, conta: { email: 'ana@exemplo.com' } };
+    await merge();
+    expect(contaSets()).toEqual([]);
+  });
+
+  it('e-mail diferente (computador compartilhado): não passa o CPF', async () => {
+    db.users = { convidado: { email: 'outra@exemplo.com', cpf: '52998224725' }, conta: { email: 'ana@exemplo.com' } };
+    await merge();
+    expect(contaSets()).toEqual([]);
   });
 });
