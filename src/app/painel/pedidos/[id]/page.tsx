@@ -451,7 +451,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         // se quer confirmar mesmo assim antes de cobrar o cartão.
         if (data.error === 'overspend_confirmation_required') {
           const { confirmed } = await confirmDialog({
-            message: 'Custo da Uber Direct acima do frete cobrado',
+            message: 'Custo da Uber Direct acima do cotado no checkout',
             detail: data.message,
             confirmLabel: 'Despachar mesmo assim',
             variant: 'danger',
