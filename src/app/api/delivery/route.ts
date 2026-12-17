@@ -203,7 +203,11 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const chargedCents = order.delivery?.priceCents ?? 0;
+      // Compara com o custo cotado no checkout (realPriceCents), não com o
+      // que o cliente pagou: com frete grátis o cobrado é 0 e todo despacho
+      // pedia confirmação de "custo acima do frete", mesmo sem a Uber ter
+      // subido o preço. O frete grátis já é limitado pelo caixa de frete.
+      const chargedCents = order.delivery?.realPriceCents ?? order.delivery?.priceCents ?? 0;
       const marginCents = Math.max(
         settings.uberOverspendMarginCents ?? 0,
         Math.round(chargedCents * ((settings.uberOverspendMarginPct ?? 0) / 100))
@@ -214,7 +218,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             error: 'overspend_confirmation_required',
-            message: `O custo atual da Uber Direct (R$ ${(currentFeeCents / 100).toFixed(2)}) é maior do que o frete cobrado do cliente (R$ ${(chargedCents / 100).toFixed(2)}), acima da margem tolerada (R$ ${(marginCents / 100).toFixed(2)}). Confirme para despachar mesmo assim.`,
+            message: `O custo atual da Uber Direct (R$ ${(currentFeeCents / 100).toFixed(2)}) é maior do que o cotado no checkout (R$ ${(chargedCents / 100).toFixed(2)}), acima da margem tolerada (R$ ${(marginCents / 100).toFixed(2)}). Confirme para despachar mesmo assim.`,
             chargedCents,
             currentFeeCents,
             marginCents,
@@ -330,7 +334,7 @@ export async function POST(req: NextRequest) {
           status: 'shipped',
           at:     new Date().toISOString(),
           note:   overspendCents > marginCents
-            ? `Despachado via Uber Direct · status: ${uberDelivery.status} · ATENÇÃO: custo R$ ${(currentFeeCents/100).toFixed(2)} acima do frete cobrado (R$ ${(chargedCents/100).toFixed(2)}), confirmado manualmente pelo vendedor (diferença R$ ${(overspendCents/100).toFixed(2)})`
+            ? `Despachado via Uber Direct · status: ${uberDelivery.status} · ATENÇÃO: custo R$ ${(currentFeeCents/100).toFixed(2)} acima do cotado no checkout (R$ ${(chargedCents/100).toFixed(2)}), confirmado manualmente pelo vendedor (diferença R$ ${(overspendCents/100).toFixed(2)})`
             : `Despachado via Uber Direct · status: ${uberDelivery.status}`,
         }),
       });

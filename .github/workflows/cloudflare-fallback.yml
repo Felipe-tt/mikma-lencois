@@ -35,6 +35,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           sparse-checkout: scripts/cloudflare-fallback.sh
           sparse-checkout-cone-mode: false
       # Entra no Google Cloud pela identidade federada: token de curta duração

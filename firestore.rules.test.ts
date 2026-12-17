@@ -563,6 +563,37 @@ describe('maintenance_queue: leitura por ID, listagem só da equipe, criação r
   });
 });
 
+describe('inventory/{sku} update: quantidade só muda com histórico', () => {
+  const inicial = { productId: 'p1', quantity: 2, reserved: 0, lowStockThreshold: 3, history: [] };
+
+  it('seller ajusta a quantidade com a linha no histórico', async () => {
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'inventory/p1_v1'), inicial);
+    });
+    await assertSucceeds(updateDoc(doc(seller.firestore(), 'inventory/p1_v1'), {
+      quantity: 5,
+      history: [{ type: 'in', quantity: 3, reason: 'Reposição de estoque', date: '2026-01-01T00:00:00.000Z', by: 'Equipe' }],
+    }));
+  });
+
+  it('seller não muda a quantidade sem histórico', async () => {
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'inventory/p1_v1'), inicial);
+    });
+    await assertFails(updateDoc(doc(seller.firestore(), 'inventory/p1_v1'), { quantity: 50 }));
+  });
+
+  it('seller muda o alerta de estoque baixo sem histórico', async () => {
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'inventory/p1_v1'), inicial);
+    });
+    await assertSucceeds(updateDoc(doc(seller.firestore(), 'inventory/p1_v1'), { lowStockThreshold: 5 }));
+  });
+});
+
 describe('inventory/{sku} delete', () => {
   it('seller apaga SKU sem reserva (variação removida do produto)', async () => {
     const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
@@ -601,13 +632,41 @@ describe('inventory: leitura só da equipe e revogação imediata', () => {
     await assertSucceeds(getDoc(doc(seller.firestore(), 'inventory/p1_v1')));
   });
 
+  // Marca gravada agora; o token antigo é de um login de 10 min atrás.
+  const agora = Math.floor(Date.now() / 1000);
+  const antes = agora - 600;
+
   it('vendedor removido perde o acesso na hora, mesmo com token antigo', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'inventory/p1_v1'), { productId: 'p1', quantity: 2, reserved: 0, history: [] });
-      await setDoc(doc(ctx.firestore(), 'staffRevoked/seller1'), { at: new Date() });
+      await setDoc(doc(ctx.firestore(), 'staffRevoked/seller1'), { at: Timestamp.fromMillis(agora * 1000) });
     });
-    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', auth_time: antes, ...MFA });
     await assertFails(getDoc(doc(seller.firestore(), 'inventory/p1_v1')));
+  });
+
+  it('marca sem hora bloqueia (não abre por engano)', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'inventory/p1_v1'), { productId: 'p1', quantity: 2, reserved: 0, history: [] });
+      await setDoc(doc(ctx.firestore(), 'staffRevoked/seller1'), { by: 'admin1' });
+    });
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', auth_time: agora + 60, ...MFA });
+    await assertFails(getDoc(doc(seller.firestore(), 'inventory/p1_v1')));
+  });
+
+  it('admin rebaixado a vendedor perde o poder de admin com o token antigo', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'products/p1'), { name: 'Lençol' });
+      await setDoc(doc(ctx.firestore(), 'staffRevoked/admin1'), { at: Timestamp.fromMillis(agora * 1000) });
+    });
+    const tokenAntigo = testEnv.authenticatedContext('admin1', { role: 'admin', auth_time: antes, ...MFA }).firestore();
+    await assertFails(getDoc(doc(tokenAntigo, 'inventory/p1_v1')));
+    await assertFails(deleteDoc(doc(tokenAntigo, 'users/buyer1')));
+    // Entrou de novo depois da troca: vale o papel novo (vendedor).
+    const novoLogin = testEnv.authenticatedContext('admin1', { role: 'seller', auth_time: agora + 60, ...MFA }).firestore();
+    await assertSucceeds(getDoc(doc(novoLogin, 'products/p1')));
+    await assertSucceeds(setDoc(doc(novoLogin, 'products/p1'), { name: 'Lençol 2' }));
+    await assertFails(deleteDoc(doc(novoLogin, 'users/buyer1')));
   });
 });
 
@@ -856,3 +915,44 @@ describe('equipe exige verificação em duas etapas', () => {
   });
 });
 
+
+describe('returns/{id}: dinheiro da devolução só pelo servidor', () => {
+  const seller = () => testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore();
+  const nova = {
+    orderId: 'o1', userId: 'buyer1', customerName: 'Ana', type: 'devolucao', reason: 'Defeito',
+    devolverPor: 'correios', items: [{ sku: 's1', quantity: 1 }], status: 'solicitada', restocked: false,
+    createdAt: '2026-12-01T00:00:00Z', createdBy: 'Vendedor',
+  };
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'returns/r1'), {
+        ...nova, type: 'troca', status: 'concluida', saldoCents: -1000,
+        estorno: { status: 'feito', cents: 1000 }, pixTentativas: 1,
+      });
+    });
+  });
+
+  it('equipe registra troca pelo painel e muda status, recebimento e forma de envio', async () => {
+    await assertSucceeds(setDoc(doc(seller(), 'returns/r2'), nova));
+    await assertSucceeds(updateDoc(doc(seller(), 'returns/r1'), { status: 'aprovada', updatedAt: Timestamp.now() }));
+    await assertSucceeds(updateDoc(doc(seller(), 'returns/r1'), { recebidaEm: '2026-12-02T00:00:00Z', devolverPor: 'loja' }));
+  });
+
+  it('CRÍTICO: equipe não apaga o estorno feito para devolver de novo', async () => {
+    await assertFails(updateDoc(doc(seller(), 'returns/r1'), { estorno: deleteField() }));
+    await assertFails(updateDoc(doc(seller(), 'returns/r1'), { pixTentativas: 0 }));
+  });
+
+  it('CRÍTICO: equipe não inventa saldo, peças ou pedido da troca', async () => {
+    await assertFails(updateDoc(doc(seller(), 'returns/r1'), { saldoCents: -999999 }));
+    await assertFails(updateDoc(doc(seller(), 'returns/r1'), { items: [{ sku: 's1', quantity: 9 }] }));
+    await assertFails(updateDoc(doc(seller(), 'returns/r1'), { orderId: 'o2' }));
+    await assertFails(setDoc(doc(seller(), 'returns/r3'), { ...nova, saldoCents: -5000 }));
+    await assertFails(setDoc(doc(seller(), 'returns/r3'), { ...nova, status: 'concluida' }));
+  });
+
+  it('ninguém apaga troca pelo SDK', async () => {
+    await assertFails(deleteDoc(doc(seller(), 'returns/r1')));
+  });
+});

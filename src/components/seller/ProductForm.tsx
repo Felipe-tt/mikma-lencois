@@ -52,6 +52,7 @@ import { IconAlert } from '@/components/ui/Icon';
 import { Stepper } from '@/components/ui/Stepper';
 import { PRODUCT_DRAFT_KEY } from '@/lib/productDraft';
 import { vibrate } from '@/lib/haptics';
+import { staffActor } from '@/lib/staffActor';
 
 // id do campo da cor: o nome do tecido tem espaços ("Percal 200 fios"), e id com espaço é inválido.
 const colorFieldId = (fabric: string) => `prod-cor-${fabric.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}`;
@@ -745,6 +746,10 @@ export default function ProductForm({ initial }: Props) {
 
       if (isEdit) {
         const productId = initial!.id!;
+        // Variações que já têm estoque, lidas agora: a lista carregada ao
+        // abrir o formulário pode ter falhado ou não ter chegado, e aí o
+        // setDoc abaixo zerava a quantidade de uma variação existente.
+        const skusSalvos = new Set((await getDocs(query(collection(db, 'inventory'), where('productId', '==', productId)))).docs.map(d => d.id));
 
         // Grava tudo em paralelo — antes eram writes sequenciais (1 por
         // tecido + 1 por SKU removido, um de cada vez), o que somava
@@ -758,7 +763,7 @@ export default function ProductForm({ initial }: Props) {
           })),
           ...rows
             .map(r => ({ variantId: variantIdFor(size, r.fabric), r }))
-            .filter(({ variantId }) => !existingSkus[`${productId}_${variantId}`])
+            .filter(({ variantId }) => !skusSalvos.has(`${productId}_${variantId}`))
             .map(({ variantId, r }) => setDoc(doc(db, 'inventory', `${productId}_${variantId}`), {
               productId, sku: `${productId}_${variantId}`,
               variant: { id: variantId, size, fabric: r.fabric, color: r.color, colorName: finalColorName(r.colorName) },
@@ -791,7 +796,10 @@ export default function ProductForm({ initial }: Props) {
           return setDoc(doc(db, 'inventory', sku), {
             productId: newRef.id, sku,
             variant: { id: variantId, size, fabric: r.fabric, color: r.color, colorName: finalColorName(r.colorName) },
-            quantity: r.qty, reserved: 0, lowStockThreshold: 3, history: [],
+            quantity: r.qty, reserved: 0, lowStockThreshold: 3,
+            // Estoque inicial também entra no histórico (antes o número
+            // aparecia sem nenhuma movimentação que o explicasse).
+            history: r.qty > 0 ? [{ type: 'in', quantity: r.qty, reason: 'Estoque inicial (cadastro do produto)', date: new Date().toISOString(), by: staffActor(user) }] : [],
             updatedAt: serverTimestamp(),
           });
         }));

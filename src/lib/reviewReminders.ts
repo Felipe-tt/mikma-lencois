@@ -1,3 +1,4 @@
+import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { BASE_URL, CONTACT_EMAIL, emailCta, emailLayout, emailParagraph, emailSection, emailSignature, shortOrderId } from '@/lib/email/layout';
@@ -153,14 +154,26 @@ export async function sendReviewReminders(now = new Date()): Promise<{ checked: 
       const payload = guest && !accessUrl
         ? googleReviewEmail(name, doc.id, googleReview)
         : reviewReminderEmail(name, doc.id, pending, googleReview, accessUrl);
+      // Marca antes de enviar, numa transação: duas rodadas juntas não
+      // mandam dois e-mails, e uma falha ao marcar depois do envio não faz
+      // o lembrete sair de novo no dia seguinte.
+      const claimed = await adminDb.runTransaction(async tx => {
+        const fresh = (await tx.get(doc.ref)).data();
+        if (!fresh || fresh.reviewReminderAt) return false;
+        tx.update(doc.ref, { reviewReminderAt: now.toISOString(), reviewReminderResult: 'enviando' });
+        return true;
+      });
+      if (!claimed) continue;
       try {
         await sendEmail({ to: email, ...payload, from: 'noreply', replyTo: CONTACT_EMAIL });
       } catch (err) {
         result.errors++;
         const code = (err as { code?: string }).code ?? '';
         if (!RECIPIENT_ERRORS.has(code)) {
-          // Limite ou instabilidade do provedor: tenta de novo amanhã.
+          // Limite ou instabilidade do provedor: libera e tenta de novo amanhã.
           console.error('[review-reminders] envio interrompido', code, err);
+          await doc.ref.update({ reviewReminderAt: FieldValue.delete(), reviewReminderResult: FieldValue.delete() })
+            .catch(e => console.error('[review-reminders] falha ao liberar', doc.id, e));
           return result;
         }
         await mark('email recusado');

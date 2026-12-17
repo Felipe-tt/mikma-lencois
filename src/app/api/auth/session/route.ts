@@ -32,8 +32,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
   }
 
-  const exp = Math.floor(Date.now() / 1000) + STAFF_SESSION_MAX_AGE_SECONDS;
-  const token = await signStaffSession({ uid: auth.decoded.uid, role, exp }, secret);
+  const iat = Math.floor(Date.now() / 1000);
+  const token = await signStaffSession({ uid: auth.decoded.uid, role, exp: iat + STAFF_SESSION_MAX_AGE_SECONDS, iat }, secret);
 
   // Aparelho novo da equipe: avisa por e-mail (ver lib/staffDevices.ts).
   // Falha aqui não pode impedir a pessoa de usar o painel.
