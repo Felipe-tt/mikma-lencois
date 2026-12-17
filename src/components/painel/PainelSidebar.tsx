@@ -155,7 +155,7 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
         {/* <a> normal (não <Link>) de propósito: sair do painel precisa de
             um reload de página completo, não uma navegação client-side do
             Next.js. Se o site estiver em manutenção e o cookie de bypass
-            do staff (__session, expira em 1h) tiver expirado nesse
+            do staff (__session) tiver expirado ou perdido o valor nesse
             instante, o middleware redireciona pra /manutencao — só que
             durante uma navegação client-side (<Link>) o App Router às
             vezes não segue esse redirect corretamente, deixando a pessoa

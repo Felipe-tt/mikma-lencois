@@ -223,7 +223,7 @@ export default function PainelPedidos() {
         // "overspend_confirmation_required" e não dava pra confirmar.
         if (err.error === 'overspend_confirmation_required') {
           const { confirmed } = await confirmDialog({
-            message: 'Custo da Uber Direct acima do frete cobrado',
+            message: 'Custo da Uber Direct acima do cotado no checkout',
             detail: err.message,
             confirmLabel: 'Despachar mesmo assim',
             variant: 'danger',

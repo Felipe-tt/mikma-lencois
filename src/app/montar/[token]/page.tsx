@@ -6,7 +6,7 @@ import { collection, doc, getDoc, getDocs, onSnapshot, query, where } from 'fire
 import { db } from '@/lib/firebase/db';
 import { formatCurrency } from '@/lib/utils/format';
 import { variantLabel } from '@/lib/variantLabel';
-import { lineKey, VIEWER_TTL_MS } from '@/lib/sharedCart';
+import { lineKey, restoreOp, VIEWER_TTL_MS } from '@/lib/sharedCart';
 import type { Cart, CartItem, Product } from '@/types';
 import { ProductSheet } from '@/components/cart/ProductSheet';
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
@@ -246,13 +246,8 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
     const item = removed;
     if (!item) return;
     setRemoved(null);
-    const steps: object[] = [{ op: 'add', productId: item.productId, variantId: item.variant.id }];
-    if (item.quantity > 1) steps.push({ op: 'qty', line: item.sku, quantity: item.quantity });
-    if (item.swapSku) steps.push({ op: 'swap', line: item.sku, swapSku: item.swapSku });
-    for (const step of steps) {
-      const r = await post(step);
-      if (r !== true) { setError(r); return; }
-    }
+    const r = await post(restoreOp(item));
+    if (r !== true) setError(r);
   }
 
   function saveName(v: string) {

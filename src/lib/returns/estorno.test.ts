@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cobrancaAbacate, valorDaDevolucao } from './estorno';
+import { cobrancaAbacate, estornoTotalAnterior, valorDaDevolucao } from './estorno';
 
 const order = {
   items: [{ sku: 'a', quantity: 2, unitPrice: 10000 }, { sku: 'b', quantity: 1, unitPrice: 20000 }],
@@ -27,5 +27,19 @@ describe('cobrancaAbacate', () => {
   it('pago por fora ou sem pagamento: não dá', () => {
     expect(cobrancaAbacate({ method: 'pix', txId: 'p', paidAt: 'x', confirmedManuallyBy: 'u' }).ok).toBe(false);
     expect(cobrancaAbacate({ method: 'pix', txId: 'p' }).ok).toBe(false);
+  });
+});
+
+describe('estornoTotalAnterior', () => {
+  it('sem estorno feito: segue', () => {
+    expect(estornoTotalAnterior(undefined, 'r1')).toBeNull();
+    expect(estornoTotalAnterior({ refundStatus: 'processing', refundForReturn: 'r1' }, 'r1')).toBeNull();
+  });
+  it('estorno desta devolução já confirmado: não devolve de novo', () => {
+    expect(estornoTotalAnterior({ refundStatus: 'done', refundForReturn: 'r1' }, 'r1')).toBe('desta');
+  });
+  it('pedido já estornado por outro caminho', () => {
+    expect(estornoTotalAnterior({ refundStatus: 'done' }, 'r1')).toBe('outro');
+    expect(estornoTotalAnterior({ refundStatus: 'done', refundForReturn: 'r2' }, 'r1')).toBe('outro');
   });
 });

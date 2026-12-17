@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
 vi.mock('@/lib/uber-direct', () => ({}));
 
-import { assignRelativeTags, computeShippingOptions, packageFor, type ShippingOption } from './shipping-pricing';
+import { assignRelativeTags, computeShippingOptions, packageFor, unitWeightKg, type ShippingOption } from './shipping-pricing';
 import { resetCorreiosToken } from './correiosContrato';
 import type { StoreSettings } from './store-settings';
 
@@ -35,6 +35,19 @@ describe('assignRelativeTags', () => {
     const a = { ...opt('a', 0, 10), realPriceCents: 2500 };
     const b = { ...opt('b', 0, 3), realPriceCents: 4500 };
     expect(assignRelativeTags([b, a]).map(o => o.tag)).toEqual(['rapido', 'economico']);
+  });
+});
+
+describe('unitWeightKg', () => {
+  it('usa o peso do cadastro, senão o padrão das Configurações, senão 0,8 kg', () => {
+    expect(unitWeightKg(1.2, 0.9)).toBe(1.2);
+    expect(unitWeightKg(undefined, 0.9)).toBe(0.9);
+    expect(unitWeightKg(null, 0.9)).toBe(0.9);
+    expect(unitWeightKg(0, 0.9)).toBe(0.9);
+    expect(unitWeightKg(-1, 0.9)).toBe(0.9);
+    expect(unitWeightKg('abc', 0.9)).toBe(0.9);
+    expect(unitWeightKg(undefined, 0)).toBe(0.8);
+    expect(unitWeightKg(undefined)).toBe(0.8);
   });
 });
 
@@ -141,5 +154,36 @@ describe('computeShippingOptions: contrato dos Correios e Melhor Envio', () => {
     const q = new URL(preco).searchParams;
     expect([q.get('psObjeto'), q.get('comprimento'), q.get('largura'), q.get('altura')]).toEqual(['1500', '30', '25', '10']);
     expect([q.get('cepOrigem'), q.get('cepDestino')]).toEqual(['89042300', '01310100']);
+  });
+
+  /** Contrato e Melhor Envio fora do ar; `viacep` decide o que o ViaCEP responde. */
+  function stubTudoFora(viacep: () => Response) {
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => {
+      const url = String(input);
+      if (url.includes('viacep.com.br')) return viacep();
+      if (url.includes('/token/v1/autentica/cartaopostagem')) return json({ token: 't', expiraEm: '2099-01-01T10:00:00', cartaoPostagem: { contrato: '9912490489', dr: 68 } }, 201);
+      if (url.includes('api.correios.com.br')) return json({ msgs: ['erro'] }, 503);
+      if (url.includes('melhorenvio.com.br')) return json({}, 503);
+      throw new Error(`chamada não simulada: ${url}`);
+    }));
+  }
+
+  it('CEP que não existe não recebe os preços fixos de reserva', async () => {
+    stubTudoFora(() => json({ erro: 'true' }));
+    const { options } = await computeShippingOptions('99999999', settings, 39990, 1.5);
+    expect(options.filter(o => o.carrier !== 'pickup')).toEqual([]);
+  });
+
+  it('CEP que não existe e sem Melhor Envio: nem a Jadlog de preço fixo', async () => {
+    vi.stubEnv('MELHOR_ENVIO_TOKEN', '');
+    stubTudoFora(() => json({ erro: true }));
+    const { options } = await computeShippingOptions('99999999', settings, 39990, 1.5);
+    expect(options.filter(o => o.carrier !== 'pickup')).toEqual([]);
+  });
+
+  it('transportadoras e ViaCEP fora do ar: a venda continua com os preços de reserva', async () => {
+    stubTudoFora(() => { throw new Error('timeout'); });
+    const { options } = await computeShippingOptions('01310100', settings, 39990, 1.5);
+    expect(options.map(o => o.carrier).sort()).toEqual(['correios_pac', 'correios_sedex', 'jadlog_package']);
   });
 });

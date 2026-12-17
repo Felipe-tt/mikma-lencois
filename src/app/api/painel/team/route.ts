@@ -67,14 +67,23 @@ export async function POST(req: NextRequest) {
   const existingClaims = (targetUser.customClaims ?? {}) as Record<string, unknown>;
   await adminAuth.setCustomUserClaims(targetUser.uid, { ...existingClaims, role });
 
+  // Admin rebaixado a vendedor: a API já recusa o token antigo (checkRevoked),
+  // mas as regras do banco só sabem do papel pelo token, que vale até 1h. A
+  // marca faz o banco recusar todo token de login anterior a ela. Vem antes
+  // de encerrar as sessões: o login seguinte (já com o papel novo) fica
+  // sempre depois dela. Nos outros casos, voltou ou subiu: tira a marca.
+  const revokedRef = adminDb.collection('staffRevoked').doc(targetUser.uid);
+  if (existingClaims.role === 'admin' && role !== 'admin') {
+    await revokedRef.set({ at: FieldValue.serverTimestamp(), by: admin.uid, demotedTo: role });
+  } else {
+    await revokedRef.delete();
+  }
+
   // Revoga tokens antigos: a próxima requisição do usuário força refresh
   // e já vem com a role nova, sem isso a promoção só valeria depois que
   // o token dele expirasse sozinho (até 1h).
   await adminAuth.revokeRefreshTokens(targetUser.uid);
   await restampAccount(adminDb, adminAuth, targetUser.uid).catch(err => console.error('[team] marca', err));
-
-  // Voltou pra equipe: tira a marca de acesso revogado.
-  await adminDb.collection('staffRevoked').doc(targetUser.uid).delete();
 
   await adminDb.collection('team').doc(targetUser.uid).set({
     email: targetUser.email ?? email,
@@ -115,12 +124,13 @@ export async function DELETE(req: NextRequest) {
 
   const existingClaims = (targetUser.customClaims ?? {}) as Record<string, unknown>;
   await adminAuth.setCustomUserClaims(uid, { ...existingClaims, role: 'buyer' });
+  // As regras do banco recusam na hora token de login anterior a essa marca:
+  // sem ela, o token antigo (com o papel) ainda valia por até 1h direto no
+  // Firestore.
+  await adminDb.collection('staffRevoked').doc(uid).set({ at: FieldValue.serverTimestamp(), by: admin.uid });
   await adminAuth.revokeRefreshTokens(uid);
   await restampAccount(adminDb, adminAuth, uid).catch(err => console.error('[team] marca', err));
   await adminDb.collection('team').doc(uid).delete();
-  // As regras do banco recusam na hora quem tem essa marca: sem ela, o
-  // token antigo (com o papel) ainda valia por até 1h direto no Firestore.
-  await adminDb.collection('staffRevoked').doc(uid).set({ at: FieldValue.serverTimestamp(), by: admin.uid });
   // Os aparelhos que a pessoa usava no painel deixam de ter motivo para ficar guardados.
   await forgetStaffDevices(uid).catch(err => console.error('[team] aparelhos', err));
 

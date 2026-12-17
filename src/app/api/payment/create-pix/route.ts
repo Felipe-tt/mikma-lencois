@@ -20,6 +20,7 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { isUnverifiedAccount } from '@/lib/guestGuard';
 import { guestOrderLink } from '@/lib/guestAccess';
 import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
+import { isSameOrderRequest } from '@/lib/orders/sameOrder';
 import { quoteOrder, recentPendingOrder, deliveryFields, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 
 
@@ -73,7 +74,7 @@ export async function POST(req: NextRequest) {
       const existing = recent?.data;
       if (
         recent && existing &&
-        existing.totalCents === amountCents &&
+        isSameOrderRequest(existing, { items: verifiedItems, address, carrier: matchedShipping.carrier, couponCode, totalCents: amountCents }) &&
         existing.payment?.pixQrCode
       ) {
         return NextResponse.json({
