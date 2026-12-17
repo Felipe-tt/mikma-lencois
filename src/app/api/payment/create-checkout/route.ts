@@ -19,6 +19,7 @@ import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abaca
 import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { returnOrigin } from './returnOrigin';
+import { cpfDaConta } from './cpfDaConta';
 import { isGuestToken } from '@/lib/guestAccess';
 import { cardAddressKey, cardEnv, deleteSavedCard, lockSavedCard, saveCardFromCharge, savedCardToken, touchSavedCard, unlockSavedCard, type CardEnv } from '@/lib/savedCards';
 import { notifyCardSaved } from '@/lib/savedCardAlert';
@@ -134,6 +135,11 @@ export async function POST(req: NextRequest) {
     const overLimit = await pendingLimitResponse(uid);
     if (overLimit) return overLimit;
 
+    const { userData, customerName, customerEmail } = await orderCustomer(uid);
+    // Cartão no site: o CPF da cobrança é o do cadastro (ver cpfDaConta).
+    const cpf = onSite && customer ? cpfDaConta(userData.cpf, customer.taxId) : null;
+    if (cpf && !cpf.ok) return NextResponse.json({ error: cpf.error, code: cpf.code }, { status: cpf.status });
+
     // Uma cobrança por vez no cartão salvo: com o cardToken não há código
     // de uso único, e clique duplo ou duas abas cobrariam duas vezes.
     if (saved) {
@@ -142,8 +148,6 @@ export async function POST(req: NextRequest) {
       }
       lockedCard = savedCardId!;
     }
-
-    const { userData, customerName, customerEmail } = await orderCustomer(uid);
 
     const orderId = `ord_${randomBytes(8).toString('hex')}`;
     const orderRef = adminDb.collection('orders').doc(orderId);
@@ -210,7 +214,7 @@ export async function POST(req: NextRequest) {
         env,
         addressKey,
         alert: { email: ((userData.email ?? decoded.email ?? '') as string), ip, place: requestPlace(req.headers) ?? '' },
-        customer: { ...customer, email: ((userData.email ?? decoded.email ?? '') as string) },
+        customer: { ...customer, taxId: cpf?.ok ? cpf.taxId : customer.taxId, email: ((userData.email ?? decoded.email ?? '') as string) },
         sandbox: abacateSandbox,
         rollback: async () => { await rollbackUnpaidOrder(orderId); },
       });

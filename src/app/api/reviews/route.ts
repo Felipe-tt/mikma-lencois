@@ -105,6 +105,10 @@ export async function POST(req: NextRequest) {
   }
 }
 
+function isValidDocId(id: string): boolean {
+  return !id.includes('/') && id !== '.' && id !== '..' && !/^__.*__$/.test(id);
+}
+
 // ── DELETE /api/reviews?id=xxx, moderação pela equipe ──────────────────────
 // Antes não havia tela nem rota: avaliação ofensiva só saía pelo console
 // do Firebase. Revalida a página do produto pra sumir na hora.
@@ -114,6 +118,9 @@ export async function DELETE(req: NextRequest) {
 
   const id = req.nextUrl.searchParams.get('id');
   if (!id || id.length > 300) return NextResponse.json({ error: 'id obrigatório' }, { status: 400 });
+  // "/" vira caminho de subcoleção e "."/".."/"__x__" o Firestore recusa:
+  // antes isso estourava 500 no .doc(). Nenhum id de avaliação tem isso.
+  if (!isValidDocId(id)) return NextResponse.json({ error: 'id inválido' }, { status: 400 });
 
   const ref = adminDb.collection('reviews').doc(id);
   const snap = await ref.get();
