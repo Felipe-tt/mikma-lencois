@@ -130,7 +130,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
                 aria-checked={!day.closed}
                 aria-label={`${label} aberto`}
                 onClick={() => toggleClosed(key)}
-                className={`flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${day.closed ? 'bg-mist' : 'bg-ink'}`}
+                className={`relative flex h-6 w-10 shrink-0 items-center rounded-full transition-colors after:absolute after:-inset-2.5 after:content-[''] ${day.closed ? 'bg-mist' : 'bg-ink'}`}
               >
                 <span
                   className={`bg-white mx-0.5 h-5 w-5 rounded-full shadow-sm transition-transform dark:bg-warm ${

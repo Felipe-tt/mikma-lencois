@@ -160,7 +160,7 @@ export default function PainelMensagens() {
               <div key={conv.id} className="group relative">
                 <button
                   onClick={() => openConversation(conv)}
-                  className={`border-mist w-full border-b px-4 py-3.5 pr-10 text-left transition-colors ${
+                  className={`border-mist w-full border-b px-4 py-3.5 pr-12 text-left transition-colors ${
                     selectedId === conv.id
                       ? 'bg-ink text-paper'
                       : 'hover:bg-warm'
@@ -198,7 +198,7 @@ export default function PainelMensagens() {
                   onClick={e => deleteConversation(conv, e)}
                   disabled={deletingId === conv.id}
                   title="Excluir conversa"
-                  className={`absolute top-3.5 right-2.5 flex h-7 w-7 items-center justify-center opacity-100 transition-opacity focus:opacity-100 disabled:opacity-60 sm:opacity-0 sm:group-hover:opacity-100 ${
+                  className={`absolute top-1.5 right-1 flex h-11 w-11 items-center justify-center opacity-100 transition-opacity focus:opacity-100 disabled:opacity-60 sm:opacity-0 sm:group-hover:opacity-100 ${
                     selectedId === conv.id
                       ? 'text-paper/50 hover:text-paper'
                       : 'text-faint hover:text-red-500'

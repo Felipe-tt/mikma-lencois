@@ -37,7 +37,7 @@ const sizeOf = (p: Product) => p.variants?.[0]?.size ?? '';
 const sizeChipLabel = (s: string) => (s === 'unico' ? 'Fronha' : SIZE_LABEL[s] ?? s);
 
 const chip = (on: boolean) =>
-  `border min-h-9 rounded-full px-3.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors ${on ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm'}`;
+  `border min-h-11 rounded-full px-3.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors ${on ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm'}`;
 
 export default function PainelProdutosPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -280,7 +280,7 @@ export default function PainelProdutosPage() {
           </div>
         )}
         {filtered.length > 0 && (
-          <label className="flex min-h-9 w-fit cursor-pointer items-center gap-2.5 text-[12.5px] font-semibold text-mid">
+          <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[12.5px] font-semibold text-mid">
             <Checkbox checked={allFilteredSelected} onChange={toggleAllFiltered} />
             {allFilteredSelected ? 'Desmarcar' : 'Selecionar'} {cat || size || search ? 'os filtrados' : 'todos'} ({filtered.length})
           </label>
@@ -312,7 +312,10 @@ export default function PainelProdutosPage() {
                 key={p.id}
                 className={`grid grid-cols-[20px_40px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 px-4 py-3 transition-colors hover:bg-warm lg:grid-cols-[20px_44px_minmax(0,1fr)_96px_88px_88px_auto] lg:gap-4 ${selected.has(p.id) ? 'bg-clay/5' : ''} ${idx < filtered.length - 1 ? 'border-mist border-b' : ''}`}
               >
-                <Checkbox checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Selecionar ${p.name}`} />
+                {/* Área de toque de 44px sem mexer na coluna de 20px. */}
+                <label className="-m-3 flex cursor-pointer p-3">
+                  <Checkbox checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Selecionar ${p.name}`} />
+                </label>
                 {/* Thumb */}
                 <div className="border border-mist relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-warm">
                   {p.images?.[0] ? (

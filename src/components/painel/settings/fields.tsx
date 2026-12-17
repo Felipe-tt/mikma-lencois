@@ -103,7 +103,7 @@ export function Toggle({ label, checked, onChange, hint, warn, disabled }: {
 }) {
   return (
     <div>
-      <label className={`flex items-center gap-3 select-none ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
+      <label className={`flex min-h-11 items-center gap-3 select-none ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
         <button
           type="button"
           role="switch"

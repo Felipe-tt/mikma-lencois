@@ -163,7 +163,7 @@ export function ConfirmDialogHost() {
         aria-labelledby="confirm-dialog-message"
         aria-describedby={detail ? 'confirm-dialog-detail' : undefined}
         data-variant="dialog"
-        className="bg-paper overlay-panel w-full max-w-[400px] overflow-hidden rounded-3xl shadow-2xl"
+        className="bg-paper overlay-panel max-h-full w-full max-w-[400px] overflow-y-auto rounded-3xl shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
         {/* Header stripe */}

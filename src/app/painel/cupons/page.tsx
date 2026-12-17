@@ -153,7 +153,7 @@ export default function CuponsPage() {
               </Field>
               <Field label={form.type === 'percent' ? 'Quantos % de desconto?' : 'Quantos R$ de desconto?'} required>
                 {p => (
-                  <input {...p} type="number" min={0} value={form.value}
+                  <input {...p} type="number" inputMode={form.type === 'percent' ? 'numeric' : 'decimal'} min={0} value={form.value}
                     onChange={e => setForm(f => ({ ...f, value: Number(e.target.value) }))}
                     className="panel-input" />
                 )}
@@ -163,7 +163,7 @@ export default function CuponsPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Valor mínimo do pedido (R$)" hint="Deixe 0 para não exigir mínimo.">
                 {p => (
-                  <input {...p} type="number" min={0} value={form.minOrderReais}
+                  <input {...p} type="number" inputMode="decimal" min={0} value={form.minOrderReais}
                     onChange={e => setForm(f => ({ ...f, minOrderReais: Number(e.target.value) }))}
                     placeholder="0 = sem mínimo"
                     className="panel-input" />
@@ -171,7 +171,7 @@ export default function CuponsPage() {
               </Field>
               <Field label="Quantas vezes pode ser usado?">
                 {p => (
-                  <input {...p} type="number" min={1} value={form.maxUses}
+                  <input {...p} type="number" inputMode="numeric" min={1} value={form.maxUses}
                     onChange={e => setForm(f => ({ ...f, maxUses: Number(e.target.value) }))}
                     className="panel-input" />
                 )}
