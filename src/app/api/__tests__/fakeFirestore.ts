@@ -6,8 +6,10 @@
  *   vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
  *
  * Cobre o que as rotas usam: doc/collection, get/set/update/create/delete,
- * where('==')/limit/select, add, runTransaction e batch (escritas aplicadas
- * no fim) e os FieldValue increment, arrayUnion, serverTimestamp e delete.
+ * where('=='/'in')/orderBy/limit/select, collectionGroup, getAll, add,
+ * runTransaction e batch (escritas aplicadas no fim) e os FieldValue
+ * increment, arrayUnion, serverTimestamp e delete. orderBy não ordena, mas
+ * deixa de fora o documento sem o campo, como o Firestore faz.
  */
 import { vi } from 'vitest';
 import { NextRequest } from 'next/server';
@@ -28,6 +30,8 @@ export const SERVER_TS = 'SERVER_TIMESTAMP';
 
 const docs = new Map<string, Data>();
 let autoId = 0;
+/** Documentos lidos por consulta e getAll (o teste confere o custo). */
+export const reads = { docs: 0 };
 
 export function seed(path: string, data: Data): void {
   docs.set(path, structuredClone(data));
@@ -41,6 +45,7 @@ export function paths(prefix: string): string[] {
 export function resetDb(): void {
   docs.clear();
   autoId = 0;
+  reads.docs = 0;
 }
 
 function isOp(v: unknown): v is FieldOp {
@@ -108,6 +113,12 @@ function snapshot(ref: FakeDocRef) {
 export class FakeDocRef {
   constructor(public readonly path: string) {}
   get id(): string { return this.path.split('/').pop()!; }
+  /** Coleção do documento ({ id, parent: documento acima ou null }). */
+  get parent(): { id: string; parent: FakeDocRef | null } {
+    const parts = this.path.split('/');
+    const up = parts.slice(0, -2).join('/');
+    return { id: parts[parts.length - 2], parent: up ? new FakeDocRef(up) : null };
+  }
   collection(name: string) { return new FakeQuery(`${this.path}/${name}`); }
   async get() { return snapshot(this); }
   async set(data: Data, opts?: { merge?: boolean; mergeFields?: string[] }) { writeSet(this, data, opts); }
@@ -147,18 +158,20 @@ function writeCreate(ref: FakeDocRef, data: Data) {
 type Filter = [string, string, unknown];
 
 export class FakeQuery {
-  constructor(public readonly path: string, private filters: Filter[] = [], private max = Infinity) {}
+  constructor(public readonly path: string, private filters: Filter[] = [], private max = Infinity, private group = false) {}
   doc(id?: string) {
     const docId = id ?? `auto${++autoId}`;
     checkId(docId);
     return new FakeDocRef(`${this.path}/${docId}`);
   }
   where(field: string, op: string, value: unknown) {
-    return new FakeQuery(this.path, [...this.filters, [field, op, value]], this.max);
+    return new FakeQuery(this.path, [...this.filters, [field, op, value]], this.max, this.group);
   }
-  orderBy() { return this; }
+  orderBy(field: string) {
+    return new FakeQuery(this.path, [...this.filters, [field, 'exists', null]], this.max, this.group);
+  }
   select() { return this; }
-  limit(n: number) { return new FakeQuery(this.path, this.filters, n); }
+  limit(n: number) { return new FakeQuery(this.path, this.filters, n, this.group); }
   async add(data: Data) {
     const ref = this.doc();
     writeSet(ref, data);
@@ -166,16 +179,21 @@ export class FakeQuery {
   }
   async get() {
     const depth = this.path.split('/').length + 1;
+    const inScope = this.group
+      ? (p: string) => { const parts = p.split('/'); return parts.length % 2 === 0 && parts[parts.length - 2] === this.path; }
+      : (p: string) => p.startsWith(`${this.path}/`) && p.split('/').length === depth;
     const matches = [...docs.keys()]
-      .filter(p => p.startsWith(`${this.path}/`) && p.split('/').length === depth)
+      .filter(inScope)
       .filter(p => this.filters.every(([f, op, v]) => {
         const actual = getPath(docs.get(p), f);
+        if (op === 'exists') return actual !== undefined;
         if (op === '==') return actual === v;
         if (op === 'in') return (v as unknown[]).includes(actual);
         throw new Error(`operador não suportado no fake: ${op}`);
       }))
       .slice(0, this.max)
       .map(p => snapshot(new FakeDocRef(p)));
+    reads.docs += matches.length;
     return { empty: matches.length === 0, size: matches.length, docs: matches };
   }
 }
@@ -208,7 +226,15 @@ function batch() {
 
 export const adminDb = {
   collection: (name: string) => new FakeQuery(name),
+  collectionGroup: (name: string) => new FakeQuery(name, [], Infinity, true),
   doc: (path: string) => new FakeDocRef(path),
+  /** Como no Admin SDK: referências e, por último, opções ({ fieldMask }), ignoradas aqui. */
+  getAll: async (...args: unknown[]) => {
+    const refs = args.filter((a): a is FakeDocRef => a instanceof FakeDocRef);
+    if (!refs.length) throw new Error('getAll sem documentos');
+    reads.docs += refs.length;
+    return Promise.all(refs.map(r => r.get()));
+  },
   runTransaction,
   batch,
 };
