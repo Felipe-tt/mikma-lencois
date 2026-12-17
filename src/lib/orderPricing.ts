@@ -10,6 +10,7 @@
  * chegam prontos (é a rota que busca no Firestore e chama essas funções).
  */
 import { cardFeeFor, type PublicCardFees } from '@/lib/gatewayFees';
+import { formatCurrency } from '@/lib/utils/format';
 
 export interface CouponLike {
   active: boolean
@@ -46,6 +47,16 @@ export function computeProductsCents(items: { unitPrice: number; quantity: numbe
 }
 
 /**
+ * Cupom vencido? Só a data (cupons antigos, "2026-12-24")
+ * vale até o fim do dia em Brasília: lida como meia-noite UTC, o cupom
+ * parava às 21h da véspera. Data ilegível conta como vencida (NaN).
+ */
+export function couponExpired(expiresAt: string, now: Date = new Date()): boolean {
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(expiresAt) ? `${expiresAt}T23:59:59.999-03:00` : expiresAt;
+  return !(new Date(iso).getTime() > now.getTime());
+}
+
+/**
  * Valida um cupom e calcula o desconto em centavos, se válido.
  * Mesma regra nas três rotas que usam cupom: ativo, não expirado, dentro do
  * limite de usos (no total e por cliente), primeira compra quando o cupom
@@ -54,7 +65,12 @@ export function computeProductsCents(items: { unitPrice: number; quantity: numbe
  */
 export function validateCoupon(coupon: CouponLike, productsCents: number, now: Date = new Date(), usage?: CouponCustomerUsage): CouponResult {
   if (!coupon.active) return { valid: false, reason: 'Cupom inativo', discountCents: 0 };
-  if (coupon.expiresAt && new Date(coupon.expiresAt) <= now) {
+  // Cadastro com valor vazio ou tipo estranho dava desconto NaN, e o NaN
+  // seguia para o total do pedido.
+  if ((coupon.type !== 'percent' && coupon.type !== 'fixed') || !Number.isFinite(coupon.value) || coupon.value <= 0) {
+    return { valid: false, reason: 'Cupom indisponível', discountCents: 0 };
+  }
+  if (coupon.expiresAt && couponExpired(coupon.expiresAt, now)) {
     return { valid: false, reason: 'Cupom expirado', discountCents: 0 };
   }
   if (coupon.maxUses != null && (coupon.usedCount ?? 0) >= coupon.maxUses) {
@@ -72,11 +88,11 @@ export function validateCoupon(coupon: CouponLike, productsCents: number, now: D
     return { valid: false, reason: 'Este cupom vale só na primeira compra', discountCents: 0 };
   }
   if (coupon.minOrderCents != null && productsCents < coupon.minOrderCents) {
-    return { valid: false, reason: `Pedido mínimo de R$ ${(coupon.minOrderCents / 100).toFixed(2)}`, discountCents: 0 };
+    return { valid: false, reason: `Pedido mínimo de ${formatCurrency(coupon.minOrderCents)}`, discountCents: 0 };
   }
-  const raw = coupon.type === 'percent'
-    ? Math.round((productsCents * coupon.value) / 100)
-    : coupon.value;
+  const raw = Math.round(coupon.type === 'percent'
+    ? (productsCents * coupon.value) / 100
+    : coupon.value);
   // Desconto nunca passa do valor dos produtos: cupom de valor fixo maior
   // que o carrinho abatia também o frete (que a loja paga de verdade).
   const discountCents = Math.max(0, Math.min(raw, productsCents));
