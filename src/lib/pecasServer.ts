@@ -12,7 +12,8 @@ import { plural } from '@/lib/plural';
  */
 
 export class PecaErro extends Error {
-  constructor(message: string, readonly status = 409) {
+  /** `code`: a tela pode perguntar e repetir (ver saidaPecas). */
+  constructor(message: string, readonly status = 409, readonly code?: string) {
     super(message);
   }
 }
@@ -147,8 +148,15 @@ async function pagasNaPrateleira(skus: string[]): Promise<Map<string, number>> {
 /**
  * Saída de peças pelo leitor (venda no balcão, defeito, brinde). Todas ou
  * nenhuma: se uma já saiu, nada muda e a resposta diz qual.
+ *
+ * Venda e brinde conferem o disponível (o número menos o reservado por
+ * pedidos aguardando pagamento): a peça além disso é de outro cliente, e
+ * só sai com `confirmado`. O número nunca desce abaixo de zero; as peças
+ * que não desceram ficam marcadas (`semBaixa`) para o desfazer não somar.
  */
-export async function saidaPecas(codigos: string[], motivo: MotivoSaida, por: string): Promise<{ saleId: string }> {
+export async function saidaPecas(
+  codigos: string[], motivo: MotivoSaida, por: string, confirmado = false,
+): Promise<{ saleId: string }> {
   const em = new Date().toISOString();
   const saleId = `pecas-${novoCodigo()}`;
   const reason = MOTIVO_SAIDA_LABEL[motivo];
@@ -159,16 +167,35 @@ export async function saidaPecas(codigos: string[], motivo: MotivoSaida, por: st
     const skus = porSku(lista);
     const invRefs = [...skus.keys()].map(inventory);
     const invSnaps = await tx.getAll(...invRefs);
-    for (const { ref } of lista) tx.update(ref, { status: 'saida', saida: { motivo, em, por } });
+    const descontar = new Map<string, number>();
     invSnaps.forEach((snap, i) => {
-      if (!snap.exists) return;
-      const n = skus.get(invRefs[i].id)!;
-      // Nunca abaixo de zero: o número pode estar desencontrado do físico,
-      // e a peça na mão é a prova de que ela existia.
-      const quantidade = Math.max(0, (Number(snap.data()!.quantity) || 0) - n);
+      const sku = invRefs[i].id;
+      const n = skus.get(sku)!;
+      const atual = snap.exists ? Math.max(0, Number(snap.data()!.quantity) || 0) : 0;
+      const reservado = snap.exists ? Math.max(0, Number(snap.data()!.reserved) || 0) : 0;
+      if (snap.exists && motivo !== 'defeito' && !confirmado && n > atual - reservado) {
+        const peca = lista.find(l => l.peca.sku === sku)!.peca;
+        const livre = Math.max(0, atual - reservado);
+        throw new PecaErro(
+          `O estoque de ${peca.produto} (${peca.variacao}) tem ${plural(livre, 'peça livre', 'peças livres')} para venda: as outras são de pedidos do site, ou o número está desatualizado.`,
+          409, 'reservada',
+        );
+      }
+      descontar.set(sku, Math.min(n, atual));
+    });
+    const usadas = new Map<string, number>();
+    for (const { ref, peca } of lista) {
+      const u = usadas.get(peca.sku) ?? 0;
+      usadas.set(peca.sku, u + 1);
+      const semBaixa = u >= (descontar.get(peca.sku) ?? 0);
+      tx.update(ref, { status: 'saida', saida: { motivo, em, por, ...(semBaixa ? { semBaixa: true } : {}) } });
+    }
+    invSnaps.forEach((snap, i) => {
+      const d = descontar.get(invRefs[i].id) ?? 0;
+      if (!snap.exists || d === 0) return;
       tx.update(invRefs[i], {
-        quantity: quantidade,
-        history: FieldValue.arrayUnion(log('out', n, reason, por, em, saleId)),
+        quantity: FieldValue.increment(-d),
+        history: FieldValue.arrayUnion(log('out', d, reason, por, em, saleId)),
         updatedAt: FieldValue.serverTimestamp(),
       });
     });

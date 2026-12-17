@@ -6,6 +6,7 @@ import { bipe } from '@/lib/bipe';
 import { codigoLegivel, MOTIVO_SAIDA_LABEL, type Peca } from '@/lib/pecas';
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
 import { IconCheck } from '@/components/ui/Icon';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { botaoPrincipal, tituloPasso } from './estilos';
 import { Aviso, LinhaPeca, Pilulas } from './ui';
 
@@ -62,11 +63,23 @@ export function Bipar() {
     }
   }, [sinal]);
 
-  async function darBaixa() {
+  async function darBaixa(confirmado = false) {
     setEnviando(true);
     try {
       const codigos = lidas.map(p => p.codigo);
-      const { res, data } = await callApi('/api/painel/pecas/saida', { method: 'POST', body: { codigos, motivo } });
+      const { res, data } = await callApi('/api/painel/pecas/saida', { method: 'POST', body: { codigos, motivo, confirmado } });
+      if (!res.ok && data.code === 'reservada' && !confirmado) {
+        // A peça pode ser de um pedido do site: só sai se a pessoa confirmar.
+        setEnviando(false);
+        const { confirmed } = await confirmDialog({
+          message: 'Peça reservada para pedido',
+          detail: `${data.error ?? ''} Dar baixa mesmo assim?`.trim(),
+          confirmLabel: 'Dar baixa',
+          variant: 'danger',
+        });
+        if (confirmed) await darBaixa(true);
+        return;
+      }
       if (!res.ok) { sinal('erro', data.error ?? 'Não foi possível dar baixa.'); return; }
       setFeita({ codigos, texto: `${plural(codigos.length, 'peça saiu', 'peças saíram')} do estoque.`, motivo: MOTIVO_SAIDA_LABEL[motivo] });
       setLidas([]);
@@ -136,7 +149,7 @@ export function Bipar() {
 
       {lidas.length > 0 && (
         <div className="above-panel-tabbar border-mist fixed inset-x-0 z-30 border-t bg-paper/95 px-4 py-3 backdrop-blur-sm lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-          <button type="button" onClick={darBaixa} disabled={enviando} className={`${botaoPrincipal} w-full`}>
+          <button type="button" onClick={() => darBaixa()} disabled={enviando} className={`${botaoPrincipal} w-full`}>
             {enviando ? 'Salvando…' : `Dar baixa em ${plural(lidas.length, 'peça', 'peças')}`}
           </button>
         </div>
