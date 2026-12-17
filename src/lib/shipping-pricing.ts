@@ -9,6 +9,7 @@
 import { adminDb } from '@/lib/firebase/admin';
 import { freeShippingSuspended } from '@/lib/shipping-ledger';
 import { nextDispatchWindow, parseBusinessHours } from '@/lib/business-hours';
+import { businessDaysUntil } from '@/lib/deliveryDate';
 import { getUberToken, uberQuote, buildUberAddress, uberDirectConfigured } from '@/lib/uber-direct';
 import type { StoreSettings } from '@/lib/store-settings';
 import { quoteCorreiosContrato } from '@/lib/correiosContrato';
@@ -378,13 +379,18 @@ export async function computeShippingOptions(
   const sameRegion = !!fromCep && destCep.replace(/\D/g, '').slice(0, 3) === fromCep.replace(/\D/g, '').slice(0, 3);
   // Retirada e entrega local saem no horário da loja: de noite, no domingo ou
   // perto de fechar, só no próximo dia aberto (antes prometia "hoje").
-  const janela = nextDispatchWindow(parseBusinessHours(settings.businessHours, settings.holidayHours), new Date(), settings.businessHoursTimezone || 'America/Sao_Paulo');
+  const agora = new Date();
+  const janela = nextDispatchWindow(parseBusinessHours(settings.businessHours, settings.holidayHours), agora, settings.businessHoursTimezone || 'America/Sao_Paulo');
+  // Dias úteis até sair (prazo do pedido e do e-mail). Antes era sempre 1:
+  // pedido de sábado à tarde ou nas férias coletivas saía com prazo de um
+  // dia. Pelo menos 1 quando não sai hoje (a loja pode abrir num domingo).
+  const diasAteSair = !janela || janela.today ? 0 : Math.max(1, businessDaysUntil(janela.date, agora));
   const quando = (hoje: string, depois: string) => !janela ? undefined
     : janela.today ? (janela.from ? `${hoje}, a partir das ${janela.from}` : hoje)
     : `${depois} ${janela.dayLabel}, a partir das ${janela.from}`;
   if (isLocal || sameRegion) {
     options.push({
-      carrier: 'pickup', label: 'Retirar na loja', priceCents: 0, estimatedDays: janela && !janela.today ? 1 : 0, available: true, tag: 'local',
+      carrier: 'pickup', label: 'Retirar na loja', priceCents: 0, estimatedDays: diasAteSair, available: true, tag: 'local',
       whenLabel: quando('Pronto para retirar hoje', 'Pronto para retirar'),
     });
   }
@@ -412,7 +418,7 @@ export async function computeShippingOptions(
           carrier:       'uber_direct',
           label:         !janela || janela.today ? 'Entrega hoje · Entrega expressa' : 'Entrega expressa',
           priceCents:    quote.feeCents,
-          estimatedDays: janela && !janela.today ? 1 : 0,
+          estimatedDays: diasAteSair,
           whenLabel:     quando('Chega hoje', 'Chega'),
           available:     true,
           tag:           'local',

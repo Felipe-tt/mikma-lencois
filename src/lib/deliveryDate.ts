@@ -61,6 +61,24 @@ export function addBusinessDays(from: Date, days: number): Date {
   return d;
 }
 
+/**
+ * Quantos dias úteis de entrega há depois de hoje até o dia `target`
+ * ("AAAA-MM-DD", calendário de Brasília), incluindo ele. É o inverso de
+ * addBusinessDays: addBusinessDays(from, n) cai no primeiro dia útil a
+ * partir de target.
+ */
+export function businessDaysUntil(target: string, from = new Date()): number {
+  const [y, m, day] = target.split('-').map(Number);
+  const end = Date.UTC(y, m - 1, day, 12);
+  const d = brasiliaDay(from);
+  let n = 0;
+  for (let i = 0; i < 400 && d.getTime() < end; i++) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (isBusinessDay(d)) n++;
+  }
+  return n;
+}
+
 /** "Hoje" ou "sex., 21/11". */
 export function estimatedDate(days: number, from = new Date()): string {
   if (days === 0) return 'Hoje';

@@ -252,6 +252,8 @@ interface DispatchWindow {
   dayLabel: string;
   /** Horário a partir do qual sai, quando a loja ainda não abriu (ex.: "08:00"). */
   from: string | null;
+  /** Dia em que sai ("AAAA-MM-DD", no fuso da loja). */
+  date: string;
 }
 
 /**
@@ -274,7 +276,7 @@ export function nextDispatchWindow(
       const open = timeToMinutes(r.open);
       const close = timeToMinutes(r.close);
       const start = Math.max(open, minutes);
-      if (close - start >= prepMinutes) return { today: true, dayLabel: 'hoje', from: minutes < open ? r.open : null };
+      if (close - start >= prepMinutes) return { today: true, dayLabel: 'hoje', from: minutes < open ? r.open : null, date };
     }
   }
   for (let i = 1; i <= lookahead(hours); i++) {
@@ -282,7 +284,7 @@ export function nextDispatchWindow(
     const day = hoursOn(hours, nextDate);
     if (day.closed || !day.ranges.length) continue;
     const first = [...day.ranges].sort((a, b) => timeToMinutes(a.open) - timeToMinutes(b.open))[0];
-    return { today: false, dayLabel: dayLabelAhead(i, nextDate, false), from: first.open };
+    return { today: false, dayLabel: dayLabelAhead(i, nextDate, false), from: first.open, date: nextDate };
   }
   return null;
 }

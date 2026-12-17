@@ -7,16 +7,16 @@ const at = (iso: string) => new Date(iso);
 describe('nextDispatchWindow', () => {
   it('aberto com tempo para preparar: sai hoje', () => {
     // quarta 18/11/2026 10:00 em Brasília
-    expect(nextDispatchWindow(DEFAULT_BUSINESS_HOURS, at('2026-11-18T13:00:00Z'))).toEqual({ today: true, dayLabel: 'hoje', from: null });
+    expect(nextDispatchWindow(DEFAULT_BUSINESS_HOURS, at('2026-11-18T13:00:00Z'))).toEqual({ today: true, dayLabel: 'hoje', from: null, date: '2026-11-18' });
   });
   it('antes de abrir: sai hoje, a partir da abertura', () => {
-    expect(nextDispatchWindow(DEFAULT_BUSINESS_HOURS, at('2026-11-18T09:30:00Z'))).toEqual({ today: true, dayLabel: 'hoje', from: '08:00' });
+    expect(nextDispatchWindow(DEFAULT_BUSINESS_HOURS, at('2026-11-18T09:30:00Z'))).toEqual({ today: true, dayLabel: 'hoje', from: '08:00', date: '2026-11-18' });
   });
   it('perto de fechar ou de noite: sai no próximo dia aberto', () => {
     // quarta 17:30 (menos de 1h para fechar)
-    expect(nextDispatchWindow(DEFAULT_BUSINESS_HOURS, at('2026-11-18T20:30:00Z'))).toEqual({ today: false, dayLabel: 'amanhã', from: '08:00' });
+    expect(nextDispatchWindow(DEFAULT_BUSINESS_HOURS, at('2026-11-18T20:30:00Z'))).toEqual({ today: false, dayLabel: 'amanhã', from: '08:00', date: '2026-11-19' });
     // sábado 13:00, domingo fechado: segunda
-    expect(nextDispatchWindow(DEFAULT_BUSINESS_HOURS, at('2026-11-21T16:00:00Z'))).toEqual({ today: false, dayLabel: 'segunda', from: '08:00' });
+    expect(nextDispatchWindow(DEFAULT_BUSINESS_HOURS, at('2026-11-21T16:00:00Z'))).toEqual({ today: false, dayLabel: 'segunda', from: '08:00', date: '2026-11-23' });
   });
   it('loja sem nenhum horário: sem previsão', () => {
     const fechada = Object.fromEntries(Object.entries(DEFAULT_BUSINESS_HOURS).map(([k]) => [k, { closed: true, ranges: [] }])) as unknown as typeof DEFAULT_BUSINESS_HOURS;
@@ -54,9 +54,9 @@ describe('horário de fim de ano', () => {
   });
   it('nas férias abre só na volta, com a data', () => {
     expect(getOpenStatus(hours, 'America/Sao_Paulo', at('2026-12-28T13:00:00Z'))).toMatchObject({ isOpen: false, nextChangeLabel: 'Abre dia 04/01 às 08:00' });
-    expect(nextDispatchWindow(hours, at('2026-12-28T13:00:00Z'))).toEqual({ today: false, dayLabel: 'dia 04/01', from: '08:00' });
+    expect(nextDispatchWindow(hours, at('2026-12-28T13:00:00Z'))).toEqual({ today: false, dayLabel: 'dia 04/01', from: '08:00', date: '2027-01-04' });
     // sexta 01/01 (3 dias antes da volta): ainda dia da semana
-    expect(nextDispatchWindow(hours, at('2027-01-01T13:00:00Z'))).toEqual({ today: false, dayLabel: 'segunda', from: '08:00' });
+    expect(nextDispatchWindow(hours, at('2027-01-01T13:00:00Z'))).toEqual({ today: false, dayLabel: 'segunda', from: '08:00', date: '2027-01-04' });
   });
   it('linha do tempo junta as férias num bloco com a volta', () => {
     const tiles = holidayTimeline(hours, '2026-12-17');
