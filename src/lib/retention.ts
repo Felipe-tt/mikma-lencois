@@ -4,6 +4,7 @@ import type { Auth } from 'firebase-admin/auth';
 import { piiPatch } from '@/lib/piiCrypto';
 import { deleteConversation } from '@/lib/email/deleteConversation';
 import type { StoredFiles } from '@/lib/storageFiles';
+import { DRAFT_IMAGE_PATH_RE } from '@/lib/catalogDraft';
 
 /**
  * Prazos de retenção (LGPD), os mesmos da Política de Privacidade:
@@ -38,6 +39,8 @@ export const RETENTION = {
   piiAccessLogDays: 365,
   /** Foto de troca enviada que não entrou em nenhuma troca. */
   orphanReturnPhotoHours: 48,
+  /** Imagem de rascunho do catálogo que nenhum rascunho nem produto usa. */
+  orphanDraftImageHours: 48,
   /** Login marcado como confiável (lib/auth/loginTicket.ts): depois disso, CPF pede para entrar de novo. */
   trustedLoginDays: 180,
   /**
@@ -109,6 +112,8 @@ interface RetentionResult {
   piiLogDeleted: number;
   /** Fotos de troca enviadas e nunca usadas numa troca. */
   orphanPhotosDeleted: number;
+  /** Imagens de rascunho do catálogo (draft_*.webp) que ficaram sem dono. */
+  orphanDraftImagesDeleted: number;
   /** Anexos antigos de e-mail que deixaram de ser públicos. */
   attachmentsPrivatized: number;
   returnsDeleted: number;
@@ -122,6 +127,9 @@ interface RetentionResult {
   sellerNotificationsDeleted: number;
 }
 
+/** Nome do arquivo de imagem de rascunho, também dentro de uma URL codificada. */
+const DRAFT_FILE_NAME_RE = /draft_\d+_[a-z0-9]+\.webp/g;
+
 // Por rodada: a rotina roda todo dia, então o que sobrar sai no dia seguinte
 // (e cada rodada cabe no tempo de uma requisição).
 const BATCH = 300;
@@ -130,7 +138,7 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
   const nowIso = now.toISOString();
   const r: RetentionResult = {
     piiEncrypted: 0, ordersAnonymized: 0, orderIpsRemoved: 0, guestsDeleted: 0, restockDeleted: 0, queueDeleted: 0, riskMoved: 0,
-    nfeDeleted: 0, conversationsDeleted: 0, returnsDeleted: 0, piiLogDeleted: 0, attachmentsPrivatized: 0, orphanPhotosDeleted: 0,
+    nfeDeleted: 0, conversationsDeleted: 0, returnsDeleted: 0, piiLogDeleted: 0, attachmentsPrivatized: 0, orphanPhotosDeleted: 0, orphanDraftImagesDeleted: 0,
     loginTicketsDeleted: 0, emailLinksDeleted: 0, deviceListsDeleted: 0, sellerNotificationsDeleted: 0,
   };
 
@@ -259,6 +267,31 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
     }
   } catch (err) {
     console.error('[retention] fotos de troca sem troca', err);
+  }
+
+  // Imagens de rascunho do catálogo sem dono: upload que não chegou a entrar
+  // no rascunho (aba fechada, PATCH que falhou) ou que saiu dele sem o
+  // arquivo ser apagado. Fica tudo o que algum rascunho (inclusive os já
+  // publicados) ou produto ainda cita, pelo nome do arquivo, que é único.
+  try {
+    const old = (await files.listOlderThan(
+      'products/',
+      now.getTime() - RETENTION.orphanDraftImageHours * 3_600_000,
+      'products/**/draft_*.webp',
+    )).filter(p => DRAFT_IMAGE_PATH_RE.test(p));
+    if (old.length) {
+      const used = new Set<string>();
+      for (const col of ['catalogDrafts', 'products']) {
+        for (const d of (await db.collection(col).get()).docs) {
+          for (const name of JSON.stringify(d.data()).match(DRAFT_FILE_NAME_RE) ?? []) used.add(name);
+        }
+      }
+      const orphans = old.filter(p => !used.has(p.slice(p.lastIndexOf('/') + 1))).slice(0, BATCH);
+      await Promise.all(orphans.map(p => files.deletePath(p)));
+      r.orphanDraftImagesDeleted = orphans.length;
+    }
+  } catch (err) {
+    console.error('[retention] imagens de rascunho sem dono', err);
   }
 
   // Anexos de e-mail de antes de ficarem privados: fecha o acesso público.

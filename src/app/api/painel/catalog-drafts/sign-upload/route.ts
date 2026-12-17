@@ -25,6 +25,19 @@ const RequestSchema = z.object({
     .max(20),
 });
 
+/**
+ * Cabeçalhos assinados junto com a URL. O x-goog-content-length-range faz o
+ * próprio Storage recusar um corpo maior que o tamanho declarado (que já
+ * passou pelo teto de 5MB acima); sem ele, a URL aceitava qualquer tamanho.
+ */
+function draftUploadHeaders(token: string, sizeBytes: number): Record<string, string> {
+  return {
+    'x-goog-content-length-range': `1,${Math.min(sizeBytes, MAX_SIZE_BYTES)}`,
+    'x-goog-meta-firebasestoragedownloadtokens': token,
+    'x-goog-meta-cache-control': 'public, max-age=31536000, immutable',
+  };
+}
+
 export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   if (!auth.ok) return auth.response;
@@ -52,9 +65,10 @@ export async function POST(req: NextRequest) {
   const folder = `products/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}`;
 
   const results = await Promise.all(
-    parsed.data.files.map(async () => {
+    parsed.data.files.map(async (file) => {
       const token = crypto.randomUUID();
       const destination = `${folder}/draft_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.webp`;
+      const headers = draftUploadHeaders(token, file.sizeBytes);
 
       const signedUrl = await generateV4SignedUploadUrl({
         bucket,
@@ -62,15 +76,14 @@ export async function POST(req: NextRequest) {
         clientEmail,
         contentType: 'image/webp',
         expiresInSeconds: 15 * 60,
-        extensionHeaders: {
-          'x-goog-meta-firebasestoragedownloadtokens': token,
-          'x-goog-meta-cache-control': 'public, max-age=31536000, immutable',
-        },
+        extensionHeaders: headers,
       });
 
       const publicUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket}/o/${encodeURIComponent(destination)}?alt=media&token=${token}`;
 
-      return { signedUrl, publicUrl, destination };
+      // O navegador manda exatamente estes cabeçalhos no PUT (fazem parte
+      // da assinatura): Content-Type mais os de headers.
+      return { signedUrl, publicUrl, destination, headers };
     })
   );
 

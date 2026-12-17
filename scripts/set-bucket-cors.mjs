@@ -52,6 +52,8 @@ await bucket.setCorsConfiguration([
     // Headers que o navegador precisa poder LER na resposta do PUT/preflight.
     responseHeader: [
       'Content-Type',
+      // Limite de tamanho assinado na URL de upload dos rascunhos do catálogo.
+      'x-goog-content-length-range',
       'x-goog-meta-cache-control',
       'x-goog-meta-firebasestoragedownloadtokens',
     ],
