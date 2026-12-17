@@ -5,6 +5,7 @@ import { plural } from '@/lib/plural';
 import { bipe } from '@/lib/bipe';
 import { variantLabel } from '@/lib/variantLabel';
 import { codigoLegivel, type Peca } from '@/lib/pecas';
+import { avisoFalhas, enviarEmLotes } from '@/lib/lotesPecas';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
 import { useInventoryItems } from '@/components/painel/useInventoryItems';
@@ -25,7 +26,6 @@ interface Rascunho { escopo: string; codigos: string[] }
 
 /** O bipado fica no aparelho: recarregar a página no meio não perde a contagem. */
 const CHAVE = 'inventario-pecas';
-const LOTE = 200;
 
 function lerRascunho(): Rascunho {
   try {
@@ -38,14 +38,11 @@ function salvarRascunho(r: Rascunho) {
   try { localStorage.setItem(CHAVE, JSON.stringify(r)); } catch { /* só conveniência */ }
 }
 
-async function emLotes(url: string, codigos: string[]): Promise<{ ok: boolean; erro?: string; baixa: number }> {
-  let baixa = 0;
-  for (let i = 0; i < codigos.length; i += LOTE) {
-    const { res, data } = await callApi<{ baixa: number }>(url, { method: 'POST', body: { codigos: codigos.slice(i, i + LOTE) } });
-    if (!res.ok) return { ok: false, erro: data.error, baixa };
-    baixa += data.baixa ?? 0;
-  }
-  return { ok: true, baixa };
+function emLotes(url: string, codigos: string[]) {
+  return enviarEmLotes(codigos, async parte => {
+    const { res, data } = await callApi<{ baixa: number }>(url, { method: 'POST', body: { codigos: parte } });
+    return { ok: res.ok, erro: data.error, baixa: data.baixa };
+  });
 }
 
 /**
@@ -114,15 +111,17 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
   async function conferir(depois: { tipo: 'ok' | 'erro'; texto: string } | null = null) {
     setOcupado(true);
     setAviso(null);
+    // A ação já mudou o estoque: se a conferência falhar, não some o que aconteceu.
+    const antes = (erro: string) => depois ? `${depois.texto} ${erro} A lista abaixo pode estar desatualizada.` : erro;
     try {
       const { res, data } = await callApi<Resumo>('/api/painel/pecas/inventario', {
         method: 'POST', body: { codigos, skus: escopo ? [escopo] : [] },
       });
-      if (!res.ok) { setAviso({ tipo: 'erro', texto: data.error ?? 'Não foi possível conferir.' }); return; }
+      if (!res.ok) { setAviso({ tipo: 'erro', texto: antes(data.error ?? 'Não foi possível conferir.') }); return; }
       setResumo(data as Resumo);
       setAviso(depois);
     } catch {
-      setAviso({ tipo: 'erro', texto: 'Sem conexão. O bipado continua salvo; tente de novo.' });
+      setAviso({ tipo: 'erro', texto: antes('Sem conexão. O bipado continua salvo; tente de novo.') });
     } finally {
       setOcupado(false);
     }
@@ -140,8 +139,11 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
     setOcupado(true);
     try {
       const r = await emLotes('/api/painel/pecas/perdidas', resumo.faltando.map(p => p.codigo));
-      if (!r.ok) { setAviso({ tipo: 'erro', texto: r.erro ?? 'Não foi possível dar baixa.' }); return; }
-      await conferir({ tipo: 'ok', texto: `${plural(n, 'peça saiu', 'peças saíram')} como ${n === 1 ? 'perdida' : 'perdidas'}.` });
+      if (!r.feitos.length) { setAviso({ tipo: 'erro', texto: r.erros.join(' ') || 'Não foi possível dar baixa.' }); return; }
+      const feitas = r.feitos.length;
+      const ok = `${plural(feitas, 'peça saiu', 'peças saíram')} como ${feitas === 1 ? 'perdida' : 'perdidas'}.`;
+      // Confere de novo: as que falharam continuam em "Não apareceram".
+      await conferir(r.falharam.length ? { tipo: 'erro', texto: `${ok} ${avisoFalhas(r)}` } : { tipo: 'ok', texto: ok });
     } catch {
       setAviso({ tipo: 'erro', texto: 'Sem conexão. Confira de novo antes de repetir.' });
     } finally {
@@ -153,8 +155,9 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
     setOcupado(true);
     try {
       const r = await emLotes('/api/painel/pecas/desfazer', pecas.map(p => p.codigo));
-      if (!r.ok) { setAviso({ tipo: 'erro', texto: r.erro ?? 'Não foi possível devolver ao estoque.' }); return; }
-      await conferir({ tipo: 'ok', texto: `${plural(pecas.length, 'peça voltou', 'peças voltaram')} ao estoque.` });
+      if (!r.feitos.length) { setAviso({ tipo: 'erro', texto: r.erros.join(' ') || 'Não foi possível devolver ao estoque.' }); return; }
+      const ok = `${plural(r.feitos.length, 'peça voltou', 'peças voltaram')} ao estoque.`;
+      await conferir(r.falharam.length ? { tipo: 'erro', texto: `${ok} ${avisoFalhas(r)}` } : { tipo: 'ok', texto: ok });
     } catch {
       setAviso({ tipo: 'erro', texto: 'Sem conexão. Tente de novo.' });
     } finally {
