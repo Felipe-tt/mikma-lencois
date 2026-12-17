@@ -59,6 +59,11 @@ export function cpfBlindIndex(cpf: string): string {
   return createHmac('sha256', key()).update(`cpf:${cpf.replace(/\D/g, '')}`).digest('base64url');
 }
 
+/** HMAC do e-mail (minúsculo, sem espaços), com rótulo próprio. */
+export function emailBlindIndex(email: string): string {
+  return createHmac('sha256', key()).update(`email:${email.trim().toLowerCase()}`).digest('base64url');
+}
+
 /** CPF e telefone de um perfil, já abertos (aceita perfil antigo, em claro). */
 export function readPii(profile: Record<string, unknown> | undefined | null): { cpf: string; phone: string } {
   const p = profile ?? {};
