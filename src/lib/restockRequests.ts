@@ -2,7 +2,8 @@ import { createHash } from 'crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { sendEmail, emailEnabled } from '@/lib/email';
-import { emailLayout, emailSection, emailParagraph, emailCta, emailSignature, BASE_URL } from '@/lib/email/layout';
+import { emailLayout, emailSection, emailParagraph, emailCta, emailSignature, BASE_URL, CONTACT_EMAIL } from '@/lib/email/layout';
+import { isOptedOut, unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { escapeHtml } from '@/lib/html';
 import { SIZE_LABEL } from '@/lib/productOptions';
 
@@ -26,7 +27,7 @@ export function restockRequestId(productId: string, variantId: string, email: st
 
 interface RequestDoc { productId: string; variantId: string; email: string; createdAt: string; attempts?: number; claimedAt?: string }
 
-export function restockEmail(productName: string, variantLabel: string, productUrl: string): { subject: string; html: string; text: string } {
+export function restockEmail(productName: string, variantLabel: string, productUrl: string, optOutUrl = ''): { subject: string; html: string; text: string } {
   const full = variantLabel ? `${productName} (${variantLabel})` : productName;
   const name = escapeHtml(full);
   return {
@@ -39,9 +40,10 @@ export function restockEmail(productName: string, variantLabel: string, productU
           + emailParagraph('As unidades são limitadas e vendem por ordem de compra, então vale garantir logo.', { muted: true })
           + emailCta('Ver o produto', productUrl),
       }) + emailSignature(),
-      { preheader: `${full} voltou ao estoque`, footerNote: 'Você pediu este aviso na página do produto. Ele é enviado uma vez só.' },
+      { preheader: `${full} voltou ao estoque`, footerNote: 'Você pediu este aviso na página do produto. Ele é enviado uma vez só.', unsubscribeUrl: optOutUrl || undefined },
     ),
-    text: `${full} voltou ao estoque.\n\nVer o produto: ${productUrl}\n\nVocê pediu este aviso na página do produto. Ele é enviado uma vez só.`,
+    text: `${full} voltou ao estoque.\n\nVer o produto: ${productUrl}\n\nVocê pediu este aviso na página do produto. Ele é enviado uma vez só.`
+      + (optOutUrl ? `\n\nNão quero mais receber estes e-mails: ${optOutUrl}` : ''),
   };
 }
 
@@ -137,7 +139,8 @@ async function notifySku(
     if (!p || p.active !== true) return false;
     const v = (p.variants as Array<{ id: string; size?: string; colorName?: string }> | undefined)?.find(x => x.id === variantId);
     const label = v ? [v.size ? (SIZE_LABEL[v.size] ?? v.size) : '', v.colorName ?? ''].filter(Boolean).join(' · ') : '';
-    const { subject, html, text } = restockEmail(String(p.name ?? 'Produto'), label, `${BASE_URL}/produtos/${productId}`);
+    const productName = String(p.name ?? 'Produto');
+    const productUrl = `${BASE_URL}/produtos/${productId}`;
 
     for (const d of group) {
       result.checked++;
@@ -146,10 +149,15 @@ async function notifySku(
         await d.ref.delete().catch(() => {});
         continue;
       }
+      if (await isOptedOut((d.data() as RequestDoc).email)) {
+        // Saiu da lista dos e-mails não essenciais: não avisa.
+        await d.ref.delete().catch(() => {});
+        continue;
+      }
       const r = await claim(d.ref);
       if (!r) continue;
       try {
-        await sendEmail({ to: r.email, subject, html, text });
+        await sendEmail({ to: r.email, ...restockEmail(productName, label, productUrl, unsubscribeUrl(r.email)), replyTo: CONTACT_EMAIL, unsubscribe: true });
       } catch (err) {
         result.errors++;
         const code = (err as { code?: string }).code ?? '';

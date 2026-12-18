@@ -54,6 +54,14 @@ export function guestAccessMac(body: string): string {
   return createHmac('sha256', key()).update(`guest-access:${body}`).digest('base64url');
 }
 
+/**
+ * Descadastro de e-mails não essenciais (lib/email/unsubscribe.ts): o id da
+ * lista de quem saiu e a assinatura do link, cada um com rótulo próprio.
+ */
+export function emailOptOutMac(label: 'id' | 'link', value: string): string {
+  return createHmac('sha256', key()).update(`email-optout-${label}:${value}`).digest('base64url');
+}
+
 /** HMAC do CPF (só dígitos): igual para o mesmo CPF, sem revelar qual é. */
 export function cpfBlindIndex(cpf: string): string {
   return createHmac('sha256', key()).update(`cpf:${cpf.replace(/\D/g, '')}`).digest('base64url');

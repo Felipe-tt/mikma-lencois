@@ -4,6 +4,7 @@ import { sendEmail, emailEnabled } from '@/lib/email';
 import { BASE_URL, CONTACT_EMAIL, emailCta, emailLayout, emailParagraph, emailSection, emailSignature, shortOrderId } from '@/lib/email/layout';
 import { escapeHtml } from '@/lib/html';
 import { googleUrl } from '@/lib/googleProfile';
+import { isOptedOut, unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 
 /**
@@ -29,12 +30,14 @@ const RECIPIENT_ERRORS = new Set(['validation_error', 'missing_required_field', 
 
 interface PendingProduct { productId: string; productName: string }
 
+const optOutLine = (url: string) => (url ? `\n\nNão quero mais receber estes e-mails: ${url}` : '');
+
 const googleBlock = (url: string) =>
   emailParagraph('Gostou da loja? Uma avaliação no Google ajuda muito quem está conhecendo a gente.', { muted: true })
   + emailCta('Avaliar a loja no Google', url, { secondary: true });
 
 /** Para quem comprou sem cadastro: só o convite para avaliar a loja no Google. */
-function googleReviewEmail(name: string, orderId: string, url: string): { subject: string; html: string; text: string } {
+function googleReviewEmail(name: string, orderId: string, url: string, optOutUrl = ''): { subject: string; html: string; text: string } {
   const id = shortOrderId(orderId);
   const html = emailLayout(
     emailSection({
@@ -44,11 +47,11 @@ function googleReviewEmail(name: string, orderId: string, url: string): { subjec
         + emailParagraph('Sua avaliação ajuda outras pessoas a conhecer a loja e leva menos de um minuto.', { muted: true })
         + emailCta('Avaliar a loja no Google', url),
     }) + emailSignature(),
-    { preheader: 'Leva menos de um minuto e ajuda outras pessoas a conhecer a loja.', footerNote: 'Este é o único lembrete de avaliação deste pedido.' },
+    { preheader: 'Leva menos de um minuto e ajuda outras pessoas a conhecer a loja.', footerNote: 'Este é o único lembrete de avaliação deste pedido.', unsubscribeUrl: optOutUrl || undefined },
   );
   const text = `Olá, ${name}! Já faz alguns dias que o seu pedido #${id} chegou. Se gostou, conta no Google: ${url}
 
-Este é o único lembrete de avaliação deste pedido.`;
+Este é o único lembrete de avaliação deste pedido.${optOutLine(optOutUrl)}`;
   return { subject: 'O que achou da sua compra?', html, text };
 }
 
@@ -56,7 +59,7 @@ Este é o único lembrete de avaliação deste pedido.`;
  * `accessUrl`: convidado. Os links vão para o pedido (que abre sem senha) e
  * ele avalia de lá; na página do produto, sem a sessão, não teria como.
  */
-export function reviewReminderEmail(name: string, orderId: string, products: PendingProduct[], googleReviewUrl = '', accessUrl = ''): { subject: string; html: string; text: string } {
+export function reviewReminderEmail(name: string, orderId: string, products: PendingProduct[], googleReviewUrl = '', accessUrl = '', optOutUrl = ''): { subject: string; html: string; text: string } {
   const id = shortOrderId(orderId);
   const one = products.length === 1;
   const links = products.map(p => ({ ...p, url: accessUrl || `${BASE_URL}/produtos/${encodeURIComponent(p.productId)}#avaliacoes` }));
@@ -73,12 +76,13 @@ export function reviewReminderEmail(name: string, orderId: string, products: Pen
         + (one || accessUrl ? emailCta('Avaliar minha compra', links[0].url) : emailCta('Ver meus pedidos', `${BASE_URL}/conta/pedidos`))
         + (googleReviewUrl ? googleBlock(googleReviewUrl) : ''),
     }) + emailSignature(),
-    { preheader: 'Leva menos de um minuto e ajuda outras pessoas a escolher.', footerNote: 'Este é o único lembrete de avaliação deste pedido.' },
+    { preheader: 'Leva menos de um minuto e ajuda outras pessoas a escolher.', footerNote: 'Este é o único lembrete de avaliação deste pedido.', unsubscribeUrl: optOutUrl || undefined },
   );
   const text = `Olá, ${name}! Já faz alguns dias que o seu pedido #${id} chegou. Conta pra gente o que achou:\n\n`
     + links.map(p => `${p.productName}: ${p.url}`).join('\n')
     + (googleReviewUrl ? `\n\nGostou da loja? Avalie no Google: ${googleReviewUrl}` : '')
-    + '\n\nEste é o único lembrete de avaliação deste pedido.';
+    + '\n\nEste é o único lembrete de avaliação deste pedido.'
+    + optOutLine(optOutUrl);
   // "de" sem artigo: o nome do produto pode ser masculino ou feminino
   // ("Fronha Avulsa"), e "do" errava o gênero.
   return { subject: one ? `Conte o que achou de ${links[0].productName}` : 'O que achou da sua compra?', html, text };
@@ -173,12 +177,16 @@ export async function sendReviewReminders(now = new Date()): Promise<{ checked: 
       const guest = !!user && !user.providerData.length;
       const accessUrl = guest ? guestOrderLink(doc.id, order.userId, profile, GUEST_EMAIL_LINK_TTL_MS) : undefined;
       if (!user || !email || (guest && !accessUrl && !googleReview)) { result.skipped++; await mark('sem login'); continue; }
+      // Saiu da lista dos e-mails não essenciais (link do rodapé ou o
+      // "cancelar inscrição" do Gmail): não recebe o lembrete.
+      if (await isOptedOut(email)) { result.skipped++; await mark('descadastrado'); continue; }
 
       const name = (profile?.name ?? user.displayName ?? '').split(' ')[0] || 'cliente';
       const pending = [...products].map(([productId, productName]) => ({ productId, productName }));
+      const optOutUrl = unsubscribeUrl(email);
       const payload = guest && !accessUrl
-        ? googleReviewEmail(name, doc.id, googleReview)
-        : reviewReminderEmail(name, doc.id, pending, googleReview, accessUrl);
+        ? googleReviewEmail(name, doc.id, googleReview, optOutUrl)
+        : reviewReminderEmail(name, doc.id, pending, googleReview, accessUrl, optOutUrl);
       // Marca antes de enviar, numa transação: duas rodadas juntas não
       // mandam dois e-mails, e uma falha ao marcar depois do envio não faz
       // o lembrete sair de novo no dia seguinte.
@@ -190,7 +198,7 @@ export async function sendReviewReminders(now = new Date()): Promise<{ checked: 
       });
       if (!claimed) continue;
       try {
-        await sendEmail({ to: email, ...payload, from: 'noreply', replyTo: CONTACT_EMAIL });
+        await sendEmail({ to: email, ...payload, from: 'noreply', replyTo: CONTACT_EMAIL, unsubscribe: true });
       } catch (err) {
         result.errors++;
         const code = (err as { code?: string }).code ?? '';
