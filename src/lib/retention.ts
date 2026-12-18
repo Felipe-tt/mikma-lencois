@@ -5,6 +5,7 @@ import { piiPatch } from '@/lib/piiCrypto';
 import { deleteConversation } from '@/lib/email/deleteConversation';
 import type { StoredFiles } from '@/lib/storageFiles';
 import { DRAFT_IMAGE_PATH_RE } from '@/lib/catalogDraft';
+import { custosTrocaRef } from '@/lib/returns/custosTroca';
 
 /**
  * Prazos de retenção (LGPD), os mesmos da Política de Privacidade:
@@ -305,6 +306,8 @@ export async function runRetention(db: Firestore, auth: Auth, now = new Date(), 
     const fotos = (t.get('fotos') as unknown[] | undefined) ?? [];
     await Promise.all(fotos.filter((f): f is string => typeof f === 'string').map(f => files.deletePath(f)));
     await t.ref.delete();
+    // Custo da coleta pela Uber (lib/returns/custosTroca.ts) sai junto.
+    await custosTrocaRef(t.ref).delete();
     r.returnsDeleted++;
   }
 

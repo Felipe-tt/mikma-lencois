@@ -78,6 +78,22 @@ describe('recomputeShippingLedger', () => {
     expect(await recomputeShippingLedger()).toMatchObject({ collectedCents: 2000, spentCents: 2700, balanceCents: -700 });
   });
 
+  it('coleta nova: o valor vem dos custos internos da troca, sem ler os de troca sem coleta', async () => {
+    seed('orders/o1', { status: 'delivered', shippingCents: 2000, delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'd1' } });
+    seed('orders/o1/interno/custos', { shippingCostCents: 1500 });
+    seed('returns/nova', { orderId: 'o1', coletaUber: { deliveryId: 'c1' } });
+    seed('returns/nova/interno/custos', { coletaDeliveryId: 'c1', coletaFeeCents: 1200, coletaSandbox: false });
+    // Teste da Uber, custo de corrida antiga e troca antiga.
+    seed('returns/teste', { orderId: 'o1', coletaUber: { deliveryId: 'c2' } });
+    seed('returns/teste/interno/custos', { coletaDeliveryId: 'c2', coletaFeeCents: 999, coletaSandbox: true });
+    seed('returns/trocada', { orderId: 'o1', coletaUber: { deliveryId: 'c4', feeCents: 300, sandbox: false } });
+    seed('returns/trocada/interno/custos', { coletaDeliveryId: 'c3', coletaFeeCents: 5000, coletaSandbox: false });
+    // Coleta cancelada (sem coletaUber): custo que sobrou não conta.
+    seed('returns/cancelada', { orderId: 'o1' });
+    seed('returns/cancelada/interno/custos', { coletaDeliveryId: 'c5', coletaFeeCents: 7000, coletaSandbox: false });
+    expect(await recomputeShippingLedger()).toMatchObject({ collectedCents: 2000, spentCents: 3000 });
+  });
+
   it('sem pedido nenhum fica zerado e não chama getAll vazio', async () => {
     expect(await recomputeShippingLedger()).toMatchObject({ collectedCents: 0, spentCents: 0, balanceCents: 0 });
   });

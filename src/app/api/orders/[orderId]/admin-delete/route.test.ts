@@ -57,6 +57,7 @@ describe('POST /api/orders/[orderId]/admin-delete', () => {
     seed('notifications/seller/items/n1', { orderId: ID });
     seed('notifications/seller/items/n2', { orderId: 'outro' });
     seed('returns/r1', { orderId: ID });
+    seed('returns/r1/interno/custos', { coletaDeliveryId: 'c1', coletaFeeCents: 1200 });
     expect((await del()).status).toBe(200);
     expect(read(`orders/${ID}`)).toBeUndefined();
     expect(read(`orders/${ID}/interno/custos`)).toBeUndefined();
@@ -66,6 +67,7 @@ describe('POST /api/orders/[orderId]/admin-delete', () => {
     expect(liberarPecasDoPedido).toHaveBeenCalledWith(ID);
     expect(paths('notifications/seller/items/')).toEqual(['notifications/seller/items/n2']);
     expect(read('returns/r1')).toBeUndefined();
+    expect(read('returns/r1/interno/custos')).toBeUndefined();
     expect(recomputeShippingLedger).toHaveBeenCalledTimes(1);
   });
 

@@ -1113,3 +1113,52 @@ describe('dados novos: CPF do pedido, fila da NF-e, custos internos, cache e ras
     await assertFails(updateDoc(doc(vendedorSemSegundaEtapa(), 'returns/r1'), { status: 'recusada' }));
   });
 });
+
+describe('returns/{id}/interno/custos: custo da coleta pela Uber', () => {
+  const custos = 'returns/r1/interno/custos';
+  const agora = Math.floor(Date.now() / 1000);
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'returns/r1'), {
+        userId: 'buyer1', orderId: 'o1', status: 'aprovada', devolverPor: 'uber', coletaUber: { deliveryId: 'c1' },
+      });
+      await setDoc(doc(ctx.firestore(), custos), { coletaDeliveryId: 'c1', coletaFeeCents: 1500, coletaSandbox: false });
+    });
+  });
+
+  it('CRÍTICO: o dono lê a troca, mas não o custo; nem convidado, outro cliente ou visitante', async () => {
+    const dono = testEnv.authenticatedContext('buyer1', { role: 'buyer' }).firestore();
+    await assertSucceeds(getDoc(doc(dono, 'returns/r1')));
+    const contas = [
+      dono,
+      testEnv.authenticatedContext('buyer1', { firebase: { sign_in_provider: 'anonymous' } }).firestore(),
+      testEnv.authenticatedContext('buyer2', { role: 'buyer' }).firestore(),
+      testEnv.unauthenticatedContext().firestore(),
+      testEnv.authenticatedContext('seller1', { role: 'seller', firebase: { sign_in_provider: 'password' } }).firestore(),
+    ];
+    for (const db of contas) {
+      await assertFails(getDoc(doc(db, custos)));
+      await assertFails(getDocs(collection(db, 'returns/r1/interno')));
+      await assertFails(setDoc(doc(db, custos), { coletaFeeCents: 0 }));
+    }
+  });
+
+  it('equipe com segunda etapa lê, mas ninguém grava nem apaga pelo app', async () => {
+    for (const role of ['seller', 'admin']) {
+      const db = testEnv.authenticatedContext(`${role}1`, { role, ...MFA }).firestore();
+      await assertSucceeds(getDoc(doc(db, custos)));
+      await assertFails(updateDoc(doc(db, custos), { coletaFeeCents: 0 }));
+      await assertFails(setDoc(doc(db, 'returns/r1/interno/outro'), { x: 1 }));
+      await assertFails(deleteDoc(doc(db, custos)));
+    }
+  });
+
+  it('vendedor removido da equipe não lê com o token antigo', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'staffRevoked/seller1'), { at: Timestamp.fromMillis(agora * 1000) });
+    });
+    const antigo = testEnv.authenticatedContext('seller1', { role: 'seller', auth_time: agora - 600, ...MFA }).firestore();
+    await assertFails(getDoc(doc(antigo, custos)));
+  });
+});

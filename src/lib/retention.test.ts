@@ -273,6 +273,8 @@ describe('retenção (LGPD)', () => {
         velha: { createdAt: daysAgo(6 * 365), fotos: ['returns/u1/1_0.jpg', 'returns/u1/1_1.jpg'] },
         nova: { createdAt: daysAgo(40), fotos: ['returns/u2/2_0.jpg'] },
       },
+      'returns/velha/interno': { custos: { coletaDeliveryId: 'c1', coletaFeeCents: 1200 } },
+      'returns/nova/interno': { custos: { coletaDeliveryId: 'c2', coletaFeeCents: 900 } },
     };
     const files = fakeFiles();
     const r = await runRetention(fakeDb(data) as never, fakeAuth([]) as never, NOW, files);
@@ -285,6 +287,9 @@ describe('retenção (LGPD)', () => {
     expect(files.privatized).toEqual(['email-attachments/']);
     expect(r.attachmentsPrivatized).toBe(2);
     expect(Object.keys(data.returns)).toEqual(['nova']);
+    // O custo da coleta pela Uber sai junto com a troca.
+    expect(data['returns/velha/interno']).toEqual({});
+    expect(Object.keys(data['returns/nova/interno'])).toEqual(['custos']);
     expect(files.paths).toEqual(['returns/u1/1_0.jpg', 'returns/u1/1_1.jpg']);
   });
 
