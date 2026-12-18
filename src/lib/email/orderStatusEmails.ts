@@ -95,7 +95,7 @@ export function buildShipped(order: OrderDoc, name: string, now = new Date(), li
   return {
     subject: orderSubject(id, 'despachado'),
     html,
-    text: `Olá, ${name}! Pedido #${id} despachado.${eta ? ` Previsão de entrega: até ${eta}.` : ''}${code ? ` Rastreio: ${code}` : ''} Veja em: ${url}`,
+    text: `Olá, ${name}! Pedido #${id} despachado.${eta ? ` Previsão de entrega: até ${eta}.` : ''}${code ? ` Rastreio: ${code}${rastreioUrl ? ` (${rastreioUrl})` : ''}.` : ''} Acompanhe em: ${url}`,
   };
 }
 
@@ -231,7 +231,7 @@ export function buildPixPending(
     text: [
       `Olá, ${name}! Recebemos seu pedido #${id}. Falta só o pagamento via PIX (${formatCurrency(order.totalCents)}).`, '',
       'PIX copia e cola:', pix.copyPaste, '',
-      ...(expLabel ? [`Válido até ${expLabel}.`, ''] : []),
+      ...(expLabel ? [`Válido até ${expLabel}. Depois disso, gere um novo código na página do pedido.`, ''] : []),
       `Ver pedido e QR Code: ${url}`,
     ].join('\n'),
   };
@@ -247,7 +247,7 @@ export function buildPixExpired(order: Pick<Order, 'id' | 'totalCents'>, name: s
       eyebrow: `Pedido #${id}`,
       title: 'O PIX expirou',
       html: `
-        ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>. O tempo de pagamento do pedido (${total}) acabou, mas ainda dá tempo: gere um novo código PIX na página do pedido.`)}
+        ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>. O código PIX do seu pedido (${total}) venceu, mas você ainda pode pagar: gere um novo código na página do pedido.`)}
         ${emailParagraph('O pedido é cancelado automaticamente se não for pago em até 48h após a criação.', { muted: true })}
         ${emailCta('Gerar novo PIX', url)}`,
     })}
@@ -378,7 +378,7 @@ export function buildPaymentReminder(
     html,
     text: [
       `Olá, ${name}. Seu pedido #${id} (${total}) ainda não foi pago.`,
-      'Se o pagamento não for feito em 24 horas, o pedido é cancelado.',
+      'Se o pagamento não for feito em 24 horas, o pedido é cancelado e os itens voltam para a loja.',
       '', `Pagar agora: ${url}`,
     ].join('\n'),
   };
@@ -390,7 +390,7 @@ export function buildRefunded(order: Pick<Order, 'id' | 'totalCents'>, name: str
   const url = link ?? orderUrl(order);
   const total = formatCurrency(order.totalCents);
   const when = method === 'card'
-    ? 'No cartão, o valor aparece na fatura em até duas faturas, conforme o banco.'
+    ? 'No cartão, o valor aparece em até duas faturas, conforme o banco.'
     : method === 'pix'
       ? 'No PIX, o valor volta para a conta que fez o pagamento.'
       : 'A devolução foi feita pelo mesmo meio do pagamento.';
@@ -423,12 +423,12 @@ export function buildDuplicateRefunded(order: Pick<Order, 'id'>, name: string, m
   const what = amount ? `os <strong>${amount}</strong> pagos a mais` : 'o pagamento feito a mais';
   const whatText = amount ? `os ${amount} pagos a mais` : 'o pagamento feito a mais';
   const when = method === 'card'
-    ? 'No cartão, o valor aparece na fatura em até duas faturas, conforme o banco.'
+    ? 'No cartão, o valor aparece em até duas faturas, conforme o banco.'
     : 'No PIX, o valor volta para a conta que fez o pagamento.';
   const html = emailLayout(`
     ${emailSection({
       eyebrow: `Pedido #${id}`,
-      title: 'Devolvemos o pagamento em dobro',
+      title: 'Devolvemos o pagamento duplicado',
       html: `
         ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>. O pedido #${id} foi pago duas vezes, e já devolvemos ${what}.`)}
         ${emailCallout(`<p style="margin:0;font-size:14px;color:#2C1F14;line-height:1.6;">${when} Seu pedido continua confirmado e segue normalmente.</p>`)}
@@ -437,7 +437,7 @@ export function buildDuplicateRefunded(order: Pick<Order, 'id'>, name: string, m
     })}
     ${emailSignature()}`, { preheader: `Devolvemos ${amount ?? 'o pagamento'} pago a mais no pedido #${id}.` });
   return {
-    subject: orderSubject(id, 'com pagamento em dobro devolvido'),
+    subject: orderSubject(id, 'com pagamento duplicado devolvido'),
     html,
     text: [`Olá, ${name}. O pedido #${id} foi pago duas vezes, e já devolvemos ${whatText}.`, when, 'Seu pedido continua confirmado e segue normalmente.', '', 'Dúvidas? Responda este e-mail.', `Pedido: ${url}`].join('\n'),
   };

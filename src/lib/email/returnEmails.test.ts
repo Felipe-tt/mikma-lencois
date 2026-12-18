@@ -43,6 +43,14 @@ describe('buildTrocaEmail', () => {
     const m = buildTrocaEmail({ ...base, kind: 'coleta', devolverPor: 'uber', coletaUrl: 'https://track.uber.com/x' });
     expect(m.subject).toMatch(/^Entregador a caminho/);
     expect(m.html).toContain('https://track.uber.com/x');
+    expect(m.text).toContain('https://track.uber.com/x');
+  });
+
+  it('devolução: botão diz devolução e o texto explica como o dinheiro volta', () => {
+    const m = buildTrocaEmail({ ...base, type: 'devolucao', kind: 'chegou' });
+    expect(m.html).toContain('Acompanhar devolução');
+    expect(m.html).not.toContain('Acompanhar troca');
+    expect(buildTrocaEmail({ ...base, type: 'devolucao', kind: 'concluida' }).text).toMatch(/mesmo meio de pagamento/);
   });
 
   it('loja: aprovada traz o endereço da loja', () => {
