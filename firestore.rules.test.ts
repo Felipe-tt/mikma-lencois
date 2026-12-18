@@ -1113,3 +1113,17 @@ describe('dados novos: CPF do pedido, fila da NF-e, custos internos, cache e ras
     await assertFails(updateDoc(doc(vendedorSemSegundaEtapa(), 'returns/r1'), { status: 'recusada' }));
   });
 });
+
+describe('emailOptOuts/{id}', () => {
+  it('lista de descadastro: só a API (Admin SDK) lê e grava', async () => {
+    const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
+    const admin = testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'emailOptOuts/x1'), { createdAt: '2026-01-01T00:00:00.000Z' });
+    });
+    await assertFails(getDoc(doc(buyer.firestore(), 'emailOptOuts/x1')));
+    await assertFails(getDocs(collection(admin.firestore(), 'emailOptOuts')));
+    await assertFails(setDoc(doc(testEnv.unauthenticatedContext().firestore(), 'emailOptOuts/x2'), { createdAt: 'x' }));
+    await assertFails(deleteDoc(doc(admin.firestore(), 'emailOptOuts/x1')));
+  });
+});

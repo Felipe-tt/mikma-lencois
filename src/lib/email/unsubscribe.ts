@@ -54,9 +54,18 @@ export function unsubscribeHeaders(email: string): Record<string, string> {
 }
 
 export async function isOptedOut(email: string): Promise<boolean> {
-  return (await adminDb.collection(EMAIL_OPT_OUTS).doc(optOutId(email)).get()).exists;
+  return (await optedOutAt(email)) !== null;
+}
+
+/** Quando o e-mail saiu da lista (ISO), ou null se não saiu. */
+export async function optedOutAt(email: string): Promise<string | null> {
+  const snap = await adminDb.collection(EMAIL_OPT_OUTS).doc(optOutId(email)).get();
+  if (!snap.exists) return null;
+  return String((snap.data() as { createdAt?: string } | undefined)?.createdAt ?? '');
 }
 
 export async function optOut(id: string, now = new Date()): Promise<void> {
+  // Data de agora mesmo se já estava na lista: um avise-me pedido entre um
+  // descadastro e outro não sai (ver restockRequests.ts).
   await adminDb.collection(EMAIL_OPT_OUTS).doc(id).set({ createdAt: now.toISOString() }, { merge: true });
 }

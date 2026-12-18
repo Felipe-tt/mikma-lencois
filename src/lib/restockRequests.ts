@@ -3,7 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { emailLayout, emailSection, emailParagraph, emailCta, emailSignature, BASE_URL, CONTACT_EMAIL } from '@/lib/email/layout';
-import { isOptedOut, unsubscribeUrl } from '@/lib/email/unsubscribe';
+import { optedOutAt, unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { escapeHtml } from '@/lib/html';
 import { SIZE_LABEL } from '@/lib/productOptions';
 
@@ -149,8 +149,13 @@ async function notifySku(
         await d.ref.delete().catch(() => {});
         continue;
       }
-      if (await isOptedOut((d.data() as RequestDoc).email)) {
-        // Saiu da lista dos e-mails não essenciais: não avisa.
+      const pending = d.data() as RequestDoc;
+      const outAt = await optedOutAt(pending.email);
+      if (outAt !== null && !(pending.createdAt > outAt)) {
+        // Saiu da lista dos e-mails não essenciais depois de pedir: não
+        // avisa. Pedir o aviso de novo na página do produto (createdAt
+        // novo) vale como novo consentimento só para este aviso; o
+        // lembrete de avaliação continua bloqueado.
         await d.ref.delete().catch(() => {});
         continue;
       }

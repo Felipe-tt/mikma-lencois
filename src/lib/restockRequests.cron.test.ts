@@ -158,7 +158,7 @@ describe('avise-me: cron', () => {
   it('leva o descadastro em um clique e não avisa quem saiu da lista', async () => {
     pedido('a', 'p1', 'v1');
     pedido('b', 'p1', 'v1');
-    db.set(`emailOptOuts/${optOutId('B@exemplo.com ')}`, { createdAt: recent() });
+    db.set(`emailOptOuts/${optOutId('B@exemplo.com ')}`, { createdAt: new Date().toISOString() });
     const r = await notifyRestockRequests();
     expect(r.notified).toBe(1);
     expect(sendEmail).toHaveBeenCalledTimes(1);
@@ -170,5 +170,14 @@ describe('avise-me: cron', () => {
     expect(mail.html).toContain('/api/email/descadastrar?t=');
     // Pedido de quem saiu é descartado, sem e-mail.
     expect(db.has('restockRequests/b')).toBe(false);
+  });
+
+  it('pedir o aviso de novo depois de sair da lista vale como novo consentimento', async () => {
+    const saiu = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    db.set(`emailOptOuts/${optOutId('a@exemplo.com')}`, { createdAt: saiu });
+    pedido('a', 'p1', 'v1'); // pedido ontem, depois do descadastro
+    const r = await notifyRestockRequests();
+    expect(r.notified).toBe(1);
+    expect((sendEmail.mock.calls[0][0] as { to: string }).to).toBe('a@exemplo.com');
   });
 });

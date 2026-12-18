@@ -40,6 +40,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Produto indisponível' }, { status: 404 });
   }
 
+  // createdAt novo a cada pedido: pedir de novo depois de se descadastrar
+  // vale como consentimento para este aviso (o cron compara as datas).
   await adminDb.collection(RESTOCK_REQUESTS).doc(restockRequestId(id, variantId, email)).set({
     productId: id,
     variantId,
