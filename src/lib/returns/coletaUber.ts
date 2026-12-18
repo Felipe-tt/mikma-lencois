@@ -2,6 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { avisarCliente } from './avisarCliente';
+import { custosTrocaRef } from './custosTroca';
 
 /**
  * Status da Uber na coleta de uma troca (o entregador busca na casa do
@@ -47,6 +48,8 @@ export async function aplicarStatusColeta(deliveryId: string, uberStatus: string
     } else if (e.tipo === 'cancelada') {
       // A próxima chamada precisa de referência nova (a mesma devolveria a corrida cancelada).
       tx.update(ref, { coletaUber: FieldValue.delete(), 'avisos.coleta': FieldValue.delete(), coletaTentativas: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() });
+      // O custo da corrida cancelada sai junto (lib/returns/custosTroca.ts).
+      tx.delete(custosTrocaRef(ref));
     }
     return e;
   });

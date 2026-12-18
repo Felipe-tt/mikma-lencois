@@ -1,7 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/callApi';
+import { CUSTOS_COLLECTION, CUSTOS_DOC, coletaComCustos, type CustosTroca } from '@/lib/returns/custosTroca';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 export interface ColetaUberView {
@@ -30,7 +33,20 @@ const botao = 'self-start border border-ink text-ink text-[11px] font-bold upper
  * Troca de pedido que chegou pela Uber: a loja chama um entregador para
  * buscar as peças na casa do cliente e trazer para a loja.
  */
-export function ColetaUberCard({ returnId, coleta, saving = false }: { returnId: string; coleta?: ColetaUberView; saving?: boolean }) {
+export function ColetaUberCard({ returnId, coleta: coletaTroca, saving = false }: { returnId: string; coleta?: ColetaUberView; saving?: boolean }) {
+  // Valor da corrida: nos custos internos da troca (só a equipe lê); troca
+  // antiga ainda tem em coletaUber.
+  const [custos, setCustos] = useState<CustosTroca | null>(null);
+  const deliveryId = coletaTroca?.deliveryId;
+  useEffect(() => {
+    if (!deliveryId) return;
+    return onSnapshot(
+      doc(db, 'returns', returnId, CUSTOS_COLLECTION, CUSTOS_DOC),
+      snap => setCustos((snap.data() as CustosTroca | undefined) ?? null),
+      err => console.error('[painel/trocas] custos da coleta:', err),
+    );
+  }, [returnId, deliveryId]);
+  const coleta = coletaComCustos(coletaTroca, custos);
   const [busy, setBusy] = useState<'' | 'chamar' | 'cancelar'>('');
   const [error, setError] = useState('');
   const url = `/api/painel/trocas/${returnId}/coleta-uber`;

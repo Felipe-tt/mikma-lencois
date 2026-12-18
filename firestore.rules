@@ -265,6 +265,14 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt',
              'motivoRecusa', 'recusadaEm', 'recebidaEm', 'restocked', 'devolverPor', 'note']);
       allow delete: if false;
+
+      // Custo da coleta pela Uber (valor da corrida, modo de teste): só a
+      // equipe lê, só o servidor grava (lib/returns/custosTroca.ts). A troca
+      // em si o cliente lê, e a regra não esconde campo.
+      match /interno/{docId} {
+        allow read: if isSellerOrAdmin();
+        allow write: if false;
+      }
     }
 
     // ── Settings ─────────────────────────────────────────────────────────────
