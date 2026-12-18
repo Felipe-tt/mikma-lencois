@@ -70,7 +70,11 @@ vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DEL } }
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock('@/lib/email', () => ({ emailEnabled: () => true, sendEmail: (...a: unknown[]) => sendEmail(...a) }));
 
+// Link de descadastro é assinado com a chave de PII.
+process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 5).toString('base64');
+
 const { notifyRestockRequests } = await import('./restockRequests');
+const { optOutId } = await import('@/lib/email/unsubscribe');
 
 const recent = () => new Date(Date.now() - 86_400_000).toISOString();
 function pedido(id: string, productId: string, variantId: string, extra: Data = {}) {
@@ -149,5 +153,31 @@ describe('avise-me: cron', () => {
     await notifyRestockRequests();
     expect(sendEmail).not.toHaveBeenCalled();
     expect(db.has('restockRequests/a')).toBe(true);
+  });
+
+  it('leva o descadastro em um clique e não avisa quem saiu da lista', async () => {
+    pedido('a', 'p1', 'v1');
+    pedido('b', 'p1', 'v1');
+    db.set(`emailOptOuts/${optOutId('B@exemplo.com ')}`, { createdAt: new Date().toISOString() });
+    const r = await notifyRestockRequests();
+    expect(r.notified).toBe(1);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    const mail = sendEmail.mock.calls[0][0] as { to: string; headers?: Record<string, string>; text: string; html: string; replyTo?: string };
+    expect(mail.to).toBe('a@exemplo.com');
+    expect(mail.headers?.['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+    expect(mail.replyTo).toBeTruthy();
+    expect(mail.text).toContain('/api/email/descadastrar?t=');
+    expect(mail.html).toContain('/api/email/descadastrar?t=');
+    // Pedido de quem saiu é descartado, sem e-mail.
+    expect(db.has('restockRequests/b')).toBe(false);
+  });
+
+  it('pedir o aviso de novo depois de sair da lista vale como novo consentimento', async () => {
+    const saiu = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    db.set(`emailOptOuts/${optOutId('a@exemplo.com')}`, { createdAt: saiu });
+    pedido('a', 'p1', 'v1'); // pedido ontem, depois do descadastro
+    const r = await notifyRestockRequests();
+    expect(r.notified).toBe(1);
+    expect((sendEmail.mock.calls[0][0] as { to: string }).to).toBe('a@exemplo.com');
   });
 });

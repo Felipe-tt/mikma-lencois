@@ -38,9 +38,11 @@ interface LayoutOptions {
    * Gmail mostrava "Mikma Lençóis BLUMENAU, SC PEDIDO #…".
    */
   preheader?: string;
+  /** Link de descadastro (e-mails não essenciais, lib/email/unsubscribe.ts). */
+  unsubscribeUrl?: string;
 }
 
-export function emailLayout(body: string, { footerNote, replyHint = true, preheader }: LayoutOptions = {}): string {
+export function emailLayout(body: string, { footerNote, replyHint = true, preheader, unsubscribeUrl }: LayoutOptions = {}): string {
   // Espaços invisíveis depois da prévia: impedem o cliente de completar a
   // linha com o começo do corpo do e-mail.
   const preheaderHtml = preheader
@@ -69,6 +71,7 @@ ${preheaderHtml}
       ${replyHint ? 'Dúvidas? Responda este e-mail ou escreva para ' : 'Dúvidas? Escreva para '}<a href="mailto:${CONTACT_EMAIL}" style="color:${LINK};text-decoration:none;">${CONTACT_EMAIL}</a>
       &nbsp;·&nbsp;<a href="${BASE_URL}" style="color:${LINK};text-decoration:none;">mikma.com.br</a>
       ${footerNote ? `<br><span style="color:${MUTED};">${footerNote}</span>` : ''}
+      ${unsubscribeUrl ? `<br><a href="${escapeHtml(unsubscribeUrl)}" style="color:${LINK};">Não quero mais receber estes e-mails</a>` : ''}
     </p>
   </td></tr>
 

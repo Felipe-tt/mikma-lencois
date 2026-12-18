@@ -44,6 +44,9 @@ test('o aparelho do cadastro só entra na lista; um aparelho novo gera o aviso, 
   expect(JSON.stringify(saved)).not.toContain(cookie!.value);
 
   // Outro aparelho (outro navegador, sem o cookie): aviso para a dona.
+  // O aviso sai uma vez por login (auth_time, em segundos): os dois logins
+  // no mesmo segundo contariam como um só e o teste falharia no CI rápido.
+  await page.waitForTimeout(1100);
   const other = await browser.newContext();
   await prepare(other);
   const phone = await other.newPage();
