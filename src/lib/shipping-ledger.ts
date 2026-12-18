@@ -85,7 +85,7 @@ const SHIPPED_STATUSES = new Set(['shipped', 'delivered']);
 interface LedgerOrder {
   status?: string;
   shippingCents?: number;
-  payment?: { abacateSandbox?: boolean };
+  payment?: { abacateSandbox?: boolean; refundStatus?: string };
   delivery?: UberCostFields & { carrier?: string; realPriceCents?: number; uberSandbox?: boolean };
 }
 
@@ -97,7 +97,9 @@ export function ledgerFromOrders(orders: LedgerOrder[]): { collectedCents: numbe
   let collectedCents = 0;
   let spentCents = 0;
   for (const o of orders) {
-    if (!o.payment?.abacateSandbox && COLLECTED_STATUSES.has(o.status ?? '')) {
+    // Estorno total (devolução inteira ou estorno feito na AbacatePay) devolve
+    // o frete junto, mesmo com o pedido ainda "entregue": não fica no caixa.
+    if (!o.payment?.abacateSandbox && o.payment?.refundStatus !== 'done' && COLLECTED_STATUSES.has(o.status ?? '')) {
       collectedCents += Math.max(0, o.shippingCents ?? 0);
     }
     const d = o.delivery;
@@ -127,7 +129,7 @@ export async function readShippingLedger(): Promise<ShippingLedger> {
   return { collectedCents, spentCents, balanceCents: collectedCents - spentCents, updatedAt: at?.toDate?.().toISOString() };
 }
 
-const ORDER_FIELDS = ['status', 'shippingCents', 'payment.abacateSandbox', 'delivery.carrier', 'delivery.shippingCostCents', 'delivery.realPriceCents',
+const ORDER_FIELDS = ['status', 'shippingCents', 'payment.abacateSandbox', 'payment.refundStatus', 'delivery.carrier', 'delivery.shippingCostCents', 'delivery.realPriceCents',
   'delivery.uberSandbox', 'delivery.uberDirectDeliveryId', 'delivery.uberFinalFeeCents', 'delivery.uberReturn'];
 const CUSTOS_FIELDS = ['shippingCostCents', 'uberFinalFeeCents', 'uberReturnFees', 'realPriceCents'];
 const TROCA_CUSTOS_FIELDS = ['coletaDeliveryId', 'coletaFeeCents', 'coletaSandbox'];
