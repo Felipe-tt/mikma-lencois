@@ -9,7 +9,7 @@ vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi
 type Outcome = 'pass' | 'challenge' | 'block';
 const checkRecaptchaScore = vi.fn(async (..._a: unknown[]): Promise<Outcome> => 'pass');
 vi.mock('@/lib/recaptcha', () => ({ checkRecaptchaScore }));
-type Check = 'ok' | 'wrong' | 'unavailable';
+type Check = 'ok' | 'wrong' | 'disabled' | 'unavailable';
 const checkPasswordServerSide = vi.fn(async (..._a: unknown[]): Promise<Check> => 'ok');
 vi.mock('@/lib/auth/passwordCheck', () => ({ checkPasswordServerSide }));
 type Account = { status: 'ok' | 'changed' | 'emailChanged'; uid: string; email: string } | null;
@@ -162,6 +162,16 @@ describe('POST /api/auth/login', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     sendEmail.mockRejectedValue(new Error('smtp'));
     expect((await login(BODY, { 'exposed-credential-check': '1' })).status).toBe(500);
+  });
+
+  it('conta desativada: mesma recusa genérica da senha errada, sem ticket', async () => {
+    checkPasswordServerSide.mockResolvedValue('wrong');
+    const errada = await login();
+    checkPasswordServerSide.mockResolvedValue('disabled');
+    const res = await login();
+    expect(res.status).toBe(errada.status);
+    expect(await res.json()).toEqual(await errada.json());
+    expect(paths('login_tickets/')).toEqual([]);
   });
 
   it('não deu para conferir a senha: segue sem ticket; com suspeita, 503', async () => {

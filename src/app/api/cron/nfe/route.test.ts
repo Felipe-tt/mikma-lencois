@@ -44,7 +44,7 @@ vi.mock('@/lib/firebase/admin', () => {
   const query = (filters: Filter[], after?: string, n?: number): unknown => ({
     where: (field: string, op: string, value: unknown) => {
       const get = (o: Data) => field.split('.').reduce<unknown>((v, k) => (v as Data | undefined)?.[k], o);
-      const ms = (v: unknown) => (v instanceof Date ? v.getTime() : Number(v));
+      const ms = (v: unknown) => (v instanceof Date ? v.getTime() : typeof v === 'string' ? Date.parse(v) : Number(v));
       const f: Filter = op === '==' ? o => get(o) === value
         : op === '>=' ? o => get(o) !== undefined && ms(get(o)) >= ms(value)
           : op === '<' ? o => get(o) !== undefined && ms(get(o)) < ms(value)
@@ -118,6 +118,26 @@ describe('cron da NF-e: emissão automática', () => {
     state.orders.get('h1')!.risk = { hold: false };
     await runCron();
     expect(state.issued).toEqual(['h1']);
+  });
+
+  it('segurado por mais de 3 dias: sai a nota quando a equipe libera', async () => {
+    add('h4', { risk: { hold: true } }, 5 * 24);
+    await runCron();
+    expect(state.issued).toEqual([]);
+    state.orders.get('h4')!.risk = { hold: false, releasedAt: new Date().toISOString() };
+    await runCron();
+    expect(state.issued).toEqual(['h4']);
+    await runCron();
+    expect(state.issued).toEqual(['h4']);
+  });
+
+  it('liberado depois dos 3 dias: ignora quem já saiu da fila ou foi pago antes da emissão ligada', async () => {
+    const liberado = { risk: { hold: false, releasedAt: new Date().toISOString() } };
+    add('semFila', { ...liberado, nfePendente: undefined }, 5 * 24);
+    add('antesDeLigar', liberado, 24 * 365 * 40);
+    add('liberadoHaTempo', { risk: { hold: false, releasedAt: new Date(Date.now() - 4 * 24 * HOUR).toISOString() } }, 10 * 24);
+    await runCron();
+    expect(state.issued).toEqual([]);
   });
 
   it('falha passageira (emissão lança sem gravar nota): tenta de novo na próxima rodada', async () => {

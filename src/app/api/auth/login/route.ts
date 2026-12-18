@@ -73,12 +73,13 @@ export async function POST(req: NextRequest) {
     // vazada direto no Firebase (ver lib/auth/loginTicket.ts).
     const check = await checkPasswordServerSide(emailLower, password);
     // Mesma mensagem genérica de sempre: não revela se foi a senha ou o e-mail.
-    if (check === 'wrong') return NextResponse.json({ error: 'E-mail ou senha incorretos.' }, { status: 400 });
+    // Conta desativada também: antes caía em 'unavailable' e recebia ok:true.
+    if (check === 'wrong' || check === 'disabled') return NextResponse.json({ error: 'E-mail ou senha incorretos.' }, { status: 400 });
     if (check === 'unavailable') {
       if (outcome === 'challenge') {
         return NextResponse.json({ error: 'Não foi possível conferir agora. Tente de novo em alguns minutos.' }, { status: 503 });
       }
-      // Sem conferir agora (rede, conta desativada): o login segue no
+      // Sem conferir agora (rede, limite do Firebase): o login segue no
       // navegador, sem ticket; CPF e a conta pedem para entrar de novo, e a
       // equipe precisa saber.
       Sentry.captureMessage('Login sem ticket: o servidor não conseguiu conferir a senha no Firebase', 'warning');

@@ -12,7 +12,7 @@ import type { Order } from '@/types';
  * Detector de golpe: avalia o pedido quando o pagamento é confirmado. A
  * avaliação completa (nota, sinais, pedidos relacionados, quem liberou) fica
  * em `orderRisk/{orderId}`, que só a equipe lê. No pedido, que o cliente
- * também lê, fica só `risk.hold`: antes o cliente via pelo navegador os
+ * também lê, fica só `risk.hold` (e a data da liberação): antes o cliente via pelo navegador os
  * sinais do detector e os ids de pedidos de outras pessoas ligados ao dele.
  * Risco alto segura o envio (shippingBlockReason) e a nota automática até
  * alguém da equipe conferir e liberar no painel.
@@ -145,7 +145,8 @@ export async function releaseOrderRisk(orderId: string, by: string): Promise<boo
     const legacy = snap.get('risk') as OrderRisk;
     tx.set(privRef, { ...(priv.exists ? priv.data() : legacy), hold: false, releasedBy: by, releasedAt: at });
     tx.update(ref, {
-      risk: { hold: false },
+      // releasedAt: o cron da NF-e acha o pedido liberado depois dos 3 dias.
+      risk: { hold: false, releasedAt: at },
       ...timelineNoPedido(tx, ref, { status: snap.get('status'), at, note: 'Pedido conferido pela equipe: envio liberado' }),
       updatedAt: FieldValue.serverTimestamp(),
     });
