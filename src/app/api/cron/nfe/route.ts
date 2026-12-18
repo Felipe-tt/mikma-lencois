@@ -15,6 +15,13 @@ const PAGE = 100;
 /** Cada nota fala com a SEFAZ: o teto segura a rodada dentro do tempo do cron. */
 const MAX_ISSUE_PER_RUN = 40;
 
+function paidAtMs(order: FirebaseFirestore.DocumentData): number {
+  const v = (order.payment as { paidAt?: unknown } | undefined)?.paidAt as { toMillis?: () => number } | Date | number | undefined;
+  if (v instanceof Date) return v.getTime();
+  if (typeof v === 'number') return v;
+  return typeof v?.toMillis === 'function' ? v.toMillis() : NaN;
+}
+
 /** Margem para pagamentos gravados por uma versão anterior durante o deploy. */
 const MARCADOR_MARGEM_MS = 60 * 60 * 1000;
 
@@ -63,14 +70,15 @@ export async function GET(req: NextRequest) {
   if (config.autoEmit) {
     // Só pedidos pagos depois de ligar a emissão automática (e no máximo 3
     // dias): os anteriores podem já ter nota emitida por outro meio.
-    const since = Math.max(Date.parse(String(settings.nfeAutoEmitSince ?? '')) || Date.now(), Date.now() - BACKLOG_MS);
+    const autoEmitSince = Date.parse(String(settings.nfeAutoEmitSince ?? '')) || Date.now();
+    const since = Math.max(autoEmitSince, Date.now() - BACKLOG_MS);
     const field = nfeField(config.environment);
     const orders = adminDb.collection('orders');
     let attempts = 0;
     const seen = new Set<string>();
     // Percorre a consulta em páginas. O teto vale para notas emitidas por
     // rodada; o resto fica para a próxima.
-    const scan = async (base: FirebaseFirestore.Query, pendingMarker: boolean) => {
+    const scan = async (base: FirebaseFirestore.Query, pendingMarker: boolean, soLiberados = false) => {
       let last: FirebaseFirestore.QueryDocumentSnapshot | undefined;
       while (attempts < MAX_ISSUE_PER_RUN) {
         const page = await (last ? base.startAfter(last) : base).limit(PAGE).get();
@@ -78,6 +86,8 @@ export async function GET(req: NextRequest) {
           if (seen.has(doc.id)) continue;
           seen.add(doc.id);
           const order = doc.data();
+          // Liberado pela equipe: só os que seguem na fila e foram pagos com a emissão ligada.
+          if (soLiberados && (order.nfePendente !== true || !(paidAtMs(order) >= autoEmitSince))) continue;
           // Peça nova de troca: a nota da troca sai junto com a de devolução, pelo painel.
           const fora = !PAID.has(order.status as string) || order.troca;
           // Falha passageira (SEFAZ ou consulta do CEP), ainda abaixo do teto: fica na fila.
@@ -98,6 +108,9 @@ export async function GET(req: NextRequest) {
     // produção. Antes eram lidos todos os pagos dos 3 dias a cada 10 min.
     // Segurados (risk.hold) e falhas passageiras continuam na fila.
     await scan(orders.where('nfePendente', '==', true).where('payment.paidAt', '>=', new Date(since)).orderBy('payment.paidAt'), true);
+    // Segurado (risk.hold) liberado depois dos 3 dias: a consulta acima já
+    // não o alcança pela data do pagamento. Lê pela data da liberação.
+    await scan(orders.where('risk.releasedAt', '>=', new Date(Date.now() - BACKLOG_MS).toISOString()), true, true);
     // Pedidos pagos antes de existir a marca: varre a janela antiga só até
     // essa data, com os campos necessários. Some sozinho depois de 3 dias.
     const desde = await marcadorDesde();

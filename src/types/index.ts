@@ -249,7 +249,7 @@ export interface Order {
   nfeTeste?: NfeRecord  // nota de teste, em homologação
   // Detector de golpe: só se o envio está segurado. A avaliação completa
   // fica em orderRisk/{id}, que só a equipe lê (ver src/lib/orders/risk.ts).
-  risk?: { hold?: boolean }
+  risk?: { hold?: boolean; releasedAt?: string }
   customerName?: string
   customerEmail?: string
   // Cancelado com o pacote já com a transportadora: as peças só voltam ao
