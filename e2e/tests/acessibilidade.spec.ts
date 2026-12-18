@@ -101,9 +101,10 @@ for (const { nome, tema, tela } of VARIACOES) {
 
     test('telas do painel acessíveis e sem erro', async ({ page, baseURL }) => {
       test.setTimeout(300_000);
-      // A passkey que outro teste criou não está neste navegador.
-      await forgetPasskeys('equipe1@e2e.mikma');
-      await staffLogin(page, 'equipe1@e2e.mikma', 'senha-e2e-123');
+      // Conta só deste arquivo: cada variação cria uma passkey, e o limite
+      // é 10 por conta a cada 10 minutos (o correios.spec usa equipe1 a 6).
+      await forgetPasskeys('equipe8@e2e.mikma');
+      await staffLogin(page, 'equipe8@e2e.mikma', 'senha-e2e-123');
       // Com login, o Firestore mantém a conexão aberta: espera fixa, sem "rede parada".
       const problems = await check(page, baseURL!, PAINEL, 2500, tema);
       expect(problems, problems.join('\n')).toEqual([]);

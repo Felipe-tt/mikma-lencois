@@ -48,6 +48,8 @@ export const USERS = {
   pixCerto: { email: 'pix-certo@e2e.mikma', password: 'senha-e2e-123', name: 'Nara Pires', role: 'customer', cpf: '68719424086', address: { cep: '01310100', street: 'Avenida Paulista', number: '8300', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP' } },
   // Equipe das trocas (trocas.spec.ts), longe do limite de passkeys das outras.
   equipe7: { email: 'equipe7@e2e.mikma', password: 'senha-e2e-123', name: 'Equipe 7', role: 'admin' },
+  // Equipe da acessibilidade (acessibilidade.spec.ts): uma passkey por variação.
+  equipe8: { email: 'equipe8@e2e.mikma', password: 'senha-e2e-123', name: 'Equipe 8', role: 'admin' },
   // Para este CEP a API dos Correios simulada responde "fora do ar".
   semCorreios: { email: 'sem-correios@e2e.mikma', password: 'senha-e2e-123', name: 'Carla Reis', role: 'customer', cpf: '93541134780', address: { cep: '04538133', street: 'Avenida Brigadeiro Faria Lima', number: '3477', neighborhood: 'Itaim Bibi', city: 'São Paulo', state: 'SP' } },
 };
