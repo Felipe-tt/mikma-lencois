@@ -3,7 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { emailLayout, emailSection, emailParagraph, emailCta, emailSignature, BASE_URL, CONTACT_EMAIL } from '@/lib/email/layout';
-import { optedOutAt, unsubscribeUrl } from '@/lib/email/unsubscribe';
+import { optedOutAt, unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { escapeHtml } from '@/lib/html';
 import { SIZE_LABEL } from '@/lib/productOptions';
 
@@ -162,7 +162,7 @@ async function notifySku(
       const r = await claim(d.ref);
       if (!r) continue;
       try {
-        await sendEmail({ to: r.email, ...restockEmail(productName, label, productUrl, unsubscribeUrl(r.email)), replyTo: CONTACT_EMAIL, unsubscribe: true });
+        await sendEmail({ to: r.email, ...restockEmail(productName, label, productUrl, unsubscribeUrl(r.email)), replyTo: CONTACT_EMAIL, headers: unsubscribeHeaders(r.email) });
       } catch (err) {
         result.errors++;
         const code = (err as { code?: string }).code ?? '';

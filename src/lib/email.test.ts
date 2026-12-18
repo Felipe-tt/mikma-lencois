@@ -9,6 +9,7 @@ process.env.RESEND_API_KEY = 're_test';
 process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 4).toString('base64');
 
 const { sendEmail, cleanSubject } = await import('./email');
+const { unsubscribeHeaders } = await import('./email/unsubscribe');
 
 beforeEach(() => { calls.length = 0; });
 
@@ -28,7 +29,7 @@ describe('sendEmail', () => {
   });
 
   it('e-mail não essencial leva List-Unsubscribe e o POST em um clique', async () => {
-    await sendEmail({ to: 'a@x.com', subject: 'Oi', text: 'olá', unsubscribe: true });
+    await sendEmail({ to: 'a@x.com', subject: 'Oi', text: 'olá', headers: unsubscribeHeaders('a@x.com') });
     const h = calls[0].headers as Record<string, string>;
     expect(h['List-Unsubscribe']).toContain('/api/email/descadastrar?t=');
     expect(h['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');

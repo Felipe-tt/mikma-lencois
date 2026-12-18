@@ -4,7 +4,7 @@ import { sendEmail, emailEnabled } from '@/lib/email';
 import { BASE_URL, CONTACT_EMAIL, emailCta, emailLayout, emailParagraph, emailSection, emailSignature, shortOrderId } from '@/lib/email/layout';
 import { escapeHtml } from '@/lib/html';
 import { googleUrl } from '@/lib/googleProfile';
-import { isOptedOut, unsubscribeUrl } from '@/lib/email/unsubscribe';
+import { isOptedOut, unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 
 /**
@@ -198,7 +198,7 @@ export async function sendReviewReminders(now = new Date()): Promise<{ checked: 
       });
       if (!claimed) continue;
       try {
-        await sendEmail({ to: email, ...payload, from: 'noreply', replyTo: CONTACT_EMAIL, unsubscribe: true });
+        await sendEmail({ to: email, ...payload, from: 'noreply', replyTo: CONTACT_EMAIL, headers: unsubscribeHeaders(email) });
       } catch (err) {
         result.errors++;
         const code = (err as { code?: string }).code ?? '';

@@ -1,7 +1,6 @@
 import { Resend } from 'resend';
 import { escapeHtml } from '@/lib/html';
 import { emailLayout, emailParagraph, emailSignature } from '@/lib/email/layout';
-import { unsubscribeHeaders } from '@/lib/email/unsubscribe';
 
 let _resend: Resend | null = null;
 export function getResend(): Resend {
@@ -28,11 +27,12 @@ interface SendEmailInput {
   /** Anexos; com contentId viram imagem embutida, referenciada no HTML por cid:. */
   attachments?: EmailAttachment[];
   /**
-   * E-mail não essencial (lembrete de avaliação, avise-me): leva os
-   * cabeçalhos de descadastro em um clique. Quem chama confere antes se o
-   * destinatário saiu da lista (isOptedOut) e põe o link no rodapé.
+   * E-mail não essencial (lembrete de avaliação, avise-me): cabeçalhos de
+   * descadastro em um clique, de unsubscribeHeaders(email). Quem chama
+   * confere antes se o destinatário saiu da lista (isOptedOut) e põe o link
+   * no rodapé.
    */
-  unsubscribe?: boolean;
+  headers?: Record<string, string>;
 }
 
 /**
@@ -68,7 +68,7 @@ function buildReplyHtml(text: string): string {
 }
 
 /** Envia um e-mail via Resend. Lança erro se a API key não estiver configurada ou o envio falhar. */
-export async function sendEmail({ to, subject, text, html, from = 'noreply', replyTo, attachments, unsubscribe }: SendEmailInput) {
+export async function sendEmail({ to, subject, text, html, from = 'noreply', replyTo, attachments, headers }: SendEmailInput) {
   const resend = getResend();
 
   // Se não vier HTML customizado, gera o template padrão bonito
@@ -84,7 +84,7 @@ export async function sendEmail({ to, subject, text, html, from = 'noreply', rep
     // replyTo explícito, vai para o contato da loja.
     replyTo: replyTo || CONTATO_ADDRESS,
     ...(attachments?.length ? { attachments } : {}),
-    ...(unsubscribe ? { headers: unsubscribeHeaders(to) } : {}),
+    ...(headers ? { headers } : {}),
   });
   if (error) {
     // `code` = nome do erro do Resend (validation_error, rate_limit_exceeded…):

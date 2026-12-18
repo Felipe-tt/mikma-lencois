@@ -162,9 +162,9 @@ describe('avise-me: cron', () => {
     const r = await notifyRestockRequests();
     expect(r.notified).toBe(1);
     expect(sendEmail).toHaveBeenCalledTimes(1);
-    const mail = sendEmail.mock.calls[0][0] as { to: string; unsubscribe?: boolean; text: string; html: string; replyTo?: string };
+    const mail = sendEmail.mock.calls[0][0] as { to: string; headers?: Record<string, string>; text: string; html: string; replyTo?: string };
     expect(mail.to).toBe('a@exemplo.com');
-    expect(mail.unsubscribe).toBe(true);
+    expect(mail.headers?.['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
     expect(mail.replyTo).toBeTruthy();
     expect(mail.text).toContain('/api/email/descadastrar?t=');
     expect(mail.html).toContain('/api/email/descadastrar?t=');

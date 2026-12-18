@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Doc = Record<string, unknown>;
 const data: Record<string, Record<string, Doc>> = {};
 const authUsers: Record<string, { email?: string; displayName?: string; providerData: unknown[] }> = {};
-const sent: { to: string; subject: string; text: string; html?: string; unsubscribe?: boolean }[] = [];
+const sent: { to: string; subject: string; text: string; html?: string; headers?: Record<string, string> }[] = [];
 let failNext: string | null = null;
 
 const DELETE = Symbol('delete');
@@ -116,7 +116,7 @@ describe('lembrete de avaliação', () => {
   it('leva o descadastro e não manda para quem saiu da lista', async () => {
     data.orders = { p1: order('ana', 6, [['a', 'A']]) };
     await sendReviewReminders(NOW);
-    expect(sent[0].unsubscribe).toBe(true);
+    expect(sent[0].headers?.['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
     expect(sent[0].text).toContain('/api/email/descadastrar?t=');
     expect(sent[0].html).toContain('Não quero mais receber estes e-mails');
 
