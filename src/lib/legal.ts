@@ -9,7 +9,7 @@ import { storeWhatsapp } from '@/lib/whatsapp';
  * users/{uid}.lgpdConsent.version no cadastro, para provar a qual texto cada
  * cliente deu o aceite. Atualizar sempre que houver mudança relevante.
  */
-export const LEGAL_UPDATED_AT = '2026-12-17';
+export const LEGAL_UPDATED_AT = '2026-12-18';
 export const LEGAL_VERSION = LEGAL_UPDATED_AT;
 
 /**

@@ -10,6 +10,7 @@ vi.mock('@/lib/auth/loginTicket', () => ({
 }));
 vi.mock('@/lib/piiCrypto', () => ({
   withPii: (p: Record<string, unknown> | undefined) => ({ ...(p ?? {}), cpf: '52998224725', phone: '47999990000' }),
+  emailOptOutMac: (label: string, value: string) => `mac-${label}-${value}`,
 }));
 vi.mock('@/lib/savedCards', () => ({ exportSavedCards: async () => [{ brand: 'visa', last4: '4242' }] }));
 
@@ -73,5 +74,14 @@ describe('GET /api/user/export', () => {
     expect(data.passkeys).toEqual([{ name: 'Celular', createdAt: 'c' }]);
     expect(data.savedCards).toEqual([{ brand: 'visa', last4: '4242' }]);
     expect(JSON.stringify(data)).not.toContain('cliente2');
+    expect(data.emailOptOut).toBeNull();
+  });
+
+  it('inclui o descadastro dos e-mails não essenciais, sem o código', async () => {
+    seed('emailOptOuts/mac-id-cliente1@example.com', { createdAt: '2026-12-10T12:00:00.000Z' });
+    seed('emailOptOuts/mac-id-cliente2@example.com', { createdAt: '2026-12-11T12:00:00.000Z' });
+    const data = await (await exportData()).json();
+    expect(data.emailOptOut).toEqual({ optedOut: true, since: '2026-12-10T12:00:00.000Z' });
+    expect(JSON.stringify(data)).not.toContain('mac-id');
   });
 });
