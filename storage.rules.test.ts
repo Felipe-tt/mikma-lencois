@@ -131,3 +131,29 @@ describe('email-attachments/ (anexos que chegam no contato)', () => {
     await assertFails(deleteObject(ref(admin(), 'email-attachments/e1/1_comprovante.pdf')));
   });
 });
+
+describe('products/: fotos de rascunho do catálogo (draft_*.webp)', () => {
+  const draft = 'products/2026/12/draft_1765900000000_abc123.webp';
+
+  it('a equipe envia o rascunho em WebP; cliente, visitante e equipe sem segunda etapa não', async () => {
+    await assertSucceeds(uploadBytes(ref(seller(), draft), png, { contentType: 'image/webp' }));
+    const semMfa = testEnv.authenticatedContext('vendedor', { role: 'seller', firebase: { sign_in_provider: 'password' } }).storage();
+    await assertFails(uploadBytes(ref(semMfa, 'products/2026/12/draft_1_x.webp'), png, { contentType: 'image/webp' }));
+    await assertFails(uploadBytes(ref(customer(), 'products/2026/12/draft_2_x.webp'), png, { contentType: 'image/webp' }));
+    await assertFails(uploadBytes(ref(anon(), 'products/2026/12/draft_3_x.webp'), png, { contentType: 'image/webp' }));
+  });
+
+  it('rascunho fora do formato ou grande demais é recusado', async () => {
+    await assertFails(uploadBytes(ref(seller(), 'products/2026/12/draft_4_x.webp'), png, { contentType: 'image/svg+xml' }));
+    await assertFails(uploadBytes(ref(seller(), 'products/2026/12/draft_5_x.webp'), new Uint8Array(5 * 1024 * 1024), { contentType: 'image/webp' }));
+  });
+
+  it('cliente e visitante não apagam o rascunho; a equipe apaga', async () => {
+    await testEnv.withSecurityRulesDisabled(async ctx => {
+      await uploadBytes(ref(ctx.storage(), 'products/2026/12/draft_6_x.webp'), png, { contentType: 'image/webp' });
+    });
+    await assertFails(deleteObject(ref(customer(), 'products/2026/12/draft_6_x.webp')));
+    await assertFails(deleteObject(ref(anon(), 'products/2026/12/draft_6_x.webp')));
+    await assertSucceeds(deleteObject(ref(admin(), 'products/2026/12/draft_6_x.webp')));
+  });
+});
