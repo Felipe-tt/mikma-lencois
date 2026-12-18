@@ -19,7 +19,7 @@ describe('buildRefunded', () => {
 describe('buildDuplicateRefunded', () => {
   it('diz quanto voltou e que o pedido segue confirmado', () => {
     const pix = buildDuplicateRefunded({ id: 'ord_abcdef1234567890' }, 'Ana', 'pix', 25990);
-    expect(pix.subject).toContain('pagamento em dobro');
+    expect(pix.subject).toContain('pagamento duplicado');
     expect(pix.text).toContain('259,90');
     expect(pix.text).toContain('PIX');
     expect(pix.text).toContain('continua confirmado');

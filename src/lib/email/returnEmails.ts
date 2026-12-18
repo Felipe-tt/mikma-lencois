@@ -42,6 +42,10 @@ export function buildTrocaEmail({ kind, type, orderId, name, reversa, devolverPo
     ? `Embale as peças e leve a qualquer agência dos Correios até <strong>${diaMes(reversa.validade)}</strong>. Informe o código no balcão: o envio é por nossa conta, você não paga nada.`
     : '';
 
+  const proximoPasso = type === 'troca'
+    ? 'Se a troca gerou um envio novo, você recebe o rastreio por e-mail.'
+    : 'O dinheiro volta assim: o pedido inteiro, pelo mesmo meio de pagamento; só parte dele, por PIX no CPF de quem comprou. Você recebe um e-mail quando ele for enviado.';
+
   const c = {
     // Confirmação imediata de que o pedido chegou (Decreto 7.962/2013, art. 5º, § 4º).
     recebida: {
@@ -82,7 +86,7 @@ export function buildTrocaEmail({ kind, type, orderId, name, reversa, devolverPo
       subject: `Entregador a caminho para buscar sua ${what}, pedido #${id}`,
       title: 'O entregador está indo buscar',
       body: `${emailParagraph(`${ola} Chamamos um entregador da Uber para buscar as peças da sua ${what}.`)}${emailParagraph('Deixe o pacote pronto e entregue a ele quando chegar. O envio é por nossa conta.')}`,
-      text: `Olá, ${name}! Um entregador da Uber está indo buscar as peças da ${what} do pedido #${id}. Deixe o pacote pronto; o envio é por nossa conta.`,
+      text: `Olá, ${name}! Um entregador da Uber está indo buscar as peças da ${what} do pedido #${id}. Deixe o pacote pronto; o envio é por nossa conta.${coletaUrl ? ` Acompanhe o entregador: ${coletaUrl}` : ''}`,
     },
     chegou: {
       subject: `Recebemos as peças da sua ${what}, pedido #${id}`,
@@ -99,13 +103,13 @@ export function buildTrocaEmail({ kind, type, orderId, name, reversa, devolverPo
     concluida: {
       subject: `${What} concluída, pedido #${id}`,
       title: `${What} concluída`,
-      body: `${emailParagraph(`${ola} As peças chegaram e a sua ${what} foi concluída.`)}${emailParagraph(type === 'troca' ? 'Se a troca gerou um envio novo, você recebe o rastreio por e-mail.' : 'O dinheiro volta assim: o pedido inteiro, pelo mesmo meio de pagamento; só parte dele, por PIX no CPF de quem comprou. Você recebe um e-mail quando ele for enviado.', { muted: true })}`,
-      text: `Olá, ${name}! A ${what} do pedido #${id} foi concluída. Obrigado pela paciência.`,
+      body: `${emailParagraph(`${ola} As peças chegaram e a sua ${what} foi concluída.`)}${emailParagraph(proximoPasso, { muted: true })}`,
+      text: `Olá, ${name}! A ${what} do pedido #${id} foi concluída. ${proximoPasso}`,
     },
   }[kind];
 
   const html = emailLayout(`
-    ${emailSection({ eyebrow: `Pedido #${id}`, title: c.title, html: `${c.body}${kind === 'coleta' && coletaUrl ? emailCta('Acompanhar o entregador', coletaUrl) : emailCta(kind === 'codigo' || (kind === 'aprovada' && devolverPor === 'correios') ? 'Ver código e como enviar' : 'Acompanhar troca', url)}` })}
+    ${emailSection({ eyebrow: `Pedido #${id}`, title: c.title, html: `${c.body}${kind === 'coleta' && coletaUrl ? emailCta('Acompanhar o entregador', coletaUrl) : emailCta(kind === 'codigo' || (kind === 'aprovada' && devolverPor === 'correios') ? 'Ver código e como enviar' : `Acompanhar ${what}`, url)}` })}
     ${emailSignature()}`, { preheader: c.text.slice(0, 110) });
   return { subject: `${c.subject} | ${STORE_NAME}`, html, text: `${c.text} Acompanhe em: ${url}` };
 }
