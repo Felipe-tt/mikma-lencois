@@ -17,6 +17,7 @@ import { FieldValue, type DocumentReference, type DocumentSnapshot } from 'fireb
 import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
 import { uberSpentCents, type UberCostFields } from '@/lib/uberCost';
 import { CUSTOS_COLLECTION, CUSTOS_DOC, comCustosInternos, type CustosInternos } from '@/lib/orders/custosInternos';
+import { coletaComCustos, custosTrocaRef, type CustosTroca } from '@/lib/returns/custosTroca';
 
 export { uberSpentCents };
 
@@ -129,6 +130,7 @@ export async function readShippingLedger(): Promise<ShippingLedger> {
 const ORDER_FIELDS = ['status', 'shippingCents', 'payment.abacateSandbox', 'delivery.carrier', 'delivery.shippingCostCents', 'delivery.realPriceCents',
   'delivery.uberSandbox', 'delivery.uberDirectDeliveryId', 'delivery.uberFinalFeeCents', 'delivery.uberReturn'];
 const CUSTOS_FIELDS = ['shippingCostCents', 'uberFinalFeeCents', 'uberReturnFees', 'realPriceCents'];
+const TROCA_CUSTOS_FIELDS = ['coletaDeliveryId', 'coletaFeeCents', 'coletaSandbox'];
 // Status fora de COLLECTED_STATUSES (types/index.ts, OrderStatus).
 const NOT_COLLECTED_STATUSES = ['pending_payment', 'payment_expired', 'cancelled'];
 const GET_ALL_CHUNK = 300;
@@ -174,7 +176,9 @@ export async function recomputeShippingLedger(): Promise<ShippingLedger> {
     // Entregador da Uber que buscou as peças de uma troca: a loja pagou
     // (coleta-uber soma no caixa ao chamar). Sem isso a conta diária
     // apagava esse gasto.
-    adminDb.collection('returns').orderBy('coletaUber.feeCents').select('coletaUber.feeCents', 'coletaUber.sandbox').get(),
+    // O valor fica nos custos internos da troca (troca nova) ou em
+    // coletaUber (antiga): lê as trocas com coleta e os custos delas.
+    adminDb.collection('returns').orderBy('coletaUber.deliveryId').select('coletaUber.deliveryId', 'coletaUber.feeCents', 'coletaUber.sandbox').get(),
   ]);
   const byId = new Map<string, LedgerOrder>();
   for (const d of [...collectedSnap.docs, ...legacySnap.docs]) byId.set(d.id, d.data() as LedgerOrder);
@@ -199,7 +203,13 @@ export async function recomputeShippingLedger(): Promise<ShippingLedger> {
   const fromOrders = ledgerFromOrders([...byId].map(([id, o]) =>
     o.delivery ? { ...o, delivery: comCustosInternos(o.delivery, custos.get(id)) } : o));
   const collectedCents = fromOrders.collectedCents;
-  const spentCents = fromOrders.spentCents + coletasSnap.docs.reduce((t, d) => t + coletaSpentCents(d.get('coletaUber')), 0);
+  const custosTroca = new Map<string, CustosTroca>();
+  for (const s of await getAllSelected(coletasSnap.docs.map(d => custosTrocaRef(d.ref)), TROCA_CUSTOS_FIELDS)) {
+    custosTroca.set(s.ref.parent.parent!.id, s.data() as CustosTroca);
+  }
+  const coletasCents = coletasSnap.docs.reduce((t, d) =>
+    t + coletaSpentCents(coletaComCustos(d.get('coletaUber') as { deliveryId?: string }, custosTroca.get(d.id))), 0);
+  const spentCents = fromOrders.spentCents + coletasCents;
   await LEDGER_REF().set({ collectedCents, spentCents, updatedAt: FieldValue.serverTimestamp() });
   return { collectedCents, spentCents, balanceCents: collectedCents - spentCents, updatedAt: new Date().toISOString() };
 }

@@ -11,6 +11,7 @@ import { recomputeShippingLedger } from '@/lib/shipping-ledger';
 import { liberarPecasDoPedido } from '@/lib/pecasServer';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { custosRef } from '@/lib/orders/custosInternos';
+import { custosTrocaRef } from '@/lib/returns/custosTroca';
 
 const PAID_ACTIVE = new Set(['paid', 'preparing', 'shipped']);
 
@@ -122,7 +123,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     adminDb.collection('returns').where('orderId', '==', orderId).get(),
   ]).then(async ([notifs, returns]) => {
     const batch = adminDb.batch();
-    [...notifs.docs, ...returns.docs].slice(0, 450).forEach(d => batch.delete(d.ref));
+    notifs.docs.slice(0, 400).forEach(d => batch.delete(d.ref));
+    // Cada troca leva junto os custos internos dela (coleta pela Uber).
+    returns.docs.slice(0, 40).forEach(d => { batch.delete(d.ref); batch.delete(custosTrocaRef(d.ref)); });
     await batch.commit();
   }).catch(err => console.error('[admin-delete] falha ao limpar notificações/trocas (ignorado):', err));
 
