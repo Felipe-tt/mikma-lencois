@@ -103,6 +103,7 @@ export default async function PrivacidadePage() {
           'criar e proteger a sua conta;',
           'processar o seu pedido: pagamento, separação, envio, trocas e atendimento;',
           'avisar sobre a sua compra, como confirmação do pagamento e saída para entrega;',
+          'pedir a sua avaliação depois que a compra chega e avisar quando um produto que você pediu voltar ao estoque;',
           'emitir a nota fiscal e cumprir as leis fiscais e do consumidor;',
           'proteger o site e você contra fraudes, robôs e acessos indevidos;',
           ...(hasAnalytics ? ['entender como o site é usado, para melhorá-lo, só se você aceitar os cookies de medição;'] : []),
@@ -112,7 +113,8 @@ export default async function PrivacidadePage() {
           <>
             Cada uso tem uma justificativa prevista na LGPD (art. 7º): a maioria é para cumprir a
             compra que você fez com a gente, uma parte é para cumprir a lei (como a nota fiscal), e a
-            proteção contra fraudes é um interesse legítimo nosso e seu.
+            proteção contra fraudes é um interesse legítimo nosso e seu. O pedido de avaliação também
+            é um interesse legítimo nosso, e o aviso de estoque é você quem pede.
             {hasAnalytics && ' A medição de audiência só acontece com o seu consentimento.'}
           </>,
         ),
@@ -120,6 +122,15 @@ export default async function PrivacidadePage() {
           <>
             <B>Não vendemos e não alugamos os seus dados.</B> E não mandamos promoções sem você
             pedir.
+          </>,
+        ),
+        clause(
+          <>
+            <B>E-mails que você pode parar de receber:</B> o pedido de avaliação e o aviso de produto
+            que voltou ao estoque trazem um link para não receber mais. Para lembrar dessa escolha,
+            guardamos só um código tirado do seu e-mail, que não permite chegar ao e-mail de volta.
+            Os e-mails sobre pedidos, pagamentos e a segurança da conta continuam chegando, porque
+            são necessários para a compra e para proteger você.
           </>,
         ),
       ],
@@ -216,6 +227,11 @@ export default async function PrivacidadePage() {
           </>,
           <>
             <B>Pedidos de “Avise-me quando chegar”:</B> por até 1 ano.
+          </>,
+          <>
+            <B>Sua escolha de não receber os e-mails de avaliação e de estoque:</B> o código tirado
+            do e-mail fica guardado, mesmo depois da exclusão da conta, para a escolha continuar
+            valendo.
           </>,
           <>
             <B>Registro de quem da equipe abriu o seu CPF ou telefone:</B> por 1 ano, para
