@@ -8,7 +8,7 @@ function reply(status: number, body: unknown) {
 describe('conferir a senha pelo servidor', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-  it('senha certa, errada, limite do Firebase e rede fora', async () => {
+  it('senha certa, errada, conta desativada, limite do Firebase e rede fora', async () => {
     vi.stubEnv('NEXT_PUBLIC_FIREBASE_API_KEY', 'k');
     vi.stubGlobal('fetch', reply(200, { localId: 'u1' }));
     expect(await checkPasswordServerSide('a@x.com', 's')).toBe('ok');
@@ -17,7 +17,7 @@ describe('conferir a senha pelo servidor', () => {
     vi.stubGlobal('fetch', reply(400, { error: { message: 'TOO_MANY_ATTEMPTS_TRY_LATER : Access to this account has been temporarily disabled' } }));
     expect(await checkPasswordServerSide('a@x.com', 's')).toBe('unavailable');
     vi.stubGlobal('fetch', reply(400, { error: { message: 'USER_DISABLED' } }));
-    expect(await checkPasswordServerSide('a@x.com', 's')).toBe('unavailable');
+    expect(await checkPasswordServerSide('a@x.com', 's')).toBe('disabled');
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('rede'); }));
     expect(await checkPasswordServerSide('a@x.com', 's')).toBe('unavailable');
   });

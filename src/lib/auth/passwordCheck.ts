@@ -5,10 +5,11 @@
  *
  * - 'ok': senha certa;
  * - 'wrong': e-mail ou senha errados;
- * - 'unavailable': não deu para conferir agora (rede, limite do Firebase,
- *   conta desativada). Quem chama decide o que fazer.
+ * - 'disabled': conta desativada no Firebase Auth;
+ * - 'unavailable': não deu para conferir agora (rede, limite do Firebase).
+ *   Quem chama decide o que fazer.
  */
-type PasswordCheck = 'ok' | 'wrong' | 'unavailable';
+type PasswordCheck = 'ok' | 'wrong' | 'disabled' | 'unavailable';
 
 const WRONG = new Set(['INVALID_LOGIN_CREDENTIALS', 'INVALID_PASSWORD', 'EMAIL_NOT_FOUND', 'INVALID_EMAIL', 'MISSING_PASSWORD']);
 
@@ -29,6 +30,7 @@ export async function checkPasswordServerSide(email: string, password: string): 
     // "TOO_MANY_ATTEMPTS_TRY_LATER : Access to this account..." vem com texto depois do código.
     const code = String(body?.error?.message ?? '').split(/[\s:]/)[0];
     if (WRONG.has(code)) return 'wrong';
+    if (code === 'USER_DISABLED') return 'disabled';
     console.warn('[senha] o Firebase não conferiu:', code || `HTTP ${res.status}`);
     return 'unavailable';
   } catch (err) {
