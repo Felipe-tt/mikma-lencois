@@ -9,6 +9,14 @@ describe('ledgerFromOrders', () => {
     expect(ledgerFromOrders([])).toEqual({ collectedCents: 0, spentCents: 0 });
   });
 
+  it('pedido pago com estorno total não conta o frete (voltou ao cliente)', () => {
+    const r = ledgerFromOrders([
+      { status: 'delivered', shippingCents: 1500, payment: { refundStatus: 'done' } },
+      { status: 'delivered', shippingCents: 800, payment: { refundStatus: 'pending' } },
+    ]);
+    expect(r.collectedCents).toBe(800);
+  });
+
   it('conta o frete de pedido pago e não o de pendente, expirado ou cancelado', () => {
     const r = ledgerFromOrders([
       { status: 'paid', shippingCents: 1000 },
