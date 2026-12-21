@@ -41,6 +41,7 @@ import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { formatCurrency } from '@/lib/utils/format';
 import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { limparCorridaUber } from '@/lib/uberRideReset';
 
 async function getStoreSettings(): Promise<StoreSettings> {
   const snap = await adminDb.collection('settings').doc('store').get();
@@ -442,30 +443,47 @@ export async function DELETE(req: NextRequest) {
 
     const quem = await staffName(decoded);
     const cancelRef = adminDb.collection('orders').doc(orderId);
-    const cancelBatch = adminDb.batch();
-    cancelBatch.update(cancelRef, {
-      status: 'preparing',
-      // Volta pra transportadora que o cliente escolheu. Antes ficava null e
-      // o novo despacho saía sem nome de transportadora nem link de rastreio
-      // (e-mail, página do pedido) e fora do caixa de frete.
-      'delivery.carrier': (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier ?? null,
-      'delivery.trackingCode':         null,
-      'delivery.trackingUrl':          null,
-      'delivery.melhorEnvioOrderId':   null,
-      'delivery.uberDirectDeliveryId': null,
-      // Próximo despacho pela Uber usa uma chave nova (a mesma devolveria a corrida cancelada).
-      ...(order.delivery?.uberDirectDeliveryId ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}),
-      'delivery.labelUrl':             null,
-      'delivery.dispatchedAt':         null,
-      updatedAt: FieldValue.serverTimestamp(),
-      // Quem cancelou e o motivo ficam só no histórico da equipe.
-      ...timelineNoPedido(cancelBatch, cancelRef, {
-        status: 'delivery_cancelled',
-        at:    new Date().toISOString(),
-        note:  `Entrega cancelada por ${quem} · Motivo: ${reason}`,
-      }),
+    // Relê na transação: a Uber pode ter marcado "entregue" (ou o cliente
+    // confirmado) enquanto a corrida era cancelada, e o pedido entregue
+    // voltava para "preparando".
+    const voltou = await adminDb.runTransaction(async tx => {
+      const atual = (await tx.get(cancelRef)).data();
+      const evento = { status: 'delivery_cancelled', at: new Date().toISOString(), note: `Entrega cancelada por ${quem} · Motivo: ${reason}` };
+      // O aviso de cancelamento da Uber chegou primeiro e já devolveu o
+      // pedido para a fila: só registra quem cancelou.
+      if (uberDirectDeliveryId && atual?.status === 'preparing' && !atual.delivery?.uberDirectDeliveryId) {
+        tx.update(cancelRef, { updatedAt: FieldValue.serverTimestamp(), ...timelineNoPedido(tx, cancelRef, evento) });
+        return true;
+      }
+      if (atual?.status !== 'shipped') return false;
+      // Mesma corrida ainda no pedido: o webhook do cancelamento não chegou
+      // antes e a chave do próximo despacho ainda não avançou.
+      const mesmaCorrida = !!uberDirectDeliveryId && atual.delivery?.uberDirectDeliveryId === uberDirectDeliveryId;
+      tx.update(cancelRef, {
+        status: 'preparing',
+        // Volta pra transportadora que o cliente escolheu. Antes ficava null e
+        // o novo despacho saía sem nome de transportadora nem link de rastreio
+        // (e-mail, página do pedido) e fora do caixa de frete.
+        'delivery.carrier': (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier ?? null,
+        'delivery.trackingCode':         null,
+        'delivery.melhorEnvioOrderId':   null,
+        'delivery.uberDirectDeliveryId': null,
+        // Próximo despacho pela Uber usa uma chave nova (a mesma devolveria a corrida cancelada).
+        ...(mesmaCorrida ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}),
+        'delivery.labelUrl':             null,
+        // Entregador, mapa, código e último status da corrida cancelada: se
+        // ficassem, o "a caminho da loja" da próxima corrida era descartado
+        // como repetido e o mapa mostrava o motoboy antigo.
+        ...limparCorridaUber(),
+        updatedAt: FieldValue.serverTimestamp(),
+        // Quem cancelou e o motivo ficam só no histórico da equipe.
+        ...timelineNoPedido(tx, cancelRef, evento),
+      });
+      return true;
     });
-    await cancelBatch.commit();
+    if (!voltou) {
+      return NextResponse.json({ error: 'O pedido mudou enquanto a entrega era cancelada. Atualize a página.' }, { status: 409 });
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
