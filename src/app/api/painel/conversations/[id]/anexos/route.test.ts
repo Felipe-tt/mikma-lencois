@@ -65,4 +65,10 @@ describe('POST /api/painel/conversations/[id]/anexos', () => {
     saveInbound.mockResolvedValue({ ok: false, attachments: [] });
     expect((await call({ messageId: 'em_1' })).status).toBe(502);
   });
+
+  it('corpo grande demais dá 400 sem consultar o banco nem o Resend', async () => {
+    const res = await call({ messageId: 'em_1', lixo: 'x'.repeat(5000) });
+    expect(res.status).toBe(400);
+    expect(receivingGet).not.toHaveBeenCalled();
+  });
 });
