@@ -13,7 +13,7 @@ import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { CPF_KEY_PREFIX, ORDER_CPF_FIELD, consumeCouponUse, couponCustomerUsage, customerCouponKeys } from '@/lib/orders/couponUsage';
 import type { getSettings } from '@/lib/settings';
-import type { Coupon } from '@/types';
+import type { Coupon, ProductVariant } from '@/types';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
 import { custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 
@@ -27,8 +27,15 @@ import { custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 
 type CartLine = { sku: string; productId: string; quantity: number; note?: string; swapSku?: string; swapQtyPerUnit?: number };
-export type VerifiedItem = CartLine & { unitPrice: number; productName: string };
-type ProductInfo = { price: number; name: string; weightKg?: number; active: boolean; category: string; fronhaCount?: number; variantSize?: string; colorName?: string };
+export type VerifiedItem = CartLine & { unitPrice: number; productName: string; variant: ProductVariant; image?: string; swapImage?: string };
+type ProductInfo = { price: number; name: string; weightKg?: number; active: boolean; category: string; fronhaCount?: number; variantSize?: string; colorName?: string; variants: ProductVariant[]; image?: string };
+
+/** Variação do produto que o SKU (productId_variantId) aponta, se ainda existe. */
+function variantOf(prod: ProductInfo | undefined, productId: string, sku: string): ProductVariant | undefined {
+  if (!prod || !sku.startsWith(`${productId}_`)) return undefined;
+  const variantId = sku.slice(productId.length + 1);
+  return prod.variants.find(v => v?.id === variantId);
+}
 
 export type VerifiedCart = {
   /** Itens com troca de fronha já conferida (base das linhas de estoque). */
@@ -75,7 +82,8 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
   for (const snap of productDocs) {
     const d = snap.data();
     if (!d) continue;
-    const variants = d.variants as Array<{ size?: string; colorName?: string }> | undefined;
+    const variants = Array.isArray(d.variants) ? d.variants as ProductVariant[] : [];
+    const images = d.images as unknown;
     productMap[snap.id] = {
       price: d.price as number,
       name: d.name as string,
@@ -83,16 +91,25 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
       active: d.active as boolean,
       category: d.category as string,
       fronhaCount: d.fronhaCount as number | undefined,
-      variantSize: variants?.[0]?.size,
-      colorName: variants?.[0]?.colorName,
+      variantSize: variants[0]?.size,
+      colorName: variants[0]?.colorName,
+      variants,
+      image: Array.isArray(images) && typeof images[0] === 'string' ? images[0] : undefined,
     };
   }
 
   const productLookup = new Map<string, ProductLookup>(
     Object.entries(productMap).map(([id, p]) => [id, { id, name: p.name, colorName: p.colorName, active: p.active, category: p.category, fronhaCount: p.fronhaCount, variantSize: p.variantSize }])
   );
+  // Só os campos que o pedido usa: o resto do item vem do client SDK. A
+  // fronha trocada também precisa ser uma variação que ainda existe (o
+  // estoque de uma variação removida pode sobrar, ver ProductForm).
   // A observação sai daqui gerada pelo servidor (ou removida).
-  const sanitizedItems = sanitizeSwaps(cartItems, productLookup);
+  const sanitizedItems = sanitizeSwaps(cartItems.map(ci => {
+    const { sku, productId, quantity, swapSku, swapQtyPerUnit, note } = ci;
+    const swapOk = !!swapSku && !!variantOf(productMap[swapSku.split('_')[0]], swapSku.split('_')[0], swapSku);
+    return { sku, productId, quantity, ...(note !== undefined ? { note } : {}), ...(swapOk ? { swapSku, swapQtyPerUnit } : {}) };
+  }), productLookup);
 
   let verifiedItems: VerifiedItem[];
   try {
@@ -115,7 +132,23 @@ export async function loadVerifiedCart(uid: string, decoded: DecodedIdToken, set
       if (!ci.sku.startsWith(`${ci.productId}_`)) {
         throw new StockError('Um item do seu carrinho está inválido. Remova-o e adicione de novo.');
       }
-      return { ...ci, unitPrice: prod.price, productName: prod.name };
+      // Variação removida do produto: o documento de estoque dela pode ter
+      // ficado (exclusão falha com reserva pendente) e venderia uma opção
+      // que não existe mais. A variação gravada no pedido (tamanho, cor e
+      // tecido que a equipe separa) também vem daqui, não do carrinho.
+      const variant = variantOf(prod, ci.productId, ci.sku);
+      if (!variant) {
+        throw new StockError(`"${prod.name}" nesta opção não está mais disponível. Remova do carrinho e tente novamente.`);
+      }
+      const swapImage = ci.swapSku ? productMap[ci.swapSku.split('_')[0]]?.image : undefined;
+      return {
+        ...ci,
+        unitPrice: prod.price,
+        productName: prod.name,
+        variant,
+        ...(prod.image ? { image: prod.image } : {}),
+        ...(swapImage ? { swapImage } : {}),
+      };
     });
   } catch (err) {
     if (err instanceof StockError) return conflict(err.message);

@@ -68,7 +68,7 @@ describe('POST /api/payment/create-checkout', () => {
     vi.stubEnv('ABACATEPAY_API_KEY', 'chave-producao');
     seed('users/cliente1', { name: 'Maria Silva Souza', email: 'maria@example.com', cpf: '52998224725', phone: '11987654321' });
     seed('carts/cliente1', { items: [{ sku: 'prod1_casal', productId: 'prod1', quantity: 1 }] });
-    seed('products/prod1', { name: 'Jogo de Cama Casal', price: 25000, active: true, category: 'lencol' });
+    seed('products/prod1', { name: 'Jogo de Cama Casal', price: 25000, active: true, category: 'lencol', variants: [{ id: 'casal', size: 'casal', color: '#fff', fabric: 'percal' }] });
     seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
   });
   afterEach(() => {
@@ -95,7 +95,7 @@ describe('POST /api/payment/create-checkout', () => {
   });
 
   it('abaixo do mínimo do cartão: 422', async () => {
-    seed('products/prod1', { name: 'Fronha', price: 3000, active: true, category: 'fronha' });
+    seed('products/prod1', { name: 'Fronha', price: 3000, active: true, category: 'fronha', variants: [{ id: 'casal', size: 'casal', color: '#fff', fabric: 'percal' }] });
     expect((await checkout()).status).toBe(422);
     expect(orders()).toEqual([]);
   });

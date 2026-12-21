@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
+import { MAX_CART_ITEM_QUANTITY, MAX_CART_LINES, getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 import type { CartItem } from '@/types';
 import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
 import { cpfBlindIndex, piiPatch, readPii } from '@/lib/piiCrypto';
@@ -48,12 +48,28 @@ export async function POST(req: NextRequest) {
     const guestItems = (g.data()?.items ?? []) as CartItem[];
     if (guestItems.length === 0) return;
     const items = [...((a.data()?.items ?? []) as CartItem[])];
+    const qty = (n: unknown) => (typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : 0);
+    const summed = new Map<CartItem, { before: number; guest: number }>();
     for (const it of guestItems) {
       const same = items.find(x => x.sku === it.sku && (x.note ?? '') === (it.note ?? '') && (x.swapSku ?? '') === (it.swapSku ?? ''));
-      if (same) same.quantity = Math.min(99, same.quantity + it.quantity);
-      else items.push(it);
+      if (!same) { items.push(it); continue; }
+      const s = summed.get(same) ?? { before: qty(same.quantity), guest: 0 };
+      summed.set(same, { before: s.before, guest: s.guest + qty(it.quantity) });
     }
-    tx.set(accountCartRef, { userId: account.uid, items: items.slice(0, 50), updatedAt: new Date().toISOString() }, { merge: true });
+    // A soma não passa do estoque livre (nem do teto do carrinho, senão o
+    // checkout recusava o carrinho inteiro como inválido). Se o estoque já
+    // não cobre nem uma das duas linhas, fica a maior: o carrinho avisa.
+    const skus = [...new Set([...summed.keys()].map(line => line.sku).filter(sku => typeof sku === 'string' && sku && !sku.includes('/')))];
+    const invSnaps = await Promise.all(skus.map(sku => tx.get(adminDb.collection('inventory').doc(sku))));
+    const free = new Map(invSnaps.map((snap, i) => {
+      const inv = snap.data();
+      return [skus[i], inv ? Math.max(0, (inv.quantity ?? 0) - (inv.reserved ?? 0)) : 0] as const;
+    }));
+    for (const [line, { before, guest }] of summed) {
+      const sum = Math.min(before + guest, free.get(line.sku) ?? 0);
+      line.quantity = Math.min(MAX_CART_ITEM_QUANTITY, Math.max(1, sum, before, guest));
+    }
+    tx.set(accountCartRef, { userId: account.uid, items: items.slice(0, MAX_CART_LINES), updatedAt: new Date().toISOString() }, { merge: true });
     tx.delete(guestCartRef);
   });
 
