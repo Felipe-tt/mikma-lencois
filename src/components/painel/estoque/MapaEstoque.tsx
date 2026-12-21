@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Overlay } from '@/components/ui/Overlay';
-import { IconAlert, IconEdit, IconPlusCircle } from '@/components/ui/Icon';
+import { IconAlert, IconEdit, IconPlusCircle, IconPrint } from '@/components/ui/Icon';
 import { plural } from '@/lib/plural';
 
 export type MapaItem = {
@@ -285,9 +285,16 @@ function Detalhe({ item, onClose, onVender, onCorrigir }: {
                 <IconEdit size={15} /> Corrigir número
               </button>
             </div>
-            <Link href={`/painel/produtos/${item.productId}`} className="mt-3 block py-2 text-center text-[13px] font-semibold text-clay underline-offset-2 hover:underline">
-              Abrir o produto
-            </Link>
+            <div className="mt-3 flex items-center justify-center gap-5">
+              <Link href={`/painel/produtos/${item.productId}`} className="py-2 text-[13px] font-semibold text-clay underline-offset-2 hover:underline">
+                Abrir o produto
+              </Link>
+              {/* Link comum: a página das etiquetas abre do zero, como no botão do topo. */}
+              <a href={`/painel/estoque/pecas?etiquetar=${encodeURIComponent(item.id)}`}
+                className="inline-flex items-center gap-1 py-2 text-[13px] font-semibold text-faint underline-offset-2 hover:text-ink hover:underline">
+                <IconPrint size={13} /> Gerar etiqueta
+              </a>
+            </div>
           </div>
         </div>
       )}
