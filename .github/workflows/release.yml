@@ -19,6 +19,9 @@ concurrency:
 
 jobs:
   release:
+    # Rodado à mão de outra branch, publicaria e assinaria código que não é
+    # da main com o título "Código da main".
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
