@@ -101,7 +101,7 @@ export default function ManutencaoPage() {
     if (!confirmed) return;
     setToggling(true); setActionError('');
     try {
-      const data = await post({ action: 'toggle' });
+      const data = await post({ action: 'toggle', active: turningOn });
       setStatus(s => ({ ...s, active: !!data.active }));
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Não foi possível alterar a manutenção.');
