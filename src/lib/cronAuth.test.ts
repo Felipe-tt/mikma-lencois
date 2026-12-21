@@ -20,4 +20,9 @@ describe('cronUnauthorized', () => {
     vi.stubEnv('CRON_SECRET', '');
     expect(cronUnauthorized(req(''))?.status).toBe(401);
   });
+
+  it('acento no cabeçalho com o mesmo número de letras: 401, sem lançar', () => {
+    vi.stubEnv('CRON_SECRET', 'segredo-de-teste');
+    expect(cronUnauthorized(req('segredo-de-test\u00e9'))?.status).toBe(401);
+  });
 });
