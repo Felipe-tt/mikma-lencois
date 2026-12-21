@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase/db';
 import { collection, query, orderBy, limit, where, onSnapshot, Timestamp } from 'firebase/firestore';
 import type { Order } from '@/types';
-import { formatCurrency, formatTsDateTime, inicioDoDiaBr, inicioDoMesBr } from '@/lib/utils/format';
+import { diaBr, formatCurrency, formatTsDateTime, inicioDoMesBr } from '@/lib/utils/format';
 import Link from 'next/link';
 import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { IconBox, IconMoney, IconCalendar, IconTrend, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { PainelPushOptIn } from '@/components/painel/PainelPushOptIn';
-import { msDaVenda, resumoVendas, STATUS_PAGOS } from '@/lib/orders/relatorio';
+import { STATUS_PAGOS, vendasHojeEMes } from '@/lib/orders/relatorio';
 
 const BADGE: Record<string, string> = {
   pending_payment: 'badge-pending', payment_expired: 'badge-pending', paid: 'badge-paid', preparing: 'badge-preparing',
@@ -49,22 +49,36 @@ export default function PainelDashboard() {
   // Cancelados com o pacote na transportadora: o estoque espera a volta.
   const [awaitingReturn, setAwaitingReturn] = useState<Order[]>([]);
   const [loadError, setLoadError] = useState(false);
+  // Dia de hoje em Brasília (AAAA-MM-DD). Vira sozinho à meia-noite: com o
+  // painel aberto de um dia para o outro, "hoje" e "no mês" cortavam na
+  // hora em que a página abriu.
+  const [dia, setDia] = useState(() => diaBr(new Date()));
+  const mesAtual = dia.slice(0, 7);
+
+  useEffect(() => {
+    const t = setInterval(() => setDia(diaBr(new Date())), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    const unsubMonthly = onSnapshot(
+      query(
+        collection(db, 'orders'),
+        where('status', 'in', [...STATUS_PAGOS]),
+        where('payment.paidAt', '>=', Timestamp.fromDate(new Date(inicioDoMesBr(new Date(`${mesAtual}-01T12:00:00-03:00`))))),
+        orderBy('payment.paidAt', 'desc'),
+      ),
+      snap => setMonthly(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order))),
+      err => { console.error('[painel] pedidos do mês:', err); setMonthly([]); setLoadError(true); }
+    );
+    return unsubMonthly;
+  }, [mesAtual]);
 
   useEffect(() => {
     const unsubRecent = onSnapshot(
       query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(10)),
       snap => setRecent(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order))),
       err => { console.error('[painel] pedidos recentes:', err); setRecent([]); setLoadError(true); }
-    );
-    const unsubMonthly = onSnapshot(
-      query(
-        collection(db, 'orders'),
-        where('status', 'in', [...STATUS_PAGOS]),
-        where('payment.paidAt', '>=', Timestamp.fromDate(new Date(inicioDoMesBr()))),
-        orderBy('payment.paidAt', 'desc'),
-      ),
-      snap => setMonthly(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order))),
-      err => { console.error('[painel] pedidos do mês:', err); setMonthly([]); setLoadError(true); }
     );
     const unsubPending = onSnapshot(
       query(collection(db, 'orders'), where('status', 'in', ['paid', 'preparing', 'pending_payment'])),
@@ -81,7 +95,7 @@ export default function PainelDashboard() {
       snap => setAwaitingReturn(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order))),
       err => { console.error('[painel] pacotes para voltar:', err); setAwaitingReturn([]); }
     );
-    return () => { unsubRecent(); unsubMonthly(); unsubPending(); unsubRefunds(); unsubAwaiting(); };
+    return () => { unsubRecent(); unsubPending(); unsubRefunds(); unsubAwaiting(); };
   }, []);
 
   // Sem isso, uma falha de rede/permissão mostrava a tela zerada como se
@@ -92,9 +106,9 @@ export default function PainelDashboard() {
   // Mesma conta dos Relatórios (resumoVendas): sem pedido de teste, troca
   // soma só a diferença paga sem virar pedido, devolução total não é venda
   // e devolução parcial desconta da receita. "Hoje" é pelo dia do pagamento.
-  const todayStart = Date.parse(inicioDoDiaBr());
-  const mes = resumoVendas(monthly);
-  const hoje = resumoVendas(monthly.filter(o => msDaVenda(o) >= todayStart));
+  // A consulta do mês novo pode chegar depois da virada: o filtro pelo dia
+  // guardado tira o mês passado da conta enquanto isso.
+  const { mes, hoje } = vendasHojeEMes(monthly, new Date(`${dia}T12:00:00-03:00`));
 
   const waiting = pending.filter(o => o.status === 'pending_payment').length;
   const needAction = pending.filter(o => o.status === 'paid').length;

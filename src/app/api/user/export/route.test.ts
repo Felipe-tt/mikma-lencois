@@ -14,8 +14,9 @@ vi.mock('@/lib/piiCrypto', () => ({
 }));
 vi.mock('@/lib/savedCards', () => ({ exportSavedCards: async () => [{ brand: 'visa', last4: '4242' }] }));
 
-import { adminAuth, apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 import { rateLimit } from '@/lib/rateLimit';
+import { adminAuth } from '@/lib/firebase/admin';
 const { GET } = await import('./route');
 
 const exportData = (token: string | null = 'cliente') => GET(apiReq('/api/user/export', { method: 'GET', token }));
@@ -25,7 +26,7 @@ describe('GET /api/user/export', () => {
     resetDb();
     trusted = true;
     vi.mocked(rateLimit).mockResolvedValue(true);
-    vi.mocked(adminAuth.getUser).mockImplementation(async (uid: string) => ({ uid, email: `${uid}@example.com`, emailVerified: true }));
+    vi.mocked(adminAuth.getUser).mockResolvedValue({ uid: 'cliente1', email: 'cliente1@example.com', emailVerified: true } as never);
     seed('users/cliente1', { name: 'Maria', passwordHash: 'h', cpfEnc: 'x', phoneEnc: 'y', cpfHash: 'z' });
     seed('orders/meu', {
       userId: 'cliente1', totalCents: 100, cpfHash: 'h', addressKey: 'k',
@@ -86,14 +87,26 @@ describe('GET /api/user/export', () => {
     expect(JSON.stringify(data)).not.toContain('mac-id');
   });
 
-  it('conversa do atendimento só com e-mail confirmado', async () => {
-    seed('conversations/cliente1@example.com', { customerEmail: 'cliente1@example.com' });
-    seed('conversations/cliente1@example.com/messages/m1', { direction: 'inbound', text: 'Meu pedido atrasou' });
-    expect(JSON.stringify(await (await exportData()).json())).toContain('Meu pedido atrasou');
-
-    // Conta criada com o endereço de outra pessoa, sem confirmar.
-    vi.mocked(adminAuth.getUser).mockImplementation(async (uid: string) => ({ uid, email: `${uid}@example.com`, emailVerified: false }));
+  it('e-mail não confirmado: nada do que é guardado pelo e-mail (atendimento, avise-me, descadastro)', async () => {
+    vi.mocked(adminAuth.getUser).mockResolvedValue({ uid: 'cliente1', email: 'cliente1@example.com', emailVerified: false } as never);
+    seed('restockRequests/a1', { email: 'cliente1@example.com', productId: 'p1' });
+    seed('emailOptOuts/mac-id-cliente1@example.com', { createdAt: '2026-12-10T12:00:00.000Z' });
     const data = await (await exportData()).json();
-    expect(JSON.stringify(data)).not.toContain('Meu pedido atrasou');
+    expect(data.restockRequests).toEqual([]);
+    expect(data.supportMessages).toEqual([]);
+    expect(data.emailOptOut).toBeNull();
+  });
+
+  it('e-mail confirmado: inclui os avise-me do e-mail', async () => {
+    seed('restockRequests/a1', { email: 'cliente1@example.com', productId: 'p1' });
+    const data = await (await exportData()).json();
+    expect(data.restockRequests).toEqual([{ id: 'a1', email: 'cliente1@example.com', productId: 'p1' }]);
+  });
+
+  it('inclui os aparelhos e países de onde a conta entrou, sem o código do aparelho', async () => {
+    seed('userDevices/cliente1', { devices: [{ id: 'hashdoaparelho', label: 'Android · Chrome', firstSeen: 'f', lastSeen: 'l' }], countries: ['BR'] });
+    const data = await (await exportData()).json();
+    expect(data.loginDevices).toEqual({ devices: [{ label: 'Android · Chrome', firstSeen: 'f', lastSeen: 'l' }], countries: ['BR'] });
+    expect(JSON.stringify(data)).not.toContain('hashdoaparelho');
   });
 });
