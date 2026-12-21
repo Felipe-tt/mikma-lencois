@@ -207,9 +207,12 @@ export default async function HomePage() {
             /* Mesma grade da página de produtos: o cartão é arredondado e tem
                fundo próprio (a grade antiga, de linhas de 1px sobre fundo
                bege, espremia os cartões e encavalava as cores no preço). */
+            /* Sem priority: a grade fica abaixo da dobra (o hero ocupa a
+               primeira tela) e quatro fotos pré-carregadas com prioridade
+               alta disputavam a banda com a foto do hero, que é o LCP. */
             <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4">
-              {products.map((p, i) => (
-                <ProductCard key={p.id} product={p} priority={i < 4} />
+              {products.map(p => (
+                <ProductCard key={p.id} product={p} />
               ))}
             </div>
           )}
