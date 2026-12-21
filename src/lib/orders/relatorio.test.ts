@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvCell, estornadoInteiro, inicioDoPeriodoBr, msDaVenda, partesDoPedido, resumoVendas } from './relatorio';
+import { csvCell, estornadoInteiro, inicioDoPeriodoBr, msDaVenda, partesDoPedido, resumoVendas, vendasHojeEMes } from './relatorio';
 
 const item = (productId: string, unitPrice: number, quantity = 1) => ({ productId, productName: `Lençol ${productId}`, unitPrice, quantity });
 
@@ -129,5 +129,30 @@ describe('inicioDoPeriodoBr', () => {
   });
   it('às 22h de Brasília (já é o dia seguinte em UTC) usa o dia de Brasília', () => {
     expect(inicioDoPeriodoBr(7, new Date('2026-12-18T01:00:00Z'))).toBe('2026-12-11T03:00:00.000Z');
+  });
+});
+
+describe('vendasHojeEMes', () => {
+  const pago = (iso: string, totalCents: number) => ({ items: [item('a', totalCents)], totalCents, payment: { paidAt: { toMillis: () => Date.parse(iso) } } });
+  // Pedidos que a consulta do mês de novembro trouxe, um pago na última
+  // noite do mês (horário de Brasília, já 1º/12 em UTC).
+  const pagos = [pago('2026-11-30T20:00:00-03:00', 10000), pago('2026-11-30T23:30:00-03:00', 5000), pago('2026-12-01T00:10:00-03:00', 3000)];
+
+  it('corta hoje e o mês na meia-noite de Brasília', () => {
+    const r = vendasHojeEMes(pagos.slice(0, 2), new Date('2026-11-30T23:59:00-03:00'));
+    expect(r.hoje).toMatchObject({ orders: 2, revenue: 15000 });
+    expect(r.mes).toMatchObject({ orders: 2, revenue: 15000 });
+  });
+
+  it('depois da virada do mês, o mês passado sai de hoje e do mês', () => {
+    const r = vendasHojeEMes(pagos, new Date('2026-12-01T12:00:00-03:00'));
+    expect(r.hoje).toMatchObject({ orders: 1, revenue: 3000 });
+    expect(r.mes).toMatchObject({ orders: 1, revenue: 3000 });
+  });
+
+  it('virada do dia no meio do mês: ontem sai de hoje e fica no mês', () => {
+    const r = vendasHojeEMes([pago('2026-12-14T23:50:00-03:00', 4000), pago('2026-12-15T00:05:00-03:00', 2000)], new Date('2026-12-15T09:00:00-03:00'));
+    expect(r.hoje.revenue).toBe(2000);
+    expect(r.mes.revenue).toBe(6000);
   });
 });
