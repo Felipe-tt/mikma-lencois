@@ -12,6 +12,7 @@ import { checkPassword, PASSWORD_MAX } from '@/lib/validation/password';
 import { issueLoginTicket } from '@/lib/auth/loginTicket';
 import { saveAuthStamp } from '@/lib/auth/authStamp';
 import { readJson } from '@/lib/body';
+import { sameSecret } from '@/lib/sameSecret';
 
 const schema = z
   .object({
@@ -31,6 +32,10 @@ const schema = z
       if (!r.ok) { ctx.addIssue({ code: 'custom', message: r.error }); return z.NEVER; }
       return r.value || undefined;
     }),
+    // Token do link de confirmação (vem na URL da etapa de senha). Sem ele,
+    // qualquer pessoa que soubesse o e-mail criava a conta com a própria
+    // senha logo depois da dona clicar no link.
+    token: z.string().min(20).max(100),
     recaptchaToken: z.string().min(1).optional(),
   });
 
@@ -54,7 +59,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { email, password, phone, cpf, recaptchaToken } = parsed.data;
+  const { email, password, phone, cpf, token, recaptchaToken } = parsed.data;
 
   if (!await verifyRecaptcha(recaptchaToken, 'register')) {
     return NextResponse.json(
@@ -79,6 +84,13 @@ export async function POST(req: NextRequest) {
   if (!vData.verified) {
     return NextResponse.json(
       { error: 'E-mail não confirmado. Clique no link enviado por e-mail.' },
+      { status: 403 }
+    );
+  }
+
+  if (!sameSecret(vData.token, token)) {
+    return NextResponse.json(
+      { error: 'Link de confirmação inválido. Comece o cadastro novamente.' },
       { status: 403 }
     );
   }

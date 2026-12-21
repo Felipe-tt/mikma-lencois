@@ -43,23 +43,17 @@ export async function POST(req: NextRequest) {
 
   const data = snap.data()!;
 
-  // Expirado
+  // Expirado. Não apaga: quem já confirmou tem 30 min a mais para criar a
+  // senha (register), e qualquer um que soubesse o e-mail derrubava o
+  // cadastro chamando esta rota. A limpeza diária apaga (lib/retention.ts).
   if (Date.now() > data.expiresAt) {
-    await ref.delete();
     return NextResponse.json({ error: 'Link expirado. Solicite um novo.' }, { status: 400 });
   }
 
-  // Limite de tentativas por documento (proteção contra força bruta -
-  // token tem 256 bits de entropia, então isso é só uma rede extra de segurança)
-  if (data.attempts >= 10) {
-    await ref.delete();
-    return NextResponse.json(
-      { error: 'Link inválido. Solicite um novo.' },
-      { status: 429 }
-    );
-  }
-
-  // Token errado (comparação em tempo constante: ver lib/sameSecret.ts)
+  // Token errado só conta a tentativa, não apaga o link: antes, 10 tentativas
+  // com o e-mail de outra pessoa invalidavam o link dela (mesmo cuidado de
+  // reset-password). O token tem 256 bits e o limite por IP segura a força bruta.
+  // Comparação em tempo constante: ver lib/sameSecret.ts.
   if (!sameSecret(data.token, token)) {
     await ref.update({ attempts: (data.attempts ?? 0) + 1 });
     return NextResponse.json({ error: 'Link inválido ou já utilizado.' }, { status: 400 });
