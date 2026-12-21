@@ -5,6 +5,7 @@ import { getResend } from '@/lib/email';
 import { saveInboundAttachments } from '@/lib/email/inboundAttachments';
 import { requireStaff, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { readJson } from '@/lib/body';
 
 interface Params { params: Promise<{ id: string }> }
 
@@ -23,7 +24,8 @@ export async function POST(req: NextRequest, { params }: Params) {
   const key = `email-anexos:${staff.uid}`;
   if (!await rateLimit(key, 30, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
 
-  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  // Corpo com teto: req.json() lia qualquer tamanho antes de validar.
+  const parsed = bodySchema.safeParse(await readJson(req, 1024).catch(() => null));
   if (!parsed.success || !/^[\w.@+-]{1,200}$/.test(id)) {
     return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 });
   }

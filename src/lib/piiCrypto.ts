@@ -31,7 +31,7 @@ const b64 = (b: Buffer) => b.toString('base64url');
 
 export function encryptPii(plain: string): string {
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key(), iv);
+  const cipher = createCipheriv('aes-256-gcm', key(), iv, { authTagLength: 16 });
   const data = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
   return `${PREFIX}${b64(iv)}.${b64(data)}.${b64(cipher.getAuthTag())}`;
 }
@@ -41,7 +41,10 @@ export function decryptPii(value: unknown): string {
   if (typeof value !== 'string' || !value) return '';
   if (!value.startsWith(PREFIX)) return value;
   const [iv, data, tag] = value.slice(PREFIX.length).split('.').map(p => Buffer.from(p, 'base64url'));
-  const decipher = createDecipheriv('aes-256-gcm', key(), iv);
+  // Tag de 16 bytes, sempre: sem authTagLength o Node aceita uma tag cortada
+  // (até 4 bytes, o começo da certa), e a autenticação cai para 32 bits.
+  if (iv?.length !== 12 || tag?.length !== 16) throw new Error('valor criptografado inválido');
+  const decipher = createDecipheriv('aes-256-gcm', key(), iv, { authTagLength: 16 });
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
 }
