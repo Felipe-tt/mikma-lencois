@@ -17,9 +17,14 @@ service firebase.storage {
                 && request.auth.token.get('passkey', false) == true));
     }
 
-    // Imagens de produtos, leitura pública, escrita só vendedor/admin
+    // Imagens de produtos, leitura pública, escrita só vendedor/admin.
+    // Abrir uma foto pelo endereço é público; listar a pasta não: com
+    // "read" (get + list) qualquer um enumerava products/AAAA/MM/ e via as
+    // fotos dos rascunhos do catálogo antes de o produto sair. O site só
+    // abre foto pelo endereço salvo no produto.
     match /products/{productId}/{allPaths=**} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if isStaff();
       // Apagar foto (delete não tem request.resource): antes caía na regra de
       // envio e era sempre negado, e as fotos trocadas ficavam acumulando.
       allow delete: if isStaff();

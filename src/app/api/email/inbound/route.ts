@@ -12,6 +12,8 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/security';
 import { resendEventSchema } from './schema';
 import { readBodyText } from '@/lib/body';
+import { notifySeller } from '@/lib/push/notifySeller';
+import { createHash } from 'node:crypto';
 
 interface ResendInboundEvent {
   type: string;
@@ -21,6 +23,16 @@ interface ResendInboundEvent {
 
 
 const REPORT_ADDRESS = 'relatorios@mikma.com.br';
+
+/**
+ * Teto de e-mails gravados por remetente. O limite por IP de cima não segura
+ * spam: quem chama é sempre o Resend. Sem este, um remetente em laço enchia a
+ * conversa e o Storage (anexos) sem fim. Passou do teto, o e-mail é ignorado
+ * com 200 (um erro faria o Resend repetir).
+ */
+const SENDER_MAX_PER_HOUR = 20;
+const SUBJECT_MAX = 300;
+const NAME_MAX = 200;
 function isReportAddress(raw: string): boolean {
   return emailFromHeader(raw) === REPORT_ADDRESS;
 }
@@ -87,6 +99,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, duplicate: true });
   }
 
+  // Chave com hash: o endereço do cliente não vai para o Redis.
+  const senderKey = `email-inbound-from:${createHash('sha256').update(customerEmail).digest('hex').slice(0, 32)}`;
+  if (!await rateLimit(senderKey, SENDER_MAX_PER_HOUR, 60 * 60_000)) {
+    return NextResponse.json({ ok: true, ignored: 'rate' });
+  }
+
   // ── 1. Busca conteúdo completo (webhook só traz metadados) ─────────────────
   // html_format=data_uri (padrão): imagens inline já vêm como base64 no HTML
   // Não precisa substituir CIDs, Resend já faz isso por nós
@@ -99,7 +117,7 @@ export async function POST(req: NextRequest) {
 
   const rawText: string = fullEmail.text ?? '';
   const rawHtml: string = fullEmail.html ?? '';
-  const subject: string = fullEmail.subject ?? event.data.subject ?? '(sem assunto)';
+  const subject: string = (fullEmail.subject ?? event.data.subject ?? '').slice(0, SUBJECT_MAX) || '(sem assunto)';
 
   // ── Remove o histórico citado (quoted reply) ────────────────────────────────
   // Clientes de email incluem o thread completo na resposta. Isolamos só a
@@ -149,15 +167,20 @@ export async function POST(req: NextRequest) {
   const { attachments: savedAttachments } = await saveInboundAttachments(resend, email_id, rawHtml);
 
   // ── 4. Salva no Firestore ──────────────────────────────────────────────────
-  const customerName = nameFromHeader(from);
+  const customerName = nameFromHeader(from)?.slice(0, NAME_MAX);
   const now = new Date().toISOString();
   // Preview usa o texto limpo (sem quote), se vazio (só citação), usa assunto
   const preview = text.trim().slice(0, 140) || subject;
 
+  // A equipe só via a mensagem se abrisse o painel: não havia push nem
+  // aviso no sino. Avisa quando a conversa passa de lida para não lida, não
+  // a cada e-mail (um cliente que manda cinco seguidos gera um aviso só).
+  let becameUnread = false;
   try {
     await adminDb.runTransaction(async (tx) => {
       const [snap, msgSnap] = await Promise.all([tx.get(convRef), tx.get(msgRef)]);
       if (msgSnap.exists) return; // gravado por um reenvio que chegou junto
+      becameUnread = snap.data()?.unread !== true;
       tx.set(
         convRef,
         {
@@ -188,5 +211,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Erro ao processar' }, { status: 500 });
   }
 
+  if (becameUnread) await notifyTeam(convRef.id);
+
   return NextResponse.json({ ok: true });
+}
+
+/** Push e sino da equipe. Sem nome nem e-mail do cliente no texto (o título vai para o log). */
+async function notifyTeam(convId: string): Promise<void> {
+  const url = `/painel/mensagens?c=${encodeURIComponent(convId)}`;
+  await notifySeller({ title: 'Nova mensagem de cliente', body: 'Responda em Mensagens no painel', url, data: { event: 'new_message' } });
+  try {
+    await adminDb.collection('notifications').doc('seller').collection('items').add({
+      type: 'new_message',
+      message: 'Nova mensagem de cliente no atendimento',
+      url,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  } catch (err) {
+    console.warn('[email-inbound] aviso no sino falhou:', err);
+  }
 }

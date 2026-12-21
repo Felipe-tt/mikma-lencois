@@ -36,8 +36,7 @@ const db = getFirestore(app);
 
 // Mesmo efeito da tela de equipe (src/app/api/painel/team/route.ts): antes
 // o script só trocava o papel. Quem saía por aqui seguia com acesso direto
-// ao banco por até 1h, não aparecia (ou não saía) da lista da equipe, e quem
-// voltava por aqui continuava barrado pela marca de acesso revogado.
+// ao banco por até 1h e não aparecia (ou não saía) da lista da equipe.
 const user = await auth.getUserByEmail(email);
 const existingClaims = user.customClaims ?? {};
 const wasStaff = existingClaims.role === 'seller' || existingClaims.role === 'admin';
@@ -45,12 +44,12 @@ const isStaff = role === 'seller' || role === 'admin';
 await auth.setCustomUserClaims(user.uid, { ...existingClaims, role });
 
 // Marca antes de encerrar as sessões: as regras do banco recusam token de
-// login anterior a ela (saiu da equipe ou admin que virou vendedor).
-const revokedRef = db.collection('staffRevoked').doc(user.uid);
+// login anterior a ela (saiu da equipe ou admin que virou vendedor). Nunca
+// é apagada: só barra login antigo, e quem volta entra de novo depois dela.
+// Apagar devolvia o poder ao token de antes da saída (admin que voltava como
+// vendedor seguia admin no banco por até 1h).
 if ((wasStaff && !isStaff) || (existingClaims.role === 'admin' && role === 'seller')) {
-  await revokedRef.set({ at: FieldValue.serverTimestamp(), by: 'set-role' });
-} else {
-  await revokedRef.delete();
+  await db.collection('staffRevoked').doc(user.uid).set({ at: FieldValue.serverTimestamp(), by: 'set-role' });
 }
 await auth.revokeRefreshTokens(user.uid);
 
