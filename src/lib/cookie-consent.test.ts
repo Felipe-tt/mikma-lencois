@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   parseConsent,
   trackingCookieDomains,
@@ -55,5 +55,38 @@ describe('trackingCookieDomains', () => {
     expect(trackingCookieDomains('127.0.0.1')).toEqual([]);
     expect(trackingCookieDomains('::1')).toEqual([]);
     expect(trackingCookieDomains('')).toEqual([]);
+  });
+});
+
+describe('recusa feita em outra aba', () => {
+  it('desliga o GA e o Pixel já carregados nesta aba', async () => {
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_GA_MEASUREMENT_ID', 'G-TESTE');
+    const store = new Map<string, string>();
+    const fbq = vi.fn();
+    const win: Record<string, unknown> = { fbq, 'ga-disable-G-TESTE': false };
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+    });
+    const mod = await import('./cookie-consent');
+    store.set('mikma-cookie-consent', JSON.stringify({ v: mod.CONSENT_VERSION, analytics: false, at: Date.now() }));
+
+    mod.applyConsentFromOtherTab('outra-chave');
+    expect(fbq).not.toHaveBeenCalled();
+
+    mod.applyConsentFromOtherTab('mikma-cookie-consent');
+    expect(win['ga-disable-G-TESTE']).toBe(true);
+    expect(fbq).toHaveBeenCalledWith('consent', 'revoke');
+
+    store.set('mikma-cookie-consent', JSON.stringify({ v: mod.CONSENT_VERSION, analytics: true, at: Date.now() }));
+    mod.applyConsentFromOtherTab(null);
+    expect(win['ga-disable-G-TESTE']).toBe(false);
+    expect(fbq).toHaveBeenLastCalledWith('consent', 'grant');
+
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.resetModules();
   });
 });

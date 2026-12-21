@@ -88,6 +88,8 @@ function RegisterContent() {
   // (/confirmar-email já validou o token), pula direto para a etapa de senha.
   const resumeEmail = params.get('email');
   const resumeStep = params.get('step');
+  // O servidor confere o token do link de novo ao criar a conta.
+  const resumeToken = params.get('token') ?? '';
 
   const [step, setStep]         = useState<Step>(resumeStep === 'password' && resumeEmail ? 'password' : 'email');
   const [name, setName]         = useState('');
@@ -230,6 +232,7 @@ function RegisterContent() {
           password,
           phone: phoneRes.ok ? phoneRes.value || undefined : undefined,
           cpf: cpfRes.ok ? cpfRes.value || undefined : undefined,
+          token: resumeToken,
           recaptchaToken,
         }),
       });

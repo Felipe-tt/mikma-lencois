@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { maintenanceDocId, pathOnly, safeReferer, clip } from './maintenanceQueue';
+import { maintenanceDocId, maintenanceExemptPath, pathOnly, safeReferer, clip } from './maintenanceQueue';
 
 describe('maintenanceDocId', () => {
   it('gera 64 hex, estável e diferente por IP e por segredo', async () => {
@@ -45,5 +45,21 @@ describe('clip', () => {
   it('corta no máximo informado e tolera nulo', () => {
     expect(clip('abcdef', 3)).toBe('abc');
     expect(clip(null, 3)).toBe('');
+  });
+});
+
+describe('maintenanceExemptPath', () => {
+  it('deixa a equipe chegar ao login durante a manutenção', () => {
+    expect(maintenanceExemptPath('/entrar')).toBe(true);
+    expect(maintenanceExemptPath('/confirmar-login')).toBe(true);
+    expect(maintenanceExemptPath('/redefinir-senha')).toBe(true);
+    expect(maintenanceExemptPath('/painel/pedidos')).toBe(true);
+    expect(maintenanceExemptPath('/api/webhooks/abacatepay')).toBe(true);
+  });
+  it('continua bloqueando a loja', () => {
+    expect(maintenanceExemptPath('/')).toBe(false);
+    expect(maintenanceExemptPath('/produtos/lencol')).toBe(false);
+    expect(maintenanceExemptPath('/cadastro')).toBe(false);
+    expect(maintenanceExemptPath('/entrarx')).toBe(false);
   });
 });

@@ -225,3 +225,34 @@ describe('withSwappedLine e swapFieldsFrom', () => {
     expect(out[0]).toMatchObject({ swapSku: 'f_v1', quantity: 3 });
   });
 });
+
+describe('applySharedOp: estoque somado entre linhas', () => {
+  const padrao = (quantity: number) => item({ productId: 'jogo', productName: 'Jogo Queen', sku: 'jogo_v1', quantity });
+  const trocado = (quantity: number) => item({ productId: 'jogo', productName: 'Jogo Queen', sku: 'jogo_v1', quantity, swapSku: 'fronha_f1', swapQtyPerUnit: 1, note: 'Fronha trocada: Fronhas Rosa' });
+
+  it('o mesmo jogo com e sem fronha trocada não passa do estoque', async () => {
+    const db = fakeDb({ ...base, inventory: { ...stock, jogo_v1: { quantity: 3 } } });
+    expect(await applySharedOp(db, [padrao(2)], { op: 'add', productId: 'jogo', variantId: 'v1', swapSku: 'fronha_f1', quantity: 2 })).toEqual({ error: 'Sem mais unidades em estoque.' });
+    expect('items' in await applySharedOp(db, [padrao(2)], { op: 'add', productId: 'jogo', variantId: 'v1', swapSku: 'fronha_f1' })).toBe(true);
+    expect(await applySharedOp(db, [padrao(2), trocado(1)], { op: 'qty', line: 'jogo_v1', quantity: 3 })).toEqual({ error: 'Sem mais unidades em estoque.' });
+  });
+
+  it('a fronha avulsa e a da troca somam', async () => {
+    const db = fakeDb({ ...base, inventory: { ...stock, fronha_f1: { quantity: 2 } } });
+    const avulsa = item({ productId: 'fronha', productName: 'Fronha Rosa', sku: 'fronha_f1', quantity: 2 });
+    expect(await applySharedOp(db, [avulsa, padrao(1)], { op: 'swap', line: 'jogo_v1', swapSku: 'fronha_f1' })).toEqual({ error: 'Essa fronha está sem estoque.' });
+    expect(await applySharedOp(db, [trocado(1)], { op: 'add', productId: 'fronha', variantId: 'f1', quantity: 2 })).toEqual({ error: 'Sem mais unidades em estoque.' });
+  });
+
+  it('não aumenta linha de produto desativado ou variação apagada, mas tira', async () => {
+    const db = fakeDb({ ...base, products: { ...base.products, lencol: { ...lencol, variants: [{ ...variant, id: 'v2' }] } } });
+    expect(await applySharedOp(db, [item()], { op: 'qty', line: 'lencol_v1', quantity: 2 })).toEqual({ error: 'Produto indisponível.' });
+    expect(await applySharedOp(db, [item({ productId: 'inativo' })], { op: 'qty', line: 'lencol_v1', quantity: 2 })).toEqual({ error: 'Produto indisponível.' });
+    expect('items' in await applySharedOp(db, [item({ quantity: 2 })], { op: 'qty', line: 'lencol_v1', quantity: 1 })).toBe(true);
+  });
+
+  it('somar na linha existente usa o preço de agora', async () => {
+    const r = await applySharedOp(fakeDb(base), [item({ unitPrice: 99 })], { op: 'add', productId: 'lencol', variantId: 'v1' });
+    expect('items' in r && r.items[0]).toEqual(expect.objectContaining({ quantity: 2, unitPrice: 120 }));
+  });
+});

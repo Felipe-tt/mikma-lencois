@@ -1,5 +1,5 @@
 import { refundedCents } from '@/lib/orders/refunded';
-import { inicioDoDiaBr } from '@/lib/utils/format';
+import { inicioDoDiaBr, inicioDoMesBr } from '@/lib/utils/format';
 
 /**
  * Contas dos Relatórios e do Início, num lugar só e testadas.
@@ -146,4 +146,18 @@ export function csvCell(v: string): string {
  */
 export function inicioDoPeriodoBr(dias: number, agora: Date = new Date()): string {
   return inicioDoDiaBr(new Date(agora.getTime() - (dias - 1) * 86_400_000));
+}
+
+/**
+ * Números do Início: vendas de hoje e do mês no horário de Brasília, pelo
+ * dia do pagamento. `agora` vem do dia guardado na tela, que vira à
+ * meia-noite: antes o corte era o da hora em que a página abriu, e o
+ * painel aberto de um dia para o outro seguia mostrando as vendas de
+ * ontem em "hoje" e as do mês passado em "no mês".
+ */
+export function vendasHojeEMes<T extends PedidoRelatorio & { createdAt?: unknown }>(pagos: T[], agora: Date = new Date()): { hoje: ResumoVendas; mes: ResumoVendas } {
+  const mesStart = Date.parse(inicioDoMesBr(agora));
+  const diaStart = Date.parse(inicioDoDiaBr(agora));
+  const doMes = pagos.filter(o => msDaVenda(o) >= mesStart);
+  return { mes: resumoVendas(doMes), hoje: resumoVendas(doMes.filter(o => msDaVenda(o) >= diaStart)) };
 }

@@ -186,6 +186,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { auth, signOut } = await loadAuth();
     // Convidado que sai (computador compartilhado): esquece a sessão dele.
     if (user?.isAnonymous) { try { localStorage.removeItem(GUEST_TOKEN_KEY); } catch { /* ok */ } }
+    // Equipe: o aviso de pedido deixa de chegar neste navegador. Precisa do
+    // login ainda ativo (o DELETE confere de quem é o token); no máximo 4s.
+    if (user && (user.role === 'seller' || user.role === 'admin')) {
+      const getIdToken = user.getIdToken;
+      await Promise.race([
+        import('@/lib/firebase/messaging-client').then(m => m.disablePush(getIdToken)).catch(() => {}),
+        new Promise(r => setTimeout(r, 4000)),
+      ]);
+    }
     clearStaffCookie(true);
     await signOut(auth);
     setUser(null);

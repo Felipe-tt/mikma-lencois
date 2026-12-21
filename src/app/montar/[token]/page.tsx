@@ -7,6 +7,7 @@ import { db } from '@/lib/firebase/db';
 import { formatCurrency } from '@/lib/utils/format';
 import { variantLabel } from '@/lib/variantLabel';
 import { lineKey, restoreOp, VIEWER_TTL_MS } from '@/lib/sharedCart';
+import { lineAvailable } from '@/lib/cartLine';
 import type { Cart, CartItem, Product } from '@/types';
 import { ProductSheet } from '@/components/cart/ProductSheet';
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
@@ -375,8 +376,13 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
               const product = byId.get(item.productId);
               const isJogo = product?.category === 'Jogos de cama';
               const by = share?.addedBy?.[item.sku];
-              const left = stock[item.sku] === undefined ? undefined : Math.floor(stock[item.sku]);
-              const gone = (product === undefined && catalog.length > 0) || left === 0;
+              // Desconta o que as outras linhas levam do mesmo SKU (o mesmo jogo
+              // com e sem fronha trocada): o servidor soma tudo.
+              const left = lineAvailable(item, { ...fronhaStock, ...stock }, items);
+              // Fora do catálogo, variação apagada ou sem estoque.
+              const gone = (product === undefined && catalog.length > 0)
+                || (product !== undefined && !product.variants.some(v => v.id === item.variant.id))
+                || (stock[item.sku] !== undefined && Math.floor(stock[item.sku]) === 0);
               return (
                 <li key={key} className="flex animate-fade-up gap-3 px-4 py-3.5 md:px-5">
                   <button type="button" onClick={() => product && setPicking(product)} disabled={!product} tabIndex={-1} aria-hidden="true"

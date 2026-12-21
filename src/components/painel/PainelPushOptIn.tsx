@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { enablePush, getPushPermissionState } from '@/lib/firebase/messaging-client';
+import { enablePush, getPushPermissionState, pushOffAfterLogout } from '@/lib/firebase/messaging-client';
 import { readLocal, writeLocal } from '@/lib/safeStorage';
 
 const DISMISS_KEY = 'mikma_push_dismissed_at';
@@ -11,7 +11,10 @@ const DISMISS_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000; // some por 30 dias se ignor
 
 /** Ainda não decidiu sobre notificações e não pediu "agora não" há pouco. */
 function shouldOffer() {
-  if (getPushPermissionState() !== 'default') return false; // já concedeu, já negou, ou não suportado
+  const state = getPushPermissionState();
+  // Concedida, mas desligada ao sair da conta: oferece de novo.
+  const offAfterLogout = state === 'granted' && pushOffAfterLogout();
+  if (state !== 'default' && !offAfterLogout) return false; // já concedeu, já negou, ou não suportado
   const dismissedAt = Number(readLocal(DISMISS_KEY) ?? 0);
   return !(dismissedAt && Date.now() - dismissedAt < DISMISS_SNOOZE_MS);
 }

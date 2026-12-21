@@ -267,11 +267,14 @@ export default function PainelPedidos() {
     let list = orders;
     if (search.trim()) {
       const q = search.trim().toLowerCase();
+      // O número aparece na lista como "#AB12CD34": quem copia com o "#"
+      // também acha o pedido (antes a busca não achava nada).
+      const num = q.replace(/^#\s*/, '');
       list = list.filter(o => {
         const own = o as Order & { customerName?: string; customerEmail?: string };
         const c = own.customerName ? { name: own.customerName, email: own.customerEmail } : customers[o.userId];
         return (
-          o.id.toLowerCase().includes(q) ||
+          (num !== '' && o.id.toLowerCase().includes(num)) ||
           (c?.name ?? '').toLowerCase().includes(q) ||
           (c?.email ?? '').toLowerCase().includes(q) ||
           (o.address?.city ?? '').toLowerCase().includes(q)

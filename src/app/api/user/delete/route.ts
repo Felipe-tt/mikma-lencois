@@ -89,8 +89,10 @@ export async function DELETE(req: NextRequest) {
 
     // E-mail e nome da conta, lidos antes de apagá-la: limpam os avisos
     // abaixo e vão na confirmação da exclusão.
+    // Só e-mail confirmado: conta criada direto no Firebase com o e-mail de
+    // outra pessoa apagava os avise-me dela e mandava o aviso para ela.
     const authUser = await adminAuth.getUser(uid).catch(() => null);
-    const accountEmail = authUser?.email?.toLowerCase();
+    const accountEmail = authUser?.emailVerified === true ? authUser.email?.toLowerCase() : undefined;
     const profileName = (await adminDb.doc(`users/${uid}`).get().catch(() => null))?.get('name') as string | undefined;
 
     await batch.commit();

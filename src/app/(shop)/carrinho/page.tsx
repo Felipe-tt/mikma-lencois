@@ -211,7 +211,7 @@ export default function CartPage() {
   // Item esgotado ou com quantidade acima do estoque também trava o botão:
   // antes passava daqui e o erro só aparecia no último passo do checkout.
   const hasUnavailableItem = (cart?.items ?? []).some(item => {
-    const avail = lineAvailable(item, stockMap);
+    const avail = lineAvailable(item, stockMap, cart?.items);
     return activeMap[item.productId] === false || (avail !== undefined && avail < item.quantity);
   });
 
@@ -490,8 +490,8 @@ export default function CartPage() {
                     </button>
                     <span className="tabular-nums w-9 text-center text-sm font-semibold text-ink">{item.quantity}</span>
                     <button
-                      onClick={() => { const avail = lineAvailable(item, stockMap) ?? 99; if (item.quantity < avail) updateQty(item.sku, item.quantity + 1, item.note); }}
-                      disabled={(lineAvailable(item, stockMap) ?? 99) <= item.quantity}
+                      onClick={() => { const avail = lineAvailable(item, stockMap, items) ?? 99; if (item.quantity < avail) updateQty(item.sku, item.quantity + 1, item.note); }}
+                      disabled={(lineAvailable(item, stockMap, items) ?? 99) <= item.quantity}
                       className="flex h-11 w-11 items-center justify-center text-mid transition-colors hover:bg-warm hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                       aria-label="Aumentar"
                     >
@@ -549,7 +549,7 @@ export default function CartPage() {
                       }
                       // Com fronha trocada, conta também o estoque dela: sem isso o
                       // checkout travava sem dizer qual linha estava em falta.
-                      const avail = lineAvailable(item, stockMap);
+                      const avail = lineAvailable(item, stockMap, items);
                       if (avail === 0) return <p className="text-xs font-semibold text-red-600">Fora de estoque, remova do carrinho</p>;
                       if (avail !== undefined && avail < item.quantity) {
                         return <p className="text-xs font-semibold text-red-600">Só {avail} disponíve{avail === 1 ? 'l' : 'is'}, diminua a quantidade</p>;

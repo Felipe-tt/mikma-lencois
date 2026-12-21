@@ -53,10 +53,13 @@ export async function POST(req: NextRequest) {
 
   // toggle manutenção
   if (body.action === 'toggle') {
-    const snap = await adminDb.doc('maintenance/status').get();
-    const current = snap.exists ? (snap.data()?.active ?? false) : false;
+    let next = body.active;
+    if (next === undefined) {
+      const snap = await adminDb.doc('maintenance/status').get();
+      next = !(snap.exists ? (snap.data()?.active ?? false) : false);
+    }
     await adminDb.doc('maintenance/status').set({
-      active: !current,
+      active: next,
       updatedAt: new Date().toISOString(),
       updatedBy: quem,
     }, { merge: true });
@@ -71,7 +74,7 @@ export async function POST(req: NextRequest) {
     revalidatePath('/', 'layout');
     revalidateTag('settings', { expire: 0 });
 
-    return NextResponse.json({ active: !current });
+    return NextResponse.json({ active: next });
   }
 
   // liberar IP específico

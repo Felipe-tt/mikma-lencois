@@ -5,7 +5,7 @@ import {
   assertSucceeds,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { ref, uploadBytes, getBytes, deleteObject } from 'firebase/storage';
+import { ref, uploadBytes, getBytes, deleteObject, list } from 'firebase/storage';
 import { beforeAll, afterAll, describe, it } from 'vitest';
 
 // Equipe entra com verificação em duas etapas (as regras exigem, ver
@@ -146,6 +146,13 @@ describe('products/: fotos de rascunho do catálogo (draft_*.webp)', () => {
   it('rascunho fora do formato ou grande demais é recusado', async () => {
     await assertFails(uploadBytes(ref(seller(), 'products/2026/12/draft_4_x.webp'), png, { contentType: 'image/svg+xml' }));
     await assertFails(uploadBytes(ref(seller(), 'products/2026/12/draft_5_x.webp'), new Uint8Array(5 * 1024 * 1024), { contentType: 'image/webp' }));
+  });
+
+  it('ninguém de fora lista a pasta (rascunho ainda não publicado); a equipe lista', async () => {
+    await assertFails(list(ref(anon(), 'products/2026/12')));
+    await assertFails(list(ref(customer(), 'products/2026/12')));
+    await assertFails(list(ref(anon(), 'products/p1')));
+    await assertSucceeds(list(ref(seller(), 'products/2026/12')));
   });
 
   it('cliente e visitante não apagam o rascunho; a equipe apaga', async () => {

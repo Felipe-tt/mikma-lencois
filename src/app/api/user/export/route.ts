@@ -48,8 +48,13 @@ export async function GET(req: NextRequest) {
   try {
     // Tudo o que a loja guarda ligado à conta (LGPD, direito de acesso),
     // não só perfil e pedidos.
-    const email = (await adminAuth.getUser(uid).catch(() => null))?.email?.toLowerCase();
-    const [userSnap, ordersSnap, cartSnap, wishSnap, reviewsSnap, returnsSnap, restockSnap, messagesSnap, passkeysSnap, savedCards, optOutAt] = await Promise.all([
+    // O que é guardado pelo e-mail (avise-me, atendimento, descadastro) só
+    // sai com o e-mail confirmado: o Firebase aceita cadastro direto pela
+    // API, sem código, com o e-mail de outra pessoa (ver lib/guestGuard.ts),
+    // e essa conta baixava as mensagens dela com o atendimento.
+    const authUser = await adminAuth.getUser(uid).catch(() => null);
+    const email = authUser?.emailVerified === true ? authUser.email?.toLowerCase() : undefined;
+    const [userSnap, ordersSnap, cartSnap, wishSnap, reviewsSnap, returnsSnap, restockSnap, messagesSnap, passkeysSnap, savedCards, optOutAt, devicesSnap] = await Promise.all([
       adminDb.doc(`users/${uid}`).get(),
       adminDb.collection('orders').where('userId', '==', uid).get(),
       adminDb.doc(`carts/${uid}`).get(),
@@ -63,6 +68,7 @@ export async function GET(req: NextRequest) {
       adminDb.collection('passkeys').where('uid', '==', uid).get(),
       exportSavedCards(adminDb, uid),
       email ? optedOutAt(email) : null,
+      adminDb.doc(`userDevices/${uid}`).get(),
     ]);
 
     // CPF e telefone abertos (no banco ficam criptografados), sem os campos
@@ -95,6 +101,13 @@ export async function GET(req: NextRequest) {
       // Descadastro dos e-mails de avaliação e de avise-me (a lista guarda só
       // um código tirado do e-mail): sai a escolha e a data, não o código.
       emailOptOut: optOutAt === null ? null : { optedOut: true, since: optOutAt || null },
+      // Aparelhos e países de onde a conta entrou (a política cita os dois).
+      // O código do aparelho é um hash do cookie: não sai.
+      loginDevices: {
+        devices: ((devicesSnap.get('devices') as Array<{ label?: string; firstSeen?: string; lastSeen?: string }> | undefined) ?? [])
+          .map(d => ({ label: d.label ?? null, firstSeen: d.firstSeen ?? null, lastSeen: d.lastSeen ?? null })),
+        countries: (devicesSnap.get('countries') as string[] | undefined) ?? [],
+      },
     };
 
     const filename = `meus-dados-${Date.now()}.json`; // não expõe uid no filename

@@ -1,6 +1,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import type { CartItem, Product } from '@/types';
 import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
+import { unitsOfSku } from '@/lib/cartLine';
 
 /**
  * Carrinho compartilhado ("Montar junto"): o dono gera um link secreto e
@@ -139,6 +140,22 @@ async function swapFields(db: Firestore, main: Product, swapSku: string): Promis
   return swapFieldsFrom(main, fronha, swapSku);
 }
 
+/**
+ * Confere o estoque dos SKUs que a alteração faz o carrinho levar a mais,
+ * somando todas as linhas (mesma conta do checkout em expandStockLines):
+ * linha a linha, o mesmo jogo com e sem fronha trocada, ou a fronha avulsa
+ * e a da troca, passavam do estoque e só travavam no pagamento do dono.
+ */
+async function overStock(db: Firestore, before: CartItem[], after: CartItem[], mainSku: string): Promise<{ error: string } | null> {
+  const skus = new Set(after.flatMap(i => (i.swapSku ? [i.sku, i.swapSku] : [i.sku])));
+  for (const sku of skus) {
+    const need = unitsOfSku(after, sku);
+    if (need <= unitsOfSku(before, sku)) continue;
+    if (need > await available(db, sku)) return { error: sku === mainSku ? 'Sem mais unidades em estoque.' : 'Essa fronha está sem estoque.' };
+  }
+  return null;
+}
+
 /** Aplica uma alteração e devolve os itens novos e o texto do aviso. */
 export async function applySharedOp(db: Firestore, items: CartItem[], o: SharedOp): Promise<{ items: CartItem[]; text: string } | { error: string }> {
   if (o.op === 'add') {
@@ -155,13 +172,13 @@ export async function applySharedOp(db: Firestore, items: CartItem[], o: SharedO
     const existing = items.find(i => lineKey(i) === key);
     if (!existing && items.length >= MAX_SHARED_LINES) return { error: 'O carrinho já está cheio.' };
     const qty = (existing?.quantity ?? 0) + add;
-    if (qty > Math.min(MAX_SHARED_QTY, await available(db, sku))) return { error: 'Sem mais unidades em estoque.' };
-    if (swap && qty * swap.swapQtyPerUnit > await available(db, swap.swapSku)) return { error: 'Essa fronha está sem estoque.' };
+    if (qty > MAX_SHARED_QTY) return { error: 'Sem mais unidades em estoque.' };
     const item: CartItem = { productId: p.id, productName: p.name, sku, variant, quantity: qty, unitPrice: p.price, image: p.images?.[0] ?? '', ...(swap ?? {}) };
-    return {
-      items: existing ? items.map(i => (lineKey(i) === key ? { ...i, quantity: qty } : i)) : [...items, item],
-      text: `adicionou ${p.name}${swap ? ' com outra fronha' : ''}`,
-    };
+    // Linha que já existia sai com o preço de agora (o subtotal do link usa ele).
+    const next = existing ? items.map(i => (i === existing ? { ...i, quantity: qty, unitPrice: p.price } : i)) : [...items, item];
+    const over = await overStock(db, items, next, sku);
+    if (over) return over;
+    return { items: next, text: `adicionou ${p.name}${swap ? ' com outra fronha' : ''}` };
   }
 
   const current = items.find(i => lineKey(i) === o.line);
@@ -170,11 +187,15 @@ export async function applySharedOp(db: Firestore, items: CartItem[], o: SharedO
   if (o.op === 'qty') {
     if (!Number.isInteger(o.quantity) || o.quantity < 0 || o.quantity > MAX_SHARED_QTY) return { error: 'Quantidade inválida.' };
     if (o.quantity === 0) return { items: items.filter(i => i !== current), text: `tirou ${current.productName}` };
-    if (o.quantity > current.quantity && o.quantity > await available(db, current.sku)) return { error: 'Sem mais unidades em estoque.' };
-    // Linha com fronha trocada: cada unidade a mais leva fronhas também.
-    if (o.quantity > current.quantity && current.swapSku
-      && o.quantity * (current.swapQtyPerUnit ?? 1) > await available(db, current.swapSku)) return { error: 'Essa fronha está sem estoque.' };
-    return { items: items.map(i => (i === current ? { ...i, quantity: o.quantity } : i)), text: `mudou a quantidade de ${current.productName}` };
+    if (o.quantity > current.quantity) {
+      // Produto desativado ou variação apagada depois de entrar: só diminui ou tira.
+      const p = await activeProduct(db, current.productId);
+      if (!p?.variants?.some(v => v.id === current.variant?.id)) return { error: 'Produto indisponível.' };
+    }
+    const next = items.map(i => (i === current ? { ...i, quantity: o.quantity } : i));
+    const over = await overStock(db, items, next, current.sku);
+    if (over) return over;
+    return { items: next, text: `mudou a quantidade de ${current.productName}` };
   }
 
   // Troca de fronha: só em Jogo de Cama, por uma Fronha ativa (mesma regra
@@ -186,11 +207,13 @@ export async function applySharedOp(db: Firestore, items: CartItem[], o: SharedO
   if (o.swapSku) {
     const f = await swapFields(db, main, o.swapSku);
     if ('error' in f) return f;
-    if (current.quantity * f.swapQtyPerUnit > await available(db, o.swapSku)) return { error: 'Essa fronha está sem estoque.' };
     swap = f;
     text = `trocou a fronha de ${current.productName}`;
   } else if (main.category !== 'Jogos de cama') {
     return { error: 'Esse item não tem troca de fronha.' };
   }
-  return { items: withSwappedLine(items, current, swap), text };
+  const next = withSwappedLine(items, current, swap);
+  const over = await overStock(db, items, next, current.sku);
+  if (over) return over;
+  return { items: next, text };
 }

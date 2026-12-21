@@ -192,6 +192,10 @@ describe('maintenance, maintenanceActionSchema (discriminated union)', () => {
   it('aceita toggle sem campos extras', () => {
     expect(maintenanceActionSchema.safeParse({ action: 'toggle' }).success).toBe(true);
   });
+  it('toggle aceita o estado desejado (ligar/desligar sem inverter às cegas)', () => {
+    expect(maintenanceActionSchema.safeParse({ action: 'toggle', active: true }).success).toBe(true);
+    expect(maintenanceActionSchema.safeParse({ action: 'toggle', active: 'sim' }).success).toBe(false);
+  });
   it('release exige ip', () => {
     expect(maintenanceActionSchema.safeParse({ action: 'release' }).success).toBe(false);
     expect(maintenanceActionSchema.safeParse({ action: 'release', ip: '1.2.3.4' }).success).toBe(true);
