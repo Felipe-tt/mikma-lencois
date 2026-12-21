@@ -240,14 +240,15 @@ export const adminDb = {
 };
 
 // ── Auth ────────────────────────────────────────────────────────────────────
-const MFA = { sign_in_provider: 'password', sign_in_second_factor: 'totp' };
+// TOTP aprovado: o id do fator está no claim mfaOk (lib/staffMfa.ts).
+const MFA = { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'fator1' };
 
 /** Token -> conteúdo decodificado. Token fora da lista: inválido. */
 export const TOKENS: Record<string, Data> = {
   cliente: { uid: 'cliente1', name: 'Maria Silva Souza', firebase: { sign_in_provider: 'password' } },
   outro: { uid: 'cliente2', firebase: { sign_in_provider: 'password' } },
-  vendedor: { uid: 'vendedor1', role: 'seller', name: 'Ana Loja', firebase: MFA },
-  admin: { uid: 'admin1', role: 'admin', name: 'Dona', firebase: MFA },
+  vendedor: { uid: 'vendedor1', role: 'seller', name: 'Ana Loja', mfaOk: ['fator1'], firebase: MFA },
+  admin: { uid: 'admin1', role: 'admin', name: 'Dona', mfaOk: ['fator1'], firebase: MFA },
   'vendedor-sem-2fa': { uid: 'vendedor1', role: 'seller', firebase: { sign_in_provider: 'password' } },
 };
 

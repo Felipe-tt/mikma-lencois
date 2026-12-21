@@ -159,8 +159,10 @@ export async function GET(
     }
   }
 
-  // Modo 1: Correios (contrato da loja; Link&Track como reserva)
-  if (clean.length < 10 || clean.length > 13) {
+  // Modo 1: Correios (contrato da loja; Link&Track como reserva). Só o
+  // formato dos Correios: qualquer outro texto de 10 a 13 letras ia para as
+  // duas APIs com as credenciais da loja, sem login, gastando a cota delas.
+  if (!isCorreiosCode) {
     return NextResponse.json({ error: 'Código inválido' }, { status: 400 });
   }
 

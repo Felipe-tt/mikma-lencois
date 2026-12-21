@@ -73,12 +73,15 @@ jobs:
             fi
           fi
           n=$(jq length eventos.json)
+          # Log e resumo são públicos: conta de serviço aparece pelo nome, e-mail
+          # de pessoa (o dono mexendo no console) não.
+          QUEM='def quem: if . == null then "?" elif test("gserviceaccount\\.com$") or (test("@") | not) then . else "uma pessoa (e-mail oculto)" end; '
           { echo "## Mudanças sensíveis desde $desde"; echo '```'
-            jq -r '.[] | "\(.timestamp[0:19])  \(.protoPayload.methodName)  por \(.protoPayload.authenticationInfo.principalEmail // "?")  em \(.protoPayload.resourceName // "-")"' eventos.json
+            jq -r "$QUEM"'.[] | "\(.timestamp[0:19])  \(.protoPayload.methodName)  por \(.protoPayload.authenticationInfo.principalEmail | quem)  em \(.protoPayload.resourceName // "-")"' eventos.json
             echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$n" -gt 0 ]; then
             echo "::error::$n mudança(s) sensível(is) no Google Cloud. Confira o resumo do run: se não foi você, troque as chaves e revise as permissões."
-            jq -r '.[] | "\(.timestamp[0:19])  \(.protoPayload.methodName)  por \(.protoPayload.authenticationInfo.principalEmail // "?")"' eventos.json
+            jq -r "$QUEM"'.[] | "\(.timestamp[0:19])  \(.protoPayload.methodName)  por \(.protoPayload.authenticationInfo.principalEmail | quem)"' eventos.json
             exit 1
           fi
           echo "Nenhuma mudança sensível."

@@ -7,7 +7,7 @@ vi.mock('@/lib/firebase/admin', () => ({ adminAuth: { verifyIdToken }, adminDb: 
 const { requireStaff } = await import('./security');
 
 const req = (auth?: string) => new NextRequest('https://mikma.com.br/api/painel/x', auth ? { headers: { authorization: auth } } : {});
-const withPasskey = { firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp' } };
+const withPasskey = { mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' } };
 
 describe('requireStaff', () => {
   beforeEach(() => { verifyIdToken.mockReset(); });
