@@ -47,6 +47,7 @@ vi.mock('firebase-admin/firestore', () => ({
     serverTimestamp: () => 'MOCK_TIMESTAMP',
     arrayUnion: (v: unknown) => v,
     delete: () => undefined,
+    increment: (n: number) => ({ increment: n }),
   },
 }));
 
@@ -74,11 +75,13 @@ vi.mock('@/lib/firebase/admin', () => ({
     runTransaction: async <T,>(fn: (tx: {
       get: (ref: { get: () => Promise<unknown> }) => Promise<unknown>;
       update: (ref: { update: (p: Record<string, unknown>) => Promise<void> }, patch: Record<string, unknown>) => void;
+      set: (ref: { set: (d: Record<string, unknown>) => Promise<void> }, data: Record<string, unknown>) => void;
     }) => Promise<T>) => {
       const pending: Array<() => Promise<void>> = [];
       const result = await fn({
         get: ref => ref.get(),
         update: (ref, patch) => { pending.push(() => ref.update(patch)); },
+        set: (ref, data) => { pending.push(() => ref.set(data)); },
       });
       for (const apply of pending) await apply();
       return result;
@@ -109,7 +112,7 @@ vi.mock('@/lib/uber-direct', () => ({
 }));
 
 import { adminAuth } from '@/lib/firebase/admin';
-import { uberDirectConfigured, uberQuote, uberCreateDelivery } from '@/lib/uber-direct';
+import { uberDirectConfigured, uberQuote, uberCreateDelivery, uberCancelDelivery } from '@/lib/uber-direct';
 import { POST, DELETE } from './route';
 
 function req(method: 'POST' | 'DELETE', body: unknown, token = 'valid-token') {
@@ -288,5 +291,44 @@ describe('DELETE /api/delivery (cancelamento)', () => {
     // Quem cancelou e o motivo não vão para o pedido, que o cliente lê.
     expect(orders['order-1'].timeline).toEqual([{ status: 'delivery_cancelled', at: expect.any(String) }]);
     expect(custos['order-1'].timeline).toEqual(expect.objectContaining({ note: expect.stringContaining('endereço errado') }));
+  });
+
+  it('Uber: limpa entregador, mapa e último status da corrida cancelada', async () => {
+    orders['order-1'] = { status: 'shipped', selectedShipping: { carrier: 'uber_direct' }, delivery: {
+      carrier: 'uber_direct', uberDirectDeliveryId: 'del_1', uberAttempts: 1, uberLastStatus: 'pickup',
+      courierName: 'João', courierLat: -26.9, courierLng: -49.0, routePoints: [{ lat: 1, lng: 1 }, { lat: 2, lng: 2 }],
+      routeExact: true, pin: '1234', pickupImminentAt: 'x',
+    } };
+    const res = await DELETE(req('DELETE', { orderId: 'order-1', reason: 'cliente pediu' }));
+    expect(res.status).toBe(200);
+    expect(uberCancelDelivery).toHaveBeenCalled();
+    const d = orders['order-1'].delivery as Record<string, unknown>;
+    expect(orders['order-1'].status).toBe('preparing');
+    for (const f of ['uberDirectDeliveryId', 'uberLastStatus', 'courierName', 'courierLat', 'courierLng', 'routePoints', 'routeExact', 'pin', 'pickupImminentAt']) {
+      expect(d[f], f).toBeNull();
+    }
+  });
+
+  it('entregue enquanto a corrida era cancelada: não volta para preparando', async () => {
+    orders['order-1'] = { status: 'shipped', delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1' } };
+    vi.mocked(uberCancelDelivery).mockImplementationOnce(async () => {
+      orders['order-1'] = { ...orders['order-1'], status: 'delivered' };
+      return undefined as never;
+    });
+    const res = await DELETE(req('DELETE', { orderId: 'order-1', reason: 'teste' }));
+    expect(res.status).toBe(409);
+    expect(orders['order-1'].status).toBe('delivered');
+  });
+
+  it('aviso de cancelamento da Uber chegou antes: só registra quem cancelou', async () => {
+    orders['order-1'] = { status: 'shipped', delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1' } };
+    vi.mocked(uberCancelDelivery).mockImplementationOnce(async () => {
+      orders['order-1'] = { status: 'preparing', delivery: { carrier: null, uberDirectDeliveryId: null, uberAttempts: 2 } };
+      return undefined as never;
+    });
+    const res = await DELETE(req('DELETE', { orderId: 'order-1', reason: 'teste' }));
+    expect(res.status).toBe(200);
+    expect((orders['order-1'].delivery as Record<string, unknown>).uberAttempts).toBe(2);
+    expect(custos['order-1'].timeline).toEqual(expect.objectContaining({ note: expect.stringContaining('teste') }));
   });
 });
