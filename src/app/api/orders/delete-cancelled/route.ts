@@ -17,6 +17,7 @@ export async function DELETE(req: NextRequest) {
   const snap = await adminDb
     .collection('orders')
     .where('status', '==', 'cancelled')
+    .select('payment.paidAt', 'updatedAt', 'createdAt')
     .get();
 
   // Só limpa os que nunca foram pagos e foram cancelados há mais de 30 dias.
