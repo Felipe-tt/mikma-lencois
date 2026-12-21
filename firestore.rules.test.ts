@@ -494,6 +494,14 @@ describe('settings/store: parâmetros de dinheiro e sandbox só o admin altera',
     await assertFails(updateDoc(ref, { creditMinOrderCents: 100 }));
   });
 
+  it('CRÍTICO: seller não muda a margem da Uber, nem a fixa nem a percentual', async () => {
+    await seed();
+    const ref = doc(testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore(), 'settings/store');
+    await assertFails(updateDoc(ref, { uberOverspendMarginCents: 100000 }));
+    // A maior das duas vale no despacho: 1000% liberava qualquer custo sem confirmar.
+    await assertFails(updateDoc(ref, { uberOverspendMarginPct: 1000 }));
+  });
+
   it('CRÍTICO: seller não muda nada da nota fiscal', async () => {
     await seed();
     const ref = doc(testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore(), 'settings/store');
@@ -933,6 +941,33 @@ describe('carrinho compartilhado (Montar junto)', () => {
     await assertSucceeds(getDoc(doc(anon, 'sharedCarts/abc')));
     await assertFails(getDocs(collection(anon, 'sharedCarts')));
     await assertFails(setDoc(doc(buyer, 'sharedCarts/xyz'), { uid: 'buyer2', expiresAt: inDays(7) }));
+  });
+
+  it('CRÍTICO: o dono não grava o token nem a lista do link (a API confia neles)', async () => {
+    const owner = testEnv.authenticatedContext('buyer1', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+    const fresh = testEnv.authenticatedContext('buyer2', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'carts/buyer1'), {
+        items: [], share: { token: 'meu', expiresAt: inDays(7), members: {}, ownerName: 'Ana', chat: [], log: [] },
+      });
+    });
+    const ref = doc(owner, 'carts/buyer1');
+    // Token do link de outra pessoa: renovando, sharedCarts/{token} vinha para cá.
+    await assertFails(updateDoc(ref, { 'share.token': 'do-outro' }));
+    await assertFails(updateDoc(ref, { 'share.expiresAt': inDays(365) }));
+    await assertFails(updateDoc(ref, { 'share.members.estranho': 1 }));
+    await assertFails(updateDoc(ref, { 'share.paidAt': null }));
+    await assertFails(updateDoc(ref, { share: { token: 'do-outro' } }));
+    await assertFails(setDoc(doc(fresh, 'carts/buyer2'), { items: [], share: { token: 'do-outro' } }));
+    // O que a tela grava continua: itens, cupom, recado, registro e trava.
+    await assertSucceeds(updateDoc(ref, { items: [{ sku: 'p1_v1', productId: 'p1', quantity: 1 }], couponCode: null }));
+    await assertSucceeds(updateDoc(ref, { 'share.chat': [{ by: 'Ana', text: 'oi', at: 1 }] }));
+    await assertSucceeds(updateDoc(ref, { 'share.log': [{ by: 'Ana', text: 'tirou', at: 1 }], 'share.lastEdit': { by: 'Ana', text: 'tirou', at: 1 } }));
+    await assertSucceeds(updateDoc(ref, { 'share.lockedUntil': Date.now() + 60_000 }));
+    await assertSucceeds(updateDoc(ref, { 'share.lockedUntil': null }));
+    await assertSucceeds(setDoc(doc(fresh, 'carts/buyer2'), { userId: 'buyer2', items: [] }, { merge: true }));
+    await assertSucceeds(updateDoc(doc(fresh, 'carts/buyer2'), { couponCode: 'X' }));
+    await assertSucceeds(deleteDoc(ref));
   });
 });
 
