@@ -89,3 +89,16 @@ test('orçamento de desempenho no celular: página de produto', async ({ page })
   expect(href).toBeTruthy();
   check(href!, await measure(page, href!), JS_KB.produto);
 });
+
+test('home pré-carrega só a foto do hero, e no celular o cartão baixa uma foto só', async ({ page }) => {
+  // Foto de produto pré-carregada na home disputava a banda com o hero (LCP).
+  const html = await (await page.request.get('/')).text();
+  const preloads = [...html.matchAll(/<link[^>]+rel="preload"[^>]*>/g)].map(m => m[0]).filter(l => /as="image"/.test(l));
+  expect(preloads, 'preloads de imagem da home').toHaveLength(1);
+
+  // Pixel 7 não tem mouse: a segunda foto (que só aparece no hover) não vai para a página.
+  await page.goto('/produtos');
+  const card = page.locator('a[href^="/produtos/p"]').first();
+  await expect(card.locator('img').first()).toBeVisible();
+  await expect(card.locator('img')).toHaveCount(1);
+});
