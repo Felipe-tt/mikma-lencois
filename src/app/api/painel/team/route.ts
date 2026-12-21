@@ -71,12 +71,13 @@ export async function POST(req: NextRequest) {
   // mas as regras do banco só sabem do papel pelo token, que vale até 1h. A
   // marca faz o banco recusar todo token de login anterior a ela. Vem antes
   // de encerrar as sessões: o login seguinte (já com o papel novo) fica
-  // sempre depois dela. Nos outros casos, voltou ou subiu: tira a marca.
-  const revokedRef = adminDb.collection('staffRevoked').doc(targetUser.uid);
+  // sempre depois dela. A marca nunca é apagada: ela só barra login antigo.
+  // Antes, quem voltava ou era "adicionado" de novo perdia a marca, e o token
+  // de antes da saída (admin removido que voltou como vendedor, ou admin
+  // rebaixado salvo de novo como vendedor) voltava a ser admin no banco por
+  // até 1h.
   if (existingClaims.role === 'admin' && role !== 'admin') {
-    await revokedRef.set({ at: FieldValue.serverTimestamp(), by: admin.uid, demotedTo: role });
-  } else {
-    await revokedRef.delete();
+    await adminDb.collection('staffRevoked').doc(targetUser.uid).set({ at: FieldValue.serverTimestamp(), by: admin.uid, demotedTo: role });
   }
 
   // Revoga tokens antigos: a próxima requisição do usuário força refresh
