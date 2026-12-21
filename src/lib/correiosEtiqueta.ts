@@ -9,7 +9,7 @@ import { getSettings } from '@/lib/settings';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { unitWeightKg } from '@/lib/shipping-pricing';
 import {
-  buildPrePostagem, createPrePostagem, CorreiosError, prePostagemProblems, remetenteFrom, type PrePostagemInfo,
+  buildPrePostagem, cancelPrePostagem, createPrePostagem, CorreiosError, prePostagemProblems, remetenteFrom, type PrePostagemInfo,
 } from '@/lib/correiosPrepostagem';
 import type { Order } from '@/types';
 
@@ -20,6 +20,8 @@ export async function loadOrder(orderId: string) {
   const snap = await ref.get();
   return { ref, order: snap.exists ? ({ id: snap.id, ...snap.data() } as OrderWithLabel) : null };
 }
+
+const PEDIDO_MUDOU = 'O pedido não está mais em separação (foi cancelado ou atualizado por outra pessoa). Atualize a página.';
 
 /**
  * Cria a etiqueta do pedido (ou devolve a que já existe). Lança
@@ -52,6 +54,8 @@ export async function generateLabel(orderId: string, coleta: boolean): Promise<P
   const locked = await adminDb.runTransaction(async tx => {
     const cur = (await tx.get(ref)).data() as OrderWithLabel;
     if (cur.delivery?.prePostagem) return 'existe';
+    // Cancelado por outra pessoa entre a leitura de cima e a trava.
+    if (cur.status !== 'preparing') return 'status';
     if ((cur.delivery?.prePostagemLock ?? 0) > Date.now() - 60_000) return 'gerando';
     tx.update(ref, { 'delivery.prePostagemLock': Date.now() });
     return 'ok';
@@ -61,14 +65,34 @@ export async function generateLabel(orderId: string, coleta: boolean): Promise<P
     if (pre) return pre;
   }
   if (locked === 'gerando') throw new CorreiosError('A etiqueta deste pedido já está sendo gerada. Aguarde alguns segundos.', 409);
+  if (locked === 'status') throw new CorreiosError(PEDIDO_MUDOU, 409);
 
+  let created: Awaited<ReturnType<typeof createPrePostagem>>;
   try {
-    const created = await createPrePostagem(buildPrePostagem(order, remetente, { weightKg, coleta }));
-    const prePostagem: PrePostagemInfo = { ...created, coleta, createdAt: new Date().toISOString() };
-    await ref.update({ 'delivery.prePostagem': prePostagem, 'delivery.prePostagemLock': FieldValue.delete(), updatedAt: new Date().toISOString() });
-    return prePostagem;
+    created = await createPrePostagem(buildPrePostagem(order, remetente, { weightKg, coleta }));
   } catch (err) {
     await ref.update({ 'delivery.prePostagemLock': FieldValue.delete() }).catch(() => {});
     throw err;
   }
+  const prePostagem: PrePostagemInfo = { ...created, coleta, createdAt: new Date().toISOString() };
+  // Grava só se o pedido ainda está em separação. Cancelado enquanto os
+  // Correios respondiam, o cancelamento não viu etiqueta nenhuma para
+  // cancelar: a etiqueta ficava num pedido cancelado e a coleta vinha buscar.
+  const saved = await adminDb.runTransaction(async tx => {
+    const cur = (await tx.get(ref)).data() as OrderWithLabel | undefined;
+    if (cur?.status !== 'preparing') {
+      if (cur) tx.update(ref, { 'delivery.prePostagemLock': FieldValue.delete() });
+      return false;
+    }
+    tx.update(ref, { 'delivery.prePostagem': prePostagem, 'delivery.prePostagemLock': FieldValue.delete(), updatedAt: new Date().toISOString() });
+    return true;
+  });
+  if (saved) return prePostagem;
+  try {
+    await cancelPrePostagem(created.id);
+  } catch (err) {
+    console.error('[etiqueta] etiqueta de pedido que saiu da separação não foi cancelada:', err);
+    throw new CorreiosError(`O pedido saiu da separação enquanto a etiqueta era gerada. Cancele a etiqueta ${created.codigoObjeto} no site dos Correios.`, 409);
+  }
+  throw new CorreiosError(PEDIDO_MUDOU, 409);
 }
