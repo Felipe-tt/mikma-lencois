@@ -10,7 +10,10 @@ import { beforeAll, afterAll, describe, it } from 'vitest';
 
 // Equipe entra com verificação em duas etapas (as regras exigem, ver
 // hasSecondFactor em firestore.rules); aqui, código do app autenticador.
-const MFA = { firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp' } } as const;
+// TOTP aprovado: o id do fator usado está no claim mfaOk (src/lib/staffTotp.ts).
+const MFA = { mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' } } as const;
+// TOTP cadastrado pelo SDK por quem tem só a senha: fora do claim.
+const TOTP_FORA = { mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'intruso' } } as const;
 
 // Regras de storage.rules contra o emulador (npm run test:rules): fotos de
 // produto são públicas para ler, mas só vendedor/admin envia e apaga, só
@@ -52,6 +55,11 @@ describe('products/', () => {
   it('vendedor e admin enviam imagem', async () => {
     await assertSucceeds(uploadBytes(ref(seller(), 'products/p2/a.webp'), png, { contentType: 'image/webp' }));
     await assertSucceeds(uploadBytes(ref(admin(), 'products/p2/b.jpg'), png, { contentType: 'image/jpeg' }));
+  });
+
+  it('equipe com app autenticador fora do claim mfaOk não envia', async () => {
+    const intruso = testEnv.authenticatedContext('vendedor', { role: 'seller', ...TOTP_FORA }).storage();
+    await assertFails(uploadBytes(ref(intruso, 'products/p2/e.webp'), png, { contentType: 'image/webp' }));
   });
 
   it('cliente e visitante não enviam', async () => {

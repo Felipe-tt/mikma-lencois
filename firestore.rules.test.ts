@@ -10,7 +10,10 @@ import { beforeAll, afterAll, beforeEach, describe, it } from 'vitest';
 
 // Equipe entra com verificação em duas etapas (as regras exigem, ver
 // hasSecondFactor em firestore.rules); aqui, código do app autenticador.
-const MFA = { firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp' } } as const;
+// TOTP aprovado: o id do fator usado está no claim mfaOk (src/lib/staffTotp.ts).
+const MFA = { mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' } } as const;
+// TOTP cadastrado pelo SDK por quem tem só a senha: fora do claim.
+const TOTP_FORA = { mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'intruso' } } as const;
 
 // Testa as regras publicadas em firestore.rules contra o emulador local.
 // Precisa do emulador rodando: `npm run test:rules` (sobe o emulador,
@@ -970,6 +973,27 @@ describe('equipe exige verificação em duas etapas', () => {
   it('claim passkey num login com senha não vale', async () => {
     const seller = testEnv.authenticatedContext('seller1', { role: 'seller', passkey: true, firebase: { sign_in_provider: 'password' } });
     await assertFails(getDoc(doc(seller.firestore(), 'orders/o1')));
+  });
+
+  it('CRÍTICO: app autenticador fora do claim mfaOk não vale (cadastrado pelo SDK sem o site)', async () => {
+    const intruso = testEnv.authenticatedContext('seller1', { role: 'seller', ...TOTP_FORA });
+    const semClaim = testEnv.authenticatedContext('admin1', { role: 'admin', firebase: TOTP_FORA.firebase });
+    await assertFails(getDoc(doc(intruso.firestore(), 'orders/o1')));
+    await assertFails(getDoc(doc(semClaim.firestore(), 'orders/o1')));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/seller1'), { name: 'Ana' });
+    });
+    // Nem isenta da checagem de login do site para ler o próprio cadastro.
+    const proprio = testEnv.authenticatedContext('seller1', { role: 'seller', auth_time: 1795316400 + 3600, ...TOTP_FORA });
+    await assertFails(getDoc(doc(proprio.firestore(), 'users/seller1')));
+    const aprovado = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    await assertSucceeds(getDoc(doc(aprovado.firestore(), 'orders/o1')));
+  });
+
+  it('staffMfa (aprovações e alertas do TOTP) só o servidor lê e grava', async () => {
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA });
+    await assertFails(getDoc(doc(seller.firestore(), 'staffMfa/seller1')));
+    await assertFails(setDoc(doc(seller.firestore(), 'staffMfa/seller1'), { intentAt: Date.now() }));
   });
 });
 

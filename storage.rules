@@ -12,8 +12,11 @@ service firebase.storage {
     function isStaff() {
       return request.auth != null
         && (request.auth.token.role == 'seller' || request.auth.token.role == 'admin')
-        && (request.auth.token.firebase.get('sign_in_second_factor', null) != null
-            || (request.auth.token.firebase.sign_in_provider == 'custom'
+        // App autenticador só se aprovado (claim mfaOk, ver firestore.rules).
+        && ((request.auth.token.firebase.get('sign_in_second_factor', null) != null
+             && request.auth.token.firebase.get('second_factor_identifier', '') in request.auth.token.get('mfaOk', []))
+            || (request.auth.token.firebase.get('sign_in_second_factor', null) == null
+                && request.auth.token.firebase.sign_in_provider == 'custom'
                 && request.auth.token.get('passkey', false) == true));
     }
 

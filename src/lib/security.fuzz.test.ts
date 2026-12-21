@@ -60,10 +60,12 @@ describe('fuzz: papel da equipe exige segunda etapa', () => {
     {
       role: fc.oneof(fc.constantFrom('admin', 'seller', 'customer', ''), fc.anything()),
       passkey: fc.oneof(fc.boolean(), fc.anything()),
+      mfaOk: fc.oneof(fc.constant(['f1']), fc.anything()),
       firebase: fc.record(
         {
           sign_in_provider: fc.oneof(fc.constantFrom('password', 'google.com', 'custom', 'anonymous'), fc.string()),
           sign_in_second_factor: fc.oneof(fc.constant(undefined), fc.constant(''), fc.constant('totp')),
+          second_factor_identifier: fc.oneof(fc.constant(undefined), fc.constantFrom('f1', 'f2')),
         },
         { requiredKeys: [] },
       ),
@@ -79,6 +81,19 @@ describe('fuzz: papel da equipe exige segunda etapa', () => {
           expect(role === 'admin' || role === 'seller').toBe(false);
         }
         expect(typeof role).toBe('string');
+      }),
+      RUNS,
+    );
+  });
+
+  it('app autenticador fora do claim mfaOk nunca vale', () => {
+    fc.assert(
+      fc.property(claims, (c) => {
+        const f = (c as { firebase?: { sign_in_second_factor?: string; second_factor_identifier?: string } }).firebase;
+        const ok = (c as { mfaOk?: unknown }).mfaOk;
+        if (f?.sign_in_second_factor && f.second_factor_identifier && !(Array.isArray(ok) && ok.includes(f.second_factor_identifier))) {
+          expect(hasSecondFactor(c as Parameters<typeof hasSecondFactor>[0])).toBe(false);
+        }
       }),
       RUNS,
     );

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { BrandLogo } from '@/components/BrandLogo';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import {
   IconHome, IconOrders, IconMessages, IconProducts,
@@ -20,6 +20,8 @@ import { vibrate } from '@/lib/haptics';
 // qualquer aparelho). Mexer o dedo antes dos 2s é rolagem normal.
 const HOLD_MS = 2000;
 const MOVE_TOLERANCE = 8;
+/** Acima disso o selo mostra "99+". */
+const UNREAD_MAX = 99;
 
 export const NAV = [
   { href: '/painel',                label: 'Início',         desc: 'Resumo da loja',             exact: true, Icon: IconHome },
@@ -140,9 +142,11 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
   }, [editing]);
 
   useEffect(() => {
-    // Contador de não lidas: se falhar, some o selinho e nada mais.
+    // Contador de não lidas: se falhar, some o selinho e nada mais. Com
+    // teto: o menu está em toda tela do painel, e e-mail que ninguém abre
+    // (spam) fazia cada abertura ler todas as não lidas.
     return onSnapshot(
-      query(collection(db, 'conversations'), where('unread', '==', true)),
+      query(collection(db, 'conversations'), where('unread', '==', true), limit(UNREAD_MAX + 1)),
       snap => setUnreadCount(snap.size),
       err => console.error('[PainelSidebar] contador de mensagens:', err)
     );
@@ -219,7 +223,7 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
                       {label}
                       {href === '/painel/mensagens' && unreadCount > 0 && (
                         <span className="rounded-full bg-clay px-1.5 py-0.5 text-[10px] leading-none font-bold text-paper">
-                          {unreadCount}
+                          {unreadCount > UNREAD_MAX ? `${UNREAD_MAX}+` : unreadCount}
                         </span>
                       )}
                     </span>
