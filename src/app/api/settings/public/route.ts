@@ -1,5 +1,6 @@
 import { NextResponse, connection } from 'next/server';
 import { googleUrl } from '@/lib/googleProfile';
+import { storeLink } from '@/lib/storeLinks';
 import { getSettings, getPauseNoticeNow, withPublicOffer } from '@/lib/settings';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
 import type { PublicSettings } from '@/lib/publicSettings';
@@ -25,8 +26,8 @@ export async function GET() {
       storePhone: s.storePhone,
       storeEmail: s.storeEmail,
       storeCnpj: s.storeCnpj ?? '',
-      instagramUrl: s.instagramUrl,
-      whatsappUrl: s.whatsappUrl,
+      instagramUrl: storeLink('instagramUrl', s.instagramUrl),
+      whatsappUrl: storeLink('whatsappUrl', s.whatsappUrl),
       googleReviewUrl: googleUrl(s.googleReviewUrl),
       businessHours: s.businessHours,
       businessHoursTimezone: s.businessHoursTimezone,

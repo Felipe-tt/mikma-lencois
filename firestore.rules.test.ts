@@ -543,6 +543,50 @@ describe('settings/store: parâmetros de dinheiro e sandbox só o admin altera',
     const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
     await assertFails(updateDoc(doc(buyer.firestore(), 'settings/store'), { storeName: 'x' }));
   });
+
+  it('CRÍTICO: links da loja só https e só o domínio esperado (seller e admin)', async () => {
+    await seed();
+    for (const ctx of [
+      testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }),
+      testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA }),
+    ]) {
+      const ref = doc(ctx.firestore(), 'settings/store');
+      for (const bad of [
+        'javascript:alert(1)', 'JavaScript:alert(1)//instagram.com', 'data:text/html,<script>alert(1)</script>',
+        'http://instagram.com/mikma', 'https://instagram.com.golpe.example/x', 'https://instagram.com@golpe.example/',
+        'https://golpe.example/instagram.com', 'https://instagram.com/x"onmouseover="alert(1)', 'https://instagram.com/<script>',
+        `https://instagram.com/${'a'.repeat(600)}`,
+      ]) await assertFails(updateDoc(ref, { instagramUrl: bad }));
+      await assertFails(updateDoc(ref, { instagramUrl: 123 }));
+      await assertFails(updateDoc(ref, { whatsappUrl: 'https://golpe.example/wa.me/5547' }));
+      await assertFails(updateDoc(ref, { whatsappUrl: 'javascript:alert(1)' }));
+      await assertFails(updateDoc(ref, { googleReviewUrl: 'https://google.com.golpe.example/r' }));
+      await assertFails(updateDoc(ref, { googleBusinessUrl: 'http://maps.app.goo.gl/x' }));
+
+      await assertSucceeds(updateDoc(ref, { instagramUrl: 'https://instagram.com/mikmalencois' }));
+      await assertSucceeds(updateDoc(ref, { instagramUrl: 'https://www.instagram.com/mikmalencois/?igsh=abc' }));
+      await assertSucceeds(updateDoc(ref, { instagramUrl: '' }));
+      await assertSucceeds(updateDoc(ref, { whatsappUrl: 'https://wa.me/5547999990000?text=Ol%C3%A1' }));
+      await assertSucceeds(updateDoc(ref, { whatsappUrl: 'https://api.whatsapp.com/send?phone=5547999990000' }));
+      await assertSucceeds(updateDoc(ref, { googleReviewUrl: 'https://g.page/r/abc123/review' }));
+      await assertSucceeds(updateDoc(ref, { googleBusinessUrl: 'https://maps.app.goo.gl/AbC123' }));
+      await assertSucceeds(updateDoc(ref, { googleBusinessUrl: 'https://www.google.com.br/maps/place/Mikma' }));
+    }
+  });
+
+  it('link antigo fora do padrão não trava salvar outro campo', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'settings/store'), { storeName: 'Mikma', instagramUrl: 'http://instagram.com/antigo' });
+    });
+    const ref = doc(testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore(), 'settings/store');
+    await assertSucceeds(updateDoc(ref, { storeName: 'Mikma Lençóis' }));
+  });
+
+  it('admin não cria a configuração com link perigoso', async () => {
+    const admin = testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA });
+    await assertFails(setDoc(doc(admin.firestore(), 'settings/store'), { storeName: 'M', instagramUrl: 'javascript:alert(1)' }));
+    await assertSucceeds(setDoc(doc(admin.firestore(), 'settings/store'), { storeName: 'M', instagramUrl: 'https://instagram.com/m' }));
+  });
 });
 
 describe('maintenance_queue: leitura por ID, listagem só da equipe, criação restrita', () => {

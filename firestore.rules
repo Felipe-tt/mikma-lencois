@@ -306,11 +306,31 @@ service cloud.firestore {
               'abacateFeeCardPct8x', 'abacateFeeCardPct9x', 'abacateFeeCardPct10x', 'abacateFeeCardPct11x',
               'abacateFeeCardPct12x']);
       }
+      // Links da loja (rodapé, manutenção, dados para o Google, e-mails): o
+      // painel grava pelo navegador, então a conferência fica aqui também.
+      // Só https e só o domínio esperado; vazio vale. Mesmas expressões de
+      // src/lib/storeLinks.ts (mudou uma, muda a outra). Na edição só confere
+      // o link que mudou: um antigo fora do padrão não trava o resto.
+      function storeLinkOk(f, re) {
+        let v = request.resource.data.get(f, '');
+        return v == '' || (v is string && v.size() <= 500 && v.matches(re));
+      }
+      function storeLinksOk(changed) {
+        let path = "(/[A-Za-z0-9._~:/?#@!$&()*+,;=%-]*)?";
+        let google = "https://([a-z0-9-]+\\.)*(google\\.com(\\.[a-z]{2})?|google\\.[a-z]{2}|g\\.page|goo\\.gl)" + path;
+        return (!changed.hasAny(['instagramUrl']) || storeLinkOk('instagramUrl', "https://(www\\.)?instagram\\.com" + path))
+          && (!changed.hasAny(['whatsappUrl']) || storeLinkOk('whatsappUrl', "https://(wa\\.me|api\\.whatsapp\\.com|chat\\.whatsapp\\.com)" + path))
+          && (!changed.hasAny(['googleReviewUrl']) || storeLinkOk('googleReviewUrl', google))
+          && (!changed.hasAny(['googleBusinessUrl']) || storeLinkOk('googleBusinessUrl', google));
+      }
       // googleRating: nota do Google gravada só pelo workflow (Admin SDK);
       // ninguém da equipe edita a nota que aparece no selo do rodapé.
-      allow create, delete: if doc != 'googleRating' && hasRole('admin');
+      allow create: if doc != 'googleRating' && hasRole('admin')
+                    && storeLinksOk(request.resource.data.keys().toSet());
+      allow delete: if doc != 'googleRating' && hasRole('admin');
       allow update: if doc != 'googleRating'
-                    && (hasRole('admin') || (hasRole('seller') && moneyAndSandboxUnchanged()));
+                    && (hasRole('admin') || (hasRole('seller') && moneyAndSandboxUnchanged()))
+                    && storeLinksOk(request.resource.data.diff(resource.data).affectedKeys());
     }
 
     // ── Stock Alerts ─────────────────────────────────────────────────────────
