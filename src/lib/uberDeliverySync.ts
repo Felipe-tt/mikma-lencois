@@ -21,6 +21,7 @@ import { uberGetDelivery, uberPincode, uberReturnId } from '@/lib/uber-direct';
 import { saveUberProof } from '@/lib/uberProof';
 import { recordShippingSpent } from '@/lib/shipping-ledger';
 import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { limparCorridaUber } from '@/lib/uberRideReset';
 import type { Order } from '@/types';
 
 type DocRef = FirebaseFirestore.DocumentReference;
@@ -77,6 +78,17 @@ const IN_APP_TYPE = new Map<string, 'uber_pickup' | 'uber_delivered' | 'uber_pro
 ]);
 
 const ACTIVE_STATUSES = new Set(['pending', 'pickup', 'pickup_complete', 'dropoff']);
+
+// Ordem da corrida em andamento. Antes da coleta a Uber pode voltar para
+// "pending" (troca de entregador), então só conta depois que o pacote saiu.
+const ETAPA = new Map([['pending', 0], ['pickup', 1], ['pickup_complete', 2], ['dropoff', 3]]);
+
+/** Status que voltaria a corrida para antes da coleta já feita. */
+export function regressao(anterior: unknown, novo: string): boolean {
+  const a = typeof anterior === 'string' ? ETAPA.get(anterior) : undefined;
+  const n = ETAPA.get(novo);
+  return a !== undefined && n !== undefined && a >= 2 && n < a;
+}
 
 export interface CourierInfo {
   name?: string;
@@ -193,6 +205,10 @@ export async function applyUberStatus(
     // "entregue" que chega depois do cliente já ter confirmado: antes
     // repetia e-mail, push, notificação e linha na timeline.
     if (uberStatus === order.delivery?.uberLastStatus) return null;
+    // Webhook atrasado: com o pacote já com o entregador, um "pending",
+    // "pickup" ou "pickup_complete" que chega fora de ordem voltava o
+    // andamento e repetia o e-mail de "saiu para entrega" ao cliente.
+    if (regressao(order.delivery?.uberLastStatus, uberStatus)) return null;
     if (order.status === 'delivered' && uberStatus === 'delivered') {
       // Cliente confirmou antes da Uber: sem avisos repetidos, mas o
       // comprovante da entrega ainda é guardado.
@@ -233,22 +249,8 @@ export async function applyUberStatus(
       update['delivery.uberDirectDeliveryId'] = null;
       // Próximo despacho usa uma chave nova (a mesma devolveria esta corrida).
       update['delivery.uberAttempts']         = FieldValue.increment(1);
-      update['delivery.trackingUrl']          = null;
-      update['delivery.dispatchedAt']         = null;
-      update['delivery.courierLat']           = null;
-      update['delivery.courierLng']           = null;
-      update['delivery.routePoints']          = null;
-      update['delivery.routeAttemptAt']       = null;
-      update['delivery.routeExact']           = null;
-      update['delivery.routeAttemptExact']    = null;
-      update['delivery.pickupPoint']          = null;
-      update['delivery.dropoffPoint']         = null;
-      // Entregador da corrida cancelada não pode aparecer na próxima.
-      for (const f of ['courierName', 'courierPhone', 'courierPhoto', 'courierVehicle', 'courierCar', 'courierCarColor',
-        'courierPlate', 'courierRating', 'courierLocationAt', 'pickupEta', 'dropoffEta', 'uberLastStatus',
-        'pickupImminentAt', 'dropoffImminentAt', 'courierCallPhone', 'courierCallPin', 'pin', 'pinRequired', 'courierSpot']) {
-        update[`delivery.${f}`] = null;
-      }
+      // Entregador, rota e último status da corrida não passam para a próxima.
+      Object.assign(update, limparCorridaUber());
     }
 
     // Ninguém recebeu: a Uber cria outra corrida (ret_...) para trazer o
