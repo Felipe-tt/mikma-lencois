@@ -82,5 +82,6 @@ if (isStaff) {
   }
 }
 
-console.log(`OK: ${email} (uid ${user.uid}) agora tem role="${role}".`);
+// Sem e-mail nem uid: o log do Actions é público.
+console.log(`OK: a conta agora tem role="${role}".`);
 console.log('As sessões dessa conta foram encerradas: a pessoa entra de novo para o papel novo valer.');

@@ -52,6 +52,12 @@ jobs:
           workload_identity_provider: projects/915579306587/locations/global/workloadIdentityPools/github/providers/github-actions
           service_account: firebase-adminsdk-fbsvc@mikma-lencois.iam.gserviceaccount.com
 
+      # O log do Actions é público e mostra o env de cada passo: o e-mail é
+      # mascarado antes, lido do evento (sem passar por env nem pela linha
+      # de comando).
+      - name: Mascarar o e-mail no log
+        run: echo "::add-mask::$(jq -r '.inputs.email' "$GITHUB_EVENT_PATH")"
+
       - name: Definir role
         env:
           FIREBASE_PROJECT_ID: mikma-lencois
