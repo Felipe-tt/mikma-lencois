@@ -8,6 +8,8 @@ import {
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase/client';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { callApi } from '@/lib/callApi';
+import { TOTP_CUTOFF_MS, approvedFactorIds } from '@/lib/staffMfa';
 
 const errCode = (e: unknown) => (e as { code?: string } | null)?.code ?? '';
 
@@ -33,18 +35,22 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [approved, setApproved] = useState<string[]>([]);
 
   const refresh = useCallback(async () => {
     const u = auth.currentUser;
     if (!u) return;
     await u.reload();
     setFactors([...multiFactor(u).enrolledFactors]);
+    setApproved(approvedFactorIds((await u.getIdTokenResult()).claims));
   }, []);
 
   useEffect(() => {
     let alive = true;
-    auth.currentUser?.getIdTokenResult().then(() => {
-      if (alive && auth.currentUser) setFactors([...multiFactor(auth.currentUser).enrolledFactors]);
+    auth.currentUser?.getIdTokenResult().then(t => {
+      if (!alive || !auth.currentUser) return;
+      setFactors([...multiFactor(auth.currentUser).enrolledFactors]);
+      setApproved(approvedFactorIds(t.claims));
     });
     return () => { alive = false; };
   }, []);
@@ -54,6 +60,10 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
     if (!u) return;
     setBusy(true); setMsg(null);
     try {
+      // Avisa o servidor antes: o TOTP só vale se o cadastro começou numa
+      // sessão com a segunda etapa (ou for o primeiro fator da conta).
+      // Recusa aqui não impede: o primeiro fator é aprovado sem intenção.
+      await callApi('/api/auth/totp', { method: 'POST', body: { step: 'intent' } }).catch(() => null);
       const s = await TotpMultiFactorGenerator.generateSecret(await multiFactor(u).getSession());
       const link = s.generateQrCodeUrl(u.email ?? 'equipe', 'Mikma Lençóis');
       const QR = (await import('qrcode')).default;
@@ -74,10 +84,20 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
     if (!u || !secret) return;
     setBusy(true); setMsg(null);
     try {
+      const before = new Set(multiFactor(u).enrolledFactors.map(f => f.uid));
       await multiFactor(u).enroll(TotpMultiFactorGenerator.assertionForEnrollment(secret, code), 'App autenticador');
       setSecret(null); setQr(''); setUri('');
-      setMsg({ ok: true, text: 'Pronto. Nos próximos logins com senha ou Google, o site pede o código do app.' });
+      const added = multiFactor(u).enrolledFactors.find(f => !before.has(f.uid));
+      const { res, data } = added
+        ? await callApi('/api/auth/totp', { method: 'POST', body: { step: 'approve', factorId: added.uid } })
+        : { res: null, data: null };
+      await u.getIdToken(true).catch(() => null);
       await refresh();
+      if (res && !res.ok) {
+        setMsg({ ok: false, text: data?.error ?? 'Não foi possível aprovar o app autenticador. Tente de novo.' });
+        return;
+      }
+      setMsg({ ok: true, text: 'Pronto. Nos próximos logins com senha ou Google, o site pede o código do app.' });
       onEnrolled?.();
     } catch (err) {
       setMsg({ ok: false, text: friendly(err) });
@@ -126,6 +146,9 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
               <span className="text-[13.5px] text-ink">
                 {f.displayName || 'App autenticador'}
                 <span className="block text-[11.5px] text-faint">Ligado em {new Date(f.enrollmentTime).toLocaleDateString('pt-BR')}</span>
+                {!approved.includes(f.uid) && !(Date.parse(f.enrollmentTime) < TOTP_CUTOFF_MS) && (
+                  <span className="block text-[11.5px] font-medium text-red-700">Não aprovado: não vale para entrar. Se não foi você, desligue e troque a senha.</span>
+                )}
               </span>
               <button onClick={() => remove(f)} disabled={busy} className="-my-3 py-3 text-[13px] font-medium text-mid hover:text-red-600 disabled:opacity-50">
                 Desligar

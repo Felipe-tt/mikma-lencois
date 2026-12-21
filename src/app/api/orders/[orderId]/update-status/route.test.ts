@@ -106,7 +106,7 @@ describe('POST /api/orders/[orderId]/update-status', () => {
     for (const k of Object.keys(orders)) delete orders[k];
     for (const k of Object.keys(users)) delete users[k];
     for (const k of Object.keys(custos)) delete custos[k];
-    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp' } });
+    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' } });
     users['user-1'] = { email: 'cliente@example.com', name: 'Cliente Teste' };
   });
 

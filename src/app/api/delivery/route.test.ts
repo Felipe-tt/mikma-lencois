@@ -134,7 +134,7 @@ describe('POST /api/delivery (despacho)', () => {
     for (const k of Object.keys(orders)) delete orders[k];
     for (const k of Object.keys(users)) delete users[k];
     for (const k of Object.keys(settingsDocs)) delete settingsDocs[k];
-    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp' } });
+    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' } });
   });
 
   it('rejeita sem token', async () => {
@@ -204,7 +204,7 @@ describe('POST /api/delivery (Uber Direct, custo recotado)', () => {
     for (const k of Object.keys(orders)) delete orders[k];
     for (const k of Object.keys(users)) delete users[k];
     for (const k of Object.keys(custos)) delete custos[k];
-    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp' } });
+    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' } });
     vi.mocked(uberDirectConfigured).mockReturnValue(true);
     vi.mocked(uberCreateDelivery).mockResolvedValue({ deliveryId: 'del_1', status: 'pending', trackingUrl: 'https://uber/t', feeCents: 1500 } as Awaited<ReturnType<typeof uberCreateDelivery>>);
   });
@@ -267,7 +267,7 @@ describe('DELETE /api/delivery (cancelamento)', () => {
     vi.clearAllMocks();
     for (const k of Object.keys(orders)) delete orders[k];
     for (const k of Object.keys(custos)) delete custos[k];
-    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', email: 'seller@mikma.com.br', firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp' } });
+    (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({ uid: 'seller-1', role: 'seller', email: 'seller@mikma.com.br', mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' } });
   });
 
   it('rejeita cancelar pedido que não está "shipped"', async () => {
