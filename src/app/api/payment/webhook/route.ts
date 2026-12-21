@@ -309,8 +309,10 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
 }
 
 // Contestação: UNDER_DISPUTE (aberta), PAID/APPROVED (ganha), REFUNDED (perdida).
+// Status ausente ou desconhecido conta como aberta: antes virava "a favor da
+// loja", sem o aviso de não enviar, com o cliente contestando a compra.
 async function recordDispute(orderId: string, chargeStatus: string, reason: string | undefined, chargeId: string) {
-  const state = chargeStatus === 'UNDER_DISPUTE' ? 'open' : chargeStatus === 'REFUNDED' ? 'lost' : 'won';
+  const state = chargeStatus === 'REFUNDED' ? 'lost' : chargeStatus === 'PAID' || chargeStatus === 'APPROVED' ? 'won' : 'open';
   const label = state === 'open' ? 'Contestação aberta pelo cliente' : state === 'lost' ? 'Contestação perdida: valor devolvido ao cliente' : 'Contestação encerrada a favor da loja';
   const ref = adminDb.collection('orders').doc(orderId);
   const order = await adminDb.runTransaction(async tx => {
@@ -319,9 +321,13 @@ async function recordDispute(orderId: string, chargeStatus: string, reason: stri
     const o = snap.data()!;
     // Mesmo estado já gravado (duas entregas chegando juntas, antes de uma
     // marcar webhook_deliveries): não repete a linha nem os avisos.
-    if ((o.payment as { dispute?: { state?: string } } | undefined)?.dispute?.state === state) return null;
+    const dispute = (o.payment as { dispute?: { state?: string; chargeId?: string } } | undefined)?.dispute;
+    if (dispute?.state === state) return null;
     // Contestação da cobrança em dobro: perder devolve só ela, o pedido segue pago.
     const extra = isExtraCharge(o.payment, chargeId);
+    // Perdida é final para a mesma cobrança: um aviso atrasado ou repetido
+    // (reenvio de uma entrega que falhou antes) não a troca por aberta ou ganha.
+    if (dispute?.state === 'lost' && dispute.chargeId === (extra ? chargeId : undefined)) return null;
     tx.update(ref, {
       'payment.dispute': { state, reason: (reason ?? '').slice(0, 300), at: new Date().toISOString(), ...(extra ? { chargeId } : {}) },
       ...(state === 'lost' && !extra ? { 'payment.refundStatus': 'done', 'payment.refundedAt': FieldValue.serverTimestamp(), 'payment.refundedBy': 'contestacao' } : {}),
