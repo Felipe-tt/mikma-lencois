@@ -105,14 +105,19 @@ export function sellableStock(productId: string, variantIds: string[], inventory
  * opcional: a contagem é de notas (ratingCount), e avaliação sem texto
  * sai sem reviewBody (texto vazio o Google aponta como problema).
  */
-export function reviewsJsonLd(reviews: { userName: string; rating: number; comment?: string; createdAt: string }[]): Record<string, unknown> {
+// summary: total e média de todas (a lista pode vir cortada nas mais recentes).
+export function reviewsJsonLd(
+  reviews: { userName: string; rating: number; comment?: string; createdAt: string }[],
+  summary?: { count: number; average: number },
+): Record<string, unknown> {
   if (reviews.length === 0) return {};
-  const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
+  const count = summary && summary.count >= reviews.length ? summary.count : reviews.length;
+  const avg = count === summary?.count ? summary.average : reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
   return {
     aggregateRating: {
       '@type': 'AggregateRating',
       ratingValue: avg.toFixed(1),
-      ratingCount: reviews.length,
+      ratingCount: count,
       bestRating: 5,
       worstRating: 1,
     },
