@@ -7,9 +7,11 @@ import { NextResponse, type NextRequest } from 'next/server';
  * resposta 401 pronta, ou null para seguir.
  */
 export function cronUnauthorized(req: NextRequest): NextResponse | null {
-  const secret = req.headers.get('x-cron-secret');
-  const expected = process.env.CRON_SECRET;
-  const ok = !!secret && !!expected && secret.length === expected.length
-    && timingSafeEqual(Buffer.from(secret), Buffer.from(expected));
+  const secret = Buffer.from(req.headers.get('x-cron-secret') ?? '');
+  const expected = Buffer.from(process.env.CRON_SECRET ?? '');
+  // Compara o tamanho em bytes: com acento no cabeçalho, o mesmo número de
+  // letras dá bytes diferentes e o timingSafeEqual lançava (500, não 401).
+  const ok = secret.length > 0 && expected.length > 0 && secret.length === expected.length
+    && timingSafeEqual(secret, expected);
   return ok ? null : NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 }
