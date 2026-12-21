@@ -107,12 +107,27 @@ export function setConsent(analytics: boolean) {
   window.dispatchEvent(new Event(CONSENT_EVENT));
 }
 
+/**
+ * Outra aba mudou a escolha. Esta aba pode já ter o GA e o Pixel carregados:
+ * tirar o componente não descarrega o script, e a página de produto, o
+ * carrinho e o checkout seguem chamando gtag/fbq direto. Sem desligar aqui,
+ * quem recusou numa aba continuava medido na outra.
+ */
+export function applyConsentFromOtherTab(key: string | null) {
+  if (key !== null && key !== CONSENT_KEY) return;
+  setTrackingEnabled(readConsent() === 'granted');
+}
+
 function subscribe(onChange: () => void) {
+  const onStorage = (e: StorageEvent) => {
+    applyConsentFromOtherTab(e.key);
+    onChange();
+  };
   window.addEventListener(CONSENT_EVENT, onChange);
-  window.addEventListener('storage', onChange); // outra aba mudou a escolha
+  window.addEventListener('storage', onStorage);
   return () => {
     window.removeEventListener(CONSENT_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
+    window.removeEventListener('storage', onStorage);
   };
 }
 
