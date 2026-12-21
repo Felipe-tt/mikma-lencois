@@ -228,16 +228,19 @@ describe('products/{productId}', () => {
     await assertSucceeds(getDoc(doc(seller, 'products/semCampo')));
   });
 
-  it('consulta de fora só com active == true (como a do checkout)', async () => {
+  it('consulta de fora só com active == true', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'products/p1'), { name: 'Lençol', active: true });
       await setDoc(doc(ctx.firestore(), 'products/off'), { name: 'Escondido', active: false });
     });
     const anon = testEnv.unauthenticatedContext().firestore();
     await assertFails(getDocs(collection(anon, 'products')));
-    await assertFails(getDocs(query(collection(anon, 'products'), where(documentId(), 'in', ['p1', 'off']))));
-    const snap = await assertSucceeds(getDocs(query(collection(anon, 'products'), where(documentId(), 'in', ['p1', 'off']), where('active', '==', true))));
+    const snap = await assertSucceeds(getDocs(query(collection(anon, 'products'), where('active', '==', true))));
     expect(snap.docs.map(d => d.id)).toEqual(['p1']);
+    // Por id com `in`, a consulta é recusada inteira se um deles estiver
+    // fora do catálogo: carrinho e checkout leem um a um (shopProductsClient).
+    await assertFails(getDocs(query(collection(anon, 'products'), where(documentId(), 'in', ['p1', 'off']), where('active', '==', true))));
+    await assertSucceeds(getDoc(doc(anon, 'products/p1')));
     const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore();
     await assertSucceeds(getDocs(collection(seller, 'products')));
   });

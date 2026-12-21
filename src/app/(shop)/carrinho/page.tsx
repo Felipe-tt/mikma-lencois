@@ -8,7 +8,7 @@ import { SwapNote } from '@/components/cart/SwapNote';
 import { SwipeToDismiss } from '@/components/ui/SwipeToDismiss';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { doc, getDoc, onSnapshot, runTransaction, updateDoc } from 'firebase/firestore';
+import { doc, onSnapshot, runTransaction, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { formatCurrency } from '@/lib/utils/format';
@@ -24,7 +24,8 @@ import { LOG_MAX, lineKey as cartLineKey, swapFieldsFrom, withSwappedLine } from
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
 import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
 import { LikeButton } from '@/components/cart/montarUi';
-import { cartProductKey, isPermissionDenied, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
+import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
+import { readShopProducts } from '@/lib/shopProductsClient';
 import { loadCatalog } from '@/lib/catalogClient';
 import { CartShipping } from '@/components/cart/CartShipping';
 import { fetchPublicSettings } from '@/lib/publicSettings';
@@ -158,20 +159,10 @@ export default function CartPage() {
   useEffect(() => {
     if (!productKey) return;
     let cancelled = false;
-    Promise.all(
-      productKey.split(',').map(id => getDoc(doc(db, 'products', id)).then(snap => ({
-        id,
-        active: snap.exists() ? snap.data().active !== false : false,
-        price: snap.exists() ? snap.data().price as unknown : undefined,
-        product: snap.exists() ? ({ id, ...snap.data() } as Product) : null,
-      }), err => {
-        // Fora do catálogo ou excluído: as regras só deixam ler produto à
-        // venda, então vira "indisponível" (antes a recusa derrubava a
-        // checagem do carrinho inteiro e o item seguia para o checkout).
-        if (!isPermissionDenied(err)) throw err;
-        return { id, active: false, price: undefined, product: null };
-      }))
-    ).then(results => {
+    // Fora do catálogo ou excluído vira "indisponível" (lib/shopProductsClient).
+    readShopProducts(productKey.split(',')).then(reads => reads.map(r => ({
+      ...r, product: r.data ? ({ id: r.id, ...r.data } as Product) : null,
+    }))).then(results => {
       if (cancelled) return;
       setActiveMap(Object.fromEntries(results.map(r => [r.id, r.active])));
       setProductMap(Object.fromEntries(results.flatMap(r => (r.product ? [[r.id, r.product]] : []))));

@@ -6,7 +6,8 @@ import { userMessage } from '@/lib/userMessage';
 import Link from 'next/link';
 import { Fragment, useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { doc, onSnapshot, getDoc, setDoc, updateDoc, runTransaction, collection, query, where, getDocs, documentId, orderBy, limit } from 'firebase/firestore';
+import { doc, onSnapshot, getDoc, setDoc, updateDoc, runTransaction, collection, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
+import { readShopProducts } from '@/lib/shopProductsClient';
 import { CHECKOUT_LOCK_MS } from '@/lib/sharedCart';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
@@ -456,18 +457,16 @@ export default function CheckoutPage() {
     if (!productKey) return;
     const productIds = productKey.split(',');
     let cancelled = false;
-    // Com active == true: as regras só deixam o cliente consultar o que está
-    // à venda (sem o filtro a consulta inteira era recusada). Inativo ou
-    // excluído não volta e conta como indisponível.
-    getDocs(query(collection(db, 'products'), where(documentId(), 'in', productIds.slice(0, 30)), where('active', '==', true)))
-      .then(snap => {
+    // As regras só deixam o cliente ler produto à venda: inativo ou excluído
+    // é recusado e conta como indisponível (lib/shopProductsClient). Antes,
+    // uma consulta por id com `in`, recusada inteira nesse caso.
+    readShopProducts(productIds)
+      .then(reads => {
         if (cancelled) return;
-        const foundActive = new Set(snap.docs.map(d => d.id));
-        const hasUnavailable = productIds.some(id => !foundActive.has(id));
-        if (hasUnavailable) { router.replace('/carrinho'); return; }
+        if (reads.some(r => !r.active)) { router.replace('/carrinho'); return; }
         // Preço mudou desde que o item entrou: o resumo passa a mostrar o que
         // o servidor vai cobrar (no cartão, o "valor mudou" se repetia).
-        const prices = new Map(snap.docs.flatMap(d => typeof d.data().price === 'number' ? [[d.id, d.data().price as number] as [string, number]] : []));
+        const prices = new Map(reads.flatMap(r => typeof r.price === 'number' ? [[r.id, r.price] as [string, number]] : []));
         if (!user) return;
         // Sobre o carrinho atual: quem tem o link pode ter mexido nele
         // agora, e gravar a lista desta tela apagaria a mudança.
