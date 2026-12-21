@@ -7,7 +7,8 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { sendEmail, emailEnabled } from '@/lib/email';
 
 const bodySchema = z.object({
-  conversationId: z.string().min(1).max(300),
+  // Sem "/": com barra o ID virava caminho e apontava para outro documento.
+  conversationId: z.string().min(1).max(300).regex(/^[^/]+$/),
   text: z.string().min(1).max(10_000),
   subject: z.string().max(300).optional(),
 });

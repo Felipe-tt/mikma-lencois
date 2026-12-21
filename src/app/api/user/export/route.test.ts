@@ -14,7 +14,7 @@ vi.mock('@/lib/piiCrypto', () => ({
 }));
 vi.mock('@/lib/savedCards', () => ({ exportSavedCards: async () => [{ brand: 'visa', last4: '4242' }] }));
 
-import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { adminAuth, apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 import { rateLimit } from '@/lib/rateLimit';
 const { GET } = await import('./route');
 
@@ -25,6 +25,7 @@ describe('GET /api/user/export', () => {
     resetDb();
     trusted = true;
     vi.mocked(rateLimit).mockResolvedValue(true);
+    vi.mocked(adminAuth.getUser).mockImplementation(async (uid: string) => ({ uid, email: `${uid}@example.com`, emailVerified: true }));
     seed('users/cliente1', { name: 'Maria', passwordHash: 'h', cpfEnc: 'x', phoneEnc: 'y', cpfHash: 'z' });
     seed('orders/meu', {
       userId: 'cliente1', totalCents: 100, cpfHash: 'h', addressKey: 'k',
@@ -83,5 +84,16 @@ describe('GET /api/user/export', () => {
     const data = await (await exportData()).json();
     expect(data.emailOptOut).toEqual({ optedOut: true, since: '2026-12-10T12:00:00.000Z' });
     expect(JSON.stringify(data)).not.toContain('mac-id');
+  });
+
+  it('conversa do atendimento só com e-mail confirmado', async () => {
+    seed('conversations/cliente1@example.com', { customerEmail: 'cliente1@example.com' });
+    seed('conversations/cliente1@example.com/messages/m1', { direction: 'inbound', text: 'Meu pedido atrasou' });
+    expect(JSON.stringify(await (await exportData()).json())).toContain('Meu pedido atrasou');
+
+    // Conta criada com o endereço de outra pessoa, sem confirmar.
+    vi.mocked(adminAuth.getUser).mockImplementation(async (uid: string) => ({ uid, email: `${uid}@example.com`, emailVerified: false }));
+    const data = await (await exportData()).json();
+    expect(JSON.stringify(data)).not.toContain('Meu pedido atrasou');
   });
 });

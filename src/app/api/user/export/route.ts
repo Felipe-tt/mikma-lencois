@@ -48,7 +48,11 @@ export async function GET(req: NextRequest) {
   try {
     // Tudo o que a loja guarda ligado à conta (LGPD, direito de acesso),
     // não só perfil e pedidos.
-    const email = (await adminAuth.getUser(uid).catch(() => null))?.email?.toLowerCase();
+    // Só e-mail confirmado: uma conta criada direto no Firebase Auth com o
+    // endereço de outra pessoa (sem confirmar) exportava a conversa dela com
+    // o atendimento e os avisos de estoque que ela pediu.
+    const authUser = await adminAuth.getUser(uid).catch(() => null);
+    const email = authUser?.emailVerified ? authUser.email?.toLowerCase() : undefined;
     const [userSnap, ordersSnap, cartSnap, wishSnap, reviewsSnap, returnsSnap, restockSnap, messagesSnap, passkeysSnap, savedCards, optOutAt] = await Promise.all([
       adminDb.doc(`users/${uid}`).get(),
       adminDb.collection('orders').where('userId', '==', uid).get(),
