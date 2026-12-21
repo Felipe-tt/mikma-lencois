@@ -164,7 +164,7 @@ export async function POST(req: NextRequest) {
   const html = sanitized.length <= 600_000 ? sanitized : '';
 
   // ── 2. Anexos, guardados no Storage (as URLs do Resend expiram) ─────────
-  const { attachments: savedAttachments } = await saveInboundAttachments(resend, email_id, rawHtml);
+  const { attachments: savedAttachments } = await saveInboundAttachments(resend, email_id, rawHtml, { cotaDiaria: true });
 
   // ── 4. Salva no Firestore ──────────────────────────────────────────────────
   const customerName = nameFromHeader(from)?.slice(0, NAME_MAX);
