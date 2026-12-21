@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireStaff } from '@/lib/security';
+import { requireStaff, limitPerMinute } from '@/lib/security';
 import { readShippingLedger, recomputeShippingLedger } from '@/lib/shipping-ledger';
 
 // Abrir o painel lê o saldo gravado (uma leitura). Refazer a partir dos
@@ -15,6 +15,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
+  // Refazer lê todos os pedidos: sem teto, cliques repetidos (ou uma conta
+  // da equipe invadida) viravam milhares de leituras no banco.
+  const limited = await limitPerMinute(req, 'shipping-ledger-recompute', decoded.uid, 6, 'Recalculando há pouco. Aguarde um minuto.');
+  if (limited) return limited;
 
   return NextResponse.json(await recomputeShippingLedger());
 }
