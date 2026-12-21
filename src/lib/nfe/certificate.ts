@@ -29,14 +29,16 @@ function key(): Buffer {
 
 function seal(data: Buffer): string {
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key(), iv);
+  const cipher = createCipheriv('aes-256-gcm', key(), iv, { authTagLength: 16 });
   const enc = Buffer.concat([cipher.update(data), cipher.final()]);
   return [iv, cipher.getAuthTag(), enc].map(b => b.toString('base64')).join('.');
 }
 
 function unseal(sealed: string): Buffer {
   const [iv, tag, enc] = sealed.split('.').map(s => Buffer.from(s, 'base64'));
-  const decipher = createDecipheriv('aes-256-gcm', key(), iv);
+  // Tag de 16 bytes: sem authTagLength o Node aceita uma tag cortada (ver piiCrypto).
+  if (iv?.length !== 12 || tag?.length !== 16 || !enc) throw new Error('certificado guardado inválido');
+  const decipher = createDecipheriv('aes-256-gcm', key(), iv, { authTagLength: 16 });
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(enc), decipher.final()]);
 }
