@@ -262,7 +262,7 @@ export const productImageUrlSchema = z
 // Limite generoso pra loja de lençóis/fronhas — ninguém legitimamente
 // compra 50+ unidades da mesma peça pelo site. Existe só como teto de
 // sanidade, a proteção real é rejeitar não-inteiro/zero/negativo/NaN.
-const MAX_CART_ITEM_QUANTITY = 50;
+export const MAX_CART_ITEM_QUANTITY = 50;
 
 /**
  * O carrinho (`carts/{uid}`) é escrito direto pelo client SDK do Firestore,

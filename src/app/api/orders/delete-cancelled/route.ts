@@ -13,20 +13,24 @@ export async function DELETE(req: NextRequest) {
   const key = `delete-cancelled:${staff.uid}`;
   if (!await rateLimit(key, 10, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
 
-  // Buscar todos os pedidos cancelados
+  // Todos os cancelados, só com os campos que o filtro usa (o pedido
+  // inteiro, com itens e endereço, não precisa vir).
   const snap = await adminDb
     .collection('orders')
     .where('status', '==', 'cancelled')
-    .select('payment.paidAt', 'updatedAt', 'createdAt')
+    .select('payment.paidAt', 'payment.lateCaptureTxId', 'payment.refundStatus', 'updatedAt', 'createdAt')
     .get();
 
-  // Só limpa os que nunca foram pagos e foram cancelados há mais de 30 dias.
-  // Cancelado depois de pago (estorno) é histórico financeiro e entra na
-  // auditoria de estoque; antes ia embora junto.
+  // Só limpa os que nunca receberam dinheiro e foram cancelados há mais de
+  // 30 dias. Cancelado depois de pago (estorno) é histórico financeiro e
+  // entra na auditoria de estoque. Pagamento que chegou depois do
+  // cancelamento não tem paidAt, só lateCaptureTxId: antes ia embora junto,
+  // com o estorno ainda pendente (as regras já barram o vendedor de apagar).
   const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const docs = snap.docs.filter(d => {
     const data = d.data();
-    if ((data.payment as { paidAt?: unknown } | undefined)?.paidAt) return false;
+    const payment = data.payment as { paidAt?: unknown; lateCaptureTxId?: string; refundStatus?: string } | undefined;
+    if (payment?.paidAt || payment?.lateCaptureTxId || payment?.refundStatus) return false;
     const at = data.updatedAt?.toMillis?.() ?? Date.parse(data.updatedAt ?? data.createdAt ?? '');
     return Number.isFinite(at) && at < cutoff;
   });

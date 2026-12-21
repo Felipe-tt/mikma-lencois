@@ -10,6 +10,8 @@ const db = vi.hoisted(() => ({
   orders: {} as Record<string, Record<string, unknown>>,
   updates: [] as { id: string; data: Record<string, unknown> }[],
   sets: [] as { col: string; id: string; data: Record<string, unknown> }[],
+  carts: {} as Record<string, Record<string, unknown>>,
+  inventory: {} as Record<string, Record<string, unknown>>,
 }));
 
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
@@ -39,7 +41,7 @@ vi.mock('@/lib/firebase/admin', () => {
     adminDb: {
       collection: (name: string) => query(name),
       runTransaction: async (fn: (tx: unknown) => Promise<void>) => fn({
-        get: async (ref: { col: string; id: string }) => ({ data: () => (ref.col === 'users' ? db.users[ref.id] : undefined) }),
+        get: async (ref: { col: string; id: string }) => ({ data: () => ({ users: db.users, carts: db.carts, inventory: db.inventory } as Record<string, Record<string, Record<string, unknown>>>)[ref.col]?.[ref.id] }),
         set: (ref: { col: string; id: string }, data: Record<string, unknown>) => { db.sets.push({ col: ref.col, id: ref.id, data }); },
         delete: () => {},
       }),
@@ -127,5 +129,54 @@ describe('merge-guest: CPF do convidado na conta', () => {
     db.users = { convidado: { email: 'outra@exemplo.com', cpf: '52998224725' }, conta: { email: 'ana@exemplo.com' } };
     await merge();
     expect(contaSets()).toEqual([]);
+  });
+});
+
+describe('merge-guest: carrinho do convidado somado ao da conta', () => {
+  const item = (sku: string, quantity: number) => ({ productId: 'p', sku, quantity, productName: 'Lençol', unitPrice: 100, image: '' });
+  const contaCart = () => db.sets.find(x => x.col === 'carts' && x.id === 'conta')?.data.items as { sku: string; quantity: number }[];
+
+  beforeEach(() => {
+    db.updates = [];
+    db.sets = [];
+    db.orders = {};
+    db.users = { convidado: { email: 'ana@exemplo.com' }, conta: { email: 'ana@exemplo.com' } };
+    db.inventory = {};
+  });
+
+  it('a soma para no estoque livre da variação', async () => {
+    db.inventory = { p_a: { quantity: 5, reserved: 1 } };
+    db.carts = { conta: { items: [item('p_a', 3)] }, convidado: { items: [item('p_a', 3)] } };
+    await merge();
+    expect(contaCart()).toEqual([expect.objectContaining({ sku: 'p_a', quantity: 4 })]);
+  });
+
+  it('com estoque de sobra, soma normalmente', async () => {
+    db.inventory = { p_a: { quantity: 20, reserved: 0 } };
+    db.carts = { conta: { items: [item('p_a', 2)] }, convidado: { items: [item('p_a', 3)] } };
+    await merge();
+    expect(contaCart()[0].quantity).toBe(5);
+  });
+
+  it('nunca passa do teto do carrinho (senão o checkout recusa o carrinho inteiro)', async () => {
+    db.inventory = { p_a: { quantity: 500, reserved: 0 } };
+    db.carts = { conta: { items: [item('p_a', 40)] }, convidado: { items: [item('p_a', 40)] } };
+    await merge();
+    expect(contaCart()[0].quantity).toBe(50);
+  });
+
+  it('sem estoque, fica a maior das duas linhas (o carrinho avisa)', async () => {
+    db.carts = { conta: { items: [item('p_a', 2)] }, convidado: { items: [item('p_a', 3)] } };
+    await merge();
+    expect(contaCart()[0].quantity).toBe(3);
+  });
+
+  it('linhas além do teto do carrinho ficam de fora', async () => {
+    db.carts = {
+      conta: { items: Array.from({ length: 30 }, (_, i) => item(`p_c${i}`, 1)) },
+      convidado: { items: Array.from({ length: 30 }, (_, i) => item(`p_g${i}`, 1)) },
+    };
+    await merge();
+    expect(contaCart()).toHaveLength(40);
   });
 });
