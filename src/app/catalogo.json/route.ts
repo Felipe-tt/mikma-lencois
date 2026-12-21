@@ -1,6 +1,6 @@
 import { NextResponse, connection } from 'next/server';
 import { getAgentCatalog, SITE_URL } from '@/lib/agentCatalog';
-import { getSettings } from '@/lib/settings';
+import { getSettings, getPauseNoticeNow } from '@/lib/settings';
 import { publicCardFees } from '@/lib/gatewayFees';
 import { computePixDiscountCents, listedPriceCents } from '@/lib/orderPricing';
 
@@ -11,7 +11,7 @@ import { computePixDiscountCents, listedPriceCents } from '@/lib/orderPricing';
  */
 export async function GET() {
   await connection(); // na hora, não no build (o build não lê o banco)
-  const [products, s] = await Promise.all([getAgentCatalog(), getSettings()]);
+  const [products, s, paused] = await Promise.all([getAgentCatalog(), getSettings(), getPauseNoticeNow()]);
   // Preço de uma unidade como a página mostra: o do cartão em destaque e o do PIX.
   const cardFees = publicCardFees(s);
   return NextResponse.json({
@@ -35,6 +35,8 @@ export async function GET() {
         privacy: `${SITE_URL}/privacidade`,
       },
     },
-    products: products.map(p => ({ ...p, price: { amountCents: listedPriceCents(p.priceCents, cardFees), currency: 'BRL', pixAmountCents: p.priceCents - computePixDiscountCents(p.priceCents, s) }, priceCents: undefined })),
+    // Compras pausadas no painel: como no feed do Google, nada aparece
+    // disponível (o assistente mandaria o cliente para um checkout fechado).
+    products: products.map(p => ({ ...p, variants: paused ? p.variants.map(v => ({ ...v, inStock: false })) : p.variants, price: { amountCents: listedPriceCents(p.priceCents, cardFees), currency: 'BRL', pixAmountCents: p.priceCents - computePixDiscountCents(p.priceCents, s) }, priceCents: undefined })),
   }, { headers: { 'Cache-Control': 'public, max-age=300, s-maxage=600' } });
 }

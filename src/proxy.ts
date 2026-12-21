@@ -359,8 +359,9 @@ export async function proxy(req: NextRequest) {
   }
   // Páginas públicas da loja (/, /produtos, /sobre, etc.): o Next define o
   // Cache-Control (páginas estáticas) e a Cloudflare guarda o HTML.
-  if (!privatePage && !isExempt) {
-    res.headers.set('Cloudflare-CDN-Cache-Control', edgeHtmlCache(req, maintenanceActive));
+  const edge = privatePage || isExempt ? null : edgeHtmlCache(req, maintenanceActive);
+  if (edge) {
+    res.headers.set('Cloudflare-CDN-Cache-Control', edge);
     // Etiqueta para limpar só o HTML depois de um deploy (scripts/cloudflare-purge-html.sh).
     res.headers.set('Cache-Tag', 'html');
   }

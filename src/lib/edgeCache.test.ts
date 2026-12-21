@@ -22,4 +22,8 @@ describe('edgeHtmlCache', () => {
   it('não guarda para staff logado', () => {
     expect(edgeHtmlCache(req('/', { headers: { cookie: '__session=abc' } }), false)).toBe('no-store');
   });
+
+  it('fotos do feed ficam com o cache da própria rota', () => {
+    expect(edgeHtmlCache(req('/feed/foto/p1/0?v=abc'), false)).toBeNull();
+  });
 });
