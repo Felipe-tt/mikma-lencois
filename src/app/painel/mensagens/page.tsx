@@ -48,6 +48,30 @@ export default function PainelMensagens() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [readError, setReadError] = useState('');
 
+  // Conversa aberta e não lida vira lida. Antes só o clique na lista
+  // marcava: aberta pelo link do aviso (?c=) ou recebendo e-mail novo
+  // enquanto estava na tela, a bolinha e o contador ficavam acesos. Com a
+  // aba em segundo plano, espera a equipe voltar para ela.
+  const unreadOpenId = selected?.unread ? selected.id : null;
+  useEffect(() => {
+    if (!unreadOpenId) return;
+    let done = false;
+    const mark = () => {
+      if (done || document.visibilityState !== 'visible') return;
+      done = true;
+      // Marcar como lida não pode falhar calado: antes uma falha (rede,
+      // permissão) virava erro solto no console e a bolinha de não lida
+      // continuava sem a equipe saber por quê.
+      updateDoc(doc(db, 'conversations', unreadOpenId), { unread: false }).catch(err => {
+        console.error('[mensagens] marcar como lida:', err);
+        setReadError('Não foi possível marcar a conversa como lida. Verifique sua conexão.');
+      });
+    };
+    mark();
+    document.addEventListener('visibilitychange', mark);
+    return () => document.removeEventListener('visibilitychange', mark);
+  }, [unreadOpenId]);
+
   async function deleteConversation(conv: Conversation, e?: React.MouseEvent) {
     e?.stopPropagation();
     const { confirmed } = await confirmDialog({
@@ -98,7 +122,7 @@ export default function PainelMensagens() {
     setSelectedId(null);
   }
 
-  async function openConversation(conv: Conversation) {
+  function openConversation(conv: Conversation) {
     const url = new URL(window.location.href);
     url.searchParams.set('c', conv.id);
     // Trocar de conversa substitui a entrada; abrir a primeira cria uma.
@@ -106,17 +130,6 @@ export default function PainelMensagens() {
     else { window.history.pushState(window.history.state, '', url); pushedRef.current = true; }
     setSelectedId(conv.id);
     setReadError('');
-    // Marcar como lida não pode falhar calado: antes uma falha (rede,
-    // permissão) virava erro solto no console e a bolinha de não lida
-    // continuava sem a equipe saber por quê.
-    if (conv.unread) {
-      try {
-        await updateDoc(doc(db, 'conversations', conv.id), { unread: false });
-      } catch (err) {
-        console.error('[mensagens] marcar como lida:', err);
-        setReadError('Não foi possível marcar a conversa como lida. Verifique sua conexão.');
-      }
-    }
   }
 
   if (loadError) return <PanelErrorState message="Não foi possível carregar as mensagens." onRetry={() => window.location.reload()} />;
