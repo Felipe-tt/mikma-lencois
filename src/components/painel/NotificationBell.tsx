@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
-import { IconCard, IconMoney, IconBox, IconTruck, IconCheck, IconAlert, IconBell } from '@/components/ui/Icon';
+import { IconCard, IconMoney, IconBox, IconTruck, IconCheck, IconAlert, IconBell, IconMail } from '@/components/ui/Icon';
 
 type Notification = {
   id: string;
@@ -32,6 +32,7 @@ const NOTIF_STYLE: Record<string, { Icon: React.FC<{ size?: number; className?: 
   refund_done:       { Icon: IconMoney, tone: 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300' },
   uber_problem:      { Icon: IconAlert, tone: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
   cancel_request:    { Icon: IconAlert, tone: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
+  new_message:       { Icon: IconMail,  tone: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300' },
 };
 const NOTIF_STYLE_DEFAULT = { Icon: IconBell, tone: 'bg-warm text-faint' };
 

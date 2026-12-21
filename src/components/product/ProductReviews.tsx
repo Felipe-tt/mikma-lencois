@@ -7,17 +7,21 @@ import { StarRating } from './StarRating';
 import { formatDate } from '@/lib/utils/format';
 import type { Order } from '@/types';
 import type { PublicReview } from '@/lib/reviews';
+import { addToSummary, type ReviewSummary } from '@/lib/reviewSummary';
 import { callApi } from '@/lib/callApi';
 
 interface Props {
   productId: string;
   initialReviews: PublicReview[];
+  /** De todas as avaliações; a lista pode vir só com as mais recentes. */
+  initialSummary: ReviewSummary;
 }
 
-export function ProductReviews({ productId, initialReviews }: Props) {
+export function ProductReviews({ productId, initialReviews, initialSummary }: Props) {
   // Quem comprou sem cadastro também avalia (o pedido entregue é dele).
   const { buyer: user } = useAuth();
   const [reviews, setReviews] = useState(initialReviews);
+  const [summary, setSummary] = useState(initialSummary);
   const [eligibleState, setEligibleOrderId] = useState<string | null>(null);
   const eligibleOrderId = user ? eligibleState : null;
   const [formOpen, setFormOpen] = useState(false);
@@ -28,8 +32,7 @@ export function ProductReviews({ productId, initialReviews }: Props) {
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
 
-  const count = reviews.length;
-  const average = count > 0 ? reviews.reduce((acc, r) => acc + r.rating, 0) / count : 0;
+  const { count, average } = summary;
 
   // Verifica se o usuário tem um pedido entregue com este produto que ainda não avaliou.
   useEffect(() => {
@@ -65,6 +68,7 @@ export function ProductReviews({ productId, initialReviews }: Props) {
         { id: data.id as string, productId, userName: data.userName ?? 'Você', rating: rating as PublicReview['rating'], comment, createdAt: new Date().toISOString() },
         ...prev,
       ]);
+      setSummary(prev => addToSummary(prev, rating));
       setEligibleOrderId(null);
       setFormOpen(false);
       setDone(true);
@@ -78,7 +82,7 @@ export function ProductReviews({ productId, initialReviews }: Props) {
   // Distribuição por nota (5 → 1), pra barra de resumo.
   const distribution = [5, 4, 3, 2, 1].map(n => ({
     n,
-    total: reviews.filter(r => Math.round(r.rating) === n).length,
+    total: summary.distribution[n - 1],
   }));
 
   return (

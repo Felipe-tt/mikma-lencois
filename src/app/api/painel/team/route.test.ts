@@ -68,15 +68,25 @@ describe('equipe: troca de papel', () => {
     expect(state.calls).not.toContain('delete:staffRevoked/a2');
   });
 
-  it('promoção tira a marca de quem tinha saído', async () => {
+  // A marca só barra login anterior a ela. Apagada na volta, o token de
+  // antes da saída (ainda com role admin) voltava a valer no banco.
+  it('quem volta para a equipe mantém a marca de quando saiu', async () => {
     await POST(req('POST', { email: 'cli@x.com', role: 'seller' }));
-    expect(state.calls).toContain('delete:staffRevoked/b1');
-    expect(state.calls.some(c => c.startsWith('set:staffRevoked'))).toBe(false);
+    expect(state.calls.some(c => c.includes('staffRevoked'))).toBe(false);
+    expect(state.calls).toContain('revoke:b1');
+  });
+
+  it('admin rebaixado e salvo de novo como vendedor não perde a marca', async () => {
+    await POST(req('POST', { email: 'socio@x.com', role: 'seller' }));
+    state.users.a2.customClaims = { role: 'seller' };
+    state.calls = [];
+    await POST(req('POST', { email: 'socio@x.com', role: 'seller' }));
+    expect(state.calls.some(c => c.includes('staffRevoked'))).toBe(false);
   });
 
   it('vendedor promovido a admin não ganha marca', async () => {
     await POST(req('POST', { email: 'vend@x.com', role: 'admin' }));
-    expect(state.calls).toContain('delete:staffRevoked/s1');
+    expect(state.calls.some(c => c.includes('staffRevoked'))).toBe(false);
   });
 
   it('remoção grava a marca antes de encerrar as sessões', async () => {

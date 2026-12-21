@@ -38,6 +38,8 @@ test('e-mail recebido aparece sem rodar script no painel', async ({ page }) => {
   const dentro = page.frameLocator('iframe[title="Conteúdo do e-mail"]');
   await expect(dentro.getByText('Segue o comprovante')).toBeVisible();
   expect((await quadro.getAttribute('sandbox'))?.split(' ')).not.toContain('allow-scripts');
+  // Aberta pelo link do aviso (?c=), não só pelo clique na lista, vira lida.
+  await expect.poll(async () => (await conversa.get()).data()?.unread).toBe(false);
   // A altura acompanha o texto (o quadro não fica cortado nem com 150px fixos).
   await expect.poll(async () => (await quadro.boundingBox())?.height ?? 0).toBeGreaterThan(40);
   await page.waitForTimeout(500);
