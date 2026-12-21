@@ -32,6 +32,9 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
   // produto vem do cache (ISR), então carregar antes custa pouco.
   const [pointerIntent, setIntent] = useState(false);
   const touchOnly = useMediaQuery('(hover: none)');
+  // A segunda foto só aparece com o mouse em cima: no celular (sem mouse)
+  // ela nunca era vista, mas cada cartão baixava as duas.
+  const canHover = useMediaQuery('(hover: hover)');
   const intent = pointerIntent || touchOnly;
   const { isFavorite, toggle } = useWishlist();
   const { requireAuth } = useAuthModal();
@@ -91,7 +94,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
                 }`}
                 onError={() => setImgError(true)}
               />
-              {img1 && (
+              {img1 && canHover && (
                 <Image
                   src={img1} alt="" fill
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"

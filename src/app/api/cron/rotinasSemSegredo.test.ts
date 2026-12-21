@@ -13,12 +13,14 @@ vi.mock('@/lib/firebase/admin', async () => ({
 const runRetention = vi.fn(async (..._a: unknown[]) => ({ removed: 0 }));
 vi.mock('@/lib/retention', () => ({ runRetention }));
 vi.mock('@/lib/storageFiles', () => ({ storageFiles: () => ({}) }));
-vi.mock('@/lib/inventoryHistoryArchive', () => ({ archiveInventoryHistory: vi.fn(async () => 0) }));
+const archiveInventoryHistory = vi.fn(async (..._a: unknown[]) => 0);
+vi.mock('@/lib/inventoryHistoryArchive', () => ({ archiveInventoryHistory }));
 vi.mock('@/lib/uberProof', () => ({ retryPendingUberProofs: vi.fn(async () => 0) }));
 vi.mock('@/lib/shipping-ledger', () => ({ recomputeShippingLedger: vi.fn(async () => {}) }));
 const notifyRestockRequests = vi.fn(async () => ({ sent: 0 }));
 vi.mock('@/lib/restockRequests', () => ({ notifyRestockRequests }));
-vi.mock('@/lib/returns/avisarCliente', () => ({ confirmarTrocasPendentes: vi.fn(async () => ({ enviados: 0, erros: 0 })) }));
+const confirmarTrocasPendentes = vi.fn(async () => ({ enviados: 1, erros: 0 }));
+vi.mock('@/lib/returns/avisarCliente', () => ({ confirmarTrocasPendentes }));
 const sendReviewReminders = vi.fn(async () => ({ sent: 0 }));
 vi.mock('@/lib/reviewReminders', () => ({ sendReviewReminders }));
 vi.mock('@/lib/settings', () => ({ getSettings: vi.fn(async () => ({})) }));
@@ -92,5 +94,30 @@ describe('rotinas: segredo do agendador', () => {
     expect(res.status).toBe(200);
     for (const v of [SECRET, 'chave-secreta-abc', 'whsec-secreto', 'sessao-secreta']) expect(text).not.toContain(v);
     expect(JSON.parse(text).env).toEqual({ ABACATEPAY_API_KEY: true, ABACATEPAY_WEBHOOK_SECRET: true, CRON_SECRET: true, STAFF_SESSION_SECRET: true });
+  });
+});
+
+describe('rotinas: uma parte que falha não pula as outras', () => {
+  beforeEach(() => {
+    resetDb();
+    vi.clearAllMocks();
+    vi.stubEnv('CRON_SECRET', SECRET);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('restock-requests: aviso de reposição falhou, a confirmação de troca sai e a rota acusa 500', async () => {
+    notifyRestockRequests.mockRejectedValueOnce(new Error('firestore fora'));
+    const res = await restock.GET(req('/api/cron/restock-requests', SECRET));
+    expect(res.status).toBe(500);
+    expect(confirmarTrocasPendentes).toHaveBeenCalledTimes(1);
+    expect(await res.json()).toMatchObject({ ok: false, trocas: { enviados: 1 } });
+  });
+
+  it('retention: prazos da LGPD falharam, o resto roda e a rota acusa 500', async () => {
+    runRetention.mockRejectedValueOnce(new Error('firestore fora'));
+    const res = await retention.GET(req('/api/cron/retention', SECRET));
+    expect(res.status).toBe(500);
+    expect(archiveInventoryHistory).toHaveBeenCalledTimes(1);
+    expect(await res.json()).toMatchObject({ ok: false, shippingLedgerRecomputed: true });
   });
 });
