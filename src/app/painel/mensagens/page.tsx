@@ -638,7 +638,7 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
 
       {/* Remetente sem SPF/DKIM/DMARC: o From pode ser falso. */}
       {!isOut && msg.senderAuth === 'fail' && (
-        <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-700 dark:bg-red-950 dark:text-red-200">
+        <p role="alert" className="border rounded-lg border-red-300 bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-700 dark:bg-red-950 dark:text-red-200">
           Atenção: o remetente não passou na verificação (SPF/DKIM/DMARC). Pode não ser o cliente. Não altere pedido, dados nem pagamento por esta mensagem.
         </p>
       )}
