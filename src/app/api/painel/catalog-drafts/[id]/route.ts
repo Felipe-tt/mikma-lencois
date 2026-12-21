@@ -5,6 +5,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { verifyAuth, tooManyRequests, safeJson } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { CatalogDraftPatchSchema, removedDraftImagePaths } from '@/lib/catalogDraft';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 async function deleteDraftFiles(paths: string[]) {
   await Promise.all(paths.map(async (path) => {
@@ -26,6 +27,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   const { id } = await params;
+
+  if (!isDocId(id)) return invalidDocId();
   const ref = adminDb.collection('catalogDrafts').doc(id);
   const snap = await ref.get();
   if (!snap.exists) return NextResponse.json({ error: 'Rascunho não encontrado' }, { status: 404 });
@@ -51,6 +54,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (!auth.ok) return auth.response;
 
   const { id } = await params;
+
+  if (!isDocId(id)) return invalidDocId();
   const ref = adminDb.collection('catalogDrafts').doc(id);
   const snap = await ref.get();
   if (!snap.exists) return NextResponse.json({ error: 'Rascunho não encontrado' }, { status: 404 });

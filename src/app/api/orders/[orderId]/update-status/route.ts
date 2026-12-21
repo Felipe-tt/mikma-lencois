@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireStaff, validateBody, limitPerMinute } from '@/lib/security';
 import { updateStatusSchema } from './schema';
 import { advanceOrderStatus, StatusError } from '@/lib/orders/advanceStatus';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ orderId: string }> }
 ) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
 
   const staff = await requireStaff(req);
   if (staff instanceof NextResponse) return staff;

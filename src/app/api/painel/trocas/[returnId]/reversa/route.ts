@@ -9,6 +9,7 @@ import { cancelPrePostagem, createPrePostagem, CorreiosError, remetenteFrom } fr
 import { buildReversa, reversaProblems, type ReversaInfo } from '@/lib/correiosReversa';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
 import type { Order, ReturnRequest } from '@/types';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * Código de devolução dos Correios para uma troca ou devolução (equipe).
@@ -26,6 +27,7 @@ const fail = (err: unknown) => {
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
+  if (!isDocId(returnId)) return invalidDocId();
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'reversa', who.uid, 20);
@@ -88,6 +90,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
+  if (!isDocId(returnId)) return invalidDocId();
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'reversa', who.uid, 20);

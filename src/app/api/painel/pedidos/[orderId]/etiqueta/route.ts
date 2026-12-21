@@ -4,6 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { cancelPrePostagem, CorreiosError, labelPdf } from '@/lib/correiosPrepostagem';
 import { generateLabel, loadOrder } from '@/lib/correiosEtiqueta';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * Etiqueta dos Correios pelo contrato, direto do painel (equipe).
@@ -22,6 +23,7 @@ const postSchema = z.object({ coleta: z.boolean().default(true) });
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'etiqueta', who.uid, 20);
@@ -37,6 +39,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'etiqueta-pdf', who.uid, 30);
@@ -60,6 +63,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orde
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'etiqueta', who.uid, 20);

@@ -4,6 +4,7 @@ import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom } from '@/lib/nfe/config';
 import { issueNfeDevolucao, NfeError } from '@/lib/nfe/service';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * POST /api/orders/[orderId]/nfe-devolucao (equipe): emite (ou continua) a
@@ -18,6 +19,7 @@ const schema = z.object({
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;

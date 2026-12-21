@@ -3,6 +3,7 @@ import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { pollingViewer } from '@/lib/orders/pollingViewer';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { tooManyRequests } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * GET /api/orders/[orderId]/uber-proof
@@ -14,6 +15,7 @@ import { tooManyRequests } from '@/lib/security';
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const viewer = await pollingViewer(req);
   if (viewer instanceof NextResponse) return viewer;
   const key = `uber-proof:${viewer.uid}`;

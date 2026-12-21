@@ -5,6 +5,7 @@ import { getResend } from '@/lib/email';
 import { saveInboundAttachments } from '@/lib/email/inboundAttachments';
 import { requireStaff, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 interface Params { params: Promise<{ id: string }> }
 
@@ -17,6 +18,7 @@ const bodySchema = z.object({ messageId: z.string().regex(/^[\w-]{1,100}$/) });
  */
 export async function POST(req: NextRequest, { params }: Params) {
   const { id } = await params;
+  if (!isDocId(id)) return invalidDocId();
   const staff = await requireStaff(req);
   if (staff instanceof NextResponse) return staff;
 

@@ -6,6 +6,7 @@ import { sendEmail } from '@/lib/email';
 import { BASE_URL, CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildGuestAccess } from '@/lib/email/orderStatusEmails';
 import { guestAccessToken } from '@/lib/guestAccess';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -16,6 +17,7 @@ const HOUR = 60 * 60 * 1000;
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const ip = getClientIp(req);
   const ipKey = `guest-access:ip:${ip}`;
   if (!await rateLimit(ipKey, 5, HOUR)) return tooManyRequests(rateLimitRetryAfter(ipKey));

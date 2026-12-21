@@ -11,6 +11,7 @@ import { coletaComCustos, custosDaColeta, custosTrocaRef, type CustosTroca } fro
 import type { ColetaUber } from '@/lib/returns/returnSteps';
 import { buildUberAddress, formatPhone, uberCancelDelivery, uberCreateDelivery, uberDirectConfigured, uberQuote, uberCreateRejectedStatus, uberErrorMessage, uberItemSize } from '@/lib/uber-direct';
 import type { Order, ReturnRequest } from '@/types';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * Entregador da Uber para buscar as peças de uma troca na casa do cliente
@@ -38,6 +39,7 @@ const fail = (err: unknown) => {
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
+  if (!isDocId(returnId)) return invalidDocId();
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'coleta-uber', who.uid, 10);
@@ -138,6 +140,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
+  if (!isDocId(returnId)) return invalidDocId();
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'coleta-uber', who.uid, 10);

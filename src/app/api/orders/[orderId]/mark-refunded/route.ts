@@ -6,6 +6,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { staffName } from '@/lib/staffName';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 const bodySchema = z.object({
   note: z.string().trim().max(300).optional(),
@@ -21,6 +22,7 @@ const bodySchema = z.object({
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
 
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;

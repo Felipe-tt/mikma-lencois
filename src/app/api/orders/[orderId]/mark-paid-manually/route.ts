@@ -4,6 +4,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { requireStaff, limitPerMinute } from '@/lib/security';
 import { confirmOrderPaid, InsufficientStockError } from '@/lib/orders/confirmPayment';
 import { readJson } from '@/lib/body';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 const bodySchema = z.object({
   // Como o cliente pagou de fato: obrigatório, fica registrado no pedido e
@@ -34,6 +35,7 @@ const bodySchema = z.object({
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
 
   const staff = await requireStaff(req);
   if (staff instanceof NextResponse) return staff;

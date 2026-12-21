@@ -10,6 +10,7 @@ import type { FreteReenvio } from '@/lib/returns/reenvio';
 import type { Order, OrderItem, ReturnRequest } from '@/types';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { custosRef } from '@/lib/orders/custosInternos';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * Pedido da peça nova de uma troca (equipe).
@@ -30,6 +31,7 @@ type Troca = ReturnRequest & {
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
+  if (!isDocId(returnId)) return invalidDocId();
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'troca-reenvio', who.uid, 20);
@@ -114,6 +116,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
+  if (!isDocId(returnId)) return invalidDocId();
   const who = await requireStaff(req);
   if (who instanceof NextResponse) return who;
   const t = (await adminDb.collection('returns').doc(returnId).get()).data() as Troca | undefined;

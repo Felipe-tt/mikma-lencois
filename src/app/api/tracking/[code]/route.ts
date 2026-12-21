@@ -4,6 +4,7 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, tooManyRequests, extractBearer } from '@/lib/security';
 import { normalizeTrackingCode, isCorreiosTrackingCode, carrierName, trackingUrl } from '@/lib/carriers';
 import { effectiveRole } from '@/lib/staffMfa';
+import { invalidDocId, isDocId } from '@/lib/docId';
 import { expectedDelivery, timelineEvents, trackObjects } from '@/lib/correiosRastro';
 
 export interface TrackingEvent {
@@ -92,6 +93,7 @@ export async function GET(
   const isFirestoreOrder = !isCorreiosCode && code.length > 13;
 
   if (isFirestoreOrder) {
+    if (!isDocId(code)) return invalidDocId();
     // IDOR corrigido: rastrear por orderId exige ser o dono do pedido ou
     // ser seller/admin, sem isso, qualquer pessoa que soubesse (ou
     // adivinhasse) um orderId conseguia ver status de entrega e

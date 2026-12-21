@@ -8,6 +8,7 @@ import { verifyAuth, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { isDraftReadyToPublish, isSizeless, type CatalogDraftInput } from '@/lib/catalogDraft';
 import { SIZES } from '@/lib/productOptions';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 // Publica um rascunho como produto de verdade (mesma forma que a criação
 // manual em /painel/produtos/novo): 1 produto com 1 variante. Se o
@@ -24,6 +25,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   const { id } = await params;
+
+  if (!isDocId(id)) return invalidDocId();
   const ref = adminDb.collection('catalogDrafts').doc(id);
   const snap = await ref.get();
   if (!snap.exists) return NextResponse.json({ error: 'Rascunho não encontrado' }, { status: 404 });

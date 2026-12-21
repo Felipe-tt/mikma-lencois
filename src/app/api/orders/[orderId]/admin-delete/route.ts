@@ -12,6 +12,7 @@ import { liberarPecasDoPedido } from '@/lib/pecasServer';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { custosRef } from '@/lib/orders/custosInternos';
 import { custosTrocaRef } from '@/lib/returns/custosTroca';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 const PAID_ACTIVE = new Set(['paid', 'preparing', 'shipped']);
 
@@ -33,6 +34,7 @@ type StockEntry = { order?: string; source?: string; type?: 'in' | 'out'; quanti
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   // checkRevoked: admin rebaixado não apaga com token antigo.
   const who = await requireAdmin(req);
   if (who instanceof NextResponse) return who;
