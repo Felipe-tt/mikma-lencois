@@ -24,7 +24,7 @@ import { LOG_MAX, lineKey as cartLineKey, swapFieldsFrom, withSwappedLine } from
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
 import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
 import { LikeButton } from '@/components/cart/montarUi';
-import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
+import { cartProductKey, isPermissionDenied, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
 import { loadCatalog } from '@/lib/catalogClient';
 import { CartShipping } from '@/components/cart/CartShipping';
 import { fetchPublicSettings } from '@/lib/publicSettings';
@@ -164,7 +164,13 @@ export default function CartPage() {
         active: snap.exists() ? snap.data().active !== false : false,
         price: snap.exists() ? snap.data().price as unknown : undefined,
         product: snap.exists() ? ({ id, ...snap.data() } as Product) : null,
-      })))
+      }), err => {
+        // Fora do catálogo ou excluído: as regras só deixam ler produto à
+        // venda, então vira "indisponível" (antes a recusa derrubava a
+        // checagem do carrinho inteiro e o item seguia para o checkout).
+        if (!isPermissionDenied(err)) throw err;
+        return { id, active: false, price: undefined, product: null };
+      }))
     ).then(results => {
       if (cancelled) return;
       setActiveMap(Object.fromEntries(results.map(r => [r.id, r.active])));

@@ -456,10 +456,13 @@ export default function CheckoutPage() {
     if (!productKey) return;
     const productIds = productKey.split(',');
     let cancelled = false;
-    getDocs(query(collection(db, 'products'), where(documentId(), 'in', productIds.slice(0, 30))))
+    // Com active == true: as regras só deixam o cliente consultar o que está
+    // à venda (sem o filtro a consulta inteira era recusada). Inativo ou
+    // excluído não volta e conta como indisponível.
+    getDocs(query(collection(db, 'products'), where(documentId(), 'in', productIds.slice(0, 30)), where('active', '==', true)))
       .then(snap => {
         if (cancelled) return;
-        const foundActive = new Set(snap.docs.filter(d => d.data().active !== false).map(d => d.id));
+        const foundActive = new Set(snap.docs.map(d => d.id));
         const hasUnavailable = productIds.some(id => !foundActive.has(id));
         if (hasUnavailable) { router.replace('/carrinho'); return; }
         // Preço mudou desde que o item entrou: o resumo passa a mostrar o que

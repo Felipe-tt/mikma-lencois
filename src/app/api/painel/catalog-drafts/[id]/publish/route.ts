@@ -8,6 +8,7 @@ import { verifyAuth, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { isDraftReadyToPublish, isSizeless, type CatalogDraftInput } from '@/lib/catalogDraft';
 import { SIZES } from '@/lib/productOptions';
+import { productInternalPath } from '@/lib/productInternal';
 
 // Publica um rascunho como produto de verdade (mesma forma que a criação
 // manual em /painel/produtos/novo): 1 produto com 1 variante. Se o
@@ -55,7 +56,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       name: draft.name.trim(),
       description: draft.description?.trim() || draft.name.trim(),
       price: sitePrice,
-      storePrice: priceCents,
       weightKg: draft.weightKg,
       ...(draft.pieceCount ? { pieceCount: draft.pieceCount } : {}),
       images: draft.images.map((img) => img.url),
@@ -75,6 +75,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       updatedAt: FieldValue.serverTimestamp(),
       importedFromDraftId: id,
     });
+
+    // Preço da loja física: só a equipe lê (lib/productInternal).
+    tx.set(adminDb.doc(productInternalPath(productRef.id)), { storePrice: priceCents, updatedAt: FieldValue.serverTimestamp() });
 
     const sku = `${productRef.id}_${variantId}`;
     tx.set(adminDb.collection('inventory').doc(sku), {

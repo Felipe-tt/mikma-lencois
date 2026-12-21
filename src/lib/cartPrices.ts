@@ -30,3 +30,11 @@ export function withCurrentPrices(items: CartItem[], prices: Map<string, number>
 export function cartProductKey(items: Pick<CartItem, 'productId'>[]): string {
   return Array.from(new Set(items.map(i => i.productId))).sort().join(',');
 }
+
+/**
+ * Recusa das regras ao ler um produto: fora do catálogo ou excluído (só o
+ * que está à venda é público). A tela trata como "indisponível".
+ */
+export function isPermissionDenied(err: unknown): boolean {
+  return !!err && typeof err === 'object' && (err as { code?: unknown }).code === 'permission-denied';
+}

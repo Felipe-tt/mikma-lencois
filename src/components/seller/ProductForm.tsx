@@ -28,11 +28,13 @@ import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { doc, updateDoc, serverTimestamp, setDoc, deleteDoc, collection, query, where, limit as fbLimit, getDocs, type DocumentReference } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp, setDoc, deleteDoc, deleteField, writeBatch, collection, query, where, limit as fbLimit, getDocs, type DocumentReference } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { db } from '@/lib/firebase/db';
 import { storage } from '@/lib/firebase/storage';
 import type { Product } from '@/types';
+import { productInternalPath, savedStorePrice } from '@/lib/productInternal';
+import { loadInternalStorePrices } from '@/lib/productInternalClient';
 import { hexToColorName, sampleDominantColor, TEXTILE_COLORS } from '@/lib/colorNames';
 import { colorKey, formatColorName, matchColorName, sortBySimilarity } from '@/lib/colorNameMatch';
 import { ColorNameField, type ColorCheck } from './ColorNameField';
@@ -170,11 +172,14 @@ export default function ProductForm({ initial }: Props) {
         // precisa de índice composto novo no Firestore.
         const snap = await getDocs(query(collection(db, 'products'), where('category', '==', category), fbLimit(40)));
         if (cancelled) return;
+        // Preço da loja física: no interno de cada produto (lib/productInternal).
+        const internal = await loadInternalStorePrices(snap.docs.map(d => d.id));
+        if (cancelled) return;
         const sameSizePrices: number[] = [];
         const anyPrices: number[] = [];
         snap.forEach(d => {
           const data = d.data();
-          const base = typeof data.storePrice === 'number' ? data.storePrice : data.price;
+          const base = savedStorePrice(data, internal.get(d.id)) ?? data.price;
           if (typeof base !== 'number' || base <= 0) return;
           anyPrices.push(base);
           if (data.variants?.[0]?.size === size) sameSizePrices.push(base);
@@ -725,11 +730,13 @@ export default function ProductForm({ initial }: Props) {
         colorName: finalColorName(colorName),
       }));
 
+      // O preço da loja física vai para o interno (só a equipe lê); o
+      // produto é público. Ver lib/productInternal.ts.
+      const internalData = { storePrice: priceCents, updatedAt: serverTimestamp() };
       const data = {
         name: formatProductName(name),
         description,
         price: sitePriceCents(priceCents, priceRule),
-        storePrice: priceCents,
         weightKg: parseDecimal(weightKg),
         category,
         tags: tagArr,
@@ -755,8 +762,12 @@ export default function ProductForm({ initial }: Props) {
         // tecido + 1 por SKU removido, um de cada vez), o que somava
         // segundos numa conexão de celular pra produtos com vários
         // tecidos. Promise.all despacha todas as escritas de uma vez.
+        // Produto e preço da loja juntos; sai do produto o storePrice antigo.
+        const priceBatch = writeBatch(db);
+        priceBatch.update(doc(db, 'products', productId), { ...data, storePrice: deleteField() });
+        priceBatch.set(doc(db, productInternalPath(productId)), internalData, { merge: true });
         await Promise.all([
-          updateDoc(doc(db, 'products', productId), data),
+          priceBatch.commit(),
           ...orphanedSkus.map(sku => deleteDoc(doc(db, 'inventory', sku)).catch(err => {
             // Falha esperada só quando o SKU tem reserva de pedido pendente.
             console.warn('[ProductForm] não foi possível apagar o estoque da variação removida', sku, err);
@@ -789,7 +800,10 @@ export default function ProductForm({ initial }: Props) {
         // de criar um duplicado ativo e sem estoque.
         const newRef = pendingNewRef.current ?? doc(collection(db, 'products'));
         pendingNewRef.current = newRef;
-        await setDoc(newRef, { ...data, createdAt: serverTimestamp() });
+        const createBatch = writeBatch(db);
+        createBatch.set(newRef, { ...data, createdAt: serverTimestamp() });
+        createBatch.set(doc(db, productInternalPath(newRef.id)), internalData, { merge: true });
+        await createBatch.commit();
         await Promise.all(rows.map(r => {
           const variantId = variantIdFor(size, r.fabric);
           const sku = `${newRef.id}_${variantId}`;
