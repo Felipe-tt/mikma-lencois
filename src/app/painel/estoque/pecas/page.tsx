@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { IconArrowLeft, IconListCheck, IconPrint, IconCamera } from '@/components/ui/Icon';
 import { Bipar } from '@/components/painel/pecas/Bipar';
 import { Etiquetar, type EtiquetarInicio } from '@/components/painel/pecas/Etiquetar';
@@ -13,9 +14,18 @@ const ABAS: Array<{ id: Aba; nome: string; icone: typeof IconCamera; ajuda: stri
   { id: 'inventario', nome: 'Conferir', icone: IconListCheck, ajuda: 'Bipe tudo da prateleira e veja o que falta.' },
 ];
 
+// Vem do botão "Gerar etiqueta" do estoque (?etiquetar=<variação>).
+function readEtiquetar() {
+  return new URLSearchParams(window.location.search).get('etiquetar');
+}
+
 export default function PecasPage() {
-  const [aba, setAba] = useState<Aba>('bipar');
-  const [inicio, setInicio] = useState<EtiquetarInicio | null>(null);
+  const urlSku = useClientValue(readEtiquetar, null);
+  const [abaEscolhida, setAba] = useState<Aba | null>(null);
+  const [inicioEscolhido, setInicio] = useState<EtiquetarInicio | null | undefined>(undefined);
+  const aba = abaEscolhida ?? (urlSku ? 'etiquetar' : 'bipar');
+  const inicio = inicioEscolhido !== undefined ? inicioEscolhido
+    : urlSku ? { sku: urlSku, quantidade: 1, existente: true } : null;
 
   return (
     <div className="mx-auto max-w-2xl">

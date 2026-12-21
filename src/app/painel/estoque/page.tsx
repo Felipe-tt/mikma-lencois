@@ -1,7 +1,7 @@
 'use client';
 import { plural } from '@/lib/plural';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { IconAlert, IconBox, IconCheck, IconMinusCircle, IconPlusCircle, IconListCheck, IconEdit, IconImage, IconClock, IconX, IconCamera } from '@/components/ui/Icon';
+import { IconAlert, IconBox, IconCheck, IconMinusCircle, IconPlusCircle, IconListCheck, IconEdit, IconImage, IconClock, IconX, IconCamera, IconPrint } from '@/components/ui/Icon';
 import { InventoryAuditPanel } from '@/components/painel/InventoryAuditPanel';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { NovaVendaSheet } from '@/components/painel/NovaVendaSheet';
@@ -645,9 +645,16 @@ export default function EstoquePage() {
                     )}
 
                     <div>
-                      <p className="mb-1.5 text-[11px] font-bold tracking-wide text-faint uppercase">
-                        Histórico{item.history?.length ? ` (${item.history.length})` : ''}
-                      </p>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <p className="text-[11px] font-bold tracking-wide text-faint uppercase">
+                          Histórico{item.history?.length ? ` (${item.history.length})` : ''}
+                        </p>
+                        <a href={`/painel/estoque/pecas?etiquetar=${encodeURIComponent(item.id)}`}
+                          aria-label={`Gerar etiqueta, ${item.productName}, ${variantLabel(item.variant)}`}
+                          className="-my-1 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-faint transition-colors hover:bg-warm hover:text-ink">
+                          <IconPrint size={12} /> Gerar etiqueta
+                        </a>
+                      </div>
                       <div className="flex flex-col gap-1.5">
                         {history.length === 0 ? (
                           <p className="text-[11px] text-faint">Nenhuma movimentação registrada ainda.</p>
