@@ -20,7 +20,8 @@ interface SellerPushPayload {
  */
 export async function notifySeller(payload: SellerPushPayload): Promise<void> {
   try {
-    const tokensSnap = await adminDb.collection('pushTokens').get();
+    // O id do documento é o próprio token: só os campos da escolha por aparelho.
+    const tokensSnap = await adminDb.collection('pushTokens').select('uid', 'device', 'updatedAt', 'createdAt').get();
     if (tokensSnap.empty) {
       console.log('[notifySeller] nenhum token cadastrado, pulando envio');
       return;

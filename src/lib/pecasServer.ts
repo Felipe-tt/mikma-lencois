@@ -22,7 +22,11 @@ export class PecaErro extends Error {
 const pecas = () => adminDb.collection('pecas');
 /** Pedido pago ainda na loja: dá para conferir as peças do pacote. */
 const EMBALANDO = new Set(['paid', 'preparing']);
+/** Valores por consulta 'in' do Firestore. */
+const IN_MAX = 30;
 const inventory = (sku: string) => adminDb.collection('inventory').doc(sku);
+/** Campos do estoque que o inventário usa (sem o histórico, que é grande). */
+const INV_CAMPOS = ['productId', 'quantity', 'variant'];
 
 /** Uma linha do histórico do estoque, no mesmo formato do painel. */
 function log(type: 'in' | 'out', quantity: number, reason: string, by: string, date: string, saleId: string) {
@@ -134,16 +138,21 @@ function porSku(lista: Array<{ peca: Peca }>): Map<string, number> {
 async function pagasNaPrateleira(skus: string[]): Promise<Map<string, number>> {
   const quer = new Set(skus);
   const m = new Map<string, number>();
-  const pedidos = await adminDb.collection('orders').where('status', 'in', [...EMBALANDO]).get();
-  const abertos = new Set<string>();
+  const pedidos = await adminDb.collection('orders').where('status', 'in', [...EMBALANDO]).select('items').get();
+  const abertos: string[] = [];
   for (const o of pedidos.docs) {
-    abertos.add(o.id);
+    abertos.push(o.id);
     for (const l of orderStockLines(o.data().items)) if (quer.has(l.sku)) m.set(l.sku, (m.get(l.sku) ?? 0) + l.quantity);
   }
-  const bipadas = await pecas().where('status', '==', 'pedido').get();
-  for (const d of bipadas.docs) {
-    const p = d.data() as Peca;
-    if (quer.has(p.sku) && p.pedido && abertos.has(p.pedido.orderId)) m.set(p.sku, Math.max(0, (m.get(p.sku) ?? 0) - 1));
+  // Só as peças dos pedidos abertos: a peça bipada fica com status
+  // 'pedido' depois do envio, então ler todas as 'pedido' crescia com cada
+  // venda da loja.
+  for (let i = 0; i < abertos.length; i += IN_MAX) {
+    const bipadas = await pecas().where('pedido.orderId', 'in', abertos.slice(i, i + IN_MAX)).select('sku', 'status').get();
+    for (const d of bipadas.docs) {
+      const p = d.data() as Pick<Peca, 'sku' | 'status'>;
+      if (p.status === 'pedido' && quer.has(p.sku)) m.set(p.sku, Math.max(0, (m.get(p.sku) ?? 0) - 1));
+    }
   }
   return m;
 }
@@ -406,8 +415,8 @@ export async function conferirInventario(codigos: string[], skus: string[] | nul
   const etiquetadas = new Map<string, number>();
   for (const p of noEstoque) etiquetadas.set(p.sku, (etiquetadas.get(p.sku) ?? 0) + 1);
   const invs = escopo
-    ? (await adminDb.getAll(...[...escopo].map(inventory))).filter(d => d.exists)
-    : (await adminDb.collection('inventory').get()).docs;
+    ? (await adminDb.getAll(...[...escopo].map(inventory), { fieldMask: INV_CAMPOS })).filter(d => d.exists)
+    : (await adminDb.collection('inventory').select(...INV_CAMPOS).get()).docs;
   const pagas = await pagasNaPrateleira(invs.map(d => d.id));
   const infos = new Map<string, InfoProduto>();
   const semEtiqueta: ResumoInventario['semEtiqueta'] = [];

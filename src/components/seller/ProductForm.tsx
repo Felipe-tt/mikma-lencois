@@ -42,6 +42,7 @@ import { PhotoCaptureModal } from './PhotoCaptureModal';
 import { siteRuleFrom, sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
 import { CATEGORIES, SIZES, SIZE_LABEL, FABRICS, FABRIC_LABEL, DEFAULT_COMPOSITION, suggestProductName, suggestProductDescription, type Size } from '@/lib/productOptions';
 import { callApi } from '@/lib/callApi';
+import { variacoesRemovidas, type EstoqueVariacao } from '@/lib/variacoesRemovidas';
 import { formatProductName } from '@/lib/textFormat';
 import { formatCurrency } from '@/lib/utils/format';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -620,14 +621,10 @@ export default function ProductForm({ initial }: Props) {
   }
 
 
-  const currentSkuSet = new Set(rows.map(r => variantIdFor(size, r.fabric)));
-  const orphanedSkus = isEdit
-    ? Object.keys(existingSkus).filter(sku => !currentSkuSet.has(sku.replace(`${initial?.id}_`, '')))
+  // Só pro aviso na tela; o salvamento confere de novo com o estoque atual.
+  const orphanedWithStock = isEdit
+    ? variacoesRemovidas(initial!.id!, existingSkus, rows.map(r => variantIdFor(size, r.fabric))).comEstoque
     : [];
-  const orphanedWithStock = orphanedSkus.filter(sku => {
-    const s = existingSkus[sku];
-    return s && (s.quantity > 0 || s.reserved > 0);
-  });
 
   function goNext() {
     if (wizardStep === 1 && images.length === 0) return failField('fotos', 'Tire pelo menos uma foto do produto.', 'prod-fotos');
@@ -665,16 +662,47 @@ export default function ProductForm({ initial }: Props) {
     if (colorPending) return failField('cor', colorPendingMsg, colorFieldId(rows[0]?.fabric ?? FABRICS[0]));
 
     // A confirmação vem antes de qualquer upload ou exclusão: cancelar aqui
-    // não pode deixar nada pela metade.
-    if (isEdit && orphanedWithStock.length > 0) {
-      const count = orphanedWithStock.length;
-      const { confirmed: ok } = await confirmDialog({
-        message: `${count === 1 ? 'Uma variação removida ainda tem' : `${count} variações removidas ainda têm`} estoque cadastrado.`,
-        detail: 'Se continuar, esse estoque será apagado permanentemente.',
-        confirmLabel: 'Continuar mesmo assim',
-        variant: 'danger',
-      });
-      if (!ok) return;
+    // não pode deixar nada pela metade. Com o estoque lido agora, não o
+    // carregado ao abrir: aquela leitura pode ter falhado ou estar velha, e
+    // aí a variação saía do produto sem confirmação, com o estoque fantasma.
+    let skusSalvos = new Set<string>();
+    let removidasAgora: string[] = [];
+    if (isEdit) {
+      const productId = initial!.id!;
+      const estoqueAgora: Record<string, EstoqueVariacao> = {};
+      try {
+        (await getDocs(query(collection(db, 'inventory'), where('productId', '==', productId)))).forEach(d => {
+          estoqueAgora[d.id] = { quantity: d.data().quantity ?? 0, reserved: d.data().reserved ?? 0 };
+        });
+      } catch (e) {
+        console.error(e);
+        setError(navigator.onLine === false
+          ? 'Sem internet. O produto continua aqui; tente salvar de novo quando a conexão voltar.'
+          : 'Não deu para conferir o estoque. Tente salvar de novo.');
+        return;
+      }
+      skusSalvos = new Set(Object.keys(estoqueAgora));
+      const atuais = variacoesRemovidas(productId, estoqueAgora, rows.map(r => variantIdFor(size, r.fabric)));
+      // Pedido aguardando pagamento segura essa variação: a regra não deixa
+      // apagar o estoque, e tirar a variação do produto escondia esse
+      // estoque quando o pedido fosse cancelado.
+      if (atuais.reservadas.length > 0) {
+        setError(atuais.reservadas.length === 1
+          ? 'Uma variação que você tirou tem pedido aguardando pagamento. Mantenha a variação até o pedido ser pago ou cancelado.'
+          : `${atuais.reservadas.length} variações que você tirou têm pedido aguardando pagamento. Mantenha as variações até os pedidos serem pagos ou cancelados.`);
+        return;
+      }
+      removidasAgora = atuais.removidas;
+      if (atuais.comEstoque.length > 0) {
+        const count = atuais.comEstoque.length;
+        const { confirmed: ok } = await confirmDialog({
+          message: `${count === 1 ? 'Uma variação removida ainda tem' : `${count} variações removidas ainda têm`} estoque cadastrado.`,
+          detail: 'Se continuar, esse estoque será apagado permanentemente.',
+          confirmLabel: 'Continuar mesmo assim',
+          variant: 'danger',
+        });
+        if (!ok) return;
+      }
     }
 
     setSaving(true);
@@ -753,10 +781,9 @@ export default function ProductForm({ initial }: Props) {
 
       if (isEdit) {
         const productId = initial!.id!;
-        // Variações que já têm estoque, lidas agora: a lista carregada ao
-        // abrir o formulário pode ter falhado ou não ter chegado, e aí o
-        // setDoc abaixo zerava a quantidade de uma variação existente.
-        const skusSalvos = new Set((await getDocs(query(collection(db, 'inventory'), where('productId', '==', productId)))).docs.map(d => d.id));
+        // skusSalvos vem da leitura feita antes da confirmação: a lista
+        // carregada ao abrir o formulário pode ter falhado, e aí o setDoc
+        // abaixo zerava a quantidade de uma variação existente.
 
         // Grava tudo em paralelo — antes eram writes sequenciais (1 por
         // tecido + 1 por SKU removido, um de cada vez), o que somava
@@ -768,8 +795,8 @@ export default function ProductForm({ initial }: Props) {
         priceBatch.set(doc(db, productInternalPath(productId)), internalData, { merge: true });
         await Promise.all([
           priceBatch.commit(),
-          ...orphanedSkus.map(sku => deleteDoc(doc(db, 'inventory', sku)).catch(err => {
-            // Falha esperada só quando o SKU tem reserva de pedido pendente.
+          ...removidasAgora.map(sku => deleteDoc(doc(db, 'inventory', sku)).catch(err => {
+            // Reserva que chegou depois da leitura acima: a regra recusa.
             console.warn('[ProductForm] não foi possível apagar o estoque da variação removida', sku, err);
           })),
           ...rows

@@ -11,12 +11,19 @@ service cloud.firestore {
     }
     // O papel vem do token (custom claim), que só expira em até 1h. Quem
     // sai da equipe ganha um staffRevoked/{uid}: perde o acesso na hora.
-    // Equipe só com verificação em duas etapas NESTA sessão: código do app
-    // autenticador (sign_in_second_factor) ou passkey (token próprio do
-    // servidor com passkey: true). Ver src/lib/staffMfa.ts e PainelGuard.
-    function hasSecondFactor() {
+    // Equipe só com verificação em duas etapas NESTA sessão: código de um app
+    // autenticador APROVADO (o fator usado está no claim mfaOk, que só o
+    // servidor grava; um TOTP cadastrado pelo SDK por quem tem só a senha não
+    // vale) ou passkey (token próprio do servidor com passkey: true). Ver
+    // src/lib/staffMfa.ts, src/lib/staffTotp.ts e PainelGuard.
+    function approvedTotp() {
       return request.auth.token.firebase.get('sign_in_second_factor', null) != null
-        || (request.auth.token.firebase.sign_in_provider == 'custom'
+        && request.auth.token.firebase.get('second_factor_identifier', '') in request.auth.token.get('mfaOk', []);
+    }
+    function hasSecondFactor() {
+      return approvedTotp()
+        || (request.auth.token.firebase.get('sign_in_second_factor', null) == null
+            && request.auth.token.firebase.sign_in_provider == 'custom'
             && request.auth.token.get('passkey', false) == true);
     }
     // staffRevoked/{uid}.at é a hora em que o papel foi tirado ou rebaixado
@@ -45,7 +52,7 @@ service cloud.firestore {
     function trustedLogin() {
       let provider = request.auth.token.firebase.sign_in_provider;
       // Segunda etapa só isenta a equipe: em conta de cliente, foi cadastrada por fora.
-      let staffSecondFactor = request.auth.token.firebase.get('sign_in_second_factor', null) != null
+      let staffSecondFactor = approvedTotp()
         && request.auth.token.get('role', '') in ['seller', 'admin'];
       return provider == 'custom' || provider == 'anonymous' || staffSecondFactor
         || (provider == 'password' && request.auth.token.auth_time < 1795316400)

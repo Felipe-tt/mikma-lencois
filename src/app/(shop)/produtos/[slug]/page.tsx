@@ -19,6 +19,8 @@ import { serialize, publicProduct } from '@/lib/utils/serialize';
 import { TrackViewItem } from '@/components/product/TrackViewItem';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { toPublicReview, type PublicReview } from '@/lib/reviews';
+import { summarizeReviews, type ReviewSummary } from '@/lib/reviewSummary';
+import { AggregateField } from 'firebase-admin/firestore';
 import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/productOptions';
 import { PackageIcon, PixIcon, TruckIcon } from '@/components/product/TrustIcons';
 
@@ -60,15 +62,30 @@ async function getRelated(product: Product): Promise<Product[]> {
   } catch { return []; }
 }
 
-async function getReviews(productId: string): Promise<PublicReview[]> {
+const REVIEWS_LIMIT = 100;
+
+async function getReviews(productId: string): Promise<{ reviews: PublicReview[]; summary: ReviewSummary }> {
   try {
-    const snap = await adminDb.collection('reviews')
-      .where('productId', '==', productId)
-      .orderBy('createdAt', 'desc')
-      .limit(100)
-      .get();
-    return snap.docs.map(d => toPublicReview(serialize<Review>({ id: d.id, ...d.data() })));
-  } catch { return []; }
+    const base = adminDb.collection('reviews').where('productId', '==', productId);
+    const snap = await base.orderBy('createdAt', 'desc').limit(REVIEWS_LIMIT).get();
+    const reviews = snap.docs.map(d => toPublicReview(serialize<Review>({ id: d.id, ...d.data() })));
+    const summary = summarizeReviews(reviews);
+    // Lista cheia: total, média e distribuição contadas no banco. Antes
+    // saíam só das 100 mais recentes (e o Google recebia "100 avaliações").
+    if (snap.size >= REVIEWS_LIMIT) {
+      try {
+        const [geral, ...porNota] = await Promise.all([
+          base.aggregate({ n: AggregateField.count(), media: AggregateField.average('rating') }).get(),
+          ...[1, 2, 3, 4, 5].map(n => base.where('rating', '==', n).count().get()),
+        ]);
+        const { n, media } = geral.data();
+        if (n > 0 && typeof media === 'number') {
+          return { reviews, summary: { count: n, average: media, distribution: porNota.map(q => q.data().count) as ReviewSummary['distribution'] } };
+        }
+      } catch (err) { console.error('[produto] resumo das avaliações:', err); }
+    }
+    return { reviews, summary };
+  } catch { return { reviews: [], summary: summarizeReviews([]) }; }
 }
 
 // Só pra produtos "Jogos de cama" (já vêm com fronha inclusa): lista as
@@ -113,12 +130,12 @@ async function getProductPage(id: string) {
   if (!isDocId(id)) return null;
   const [product, inventory] = await Promise.all([getProduct(id), getInventory(id)]);
   if (!product) return null;
-  const [related, reviews, fronhaOptions] = await Promise.all([getRelated(product), getReviews(product.id), getFronhaOptions(product)]);
+  const [related, { reviews, summary: reviewSummary }, fronhaOptions] = await Promise.all([getRelated(product), getReviews(product.id), getFronhaOptions(product)]);
   // A página do Jogo de Cama mostra o estoque das fronhas para troca: a
   // venda de uma fronha também limpa esta entrada (lib/revalidarEstoque.ts).
   if (fronhaOptions.length) cacheTag(...fronhaOptions.map(f => `produto-${f.id}`));
   const fronhaInventory = await getFronhaInventory(fronhaOptions.map(f => f.id));
-  return { product, inventory, related, reviews, fronhaOptions, fronhaInventory };
+  return { product, inventory, related, reviews, reviewSummary, fronhaOptions, fronhaInventory };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -144,7 +161,7 @@ export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
   const [data, s] = await Promise.all([getProductPage(slug), getStoreSettings()]);
   if (!data) notFound();
-  const { product, inventory, related, reviews, fronhaOptions, fronhaInventory } = data;
+  const { product, inventory, related, reviews, reviewSummary, fronhaOptions, fronhaInventory } = data;
   const relatedSameCategory = related.every(p => p.category === product.category);
 
   // Size guide data from settings
@@ -196,7 +213,7 @@ export default async function ProductPage({ params }: Props) {
     ...(s.productOrigin?.trim() ? { countryOfOrigin: s.productOrigin.trim() } : {}),
     offers: productOfferJsonLd({ url: productUrl, priceCents: product.price, cardFees, sellable }),
   };
-  Object.assign(productJsonLd, reviewsJsonLd(reviews));
+  Object.assign(productJsonLd, reviewsJsonLd(reviews, reviewSummary));
 
   const breadcrumbJsonLd = {
     '@context': 'https://schema.org',
@@ -267,13 +284,13 @@ export default async function ProductPage({ params }: Props) {
               <h1 className="font-display text-[1.75rem] leading-[1.1] font-normal text-ink sm:text-[2rem]">
                 {product.name}
               </h1>
-              {reviews.length > 0 && (() => {
-                const avg = reviews.reduce((n, r) => n + r.rating, 0) / reviews.length;
+              {reviewSummary.count > 0 && (() => {
+                const avg = reviewSummary.average;
                 return (
                   <a href="#avaliacoes" className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-mid transition-colors hover:text-ink">
                     <span className="text-clay" aria-hidden="true">★</span>
                     <span className="tabular-nums font-medium text-ink">{avg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
-                    <span className="underline decoration-mist-d underline-offset-4">({reviews.length} {reviews.length === 1 ? 'avaliação' : 'avaliações'})</span>
+                    <span className="underline decoration-mist-d underline-offset-4">({reviewSummary.count} {reviewSummary.count === 1 ? 'avaliação' : 'avaliações'})</span>
                   </a>
                 );
               })()}
@@ -365,7 +382,7 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </div>
 
-      <ProductReviews productId={product.id} initialReviews={reviews} />
+      <ProductReviews productId={product.id} initialReviews={reviews} initialSummary={reviewSummary} />
 
       {/* ── Produtos relacionados ── */}
       {related.length > 0 && (

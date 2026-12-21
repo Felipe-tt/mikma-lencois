@@ -3,6 +3,7 @@ import type { DecodedIdToken, UserRecord } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 import { checkAuthStamp } from '@/lib/auth/authStamp';
+import { hasSecondFactor, type MfaClaims } from '@/lib/staffMfa';
 
 /**
  * Login com senha passa pela checagem do site (/api/auth/login): limite de
@@ -70,7 +71,9 @@ const providerOf = (decoded: DecodedIdToken) => (decoded.firebase as FirebaseCla
  */
 function staffSecondFactor(decoded: DecodedIdToken): boolean {
   const role = (decoded as { role?: unknown }).role;
-  return !!(decoded.firebase as FirebaseClaims)?.sign_in_second_factor && (role === 'seller' || role === 'admin');
+  // Só TOTP aprovado (lib/staffMfa.ts): o cadastrado por fora não isenta.
+  return hasSecondFactor(decoded as MfaClaims) && !!(decoded.firebase as FirebaseClaims)?.sign_in_second_factor
+    && (role === 'seller' || role === 'admin');
 }
 
 /** Este login precisou passar pela checagem do site para ser confiável? */

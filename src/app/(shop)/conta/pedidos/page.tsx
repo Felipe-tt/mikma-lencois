@@ -1,7 +1,7 @@
 'use client';
 import { userMessage } from '@/lib/userMessage';
 import { useEffect, useState } from 'react';
-import { collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { useRouter } from 'next/navigation';
@@ -41,6 +41,9 @@ const LABELS: Record<string, string> = {
   cancelled:       'Cancelado',
 };
 
+/** Pedidos por vez: antes vinham todos os da conta, a cada abertura. */
+const PAGE = 20;
+
 interface PixModalData { qrCode: string; copyPaste: string; orderId: string; totalCents: number; expiresAt?: string }
 
 export default function PedidosPage() {
@@ -55,16 +58,17 @@ export default function PedidosPage() {
   const [actionError, setActionError] = useState<Record<string, string>>({});
   const [copiedId, setCopiedId]       = useState<string | null>(null);
   const [listError, setListError]     = useState(false);
+  const [pageSize, setPageSize]       = useState(PAGE);
 
   useEffect(() => {
     if (loading) return;
     if (!user) { setReturnTo('/conta/pedidos'); router.replace('/entrar'); return; }
     return onSnapshot(
-      query(collection(db, 'orders'), where('userId', '==', user.uid), orderBy('createdAt', 'desc')),
+      query(collection(db, 'orders'), where('userId', '==', user.uid), orderBy('createdAt', 'desc'), limit(pageSize)),
       snap => { setOrders(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order))); setOL(false); setListError(false); },
       () => { setOL(false); setListError(true); }
     );
-  }, [user, loading, router]);
+  }, [user, loading, router, pageSize]);
 
   async function handlePayNow(order: Order) {
     if (!user) return;
@@ -286,6 +290,15 @@ export default function PedidosPage() {
                 )}
               </div>
             ))}
+            {orders.length >= pageSize && (
+              <button
+                type="button"
+                onClick={() => setPageSize(n => n + PAGE)}
+                className="border border-mist bg-paper min-h-11 w-full rounded-xl text-[13px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink"
+              >
+                Ver pedidos mais antigos
+              </button>
+            )}
           </div>
         )}
         </div>
