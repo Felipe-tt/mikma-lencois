@@ -382,6 +382,9 @@ describe('valor das peças na nota de devolução da troca', () => {
 import fc from 'fast-check';
 
 describe('somas da nota em qualquer pedido', () => {
+  // Conferência barata dentro do laço: o expect custa ~3x a montagem da nota.
+  // Se falhar, o fast-check reduz e mostra o pedido e a semente.
+  const igual = (o: string, a: unknown, b: unknown) => { if (a !== b) throw new Error(`${o}: ${String(a)} != ${String(b)}`); };
   // Pedido aleatório: itens, frete, desconto (PIX e cupom), acréscimo do
   // cartão e destino. A SEFAZ rejeita nota cujas somas não fecham (531 a 535,
   // 564, 610), e um centavo a mais ou a menos no rateio já basta.
@@ -407,16 +410,18 @@ describe('somas da nota em qualquer pedido', () => {
       const { inf: x } = inf(order);
       const det = x.det as Det[];
       const tot = x.total.ICMSTot;
-      for (const k of ['vProd', 'vFrete', 'vDesc', 'vOutro'] as const) expect(itemSum(det, k)).toBe(cents(tot[k]));
-      expect(cents(tot.vNF)).toBe(order.totalCents);
-      expect(cents(tot.vProd) - cents(tot.vDesc) + cents(tot.vFrete) + cents(tot.vOutro)).toBe(cents(tot.vNF));
-      expect(cents(x.pag.detPag.vPag)).toBe(order.totalCents);
-      for (const d of det) {
-        expect(cents(d.prod.vDesc)).toBeLessThanOrEqual(cents(d.prod.vProd));
-        expect(cents(d.prod.vProd)).toBe(Number(d.prod.qCom) * cents(d.prod.vUnCom));
-        for (const k of ['vFrete', 'vDesc', 'vOutro']) expect(cents(d.prod[k])).toBeGreaterThanOrEqual(0);
-        expect(d.prod.CFOP).toBe(p.state === 'SC' ? 5101 : 6107);
-      }
+      for (const k of ['vProd', 'vFrete', 'vDesc', 'vOutro'] as const) igual(`soma de ${k}`, itemSum(det, k), cents(tot[k]));
+      igual('vNF', cents(tot.vNF), order.totalCents);
+      igual('vNF pela fórmula', cents(tot.vProd) - cents(tot.vDesc) + cents(tot.vFrete) + cents(tot.vOutro), cents(tot.vNF));
+      igual('vPag', cents(x.pag.detPag.vPag), order.totalCents);
+      det.forEach((d, i) => {
+        if (cents(d.prod.vDesc) > cents(d.prod.vProd)) throw new Error(`item ${i}: vDesc maior que vProd`);
+        igual(`item ${i}: vProd`, cents(d.prod.vProd), Number(d.prod.qCom) * cents(d.prod.vUnCom));
+        for (const k of ['vFrete', 'vDesc', 'vOutro']) if (cents(d.prod[k]) < 0) throw new Error(`item ${i}: ${k} negativo`);
+        igual(`item ${i}: CFOP`, d.prod.CFOP, p.state === 'SC' ? 5101 : 6107);
+      });
     }), { numRuns: 3000 });
-  });
+    // 3000 pedidos levam ~1 s numa máquina livre; com a suíte inteira e outros
+    // processos disputando a CPU passam dos 5 s padrão do vitest.
+  }, 60_000);
 });

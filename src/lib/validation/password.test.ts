@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
 import { checkPassword } from './password';
 
@@ -19,6 +19,13 @@ function mockHibp(leaked: string[] = []) {
 
 describe('checkPassword', () => {
   let spy: ReturnType<typeof vi.spyOn>;
+  // Os dicionários do zxcvbn carregam na primeira senha (~0,5 s livre, vários
+  // segundos com a CPU disputada). Carrega aqui, com prazo próprio, para o
+  // primeiro teste não estourar os 5 s do vitest.
+  beforeAll(async () => {
+    const s = mockHibp();
+    try { await checkPassword('aquecimento dos dicionarios'); } finally { s.mockRestore(); }
+  }, 60_000);
   beforeEach(() => { spy = mockHibp(['Xk7!Qm2$vL9pRt']); });
   afterEach(() => { spy.mockRestore(); });
 
