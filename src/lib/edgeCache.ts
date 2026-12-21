@@ -12,7 +12,11 @@ import { STAFF_SESSION_COOKIE } from '@/lib/staffSession';
  * URL, mas o Next tira esses headers antes do proxy: quem os exclui do
  * cache é a regra da Cloudflare (workflow infra-manutencao).
  */
-export function edgeHtmlCache(req: NextRequest, maintenanceActive: boolean): string {
+export function edgeHtmlCache(req: NextRequest, maintenanceActive: boolean): string | null {
+  // Fotos do feed do Google: a rota manda o próprio cache (7 dias na borda,
+  // e no-store quando falha). Os 2 min daqui valiam por cima na Cloudflare e
+  // cada passada do Google reconvertia as fotos no servidor.
+  if (req.nextUrl.pathname.startsWith('/feed/')) return null;
   if (
     maintenanceActive ||
     (req.method !== 'GET' && req.method !== 'HEAD') ||
