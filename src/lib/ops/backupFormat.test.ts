@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { collectDocs, decodeValue, encodeValue, open, seal, SKIP_COLLECTIONS } from '../../../scripts/lib/backup-format.mjs';
 
 const KEY = 'senha-de-teste-bem-longa-123';
+// Cada seal/open roda o scrypt de verdade (N=2^15): ~0,1 s livre, mais de 1 s
+// com a CPU disputada. Os testes que derivam a chave têm prazo próprio.
+const SCRYPT_TIMEOUT = 60_000;
 
 describe('formato do backup do Firestore', () => {
   it('criptografa, comprime e abre de volta igual', () => {
@@ -11,7 +14,7 @@ describe('formato do backup do Firestore', () => {
     expect(file.length).toBeLessThan(ndjson.length / 5); // gzip
     expect(file.toString('latin1')).not.toContain('Lençol'); // ilegível sem a senha
     expect(open(file, KEY)).toBe(ndjson);
-  });
+  }, SCRYPT_TIMEOUT);
 
   it('senha errada ou arquivo alterado é recusado', () => {
     const file = seal('{"p":"a/b","d":{}}', KEY);
@@ -19,7 +22,7 @@ describe('formato do backup do Firestore', () => {
     const tampered = Buffer.from(file); tampered[tampered.length - 1] ^= 1;
     expect(() => open(tampered, KEY)).toThrow(/Senha do backup errada/);
     expect(() => seal('x', 'curta')).toThrow(/16 caracteres/);
-  });
+  }, SCRYPT_TIMEOUT);
 
   it('mantém os tipos do Firestore', () => {
     const ts = { seconds: 1793200000, nanoseconds: 5, toDate: () => new Date() };
