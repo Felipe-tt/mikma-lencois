@@ -26,16 +26,20 @@ vi.mock('@/lib/firebase/admin', () => {
   const ref = { id: 'p1_v1' };
   const collection = (name: string) => {
     if (name === 'inventory') {
-      return {
+      const inv = {
+        select: () => inv,
         get: async () => {
           const reserved = state.reserved;
           return afterRead({ size: 1, docs: [{ id: 'p1_v1', data: () => ({ productId: 'p1', reserved }) }] });
         },
         doc: () => ref,
       };
+      return inv;
     }
     const q = {
       where: () => q,
+      select: () => q,
+      orderBy: () => q,
       get: async () => {
         const docs = state.pending.map(o => ({ id: o.id, data: () => ({ items: o.items }) }));
         return afterRead({ size: docs.length, docs });

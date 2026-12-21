@@ -83,7 +83,7 @@ export async function forgetStaffDevices(uid: string): Promise<void> {
 }
 
 /** A própria pessoa e, se for da equipe, os admins. */
-async function securityRecipients(email: string | undefined, staff: boolean): Promise<string[]> {
+export async function securityRecipients(email: string | undefined, staff: boolean): Promise<string[]> {
   const to = new Set<string>();
   if (email) to.add(email.toLowerCase());
   if (staff) {

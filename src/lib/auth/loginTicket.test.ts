@@ -69,7 +69,10 @@ describe('quem precisa da checagem do site', () => {
     expect(needsTicket(token({}, { sign_in_provider: 'custom' }))).toBe(false);
     expect(needsTicket(token({}, { sign_in_provider: 'anonymous' }))).toBe(false);
     // Segunda etapa só isenta a equipe: o site nunca cadastra uma para cliente.
-    expect(needsTicket(token({ role: 'admin' }, { sign_in_provider: 'password', sign_in_second_factor: 'totp' }))).toBe(false);
+    const totp = { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' };
+    expect(needsTicket(token({ role: 'admin', mfaOk: ['f1'] }, totp))).toBe(false);
+    // TOTP fora do claim mfaOk (cadastrado por fora do painel) não isenta.
+    expect(needsTicket(token({ role: 'admin' }, totp))).toBe(true);
     expect(needsTicket(token({}, { sign_in_provider: 'password', sign_in_second_factor: 'totp' }))).toBe(true);
     expect(needsTicket(token({ auth_time: Date.parse('2026-11-20T12:00:00Z') / 1000 }))).toBe(false);
   });

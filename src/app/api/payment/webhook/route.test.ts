@@ -171,4 +171,28 @@ describe('POST /api/payment/webhook', () => {
     expect(read('orders/pedido1')?.payment).toMatchObject({ dispute: { state: 'open' } });
     expect(notifySeller).toHaveBeenCalledTimes(1);
   });
+
+  it('contestação com status desconhecido: fica aberta, nunca "a favor da loja"', async () => {
+    seed('orders/pedido1', { userId: 'cliente1', status: 'paid', totalCents: 25990, payment: paidPix });
+    await hook({ event: 'transparent.disputed', data: { transparent: { id: 'pix_abc', externalId: 'pedido1' } } });
+    expect(read('orders/pedido1')?.payment).toMatchObject({ dispute: { state: 'open' } });
+    const notes = sellerNotes().map(p => String(read(p)?.message));
+    expect(notes.some(m => m.includes('Não envie'))).toBe(true);
+  });
+
+  it('contestação perdida não volta atrás com aviso atrasado ou repetido', async () => {
+    seed('orders/pedido1', { userId: 'cliente1', status: 'shipped', totalCents: 25990, payment: paidPix });
+    await hook({ event: 'transparent.lost', data: { transparent: { id: 'pix_abc', externalId: 'pedido1', status: 'REFUNDED' } } }, { id: 'l1' });
+    await hook({ event: 'transparent.disputed', data: { transparent: { id: 'pix_abc', externalId: 'pedido1', status: 'PAID' } } }, { id: 'w1' });
+    await hook({ event: 'transparent.disputed', data: { transparent: { id: 'pix_abc', externalId: 'pedido1', status: 'UNDER_DISPUTE' } } }, { id: 'o1' });
+    expect(read('orders/pedido1')?.payment).toMatchObject({ refundStatus: 'done', dispute: { state: 'lost' } });
+    expect(notifySeller).toHaveBeenCalledTimes(1);
+  });
+
+  it('perdida na cobrança em dobro não trava a contestação da cobrança do pedido', async () => {
+    seed('orders/pedido1', { userId: 'cliente1', status: 'paid', totalCents: 25990, payment: { ...paidPix, duplicateTxIds: ['pix_dup'] } });
+    await hook({ event: 'transparent.lost', data: { transparent: { id: 'pix_dup', externalId: 'pedido1' } } }, { id: 'l1' });
+    await hook({ event: 'transparent.disputed', data: { transparent: { id: 'pix_abc', externalId: 'pedido1', status: 'UNDER_DISPUTE' } } }, { id: 'o1' });
+    expect(read('orders/pedido1')?.payment).toMatchObject({ dispute: { state: 'open' } });
+  });
 });

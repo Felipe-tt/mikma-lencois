@@ -5,7 +5,7 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { z, type ZodType, type ZodError } from 'zod';
-import { hasSecondFactor } from '@/lib/staffMfa';
+import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staffMfa';
 import { BodyTooLargeError, readBodyText } from '@/lib/body';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { plural } from '@/lib/plural';
@@ -178,7 +178,8 @@ export async function verifyAuth(
       }
       // Equipe só com verificação em duas etapas nesta sessão (app
       // autenticador ou passkey, ver lib/staffMfa.ts e PainelGuard).
-      if (STAFF_ROLES.has(role) && !allowWithoutSecondFactor && !hasSecondFactor(decoded)) {
+      if (STAFF_ROLES.has(role) && !allowWithoutSecondFactor && !hasSecondFactor(decoded)
+        && !(usedFirebaseSecondFactor(decoded) && await reviewTotp(req, decoded))) {
         return { ok: false, response: NextResponse.json({ error: 'Verificação em duas etapas obrigatória para a equipe.', code: 'mfa_required' }, { status: 403 }) };
       }
     }
@@ -186,6 +187,16 @@ export async function verifyAuth(
   } catch {
     return { ok: false, response: NextResponse.json({ error: 'Token inválido' }, { status: 401 }) };
   }
+}
+
+/**
+ * App autenticador fora do claim mfaOk (token velho, TOTP anterior à trava
+ * ou cadastrado por fora do painel): confere no servidor, com cache. Import
+ * sob demanda: só este caso carrega o e-mail e as passkeys.
+ */
+async function reviewTotp(req: NextRequest, decoded: DecodedIdToken): Promise<boolean> {
+  const [{ reviewSecondFactor }, { requestPlace }] = await Promise.all([import('@/lib/staffTotp'), import('@/lib/requestPlace')]);
+  return reviewSecondFactor(decoded, { ip: getClientIp(req), userAgent: req.headers.get('user-agent'), place: requestPlace(req.headers) });
 }
 
 /**

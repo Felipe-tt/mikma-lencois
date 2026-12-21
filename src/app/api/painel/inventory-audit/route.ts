@@ -38,6 +38,7 @@ async function computeExpectedReserved(): Promise<{
   const pendingOrdersSnap = await adminDb
     .collection('orders')
     .where('status', '==', 'pending_payment')
+    .select('items')
     .get();
 
   const ordersItems = pendingOrdersSnap.docs.map(doc => (doc.data().items ?? []) as Array<{
@@ -57,7 +58,8 @@ async function computeExpectedReserved(): Promise<{
  * reserva ou liberação no meio muda o valor e a transação pula o SKU.
  */
 async function readReserved() {
-  const inventorySnap = await adminDb.collection('inventory').get();
+  // Sem o histórico (até centenas de entradas por item): só o que a conta usa.
+  const inventorySnap = await adminDb.collection('inventory').select('productId', 'reserved').get();
   return inventorySnap.docs.map(doc => ({
     sku: doc.id,
     productId: (doc.data().productId ?? '') as string,
@@ -93,10 +95,15 @@ export async function GET(req: NextRequest) {
 
   // Pedidos cancelados que parecem ter sido pagos. Sinal mais forte de
   // corrupcao: status === 'cancelled' mas payment.paidAt existe (so a
-  // confirmacao de pagamento preenche isso).
+  // confirmacao de pagamento preenche isso). O orderBy deixa de fora o
+  // pedido sem paidAt (o Firestore não devolve documento sem o campo
+  // ordenado): antes vinham todos os cancelados da história da loja.
+  // Usa o índice status + payment.paidAt do painel.
   const cancelledSnap = await adminDb
     .collection('orders')
     .where('status', '==', 'cancelled')
+    .orderBy('payment.paidAt', 'desc')
+    .select('cancelledBy', 'cancelledAt', 'payment.paidAt', 'totalCents')
     .get();
 
   const suspiciousCancellations: SuspiciousCancellation[] = [];
