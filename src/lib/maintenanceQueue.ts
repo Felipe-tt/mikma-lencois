@@ -60,3 +60,32 @@ const BOT_UA_PATTERN = /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|w
 export function isBotUserAgent(ua: string): boolean {
   return BOT_UA_PATTERN.test(ua);
 }
+
+// Telas de login da equipe: sem elas, quem do painel estava deslogado (outro
+// aparelho, sessão encerrada) caía em /manutencao ao abrir /entrar e não
+// conseguia mais entrar para desligar a manutenção. Cliente que entrar
+// continua sem ver a loja (o resto do site segue bloqueado).
+const LOGIN_PATHS = ['/entrar', '/confirmar-login', '/redefinir-senha'];
+
+/** Caminhos que o proxy nunca manda para /manutencao. */
+export function maintenanceExemptPath(pathname: string): boolean {
+  if (LOGIN_PATHS.some(p => pathname === p || pathname.startsWith(`${p}/`))) return true;
+  return (
+    pathname.startsWith('/painel') ||
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/monitoring') ||
+    pathname.startsWith('/manutencao') ||
+    // Link da contabilidade (alíquotas da nota): abre mesmo em manutenção.
+    pathname.startsWith('/contabilidade') ||
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/favicon') ||
+    pathname.startsWith('/logo') ||
+    pathname.startsWith('/og-') ||
+    pathname.startsWith('/hero-') ||
+    pathname.startsWith('/sobre-') ||
+    pathname.startsWith('/apple-') ||
+    pathname.startsWith('/google') ||
+    pathname.startsWith('/robots') ||
+    pathname.startsWith('/sitemap')
+  );
+}

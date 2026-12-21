@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staffSession';
 import { cameThroughEdge, clientIpFromHeaders } from '@/lib/ip';
-import { maintenanceDocId, pathOnly } from '@/lib/maintenanceQueue';
+import { maintenanceDocId, maintenanceExemptPath, pathOnly } from '@/lib/maintenanceQueue';
 import { edgeHtmlCache } from '@/lib/edgeCache';
 import { SCRIPT_ORIGINS, isCheckoutPath } from '@/lib/scriptOrigins';
 import { cspReportUrl } from '@/lib/cspReport';
@@ -254,23 +254,7 @@ export async function proxy(req: NextRequest) {
     return new NextResponse(null, { status: 404 });
   }
 
-  const isExempt =
-    pathname.startsWith('/painel') ||
-    pathname.startsWith('/api/') ||
-    pathname.startsWith('/monitoring') ||
-    pathname.startsWith('/manutencao') ||
-    // Link da contabilidade (alíquotas da nota): abre mesmo em manutenção.
-    pathname.startsWith('/contabilidade') ||
-    pathname.startsWith('/_next') ||
-    pathname.startsWith('/favicon') ||
-    pathname.startsWith('/logo') ||
-    pathname.startsWith('/og-') ||
-    pathname.startsWith('/hero-') ||
-    pathname.startsWith('/sobre-') ||
-    pathname.startsWith('/apple-') ||
-    pathname.startsWith('/google') ||
-    pathname.startsWith('/robots') ||
-    pathname.startsWith('/sitemap');
+  const isExempt = maintenanceExemptPath(pathname);
 
   let maintenanceActive = false;
   if (!isExempt) {
