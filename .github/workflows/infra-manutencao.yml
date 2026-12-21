@@ -449,8 +449,9 @@ jobs:
           # Quem tem papel amplo no projeto (dono ou editor pode tudo). Conta
           # de serviço com papel amplo é a que mais estraga se a chave vazar.
           echo "## Papéis por conta"
+          # O log é público: e-mail de pessoa (dono, grupo) sai oculto.
           gcloud projects get-iam-policy "$PROJECT_ID" --format=json \
-            | jq -r '.bindings[] | .role as $r | .members[] | "\(.)\t\($r)"' | sort | tee papeis.tsv
+            | jq -r '.bindings[] | .role as $r | .members[] | sub("^(?<t>(deleted:)?(user|group)):.*$"; "\(.t):(e-mail oculto)") | "\(.)\t\($r)"' | sort | tee papeis.tsv
           echo "## Atenção: contas de serviço com papel amplo"
           grep -E "^serviceAccount:.*\s+roles/(owner|editor)$" papeis.tsv || echo "nenhuma"
           echo "## Chaves fixas (JSON) por conta de serviço"
@@ -470,12 +471,23 @@ jobs:
           gcloud services enable iamcredentials.googleapis.com sts.googleapis.com
           gcloud iam workload-identity-pools describe github --location=global >/dev/null 2>&1 \
             || gcloud iam workload-identity-pools create github --location=global --display-name="GitHub Actions"
-          # Só tokens deste repositório: outro repositório do GitHub não entra.
-          gcloud iam workload-identity-pools providers describe github-actions --location=global --workload-identity-pool=github >/dev/null 2>&1 \
-            || gcloud iam workload-identity-pools providers create-oidc github-actions --location=global --workload-identity-pool=github \
-                 --display-name="GitHub Actions" --issuer-uri="https://token.actions.githubusercontent.com" \
-                 --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref" \
-                 --attribute-condition="assertion.repository=='${REPO}'"
+          # Só tokens deste repositório (pelo id, que não volta se o nome for
+          # reaproveitado) e da main: PR de branch, push em outra branch ou
+          # workflow alterado fora da main não ganham a conta do Google. Na
+          # main entram push, agendamento, workflow_run, workflow_dispatch e
+          # pull_request_target (que roda o workflow da main).
+          COND="assertion.repository_id=='${GITHUB_REPOSITORY_ID}' && assertion.repository_owner_id=='${GITHUB_REPOSITORY_OWNER_ID}' && assertion.ref=='refs/heads/main'"
+          if [ "$GITHUB_REF" != refs/heads/main ]; then echo "::error::rode da main"; exit 1; fi
+          if gcloud iam workload-identity-pools providers describe github-actions --location=global --workload-identity-pool=github >/dev/null 2>&1; then
+            gcloud iam workload-identity-pools providers update-oidc github-actions --location=global --workload-identity-pool=github \
+              --attribute-condition="$COND" >/dev/null && echo "condição do provedor atualizada"
+          else
+            gcloud iam workload-identity-pools providers create-oidc github-actions --location=global --workload-identity-pool=github \
+              --display-name="GitHub Actions" --issuer-uri="https://token.actions.githubusercontent.com" \
+              --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref" \
+              --attribute-condition="$COND"
+          fi
+          gcloud iam workload-identity-pools providers describe github-actions --location=global --workload-identity-pool=github --format='value(attributeCondition)'
           gcloud iam service-accounts add-iam-policy-binding "$SA" --role=roles/iam.workloadIdentityUser \
             --member="principalSet://iam.googleapis.com/projects/${PN}/locations/global/workloadIdentityPools/github/attribute.repository/${REPO}" >/dev/null \
             && echo "conta $SA liberada para o repositório $REPO"
