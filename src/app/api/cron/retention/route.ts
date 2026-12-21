@@ -14,7 +14,14 @@ export async function GET(req: NextRequest) {
   if (unauthorized) return unauthorized;
 
   const now = new Date();
-  const result = await runRetention(adminDb, adminAuth, now, storageFiles());
+  // Falha na retenção não pula as tarefas seguintes (cada uma é à parte);
+  // a resposta sai 500 no fim para o agendador acusar.
+  let retentionError = false;
+  const result = await runRetention(adminDb, adminAuth, now, storageFiles()).catch(err => {
+    console.error('[retention] prazos da LGPD', err);
+    retentionError = true;
+    return {};
+  });
   // Histórico de estoque antigo sai do item (teto de 1 MB por documento).
   let inventoryHistoryArchived = 0;
   try {
@@ -38,5 +45,8 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error('[retention] caixa de frete', err);
   }
-  return NextResponse.json({ ok: true, ...result, inventoryHistoryArchived, uberProofsSaved, shippingLedgerRecomputed });
+  return NextResponse.json(
+    { ok: !retentionError, ...result, inventoryHistoryArchived, uberProofsSaved, shippingLedgerRecomputed },
+    { status: retentionError ? 500 : 200 },
+  );
 }
