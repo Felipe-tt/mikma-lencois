@@ -269,7 +269,7 @@ export function AuthModal() {
               disabled={guestLoading}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-mid active:scale-[0.99] disabled:opacity-60"
             >
-              {guestLoading ? <span className="spinner" /> : 'Continuar sem cadastro'}
+              {guestLoading ? <><span className="spinner" aria-hidden="true" /> Abrindo…</> : 'Continuar sem cadastro'}
             </button>
             <p className="mt-2 text-center text-[12px] text-faint">Só o e-mail no checkout. Dá para criar a conta depois.</p>
             {guestError && <p role="alert" className="mt-2 text-center text-[12.5px] text-red-600">{guestError}</p>}
@@ -290,16 +290,16 @@ export function AuthModal() {
             </p>
 
             {challengeExpired && (
-              <div className="border mb-5 flex items-center gap-2 rounded-xl border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+              <div role="alert" className="border mb-5 flex animate-fade-in items-center gap-2 rounded-xl border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
                 <IconAlert size={16} className="shrink-0" />
                 O link de confirmação expirou. Tente entrar novamente.
               </div>
             )}
 
             {loginError && (
-              <div className="border mb-5 flex items-center gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                <IconAlert size={16} className="shrink-0" />
-                {loginError}
+              <div role="alert" className="border mb-5 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <IconAlert size={16} className="mt-0.5 shrink-0" />
+                <span>{loginError}</span>
               </div>
             )}
 
@@ -310,8 +310,8 @@ export function AuthModal() {
                 <form onSubmit={handleLogin} className="flex flex-col gap-4">
                   <div>
                     <label htmlFor="modal-login-email" className="label">E-mail</label>
-                    <input id="modal-login-email" type="email" required value={email} onChange={e => setEmail(e.target.value)}
-                      className="input" placeholder="seu@email.com" autoComplete="email" autoFocus={finePointer} />
+                    <input id="modal-login-email" type="email" required value={email} onChange={e => { setEmail(e.target.value); if (loginError) setLoginError(''); }}
+                      className="input" placeholder="seu@email.com" autoComplete="email" spellCheck={false} enterKeyHint="next" autoFocus={finePointer} />
                   </div>
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
@@ -324,8 +324,8 @@ export function AuthModal() {
                         Esqueci minha senha
                       </button>
                     </div>
-                    <PasswordInput id="modal-login-senha" required value={password} onChange={e => setPassword(e.target.value)}
-                      placeholder="Sua senha" autoComplete="current-password" />
+                    <PasswordInput id="modal-login-senha" required value={password} onChange={e => { setPassword(e.target.value); if (loginError) setLoginError(''); }}
+                      placeholder="Sua senha" autoComplete="current-password" enterKeyHint="go" />
                   </div>
                   <button type="submit" disabled={loginLoading}
                     className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide">
@@ -356,9 +356,9 @@ export function AuthModal() {
                 </p>
 
                 {signupError && (
-                  <div className="border mb-5 flex items-center gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                    <IconAlert size={16} className="shrink-0" />
-                    {signupError}
+                  <div role="alert" className="border mb-5 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <IconAlert size={16} className="mt-0.5 shrink-0" />
+                    <span>{signupError}</span>
                   </div>
                 )}
 
@@ -426,18 +426,18 @@ export function AuthModal() {
                 )}
 
                 {signupError && (
-                  <div className="border mb-5 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{signupError}</div>
+                  <div role="alert" className="border mb-5 animate-fade-in rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{signupError}</div>
                 )}
 
                 <div className="text-center">
                   <p className="mb-2 text-sm text-mid">Não recebeu o e-mail?</p>
-                  <button onClick={handleResend} disabled={resendCooldown > 0 || signupLoading}
-                    className="text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline">
+                  <button type="button" onClick={handleResend} disabled={resendCooldown > 0 || signupLoading}
+                    className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline">
                     {signupLoading ? 'Enviando…' : resendCooldown > 0 ? `Reenviar em ${resendCooldown}s` : 'Enviar novamente'}
                   </button>
                   <p className="mt-2 text-xs text-faint">Verifique também a caixa de spam.</p>
-                  <button onClick={() => { setSignupStep('form'); setSignupError(''); }}
-                    className="mx-auto mt-4 block text-xs text-faint underline underline-offset-2 hover:text-mid">
+                  <button type="button" onClick={() => { setSignupStep('form'); setSignupError(''); }}
+                    className="mx-auto mt-2 flex min-h-11 items-center px-3 text-xs text-mid underline underline-offset-2 hover:text-ink">
                     Usar outro e-mail
                   </button>
                 </div>
@@ -456,8 +456,8 @@ export function AuthModal() {
                 <form onSubmit={sendForgotLink} className="flex flex-col gap-4">
                   <div>
                     <label htmlFor="modal-forgot-email" className="label">Seu e-mail</label>
-                    <input id="modal-forgot-email" type="email" value={forgotEmail} onChange={e => setForgotEmail(e.target.value)}
-                      className="input" placeholder="seu@email.com" autoComplete="email" autoFocus={finePointer} />
+                    <input id="modal-forgot-email" type="email" required value={forgotEmail} onChange={e => setForgotEmail(e.target.value)}
+                      className="input" placeholder="seu@email.com" autoComplete="email" spellCheck={false} enterKeyHint="send" autoFocus={finePointer} />
                   </div>
                   <button type="submit" disabled={forgotLoading}
                     className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide">
@@ -465,7 +465,7 @@ export function AuthModal() {
                   </button>
                 </form>
                 <button type="button" onClick={() => setMode('login')}
-                  className="mx-auto mt-5 block text-xs text-faint underline underline-offset-2 hover:text-mid">
+                  className="mx-auto mt-3 flex min-h-11 items-center px-3 text-xs text-mid underline underline-offset-2 hover:text-ink">
                   Voltar para o login
                 </button>
               </>
@@ -480,19 +480,19 @@ export function AuthModal() {
                 </div>
                 <h2 className="font-display mb-2 text-[1.5rem] font-normal text-ink">Veja seu e-mail</h2>
                 <p className="mb-6 text-[13px] leading-relaxed text-mid">
-                  Se este e-mail estiver cadastrado, enviamos um link para <strong className="text-ink">{forgotEmail}</strong>. Clique no botão{' '}
+                  Se este e-mail estiver cadastrado, enviamos um link para <strong className="break-all text-ink">{forgotEmail}</strong>. Clique no botão{' '}
                   <strong className="text-ink">&ldquo;Criar nova senha&rdquo;</strong> no e-mail para continuar.
                 </p>
                 <div className="text-center">
-                  <p className="mb-1 text-xs text-faint">Não recebeu? Verifique o spam.</p>
-                  <button onClick={handleForgotResend} disabled={forgotResendCooldown > 0 || forgotLoading}
-                    className="text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint">
+                  <p className="text-xs text-faint">Não recebeu? Verifique o spam.</p>
+                  <button type="button" onClick={handleForgotResend} disabled={forgotResendCooldown > 0 || forgotLoading}
+                    className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline">
                     {forgotLoading ? 'Enviando…' : forgotResendCooldown > 0 ? `Reenviar em ${forgotResendCooldown}s` : 'Reenviar link'}
                   </button>
-                  {forgotResent && <p className="mt-2 text-xs text-green-600">E-mail reenviado.</p>}
+                  {forgotResent && <p role="status" className="animate-fade-in text-xs text-green-700">E-mail reenviado.</p>}
                 </div>
                 <button type="button" onClick={() => setMode('login')}
-                  className="mx-auto mt-5 block text-xs text-faint underline underline-offset-2 hover:text-mid">
+                  className="mx-auto mt-3 flex min-h-11 items-center px-3 text-xs text-mid underline underline-offset-2 hover:text-ink">
                   Voltar para o login
                 </button>
               </>

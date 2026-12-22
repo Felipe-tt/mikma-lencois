@@ -88,8 +88,8 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
             <form onSubmit={sendLink} className="flex flex-col gap-4">
               <div>
                 <label htmlFor="forgot-email" className="label">Seu e-mail</label>
-                <input id="forgot-email" ref={inputRef} autoFocus type="email" value={email} onChange={e => setEmail(e.target.value)}
-                  className="input text-base" placeholder="seu@email.com" autoComplete="email" />
+                <input id="forgot-email" ref={inputRef} autoFocus type="email" required value={email} onChange={e => setEmail(e.target.value)}
+                  className="input text-base" placeholder="seu@email.com" autoComplete="email" spellCheck={false} enterKeyHint="send" />
               </div>
               <button type="submit" disabled={loading}
                 className="btn-primary flex h-12 w-full items-center justify-center gap-2 text-sm font-semibold">
@@ -100,7 +100,7 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
         )}
 
         {step === 'sent' && (
-          <>
+          <div role="status" className="animate-fade-in">
             <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
               <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-clay">
                 <path d="M22 6l-10 7L2 6" /><rect x="2" y="4" width="20" height="16" rx="2" />
@@ -112,14 +112,14 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
               <strong className="text-ink">&ldquo;Criar nova senha&rdquo;</strong> no e-mail para continuar.
             </p>
             <div className="text-center">
-              <p className="mb-1 text-xs text-faint">Não recebeu? Verifique o spam.</p>
-              <button onClick={handleResend} disabled={resendCooldown > 0 || loading}
-                className="text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint">
+              <p className="text-xs text-faint">Não recebeu? Verifique o spam.</p>
+              <button type="button" onClick={handleResend} disabled={resendCooldown > 0 || loading}
+                className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline">
                 {loading ? 'Enviando…' : resendCooldown > 0 ? `Reenviar em ${resendCooldown}s` : 'Reenviar link'}
               </button>
-              {resent && <p role="status" className="mt-2 text-xs text-green-600">E-mail reenviado.</p>}
+              {resent && <p role="status" className="animate-fade-in text-xs text-green-700">E-mail reenviado.</p>}
             </div>
-          </>
+          </div>
         )}
       </>)}
     </Overlay>
@@ -273,16 +273,16 @@ export default function LoginPage() {
             </p>
 
             {challengeExpired && (
-              <div className="border mb-6 flex items-center gap-2 rounded-xl border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+              <div role="alert" className="border mb-6 flex animate-fade-in items-center gap-2 rounded-xl border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
                 <IconAlert size={16} className="shrink-0" />
                 O link de confirmação expirou. Tente entrar novamente.
               </div>
             )}
 
             {error && (
-              <div className="border mb-6 flex items-center gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                <IconAlert size={16} className="shrink-0" />
-                {error}
+              <div role="alert" className="border mb-6 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <IconAlert size={16} className="mt-0.5 shrink-0" />
+                <span>{error}</span>
               </div>
             )}
 
@@ -293,8 +293,9 @@ export default function LoginPage() {
               <div>
                 <label htmlFor="login-email" className="label">E-mail</label>
                 <input id="login-email" type="email" required value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  className="input" placeholder="seu@email.com" autoComplete="email webauthn" />
+                  onChange={e => { setEmail(e.target.value); if (error) setError(''); }}
+                  className="input" placeholder="seu@email.com" autoComplete="email webauthn"
+                  spellCheck={false} enterKeyHint="next" />
               </div>
 
               <div>
@@ -306,8 +307,8 @@ export default function LoginPage() {
                   </button>
                 </div>
                 <PasswordInput id="login-senha" required value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="Sua senha" autoComplete="current-password" />
+                  onChange={e => { setPassword(e.target.value); if (error) setError(''); }}
+                  placeholder="Sua senha" autoComplete="current-password" enterKeyHint="go" />
               </div>
 
               <button type="submit" disabled={loading}

@@ -1,2 +1,2 @@
-import { OrderDetailSkeleton } from '@/components/ui/Skeleton';
-export default function Loading() { return <OrderDetailSkeleton />; }
+import { OrderPageSkeleton } from '@/components/order/OrderPageSkeleton';
+export default function Loading() { return <OrderPageSkeleton />; }
