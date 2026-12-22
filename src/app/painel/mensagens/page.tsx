@@ -9,7 +9,7 @@ import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
 import { formatTsDateTime } from '@/lib/utils/format';
 import type { EmailMessage, EmailAttachment, Conversation } from '@/types';
-import { DashboardSkeleton } from '@/components/ui/Skeleton';
+import { MensagensSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { escapeHtml, htmlToText } from '@/lib/html';
 import { attachmentLabel, attachmentPath } from '@/lib/email/attachments';
 import { EmailHtmlFrame } from '@/components/painel/EmailHtmlFrame';
@@ -26,6 +26,7 @@ export default function PainelMensagens() {
   // e o painel ficava mais lento a cada e-mail.
   const [pageSize, setPageSize] = useState(PAGE);
   const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
     return onSnapshot(
@@ -34,9 +35,10 @@ export default function PainelMensagens() {
         setConversations(snap.docs.map(d => ({ id: d.id, ...d.data() } as Conversation)));
         setHasMore(snap.size >= pageSize);
         setLoading(false);
+        setLoadingMore(false);
         setLoadError(false);
       },
-      err => { console.error('[mensagens] onSnapshot:', err); setLoading(false); setLoadError(true); }
+      err => { console.error('[mensagens] onSnapshot:', err); setLoading(false); setLoadingMore(false); setLoadError(true); }
     );
   }, [pageSize]);
 
@@ -133,7 +135,7 @@ export default function PainelMensagens() {
   }
 
   if (loadError) return <PanelErrorState message="Não foi possível carregar as mensagens." onRetry={() => window.location.reload()} />;
-  if (loading) return <DashboardSkeleton />;
+  if (loading) return <MensagensSkeleton />;
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -173,10 +175,11 @@ export default function PainelMensagens() {
               <div key={conv.id} className="group relative">
                 <button
                   onClick={() => openConversation(conv)}
+                  aria-current={selectedId === conv.id ? 'true' : undefined}
                   className={`border-mist w-full border-b px-4 py-3.5 pr-12 text-left transition-colors ${
                     selectedId === conv.id
                       ? 'bg-ink text-paper'
-                      : 'hover:bg-warm'
+                      : 'hover:bg-warm active:bg-warm'
                   }`}
                 >
                   <div className="mb-1 flex items-center gap-2">
@@ -192,7 +195,7 @@ export default function PainelMensagens() {
                       {conv.customerName || conv.customerEmail}
                     </span>
                     {conv.unread && (
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-clay-l" />
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-clay-l"><span className="sr-only">Não lida</span></span>
                     )}
                   </div>
                   <p className={`truncate pl-8 text-[11px] ${
@@ -210,8 +213,9 @@ export default function PainelMensagens() {
                 <button
                   onClick={e => deleteConversation(conv, e)}
                   disabled={deletingId === conv.id}
+                  aria-label={`Excluir conversa com ${conv.customerName || conv.customerEmail}`}
                   title="Excluir conversa"
-                  className={`absolute top-1.5 right-1 flex h-11 w-11 items-center justify-center opacity-100 transition-opacity focus:opacity-100 disabled:opacity-60 sm:opacity-0 sm:group-hover:opacity-100 ${
+                  className={`absolute top-1.5 right-1 flex h-11 w-11 items-center justify-center rounded-full opacity-100 transition-opacity focus-visible:opacity-100 disabled:opacity-60 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
                     selectedId === conv.id
                       ? 'text-paper/50 hover:text-paper'
                       : 'text-faint hover:text-red-500'
@@ -227,9 +231,9 @@ export default function PainelMensagens() {
             ))}
             {hasMore && (
               <div className="p-3">
-                <button onClick={() => setPageSize(n => n + PAGE)}
-                  className="border border-mist w-full rounded-full py-2.5 text-[12px] font-semibold text-mid transition-colors hover:bg-warm">
-                  Carregar conversas mais antigas
+                <button onClick={() => { setLoadingMore(true); setPageSize(n => n + PAGE); }} disabled={loadingMore}
+                  className="border border-mist inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-[12px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-60">
+                  {loadingMore ? <><span className="spinner-dark" />Carregando…</> : 'Carregar conversas mais antigas'}
                 </button>
               </div>
             )}
@@ -382,7 +386,7 @@ function ConversationThread({
   }
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
+    <div className="flex h-full animate-fade-in flex-col overflow-hidden">
       {/* Header */}
       <div className="border-mist bg-paper flex shrink-0 items-center gap-3 border-b px-4 py-3">
         <button
@@ -451,7 +455,12 @@ function ConversationThread({
         }}
       >
         {loading ? (
-          <p className="mt-8 text-center text-[12px] text-faint">Carregando mensagens…</p>
+          // Balões no lugar do texto: a conversa chega no mesmo desenho.
+          <div aria-busy="true" aria-label="Carregando mensagens" className="flex animate-pulse flex-col gap-4">
+            <div className="border border-mist bg-white h-16 w-[70%] self-start rounded-2xl rounded-br-md dark:bg-warm" />
+            <div className="h-12 w-[55%] self-end rounded-2xl rounded-bl-md bg-mist" />
+            <div className="border border-mist bg-white h-10 w-[45%] self-start rounded-2xl rounded-br-md dark:bg-warm" />
+          </div>
         ) : messages.length === 0 ? (
           <p className="mt-8 text-center text-[12px] text-faint">Nenhuma mensagem nesta conversa.</p>
         ) : (
@@ -483,7 +492,7 @@ function ConversationThread({
 
         <div className="flex flex-col gap-2 p-3">
           {error && (
-            <p className="flex items-center gap-1 text-[12px] font-medium text-red-700"><IconAlert size={11} />{error}</p>
+            <p role="alert" className="flex items-center gap-1 text-[12px] font-medium text-red-700"><IconAlert size={11} />{error}</p>
           )}
 
           {/* Assunto (opcional, expansível) */}
@@ -538,7 +547,8 @@ function ConversationThread({
             <button
               onClick={handleSend}
               disabled={!reply.trim() || sending}
-              className="flex items-center gap-2 rounded-full bg-clay px-5 py-2.5 text-[12px] font-bold tracking-wide text-paper uppercase transition-colors hover:bg-clay-d disabled:opacity-40"
+              aria-busy={sending || undefined}
+              className="flex min-h-11 items-center gap-2 rounded-full bg-clay px-5 py-2.5 text-[12px] font-bold tracking-wide text-paper uppercase transition-[background-color,opacity,transform] duration-150 hover:bg-clay-d active:scale-[0.97] disabled:opacity-40"
             >
               {sending ? (
                 <>

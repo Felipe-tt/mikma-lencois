@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import { db } from '@/lib/firebase/db';
 import { collection, query, orderBy, limit, where, onSnapshot, Timestamp } from 'firebase/firestore';
 import type { Order } from '@/types';
-import { diaBr, formatCurrency, formatTsDateTime, inicioDoMesBr } from '@/lib/utils/format';
+import { diaBr, formatCurrency, formatQuando, inicioDoMesBr } from '@/lib/utils/format';
 import Link from 'next/link';
-import { DashboardSkeleton } from '@/components/ui/Skeleton';
+import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { IconBox, IconMoney, IconCalendar, IconTrend, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -101,7 +101,7 @@ export default function PainelDashboard() {
   // Sem isso, uma falha de rede/permissão mostrava a tela zerada como se
   // não houvesse nenhuma venda.
   if (loadError) return <PanelErrorState message="Não foi possível carregar o resumo da loja." onRetry={() => window.location.reload()} />;
-  if (recent === null || monthly === null || pending === null || refunds === null) return <DashboardSkeleton />;
+  if (recent === null || monthly === null || pending === null || refunds === null) return <InicioSkeleton />;
 
   // Mesma conta dos Relatórios (resumoVendas): sem pedido de teste, troca
   // soma só a diferença paga sem virar pedido, devolução total não é venda
@@ -137,7 +137,7 @@ export default function PainelDashboard() {
       {(waiting > 0 || needAction > 0 || readyToShip > 0 || refunds.length > 0 || awaitingReturn.length > 0) && (
         <div className="mb-7 flex flex-col gap-2.5">
           {awaitingReturn.length > 0 && (
-            <Link href={awaitingReturn.length === 1 ? `/painel/pedidos/${awaitingReturn[0].id}` : '/painel/pedidos?status=cancelled'} className="border group flex items-center justify-between gap-3 rounded-2xl border-amber-200/80 bg-amber-50 px-5 py-4 text-amber-800 transition-colors duration-200 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/15">
+            <Link href={awaitingReturn.length === 1 ? `/painel/pedidos/${awaitingReturn[0].id}` : '/painel/pedidos?status=cancelled'} className="border group flex items-center justify-between gap-3 rounded-2xl border-amber-200/80 bg-amber-50 px-5 py-4 text-amber-800 transition-[background-color,box-shadow,transform] duration-200 hover:bg-amber-100 active:scale-[0.985] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/15">
               <span className="flex min-w-0 items-center gap-3">
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15">
                   <IconTruck size={17} />
@@ -153,7 +153,7 @@ export default function PainelDashboard() {
             </Link>
           )}
           {refunds.length > 0 && (
-            <Link href={refunds.length === 1 ? `/painel/pedidos/${refunds[0].id}` : '/painel/pedidos?status=cancelled'} className="border group flex items-center justify-between gap-3 rounded-2xl border-red-200 bg-red-50 px-5 py-4 text-red-800 transition-colors duration-200 hover:bg-red-100 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/15">
+            <Link href={refunds.length === 1 ? `/painel/pedidos/${refunds[0].id}` : '/painel/pedidos?status=cancelled'} className="border group flex items-center justify-between gap-3 rounded-2xl border-red-200 bg-red-50 px-5 py-4 text-red-800 transition-[background-color,box-shadow,transform] duration-200 hover:bg-red-100 active:scale-[0.985] dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/15">
               <span className="flex min-w-0 items-center gap-3">
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/15">
                   <IconMoney size={17} />
@@ -171,7 +171,7 @@ export default function PainelDashboard() {
             </Link>
           )}
           {needAction > 0 && (
-            <Link href="/painel/pedidos?status=enviar" className="group flex items-center justify-between gap-3 rounded-2xl bg-clay px-5 py-4 text-paper shadow-card transition-colors duration-200 hover:bg-clay-d hover:shadow-card-hover">
+            <Link href="/painel/pedidos?status=enviar" className="group flex items-center justify-between gap-3 rounded-2xl bg-clay px-5 py-4 text-paper shadow-card transition-[background-color,box-shadow,transform] duration-200 hover:bg-clay-d hover:shadow-card-hover active:scale-[0.985]">
               <span className="flex min-w-0 items-center gap-3">
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-paper/15">
                   <IconBox size={17} />
@@ -187,7 +187,7 @@ export default function PainelDashboard() {
             </Link>
           )}
           {readyToShip > 0 && (
-            <Link href="/painel/pedidos?status=enviar" className="bg-paper border border-mist group flex items-center justify-between gap-3 rounded-2xl px-5 py-4 text-ink transition-colors duration-200 hover:bg-warm">
+            <Link href="/painel/pedidos?status=enviar" className="bg-paper border border-mist group flex items-center justify-between gap-3 rounded-2xl px-5 py-4 text-ink transition-[background-color,box-shadow,transform] duration-200 hover:bg-warm active:scale-[0.985]">
               <span className="flex min-w-0 items-center gap-3">
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warm">
                   <IconTruck size={17} />
@@ -203,7 +203,7 @@ export default function PainelDashboard() {
             </Link>
           )}
           {waiting > 0 && (
-            <Link href="/painel/pedidos?status=pending_payment" className="border group flex items-center justify-between gap-3 rounded-2xl border-amber-200/80 bg-amber-50 px-5 py-4 text-amber-800 transition-colors duration-200 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/15">
+            <Link href="/painel/pedidos?status=pending_payment" className="border group flex items-center justify-between gap-3 rounded-2xl border-amber-200/80 bg-amber-50 px-5 py-4 text-amber-800 transition-[background-color,box-shadow,transform] duration-200 hover:bg-amber-100 active:scale-[0.985] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/15">
               <span className="flex min-w-0 items-center gap-3">
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15">
                   <IconHourglass size={17} />
@@ -253,7 +253,7 @@ export default function PainelDashboard() {
           <Link
             key={o.id}
             href={`/painel/pedidos/${o.id}`}
-            className="panel-row flex items-center justify-between gap-3"
+            className="panel-row group flex items-center justify-between gap-3 active:bg-warm"
           >
             {/* No celular o nome fica em cima do status: lado a lado, "Aguardando
                 pagamento" quebrava em duas linhas dentro do selo. */}
@@ -263,10 +263,14 @@ export default function PainelDashboard() {
               </span>
               <span className={`${BADGE[o.status] ?? 'badge'} whitespace-nowrap`}>{LABEL[o.status] ?? o.status}</span>
             </span>
+            {/* No celular o valor fica em cima da data: lado a lado, o selo
+                "Aguardando pagamento" passava por cima da data. */}
             <span className="flex shrink-0 items-center gap-3 sm:gap-4">
-              <span className="text-[11px] text-faint">{formatTsDateTime(o.createdAt)}</span>
-              <span className="font-display text-sm text-ink">{formatCurrency(o.totalCents)}</span>
-              <IconArrowRight size={13} className="text-faint" />
+              <span className="flex flex-col items-end gap-0.5 sm:flex-row-reverse sm:items-center sm:gap-4">
+                <span className="font-display text-sm text-ink">{formatCurrency(o.totalCents)}</span>
+                <span className="text-[11px] whitespace-nowrap text-faint">{formatQuando(o.createdAt)}</span>
+              </span>
+              <IconArrowRight size={13} className="text-faint transition-transform duration-150 group-hover:translate-x-0.5" />
             </span>
           </Link>
         ))}

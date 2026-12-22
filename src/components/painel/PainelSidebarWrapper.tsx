@@ -134,6 +134,7 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
       {/* Drawer mobile */}
       <div
         ref={drawerRef}
+        id="painel-menu"
         data-no-print
         tabIndex={-1}
         role="dialog"
@@ -154,9 +155,10 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="-ml-2 flex h-10 w-10 items-center justify-center rounded-xl text-mid transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
+            className="-ml-2.5 flex h-11 w-11 items-center justify-center rounded-xl text-mid transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
             aria-label="Abrir menu"
             aria-expanded={open}
+            aria-controls="painel-menu"
           >
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
               <path d="M3 6h18M3 12h18M3 18h18"/>
@@ -188,14 +190,14 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
             {TABBAR_NAV.map(({ href, label, exact, Icon }) => {
               const active = isActive({ href, exact });
               return (
-                <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`panel-tabbar-item ${active ? 'is-active' : ''}`}>
+                <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`panel-tabbar-item active:scale-95 ${active ? 'is-active' : ''}`}>
                   <Icon size={19} />
                   <span className="text-[10px] leading-none font-semibold">{label}</span>
                   <span className="panel-tabbar-dot" />
                 </Link>
               );
             })}
-            <button onClick={() => setOpen(true)} className={`panel-tabbar-item ${moreActive ? 'is-active' : ''}`} aria-label="Mais opções">
+            <button type="button" onClick={() => setOpen(true)} className={`panel-tabbar-item active:scale-95 ${moreActive ? 'is-active' : ''}`} aria-label="Mais opções" aria-expanded={open} aria-controls="painel-menu">
               <IconSettings size={19} />
               <span className="text-[10px] leading-none font-semibold">Mais</span>
               <span className="panel-tabbar-dot" />

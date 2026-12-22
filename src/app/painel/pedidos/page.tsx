@@ -8,7 +8,7 @@ import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
 import { diaBr, formatCurrency, formatQuando } from '@/lib/utils/format';
 import type { Order } from '@/types';
-import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
+import { PedidosSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { CorreiosBatchBar } from '@/components/painel/CorreiosBatchBar';
 import Link from 'next/link';
@@ -108,6 +108,10 @@ export default function PainelPedidos() {
     window.history.replaceState(window.history.state, '', url);
   }
   const [search, setSearch] = useState('');
+  // Filtro da última resposta do servidor. Trocou de aba e a lista nova
+  // ainda não chegou: a antiga fica apagada (e não parece já ser a nova).
+  const [shownFilter, setShownFilter] = useState<string | null>(null);
+  const stale = shownFilter !== null && shownFilter !== filter;
   const [dispatching, setDispatching] = useState<string | null>(null);
   const [updating, setUpdating] = useState<string | null>(null);
 
@@ -130,6 +134,7 @@ export default function PainelPedidos() {
       q,
       snap => {
         setPage(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order)));
+        setShownFilter(filter);
         setHasMore(snap.size >= pageSize);
         setLoadError(false); setLoading(false); setLoadingMore(false);
       },
@@ -296,7 +301,7 @@ export default function PainelPedidos() {
     return !Number.isNaN(date.getTime()) && diaBr(date) === diaBr(new Date());
   }).length;
 
-  if (loading) return <PainelSkeleton rows={6} />;
+  if (loading) return <PedidosSkeleton />;
   if (loadError) return <PanelErrorState message="Não foi possível carregar os pedidos." />;
 
   return (
@@ -320,7 +325,7 @@ export default function PainelPedidos() {
             <strong>{needActionCount} pedido{needActionCount > 1 ? 's' : ''} pago{needActionCount > 1 ? 's' : ''}</strong> esperando você separar.
           </p>
           <button onClick={() => setFilter('enviar')}
-            className="shrink-0 rounded-full bg-clay px-3 py-1.5 text-[11px] font-bold tracking-wide text-paper uppercase transition-colors hover:bg-clay-d">
+            className="shrink-0 rounded-full bg-clay px-4 py-1.5 text-[11px] font-bold tracking-wide text-paper uppercase transition-[background-color,transform] duration-150 hover:bg-clay-d active:scale-[0.96]">
             Ver agora
           </button>
         </div>
@@ -338,8 +343,8 @@ export default function PainelPedidos() {
               : ACTIVE_STATUSES.includes(f.id) ? active.filter(o => o.status === f.id).length : null;
             if (count === 0 && filter !== f.id) return null;
             return (
-              <button key={f.id} onClick={() => setFilter(f.id)}
-                className={`border flex shrink-0 items-center gap-1.5 px-3 py-2 text-[13px] font-semibold transition-colors ${ filter === f.id ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm' } rounded-full`}>
+              <button key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
+                className={`border flex shrink-0 items-center gap-1.5 px-3 py-2 text-[13px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] ${ filter === f.id ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm' } rounded-full`}>
                 {f.Icon && <f.Icon size={11} className="shrink-0" />}
                 {f.label}
                 {count !== null && <span className="text-[11px] font-bold">{count}</span>}
@@ -353,25 +358,50 @@ export default function PainelPedidos() {
           <svg aria-hidden="true" className="absolute top-1/2 left-3 -translate-y-1/2 text-faint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
           </svg>
+          {/* type=search: o teclado do celular troca o Enter por "Buscar"; o X
+              nativo some (o do navegador é minúsculo) e entra um de 44px. */}
           <input
-            type="text"
+            type="search"
             value={search}
             onChange={e => setSearch(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Escape' && search) { e.preventDefault(); setSearch(''); } }}
             placeholder="Buscar nome, e-mail ou nº do pedido"
             aria-label="Buscar pedidos"
-            className="border border-mist bg-white w-full rounded-xl py-2.5 pr-4 pl-9 text-sm focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            className="border border-mist bg-white w-full rounded-xl py-2.5 pr-11 pl-9 text-sm focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm [&::-webkit-search-cancel-button]:appearance-none"
           />
+          {search && (
+            <button type="button" onClick={() => setSearch('')} aria-label="Limpar busca"
+              className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-faint transition-colors hover:text-ink">
+              <IconX size={14} />
+            </button>
+          )}
         </div>
       </div>
 
       {/* Lista */}
-      <div className="border border-mist divide-y divide-mist overflow-hidden rounded-xl">
+      <div aria-busy={stale || undefined}
+        className={`border border-mist divide-y divide-mist overflow-hidden rounded-xl transition-opacity duration-150 ${stale ? 'opacity-55' : ''}`}>
         {filtered.length === 0 ? (
-          <div className="py-16 text-center">
+          <div className="px-6 py-16 text-center">
             <IconSearch size={32} className="mx-auto mb-3 text-mist" />
             <p className="text-sm text-faint">
-              {search ? `Nenhum pedido encontrado para "${search}"` : 'Nenhum pedido nessa categoria.'}
+              {search ? `Nenhum pedido encontrado para "${search}".` : 'Nenhum pedido nessa categoria.'}
             </p>
+            {search ? (
+              <button type="button" onClick={() => setSearch('')}
+                className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-[13px] font-semibold text-ink transition-colors hover:bg-warm">
+                Limpar busca
+              </button>
+            ) : filter !== 'todos' && (
+              <button type="button" onClick={() => setFilter('todos')}
+                className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-[13px] font-semibold text-ink transition-colors hover:bg-warm">
+                Ver todos os pedidos
+              </button>
+            )}
           </div>
         ) : filtered.map(order => (
           // Linha inteira clicável (link "esticado" por cima); botões de ação

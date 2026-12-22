@@ -1,5 +1,5 @@
 'use client';
-import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
+import { TrocasListSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { plural } from '@/lib/plural';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -20,6 +20,7 @@ import { ColetaUberCard, LojaCard, type ColetaUberView } from '@/components/pain
 import { CAMINHO_LABEL } from '@/components/painel/RegisterReturnModal';
 import { EstornoCard, pedirEstorno, type EstornoView } from '@/components/painel/EstornoCard';
 import { RecusaForm } from '@/components/painel/RecusaForm';
+import { PainelToast } from '@/components/painel/PainelToast';
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { avisarEstoque } from '@/lib/avisarEstoque';
@@ -285,8 +286,10 @@ export default function TrocasPage() {
         {FILTERS.map(f => (
           <button
             key={f.key}
+            type="button"
             onClick={() => setFilter(f.key)}
-            className={`border flex min-h-11 shrink-0 items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold transition-colors ${ filter === f.key ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm' } rounded-xl`}
+            aria-pressed={filter === f.key}
+            className={`border flex min-h-11 shrink-0 items-center gap-1.5 px-3.5 py-1.5 text-[12px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] ${ filter === f.key ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm' } rounded-full`}
           >
             {f.label} {counts[f.key] ? <span className="opacity-60">({counts[f.key]})</span> : null}
           </button>
@@ -296,11 +299,17 @@ export default function TrocasPage() {
       {loadError ? (
         <PanelErrorState onRetry={() => window.location.reload()} />
       ) : loading ? (
-        <PainelSkeleton rows={4} />
+        <TrocasListSkeleton />
       ) : filtered.length === 0 ? (
         <div className="border border-mist bg-paper rounded-xl py-16 text-center">
           <IconExchange size={32} className="mx-auto mb-3 text-mist" />
           <p className="text-sm font-medium text-ink">Nenhuma solicitação {filter !== 'todas' ? `no status "${STATUS_LABEL[filter as ReturnStatus]}"` : 'ainda'}.</p>
+          {filter !== 'todas' && (
+            <button type="button" onClick={() => setFilter('todas')}
+              className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-[12.5px] font-semibold text-ink transition-colors hover:bg-warm">
+              Ver todas
+            </button>
+          )}
           {filter === 'todas' && (
             <>
               <p className="mx-auto mt-1.5 max-w-[36ch] text-[13px] leading-relaxed text-faint">
@@ -356,12 +365,12 @@ export default function TrocasPage() {
 
               {r.status === 'solicitada' && (
                 <div className="flex flex-wrap gap-2">
-                  <button onClick={() => setStatus(r, 'aprovada')} disabled={busyId === r.id}
-                    className="border flex items-center gap-1.5 rounded-full border-ink px-3.5 py-2 text-[11px] font-bold tracking-wide text-ink uppercase transition-colors hover:bg-ink hover:text-paper disabled:opacity-50">
-                    <IconCheck size={12} /> Aprovar
+                  <button onClick={() => setStatus(r, 'aprovada')} disabled={busyId === r.id} aria-busy={busyId === r.id || undefined}
+                    className="border flex min-h-11 items-center gap-1.5 rounded-full border-ink px-4 py-2 text-[11px] font-bold tracking-wide text-ink uppercase transition-[background-color,color,transform] duration-150 hover:bg-ink hover:text-paper active:scale-[0.97] disabled:opacity-50">
+                    <IconCheck size={12} /> {busyId === r.id && recusando !== r.id ? 'Aprovando…' : 'Aprovar'}
                   </button>
                   <button onClick={() => setRecusando(r.id)} disabled={busyId === r.id || recusando === r.id}
-                    className="border border-mist flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[11px] font-bold tracking-wide text-mid uppercase transition-colors hover:bg-warm disabled:opacity-50">
+                    className="border border-mist flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-bold tracking-wide text-mid uppercase transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50">
                     <IconX size={12} /> Recusar
                   </button>
                 </div>
@@ -425,12 +434,12 @@ export default function TrocasPage() {
               )}
               {r.status === 'aprovada' && (
                 <div className="flex flex-wrap gap-2">
-                  <button onClick={() => concludeAndRestock(r, true)} disabled={busyId === r.id}
-                    className="flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-[11px] font-bold tracking-wide text-paper uppercase transition-colors hover:bg-ink/80 disabled:opacity-50">
-                    <IconBox size={12} /> {busyId === r.id ? 'Concluindo...' : 'Concluir e repor estoque'}
+                  <button onClick={() => concludeAndRestock(r, true)} disabled={busyId === r.id} aria-busy={busyId === r.id || undefined}
+                    className="flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[11px] font-bold tracking-wide text-paper uppercase transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
+                    <IconBox size={12} /> {busyId === r.id ? 'Concluindo…' : 'Concluir e repor estoque'}
                   </button>
                   <button onClick={() => concludeAndRestock(r, false)} disabled={busyId === r.id}
-                    className="border border-mist rounded-xl px-3.5 py-2 text-[11px] font-bold tracking-wide text-mid uppercase transition-colors hover:bg-warm disabled:opacity-50">
+                    className="border border-mist min-h-11 rounded-full px-4 py-2 text-[11px] font-bold tracking-wide text-mid uppercase transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50">
                     Concluir sem repor (item com defeito)
                   </button>
                 </div>
@@ -451,11 +460,7 @@ export default function TrocasPage() {
         </button>
       )}
 
-      {toast && (
-        <div className="above-panel-tabbar-toast fixed right-4 left-4 z-50 rounded-lg bg-ink px-5 py-3 text-[13px] font-semibold text-paper shadow-lg sm:right-6 sm:left-auto sm:w-auto">
-          {toast}
-        </div>
-      )}
+      <PainelToast message={toast} />
     </div>
   );
 }
