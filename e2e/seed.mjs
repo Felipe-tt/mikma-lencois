@@ -54,6 +54,8 @@ export const USERS = {
   foraCatalogo: { email: 'fora-catalogo@e2e.mikma', password: 'senha-e2e-123', name: 'Olga Passos', role: 'customer', cpf: '52998224725', address: { cep: '01310100', street: 'Avenida Paulista', number: '8400', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP' } },
   // Para este CEP a API dos Correios simulada responde "fora do ar".
   semCorreios: { email: 'sem-correios@e2e.mikma', password: 'senha-e2e-123', name: 'Carla Reis', role: 'customer', cpf: '93541134780', address: { cep: '04538133', street: 'Avenida Brigadeiro Faria Lima', number: '3477', neighborhood: 'Itaim Bibi', city: 'São Paulo', state: 'SP' } },
+  // Vendedor (não admin) que salva as Configurações (configuracoes-vendedor.spec.ts).
+  vendedor: { email: 'vendedor@e2e.mikma', password: 'senha-e2e-123', name: 'Vendedor E2E', role: 'seller' },
 };
 
 export async function seed() {
