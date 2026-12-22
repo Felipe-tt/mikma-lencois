@@ -169,3 +169,19 @@ export class Agenda {
 export function paraVideo(j: Janela, p: { x: number; y: number }) {
   return { x: j.x + p.x * (j.w / j.ow), y: j.y + p.y * (j.h / j.oh) };
 }
+
+/**
+ * Janelas do leitor sem o BarcodeDetector (jsQR, que roda na CPU e fica
+ * lento com imagem grande). Alterna duas: a imagem inteira reduzida (acha a
+ * etiqueta em qualquer lugar) e o meio, onde fica a mira, sem reduzir
+ * (etiqueta mais longe). As duas saem com no máximo `lado` pixels no lado maior.
+ */
+export function janelaJsqr(vez: number, vw: number, vh: number, lado: number): Janela {
+  if (vez % 2 === 0) {
+    const s = Math.min(1, lado / Math.max(vw, vh));
+    return { id: 'inteiro', x: 0, y: 0, w: vw, h: vh, ow: par(vw * s), oh: par(vh * s), realce: false };
+  }
+  const L = Math.round(Math.min(vw, vh) * 0.6);
+  const s = Math.min(1, lado / L);
+  return { id: 'centro', x: Math.round((vw - L) / 2), y: Math.round((vh - L) / 2), w: L, h: L, ow: par(L * s), oh: par(L * s), realce: false };
+}
