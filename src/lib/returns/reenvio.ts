@@ -82,7 +82,7 @@ interface PedidoDaTroca {
   discountCents?: number;
   totalCents?: number;
   shippingCents?: number;
-  payment?: { cardFeeCents?: number } | null;
+  payment?: unknown;
 }
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -97,7 +97,7 @@ export function pagoPelasPecas(order: PedidoDaTroca, devolvidosCents: number): n
   if (subtotal <= 0 || devolvidosCents <= 0) return 0;
   const pago = num(order.discountCents)
     ? subtotal - order.discountCents
-    : (order.totalCents ?? 0) - (order.delivery?.priceCents ?? order.shippingCents ?? 0) - (order.payment?.cardFeeCents ?? 0);
+    : (order.totalCents ?? 0) - (order.delivery?.priceCents ?? order.shippingCents ?? 0) - ((order.payment as { cardFeeCents?: number } | null | undefined)?.cardFeeCents ?? 0);
   const fator = Math.min(1, Math.max(0, pago) / subtotal);
   return Math.min(devolvidosCents, Math.round(devolvidosCents * fator));
 }
