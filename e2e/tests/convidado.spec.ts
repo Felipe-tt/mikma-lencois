@@ -59,7 +59,7 @@ test('carrinho mostra o frete pelo CEP e o total já com ele', async ({ page }) 
   await page.goto('/checkout');
   await page.fill('#co-name', 'Rita Convidada');
   await page.fill('#co-email', 'rita.convidada@e2e.mikma');
-  await page.fill('#co-cpf', '52998224725');
+  await page.fill('#co-cpf', '71460238931');
   // Celular preenchido pelo navegador com o +55: o DDD continua o certo.
   await page.fill('#co-phone', '+55 47 99999-8888');
   await expect(page.locator('#co-phone')).toHaveValue('(47) 99999-8888');
@@ -78,7 +78,7 @@ test('convidado abre o pedido em outro aparelho pelo link do e-mail', async ({ p
   await page.goto('/checkout');
   await page.fill('#co-name', 'Joana Visitante');
   await page.fill('#co-email', 'joana.visitante@e2e.mikma');
-  await page.fill('#co-cpf', '52998224725');
+  await page.fill('#co-cpf', '28641503790');
   await page.fill('#co-phone', '47999998888');
   await page.check('#co-terms');
   await page.getByRole('button', { name: 'Continuar para endereço' }).click();
@@ -128,7 +128,7 @@ test('convidado avalia o produto do pedido entregue', async ({ page, baseURL }) 
   await page.fill('#co-email', 'lia.convidada@gmial.com');
   await page.getByRole('button', { name: 'lia.convidada@gmail.com' }).click();
   await expect(page.locator('#co-email')).toHaveValue('lia.convidada@gmail.com');
-  await page.fill('#co-cpf', '52998224725');
+  await page.fill('#co-cpf', '90317264516');
   await page.fill('#co-phone', '47999998888');
   await page.check('#co-terms');
   await page.getByRole('button', { name: 'Continuar para endereço' }).click();
