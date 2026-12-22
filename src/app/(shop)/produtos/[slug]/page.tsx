@@ -268,7 +268,7 @@ export default async function ProductPage({ params }: Props) {
               nome ficava embaixo da foto e a coluna de compra começava direto
               pelo preço, sem dizer o que estava à venda. */}
           <div className="min-w-0 md:col-start-1 md:row-start-1">
-            <ProductGallery images={product.images} name={product.name} tag={product.tags?.[0]} productId={product.id} />
+            <ProductGallery key={product.id} images={product.images} name={product.name} tag={product.tags?.[0]} productId={product.id} />
           </div>
 
           <div className="flex flex-col gap-5 md:sticky md:top-24 md:col-start-2 md:row-span-2 md:row-start-1">
