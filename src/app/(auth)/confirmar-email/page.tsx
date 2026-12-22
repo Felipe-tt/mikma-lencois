@@ -50,32 +50,34 @@ function ConfirmContent() {
       </Link>
 
       {state === 'checking' && (
-        <>
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center">
-            <span className="spinner-dark" />
+        <div role="status">
+          {/* Mesmo tamanho do ícone das outras etapas (h-20 + mb-6): o
+              título não pula quando a confirmação chega. */}
+          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center">
+            <span className="spinner-dark" aria-hidden="true" />
           </div>
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Confirmando seu e-mail…</h1>
           <p className="text-sm text-mid">Só um instante.</p>
-        </>
+        </div>
       )}
 
       {state === 'ok' && (
-        <>
+        <div role="status" className="animate-fade-in">
           <AuthStatusIcon tone="success" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">E-mail confirmado!</h1>
           <p className="text-sm text-mid">Levando você para criar sua senha…</p>
-        </>
+        </div>
       )}
 
       {state === 'error' && (
-        <>
+        <div role="status" className="animate-fade-in">
           <AuthStatusIcon tone="error" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Não foi possível confirmar</h1>
           <p className="mb-6 text-sm text-mid">{error}</p>
           <Link href="/cadastro" className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold">
             Tentar de novo
           </Link>
-        </>
+        </div>
       )}
     </div>
   );

@@ -59,7 +59,7 @@ function ConfirmContent() {
       </Link>
 
       {state === 'ask' && (
-        <>
+        <div className="animate-fade-in">
           <AuthStatusIcon tone="shield" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">
             {denyFirst ? 'Bloquear esta tentativa?' : 'Foi você que tentou entrar?'}
@@ -74,40 +74,40 @@ function ConfirmContent() {
           <div className="flex flex-col gap-3" aria-busy={busy !== null}>
             {denyFirst ? (
               <>
-                <button type="button" onClick={() => send('deny')} disabled={busy !== null} className="btn-primary-lg w-full disabled:opacity-60">
-                  {busy === 'deny' ? 'Bloqueando…' : 'Bloquear e criar senha nova'}
+                <button type="button" onClick={() => send('deny')} disabled={busy !== null} className="btn-primary-lg w-full gap-2 disabled:opacity-60">
+                  {busy === 'deny' ? <><span className="spinner" aria-hidden="true" /> Bloqueando…</> : 'Bloquear e criar senha nova'}
                 </button>
-                <button type="button" onClick={() => send('confirm')} disabled={busy !== null} className="py-2 text-sm font-medium text-clay hover:underline disabled:opacity-60">
+                <button type="button" onClick={() => send('confirm')} disabled={busy !== null} className="mx-auto inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay hover:underline disabled:opacity-60">
                   {busy === 'confirm' ? 'Confirmando…' : 'Na verdade fui eu, confirmar'}
                 </button>
               </>
             ) : (
               <>
-                <button type="button" onClick={() => send('confirm')} disabled={busy !== null} className="btn-primary-lg w-full disabled:opacity-60">
-                  {busy === 'confirm' ? 'Confirmando…' : 'Sim, fui eu'}
+                <button type="button" onClick={() => send('confirm')} disabled={busy !== null} className="btn-primary-lg w-full gap-2 disabled:opacity-60">
+                  {busy === 'confirm' ? <><span className="spinner" aria-hidden="true" /> Confirmando…</> : 'Sim, fui eu'}
                 </button>
-                <button type="button" onClick={() => send('deny')} disabled={busy !== null} className="btn-outline-lg w-full disabled:opacity-60">
-                  {busy === 'deny' ? 'Bloqueando…' : 'Não fui eu'}
+                <button type="button" onClick={() => send('deny')} disabled={busy !== null} className="btn-outline-lg w-full gap-2 disabled:opacity-60">
+                  {busy === 'deny' ? <><span className="spinner-dark" aria-hidden="true" /> Bloqueando…</> : 'Não fui eu'}
                 </button>
               </>
             )}
           </div>
-        </>
+        </div>
       )}
 
       {state === 'ok' && (
-        <>
+        <div role="status" className="animate-fade-in">
           <AuthStatusIcon tone="success" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Login confirmado!</h1>
           <p className="text-sm text-mid">
             Pode fechar esta aba e voltar para a tela onde você digitou sua senha:
             ela continua sozinha em alguns segundos.
           </p>
-        </>
+        </div>
       )}
 
       {state === 'denied' && (
-        <>
+        <div role="status" className="animate-fade-in">
           <AuthStatusIcon tone="shield" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Tentativa bloqueada</h1>
           <p className="mb-8 text-sm leading-relaxed text-mid">
@@ -124,18 +124,18 @@ function ConfirmContent() {
               </Link>
             </>
           )}
-        </>
+        </div>
       )}
 
       {state === 'error' && (
-        <>
+        <div role="status" className="animate-fade-in">
           <AuthStatusIcon tone="error" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Não foi possível concluir</h1>
           <p className="mb-6 text-sm text-mid">{error}</p>
           <Link href="/entrar" className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold">
             Voltar para o login
           </Link>
-        </>
+        </div>
       )}
     </div>
   );

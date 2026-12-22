@@ -10,30 +10,8 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { IconAlert } from '@/components/ui/Icon';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
-
-function PasswordStrength({ password }: { password: string }) {
-  const checks = [
-    { label: 'Mínimo 8 caracteres', ok: password.length >= 8 },
-    { label: 'Letra maiúscula', ok: /[A-Z]/.test(password) },
-    { label: 'Número', ok: /[0-9]/.test(password) },
-  ];
-  const score = checks.filter(c => c.ok).length;
-  if (!password) return null;
-  return (
-    <div className="mt-2 space-y-1">
-      <div className="flex gap-1">
-        {[0,1,2].map(i => (
-          <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${
-            i < score ? ['bg-red-400','bg-yellow-400','bg-green-500'][score-1] : 'bg-mist'
-          }`} />
-        ))}
-      </div>
-      <p className={`text-xs ${score===3?'text-green-500':score===2?'text-yellow-500':'text-red-400'}`}>
-        {score===3?'Senha forte':score===2?'Senha média':'Senha fraca, adicione maiúscula e número'}
-      </p>
-    </div>
-  );
-}
+import { PasswordStrength } from '@/components/auth/PasswordStrength';
+import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/validation/password';
 
 function ResetForm() {
   const router    = useRouter();
@@ -77,7 +55,7 @@ function ResetForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (password.length < 8) return setError('A senha precisa ter pelo menos 8 caracteres.');
+    if (password.length < PASSWORD_MIN) return setError(`A senha precisa ter pelo menos ${PASSWORD_MIN} caracteres.`);
     if (password !== confirm) return setError('As senhas não são iguais. Confira e tente de novo.');
 
     setLoading(true);
@@ -113,55 +91,67 @@ function ResetForm() {
   }
 
   if (checking) return (
-    <div className="py-10 text-center">
-      <span className="spinner-dark mx-auto" />
+    <div role="status" className="py-10 text-center">
+      <span className="spinner-dark mx-auto" aria-hidden="true" />
       <p className="mt-4 text-sm text-mid">Verificando link…</p>
     </div>
   );
 
   if (linkInvalid) return (
-    <div className="py-10 text-center">
+    <div className="animate-fade-in py-10 text-center">
       <AuthStatusIcon tone="error" />
-      <h2 className="font-display mb-2 text-2xl text-ink">Link inválido</h2>
-      <p className="mb-6 text-sm text-mid">{linkInvalid}</p>
-      <Link href="/entrar" className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold">
-        Voltar para o login
-      </Link>
+      <h1 className="font-display mb-2 text-2xl font-normal text-ink">Link inválido</h1>
+      {/* O servidor às vezes devolve só "Link inválido": não repete o título. */}
+      {!/^link inválido\.?$/i.test(linkInvalid.trim()) && <p className="mb-2 text-sm text-mid">{linkInvalid}</p>}
+      {/* Próximo passo claro: pedir outro link (antes só voltava ao login,
+          e a pessoa tinha que achar o "Esqueci minha senha" de novo). */}
+      <p className="mb-6 text-sm text-mid">Peça um link novo: ele vale por pouco tempo e só o último funciona.</p>
+      <div className="flex flex-col items-center gap-2">
+        <Link href="/entrar?esqueci=1" className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold">
+          Pedir um link novo
+        </Link>
+        <Link href="/entrar" className="inline-flex min-h-11 items-center px-3 text-[13px] text-mid underline underline-offset-2 hover:text-ink">
+          Voltar para o login
+        </Link>
+      </div>
     </div>
   );
 
   if (done) return (
-    <div className="py-10 text-center">
+    <div role="status" className="animate-fade-in py-10 text-center">
       <AuthStatusIcon tone="success" />
-      <h2 className="font-display mb-2 text-2xl text-ink">Senha redefinida!</h2>
+      <h1 className="font-display mb-2 text-2xl font-normal text-ink">Senha redefinida!</h1>
       <p className="text-sm text-mid">Sua nova senha está ativa. Redirecionando…</p>
     </div>
   );
 
   return (
-    <>
+    <div className="animate-fade-in">
       <h1 className="font-display mb-2 text-[2rem] font-normal text-ink">Nova senha</h1>
       <p className="mb-8 text-[14px] leading-relaxed text-mid">
-        Crie uma senha nova para a conta <strong className="text-ink">{emailParam}</strong>.
+        Crie uma senha nova para a conta <strong className="break-all text-ink">{emailParam}</strong>.
       </p>
 
       {error && (
-        <div className="border mb-5 flex items-start gap-2.5 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div role="alert" className="border mb-5 flex animate-fade-in items-start gap-2.5 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           <IconAlert size={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+        {/* Campo escondido com o e-mail: o gerenciador de senhas salva a
+            senha nova na conta certa (sem ele, salvava sem usuário). */}
+        <input type="email" name="email" autoComplete="username" value={emailParam} readOnly hidden />
         <div>
           <label htmlFor="nova-senha" className="label">Nova senha</label>
           <div className="relative">
             <input id="nova-senha" type={showPass ? 'text' : 'password'} value={password}
-              onChange={e => setPassword(e.target.value)}
-              className="input pr-11 text-base" placeholder="Mínimo 8 caracteres"
-              autoComplete="new-password" autoFocus />
-            <button type="button" onClick={() => setShowPass(p => !p)} aria-label={showPass ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPass}
-              className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-mist hover:text-mid">
+              onChange={e => { setPassword(e.target.value); if (error) setError(''); }}
+              className="input pr-11 text-base" placeholder={`${PASSWORD_MIN}+ caracteres, evite senhas comuns`}
+              autoComplete="new-password" maxLength={PASSWORD_MAX} aria-describedby="forca-nova-senha" enterKeyHint="next" autoFocus />
+            <button type="button" onClick={() => setShowPass(p => !p)} aria-label={showPass ? "Ocultar senha" : "Mostrar senha"}
+              className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-faint transition-[color,transform] duration-150 hover:text-ink active:scale-90">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 {showPass
                   ? <><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></>
@@ -169,16 +159,19 @@ function ResetForm() {
               </svg>
             </button>
           </div>
-          <PasswordStrength password={password} />
+          <PasswordStrength id="forca-nova-senha" password={password} email={emailParam} />
         </div>
 
         <div>
           <label htmlFor="nova-senha2" className="label">Repita a nova senha</label>
-          <input id="nova-senha2" type="password" value={confirm} onChange={e => setConfirm(e.target.value)}
+          <input id="nova-senha2" type="password" value={confirm} onChange={e => { setConfirm(e.target.value); if (error) setError(''); }}
             className="input text-base" placeholder="Digite a senha novamente"
-            autoComplete="new-password" />
+            autoComplete="new-password" maxLength={PASSWORD_MAX} enterKeyHint="done" />
           {confirm && password === confirm && (
-            <p className="mt-1.5 flex items-center gap-1 text-xs text-green-500">Senhas iguais</p>
+            <p className="mt-1.5 flex animate-fade-in items-center gap-1 text-xs text-green-700">
+              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Senhas iguais
+            </p>
           )}
         </div>
 
@@ -192,7 +185,7 @@ function ResetForm() {
         Lembrou a senha?{' '}
         <Link href="/entrar" className="font-medium text-clay hover:underline">Entrar</Link>
       </p>
-    </>
+    </div>
   );
 }
 
