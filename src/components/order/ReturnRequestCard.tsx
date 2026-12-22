@@ -184,20 +184,20 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
           </Link>
         )}
         <Link href={`/pedidos/${order.id}/troca`}
-          className="border mt-4 inline-flex h-10 items-center gap-1.5 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper">
+          className="border mt-4 inline-flex h-11 items-center gap-1.5 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-[background-color,color,transform] duration-150 hover:bg-ink hover:text-paper active:scale-[0.98]">
           {current.status === 'aprovada' && r && !r.entregueEm ? 'Ver código e como enviar' : 'Acompanhar troca'}
         </Link>
         {current.status === 'recusada' && noPrazo && (
           <button type="button" onClick={() => setOpen(true)}
-            className="mt-3 text-[13px] font-semibold text-clay underline underline-offset-2 hover:text-clay-d">
-            Fazer um novo pedido
+            className="mt-2 flex min-h-11 items-center text-[13px] font-semibold text-clay underline underline-offset-2 hover:text-clay-d">
+            Fazer uma nova solicitação
           </button>
         )}
         {/* Concluída e ainda no prazo: outra peça do pedido pode ter problema
             (antes só pelo WhatsApp). Só as peças que ainda não voltaram. */}
         {current.status === 'concluida' && noPrazo && pecasQueRestam.length > 0 && (
           <button type="button" onClick={() => setOpen(true)}
-            className="mt-3 block text-[13px] font-semibold text-clay underline underline-offset-2 hover:text-clay-d">
+            className="mt-2 flex min-h-11 items-center text-[13px] font-semibold text-clay underline underline-offset-2 hover:text-clay-d">
             Pedir troca de outra peça
           </button>
         )}
@@ -213,14 +213,14 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
     if (!trocaOk) {
       return (
         <button type="button" onClick={() => setOpen(true)}
-          className="self-start text-[12px] text-faint underline underline-offset-2 transition-colors hover:text-mid">
+          className="inline-flex min-h-11 items-center self-start text-[12px] text-faint underline underline-offset-2 transition-colors hover:text-mid">
           Problema com o produto?
         </button>
       );
     }
     return (
       <button type="button" onClick={() => setOpen(true)}
-        className="border border-mist w-full rounded-2xl p-4 text-left transition-colors hover:border-ink">
+        className="border border-mist w-full rounded-2xl p-4 text-left transition-[border-color,transform] duration-150 hover:border-ink active:scale-[0.99]">
         <span className="block text-[14px] font-semibold text-ink">Pedir troca ou devolução</span>
         <span className="mt-0.5 block text-[12.5px] text-mid">Até {ddmm(janela.trocaAte)}, com as peças sem lavar e sem usar.</span>
       </button>
@@ -228,7 +228,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
   }
 
   return (
-    <section className="border flex flex-col gap-4 rounded-2xl border-ink/30 p-5" aria-label="Pedir troca ou devolução">
+    <section className="border flex animate-fade-in flex-col gap-4 rounded-2xl border-ink/30 p-5" aria-label="Pedir troca ou devolução">
       <h2 className="font-display text-[1.15rem] leading-tight font-normal text-ink">{tipo === 'defeito' ? 'Problema com o produto' : 'Pedir troca ou devolução'}</h2>
       {trocaOk && tipo !== 'defeito' && (
         <div role="radiogroup" aria-label="O que você prefere" className="grid grid-cols-2 gap-2">
@@ -330,8 +330,8 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
         <button type="button" onClick={() => { setOpen(false); setError(''); }}
           className="border border-mist h-11 rounded-full px-4 text-[13px] text-mid hover:border-ink">Voltar</button>
         <button type="button" onClick={send} disabled={sending}
-          className="h-11 flex-1 rounded-full bg-ink text-[13px] font-semibold text-paper transition-colors hover:bg-clay disabled:opacity-50">
-          {sending ? 'Enviando…' : 'Enviar pedido'}
+          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay active:scale-[0.98] disabled:opacity-60">
+          {sending ? <><span className="spinner h-3.5 w-3.5" aria-hidden="true" /> Enviando…</> : 'Enviar pedido'}
         </button>
       </div>
       <p className="text-[11.5px] text-faint">{COMO[por].depois}</p>

@@ -104,7 +104,15 @@ export class Cena {
   private fpsT0 = 0;
   private fpsN = 0;
 
-  constructor(private canvas: HTMLCanvasElement, private video: HTMLVideoElement, private reduzido: boolean) {
+  private dprMax: number;
+  /** Intervalo mínimo entre dois desenhos (celular fraco desenha a 30 por segundo). */
+  private passoMs: number;
+
+  /** `limite`: densidade e quadros por segundo máximos do desenho (ver aparelho.ts). */
+  constructor(private canvas: HTMLCanvasElement, private video: HTMLVideoElement, private reduzido: boolean, limite: { dpr?: number; fps?: number } = {}) {
+    this.dprMax = limite.dpr ?? 2;
+    // Folga de 4 ms: a 60 Hz, pedir 30 por segundo desenha um quadro sim, outro não.
+    this.passoMs = limite.fps && limite.fps < 60 ? 1000 / limite.fps - 4 : 0;
     this.ctx = canvas.getContext('2d')!;
     this.obs = new ResizeObserver(() => this.medir());
     this.obs.observe(canvas);
@@ -166,9 +174,9 @@ export class Cena {
 
   private medir() {
     const r = this.canvas.getBoundingClientRect();
-    // Sem sombras e no máximo 2x: o desenho por cima da câmera fica barato
-    // e a GPU sobra para o vídeo e para o leitor.
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Sem sombras e no máximo 2x (1,5x no celular fraco): o desenho por cima
+    // da câmera fica barato e a GPU sobra para o vídeo e para o leitor.
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.dprMax);
     this.w = r.width;
     this.h = r.height;
     this.canvas.width = Math.round(r.width * this.dpr);
@@ -198,6 +206,7 @@ export class Cena {
 
   private quadro = (t: number) => {
     this.raf = requestAnimationFrame(this.quadro);
+    if (this.passoMs && this.ultimo && t - this.ultimo < this.passoMs) return;
     this.fpsN++;
     if (t - this.fpsT0 >= 1000) { this.fps = this.fpsN * 1000 / (t - this.fpsT0 || 1); this.fpsT0 = t; this.fpsN = 0; }
     const dt = Math.min(0.05, (t - (this.ultimo || t)) / 1000);

@@ -21,7 +21,7 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import type { Order, OrderStatus } from '@/types';
 import { formatCurrency, formatTs, formatTsDateTime } from '@/lib/utils/format';
 import { carrierName, trackingUrl, isCorreios } from '@/lib/carriers';
-import { OrderDetailSkeleton } from '@/components/ui/Skeleton';
+import { OrderPageSkeleton } from '@/components/order/OrderPageSkeleton';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { useUberSync } from '@/components/tracking/useUberSync';
 import { UberTracking } from '@/components/tracking/UberTracking';
@@ -33,6 +33,7 @@ import { trackPurchase } from '@/lib/analytics';
 import { requestNewPix, type NewPix } from '@/lib/orders/requestNewPix';
 import { nfeDocUrl } from '@/lib/nfe/links';
 import { setReturnTo } from '@/lib/auth/returnTo';
+import { copyText } from '@/lib/clipboard';
 import { PIXModal } from '@/components/checkout/PIXModal';
 import { GoogleReviewsOptIn } from '@/components/order/GoogleReviewsOptIn';
 import { GuestOrderAccess } from '@/components/order/GuestOrderAccess';
@@ -310,12 +311,12 @@ export default function OrderDetailPage() {
     }
   }
 
-  if ((opening || (!!openedUid && user?.uid !== openedUid)) && !accountHere) return <OrderDetailSkeleton />;
+  if ((opening || (!!openedUid && user?.uid !== openedUid)) && !accountHere) return <OrderPageSkeleton />;
   // Sem sessão aqui, ou o pedido não é da sessão aberta: quem tem conta entra,
   // quem comprou sem cadastro recebe o link no e-mail da compra.
   if (!loading && !user) return <GuestOrderAccess orderId={orderId} signedIn={false} error={accessError} />;
   if (notFound) return <GuestOrderAccess orderId={orderId} signedIn error={accessError} />;
-  if (loading || !order) return <OrderDetailSkeleton />;
+  if (loading || !order) return <OrderPageSkeleton />;
 
   const isCancelled = order.status === 'cancelled';
   const currentStep = stepIndex(order.status);
@@ -371,8 +372,9 @@ export default function OrderDetailPage() {
                       <CopyCode code={trackCode} />
                       {rastreioUrl && (
                         <a href={rastreioUrl} target="_blank" rel="noopener noreferrer"
-                          className="border inline-flex h-9 items-center rounded-full border-mist-d px-3.5 text-[12.5px] font-medium text-ink transition-colors hover:border-ink">
+                          className="border inline-flex h-11 items-center gap-1.5 rounded-full border-mist-d px-4 text-[12.5px] font-medium text-ink transition-[border-color,background-color,transform] duration-150 hover:border-ink hover:bg-warm/60 active:scale-[0.97] sm:h-9 sm:px-3.5">
                           Rastrear
+                          <span className="sr-only">(abre em outra aba)</span>
                         </a>
                       )}
                     </div>
@@ -383,9 +385,9 @@ export default function OrderDetailPage() {
                     <button
                       onClick={confirmReceived}
                       disabled={confirmingReceived}
-                      className="w-full rounded-full bg-ink py-2.5 text-[13px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50 sm:w-auto sm:px-6"
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-60 sm:w-auto"
                     >
-                      {confirmingReceived ? 'Confirmando…' : 'Já recebi meu pedido'}
+                      {confirmingReceived ? <><span className="spinner h-3.5 w-3.5" aria-hidden="true" /> Confirmando…</> : 'Já recebi meu pedido'}
                     </button>
                     <p className="mt-2 text-[11px] leading-relaxed text-faint">
                       Confirme aqui se o pedido já chegou, mesmo antes da transportadora atualizar o status sozinha.
@@ -497,12 +499,12 @@ export default function OrderDetailPage() {
                 <li key={step.status} aria-current={i === currentStep ? 'step' : undefined} className="relative flex flex-1 flex-col items-center">
                   {/* linha conectora */}
                   {i > 0 && (
-                    <div className={`absolute top-[18px] right-1/2 h-[2px] w-full ${
+                    <div aria-hidden="true" className={`absolute top-[18px] right-1/2 h-[2px] w-full transition-colors duration-300 ${
                       i <= currentStep ? 'bg-clay' : 'bg-mist'
                     }`} />
                   )}
                   {/* círculo */}
-                  <div className={`relative z-10 flex h-9 w-9 items-center justify-center rounded-full border-2 text-sm transition-all ${
+                  <div className={`relative z-10 flex h-9 w-9 items-center justify-center rounded-full border-2 text-sm transition-colors duration-300 ${
                     i < currentStep || (i === currentStep && order.status === 'delivered')
                       ? 'border-clay bg-clay text-paper'
                       : i === currentStep
@@ -542,7 +544,7 @@ export default function OrderDetailPage() {
             <p className="text-xs text-mid">
               Total: <span className="font-bold text-ink">{formatCurrency(order.totalCents)}</span>
             </p>
-            <button type="button" onClick={generatePix} disabled={pixLoading} className="btn-clay px-6 py-3 text-xs font-semibold tracking-wide">
+            <button type="button" onClick={generatePix} disabled={pixLoading} className="btn-clay min-h-11 px-6 py-3 text-xs font-semibold tracking-wide">
               {pixLoading ? <><span className="spinner h-3.5 w-3.5" /> Gerando…</> : 'Gerar novo PIX'}
             </button>
             {pixError && <p role="alert" className="text-xs text-red-600">{pixError}</p>}
@@ -561,7 +563,7 @@ export default function OrderDetailPage() {
             </p>
             <div className="flex shrink-0 items-center gap-4">
               <Link href="/cadastro" onClick={() => setReturnTo(`/pedidos/${orderId}`)} className="btn-outline">Criar conta</Link>
-              <button type="button" onClick={() => { void logout().then(() => router.push('/')); }} className="text-[12.5px] text-mid underline decoration-mist-d underline-offset-4 hover:text-ink">
+              <button type="button" onClick={() => { void logout().then(() => router.push('/')); }} className="inline-flex min-h-11 items-center text-[12.5px] text-mid underline decoration-mist-d underline-offset-4 hover:text-ink">
                 Não é você? Sair
               </button>
             </div>
@@ -754,9 +756,11 @@ export default function OrderDetailPage() {
                         href={rastreioUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-2 flex min-h-10 items-center gap-1.5 text-[12px] font-semibold text-clay transition-colors hover:text-clay-d"                      >
+                        className="group mt-1 flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-clay transition-colors hover:text-clay-d"
+                      >
                         Rastrear
-                        <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        <span className="sr-only">(abre em outra aba)</span>
+                        <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-150 group-hover:translate-x-0.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                       </a>
                     )}
                   </div>
@@ -766,15 +770,15 @@ export default function OrderDetailPage() {
                     <button
                       onClick={confirmReceived}
                       disabled={confirmingReceived}
-                      className="w-full rounded-full bg-ink py-2.5 text-[13px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50"
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-60"
                     >
-                      {confirmingReceived ? 'Confirmando…' : 'Já recebi meu pedido'}
+                      {confirmingReceived ? <><span className="spinner h-3.5 w-3.5" aria-hidden="true" /> Confirmando…</> : 'Já recebi meu pedido'}
                     </button>
                     <p className="mt-2 text-[11px] leading-relaxed text-faint">
                       Confirme aqui se o pedido já chegou, mesmo antes da transportadora atualizar o status sozinha.
                     </p>
                     {confirmReceivedError && (
-                      <p className="mt-2 text-[12px] text-red-600">{confirmReceivedError}</p>
+                      <p role="alert" className="mt-2 text-[12px] text-red-600">{confirmReceivedError}</p>
                     )}
                   </div>
                 )}
@@ -795,7 +799,7 @@ export default function OrderDetailPage() {
                     <a
                       href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${store.address}, ${store.city}`)}`}
                       target="_blank" rel="noopener noreferrer"
-                      className="mt-2 inline-flex min-h-10 items-center text-xs font-medium text-clay transition-colors hover:text-clay-d"
+                      className="mt-1 inline-flex min-h-11 items-center text-xs font-medium text-clay transition-colors hover:text-clay-d"
                     >
                       Abrir no mapa
                     </a>
@@ -840,7 +844,7 @@ export default function OrderDetailPage() {
               )}
               {order.nfe?.status === 'autorizada' && nfeDocUrl(order.id, order.nfe, 'danfe') && (
                 <a href={nfeDocUrl(order.id, order.nfe, 'danfe')!} target="_blank" rel="noopener noreferrer"
-                  className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-clay hover:text-clay-d">
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-clay transition-colors hover:text-clay-d">
                   Nota fiscal nº {order.nfe.numero} (PDF)
                 </a>
               )}
@@ -848,7 +852,8 @@ export default function OrderDetailPage() {
                   precisa deixar o cliente baixar (Ajuste SINIEF 07/05). */}
               {order.nfe?.status === 'autorizada' && nfeDocUrl(order.id, order.nfe, 'xml') && (
                 <a href={nfeDocUrl(order.id, order.nfe, 'xml')!} download
-                  className="mt-2 ml-4 inline-flex min-h-10 items-center text-sm font-semibold text-clay hover:text-clay-d">
+                  className="mt-2 ml-4 inline-flex min-h-11 items-center text-sm font-semibold text-clay transition-colors hover:text-clay-d"
+                  aria-label={`Baixar o XML da nota fiscal nº ${order.nfe.numero}`}>
                   XML
                 </a>
               )}
@@ -881,15 +886,15 @@ function CopyCode({ code }: { code: string }) {
       <button
         type="button"
         aria-label={`Copiar código de rastreio ${code}`}
-        onClick={() => {
-          // Sem área de transferência (navegador antigo, http): avisa em vez
-          // de não fazer nada; o código está visível para copiar à mão.
-          if (!navigator.clipboard) { flash('failed'); return; }
-          navigator.clipboard.writeText(code).then(() => flash('copied'), () => flash('failed'));
+        onClick={async () => {
+          // copyText tem o plano B dos navegadores de app (Instagram,
+          // WhatsApp); se nem assim der, avisa: o código está visível.
+          flash(await copyText(code) ? 'copied' : 'failed');
         }}
-        className="border inline-flex h-9 items-center rounded-full border-mist-d px-3.5 text-[12.5px] font-medium text-ink transition-colors hover:border-ink"
+        className="border inline-flex h-11 items-center gap-1.5 rounded-full border-mist-d px-4 text-[12.5px] font-medium text-ink transition-[border-color,background-color,transform] duration-150 hover:border-ink hover:bg-warm/60 active:scale-[0.97] sm:h-9 sm:px-3.5"
       >
-        {state === 'copied' ? 'Copiado' : 'Copiar'}
+        {state === 'copied' && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="animate-fade-in text-emerald-700"><polyline points="20 6 9 17 4 12"/></svg>}
+        {state === 'copied' ? 'Copiado' : state === 'failed' ? 'Copie à mão' : 'Copiar'}
       </button>
       <span role="status" className="sr-only">
         {state === 'copied' ? 'Código copiado' : state === 'failed' ? 'Não deu para copiar. Selecione o código e copie.' : ''}

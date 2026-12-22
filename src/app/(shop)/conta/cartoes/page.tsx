@@ -156,24 +156,25 @@ function CardRow({ card, onRename, onDefault, onRemove }: {
           <label htmlFor={`label-${card.id}`} className="sr-only">Apelido do cartão {title}</label>
           <input
             id={`label-${card.id}`} value={label} onChange={e => setLabel(e.target.value)} maxLength={30} autoFocus
-            placeholder="Ex.: Cartão pessoal" className="input-sm sm:flex-1"
+            placeholder="Ex.: Cartão pessoal" className="input-sm sm:flex-1" enterKeyHint="done"
+            onKeyDown={e => { if (e.key === 'Escape') { setEditing(false); setLabel(card.label); } }}
           />
           <div className="flex gap-2">
-            <button type="submit" disabled={busy} className="btn-primary h-10 px-4 text-[13px] disabled:opacity-50">Salvar</button>
-            <button type="button" onClick={() => { setEditing(false); setLabel(card.label); }} className="h-10 rounded-full px-4 text-[13px] text-mid transition-colors hover:bg-warm hover:text-ink">Cancelar</button>
+            <button type="submit" disabled={busy} className="btn-primary h-11 gap-2 px-4 text-[13px] disabled:opacity-60 sm:h-10">{busy ? <><span className="spinner h-3.5 w-3.5" aria-hidden="true" /> Salvando…</> : 'Salvar'}</button>
+            <button type="button" onClick={() => { setEditing(false); setLabel(card.label); }} className="h-11 rounded-full px-4 text-[13px] text-mid transition-colors hover:bg-warm hover:text-ink sm:h-10">Cancelar</button>
           </div>
         </form>
       ) : (
         <div className="mt-2.5 -ml-3 flex flex-wrap items-center gap-x-1">
-          <button type="button" onClick={() => setEditing(true)} className="h-9 rounded-full px-3 text-[13px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink">
+          <button type="button" onClick={() => setEditing(true)} className="h-11 rounded-full px-3 text-[13px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink sm:h-9">
             {card.label ? 'Editar apelido' : 'Dar um apelido'}
           </button>
           {!card.isDefault && (
-            <button type="button" disabled={busy} onClick={() => run(onDefault)} className="h-9 rounded-full px-3 text-[13px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => run(onDefault)} className="h-11 rounded-full px-3 text-[13px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink disabled:opacity-50 sm:h-9">
               Usar como padrão
             </button>
           )}
-          <button type="button" disabled={busy} onClick={() => run(onRemove)} className="h-9 rounded-full px-3 text-[13px] font-medium text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-500/10">
+          <button type="button" disabled={busy} onClick={() => run(onRemove)} className="h-11 rounded-full px-3 text-[13px] font-medium text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 sm:h-9 dark:text-red-400 dark:hover:bg-red-500/10">
             Remover
           </button>
         </div>

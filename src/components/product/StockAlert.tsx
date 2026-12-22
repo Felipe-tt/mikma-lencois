@@ -1,6 +1,6 @@
 'use client';
 import { userMessage } from '@/lib/userMessage';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth/AuthContext';
 
 interface RestockOption { id: string; label: string }
@@ -16,6 +16,10 @@ export function StockAlert({ productId, options, defaultVariantId }: { productId
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const [error, setError] = useState('');
   const value = touched ? email : (user?.email ?? '');
+  // O formulário some ao confirmar: o foco vai para a confirmação, senão
+  // quem usa teclado ou leitor de tela cai no topo da página.
+  const doneRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (state === 'done') doneRef.current?.focus(); }, [state]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -38,7 +42,7 @@ export function StockAlert({ productId, options, defaultVariantId }: { productId
 
   if (state === 'done') {
     return (
-      <div role="status" className="border flex animate-fade-in items-start gap-3 rounded-2xl border-emerald-200 bg-emerald-50/70 px-4 py-3.5 dark:border-emerald-500/30 dark:bg-emerald-500/[0.07]">
+      <div ref={doneRef} tabIndex={-1} role="status" className="border flex animate-fade-in items-start gap-3 rounded-2xl border-emerald-200 bg-emerald-50/70 px-4 py-3.5 outline-none dark:border-emerald-500/30 dark:bg-emerald-500/[0.07]">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-400"><polyline points="20 6 9 17 4 12"/></svg>
         <p className="text-[13px] leading-snug text-ink">
           Pronto! Avisamos em <strong className="font-semibold break-all">{value.trim()}</strong> assim que
@@ -84,8 +88,9 @@ export function StockAlert({ productId, options, defaultVariantId }: { productId
           aria-describedby={error ? `alerta-${productId}-err` : undefined}
           className={`input min-w-0 flex-1 ${error ? '!border-red-400' : ''}`}
         />
-        <button type="submit" disabled={state === 'sending'} className="btn-primary shrink-0">
-          {state === 'sending' ? <span className="spinner h-3.5 w-3.5" /> : 'Avisar'}
+        {/* Largura fixa: o spinner no lugar do texto não muda o botão. */}
+        <button type="submit" disabled={state === 'sending'} className="btn-primary min-w-[5.5rem] shrink-0 justify-center">
+          {state === 'sending' ? <><span className="spinner h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only">Enviando</span></> : 'Avisar'}
         </button>
       </div>
       {error && <p id={`alerta-${productId}-err`} role="alert" className="text-[12px] text-red-600">{error}</p>}

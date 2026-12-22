@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 import { aquecer, iniciarMotor, type Fonte, type NativoCtor } from './motor';
 import type { Quadro } from './recorte';
+import type { Perfil } from './aparelho';
 
 /**
  * O motor de leitura (motor.ts) fora da página. A página só manda cada
@@ -8,14 +9,15 @@ import type { Quadro } from './recorte';
  * recorte na GPU, o leitor e as contas não disputam tempo com o desenho
  * por cima da câmera nem com o resto do painel.
  *
- * Mensagens recebidas: `iniciar`, `quadro` ({ quadro, movendo }), `parar`.
+ * Mensagens recebidas: `iniciar` ({ perfil }), `quadro` ({ quadro, movendo }), `pausar`, `parar`.
  * Enviadas: `pronto` ({ ok }), `achados`, `estatistica`, `baixar`, `focar`, `ampliar`.
  */
 type Entrada =
-  | { tipo: 'iniciar' }
+  | { tipo: 'iniciar'; perfil?: Perfil }
   | { tipo: 'quadro'; quadro: VideoFrame; movendo: boolean }
   | { tipo: 'trilha'; quadros: ReadableStream<VideoFrame>; retrato: boolean }
   | { tipo: 'movendo'; movendo: boolean }
+  | { tipo: 'pausar'; pausado: boolean }
   | { tipo: 'parar' };
 
 const eu = self as unknown as DedicatedWorkerGlobalScope;
@@ -42,14 +44,15 @@ const fonte: Fonte = {
   },
 };
 
-async function iniciar() {
+async function iniciar(perfil?: Perfil) {
   const Ctor = (self as unknown as { BarcodeDetector?: NativoCtor }).BarcodeDetector;
   try {
     if (!Ctor || typeof OffscreenCanvas === 'undefined') throw new Error('sem leitor');
     const formatos = await Ctor.getSupportedFormats?.();
     if (formatos && !formatos.includes('qr_code')) throw new Error('sem qr');
-    const leitores = await aquecer(Ctor);
+    const leitores = await aquecer(Ctor, perfil?.leitores);
     motor = iniciarMotor(leitores, fonte, achados => { if (achados.length) eu.postMessage({ tipo: 'achados', achados }); }, {
+      perfil,
       movendo: () => movendo,
       baixar: () => eu.postMessage({ tipo: 'baixar' }),
       aoFocar: p => eu.postMessage({ tipo: 'focar', p }),
@@ -108,7 +111,8 @@ async function lerTrilha(quadros: ReadableStream<VideoFrame>, retrato: boolean) 
 
 eu.onmessage = (e: MessageEvent<Entrada>) => {
   const m = e.data;
-  if (m.tipo === 'iniciar') { void iniciar(); return; }
+  if (m.tipo === 'iniciar') { void iniciar(m.perfil); return; }
+  if (m.tipo === 'pausar') { motor?.pausar(m.pausado); return; }
   if (m.tipo === 'quadro') { movendo = m.movendo; chegou(m.quadro); return; }
   if (m.tipo === 'movendo') { movendo = m.movendo; return; }
   if (m.tipo === 'trilha') { void lerTrilha(m.quadros, m.retrato); return; }

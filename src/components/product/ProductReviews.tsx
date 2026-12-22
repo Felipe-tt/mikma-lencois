@@ -1,6 +1,6 @@
 'use client';
 import { userMessage } from '@/lib/userMessage';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { loadFirestore } from '@/lib/firebase/lazyDb';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { StarRating } from './StarRating';
@@ -9,6 +9,8 @@ import type { Order } from '@/types';
 import type { PublicReview } from '@/lib/reviews';
 import { addToSummary, type ReviewSummary } from '@/lib/reviewSummary';
 import { callApi } from '@/lib/callApi';
+
+const PAGE = 6;
 
 interface Props {
   productId: string;
@@ -31,6 +33,20 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  // Lista longa (até 100) aparecia inteira de uma vez: começa com as
+  // mais recentes e cresce no "Ver mais".
+  const [visible, setVisible] = useState(PAGE);
+  // Foco acompanha o formulário: abrir leva às estrelas, cancelar volta ao
+  // botão "Avaliar produto" (antes os dois sumiam e o foco ia para o topo).
+  const firstStarRef = useRef<HTMLButtonElement>(null);
+  const openBtnRef = useRef<HTMLButtonElement>(null);
+  const doneRef = useRef<HTMLDivElement>(null);
+  const [focusTarget, setFocusTarget] = useState<'form' | 'open' | 'done' | null>(null);
+  useEffect(() => {
+    if (focusTarget === 'form') firstStarRef.current?.focus();
+    if (focusTarget === 'open') openBtnRef.current?.focus();
+    if (focusTarget === 'done') doneRef.current?.focus();
+  }, [focusTarget]);
 
   const { count, average } = summary;
 
@@ -72,6 +88,7 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
       setEligibleOrderId(null);
       setFormOpen(false);
       setDone(true);
+      setFocusTarget('done');
     } catch (err) {
       setError(userMessage(err, 'Erro ao enviar avaliação'));
     } finally {
@@ -109,11 +126,15 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                 <ul className="mt-6 flex flex-col gap-2" aria-label="Distribuição das notas">
                   {distribution.map(({ n, total }) => (
                     <li key={n} className="flex items-center gap-3 text-[12px] text-mid">
-                      <span className="tabular-nums w-3 text-right">{n}</span>
-                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-mist">
-                        <span className="block h-full rounded-full bg-clay" style={{ width: `${count ? (total / count) * 100 : 0}%` }} />
+                      {/* Leitor de tela: "5 estrelas: 12" em vez de "5 12". */}
+                      <span className="sr-only">{n} {n === 1 ? 'estrela' : 'estrelas'}: {total}</span>
+                      <span aria-hidden="true" className="tabular-nums w-3 text-right">{n}</span>
+                      <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-mist">
+                        {/* Barra cheia encolhida (scaleX) em vez de largura. */}
+                        <span className="block h-full origin-left rounded-full bg-clay" style={{ transform: `scaleX(${count ? total / count : 0})` }} />
                       </span>
-                      <span className="tabular-nums w-5 text-faint">{total}</span>
+                      {/* Cabe "100" sem empurrar a barra. */}
+                      <span aria-hidden="true" className="tabular-nums min-w-7 text-right text-faint">{total}</span>
                     </li>
                   ))}
                 </ul>
@@ -129,7 +150,7 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
             {eligibleOrderId && !formOpen && (
               <div className="border-mist mt-6 border-t pt-6">
                 <p className="mb-3 text-[13px] leading-relaxed text-mid">Você recebeu este produto. Conte para outros clientes o que achou.</p>
-                <button onClick={() => setFormOpen(true)} className="btn-clay min-h-11 w-full justify-center py-3 text-xs font-semibold tracking-wide">
+                <button ref={openBtnRef} onClick={() => { setFormOpen(true); setFocusTarget('form'); }} className="btn-clay min-h-11 w-full justify-center py-3 text-xs font-semibold tracking-wide">
                   Avaliar produto
                 </button>
               </div>
@@ -138,24 +159,28 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
 
           <div className="min-w-0">
             {done && (
-              <div role="status" className="border mb-8 animate-fade-in rounded-2xl border-emerald-200 bg-emerald-50 px-5 py-4 text-[13px] text-emerald-700">
+              <div ref={doneRef} tabIndex={-1} role="status" className="border mb-8 animate-fade-in rounded-2xl border-emerald-200 bg-emerald-50 px-5 py-4 text-[13px] text-emerald-700 outline-none">
                 Obrigado! Sua avaliação foi publicada.
               </div>
             )}
 
             {formOpen && (
               <div className="border border-mist mb-8 animate-fade-in rounded-2xl px-5 py-5 sm:px-6 sm:py-6">
-                <p className="mb-3 text-[12px] font-semibold text-ink">Sua nota</p>
-                <div className="mb-4 -ml-[9px] flex items-center" onMouseLeave={() => setHoverRating(0)}>
+                <p id="sua-nota" className="mb-3 text-[12px] font-semibold text-ink">Sua nota</p>
+                {/* Grupo de opção única (uma nota): o leitor de tela diz
+                    "3 estrelas, selecionado, 3 de 5". */}
+                <div role="radiogroup" aria-labelledby="sua-nota" className="mb-4 -ml-[9px] flex items-center" onMouseLeave={() => setHoverRating(0)}>
                   {[1, 2, 3, 4, 5].map(n => (
                     <button
                       key={n}
+                      ref={n === 1 ? firstStarRef : undefined}
                       type="button"
+                      role="radio"
+                      aria-checked={rating === n}
                       onClick={() => setRating(n)}
                       onMouseEnter={() => setHoverRating(n)}
                       aria-label={`${n} estrela${n > 1 ? 's' : ''}`}
-                      aria-pressed={rating === n}
-                      className="p-[9px] transition-transform duration-150 active:scale-90"
+                      className="p-[9px] transition-[scale] duration-150 active:scale-90"
                     >
                       <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"
                         fill={(hoverRating || rating) >= n ? '#b45744' : 'none'}
@@ -166,7 +191,9 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                     </button>
                   ))}
                 </div>
+                <label htmlFor="avaliacao-comentario" className="sr-only">Comentário (opcional)</label>
                 <textarea
+                  id="avaliacao-comentario"
                   value={comment}
                   onChange={e => setComment(e.target.value)}
                   maxLength={1000}
@@ -179,7 +206,7 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                   <button onClick={handleSubmit} disabled={submitting} className="btn-clay min-h-11 px-5 py-2.5 text-xs font-semibold tracking-wide">
                     {submitting ? <><span className="spinner h-3.5 w-3.5" /> Enviando…</> : 'Publicar avaliação'}
                   </button>
-                  <button onClick={() => setFormOpen(false)} className="relative text-xs font-medium text-mid transition-colors after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-ink">
+                  <button onClick={() => { setFormOpen(false); setFocusTarget('open'); }} className="relative text-xs font-medium text-mid transition-colors after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-ink">
                     Cancelar
                   </button>
                 </div>
@@ -188,7 +215,7 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
 
             {count > 0 && (
               <ul className="border-mist flex flex-col divide-y divide-mist border-t">
-                {reviews.map(r => (
+                {reviews.slice(0, visible).map(r => (
                   <li key={r.id} className="flex gap-4 py-6">
                     <span aria-hidden="true" className="font-display flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-clay/10 text-[1.05rem] text-clay">
                       {(r.userName || '?').trim().charAt(0).toUpperCase()}
@@ -204,6 +231,15 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                   </li>
                 ))}
               </ul>
+            )}
+            {reviews.length > visible && (
+              <button
+                type="button"
+                onClick={() => setVisible(v => v + PAGE)}
+                className="border mt-6 min-h-11 rounded-full border-mist-d px-5 text-[13px] font-semibold text-ink transition-[background-color,border-color,scale] duration-150 hover:border-ink hover:bg-warm active:scale-[0.98]"
+              >
+                Ver mais avaliações ({reviews.length - visible})
+              </button>
             )}
           </div>
         </div>

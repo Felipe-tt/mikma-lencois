@@ -15,7 +15,6 @@ import { returnWindow } from '@/lib/returnRequest';
 import { diasParaPostar, etapasDaTroca, type EtapaId } from '@/lib/returns/returnSteps';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { OrderDetailSkeleton } from '@/components/ui/Skeleton';
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
 import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
 import type { ColetaUber, DevolverPor } from '@/lib/returns/returnSteps';
@@ -23,6 +22,7 @@ import type { Order, ReturnRequest } from '@/types';
 import { storeWhatsapp } from '@/lib/whatsapp';
 import { Thumb } from '@/components/ui/Thumb';
 import { fetchPublicSettings } from '@/lib/publicSettings';
+import { copyText } from '@/lib/clipboard';
 
 type Troca = ReturnRequest & {
   defeito?: boolean;
@@ -128,8 +128,8 @@ export default function TrocaPage() {
 
   const short = orderId.slice(-8).toUpperCase();
   const voltar = (
-    <Link href={`/pedidos/${orderId}`} className="inline-flex items-center gap-1.5 text-[13px] text-mid transition-colors hover:text-ink">
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 18l-6-6 6-6" /></svg>
+    <Link href={`/pedidos/${orderId}`} className="group -my-3 inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] text-mid transition-colors hover:text-ink">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="transition-transform duration-150 group-hover:-translate-x-0.5"><path d="M15 18l-6-6 6-6" /></svg>
       Pedido #{short}
     </Link>
   );
@@ -146,7 +146,7 @@ export default function TrocaPage() {
       </div>
     );
   }
-  if (loading || trocas === null) return <OrderDetailSkeleton />;
+  if (loading || trocas === null) return <TrocaSkeleton />;
   const t = trocas[0];
 
   if (!t) {
@@ -203,7 +203,7 @@ export default function TrocaPage() {
         <h1 className="font-display text-[2rem] leading-tight text-balance text-ink sm:text-[2.4rem]">{h1}</h1>
         <p className="max-w-[56ch] text-[15px] leading-relaxed text-mid">{sub}</p>
         {podeNovo && (
-          <Link href={`/pedidos/${orderId}`} className="btn-outline mt-2 self-start">Fazer um novo pedido</Link>
+          <Link href={`/pedidos/${orderId}`} className="btn-outline mt-2 self-start">Fazer uma nova solicitação</Link>
         )}
       </header>
 
@@ -239,8 +239,9 @@ export default function TrocaPage() {
             <p className="mt-1 text-[15px] leading-snug text-ink">{u.coletadoEm ? 'O pacote está a caminho da loja.' : 'Veja no mapa quando o entregador vai chegar.'}</p>
           </div>
           <a href={u.trackingUrl} target="_blank" rel="noopener noreferrer"
-            className="inline-flex h-11 items-center justify-center rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-colors hover:bg-clay">
+            className="inline-flex h-11 items-center justify-center rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay active:scale-[0.98]">
             Acompanhar o entregador
+            <span className="sr-only">(abre em outra aba)</span>
           </a>
         </section>
       )}
@@ -373,17 +374,38 @@ function CopiarCodigo({ code }: { code: string }) {
     <>
       <button
         type="button"
-        onClick={() => {
-          if (!navigator.clipboard) { flash('failed'); return; }
-          navigator.clipboard.writeText(code).then(() => flash('copied'), () => flash('failed'));
-        }}
-        className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-colors hover:bg-clay"
+        onClick={async () => { flash(await copyText(code) ? 'copied' : 'failed'); }}
+        className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay active:scale-[0.98]"
       >
-        {state === 'copied' ? 'Código copiado' : 'Copiar código'}
+        {state === 'copied' && <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="animate-fade-in"><polyline points="20 6 9 17 4 12"/></svg>}
+        {state === 'copied' ? 'Código copiado' : state === 'failed' ? 'Selecione e copie' : 'Copiar código'}
       </button>
       <span role="status" className="sr-only">
         {state === 'copied' ? 'Código copiado' : state === 'failed' ? 'Não deu para copiar. Selecione o código e copie.' : ''}
       </span>
     </>
+  );
+}
+
+/** Esqueleto na mesma coluna estreita da página da troca (o do pedido era largo e com outra forma). */
+function TrocaSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Carregando a troca" className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
+      <span className="skeleton h-4 w-28" />
+      <div className="flex flex-col gap-2">
+        <span className="skeleton h-3 w-40" />
+        <span className="skeleton h-9 w-3/4 sm:h-11" />
+        <span className="skeleton h-4 w-full max-w-[56ch]" />
+      </div>
+      <div className="grid grid-cols-4 gap-1">
+        {[1, 2, 3, 4].map(i => (
+          <div key={i} className="flex flex-col items-center gap-2">
+            <span className="skeleton h-7 w-7 !rounded-full" />
+            <span className="skeleton h-2.5 w-12" />
+          </div>
+        ))}
+      </div>
+      <span className="skeleton h-40 !rounded-3xl" />
+    </div>
   );
 }

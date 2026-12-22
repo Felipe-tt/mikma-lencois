@@ -68,7 +68,7 @@ export function DesistirCard({ order, user }: {
           {saiu && ' O pedido já saiu: se ele chegar, você pode recusar o recebimento.'}
         </p>
         <button onClick={manter} disabled={sending}
-          className="mt-2 inline-flex min-h-10 items-center text-[12.5px] font-semibold text-clay underline underline-offset-2 transition-colors hover:text-clay-d disabled:opacity-50">
+          className="mt-2 inline-flex min-h-11 items-center text-[12.5px] font-semibold text-clay underline underline-offset-2 transition-colors hover:text-clay-d disabled:opacity-50">
           {sending ? 'Enviando…' : 'Desistiu por engano? Manter o pedido'}
         </button>
         {error && <p role="alert" className="mt-1 text-[12px] text-red-600">{error}</p>}
@@ -83,8 +83,8 @@ export function DesistirCard({ order, user }: {
         Você pode desistir da compra, sem custo, até 7 dias depois de receber. Se ainda não chegou, é só pedir aqui.
       </p>
       <button onClick={desistir} disabled={sending}
-        className="border border-mist inline-flex min-h-10 items-center rounded-full px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-warm disabled:opacity-50">
-        {sending ? 'Enviando…' : 'Desistir da compra'}
+        className="border border-mist inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.98] disabled:opacity-60">
+        {sending ? <><span className="spinner-dark h-3.5 w-3.5" aria-hidden="true" /> Enviando…</> : 'Desistir da compra'}
       </button>
       {error && <p role="alert" className="mt-2 text-[12px] text-red-600">{error}</p>}
     </section>
