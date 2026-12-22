@@ -204,10 +204,15 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
               className={`flex h-11 w-11 items-center justify-center rounded-full transition-[color,background-color,transform] duration-150 active:scale-90 ${isDark ? 'text-paper/50 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`}
               onClick={onSearchButton} aria-label={searchOpen ? 'Fechar busca' : 'Buscar'} aria-expanded={searchOpen}
             >
-              {searchOpen
-                ? <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                : <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-              }
+              {/* Lupa e X no mesmo lugar, trocando com fade e um quarto de
+                  volta (antes um sumia e o outro aparecia de estalo). Com
+                  "menos movimento", só o fade. */}
+              <span aria-hidden="true" className="grid place-items-center [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:transition-[opacity,rotate] [&>svg]:duration-micro [&>svg]:ease-standard">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"
+                  className={searchOpen ? 'rotate-0 opacity-100' : '-rotate-90 opacity-0 motion-reduce:rotate-0'}><path d="M18 6L6 18M6 6l12 12"/></svg>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"
+                  className={searchOpen ? 'rotate-90 opacity-0 motion-reduce:rotate-0' : 'rotate-0 opacity-100'}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              </span>
             </button>
 
             {/* Auth */}
@@ -340,7 +345,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
             {/* Links principais em tipo de título, cada um numa linha com
                 seta; conta e atalhos ficam embaixo, menores. Antes era uma
                 lista de texto 15px solta num painel quase vazio. */}
-            <nav aria-label="Menu" className="flex flex-1 flex-col overflow-y-auto">
+            <nav aria-label="Menu" className="flex flex-1 scroll-fade-y flex-col overflow-y-auto">
               <ul className="px-5 pt-2">
                 {NAV_LINKS.map(({ href, label }, i) => {
                   const active = pathname.startsWith(href);

@@ -6,6 +6,7 @@ import { cardMinCents, computePixDiscountCents, interestFreeHint } from '@/lib/o
 import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { SwipeToDismiss } from '@/components/ui/SwipeToDismiss';
+import { Toast } from '@/components/ui/Toast';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { doc, onSnapshot, runTransaction, updateDoc } from 'firebase/firestore';
@@ -363,10 +364,10 @@ export default function CartPage() {
 
   if (loading || cartLoading || (items.length > 0 && !stockReady)) return <CartSkeleton />;
 
-  const undoBar = lastRemoved && (
-    <div role="status" className="fixed top-[72px] left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 animate-fade-up sm:top-auto sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]">
+  const undoBar = (
+    <Toast open={!!lastRemoved} className="fixed top-[72px] left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 sm:top-auto sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]">
       {/* Arrastar para o lado dispensa o aviso (antes ele não saía). */}
-      <SwipeToDismiss onDismiss={() => setLastRemoved(null)}
+      {lastRemoved && <SwipeToDismiss onDismiss={() => setLastRemoved(null)}
         className="flex items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-5 text-paper shadow-lg">
         <span className="min-w-0 flex-1 truncate text-[13px]">
           <span className="font-semibold">Item removido</span>
@@ -376,8 +377,8 @@ export default function CartPage() {
           className="h-10 shrink-0 rounded-full bg-paper/10 px-4 text-[13px] font-semibold text-paper transition-colors hover:bg-paper/20">
           Desfazer
         </button>
-      </SwipeToDismiss>
-    </div>
+      </SwipeToDismiss>}
+    </Toast>
   );
 
   if (cartError) return (

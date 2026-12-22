@@ -54,6 +54,7 @@ const config: Config = {
         'micro': 'var(--motion-micro)',
         'enter': 'var(--motion-enter)',
         'exit':  'var(--motion-exit)',
+        'toast': 'var(--motion-toast)',
       },
       transitionTimingFunction: {
         'smooth':   'cubic-bezier(0.4, 0, 0.2, 1)',
@@ -75,7 +76,10 @@ const config: Config = {
       animation: {
         // Entradas desaceleram (ease-enter) e ficam na faixa de painel: o
         // fade-up de 0,5s deixava avisos (toast) e seções "atrasados".
+        // Seções e blocos grandes entram em 320ms; avisos (toast, recado
+        // curto, barra de salvar) usam toast-in, mais curto (--motion-toast).
         'fade-up':   'fadeUp 320ms cubic-bezier(0.16,1,0.3,1) both',
+        'toast-in':  'fadeUp var(--motion-toast) var(--ease-enter) both',
         'hero-zoom': 'heroZoom 1.8s cubic-bezier(0.22,1,0.36,1) both',
         'fade-down': 'fadeDown 0.28s cubic-bezier(0.4,0,0.2,1) both',
         'fade-in':   'fadeIn 200ms cubic-bezier(0.16,1,0.3,1) both',

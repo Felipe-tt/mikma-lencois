@@ -874,7 +874,7 @@ export default function ConfiguracoesPage() {
           (antes "Nenhuma alteração" ocupava ~76px o tempo todo); no tablet
           ficava no fim de uma página de 2600px, agora fica fixa até o lg. */}
       {tab !== 'equipe' && (
-      <div className={`${dirty || saved || saving || saveError || precosPendentes ? 'fixed' : 'hidden'} above-panel-tabbar right-0 left-0 z-30 motion-safe:animate-fade-up motion-safe:[animation-duration:240ms] lg:relative lg:bottom-auto lg:mt-8 lg:block lg:animate-none`}>
+      <div className={`${dirty || saved || saving || saveError || precosPendentes ? 'fixed' : 'hidden'} above-panel-tabbar right-0 left-0 z-30 animate-toast-in lg:relative lg:bottom-auto lg:mt-8 lg:block lg:animate-none`}>
         <div className="border-mist border-t bg-paper/95 px-4 py-3 backdrop-blur-md lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
           {saveError && <p role="alert" className="mb-2 text-center text-[12px] text-red-600">{saveError}</p>}
           {/* O texto do botão muda para "Salvo", mas leitor de tela não lê troca de rótulo. */}

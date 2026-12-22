@@ -11,7 +11,7 @@ export function ReservedUnitsNotice({ units, limit, className = '' }: { units: n
   if (!limit || !nearReservedLimit(units, limit)) return null;
   const over = units > limit;
   return (
-    <div role={over ? 'alert' : 'status'} className={`border border-mist animate-fade-up rounded-2xl bg-warm/60 px-4 py-3.5 ${className}`}>
+    <div role={over ? 'alert' : 'status'} className={`border border-mist animate-toast-in rounded-2xl bg-warm/60 px-4 py-3.5 ${className}`}>
       <p className="text-[13px] font-semibold text-ink">
         {over ? `Limite de ${limit} peças por cliente` : `Perto do limite de ${limit} peças por cliente`}
       </p>

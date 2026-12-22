@@ -22,7 +22,7 @@ import type { Order, ReturnRequest } from '@/types';
 import { storeWhatsapp } from '@/lib/whatsapp';
 import { Thumb } from '@/components/ui/Thumb';
 import { fetchPublicSettings } from '@/lib/publicSettings';
-import { copyText } from '@/lib/clipboard';
+import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 
 type Troca = ReturnRequest & {
   defeito?: boolean;
@@ -368,21 +368,20 @@ export default function TrocaPage() {
 }
 
 function CopiarCodigo({ code }: { code: string }) {
-  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  function flash(s: 'copied' | 'failed') { setState(s); setTimeout(() => setState('idle'), 1800); }
+  // Clicar de novo reinicia o tempo; o aviso vai na região viva abaixo.
+  const { copied, failed, message, copy } = useCopyStatus(1800);
+  const state = copied ? 'copied' : failed ? 'failed' : 'idle';
   return (
     <>
       <button
         type="button"
-        onClick={async () => { flash(await copyText(code) ? 'copied' : 'failed'); }}
+        onClick={async () => { await copy(code, 'code', { ok: 'Código copiado', fail: 'Não deu para copiar. Selecione o código e copie.' }); }}
         className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay active:scale-[0.98]"
       >
         {state === 'copied' && <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="animate-fade-in"><polyline points="20 6 9 17 4 12"/></svg>}
         {state === 'copied' ? 'Código copiado' : state === 'failed' ? 'Selecione e copie' : 'Copiar código'}
       </button>
-      <span role="status" className="sr-only">
-        {state === 'copied' ? 'Código copiado' : state === 'failed' ? 'Não deu para copiar. Selecione o código e copie.' : ''}
-      </span>
+      <CopyStatus message={message} />
     </>
   );
 }

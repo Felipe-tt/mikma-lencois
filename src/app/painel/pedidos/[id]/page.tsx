@@ -31,6 +31,7 @@ import {
   IconHourglass, IconCheck, IconMoney, IconTrophy, IconAlert, IconX, IconPrint, IconExchange,
 } from '@/components/ui/Icon';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { RegisterReturnModal } from '@/components/painel/RegisterReturnModal';
 import { NfeCard } from '@/components/painel/NfeCard';
 import { RiskCard } from '@/components/painel/RiskCard';
@@ -250,7 +251,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   const [refundError, setRefundError] = useState<string | null>(null);
   const [restocking, setRestocking] = useState(false);
   const [restockError, setRestockError] = useState<string | null>(null);
-  const [copied, setCopied]       = useState<string | null>(null);
+  const { copied, message: copyMessage, copy: copyWithStatus } = useCopyStatus();
   const [dispatchError, setDispatchError] = useState<string | null>(null);
   const [cancellingDelivery, setCancellingDelivery] = useState(false);
   const [cancelDeliveryError, setCancelDeliveryError] = useState<string | null>(null);
@@ -358,13 +359,11 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
 
   // Só mostra "copiado" se copiou mesmo (sem permissão ou fora de HTTPS a
   // cópia falha, e antes o botão dizia que tinha copiado assim mesmo).
-  function copy(text: string, key: string) {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(key);
-      setTimeout(() => setCopied(null), 2000);
-    }).catch(() => {
+  // O aviso ao leitor de tela vai no <CopyStatus> (região viva própria).
+  async function copy(text: string, key: string) {
+    if (!(await copyWithStatus(text, key, { ok: COPY_MSG[key] ?? 'Copiado' }))) {
       void confirmDialog({ message: 'Não deu para copiar.', detail: text, alertOnly: true });
-    });
+    }
   }
 
   async function simulatePayment() {
@@ -834,12 +833,12 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                 <span>Frete</span><span className="tabular-nums">{shipping === 0 ? 'Grátis' : formatCurrency(shipping)}</span>
               </div>
               {pix > 0 && (
-                <div className="flex justify-between text-[13px] text-emerald-600">
+                <div className="flex justify-between text-[13px] text-emerald-700">
                   <span>Desconto no PIX</span><span className="tabular-nums">- {formatCurrency(pix)}</span>
                 </div>
               )}
               {coupon > 0 && (
-                <div className="flex justify-between text-[13px] text-emerald-600">
+                <div className="flex justify-between text-[13px] text-emerald-700">
                   <span>Cupom{order.couponCode ? ` ${order.couponCode}` : ''}</span><span className="tabular-nums">- {formatCurrency(coupon)}</span>
                 </div>
               )}
@@ -904,6 +903,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
 
   return (
     <div className="mx-auto max-w-5xl">
+      <CopyStatus message={copyMessage} />
       {/* Cabeçalho: de quem é, quanto, como vai e em que passo está. */}
       <div className="mb-5 flex items-start gap-2">
         <button onClick={() => router.back()} aria-label="Voltar" className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-faint transition-colors hover:bg-paper hover:text-ink">
@@ -1639,6 +1639,9 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
 
 // Pedido que chegou a receber dinheiro (pago antes de cancelar, ou pagamento
 // que caiu depois do cancelamento) não pode ser apagado.
+// Aviso lido pelo leitor de tela depois de cada botão Copiar.
+const COPY_MSG: Record<string, string> = { pix: 'Código PIX copiado', tracking: 'Código de rastreio copiado', address: 'Endereço copiado' };
+
 function hasMoneyHistory(order: Order): boolean {
   return !!order.payment?.paidAt || !!order.payment?.lateCaptureTxId;
 }

@@ -177,7 +177,7 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
           </div>
           <div className="shrink-0 text-right">
             <p className="mb-0.5 text-[10px] tracking-wide text-faint uppercase">Total</p>
-            <p className={`font-display text-xl leading-none ${confirmed ? 'text-emerald-600' : 'text-ink'}`}>{total}</p>
+            <p className={`font-display text-xl leading-none ${confirmed ? 'text-emerald-700' : 'text-ink'}`}>{total}</p>
           </div>
         </div>
 
@@ -413,7 +413,7 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
       <span className="sr-only" aria-live="polite">{copied ? 'Código PIX copiado' : ''}</span>
       {/* Próximo passo logo depois de copiar (no celular é o que falta). */}
       {justCopied && (
-        <div className="border -mt-2 w-full animate-fade-up rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3 text-[12.5px] leading-relaxed text-emerald-800 sm:hidden dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+        <div className="border -mt-2 w-full animate-toast-in rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3 text-[12.5px] leading-relaxed text-emerald-800 sm:hidden dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
           <strong className="font-semibold">Código copiado.</strong> Agora abra o app do seu banco, vá em <strong className="font-semibold">Pix › Pix Copia e Cola</strong> e cole. Ao pagar, esta tela confirma sozinha.
         </div>
       )}
