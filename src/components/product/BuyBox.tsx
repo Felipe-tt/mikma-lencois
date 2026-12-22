@@ -5,7 +5,7 @@ import { StaffPriceInsight } from './StaffPriceInsight';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { WhatsAppInline } from '@/components/contact/WhatsApp';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { formatColorName } from '@/lib/colorNameMatch';
 import Image from 'next/image';
@@ -27,7 +27,7 @@ import { useAuthModal } from '@/lib/auth/AuthModalContext';
 import { useCartCount } from '@/lib/hooks/useCartCount';
 import { savePendingPurchase, readPendingPurchase, clearPendingPurchase, type PendingPurchase } from '@/lib/pendingPurchase';
 import { SizeMeasures, lineForSize } from '@/components/product/SizeMeasures';
-import { saveTypedCep } from '@/lib/cartCep';
+import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
 import type { PackageLine } from '@/lib/packageContents';
 import { maskCep, onlyDigits } from '@/lib/masks';
 
@@ -81,6 +81,15 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
   const [shipLoading, setShipLoading] = useState(false);
   const [shipOptions, setShipOptions] = useState<ShipOption[] | null>(null);
   const [shipError, setShipError] = useState<string | null>(null);
+  // CEP da última cotação: digitar o 8º número já cota (sem precisar achar
+  // o botão; o teclado numérico do iPhone nem tem "Enter"), uma vez só.
+  const quotedCep = useRef('');
+
+  // CEP já digitado neste aparelho (outro produto, carrinho): vem
+  // preenchido até a pessoa mexer no campo. Só preenche, não cota sozinho.
+  const savedCep = useSyncExternalStore(noSubscribe, readTypedCep, () => '');
+  const [cepTouched, setCepTouched] = useState(false);
+  const cepValue = cepTouched ? cep : savedCep;
 
   const selectedVariant = product.variants.find(v => v.id === selectedVariantId);
   // O que muda entre as variações: o botão mostra só isso.
@@ -95,6 +104,12 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
     if (colorsVary && !sizesVary) return color || size;
     return [size, color].filter(Boolean).join(' · ') || SIZE_LABEL[v.size] || v.size;
   };
+  // Rótulo do "Adicionado": sem o "Único" da fronha avulsa e com a cor
+  // escrita como nos botões.
+  const addedLabel = selectedVariant
+    ? [selectedVariant.size === 'unico' ? '' : SIZE_LABEL[selectedVariant.size] ?? selectedVariant.size,
+      selectedVariant.colorName ? formatColorName(selectedVariant.colorName) : ''].filter(Boolean).join(' · ')
+    : '';
   // O que vem no pacote do tamanho escolhido (cartão da embalagem).
   const packageLine = lineForSize(packageLines, selectedVariant ? SIZE_LABEL[selectedVariant.size] ?? selectedVariant.size : undefined);
 
@@ -270,10 +285,13 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
     }
   }
 
-  async function calcShipping() {
-    const clean = onlyDigits(cep);
-    if (clean.length !== 8) { setShipError('Digite um CEP válido'); return; }
-    setShipLoading(true); setShipError(null); setShipOptions(null);
+  async function calcShipping(value = cepValue) {
+    const clean = onlyDigits(value);
+    if (clean.length !== 8) { setShipError('Digite os 8 números do CEP.'); return; }
+    quotedCep.current = clean;
+    // A cotação anterior fica na tela (apagada) até a nova chegar: a caixa
+    // não encolhe e cresce de novo a cada cálculo.
+    setShipLoading(true); setShipError(null);
     try {
       const res = await fetch(`/api/products/${product.id}/shipping-estimate`, {
         method: 'POST',
@@ -281,18 +299,20 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
         body: JSON.stringify({ destCep: clean, qty }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setShipError(data.error || 'Não foi possível calcular'); return; }
+      if (!res.ok) { setShipOptions(null); setShipError(data.error || 'Não deu para calcular o frete agora. Tente de novo em instantes.'); return; }
       setShipOptions(data.options ?? []);
       // O carrinho e o checkout aproveitam o CEP (lib/cartCep.ts).
       saveTypedCep(clean);
     } catch {
-      setShipError('Erro de conexão. Tente de novo.');
+      setShipOptions(null);
+      setShipError('Sem conexão. Confira a internet e tente de novo.');
     } finally {
       setShipLoading(false);
     }
   }
 
-  const cepMasked = maskCep(cep);
+  const cepMasked = maskCep(cepValue);
+  const busy = adding || buyingNow;
 
   if (product.variants.length === 0) {
     return <p className="text-[13px] text-faint">Nenhuma variação cadastrada para este produto.</p>;
@@ -337,7 +357,9 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
         </div>
 
         {/* Estoque */}
-        <div className={`-mt-1 flex items-center gap-2 ${urgency?.level === 'critical' ? 'animate-pulse-subtle' : ''}`}>
+        {/* Última unidade: o aviso "respira" três vezes e para (piscar sem
+            fim distrai e, passados 5 s, pede botão de pausar, WCAG 2.2.2). */}
+        <div className={`-mt-1 flex items-center gap-2 ${urgency?.level === 'critical' ? 'animate-pulse-subtle [animation-iteration-count:3]' : ''}`}>
           <span className={`h-2 w-2 shrink-0 rounded-full ${outOfStock ? 'bg-red-400' : urgency?.level === 'critical' ? 'bg-clay' : urgency?.level === 'warning' ? 'bg-amber-400' : 'bg-green-500'}`} />
           <span className={`text-[12px] font-medium ${urgency?.level === 'critical' ? 'font-semibold text-clay' : 'text-mid'}`}>
             {outOfStock ? 'Fora de estoque' : urgency ? urgency.text : 'Em estoque'}
@@ -402,7 +424,9 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
                       aria-label={unavailable ? `${variantLabel(variant)} (esgotado)` : undefined}
                       aria-pressed={isSelected}
                       className={[
-                        'relative rounded-full border px-4 py-2.5 text-[13px] font-medium transition-all duration-150',
+                        // 44px de altura (toque no celular); a troca de cor é
+                        // curta e o aperto dá um leve "afundar".
+                        'relative min-h-11 rounded-full border px-4 py-2.5 text-[13px] font-medium transition-[background-color,border-color,color,scale] duration-150 ease-out active:scale-[0.97]',
                         isSelected && unavailable
                           ? 'border-ink bg-warm text-faint'
                           : isSelected
@@ -447,17 +471,17 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
               <button
                 onClick={() => setQty(Math.max(1, qty - 1))}
                 disabled={qty <= 1}
-                className="flex h-11 w-11 items-center justify-center rounded-full text-xl font-light text-mid transition-colors hover:bg-warm hover:text-ink disabled:pointer-events-none disabled:opacity-30"
-                aria-label="Diminuir"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-xl font-light text-mid transition-[background-color,color,scale] duration-150 hover:bg-warm hover:text-ink active:scale-90 disabled:pointer-events-none disabled:opacity-30"
+                aria-label="Diminuir quantidade"
               >
                 −
               </button>
-              <span className="tabular-nums w-10 text-center text-[13px] font-semibold text-ink">{qty}</span>
+              <span aria-live="polite" className="tabular-nums w-10 text-center text-[13px] font-semibold text-ink"><span className="sr-only">Quantidade: </span>{qty}</span>
               <button
                 onClick={() => setQty(Math.min(availableStock, qty + 1))}
                 disabled={qty >= availableStock}
-                className="flex h-11 w-11 items-center justify-center rounded-full text-xl font-light text-mid transition-colors hover:bg-warm hover:text-ink disabled:pointer-events-none disabled:opacity-30"
-                aria-label="Aumentar"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-xl font-light text-mid transition-[background-color,color,scale] duration-150 hover:bg-warm hover:text-ink active:scale-90 disabled:pointer-events-none disabled:opacity-30"
+                aria-label="Aumentar quantidade"
               >
                 +
               </button>
@@ -468,29 +492,39 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
         {/* CTAs, padrão "Comprar agora" + "Adicionar ao carrinho" (Amazon).
             Em mobile essas ações moram só na barra fixa abaixo, pra não duplicar o CTA. */}
         <div className="border-mist hidden flex-col gap-2 border-t pt-5 sm:flex">
+          {/* Enquanto adiciona, o botão continua habilitado (aria-disabled e
+              o clique ignorado): desabilitar tirava o foco dele, e ao fechar
+              o "Adicionado" o foco caía no topo da página. Também não fica
+              mais cinza por um instante, o que parecia erro. */}
           <button
-            onClick={() => buyNow()}
-            disabled={outOfStock || adding || buyingNow || !selectedVariant || loading}
+            onClick={() => { if (!busy) buyNow(); }}
+            disabled={outOfStock || !selectedVariant || loading}
+            aria-disabled={busy || undefined}
             className={[
-              'w-full h-12 rounded-full text-[14px] font-semibold border transition-all duration-150 flex items-center justify-center gap-2',
+              'w-full h-12 rounded-full text-[14px] font-semibold border transition-[background-color,border-color,color,scale] duration-150 flex items-center justify-center gap-2',
               outOfStock || !selectedVariant
                 ? 'cursor-not-allowed bg-warm text-faint border-mist'
                 : buyingNow
-                ? 'cursor-wait bg-ink/80 text-paper border-ink/80'
+                ? 'cursor-wait bg-ink text-paper border-ink'
+                : adding
+                ? 'cursor-wait bg-ink text-paper border-ink'
                 : 'bg-ink text-paper border-ink hover:bg-clay hover:border-clay active:scale-[0.98]',
             ].join(' ')}
           >
-            {buyingNow ? <><span className="spinner" />Preparando…</> : <>Comprar<span className="hidden min-[380px]:inline"> agora</span></>}
+            {/* Texto num span só: com o "agora" separado, o gap do flex
+                somava ao espaço e ficava "Comprar  agora". */}
+            {buyingNow ? <><span className="spinner" />Preparando…</> : <span>Comprar<span className="hidden min-[380px]:inline"> agora</span></span>}
           </button>
           <button
-            onClick={() => addToCart()}
-            disabled={outOfStock || adding || buyingNow || !selectedVariant || loading}
+            onClick={() => { if (!busy) addToCart(); }}
+            disabled={outOfStock || !selectedVariant || loading}
+            aria-disabled={busy || undefined}
             className={[
-              'w-full h-12 rounded-full text-[14px] font-semibold border transition-all duration-150 flex items-center justify-center gap-2',
+              'w-full h-12 rounded-full text-[14px] font-semibold border transition-[background-color,border-color,color,scale] duration-150 flex items-center justify-center gap-2',
               outOfStock || !selectedVariant
                 ? 'cursor-not-allowed bg-warm text-faint border-mist'
-                : adding
-                ? 'cursor-wait bg-warm text-faint border-mist'
+                : busy
+                ? 'cursor-wait bg-paper text-ink border-ink'
                 : 'bg-paper text-ink border-ink hover:bg-warm active:scale-[0.98]',
             ].join(' ')}
           >
@@ -536,21 +570,30 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
           <div className="flex gap-2">
             <input
               value={cepMasked}
-              onChange={e => setCep(e.target.value)}
+              onChange={e => {
+                setCep(e.target.value);
+                setCepTouched(true);
+                setShipError(null);
+                const d = onlyDigits(e.target.value);
+                if (d.length === 8 && d !== quotedCep.current && !shipLoading) calcShipping(d);
+              }}
               onKeyDown={e => { if (e.key === 'Enter') calcShipping(); }}
               placeholder="00000-000"
               aria-label="CEP para calcular o frete"
+              aria-invalid={shipError ? true : undefined}
+              aria-describedby={shipError ? `frete-erro-${product.id}` : undefined}
               inputMode="numeric"
               autoComplete="postal-code"
               maxLength={9}
-              className="border border-mist bg-paper h-11 min-w-0 flex-1 appearance-none rounded-full px-4 text-[13px] text-ink transition-[border-color,box-shadow] placeholder:text-faint focus:border-clay/60 focus:ring-2 focus:ring-clay/[0.12] focus:outline-none"
+              className={`border bg-paper h-11 min-w-0 flex-1 appearance-none rounded-full px-4 text-[13px] text-ink transition-[border-color,box-shadow] placeholder:text-faint focus:ring-2 focus:outline-none ${shipError ? 'border-red-400 focus:ring-red-400/20' : 'border-mist focus:border-clay/60 focus:ring-clay/[0.12]'}`}
             />
+            {/* Largura fixa: o spinner no lugar do texto não muda o botão. */}
             <button
-              onClick={calcShipping}
-              disabled={shipLoading}
-              className="border h-11 shrink-0 rounded-full border-ink px-5 text-[12px] font-semibold text-ink transition-colors hover:bg-warm disabled:opacity-50"
+              onClick={() => { if (!shipLoading) calcShipping(); }}
+              aria-disabled={shipLoading || undefined}
+              className="border flex h-11 w-[6.25rem] shrink-0 items-center justify-center rounded-full border-ink text-[12px] font-semibold text-ink transition-[background-color,scale] duration-150 hover:bg-warm active:scale-[0.97] aria-disabled:cursor-wait"
             >
-              {shipLoading ? '…' : 'Calcular'}
+              {shipLoading ? <><span className="spinner-dark" aria-hidden="true" /><span className="sr-only">Calculando</span></> : 'Calcular'}
             </button>
           </div>
           <a
@@ -561,10 +604,13 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
             Não sei meu CEP
           </a>
 
-          {shipError && <p role="alert" className="mt-2 text-[12px] text-red-600">{shipError}</p>}
+          {shipError && <p id={`frete-erro-${product.id}`} role="alert" className="mt-2 text-[12px] text-red-600">{shipError}</p>}
 
+          {/* Região viva: o leitor de tela anuncia as opções quando chegam.
+              Recalculando, a lista anterior fica apagada até a nova. */}
+          <div aria-live="polite" aria-busy={shipLoading || undefined}>
           {shipOptions && shipOptions.length > 0 && (
-            <div className="border border-mist mt-3 flex flex-col divide-y divide-mist overflow-hidden rounded-2xl">
+            <div className={`border border-mist mt-3 flex animate-fade-in flex-col divide-y divide-mist overflow-hidden rounded-2xl transition-opacity duration-150 ${shipLoading ? 'opacity-50' : ''}`}>
               {shipOptions.map((o, i) => (
                 <div key={i} className="flex items-center justify-between px-3 py-2.5">
                   <div>
@@ -586,8 +632,9 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
             </div>
           )}
           {shipOptions && shipOptions.length === 0 && (
-            <p className="mt-2 text-[12px] text-faint">Não entregamos nesse CEP no momento.</p>
+            <p className="mt-2 text-[12px] text-mid">Ainda não entregamos nesse CEP. Confira o número ou chame a gente no WhatsApp.</p>
           )}
+          </div>
         </div>
       </div>
 
@@ -605,10 +652,13 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
         </div>
         {!outOfStock && (
           <button
-            onClick={() => addToCart()}
-            disabled={adding || buyingNow || !selectedVariant || loading}
+            onClick={() => { if (!busy) addToCart(); }}
+            disabled={!selectedVariant || loading}
+            aria-disabled={busy || undefined}
             aria-label="Adicionar ao carrinho"
-            className="border flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border-ink px-3 text-[13px] font-semibold text-ink transition-all hover:bg-warm active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 min-[380px]:px-4"
+            // Largura mínima do texto: trocar "Adicionar" pelo spinner não
+            // encolhe o botão nem empurra o "Comprar agora".
+            className="border flex h-11 min-w-[7.25rem] shrink-0 items-center justify-center gap-1.5 rounded-full border-ink px-3 text-[13px] font-semibold text-ink transition-[background-color,scale] duration-150 hover:bg-warm active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 aria-disabled:cursor-wait min-[380px]:px-4"
           >
             {/* Só o ícone parecia "ir para o carrinho" ao lado do Comprar agora. */}
             {adding ? (
@@ -629,16 +679,17 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
               input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
               input?.focus({ preventScroll: true });
             }}
-            className="border h-11 flex-1 rounded-full border-ink text-[14px] font-semibold text-ink transition-transform duration-150 active:scale-[0.98]"
+            className="border h-11 flex-1 rounded-full border-ink text-[14px] font-semibold text-ink transition-[background-color,scale] duration-150 hover:bg-warm active:scale-[0.98]"
           >
             Avise-me quando chegar
           </button>
         ) : (
         <button
-          onClick={() => buyNow()}
-          disabled={outOfStock || adding || buyingNow || !selectedVariant || loading}
+          onClick={() => { if (!busy) buyNow(); }}
+          disabled={outOfStock || !selectedVariant || loading}
+          aria-disabled={busy || undefined}
           className={[
-            'flex-1 h-11 whitespace-nowrap px-3 min-[380px]:px-4 rounded-full text-[14px] font-semibold transition-[background-color,transform] duration-150',
+            'flex-1 h-11 whitespace-nowrap px-3 min-[380px]:px-4 rounded-full text-[14px] font-semibold transition-[background-color,scale] duration-150 aria-disabled:cursor-wait',
             outOfStock || !selectedVariant
               ? 'cursor-not-allowed bg-warm text-faint'
               : 'bg-ink text-paper active:scale-[0.98]',
@@ -682,9 +733,12 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-[13.5px] leading-snug font-medium text-ink">{product.name}</p>
+                  {/* Mesmo rótulo da página: sem "Único" na fronha avulsa e com
+                      a cor escrita como no botão; a fronha trocada aparece. */}
                   {selectedVariant && (
-                    <p className="mt-0.5 truncate text-[12px] text-mid">{SIZE_LABEL[selectedVariant.size] ?? selectedVariant.size}{selectedVariant.colorName ? ` · ${selectedVariant.colorName}` : ''}</p>
+                    <p className="mt-0.5 truncate text-[12px] text-mid">{addedLabel}</p>
                   )}
+                  {note && <p className="mt-0.5 truncate text-[12px] text-mid">{note}</p>}
                   <p className="tabular-nums mt-1 text-[12.5px] text-ink">{addedQty} × {formatCurrency(product.price)}</p>
                 </div>
               </div>
@@ -717,3 +771,5 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
 function PixIcon({ className = '' }: { className?: string }) {
   return <svg width="14" height="14" viewBox="0 0 512 512" className={`shrink-0 fill-[#32BCAD] ${className}`} aria-hidden="true"><path d="M242.4 292.5C247.8 287.1 257.1 287.1 262.5 292.5L339.5 369.5C353.7 383.7 372.6 391.5 392.6 391.5H407.7L310.6 488.6C280.3 518.1 231.1 518.1 200.8 488.6L103.3 391.2H112.6C132.6 391.2 151.5 383.4 165.7 369.2L242.4 292.5zM262.5 218.9C256.1 224.4 247.9 224.5 242.4 218.9L165.7 142.2C151.5 127.1 132.6 120.2 112.6 120.2H103.3L200.7 22.76C231.1-7.586 280.3-7.586 310.6 22.76L407.8 119.9H392.6C372.6 119.9 353.7 127.7 339.5 141.9L262.5 218.9zM112.6 142.7C126.4 142.7 139.1 148.3 149.7 158.1L226.4 234.8C233.6 241.1 243 245.6 252.5 245.6C261.9 245.6 271.3 241.1 278.5 234.8L355.5 157.8C365.3 148.1 378.8 142.5 392.6 142.5H430.3L488.6 200.8C518.9 231.1 518.9 280.3 488.6 310.6L430.3 368.9H392.6C378.8 368.9 365.3 363.3 355.5 353.5L278.5 276.5C264.6 262.6 240.3 262.6 226.4 276.6L149.7 353.2C139.1 363 126.4 368.6 112.6 368.6H80.78L22.76 310.6C-7.586 280.3-7.586 231.1 22.76 200.8L80.78 142.7H112.6z"/></svg>;
 }
+
+const noSubscribe = () => () => {};

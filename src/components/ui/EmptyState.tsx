@@ -39,7 +39,7 @@ export function EmptyState({ icon, title, description, actions, className = '' }
               return <Link key={i} href={action.href} className={cls}>{action.label}</Link>;
             }
             return (
-              <button key={i} onClick={action.onClick} className={cls}>{action.label}</button>
+              <button key={i} type="button" onClick={action.onClick} className={cls}>{action.label}</button>
             );
           })}
         </div>

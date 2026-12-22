@@ -2,6 +2,7 @@ import { Agenda, type Caixa, type Janela, inteiroPara, paraVideo, pequeno } from
 import { criarRecorte, recorte2d, type Quadro, type Recorte } from './recorte';
 import { focosDoMapa, nitidez } from './atencao';
 import type { Achado, Ponto } from './detector';
+import { degrauAbaixo, dormir, Orcamento, perfilDo, type Perfil } from './aparelho';
 
 /**
  * O leitor rápido, para o Chrome do Android (BarcodeDetector, que usa o ML
@@ -24,7 +25,11 @@ import type { Achado, Ponto } from './detector';
  *   da busca às cegas pelos cantos. Se um lugar desses não lê, a câmera
  *   foca nele sozinha e, se nem assim ler, pede o zoom da câmera por uns
  *   segundos. O mesmo mapa diz quando o quadro borrou;
- * - se o aparelho não dá conta do 4K, pede para a câmera baixar.
+ * - o ritmo segue o aparelho (aparelho.ts): no máximo tantas passadas por
+ *   segundo e uma parte do tempo, e a passada lenta espaça a próxima. Assim
+ *   sobra núcleo e GPU para a câmera e a tela no celular fraco;
+ * - se as passadas continuam lentas, pede para a câmera descer um degrau
+ *   de resolução (e de novo, se for preciso).
  */
 type Nativo = {
   detect(src: ImageBitmapSource): Promise<Array<{ rawValue: string; cornerPoints?: Ponto[]; boundingBox?: DOMRectReadOnly }>>
@@ -40,12 +45,10 @@ const LEITORES = 2;
 const SEGUIR_MS = 1200;
 /** Tamanho das etiquetas vistas nesse tempo define a passada `inteiro`. */
 const TAMANHO_MS = 2500;
-/** Passada mais lenta que isso, na média, com vídeo acima de Full HD: baixa a resolução. */
+/** Passada mais lenta que isso, na média: a câmera desce um degrau de resolução. */
 const LENTO_MS = 110;
 /** Quanto tempo cada prova de leitores em paralelo dura. */
 const PROVA_MS = 2500;
-/** De quanto em quanto tempo a GPU refaz o mapa de atenção. */
-const MAPA_MS = 120;
 /** Um foco que fica esse tempo sem ser lido pede para a câmera focar nele. */
 const FOCO_TEIMOSO_MS = 700;
 /** Intervalo mínimo entre dois pedidos de foco. */
@@ -85,8 +88,9 @@ function caixa(c: Ponto[]): Caixa {
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 
-export async function aquecer(Ctor: NativoCtor): Promise<Nativo[]> {
-  const ds = Array.from({ length: LEITORES }, () => new Ctor({ formats: ['qr_code'] }));
+/** Cria e aquece `n` leitores (o celular fraco fica com um só: cada um ocupa memória). */
+export async function aquecer(Ctor: NativoCtor, n = LEITORES): Promise<Nativo[]> {
+  const ds = Array.from({ length: Math.max(1, Math.min(n, LEITORES)) }, () => new Ctor({ formats: ['qr_code'] }));
   try {
     const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(64, 64) : Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
     const bmp = await createImageBitmap(c);
@@ -132,10 +136,18 @@ export type OpcoesMotor = {
   aoFocar?: (p: { x: number; y: number }) => void
   /** Ponto (fração do vídeo) de um QR pequeno que não lê nem focando: vale o zoom da câmera. */
   aoAmpliar?: (p: { x: number; y: number }) => void
+  /** Ritmo e limites do aparelho (aparelho.ts); sem ele, o do nível médio. */
+  perfil?: Perfil
 };
 
-export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Achado[]) => void, opts: OpcoesMotor = {}) {
+export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[]) => void, opts: OpcoesMotor = {}) {
+  const perfil = opts.perfil ?? perfilDo('medio');
+  const leitores = todos.slice(0, Math.max(1, perfil.leitores));
+  const MAPA_MS = perfil.mapaMs;
+  const orcamento = new Orcamento(perfil.ocupacao, perfil.maxPorS);
   let parar = false;
+  let pausado = false;
+  let acordarPausa: Array<() => void> = [];
   let recorte: Recorte = criarRecorte();
   let falhasRecorte = 0;
   const agenda = new Agenda();
@@ -200,7 +212,9 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
     }
   }
   let janelaT0 = performance.now(), janelaN = 0;
-  let pedidoBaixar = false;
+  /** Largura do vídeo quando pediu para baixar: só pede de novo depois que a câmera trocou. */
+  let baixouDe = 0;
+  let passadasDesdeBaixar = 0;
 
   // Prova de leitores em paralelo: 1 por PROVA_MS, depois 2. Em muito
   // celular o ML Kit lê um por vez, e o segundo só disputa GPU com a tela.
@@ -263,15 +277,17 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
     return null;
   }
 
-  async function passada(d: Nativo, q: Quadro, j: Janela) {
+  /** Devolve quanto a passada levou (recorte + leitura), em ms. */
+  async function passada(d: Nativo, q: Quadro, j: Janela): Promise<number> {
     let bmp: ImageBitmap;
+    const inicio = performance.now();
     const soltar = fonte.segurar(q);
     try {
       bmp = await recorte.tirar(q, j);
       falhasRecorte = 0;
     } catch {
       if (++falhasRecorte >= 3) { recorte.fechar(); recorte = recorte2d(); }
-      return;
+      return performance.now() - inicio;
     } finally {
       soltar();
     }
@@ -280,15 +296,19 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
     try { r = await d.detect(bmp); } catch { /* quadro ruim */ } finally { bmp.close(); }
     const agora = performance.now();
     const ms = agora - t0;
-    if (parar) return;
+    const total = agora - inicio;
+    if (parar) return total;
 
     est.passadas++;
     est.mediaMs = est.mediaMs ? est.mediaMs * 0.9 + ms * 0.1 : ms;
     janelaN++;
     if (agora - janelaT0 > 1000) { est.porSegundo = janelaN * 1000 / (agora - janelaT0); janelaT0 = agora; janelaN = 0; }
     contarProva(agora);
-    if (!pedidoBaixar && opts.baixar && est.passadas > 40 && est.mediaMs > LENTO_MS && Math.max(q.w, q.h) > 1920) {
-      pedidoBaixar = true;
+    orcamento.registrar(total);
+    passadasDesdeBaixar++;
+    if (opts.baixar && passadasDesdeBaixar > 40 && orcamento.mediaMs > LENTO_MS && q.w !== baixouDe && degrauAbaixo(q.w, q.h)) {
+      baixouDe = q.w;
+      passadasDesdeBaixar = 0;
       opts.baixar();
     }
 
@@ -312,24 +332,38 @@ export function iniciarMotor(leitores: Nativo[], fonte: Fonte, aoAchar: (a: Acha
       est.janelas[nome] = (est.janelas[nome] ?? 0) + achados.length;
     }
     aoAchar(achados);
+    return total;
   }
 
   async function trabalhar(d: Nativo, i: number) {
     while (!parar) {
+      if (pausado) { await new Promise<void>(r => acordarPausa.push(r)); continue; }
       if (i >= ativos) { await new Promise<void>(r => acordarSlots.push(r)); continue; }
       const q = fonte.atual();
       const j = q && escolher(q);
       if (!q || !j) { await fonte.esperar(); continue; }
-      await passada(d, q, j);
+      const ms = await passada(d, q, j);
+      // Um quadro por vez e com folga: a câmera e a tela ficam com o resto.
+      const espera = orcamento.espera(ms, ativos);
+      if (espera > 0 && !parar) await dormir(espera);
     }
   }
   leitores.forEach((d, i) => void trabalhar(d, i));
 
   return {
     estatistica: () => est,
+    /** Para de ler sem fechar nada (aba escondida, página salvando); `false` volta. */
+    pausar(p: boolean) {
+      pausado = p;
+      if (p) return;
+      const a = acordarPausa;
+      acordarPausa = [];
+      for (const f of a) f();
+    },
     parar() {
       parar = true;
       mudarAtivos(0);
+      this.pausar(false);
       recorte.fechar();
     },
   };

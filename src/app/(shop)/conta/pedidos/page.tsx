@@ -36,7 +36,7 @@ const LABELS: Record<string, string> = {
   payment_expired: 'PIX expirado',
   paid:            'Pago',
   preparing:       'Em preparo',
-  shipped:         'Em rota',
+  shipped:         'A caminho',
   delivered:       'Entregue',
   cancelled:       'Cancelado',
 };
@@ -59,14 +59,16 @@ export default function PedidosPage() {
   const [copiedId, setCopiedId]       = useState<string | null>(null);
   const [listError, setListError]     = useState(false);
   const [pageSize, setPageSize]       = useState(PAGE);
+  // "Ver pedidos mais antigos" esperando a lista maior chegar.
+  const [moreLoading, setMoreLoading] = useState(false);
 
   useEffect(() => {
     if (loading) return;
     if (!user) { setReturnTo('/conta/pedidos'); router.replace('/entrar'); return; }
     return onSnapshot(
       query(collection(db, 'orders'), where('userId', '==', user.uid), orderBy('createdAt', 'desc'), limit(pageSize)),
-      snap => { setOrders(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order))); setOL(false); setListError(false); },
-      () => { setOL(false); setListError(true); }
+      snap => { setOrders(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order))); setOL(false); setListError(false); setMoreLoading(false); },
+      () => { setOL(false); setListError(true); setMoreLoading(false); }
     );
   }, [user, loading, router, pageSize]);
 
@@ -233,8 +235,11 @@ export default function PedidosPage() {
                           setTimeout(() => setCopiedId(c => (c === order.id ? null : c)), 2000);
                         }
                       }}
-                      className="-mr-2 inline-flex min-h-11 shrink-0 items-center px-2 text-[11px] font-semibold text-clay transition-colors hover:text-clay-d"
+                      aria-label={copiedId === order.id ? 'Código copiado' : `Copiar código de rastreio ${order.delivery.trackingCode}`}
+                      aria-live="polite"
+                      className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 px-2 text-[11px] font-semibold text-clay transition-colors hover:text-clay-d"
                     >
+                      {copiedId === order.id && <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="animate-fade-in"><polyline points="20 6 9 17 4 12"/></svg>}
                       {copiedId === order.id ? 'Copiado' : 'Copiar'}
                     </button>
                   </div>
@@ -255,7 +260,7 @@ export default function PedidosPage() {
                     </div>
 
                     {actionError[order.id] && (
-                      <p className="mb-3 text-xs text-red-600">{actionError[order.id]}</p>
+                      <p role="alert" className="mb-3 animate-fade-in text-xs text-red-700">{actionError[order.id]}</p>
                     )}
 
                     <div className="flex items-center gap-3">
@@ -272,7 +277,7 @@ export default function PedidosPage() {
                       <button
                         onClick={() => handleCancel(order)}
                         disabled={actionOrderId === order.id}
-                        className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-mid underline underline-offset-2 transition-colors hover:text-red-600"
+                        className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-mid underline underline-offset-2 transition-colors hover:text-red-600 disabled:opacity-50"
                       >
                         Cancelar pedido
                       </button>
@@ -280,23 +285,25 @@ export default function PedidosPage() {
                   </div>
                 )}
 
-                {/* Link para detalhe */}
-                {order.status !== 'pending_payment' && (
-                  <div className="border-mist border-t px-5 py-1 sm:px-6">
-                    <Link href={`/pedidos/${order.id}`} className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-mid transition-colors hover:text-clay">
-                      Ver detalhes
-                    </Link>
-                  </div>
-                )}
+                {/* Link para detalhe (também no aguardando pagamento: antes não
+                    havia como abrir o pedido por aqui para ver itens e endereço). */}
+                <div className="border-mist border-t px-5 py-1 sm:px-6">
+                  <Link href={`/pedidos/${order.id}`} className="group inline-flex min-h-11 items-center gap-1 text-xs font-medium text-mid transition-colors hover:text-clay">
+                    Ver detalhes
+                    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-150 group-hover:translate-x-0.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </Link>
+                </div>
               </div>
             ))}
             {orders.length >= pageSize && (
               <button
                 type="button"
-                onClick={() => setPageSize(n => n + PAGE)}
-                className="border border-mist bg-paper min-h-11 w-full rounded-xl text-[13px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink"
+                onClick={() => { setMoreLoading(true); setPageSize(n => n + PAGE); }}
+                disabled={moreLoading}
+                aria-busy={moreLoading}
+                className="border border-mist bg-paper inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-[13px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink disabled:cursor-wait"
               >
-                Ver pedidos mais antigos
+                {moreLoading ? <><span className="spinner-dark h-3.5 w-3.5" aria-hidden="true" /> Carregando…</> : 'Ver pedidos mais antigos'}
               </button>
             )}
           </div>

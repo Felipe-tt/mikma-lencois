@@ -111,3 +111,46 @@ for (const { nome, tema, tela } of VARIACOES) {
     });
   });
 }
+
+test.describe('teclado e movimento', () => {
+  test.beforeEach(async ({ context }) => { await prepare(context); });
+
+  test('lista de opções (Ordenar) funciona só com o teclado', async ({ page }) => {
+    await page.goto('/produtos');
+    const botao = page.getByRole('combobox', { name: 'Ordenar produtos' });
+    await botao.focus();
+    await page.keyboard.press('Enter');
+    const lista = page.getByRole('listbox');
+    await expect(lista).toBeFocused();
+    // Esc fecha só a lista e o foco volta ao botão.
+    await page.keyboard.press('Escape');
+    await expect(lista).toHaveCount(0);
+    await expect(botao).toBeFocused();
+    // Setas escolhem a opção, Enter confirma.
+    await page.keyboard.press('ArrowDown');
+    await expect(lista).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(lista).toHaveAttribute('aria-activedescendant', /opt-1$/);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/ordem=preco_asc/);
+    await expect(botao).toBeFocused();
+    await expect(botao).toHaveText(/Menor preço/);
+  });
+
+  test.describe('movimento reduzido', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+    test('spinner continua girando devagar e o skeleton fica parado', async ({ page }) => {
+      await page.goto('/sobre');
+      const estilos = await page.evaluate(() => {
+        document.body.insertAdjacentHTML('beforeend', '<span id="e2e-spin" class="spinner"></span><div id="e2e-sk" class="skeleton" style="height:20px"></div>');
+        const spin = getComputedStyle(document.getElementById('e2e-spin')!);
+        const sk = getComputedStyle(document.getElementById('e2e-sk')!, '::after');
+        return { spin: spin.animationName, spinDur: spin.animationDuration, sk: sk.animationName };
+      });
+      expect(estilos.spin).toBe('spin');
+      expect(estilos.spinDur).toBe('2.5s');
+      expect(estilos.sk).toBe('none');
+    });
+  });
+});
