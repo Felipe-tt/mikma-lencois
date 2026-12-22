@@ -13,6 +13,8 @@ import { Overlay } from '@/components/ui/Overlay';
 import { collection, getDocs, orderBy, query, limit as fbLimit } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import type { Product } from '@/types';
+import { withStorePrice } from '@/lib/productInternal';
+import { loadInternalStorePrices } from '@/lib/productInternalClient';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { Thumb } from '@/components/ui/Thumb';
 
@@ -69,7 +71,8 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
             <button
               key={p.id}
               type="button"
-              onClick={() => onPick(p)}
+              // Com o preço da loja física, que fica no interno (lib/productInternal).
+              onClick={() => { void loadInternalStorePrices([p.id]).then(m => onPick(withStorePrice(p, m.get(p.id)))); }}
               className="flex w-full items-center gap-3 border-b border-mist/50 px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-warm"
             >
               {p.images?.[0] ? (

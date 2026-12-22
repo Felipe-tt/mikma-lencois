@@ -6,6 +6,20 @@ import { verifyAuth, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { SHARE_DAYS } from '@/lib/sharedCart';
 
+type Tx = Parameters<Parameters<typeof adminDb.runTransaction>[0]>[0];
+
+/**
+ * sharedCarts/{token} deste dono, ou null. O token vem de carts/{uid}, que o
+ * próprio cliente grava pelo navegador (regra isSelf): sem esta conferência,
+ * quem pusesse ali o token do link de outra pessoa renovava esse link
+ * apontando para o próprio carrinho, ou apagava o link dela.
+ */
+async function linkDoDono(tx: Tx, token: unknown, uid: string) {
+  if (typeof token !== 'string' || !token || token.includes('/')) return null;
+  const ref = adminDb.collection('sharedCarts').doc(token);
+  return (await tx.get(ref)).data()?.uid === uid ? ref : null;
+}
+
 /** POST: cria (ou troca) o link "Montar junto" do carrinho. DELETE: desliga. */
 export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req);
@@ -19,8 +33,8 @@ export async function POST(req: NextRequest) {
   const fullName = String((await adminDb.collection('users').doc(uid).get()).data()?.name ?? auth.decoded.name ?? '');
   const ownerName = fullName.trim().split(/\s+/)[0]?.slice(0, 24) ?? '';
   await adminDb.runTransaction(async tx => {
-    const old = (await tx.get(cartRef)).data()?.share?.token;
-    if (typeof old === 'string' && old) tx.delete(adminDb.collection('sharedCarts').doc(old));
+    const old = await linkDoDono(tx, (await tx.get(cartRef)).data()?.share?.token, uid);
+    if (old) tx.delete(old);
     tx.set(adminDb.collection('sharedCarts').doc(token), { uid, expiresAt });
     // set com merge mescla mapas: o share antigo sai antes.
     tx.set(cartRef, { userId: uid, share: FieldValue.delete() }, { merge: true });
@@ -38,7 +52,9 @@ export async function PATCH(req: NextRequest) {
   const ok = await adminDb.runTransaction(async tx => {
     const share = (await tx.get(cartRef)).data()?.share;
     if (!share?.token || share.paidAt) return false;
-    tx.set(adminDb.collection('sharedCarts').doc(share.token), { uid: auth.decoded.uid, expiresAt });
+    const link = await linkDoDono(tx, share.token, auth.decoded.uid);
+    if (!link) return false;
+    tx.set(link, { uid: auth.decoded.uid, expiresAt });
     tx.update(cartRef, { 'share.expiresAt': expiresAt });
     return true;
   });
@@ -63,8 +79,8 @@ export async function DELETE(req: NextRequest) {
   if (!auth.ok) return auth.response;
   const cartRef = adminDb.collection('carts').doc(auth.decoded.uid);
   await adminDb.runTransaction(async tx => {
-    const old = (await tx.get(cartRef)).data()?.share?.token;
-    if (typeof old === 'string' && old) tx.delete(adminDb.collection('sharedCarts').doc(old));
+    const old = await linkDoDono(tx, (await tx.get(cartRef)).data()?.share?.token, auth.decoded.uid);
+    if (old) tx.delete(old);
     tx.set(cartRef, { share: FieldValue.delete() }, { merge: true });
   });
   return NextResponse.json({ ok: true });

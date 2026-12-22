@@ -30,6 +30,8 @@ const env = {
   NEXT_PUBLIC_FIREBASE_API_KEY: 'e2e-fake-api-key',
   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: 'localhost',
   NEXT_PUBLIC_FIREBASE_EMULATORS: '1',
+  // Bucket do emulador do Storage: o servidor grava as fotos da troca.
+  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: 'demo-mikma.appspot.com',
   FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080',
   FIREBASE_AUTH_EMULATOR_HOST: process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099',
   FIREBASE_CLIENT_EMAIL: 'e2e@demo-mikma.iam.gserviceaccount.com',

@@ -80,3 +80,19 @@ export function estornoTotalAnterior(p: Pagamento | undefined, returnId: string)
   if (p?.refundStatus !== 'done') return null;
   return p.refundForReturn === returnId ? 'desta' : 'outro';
 }
+
+/** Tabela da AbacatePay: PIX de saída R$ 0,80. */
+const TAXA_PIX_SAIDA_PADRAO = 80;
+/** Acima disso não é taxa de PIX: valor gravado errado ou de propósito. */
+const TAXA_PIX_SAIDA_MAX = 500;
+
+/**
+ * Taxa somada ao PIX da devolução (o cliente recebe o valor cheio). Vem das
+ * settings, que a equipe grava pelo navegador: fora de 0 a R$ 5,00 vale a
+ * da tabela. Antes qualquer número passava, e um valor alto saía junto com
+ * o PIX, por cima do teto do pedido.
+ */
+export function taxaPixSaida(salva: unknown): number {
+  const n = typeof salva === 'number' ? salva : Number.NaN;
+  return Number.isInteger(n) && n >= 0 && n <= TAXA_PIX_SAIDA_MAX ? n : TAXA_PIX_SAIDA_PADRAO;
+}

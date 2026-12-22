@@ -609,6 +609,39 @@ const devolveTudo = (vendidos: NfeOrderItem[], items: NfeOrderItem[]) =>
 const nfeDevSlot = (env: NfeEnvironment, returnId: string) => `${env === 'producao' ? 'nfeDev' : 'nfeDevTeste'}.${returnId}`;
 
 /**
+ * Peças desta devolução que passam do que a venda teve, contando as que já
+ * saíram em outra nota de devolução do mesmo ambiente (autorizada ou a
+ * caminho). A troca registrada pela equipe vai direto ao banco, sem a
+ * conferência que o cliente tem: sem isto, a mesma peça (ou peça que nem
+ * foi vendida, com preço digitado) virava nota de devolução de novo.
+ * Devolve o nome da primeira peça fora da conta, ou null.
+ */
+async function pecaAlemDaVenda(order: Record<string, unknown>, env: NfeEnvironment, key: string, vendidos: NfeOrderItem[], items: NfeOrderItem[]): Promise<string | null> {
+  const vendido = new Map<string, number>();
+  for (const v of vendidos) vendido.set(v.sku, (vendido.get(v.sku) ?? 0) + v.quantity);
+  const notas = (order[env === 'producao' ? 'nfeDev' : 'nfeDevTeste'] ?? {}) as Record<string, NfeRecord | undefined>;
+  const outras = Object.entries(notas)
+    .filter(([k, r]) => k !== key && (r?.status === 'autorizada' || r?.status === 'processando'))
+    .map(([k]) => k);
+  // Nota do pedido inteiro já saiu: nada mais volta.
+  if (outras.includes('cancelamento')) return items[0]?.productName ?? items[0]?.sku ?? 'peça';
+  const saiu = new Map<string, number>();
+  const docs = await Promise.all(outras.map(k => adminDb.collection('returns').doc(k).get()));
+  for (const d of docs) {
+    for (const i of ((d.data()?.items ?? []) as NfeOrderItem[])) saiu.set(i.sku, (saiu.get(i.sku) ?? 0) + (Number(i.quantity) || 0));
+  }
+  const pedidas = new Map<string, number>();
+  for (const i of items) {
+    if (!Number.isInteger(i.quantity) || i.quantity <= 0) return i.productName ?? i.sku;
+    pedidas.set(i.sku, (pedidas.get(i.sku) ?? 0) + i.quantity);
+  }
+  for (const i of items) {
+    if ((pedidas.get(i.sku) ?? 0) + (saiu.get(i.sku) ?? 0) > (vendido.get(i.sku) ?? 0)) return i.productName ?? i.sku;
+  }
+  return null;
+}
+
+/**
  * Nota de devolução (entrada) das peças que o cliente devolveu, referenciando
  * a nota da venda do mesmo ambiente. Uma por troca/devolução, com a mesma
  * numeração e as mesmas garantias da nota de venda.
@@ -653,6 +686,15 @@ export async function issueNfeDevolucao(orderId: string, key: string, env: NfeEn
   if (current?.status === 'autorizada' || current?.status === 'denegada' || current?.status === 'inutilizada') return current.status;
   if (current?.status === 'processando' && current.chave) return reconcile(orderId, env, current, cert, config, true, slot);
   semCertificadoVencido(vencido);
+  if (key === 'cancelamento') {
+    const notas = (order[env === 'producao' ? 'nfeDev' : 'nfeDevTeste'] ?? {}) as Record<string, NfeRecord | undefined>;
+    if (Object.entries(notas).some(([k, r]) => k !== key && (r?.status === 'autorizada' || r?.status === 'processando'))) {
+      throw new NfeError('Este pedido já tem nota de devolução de parte das peças: a do pedido inteiro devolveria essas peças de novo.', 409);
+    }
+  } else {
+    const alem = await pecaAlemDaVenda(order, env, key, vendidos, items);
+    if (alem) throw new NfeError(`"${alem}" passa do que foi vendido neste pedido (ou já saiu em outra nota de devolução). Confira as peças da troca.`, 409);
+  }
 
   const customer = await loadCustomer(order);
   const nfeOrder = { id: orderId, ...order } as NfeOrder;

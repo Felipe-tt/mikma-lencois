@@ -5,8 +5,8 @@ import {
   assertSucceeds,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { setDoc, getDoc, getDocs, updateDoc, deleteDoc, deleteField, doc, collection, query, where, Timestamp } from 'firebase/firestore';
-import { beforeAll, afterAll, beforeEach, describe, it } from 'vitest';
+import { setDoc, getDoc, getDocs, updateDoc, deleteDoc, deleteField, doc, collection, query, where, documentId, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 // Equipe entra com verificação em duas etapas (as regras exigem, ver
 // hasSecondFactor em firestore.rules); aqui, código do app autenticador.
@@ -186,7 +186,7 @@ describe('orders/{orderId}/interno/custos', () => {
 });
 
 describe('products/{productId}', () => {
-  it('leitura pública, sem precisar de login', async () => {
+  it('produto à venda: leitura pública, sem precisar de login', async () => {
     const anon = testEnv.unauthenticatedContext();
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'products/p1'), { name: 'Lençol', active: true });
@@ -212,6 +212,92 @@ describe('products/{productId}', () => {
     await assertSucceeds(
       updateDoc(doc(seller.firestore(), 'products/p1'), { price: 9000 })
     );
+  });
+
+  it('CRÍTICO: produto inativo (fora do catálogo) só a equipe lê', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'products/off'), { name: 'Escondido', active: false });
+      await setDoc(doc(ctx.firestore(), 'products/semCampo'), { name: 'Sem active' });
+    });
+    const anon = testEnv.unauthenticatedContext().firestore();
+    const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' }).firestore();
+    const semMfa = testEnv.authenticatedContext('seller2', { role: 'seller' }).firestore();
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore();
+    for (const db of [anon, buyer, semMfa]) {
+      await assertFails(getDoc(doc(db, 'products/off')));
+      await assertFails(getDoc(doc(db, 'products/semCampo')));
+    }
+    await assertSucceeds(getDoc(doc(seller, 'products/off')));
+    await assertSucceeds(getDoc(doc(seller, 'products/semCampo')));
+  });
+
+  it('consulta de fora só com active == true', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'products/p1'), { name: 'Lençol', active: true });
+      await setDoc(doc(ctx.firestore(), 'products/off'), { name: 'Escondido', active: false });
+    });
+    const anon = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDocs(collection(anon, 'products')));
+    const snap = await assertSucceeds(getDocs(query(collection(anon, 'products'), where('active', '==', true))));
+    expect(snap.docs.map(d => d.id)).toEqual(['p1']);
+    // Por id com `in`, a consulta é recusada inteira se um deles estiver
+    // fora do catálogo: carrinho e checkout leem um a um (shopProductsClient).
+    await assertFails(getDocs(query(collection(anon, 'products'), where(documentId(), 'in', ['p1', 'off']), where('active', '==', true))));
+    await assertSucceeds(getDoc(doc(anon, 'products/p1')));
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore();
+    await assertSucceeds(getDocs(collection(seller, 'products')));
+  });
+
+  it('CRÍTICO: preço da loja física (interno/loja) só a equipe lê e grava', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'products/p1'), { name: 'Lençol', active: true });
+      await setDoc(doc(ctx.firestore(), 'products/p1/interno/loja'), { storePrice: 9000 });
+    });
+    const anon = testEnv.unauthenticatedContext().firestore();
+    const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' }).firestore();
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore();
+    for (const db of [anon, buyer]) {
+      await assertFails(getDoc(doc(db, 'products/p1/interno/loja')));
+      await assertFails(setDoc(doc(db, 'products/p1/interno/loja'), { storePrice: 1 }));
+    }
+    await assertSucceeds(getDoc(doc(seller, 'products/p1/interno/loja')));
+    await assertSucceeds(setDoc(doc(seller, 'products/p1/interno/loja'), { storePrice: 9500, updatedAt: serverTimestamp() }, { merge: true }));
+    await assertSucceeds(setDoc(doc(seller, 'products/p2/interno/loja'), { storePrice: 100 }));
+    // Só o preço, inteiro e positivo; nenhum outro documento nem campo.
+    await assertFails(setDoc(doc(seller, 'products/p1/interno/loja'), { storePrice: 0 }, { merge: true }));
+    await assertFails(setDoc(doc(seller, 'products/p1/interno/loja'), { storePrice: 10.5 }, { merge: true }));
+    await assertFails(setDoc(doc(seller, 'products/p1/interno/loja'), { custo: 1 }, { merge: true }));
+    await assertFails(setDoc(doc(seller, 'products/p1/interno/outro'), { storePrice: 100 }));
+  });
+
+  it('CRÍTICO: equipe não grava preço do site zero, negativo ou quebrado', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'products/p1'), { name: 'Lençol', active: true, price: 10000 });
+    });
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore();
+    for (const price of [0, -100, 99.5, '100', null]) {
+      await assertFails(updateDoc(doc(seller, 'products/p1'), { price }));
+      await assertFails(setDoc(doc(seller, 'products/n1'), { name: 'Novo', active: true, price }));
+    }
+    await assertFails(setDoc(doc(seller, 'products/n1'), { name: 'Novo', active: true }));
+    await assertSucceeds(updateDoc(doc(seller, 'products/p1'), { price: 12990 }));
+    await assertSucceeds(updateDoc(doc(seller, 'products/p1'), { active: false }));
+    await assertSucceeds(setDoc(doc(seller, 'products/n1'), { name: 'Novo', active: true, price: 5990 }));
+  });
+
+  it('preço da loja não volta para o produto público (painel antigo aberto)', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'products/antigo'), { name: 'Lençol', active: true, storePrice: 9000 });
+      await setDoc(doc(ctx.firestore(), 'products/novo'), { name: 'Lençol', active: true });
+    });
+    const seller = testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore();
+    await assertFails(setDoc(doc(seller, 'products/p9'), { name: 'Novo', active: true, price: 100, storePrice: 100 }));
+    await assertFails(updateDoc(doc(seller, 'products/novo'), { storePrice: 100 }));
+    await assertFails(updateDoc(doc(seller, 'products/antigo'), { storePrice: 100 }));
+    // Produto ainda não migrado: muda o resto, e pode tirar o campo.
+    await assertSucceeds(updateDoc(doc(seller, 'products/antigo'), { active: false }));
+    await assertSucceeds(updateDoc(doc(seller, 'products/antigo'), { storePrice: deleteField(), price: 9500 }));
+    await assertSucceeds(setDoc(doc(seller, 'products/p9'), { name: 'Novo', active: true, price: 100 }));
   });
 });
 
@@ -338,6 +424,21 @@ describe('users/{uid}: whitelist de campos graváveis pelo próprio usuário', (
     await assertSucceeds(
       setDoc(doc(seller.firestore(), 'users/seller1'), { 'staffPrefs.navOrder': ['/painel/pedidos', '/painel'] }, { merge: true })
     );
+  });
+
+  it('staffPrefs: só chaves conhecidas, texto curto e listas curtas', async () => {
+    const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
+    await seedUser();
+    const ref = doc(buyer.firestore(), 'users/buyer1');
+    await assertFails(setDoc(ref, { 'staffPrefs.lastSize': 'x'.repeat(81) }, { merge: true }));
+    await assertFails(setDoc(ref, { 'staffPrefs.lastSize': ['Queen'] }, { merge: true }));
+    await assertFails(setDoc(ref, { 'staffPrefs.navOrder': Array.from({ length: 41 }, (_, i) => `/p${i}`) }, { merge: true }));
+    await assertFails(setDoc(ref, { 'staffPrefs.navOrder': 'x'.repeat(50_000) }, { merge: true }));
+    await assertFails(setDoc(ref, { staffPrefs: { lixo: 'x'.repeat(50_000) } }, { merge: true }));
+    await assertFails(setDoc(ref, { staffPrefs: { lastSize: 'x'.repeat(81) } }, { merge: true }));
+    await assertSucceeds(setDoc(ref, { staffPrefs: { lastSize: 'Queen', lastFabrics: ['Percal'] } }, { merge: true }));
+    await assertSucceeds(setDoc(ref, { 'staffPrefs.lastFabrics': ['Percal', 'Malha'] }, { merge: true }));
+    await assertSucceeds(setDoc(ref, { 'staffPrefs.lastYarnCount': '200 fios' }, { merge: true }));
   });
 
   it('create: dono cria o próprio documento só com campos da whitelist', async () => {
@@ -558,6 +659,13 @@ describe('settings/store: parâmetros de dinheiro e sandbox só o admin altera',
     const ref = doc(testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore(), 'settings/store');
     const atual = (await getDoc(ref)).data() ?? {};
     await assertSucceeds(setDoc(ref, { ...atual, defaultWeightsBySize: { casal: 1.2 } }, { merge: true }));
+  });
+
+  it('CRÍTICO: seller não muda a taxa do PIX que vai junto na devolução', async () => {
+    await seed();
+    const ref = doc(testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore(), 'settings/store');
+    // Somada ao PIX da devolução: um valor alto mandava dinheiro a mais ao cliente.
+    await assertFails(updateDoc(ref, { abacatePixFeeCents: 999999 }));
   });
 
   it('admin altera tudo, inclusive os campos sensíveis', async () => {
@@ -809,7 +917,7 @@ describe('inventory: leitura só da equipe e revogação imediata', () => {
     // Entrou de novo depois da troca: vale o papel novo (vendedor).
     const novoLogin = testEnv.authenticatedContext('admin1', { role: 'seller', auth_time: agora + 60, ...MFA }).firestore();
     await assertSucceeds(getDoc(doc(novoLogin, 'products/p1')));
-    await assertSucceeds(setDoc(doc(novoLogin, 'products/p1'), { name: 'Lençol 2' }));
+    await assertSucceeds(setDoc(doc(novoLogin, 'products/p1'), { name: 'Lençol 2', price: 100 }));
     await assertFails(deleteDoc(doc(novoLogin, 'users/buyer1')));
   });
 });

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prepare, staffLogin } from './helpers';
-import { forgetPasskeys } from './db';
+import { db, forgetPasskeys } from './db';
 
 test.beforeEach(async ({ context }) => { await prepare(context); });
 
@@ -26,6 +26,10 @@ test('painel: filtra por tamanho, marca os produtos e muda o preço de todos de 
   await expect(page.getByRole('status').filter({ hasText: '2 produtos alterados.' })).toBeVisible();
   // Preço do site sai do da loja pela regra das Configurações (no e2e, com a taxa do PIX).
   await expect(page.getByText(/R\$\s120,\d\d/)).toHaveCount(4); // desktop e celular, nas duas linhas
+  // Preço da loja física: no interno (só a equipe lê), não no produto público.
+  const [produto, interno] = await Promise.all([db().doc('products/m1').get(), db().doc('products/m1/interno/loja').get()]);
+  expect(produto.get('storePrice')).toBeUndefined();
+  expect(interno.get('storePrice')).toBe(12000);
 });
 
 test('painel: voltar da edição de um produto mantém a lista onde estava', async ({ page }) => {

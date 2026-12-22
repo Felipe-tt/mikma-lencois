@@ -2,10 +2,22 @@ import type { Resend } from 'resend';
 import { adminStorage } from '@/lib/firebase/admin';
 import { privateFileMetadata } from '@/lib/storageFiles';
 import { isInlineImage } from '@/lib/email/attachments';
+import { rateLimit } from '@/lib/rateLimit';
 import type { EmailAttachment } from '@/types';
 
 /** Anexo maior que isso não é guardado (e-mail de atendimento não precisa). */
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+/** Anexos guardados por e-mail: o resto fica de fora (o painel avisa quantos vieram). */
+export const MAX_ATTACHMENTS_PER_EMAIL = 10;
+/**
+ * Anexos que os e-mails recebidos guardam por dia, somando todos. Qualquer
+ * um manda e-mail para o contato, e o limite por remetente não segura quem
+ * troca o endereço a cada envio: sem teto, cada e-mail enchia o Storage
+ * (guardado por 5 anos) com anexos de até 20 MB. Passou disso, o e-mail
+ * entra sem anexo e a equipe busca pelo botão "Buscar anexos", que não
+ * conta aqui.
+ */
+export const ANEXOS_POR_DIA = 60;
 
 /**
  * Baixa um anexo pelo download_url do Resend e salva no Firebase Storage.
@@ -48,6 +60,7 @@ export async function saveInboundAttachments(
   resend: Resend,
   emailId: string,
   rawHtml: string,
+  { cotaDiaria = false }: { cotaDiaria?: boolean } = {},
 ): Promise<{ ok: boolean; attachments: EmailAttachment[] }> {
   let list: { filename?: string; content_type: string; content_id?: string; download_url?: string }[];
   try {
@@ -62,10 +75,13 @@ export async function saveInboundAttachments(
     return { ok: false, attachments: [] };
   }
 
-  const files = list.filter(att => !(att.content_id && rawHtml.includes(`data:${att.content_type}`)));
+  const files = list
+    .filter(att => att.download_url && !(att.content_id && rawHtml.includes(`data:${att.content_type}`)))
+    .slice(0, MAX_ATTACHMENTS_PER_EMAIL);
   const saved: EmailAttachment[] = [];
   await Promise.all(files.map(async att => {
     if (!att.download_url) return;
+    if (cotaDiaria && !await rateLimit('email-anexos-dia', ANEXOS_POR_DIA, 24 * 60 * 60_000)) return;
     // Anexo sem nome (alguns clientes mandam assim) antes quebrava no upload e sumia.
     const filename = att.filename || 'anexo';
     try {

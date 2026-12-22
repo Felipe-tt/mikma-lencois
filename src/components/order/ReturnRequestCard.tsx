@@ -30,9 +30,6 @@ const COMO: Record<DevolverPor, { titulo: string; texto: string; depois: string 
   loja: { titulo: 'Entrego na loja', texto: 'No balcão, quando puder.', depois: 'Aprovado, é só levar as peças na loja.' },
 };
 
-/** Pasta das fotos de um pedido de troca (fora do componente: usa a hora). */
-const pastaDasFotos = (uid: string) => `returns/${uid}/${Date.now()}`;
-
 const dia = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
 /**
@@ -55,7 +52,8 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [semUso, setSemUso] = useState(false);
-  const [fotos, setFotos] = useState<{ blob: Blob; url: string }[]>([]);
+  // path: já enviada (um novo envio depois de um erro não sobe de novo).
+  const [fotos, setFotos] = useState<{ blob: Blob; url: string; path?: string }[]>([]);
   const [lendoFoto, setLendoFoto] = useState(false);
   const [por, setPor] = useState<DevolverPor>(() => devolucaoPadrao(order));
   const [troca, setTroca] = useState<{ novos: NovaEscolhida[]; cotacao: Cotacao | null; pronto: boolean }>({ novos: [], cotacao: null, pronto: false });
@@ -77,16 +75,27 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
     } finally { setLendoFoto(false); }
   }
 
-  /** Sobe as fotos para a pasta do cliente no Storage e devolve os caminhos. */
+  /**
+   * Sobe as fotos pelo servidor, que confere o pedido e conta quantas o
+   * cliente já mandou no dia, e devolve os caminhos no Storage.
+   */
   async function enviarFotos(): Promise<string[]> {
     if (!fotos.length) return [];
-    const [{ storage }, { ref, uploadBytes }] = await Promise.all([import('@/lib/firebase/storage'), import('firebase/storage')]);
-    const base = pastaDasFotos(user.uid);
-    return Promise.all(fotos.map(async (f, i) => {
-      const path = `${base}_${i}.jpg`;
-      await uploadBytes(ref(storage, path), f.blob, { contentType: 'image/jpeg' });
-      return path;
+    const token = await user.getIdToken();
+    const enviadas = await Promise.allSettled(fotos.map(async (f, i) => {
+      if (f.path) return f;
+      const res = await fetch(`/api/orders/${order.id}/troca/fotos?n=${i}`, {
+        method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'image/jpeg' }, body: f.blob,
+      });
+      const data = await res.json().catch(() => ({})) as { path?: string; error?: string };
+      if (!res.ok || !data.path) throw new Error(data.error || 'Não deu para enviar as fotos. Confira a conexão e tente de novo.');
+      return { ...f, path: data.path };
     }));
+    // Guarda as que subiram, mesmo se alguma falhou: o próximo envio só manda o resto.
+    setFotos(fotos.map((f, i) => { const r = enviadas[i]; return r.status === 'fulfilled' ? r.value : f; }));
+    const falha = enviadas.find(r => r.status === 'rejected');
+    if (falha) throw falha.reason;
+    return enviadas.map(r => (r as PromiseFulfilledResult<{ path?: string }>).value.path!);
   }
 
   useEffect(() => onSnapshot(
@@ -125,7 +134,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
     setSending(true); setError('');
     try {
       let caminhos: string[];
-      try { caminhos = await enviarFotos(); } catch { setError('Não deu para enviar as fotos. Confira a conexão e tente de novo.'); return; }
+      try { caminhos = await enviarFotos(); } catch (e) { setError(e instanceof TypeError || !(e instanceof Error) ? 'Não deu para enviar as fotos. Confira a conexão e tente de novo.' : e.message); return; }
       const { res, data } = await callApi(`/api/orders/${order.id}/troca`, {
         method: 'POST',
         body: { type: tipo === 'devolucao' ? 'devolucao' : 'troca', defeito: tipo === 'defeito', semUso: tipo !== 'defeito' && semUso, motivo, reason: reason.trim(), devolverPor: por, items, ...(tipo !== 'devolucao' ? { novos: troca.novos } : {}), ...(caminhos.length ? { fotos: caminhos } : {}) },

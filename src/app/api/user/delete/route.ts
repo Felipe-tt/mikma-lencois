@@ -83,7 +83,12 @@ export async function DELETE(req: NextRequest) {
     batch.delete(adminDb.doc(`users/${uid}`));
     // Link do "Montar junto", se ligado: apontava para a conta apagada.
     const shareToken = (await adminDb.doc(`carts/${uid}`).get()).data()?.share?.token as string | undefined;
-    if (shareToken) batch.delete(adminDb.doc(`sharedCarts/${shareToken}`));
+    // Só se o link for mesmo desta conta: carts/{uid} é gravado pelo próprio
+    // cliente, e o token ali podia ser o do link de outra pessoa.
+    if (typeof shareToken === 'string' && shareToken && !shareToken.includes('/')
+      && (await adminDb.doc(`sharedCarts/${shareToken}`).get()).data()?.uid === uid) {
+      batch.delete(adminDb.doc(`sharedCarts/${shareToken}`));
+    }
     batch.delete(adminDb.doc(`carts/${uid}`));
     batch.delete(adminDb.doc(`wishlists/${uid}`));
     // Tokens de notificação do painel (conta de equipe).

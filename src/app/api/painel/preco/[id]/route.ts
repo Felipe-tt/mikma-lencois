@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { siteRuleFrom } from '@/lib/sitePrice';
+import { productInternalPath, savedStorePrice } from '@/lib/productInternal';
 
 /**
  * GET /api/painel/preco/[id]: de onde vem o preço do site, só para a
@@ -16,9 +17,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return NextResponse.json({ error: 'Produto inválido' }, { status: 400 });
 
-  const [prod, settings] = await Promise.all([
+  const [prod, settings, internal] = await Promise.all([
     adminDb.collection('products').doc(id).get(),
     adminDb.collection('settings').doc('store').get(),
+    adminDb.doc(productInternalPath(id)).get(),
   ]);
   if (!prod.exists) return NextResponse.json({ error: 'Produto não encontrado' }, { status: 404 });
   const d = prod.data()!;
@@ -27,7 +29,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   return NextResponse.json(
     {
       price: Number(d.price) || 0,
-      storePrice: typeof d.storePrice === 'number' && d.storePrice > 0 ? d.storePrice : null,
+      // Do interno; produto ainda não migrado tem no próprio documento.
+      storePrice: savedStorePrice(d, internal.data()) ?? null,
       pct: rule.pct,
       rounding: rule.rounding,
       pixFeeCents: rule.feeCents ?? 0,

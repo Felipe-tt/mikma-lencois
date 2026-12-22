@@ -40,13 +40,12 @@ service firebase.storage {
     }
 
     // Fotos que o cliente manda ao pedir troca (defeito, peça errada): cada
-    // um só envia e lê na própria pasta; a equipe lê todas. O navegador
-    // regrava a foto em JPEG (sem EXIF) antes de enviar. Ninguém sobrescreve.
+    // um lê na própria pasta; a equipe lê todas. Só o servidor grava
+    // (/api/orders/[orderId]/troca/fotos), que confere o pedido e conta
+    // quantas fotos o cliente mandou no dia. Gravando direto daqui, qualquer
+    // sessão (até anônima) enviava quantas fotos de 3 MB quisesse.
     match /returns/{uid}/{file} {
       allow read: if (request.auth != null && request.auth.uid == uid) || isStaff();
-      allow create: if request.auth != null && request.auth.uid == uid && resource == null
-        && request.resource.size < 3 * 1024 * 1024  // 3 MB
-        && request.resource.contentType == 'image/jpeg';
       allow delete: if isStaff();
     }
 

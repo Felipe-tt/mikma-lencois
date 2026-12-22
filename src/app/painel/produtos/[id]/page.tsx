@@ -5,6 +5,8 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import ProductForm from '@/components/seller/ProductForm';
 import type { Product } from '@/types';
+import { withStorePrice } from '@/lib/productInternal';
+import { loadInternalStorePrices } from '@/lib/productInternalClient';
 
 export default function EditarProdutoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -12,8 +14,9 @@ export default function EditarProdutoPage({ params }: { params: Promise<{ id: st
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getDoc(doc(db, 'products', id)).then(snap => {
-      if (snap.exists()) setProduct({ id: snap.id, ...snap.data() } as Product);
+    // O preço da loja física fica no documento interno (lib/productInternal).
+    Promise.all([getDoc(doc(db, 'products', id)), loadInternalStorePrices([id])]).then(([snap, internal]) => {
+      if (snap.exists()) setProduct(withStorePrice({ id: snap.id, ...snap.data() } as Product, internal.get(id)));
       setLoading(false);
     });
   }, [id]);

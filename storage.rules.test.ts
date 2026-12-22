@@ -31,6 +31,9 @@ beforeAll(async () => {
     await uploadBytes(ref(ctx.storage(), 'products/p1/foto.webp'), new Uint8Array([1, 2, 3]), { contentType: 'image/webp' });
     await uploadBytes(ref(ctx.storage(), 'email-attachments/e1/1_comprovante.pdf'), new Uint8Array([1, 2, 3]), { contentType: 'application/pdf' });
     await uploadBytes(ref(ctx.storage(), 'entregas-uber/o1/del_1-picture.jpg'), new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' });
+    for (const p of ['returns/cliente/1.jpg', 'returns/cliente/2.jpg', 'returns/outro/2.jpg']) {
+      await uploadBytes(ref(ctx.storage(), p), new Uint8Array([0xff, 0xd8, 0xff]), { contentType: 'image/jpeg' });
+    }
   });
 });
 
@@ -95,23 +98,25 @@ describe('fora de products/', () => {
 
 describe('returns/ (fotos da troca)', () => {
   const jpg = { contentType: 'image/jpeg' };
-  it('o cliente envia e lê na própria pasta', async () => {
-    await assertSucceeds(uploadBytes(ref(customer(), 'returns/cliente/1.jpg'), png, jpg));
+  it('o cliente lê na própria pasta', async () => {
     await assertSucceeds(getBytes(ref(customer(), 'returns/cliente/1.jpg')));
   });
-  it('não envia nem lê na pasta de outro cliente', async () => {
-    await assertFails(uploadBytes(ref(customer(), 'returns/outro/1.jpg'), png, jpg));
-    await assertSucceeds(uploadBytes(ref(testEnv.authenticatedContext('outro', { role: 'customer' }).storage(), 'returns/outro/2.jpg'), png, jpg));
+  it('não lê na pasta de outro cliente', async () => {
     await assertFails(getBytes(ref(customer(), 'returns/outro/2.jpg')));
   });
   it('a equipe lê; visitante não', async () => {
     await assertSucceeds(getBytes(ref(seller(), 'returns/cliente/1.jpg')));
     await assertFails(getBytes(ref(anon(), 'returns/cliente/1.jpg')));
-    await assertFails(uploadBytes(ref(anon(), 'returns/x/1.jpg'), png, jpg));
   });
-  it('só JPEG, sem sobrescrever', async () => {
-    await assertFails(uploadBytes(ref(customer(), 'returns/cliente/2.png'), png, { contentType: 'image/png' }));
+  it('ninguém grava pelo navegador: só o servidor, que limita a quantidade', async () => {
+    await assertFails(uploadBytes(ref(customer(), 'returns/cliente/3.jpg'), png, jpg));
     await assertFails(uploadBytes(ref(customer(), 'returns/cliente/1.jpg'), png, jpg));
+    await assertFails(uploadBytes(ref(anon(), 'returns/x/1.jpg'), png, jpg));
+    await assertFails(uploadBytes(ref(admin(), 'returns/cliente/4.jpg'), png, jpg));
+  });
+  it('cliente não apaga; a equipe apaga', async () => {
+    await assertFails(deleteObject(ref(customer(), 'returns/cliente/2.jpg')));
+    await assertSucceeds(deleteObject(ref(seller(), 'returns/cliente/2.jpg')));
   });
 });
 

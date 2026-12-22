@@ -7,13 +7,15 @@
  * /api/painel/produtos/massa.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Overlay } from '@/components/ui/Overlay';
 import { auth } from '@/lib/firebase/client';
 import { formatCurrency, parseBrlToCents } from '@/lib/utils/format';
 import { sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
 import { applyPriceChange, currentStorePrice, type BulkChanges, type PriceChange } from '@/lib/bulkProducts';
 import type { Product } from '@/types';
+import { withStorePrice } from '@/lib/productInternal';
+import { loadInternalStorePrices } from '@/lib/productInternalClient';
 
 type Action = 'preco' | 'visibilidade' | 'peso';
 type PriceMode = PriceChange['mode'];
@@ -55,18 +57,27 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
   const [weightRaw, setWeightRaw] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // Preço da loja física de cada um, que fica no interno (lib/productInternal):
+  // a prévia parte dele, como o servidor ao gravar.
+  const [internal, setInternal] = useState<Map<string, { storePrice?: unknown }> | null>(null);
+  const idsKey = products.map(p => p.id).join(',');
+  useEffect(() => {
+    let cancelled = false;
+    loadInternalStorePrices(idsKey.split(',')).then(m => { if (!cancelled) setInternal(m); });
+    return () => { cancelled = true; };
+  }, [idsKey]);
 
   const priceChange = action === 'preco' ? priceChangeFrom(mode, priceRaw) : null;
   const weight = parseNumber(weightRaw);
-  const preview = priceChange ? products.map(p => {
-    const before = currentStorePrice(p);
+  const preview = priceChange && internal ? products.map(p => {
+    const before = currentStorePrice(withStorePrice(p, internal.get(p.id)));
     const after = applyPriceChange(before, priceChange);
     return { p, before, after, site: after === null ? null : sitePriceCents(after, rule) };
   }) : [];
   const invalid = preview.filter(r => r.after === null);
 
   const changes: BulkChanges | null =
-    action === 'preco' ? (priceChange && invalid.length === 0 ? { price: priceChange } : null)
+    action === 'preco' ? (priceChange && internal && invalid.length === 0 ? { price: priceChange } : null)
     : action === 'visibilidade' ? { active }
     : weight !== null && weight > 0 && weight <= 30 ? { weightKg: weight } : null;
 
