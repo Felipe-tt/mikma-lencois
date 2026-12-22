@@ -74,9 +74,37 @@ interface CalculoTroca {
   saldoCents: number;
 }
 
+interface PedidoDaTroca {
+  address?: { cep?: string } | null;
+  delivery?: { carrier?: string | null; priceCents?: number | null } | null;
+  items?: { unitPrice: number; quantity: number }[];
+  productsCents?: number;
+  discountCents?: number;
+  totalCents?: number;
+  shippingCents?: number;
+  payment?: unknown;
+}
+
+const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/**
+ * Quanto o cliente pagou de verdade pelas peças devolvidas: o preço cheio
+ * com o desconto do pedido (cupom, PIX, peças de troca anterior)
+ * distribuído, sem frete nem taxa do cartão.
+ */
+export function pagoPelasPecas(order: PedidoDaTroca, devolvidosCents: number): number {
+  const subtotal = num(order.productsCents) ? order.productsCents : somaItens(order.items ?? []);
+  if (subtotal <= 0 || devolvidosCents <= 0) return 0;
+  const pago = num(order.discountCents)
+    ? subtotal - order.discountCents
+    : (order.totalCents ?? 0) - (order.delivery?.priceCents ?? order.shippingCents ?? 0) - ((order.payment as { cardFeeCents?: number } | null | undefined)?.cardFeeCents ?? 0);
+  const fator = Math.min(1, Math.max(0, pago) / subtotal);
+  return Math.min(devolvidosCents, Math.round(devolvidosCents * fator));
+}
+
 /** Tudo da peça nova de uma vez: itens, frete e saldo. */
 export async function calcularTroca(
-  order: { address?: { cep?: string } | null; delivery?: { carrier?: string | null } | null },
+  order: PedidoDaTroca,
   devolvidos: { unitPrice: number; quantity: number }[],
   escolhidos: NovoEscolhido[],
   defeito: boolean,
@@ -88,6 +116,16 @@ export async function calcularTroca(
   const frete = await cotarReenvio(order.address?.cep ?? '', order.delivery?.carrier ?? undefined, novosCents, r.pesoKg, settings);
   if (!frete) return { ok: false, error: 'Não conseguimos calcular o frete do novo envio agora. Tente de novo em instantes.' };
   const freteCents = defeito ? 0 : frete.priceCents;
-  const diferencaCents = novosCents - somaItens(devolvidos);
-  return { ok: true, calculo: { novos: r.items, frete, freteCents, diferencaCents, saldoCents: saldoDaTroca(somaItens(devolvidos), novosCents, freteCents) } };
+  const devolvidosCents = somaItens(devolvidos);
+  let saldoCents = saldoDaTroca(devolvidosCents, novosCents, freteCents);
+  // O que volta em dinheiro não passa do que o cliente pagou pelas peças
+  // devolvidas. Pelo preço cheio, quem comprou com cupom de 50% e trocou
+  // por uma peça barata recebia de volta mais do que pagou por elas.
+  if (saldoCents < 0) {
+    const maxDevolver = Math.max(0, pagoPelasPecas(order, devolvidosCents) - novosCents - freteCents);
+    saldoCents = -Math.min(-saldoCents, maxDevolver);
+  }
+  // Diferença coerente com o saldo (diferença + frete = saldo).
+  const diferencaCents = saldoCents - freteCents;
+  return { ok: true, calculo: { novos: r.items, frete, freteCents, diferencaCents, saldoCents } };
 }
