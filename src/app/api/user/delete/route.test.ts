@@ -108,6 +108,22 @@ describe('DELETE /api/user/delete', () => {
     expect((sendEmail.mock.calls[0][0] as { to: string }).to).toBe('maria@example.com');
   });
 
+  it('dona do CPF: o índice sai junto, e o de outra dona fica', async () => {
+    seed('users/cliente1', { name: 'Maria Silva', cpfEnc: 'x', cpfHash: 'hMaria' });
+    seed('cpfDono/hMaria', { uid: 'cliente1' });
+    seed('cpfDono/hOutra', { uid: 'cliente2' });
+    expect((await del()).status).toBe(200);
+    expect(read('cpfDono/hMaria')).toBeUndefined();
+    expect(read('cpfDono/hOutra')).toBeDefined();
+  });
+
+  it('CPF de outra dona no perfil: não apaga o índice dela', async () => {
+    seed('users/cliente1', { name: 'Maria Silva', cpfEnc: 'x', cpfHash: 'hOutra' });
+    seed('cpfDono/hOutra', { uid: 'cliente2' });
+    expect((await del()).status).toBe(200);
+    expect(read('cpfDono/hOutra')?.uid).toBe('cliente2');
+  });
+
   it('token de link de outra pessoa gravado no próprio carrinho: o link dela fica', async () => {
     seed('carts/cliente1', { items: [], share: { token: 'tokDela' } });
     seed('sharedCarts/tokDela', { uid: 'cliente2' });

@@ -17,6 +17,7 @@ import { emailEnabled, sendEmail } from '@/lib/email';
 import { accountDeletedEmail } from '@/lib/email/accountNoticeEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { hasSecondFactor } from '@/lib/staffMfa';
+import { cpfDonoRef, donaDoSnap } from '@/lib/orders/cpfDono';
 
 export async function DELETE(req: NextRequest) {
   const decoded = await requireTrustedUser(req);
@@ -91,6 +92,12 @@ export async function DELETE(req: NextRequest) {
     }
     batch.delete(adminDb.doc(`carts/${uid}`));
     batch.delete(adminDb.doc(`wishlists/${uid}`));
+    // Dono do CPF (lib/orders/cpfDono.ts): sem a conta, o CPF fica livre
+    // para a mesma pessoa criar outra.
+    const cpfHash = (await adminDb.doc(`users/${uid}`).get()).get('cpfHash');
+    if (typeof cpfHash === 'string' && cpfHash && donaDoSnap(await cpfDonoRef(cpfHash).get()) === uid) {
+      batch.delete(cpfDonoRef(cpfHash));
+    }
     // Tokens de notificação do painel (conta de equipe).
     const pushSnap = await adminDb.collection('pushTokens').where('uid', '==', uid).get();
     for (const d of pushSnap.docs) batch.delete(d.ref);

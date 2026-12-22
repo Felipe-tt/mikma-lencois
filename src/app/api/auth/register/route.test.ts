@@ -15,9 +15,12 @@ vi.mock('@/lib/validation/password', async orig => ({
 }));
 vi.mock('@/lib/auth/authStamp', () => ({ saveAuthStamp: async () => undefined }));
 vi.mock('@/lib/auth/loginTicket', () => ({ issueLoginTicket: async () => 'ticket-novo' }));
+const esperarRespostaMinima = vi.fn(async (_started: number, _ms: number) => {});
+vi.mock('@/lib/respostaMinima', () => ({ esperarRespostaMinima }));
 
 import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
+const { cpfBlindIndex } = await import('@/lib/piiCrypto');
 
 const EMAIL = 'nina@example.com';
 const TOKEN = 'v'.repeat(43);
@@ -52,5 +55,20 @@ describe('POST /api/auth/register', () => {
     // O link da dona continua valendo.
     expect(read(`email_verifications/${EMAIL}`)?.verified).toBe(true);
     expect((await call({ token: TOKEN })).status).toBe(201);
+  });
+
+  it('CPF que já é de outra conta com compra paga: não cria a conta, sem dizer de quem é', async () => {
+    vi.stubEnv('PII_ENCRYPTION_KEY', Buffer.alloc(32, 7).toString('base64'));
+    seed(`cpfDono/${cpfBlindIndex('52998224725')}`, { uid: 'dona' });
+    const res = await call({ token: TOKEN, cpf: '529.982.247-25' });
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.error).toBe('Este CPF já está em outra conta. Se for seu, fale com a loja pelo WhatsApp.');
+    expect(JSON.stringify(body)).not.toContain('dona');
+    expect(createUser).not.toHaveBeenCalled();
+    // CPF livre: cria, e as duas respostas passam pelo mesmo piso de tempo.
+    expect((await call({ token: TOKEN, cpf: '111.444.777-35' })).status).toBe(201);
+    expect(esperarRespostaMinima).toHaveBeenCalledTimes(2);
+    vi.unstubAllEnvs();
   });
 });

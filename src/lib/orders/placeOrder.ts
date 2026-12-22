@@ -392,7 +392,7 @@ export async function reserveStockAndCreateOrder(opts: {
       }
       const pending = await pendingUnitsInTx(tx, uid, [cpfHash]);
       if (pending.units + newUnits > maxReservedUnits) {
-        throw new ReservedUnitsError(reservedUnitsMessage(maxReservedUnits, pending.units, newUnits));
+        throw new ReservedUnitsError(reservedUnitsMessage(maxReservedUnits, pending.units, newUnits, pending.otherAccountUnits));
       }
       invSnaps.forEach((snap, i) => {
         // Apagado entre a primeira leitura e a transação.

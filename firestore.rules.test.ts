@@ -578,6 +578,27 @@ describe('reservaCliente/{id}: trava do teto de peças reservadas', () => {
   });
 });
 
+describe('cpfDono/{cpfHash}: dono do CPF só pelo servidor', () => {
+  it('CRÍTICO: nem a dona, nem outra conta, nem a equipe leem, listam ou gravam o índice', async () => {
+    const dona = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
+    const outra = testEnv.authenticatedContext('buyer2', { role: 'buyer' });
+    const admin = testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'cpfDono/hashDaDona'), { uid: 'buyer1', at: '2026-12-01T00:00:00.000Z' });
+    });
+    await assertFails(getDoc(doc(dona.firestore(), 'cpfDono/hashDaDona')));
+    await assertFails(getDoc(doc(outra.firestore(), 'cpfDono/hashDaDona')));
+    // Nem saber se um CPF qualquer tem dona (documento inexistente).
+    await assertFails(getDoc(doc(outra.firestore(), 'cpfDono/outroHash')));
+    await assertFails(getDocs(collection(outra.firestore(), 'cpfDono')));
+    await assertFails(getDoc(doc(admin.firestore(), 'cpfDono/hashDaDona')));
+    await assertFails(setDoc(doc(outra.firestore(), 'cpfDono/hashDaDona'), { uid: 'buyer2' }));
+    await assertFails(setDoc(doc(outra.firestore(), 'cpfDono/novoHash'), { uid: 'buyer2' }));
+    await assertFails(updateDoc(doc(outra.firestore(), 'cpfDono/hashDaDona'), { uid: 'buyer2' }));
+    await assertFails(deleteDoc(doc(dona.firestore(), 'cpfDono/hashDaDona')));
+  });
+});
+
 describe('settings/store: parâmetros de dinheiro e sandbox só o admin altera', () => {
   const seed = () =>
     testEnv.withSecurityRulesDisabled(async (ctx) => {

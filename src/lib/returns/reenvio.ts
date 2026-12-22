@@ -83,23 +83,58 @@ interface PedidoDaTroca {
   totalCents?: number;
   shippingCents?: number;
   payment?: unknown;
+  /** Pedido da peça nova de uma troca (painel/trocas/[returnId]/reenvio). */
+  troca?: { returnId?: string; origemOrderId?: string; creditoPagoCents?: number } | null;
 }
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /**
  * Quanto o cliente pagou de verdade pelas peças devolvidas: o preço cheio
- * com o desconto do pedido (cupom, PIX, peças de troca anterior)
- * distribuído, sem frete nem taxa do cartão.
+ * com o desconto do pedido (cupom, PIX) distribuído, sem frete nem taxa do
+ * cartão. No pedido da peça nova de uma troca, as peças devolvidas entram
+ * como desconto, mas foram pagas no pedido anterior: o crédito pago
+ * (troca.creditoPagoCents) volta a contar como pago. Nunca passa do preço
+ * cheio das peças nem do que o cliente pagou no total (teto do #903).
  */
 export function pagoPelasPecas(order: PedidoDaTroca, devolvidosCents: number): number {
   const subtotal = num(order.productsCents) ? order.productsCents : somaItens(order.items ?? []);
   if (subtotal <= 0 || devolvidosCents <= 0) return 0;
-  const pago = num(order.discountCents)
+  const credito = num(order.troca?.creditoPagoCents) ? Math.max(0, order.troca.creditoPagoCents) : 0;
+  const pago = credito + (num(order.discountCents)
     ? subtotal - order.discountCents
-    : (order.totalCents ?? 0) - (order.delivery?.priceCents ?? order.shippingCents ?? 0) - ((order.payment as { cardFeeCents?: number } | null | undefined)?.cardFeeCents ?? 0);
+    : (order.totalCents ?? 0) - (order.delivery?.priceCents ?? order.shippingCents ?? 0) - ((order.payment as { cardFeeCents?: number } | null | undefined)?.cardFeeCents ?? 0));
   const fator = Math.min(1, Math.max(0, pago) / subtotal);
   return Math.min(devolvidosCents, Math.round(devolvidosCents * fator));
+}
+
+/**
+ * Crédito da troca que o cliente pagou de verdade: o que ele pagou pelas
+ * peças devolvidas no pedido anterior, menos o que voltou em dinheiro.
+ * Vai para o pedido da peça nova (troca.creditoPagoCents), para uma troca
+ * dessa peça depois contar o que foi pago, e não só o PIX da diferença.
+ */
+export function creditoPagoDaTroca(original: PedidoDaTroca, devolvidosCents: number, saldoCents: number): number {
+  return Math.max(0, pagoPelasPecas(original, devolvidosCents) - Math.max(0, -saldoCents));
+}
+
+/**
+ * Pedido de troca criado antes de troca.creditoPagoCents existir: calcula
+ * pela troca e pelo pedido de origem. Fora isso, o pedido como está.
+ */
+async function comCreditoDaTroca(order: PedidoDaTroca): Promise<PedidoDaTroca> {
+  const t = order.troca;
+  if (!t || num(t.creditoPagoCents) || !t.returnId || !t.origemOrderId) return order;
+  const [ret, origem] = await Promise.all([
+    adminDb.collection('returns').doc(t.returnId).get(),
+    adminDb.collection('orders').doc(t.origemOrderId).get(),
+  ]);
+  const o = origem.data() as PedidoDaTroca | undefined;
+  const r = ret.data() as { items?: { sku: string; quantity: number }[]; saldoCents?: number } | undefined;
+  if (!o || !r?.items) return order;
+  const precos = (o.items ?? []) as { sku?: string; unitPrice: number }[];
+  const devolvidosCents = r.items.reduce((s, i) => s + (precos.find(b => b.sku === i.sku)?.unitPrice ?? 0) * i.quantity, 0);
+  return { ...order, troca: { ...t, creditoPagoCents: creditoPagoDaTroca(o, devolvidosCents, r.saldoCents ?? 0) } };
 }
 
 /** Tudo da peça nova de uma vez: itens, frete e saldo. */
@@ -122,7 +157,7 @@ export async function calcularTroca(
   // devolvidas. Pelo preço cheio, quem comprou com cupom de 50% e trocou
   // por uma peça barata recebia de volta mais do que pagou por elas.
   if (saldoCents < 0) {
-    const maxDevolver = Math.max(0, pagoPelasPecas(order, devolvidosCents) - novosCents - freteCents);
+    const maxDevolver = Math.max(0, pagoPelasPecas(await comCreditoDaTroca(order), devolvidosCents) - novosCents - freteCents);
     saldoCents = -Math.min(-saldoCents, maxDevolver);
   }
   // Diferença coerente com o saldo (diferença + frete = saldo).

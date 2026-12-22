@@ -1,13 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
-import { tooManyRequests, verifyAuth } from '@/lib/security';
+import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { piiPatch, readPii } from '@/lib/piiCrypto';
 import { validateCpf, validatePhone } from '@/lib/validation/signup';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { readJson } from '@/lib/body';
 import { CPF_LOCKED_MESSAGE, hasEverPaidOrder } from '@/lib/orders/cpfLock';
+import { CPF_EM_OUTRA_CONTA, CPF_EM_OUTRA_CONTA_CODE, cpfDeOutraConta } from '@/lib/orders/cpfDono';
+import { esperarRespostaMinima } from '@/lib/respostaMinima';
+
+/** Trocas de CPF por dia: por conta e por IP (convidado é de graça). */
+const CPF_CHANGES_PER_UID = 5;
+const CPF_CHANGES_PER_IP = 20;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/**
+ * Piso da resposta quando o CPF muda: o "já é de outra conta" e o "gravado"
+ * saem no mesmo tempo, senão a demora da busca dizia se o CPF comprou aqui.
+ */
+export const CPF_CHANGE_MIN_MS = 900;
 
 /**
  * CPF e telefone do próprio perfil. Ficam criptografados no banco (ver
@@ -60,16 +72,36 @@ export async function PUT(req: NextRequest) {
   }
   if (!Object.keys(values).length) return NextResponse.json({ ok: true });
 
-  const ref = adminDb.collection('users').doc(auth.decoded.uid);
+  const uid = auth.decoded.uid;
+  const ref = adminDb.collection('users').doc(uid);
+  let started: number | null = null;
   if (values.cpf !== undefined) {
     // Depois da primeira compra paga o CPF não muda (nem some): ver
     // lib/orders/cpfLock.ts. Primeiro CPF e o mesmo CPF de novo passam.
     const current = readPii((await ref.get()).data()).cpf.replace(/\D/g, '');
-    if (current && current !== values.cpf && await hasEverPaidOrder(auth.decoded.uid)) {
+    if (current && current !== values.cpf && await hasEverPaidOrder(uid)) {
       return NextResponse.json({ error: CPF_LOCKED_MESSAGE, field: 'cpf', code: 'CPF_LOCKED' }, { status: 409 });
+    }
+    // CPF novo na conta: o CPF tem dona (lib/orders/cpfDono.ts). Quem sabe
+    // o CPF de outra pessoa não grava no próprio perfil para travar a
+    // dona no teto de peças e no cupom. O mesmo CPF de novo (o checkout
+    // grava a cada compra) não conta no limite nem consulta.
+    if (values.cpf && current !== values.cpf) {
+      const ip = getClientIp(req);
+      const byUid = `user-pii-cpf:${uid}`;
+      const byIp = `user-pii-cpf-ip:${ip}`;
+      if (!await rateLimit(byUid, CPF_CHANGES_PER_UID, DAY_MS)) return tooManyRequests(rateLimitRetryAfter(byUid), 'Muitas trocas de CPF. Tente de novo amanhã ou fale com a loja.');
+      if (!await rateLimit(byIp, CPF_CHANGES_PER_IP, DAY_MS)) return tooManyRequests(rateLimitRetryAfter(byIp), 'Muitas trocas de CPF. Tente de novo amanhã ou fale com a loja.');
+      started = Date.now();
+      if (await cpfDeOutraConta(values.cpf, uid)) {
+        await esperarRespostaMinima(started, CPF_CHANGE_MIN_MS);
+        // Sem e-mail nem nada da outra conta.
+        return NextResponse.json({ error: CPF_EM_OUTRA_CONTA, field: 'cpf', code: CPF_EM_OUTRA_CONTA_CODE }, { status: 409 });
+      }
     }
   }
 
   await ref.set(piiPatch(values), { merge: true });
+  if (started !== null) await esperarRespostaMinima(started, CPF_CHANGE_MIN_MS);
   return NextResponse.json({ ok: true });
 }
