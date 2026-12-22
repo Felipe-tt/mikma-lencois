@@ -13,7 +13,7 @@ import type { Order } from '@/types';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { OrdersListSkeleton } from '@/components/ui/Skeleton';
 import { PIXModal } from '@/components/checkout/PIXModal';
-import { copyText } from '@/lib/clipboard';
+import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
 import { hasValidPix } from '@/lib/orders/pendingPayment';
@@ -56,7 +56,9 @@ export default function PedidosPage() {
   const [pixModal, setPixModal]       = useState<PixModalData | null>(null);
   const [actionOrderId, setActionOId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<Record<string, string>>({});
-  const [copiedId, setCopiedId]       = useState<string | null>(null);
+  // "Copiado" no botão e o aviso ao leitor de tela numa região viva própria
+  // (antes o aria-live ficava no próprio botão e o leitor não lia).
+  const { copied: copiedId, message: copyMessage, copy } = useCopyStatus();
   const [listError, setListError]     = useState(false);
   const [pageSize, setPageSize]       = useState(PAGE);
   // "Ver pedidos mais antigos" esperando a lista maior chegar.
@@ -111,6 +113,7 @@ export default function PedidosPage() {
 
   return (
     <div>
+      <CopyStatus message={copyMessage} />
       <div className="border-mist border-b bg-warm/60">
         <div className="container-shop flex items-end justify-between gap-4 py-6 sm:py-8">
           <div>
@@ -229,14 +232,8 @@ export default function PedidosPage() {
                       <span className="truncate font-mono font-semibold text-ink">{order.delivery.trackingCode}</span>
                     </div>
                     <button
-                      onClick={async () => {
-                        if (await copyText(order.delivery!.trackingCode!)) {
-                          setCopiedId(order.id);
-                          setTimeout(() => setCopiedId(c => (c === order.id ? null : c)), 2000);
-                        }
-                      }}
-                      aria-label={copiedId === order.id ? 'Código copiado' : `Copiar código de rastreio ${order.delivery.trackingCode}`}
-                      aria-live="polite"
+                      onClick={() => { void copy(order.delivery!.trackingCode!, order.id, { ok: 'Código de rastreio copiado', fail: 'Não deu para copiar. Selecione o código e copie.' }); }}
+                      aria-label={`Copiar código de rastreio ${order.delivery.trackingCode}`}
                       className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 px-2 text-[11px] font-semibold text-clay transition-colors hover:text-clay-d"
                     >
                       {copiedId === order.id && <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="animate-fade-in"><polyline points="20 6 9 17 4 12"/></svg>}

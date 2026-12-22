@@ -33,7 +33,7 @@ import { trackPurchase } from '@/lib/analytics';
 import { requestNewPix, type NewPix } from '@/lib/orders/requestNewPix';
 import { nfeDocUrl } from '@/lib/nfe/links';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { copyText } from '@/lib/clipboard';
+import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { PIXModal } from '@/components/checkout/PIXModal';
 import { GoogleReviewsOptIn } from '@/components/order/GoogleReviewsOptIn';
 import { GuestOrderAccess } from '@/components/order/GuestOrderAccess';
@@ -879,8 +879,9 @@ export default function OrderDetailPage() {
 }
 
 function CopyCode({ code }: { code: string }) {
-  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  function flash(s: 'copied' | 'failed') { setState(s); setTimeout(() => setState('idle'), 1800); }
+  // Clicar de novo reinicia o tempo; o aviso vai na região viva abaixo.
+  const { copied, failed, message, copy } = useCopyStatus(1800);
+  const state = copied ? 'copied' : failed ? 'failed' : 'idle';
   return (
     <>
       <button
@@ -889,16 +890,14 @@ function CopyCode({ code }: { code: string }) {
         onClick={async () => {
           // copyText tem o plano B dos navegadores de app (Instagram,
           // WhatsApp); se nem assim der, avisa: o código está visível.
-          flash(await copyText(code) ? 'copied' : 'failed');
+          await copy(code, 'code', { ok: 'Código copiado', fail: 'Não deu para copiar. Selecione o código e copie.' });
         }}
         className="border inline-flex h-11 items-center gap-1.5 rounded-full border-mist-d px-4 text-[12.5px] font-medium text-ink transition-[border-color,background-color,transform] duration-150 hover:border-ink hover:bg-warm/60 active:scale-[0.97] sm:h-9 sm:px-3.5"
       >
         {state === 'copied' && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="animate-fade-in text-emerald-700"><polyline points="20 6 9 17 4 12"/></svg>}
         {state === 'copied' ? 'Copiado' : state === 'failed' ? 'Copie à mão' : 'Copiar'}
       </button>
-      <span role="status" className="sr-only">
-        {state === 'copied' ? 'Código copiado' : state === 'failed' ? 'Não deu para copiar. Selecione o código e copie.' : ''}
-      </span>
+      <CopyStatus message={message} />
     </>
   );
 }

@@ -4,15 +4,17 @@
  * diferentes (o da rota e o da consulta) e só então pelo conteúdo, com
  * outro tamanho: a página "pulava" três vezes até assentar. Os mesmos
  * componentes servem ao loading.tsx da rota e à espera dos dados.
+ * Usam o .skeleton compartilhado (brilho que passa, parado com "menos
+ * movimento") no lugar do animate-pulse, que piscava a tela inteira.
  */
 
-const bar = 'rounded-md bg-mist';
-const soft = 'rounded-md bg-warm';
+const bar = 'skeleton bg-mist';
+const soft = 'skeleton';
 
 /** Início: saudação, avisos, quatro números e os últimos pedidos. */
 export function InicioSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando o resumo" className="mx-auto max-w-6xl animate-pulse">
+    <div aria-busy="true" aria-label="Carregando o resumo" className="mx-auto max-w-6xl">
       <div className="mb-8">
         <div className={`h-8 w-40 ${bar}`} />
         <div className={`mt-2 h-3.5 w-64 max-w-full ${soft}`} />
@@ -20,7 +22,7 @@ export function InicioSkeleton() {
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[1, 2, 3, 4].map(i => (
           <div key={i} className="border bg-paper rounded-2xl border-mist/70 p-4">
-            <div className="mb-3 h-9 w-9 rounded-xl bg-warm" />
+            <div className="skeleton mb-3 h-9 w-9 rounded-xl bg-warm" />
             <div className={`mb-2 h-2.5 w-20 ${soft}`} />
             <div className={`h-6 w-24 ${bar}`} />
             <div className={`mt-2 h-3 w-16 ${soft}`} />
@@ -36,7 +38,7 @@ export function InicioSkeleton() {
           <div key={i} className="flex items-center justify-between gap-3 px-5 py-3.5">
             <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
               <div className={`h-3.5 w-32 ${bar}`} />
-              <div className="h-5 w-20 rounded-full bg-warm" />
+              <div className="skeleton h-5 w-20 rounded-full bg-warm" />
             </div>
             <div className={`h-3.5 w-24 ${soft}`} />
           </div>
@@ -57,7 +59,7 @@ function PedidoRows({ rows }: { rows: number }) {
             <div className={`h-4 w-16 ${bar}`} />
           </div>
           <div className="flex gap-2">
-            <div className="h-5 w-20 rounded-full bg-warm" />
+            <div className="skeleton h-5 w-20 rounded-full bg-warm" />
             <div className={`h-5 w-20 ${soft}`} />
           </div>
           <div className={`h-3 w-2/3 ${soft}`} />
@@ -71,14 +73,14 @@ function PedidoRows({ rows }: { rows: number }) {
 /** Lista de pedidos: contagem do dia, filtros, busca e linhas. */
 export function PedidosSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando pedidos" className="mx-auto max-w-6xl animate-pulse">
+    <div aria-busy="true" aria-label="Carregando pedidos" className="mx-auto max-w-6xl">
       <div className="mb-6">
         <div className={`hidden h-8 w-32 lg:block ${bar}`} />
         <div className={`mt-1 h-3.5 w-40 ${soft}`} />
       </div>
       <div className="mb-5 flex flex-col gap-3">
         <div className="flex gap-2 overflow-hidden pb-1">
-          {[64, 108, 96, 92].map(w => <div key={w} className="h-10 shrink-0 rounded-full bg-mist/70" style={{ width: w }} />)}
+          {[64, 108, 96, 92].map(w => <div key={w} className="skeleton h-10 shrink-0 rounded-full bg-mist/70" style={{ width: w }} />)}
         </div>
         <div className="border border-mist bg-white h-[42px] rounded-xl dark:bg-warm" />
       </div>
@@ -90,13 +92,13 @@ export function PedidosSkeleton() {
 /** Pedido: cabeçalho, resumo com os passos e os cartões. */
 export function PedidoSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando o pedido" className="mx-auto max-w-5xl animate-pulse">
+    <div aria-busy="true" aria-label="Carregando o pedido" className="mx-auto max-w-5xl">
       <div className="mb-5 flex items-start gap-2">
         <div className="-ml-2 h-10 w-10 shrink-0" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-3">
             <div className={`h-6 w-52 max-w-[70%] ${bar}`} />
-            <div className="h-5 w-16 rounded-full bg-warm" />
+            <div className="skeleton h-5 w-16 rounded-full bg-warm" />
           </div>
           <div className={`mt-2 h-3.5 w-40 ${soft}`} />
         </div>
@@ -113,7 +115,7 @@ export function PedidoSkeleton() {
         <div className="border-mist mt-4 flex justify-around border-t pt-4">
           {[1, 2, 3, 4].map(i => (
             <div key={i} className="flex flex-col items-center gap-1.5">
-              <div className="h-7 w-7 rounded-full bg-mist" />
+              <div className="skeleton h-7 w-7 rounded-full bg-mist" />
               <div className={`h-3 w-12 ${soft}`} />
             </div>
           ))}
@@ -125,7 +127,7 @@ export function PedidoSkeleton() {
           <div key={i} className="border border-mist bg-paper flex flex-col gap-3 rounded-2xl px-5 py-4">
             <div className={`h-4 w-32 ${bar}`} />
             <div className="flex items-center gap-3.5">
-              <div className="h-20 w-16 shrink-0 rounded-xl bg-warm" />
+              <div className="skeleton h-20 w-16 shrink-0 rounded-xl bg-warm" />
               <div className="flex flex-1 flex-col gap-2">
                 <div className={`h-3.5 w-3/4 ${bar}`} />
                 <div className={`h-3 w-1/2 ${soft}`} />
@@ -141,12 +143,12 @@ export function PedidoSkeleton() {
 /** Cartões de troca (só a lista: o título da tela já está na página). */
 export function TrocasListSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div aria-busy="true" aria-label="Carregando trocas" className="flex animate-pulse flex-col gap-3">
+    <div aria-busy="true" aria-label="Carregando trocas" className="flex flex-col gap-3">
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="border border-mist bg-paper flex flex-col gap-2.5 rounded-xl p-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex gap-2">
-              <div className="h-5 w-20 rounded-full bg-warm" />
+              <div className="skeleton h-5 w-20 rounded-full bg-warm" />
               <div className={`h-5 w-14 ${soft}`} />
             </div>
             <div className={`h-3 w-20 ${soft}`} />
@@ -154,8 +156,8 @@ export function TrocasListSkeleton({ rows = 3 }: { rows?: number }) {
           <div className={`h-3.5 w-40 ${bar}`} />
           <div className={`h-3 w-3/4 ${soft}`} />
           <div className="mt-1 flex gap-2">
-            <div className="h-10 w-28 rounded-full bg-mist/70" />
-            <div className="h-10 w-28 rounded-full bg-warm" />
+            <div className="skeleton h-10 w-28 rounded-full bg-mist/70" />
+            <div className="skeleton h-10 w-28 rounded-full bg-warm" />
           </div>
         </div>
       ))}
@@ -166,13 +168,13 @@ export function TrocasListSkeleton({ rows = 3 }: { rows?: number }) {
 /** Trocas inteira (rota): título, filtros e cartões. */
 export function TrocasSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl animate-pulse">
+    <div className="mx-auto max-w-6xl">
       <div className="mb-6">
         <div className={`h-8 w-56 max-w-full ${bar}`} />
         <div className={`mt-2 h-3.5 w-72 max-w-full ${soft}`} />
       </div>
       <div className="mb-5 flex flex-wrap gap-2">
-        {[64, 100, 96, 104].map(w => <div key={w} className="h-11 rounded-full bg-mist/70" style={{ width: w }} />)}
+        {[64, 100, 96, 104].map(w => <div key={w} className="skeleton h-11 rounded-full bg-mist/70" style={{ width: w }} />)}
       </div>
       <TrocasListSkeleton />
     </div>
@@ -182,7 +184,7 @@ export function TrocasSkeleton() {
 /** Mensagens: título e a caixa com a lista de conversas. */
 export function MensagensSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Carregando mensagens" className="mx-auto max-w-6xl animate-pulse">
+    <div aria-busy="true" aria-label="Carregando mensagens" className="mx-auto max-w-6xl">
       <div className="mb-6">
         <div className={`h-8 w-36 ${bar}`} />
         <div className={`mt-2 h-3.5 w-80 max-w-full ${soft}`} />
@@ -193,7 +195,7 @@ export function MensagensSkeleton() {
           {[1, 2, 3, 4, 5].map(i => (
             <div key={i} className="border-mist flex flex-col gap-2 border-b px-4 py-3.5">
               <div className="flex items-center gap-2">
-                <div className="h-6 w-6 shrink-0 rounded-full bg-mist" />
+                <div className="skeleton h-6 w-6 shrink-0 rounded-full bg-mist" />
                 <div className={`h-3.5 w-32 ${bar}`} />
               </div>
               <div className={`ml-8 h-3 w-40 ${soft}`} />

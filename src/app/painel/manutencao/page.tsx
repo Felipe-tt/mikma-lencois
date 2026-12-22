@@ -320,7 +320,7 @@ export default function ManutencaoPage() {
                       {releasing === (entry.uid ?? entry.ip) ? '…' : 'Liberar'}
                     </button>
                   ) : (
-                    <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-green-600"><IconCheck size={10} />Liberado</span>
+                    <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-green-700"><IconCheck size={10} />Liberado</span>
                   )}
                 </div>
               );

@@ -45,6 +45,7 @@
   --motion-press: 90ms;   /* afundar o botão no toque */
   --motion-micro: 150ms;  /* hover, cor, foco, ícone girando */
   --motion-enter: 260ms;  /* modal, gaveta, menu entrando */
+  --motion-toast: 240ms;  /* aviso (toast) e recado curto entrando */
   --motion-exit: 180ms;   /* saída: mais curta que a entrada */
   --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);  /* chega desacelerando */
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);      /* sai acelerando */
@@ -173,7 +174,7 @@ html.dark {
      classe animate-spin no elemento: paravam num quadro só e o botão
      "Salvando…" parecia travado. */
   .animate-spin, .spinner, .spinner-dark, .spinner-sm { --animation-reduced: spin 2.5s linear infinite; }
-  .animate-fade-in, .animate-fade-up, .animate-drawer-item, .animate-measure-in,
+  .animate-fade-in, .animate-fade-up, .animate-toast-in, .animate-drawer-item, .animate-measure-in,
   .overlay-enter, .overlay-menu {
     --animation-reduced: motion-fade 150ms ease-out both;
   }
@@ -334,9 +335,11 @@ button[aria-busy="true"] {
   .section-md  { @apply py-16 sm:py-24; }
 
   /* ─── Spinners ────────────────────────────────────────────────── */
-  .spinner      { @apply inline-block w-4 h-4 rounded-full border-2 border-paper/30 border-t-paper animate-spin; }
+  /* Segue a cor do texto de onde está: em botão claro (texto escuro) o
+     spinner fixo em paper sumia no fundo. .spinner-dark continua em clay. */
+  .spinner      { @apply inline-block w-4 h-4 rounded-full border-2 border-current/30 border-t-current animate-spin; }
   .spinner-dark { @apply inline-block w-4 h-4 rounded-full border-2 border-mist border-t-clay animate-spin; }
-  .spinner-sm   { @apply inline-block w-3.5 h-3.5 rounded-full border-[1.5px] border-paper/30 border-t-paper animate-spin; }
+  .spinner-sm   { @apply inline-block w-3.5 h-3.5 rounded-full border-[1.5px] border-current/30 border-t-current animate-spin; }
 
   /* ─── Skeleton ────────────────────────────────────────────────── */
   /* Brilho claro que atravessa o bloco (antes era uma faixa escura, que
@@ -570,7 +573,7 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
    sombra), não um retângulo plano. */
 .panel-stat {
   @apply relative overflow-hidden bg-paper border border-mist/70 rounded-2xl p-4
-         shadow-card transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5;
+         shadow-card transition-[box-shadow,translate] duration-200 hover:shadow-card-hover hover:-translate-y-0.5;
 }
 .panel-stat::after {
   content: '';
@@ -600,7 +603,7 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
 /* Item de navegação da sidebar: pílula arredondada com glow quando
    ativo, em vez do antigo bloco reto preto. */
 .panel-nav-item {
-  @apply relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200;
+  @apply relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-[background-color,color,box-shadow] duration-200;
 }
 .panel-nav-item.is-active {
   @apply bg-clay/10 text-ink shadow-none;
@@ -626,7 +629,7 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
          pb-[env(safe-area-inset-bottom)];
 }
 .panel-tabbar-item {
-  @apply flex-1 flex flex-col items-center justify-center gap-1 py-2.5 text-mid transition-all duration-200;
+  @apply flex-1 flex flex-col items-center justify-center gap-1 py-2.5 text-mid transition-colors duration-200;
 }
 .panel-tabbar-item.is-active {
   @apply text-clay;
@@ -635,7 +638,7 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
   @apply opacity-100 scale-100;
 }
 .panel-tabbar-dot {
-  @apply block w-1 h-1 rounded-full bg-clay-l opacity-0 scale-0 transition-all duration-200;
+  @apply block w-1 h-1 rounded-full bg-clay-l opacity-0 scale-0 transition-[opacity,scale] duration-200;
 }
 
 /* Campo de texto com foco no celular (teclado aberto): a barra some e as
@@ -1502,3 +1505,40 @@ html.dark [data-card-fields] input { background: rgb(var(--c-paper)) !important;
 @media (prefers-reduced-motion: reduce) {
   .mapa-dobra { animation: none; }
 }
+
+/* Lista que rola dentro de um painel (ex.: menu do celular com as
+   sugestões da busca abertas, que empurram os links para baixo): a borda
+   que tem mais conteúdo esmaece, sinal de que dá para rolar. A máscara
+   cresce conforme a rolagem (scroll-driven) e some quando chega ao fim;
+   se tudo cabe, não há máscara. Sem suporte, fica sem o esmaecido (a
+   barra de rolagem continua). Não é movimento: vale também com "menos
+   movimento", por isso devolve a linha do tempo que a regra global tira
+   (!important em camada vence o !important da regra sem camada). */
+@property --scroll-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --scroll-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@utility scroll-fade-y {
+  --scroll-fade-size: 2.5rem;
+  scroll-padding-block: var(--scroll-fade-size);
+  @supports (animation-timeline: scroll()) {
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--scroll-fade-start) no-repeat no-clip,
+      linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--scroll-fade-end) no-repeat no-clip;
+    /* Longhands de propósito: o shorthand vira animation-duration: 0s no
+       build, e com 0s a borda pulava de 0 a 2,5rem em vez de crescer. */
+    animation-name: scroll-fade-start, scroll-fade-end;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(self block);
+    animation-range: 0 var(--scroll-fade-size), calc(100% - var(--scroll-fade-size)) 100%;
+    @media (prefers-reduced-motion: reduce) {
+      --animation-reduced: scroll-fade-start linear both, scroll-fade-end linear both;
+      animation-duration: auto !important;
+      animation-timeline: scroll(self block) !important;
+      animation-range: 0 var(--scroll-fade-size), calc(100% - var(--scroll-fade-size)) 100% !important;
+    }
+  }
+}
+@keyframes scroll-fade-start { to { --scroll-fade-start: var(--scroll-fade-size); } }
+@keyframes scroll-fade-end { from { --scroll-fade-end: var(--scroll-fade-size); } }

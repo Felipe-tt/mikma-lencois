@@ -20,7 +20,7 @@ import { ColetaUberCard, LojaCard, type ColetaUberView } from '@/components/pain
 import { CAMINHO_LABEL } from '@/components/painel/RegisterReturnModal';
 import { EstornoCard, pedirEstorno, type EstornoView } from '@/components/painel/EstornoCard';
 import { RecusaForm } from '@/components/painel/RecusaForm';
-import { PainelToast } from '@/components/painel/PainelToast';
+import { Toast } from '@/components/ui/Toast';
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { avisarEstoque } from '@/lib/avisarEstoque';
@@ -460,7 +460,9 @@ export default function TrocasPage() {
         </button>
       )}
 
-      <PainelToast message={toast} />
+      <Toast open={!!toast} className="above-panel-tabbar-toast fixed right-4 left-4 z-50 sm:right-6 sm:left-auto sm:max-w-sm">
+        {toast ? <p className="rounded-xl bg-ink px-5 py-3 text-[13px] font-semibold text-paper shadow-lg">{toast}</p> : null}
+      </Toast>
     </div>
   );
 }

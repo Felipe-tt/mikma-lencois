@@ -22,6 +22,7 @@ import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
 import { foldText } from '@/lib/text';
 import { avisarEstoque } from '@/lib/avisarEstoque';
+import { Toast } from '@/components/ui/Toast';
 
 type MovementLog = { type: 'in' | 'out' | 'adjust'; quantity: number; reason: string; date: string; by?: string; saleId?: string; source?: OrderStockSource };
 type InventoryItem = {
@@ -695,17 +696,19 @@ export default function EstoquePage() {
       </>
       )}
 
-      {toast && (
-        <div role="status" className="above-panel-tabbar-toast fixed right-4 left-4 z-50 flex items-center gap-3 rounded-lg bg-ink px-5 py-3 text-[13px] font-semibold text-paper shadow-lg motion-safe:animate-fade-up motion-safe:[animation-duration:220ms] sm:right-6 sm:left-auto sm:w-auto">
-          <IconCheck size={14} className="shrink-0" />
-          <span className="flex-1">{toast.msg}</span>
-          {toast.onUndo && (
-            <button onClick={() => { toast.onUndo!(); setToast(null); }} className="-my-3 -mr-2 min-h-11 shrink-0 px-2 underline decoration-white/50 underline-offset-2 hover:decoration-white">
-              Desfazer
-            </button>
-          )}
-        </div>
-      )}
+      <Toast open={!!toast} className="above-panel-tabbar-toast fixed right-4 left-4 z-50 sm:right-6 sm:left-auto sm:w-auto">
+        {toast && (
+          <div className="flex items-center gap-3 rounded-lg bg-ink px-5 py-3 text-[13px] font-semibold text-paper shadow-lg">
+            <IconCheck size={14} className="shrink-0" />
+            <span className="flex-1">{toast.msg}</span>
+            {toast.onUndo && (
+              <button onClick={() => { toast.onUndo!(); setToast(null); }} className="-my-3 -mr-2 min-h-11 shrink-0 px-2 underline decoration-white/50 underline-offset-2 hover:decoration-white">
+                Desfazer
+              </button>
+            )}
+          </div>
+        )}
+      </Toast>
     </div>
   );
 }

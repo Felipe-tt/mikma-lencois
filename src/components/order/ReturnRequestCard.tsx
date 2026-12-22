@@ -298,7 +298,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
               <label className="border grid h-16 w-16 cursor-pointer place-items-center rounded-lg border-dashed border-mist-d text-faint transition-colors hover:border-ink hover:text-ink">
                 <input type="file" accept="image/*" multiple className="sr-only" disabled={lendoFoto}
                   onChange={e => { const lista = [...(e.target.files ?? [])]; e.target.value = ''; void addFotos(lista); }} aria-label="Adicionar fotos" />
-                {lendoFoto ? <span className="spinner h-4 w-4" /> : <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>}
+                {lendoFoto ? <><span className="spinner h-4 w-4 text-ink" aria-hidden="true" /><span className="sr-only" role="status">Preparando a foto…</span></> : <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>}
               </label>
             )}
           </div>
