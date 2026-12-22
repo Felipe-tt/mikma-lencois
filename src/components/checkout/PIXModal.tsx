@@ -185,12 +185,17 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
 
         {/* ── Body ── */}
         <div className="flex-1 overflow-y-auto">
-          {/* role=status: leitor de tela anuncia quando o pagamento confirma ou expira */}
-          <div role="status" aria-live="polite" className="flex flex-col items-center gap-5 px-6 py-6">
+          {/* Leitor de tela: anuncia só a mudança de situação. Antes o corpo
+              inteiro era a região viva e o relógio do PIX era lido a cada
+              segundo. */}
+          <p role="status" className="sr-only">
+            {confirmed ? 'Pagamento recebido. Seu pedido foi confirmado.' : refunded || failed ? 'Pedido cancelado.' : expired ? 'Código PIX expirado.' : ''}
+          </p>
+          <div className="flex flex-col items-center gap-5 px-6 py-6">
 
             {/* ── CONFIRMADO ── */}
             {confirmed && (
-              <div className="flex w-full flex-col items-center gap-4 py-4 text-center">
+              <div className="flex w-full animate-fade-in flex-col items-center gap-4 py-4 text-center">
                 <PaidCheck />
                 <div>
                   <h3 className="mb-1 text-lg font-semibold text-ink">Pagamento recebido!</h3>
@@ -206,7 +211,7 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
 
             {/* ── EXPIRADO ── */}
             {!confirmed && (expired || failed) && (
-              <div className="flex w-full flex-col items-center gap-4 py-4 text-center">
+              <div className="flex w-full animate-fade-in flex-col items-center gap-4 py-4 text-center">
                 <div className="border border-mist flex h-16 w-16 items-center justify-center rounded-full bg-warm">
                   <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-clay">
                     <circle cx="12" cy="12" r="9"/>
@@ -362,6 +367,8 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
       return;
     }
     setCopyFailed(false);
+    // Toque curto confirma a cópia no celular (o botão muda de cor junto).
+    vibrate(15);
     flashCopied();
     setJustCopied(true);
   }
@@ -394,9 +401,11 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
       {/* Barra do tempo que resta: esvazia até o PIX vencer. */}
       {fraction !== null && (
         <div aria-hidden="true" className="-mt-3 h-1 w-full overflow-hidden rounded-full bg-mist/70">
+          {/* Encolhe com transform (não com width): fica no compositor, sem
+              recalcular o layout a cada segundo. */}
           <div
-            className={`h-full rounded-full transition-[width,background-color] duration-1000 ease-linear ${urgency ? 'bg-amber-500' : 'bg-clay'}`}
-            style={{ width: `${Math.max(0, Math.min(1, fraction)) * 100}%` }}
+            className={`h-full origin-left rounded-full transition-[transform,background-color] duration-1000 ease-linear ${urgency ? 'bg-amber-500' : 'bg-clay'}`}
+            style={{ transform: `scaleX(${Math.max(0, Math.min(1, fraction))})` }}
           />
         </div>
       )}

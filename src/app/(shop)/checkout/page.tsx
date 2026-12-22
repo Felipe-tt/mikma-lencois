@@ -47,6 +47,14 @@ import { callApi } from '@/lib/callApi';
 
 interface CustomerData { name: string; cpf: string; phone: string; email: string }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Celular colado ou preenchido pelo navegador com o +55 (ou com o 0 da
+ *  operadora): sem tirar isso, "+55 47 99999-0000" virava "(55) 47999-9000". */
+function phoneDigits(v: string): string {
+  let d = onlyDigits(v);
+  if ((d.length > 11 && d.startsWith('55')) || /^\s*\+\s*55/.test(v)) d = d.slice(2);
+  if (d.length > 11 && d.startsWith('0')) d = d.slice(1);
+  return d;
+}
 
 // ── Carrier delivery date estimate ───────────────────────────────────────────
 
@@ -95,6 +103,7 @@ function Err({ msg, id }: { msg?: string; id?: string }) {
 function Input({
   id, value, onChange, onBlur, placeholder, type = 'text', inputMode,
   maxLength, required, hasError, disabled, readOnly, autoComplete, isValid,
+  autoCapitalize, spellCheck, enterKeyHint = 'next',
 }: {
   id?: string;
   value: string; onChange: (v: string) => void; onBlur?: () => void;
@@ -103,6 +112,10 @@ function Input({
   /** Quando o campo está de fato certo (CPF com dígitos válidos etc.). Sem
    *  isso o ✓ verde aparecia pra qualquer coisa digitada, até "123". */
   isValid?: boolean;
+  autoCapitalize?: string; spellCheck?: boolean;
+  /** Rótulo do Enter no teclado do celular. O Enter leva ao próximo campo
+   *  da etapa (e, no último, avança), ver onFieldEnter. */
+  enterKeyHint?: React.InputHTMLAttributes<HTMLInputElement>['enterKeyHint'];
 }) {
   const valid = !hasError && (isValid ?? value.trim().length > 0);
   return (
@@ -119,6 +132,9 @@ function Input({
         readOnly={readOnly}
         autoComplete={autoComplete}
         inputMode={inputMode}
+        autoCapitalize={autoCapitalize}
+        spellCheck={spellCheck}
+        enterKeyHint={enterKeyHint}
         maxLength={maxLength}
         placeholder={placeholder}
         onChange={e => onChange(e.target.value)}
@@ -181,7 +197,7 @@ function Section({
           </span>
         )}
       </HeaderTag>
-      {open && <div className="px-5 pb-5">{children}</div>}
+      {open && <div data-step-body className="animate-fade-in px-5 pb-5">{children}</div>}
     </div>
   );
 }
@@ -218,6 +234,8 @@ export default function CheckoutPage() {
   // "gmial.com": o mesmo aviso do cadastro (lib/validation/emailTypo.ts).
   const emailSuggestion = isGuest ? suggestEmailFix(customer.email) : null;
   const [cepLoading, setCepL] = useState(false);
+  // CEP que o ViaCEP disse não existir (aviso logo abaixo do campo).
+  const [cepMiss, setCepMiss] = useState('');
   const [errors, setErrors]   = useState<Record<string, string>>({});
   const [apiError, setApiErr] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -490,6 +508,13 @@ export default function CheckoutPage() {
       // Só aplica se o CEP no campo ainda é este: a resposta de um CEP
       // digitado antes não sobrescreve o endereço do atual.
       if (d) setAddr(a => (onlyDigits(a.cep) !== c ? a : { ...a, street: d.street, neighborhood: d.neighborhood, city: d.city || a.city, state: d.state || a.state }));
+      else setCepMiss(c);
+      // Rua achada: o foco segue para o número, que é o que falta, se a
+      // pessoa ainda está no CEP (não puxa quem já foi para outro campo).
+      if (d?.street) requestAnimationFrame(() => {
+        const num = document.getElementById('co-number') as HTMLInputElement | null;
+        if (num && !num.value && document.activeElement?.id === 'co-cep') num.focus();
+      });
     } catch {
       // ViaCEP fora do ar ou sem internet: a pessoa preenche o endereço à mão.
     } finally { setCepL(false); }
@@ -555,6 +580,21 @@ export default function CheckoutPage() {
     if (user) saveMyPii(user, { cpf: onlyDigits(customer.cpf), phone: onlyDigits(customer.phone) }).catch(() => {});
     setS1Done(true);
     goToStep(2);
+  }
+  // Enter (o "próximo" do teclado do celular) nas etapas 1 e 2: vai para o
+  // campo seguinte e, no último, avança. Antes não fazia nada: o formulário
+  // só tem botão de enviar na última etapa.
+  function onFieldEnter(e: React.KeyboardEvent<HTMLFormElement>) {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing || step === 3) return;
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || el.type === 'checkbox') return;
+    e.preventDefault();
+    const fields = Array.from(el.closest('[data-step-body]')?.querySelectorAll<HTMLElement>(
+      'input:not([type=checkbox]):not([readonly]):not([disabled]), #co-state') ?? []);
+    const next = fields[fields.indexOf(el) + 1];
+    if (next) next.focus();
+    else if (step === 1) advanceToStep2();
+    else advanceToStep3();
   }
   function advanceToStep3() {
     if (!validateStep2()) return;
@@ -999,7 +1039,7 @@ export default function CheckoutPage() {
         <div className="flex flex-col items-start gap-6 lg:grid lg:grid-cols-[1fr_400px] lg:gap-12">
 
           {/* ── Formulário accordion ── */}
-          <form onSubmit={submit} onInput={() => { formTouched.current = true; }} className="flex w-full flex-col gap-3">
+          <form onSubmit={submit} onKeyDown={onFieldEnter} onInput={() => { formTouched.current = true; }} className="flex w-full flex-col gap-3">
 
             {mobileSummary}
 
@@ -1012,7 +1052,7 @@ export default function CheckoutPage() {
             )}
 
             {apiError && (
-              <div ref={apiErrorRef} role="alert" className="border flex scroll-mt-36 items-start gap-3 rounded-2xl border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-700">
+              <div ref={apiErrorRef} role="alert" className="border flex animate-fade-in scroll-mt-36 items-start gap-3 rounded-2xl border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-700">
                 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="mt-px shrink-0 text-red-500"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/></svg>
                 {apiError}
               </div>
@@ -1026,7 +1066,7 @@ export default function CheckoutPage() {
                   <Label htmlFor="co-name">Nome completo</Label>
                   <Input id="co-name" value={customer.name} onChange={v => setCustomer(c => ({ ...c, name: v }))}
                     placeholder="Como consta no documento" required hasError={!!shownErrors.name}
-                    autoComplete="name" />
+                    autoComplete="name" autoCapitalize="words" />
                   <Err id="co-name-err" msg={shownErrors.name} />
                 </div>
                 {isGuest && (
@@ -1052,7 +1092,7 @@ export default function CheckoutPage() {
                     <Label htmlFor="co-email">E-mail</Label>
                     <Input id="co-email" value={customer.email} onChange={v => setCustomer(c => ({ ...c, email: v }))}
                       type="email" placeholder="seu@email.com" required hasError={!!shownErrors.email}
-                      isValid={EMAIL_RE.test(customer.email.trim())} autoComplete="email" />
+                      isValid={EMAIL_RE.test(customer.email.trim())} autoComplete="email" spellCheck={false} />
                     <Err id="co-email-err" msg={shownErrors.email} />
                     {/* Convidado com e-mail errado fica sem comprovante, sem
                         andamento e sem o link de acesso ao pedido. */}
@@ -1070,16 +1110,18 @@ export default function CheckoutPage() {
                   <div>
                     <Label htmlFor="co-cpf">CPF</Label>
                     <Input id="co-cpf" value={customer.cpf} onChange={v => { if (!cpfLocked) setCustomer(c => ({ ...c, cpf: maskCpf(v) })); }}
-                      inputMode="numeric" maxLength={14} placeholder="000.000.000-00" readOnly={cpfLocked}
+                      inputMode="numeric" placeholder="000.000.000-00" readOnly={cpfLocked}
                       required hasError={!!shownErrors.cpf} isValid={isValidCpf(customer.cpf)} autoComplete="off" />
                     <Err id="co-cpf-err" msg={shownErrors.cpf} />
                     {cpfLocked && !shownErrors.cpf && <CpfLockedHint />}
                   </div>
                   <div>
                     <Label htmlFor="co-phone">Celular / WhatsApp</Label>
-                    <Input id="co-phone" value={customer.phone} onChange={v => setCustomer(c => ({ ...c, phone: maskPhone(v) }))}
-                      type="tel" maxLength={15} placeholder="(47) 99999-0000"
-                      required hasError={!!shownErrors.phone} isValid={isValidPhone(customer.phone)} autoComplete="tel" />
+                    {/* Sem maxLength nos campos com máscara: cortava o valor colado
+                        com espaços ou +55 antes da máscara (que já limita). */}
+                    <Input id="co-phone" value={customer.phone} onChange={v => setCustomer(c => ({ ...c, phone: maskPhone(phoneDigits(v)) }))}
+                      type="tel" placeholder="(47) 99999-0000" enterKeyHint={isGuest ? 'next' : 'go'}
+                      required hasError={!!shownErrors.phone} isValid={isValidPhone(customer.phone)} autoComplete="tel-national" />
                     <Err id="co-phone-err" msg={shownErrors.phone} />
                   </div>
                 </div>
@@ -1095,7 +1137,7 @@ export default function CheckoutPage() {
                   </div>
                 )}
                 <button type="button" onClick={advanceToStep2}
-                  className="mt-1 h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-paper transition-colors hover:bg-mid">
+                  className="mt-1 h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-mid active:scale-[0.99]">
                   Continuar para endereço
                 </button>
               </div>
@@ -1112,20 +1154,26 @@ export default function CheckoutPage() {
                     <Input id="co-cep" value={addr.cep} onChange={v => {
                       const masked = maskCep(v);
                       setAddr(a => ({ ...a, cep: masked }));
+                      setCepMiss('');
                       if (onlyDigits(masked).length === 8) lookupCep(masked);
-                    }} inputMode="numeric" maxLength={9} placeholder="00000-000"
+                    }} inputMode="numeric" placeholder="00000-000"
                       required hasError={!!shownErrors.cep} isValid={isValidCep(addr.cep)} autoComplete="postal-code" />
                     {(cepLoading || shippingLoading) && (
                       <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"><span className="spinner" /></span>
                     )}
                   </div>
                   <Err id="co-cep-err" msg={shownErrors.cep} />
+                  {!shownErrors.cep && cepMiss && cepMiss === onlyDigits(addr.cep) && (
+                    <p role="status" className="mt-1.5 animate-fade-in text-[12px] text-mid">
+                      Não achamos esse CEP. Confira os números ou preencha o endereço abaixo.
+                    </p>
+                  )}
                 </div>
                 {/* Rua */}
                 <div>
                   <Label htmlFor="co-street">Logradouro</Label>
                   <Input id="co-street" value={addr.street} onChange={v => setAddr(a => ({ ...a, street: v }))}
-                    placeholder="Rua, Avenida, Travessa…" required hasError={!!shownErrors.street} autoComplete="address-line1" />
+                    placeholder="Rua, Avenida, Travessa…" required hasError={!!shownErrors.street} autoComplete="address-line1" autoCapitalize="words" />
                   <Err id="co-street-err" msg={shownErrors.street} />
                 </div>
                 {/* Número + Complemento */}
@@ -1146,7 +1194,7 @@ export default function CheckoutPage() {
                 <div>
                   <Label htmlFor="co-neighborhood">Bairro</Label>
                   <Input id="co-neighborhood" value={addr.neighborhood} onChange={v => setAddr(a => ({ ...a, neighborhood: v }))}
-                    required hasError={!!shownErrors.neighborhood} autoComplete="address-level3" />
+                    required hasError={!!shownErrors.neighborhood} autoComplete="address-level3" autoCapitalize="words" />
                   <Err id="co-neighborhood-err" msg={shownErrors.neighborhood} />
                 </div>
                 {/* Cidade + UF */}
@@ -1154,7 +1202,7 @@ export default function CheckoutPage() {
                   <div>
                     <Label htmlFor="co-city">Cidade</Label>
                     <Input id="co-city" value={addr.city} onChange={v => setAddr(a => ({ ...a, city: v }))}
-                      required hasError={!!shownErrors.city} autoComplete="address-level2" />
+                      required hasError={!!shownErrors.city} autoComplete="address-level2" autoCapitalize="words" />
                     <Err id="co-city-err" msg={shownErrors.city} />
                   </div>
                   <div>
@@ -1171,7 +1219,7 @@ export default function CheckoutPage() {
                   </div>
                 </div>
                 <button type="button" onClick={advanceToStep3}
-                  className="mt-1 h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-paper transition-colors hover:bg-mid">
+                  className="mt-1 h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-mid active:scale-[0.99]">
                   Continuar para entrega
                 </button>
               </div>
@@ -1193,7 +1241,7 @@ export default function CheckoutPage() {
                     <div className="border flex items-center justify-between rounded-2xl border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-600">
                       {shippingError}
                       <button type="button" onClick={() => { setQuotedCep(''); quoteShipping(addr.cep); }}
-                        className="ml-3 shrink-0 text-xs font-semibold text-red-700 underline">
+                        className="ml-3 inline-flex min-h-11 shrink-0 items-center px-1 text-xs font-semibold text-red-700 underline underline-offset-2">
                         Tentar novamente
                       </button>
                     </div>
@@ -1527,7 +1575,8 @@ export default function CheckoutPage() {
                   <button
                     type="submit"
                     disabled={!!pausedNotice || submitting || !selectedShipping || (payMethod === 'credit' && !savedChosen && !!cardKey && !cardCanPay)}
-                    className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-ink text-[15px] font-bold tracking-[0.03em] text-paper transition-colors duration-200 hover:bg-mid active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                    aria-busy={submitting || undefined}
+                    className={`flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-ink text-[15px] font-bold tracking-[0.03em] text-paper transition-[background-color,opacity,transform] duration-200 hover:bg-mid active:scale-[0.99] ${submitting ? 'cursor-wait' : 'disabled:cursor-not-allowed disabled:opacity-50'}`}
                   >
                     {submitting
                       ? <><span className="spinner mr-1" />{payMethod === 'credit' ? (cardKey || savedChosen ? 'Processando pagamento…' : 'Redirecionando…') : 'Gerando PIX…'}</>
