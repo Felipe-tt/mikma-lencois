@@ -3,6 +3,7 @@ import { shareMeta } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
 import { MARCA_INPI, storeIdentity } from '@/lib/legal';
 import { LegalPage, A, B, clause, contactClause, type LegalSection } from '@/components/legal/LegalPage';
+import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 
 export const metadata = {
   title: 'Termos de Uso',
@@ -17,6 +18,7 @@ export const metadata = {
 export default async function TermosPage() {
   const s = await getStoreSettings();
   const id = storeIdentity(s);
+  const unitLimit = maxReservedUnits(s.maxReservedUnitsPerCustomer);
 
   const sections: LegalSection[] = [
     {
@@ -83,6 +85,15 @@ export default async function TermosPage() {
         ),
         clause(
           'Os produtos dependem do estoque. Quando você finaliza o pedido, as peças ficam reservadas para você enquanto o pagamento está em aberto. No PIX, a reserva dura o tempo do código: se ele vencer, as peças voltam para a loja e, ao gerar um código novo, reservamos de novo se ainda houver estoque.',
+        ),
+        clause(
+          <>
+            Para manter as peças disponíveis para todos, cada cliente pode ter até{' '}
+            <B>{unitLimit} peças reservadas</B>, somando os pedidos que ainda aguardam pagamento
+            (contamos pela conta e pelo CPF). Se um pedido novo passar disso, o site avisa antes:
+            é só pagar ou cancelar o pedido em aberto em <B>Meus pedidos</B>. Para uma compra maior,
+            fale com a gente pelo WhatsApp.
+          </>,
         ),
         clause(
           'Se aparecer um erro evidente de preço ou de estoque, falamos com você antes de seguir: você escolhe se mantém o pedido com a informação certa ou se cancela, com o dinheiro devolvido.',
@@ -277,6 +288,7 @@ export default async function TermosPage() {
         'Você pode comprar com conta ou sem cadastro, com PIX ou cartão.',
         'O preço que vale é o da hora de finalizar a compra, e o frete aparece antes de você pagar.',
         'Pedido não pago em 48 horas é cancelado sozinho.',
+        `Cada cliente pode ter até ${unitLimit} peças reservadas em pedidos ainda não pagos.`,
         <>
           Você tem 7 dias para desistir depois de receber. Veja em{' '}
           <A href="/trocas-e-devolucoes">Trocas e Devoluções</A>.

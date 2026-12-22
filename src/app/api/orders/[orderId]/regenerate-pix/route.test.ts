@@ -4,7 +4,8 @@ vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const getPauseNoticeNow = vi.fn(async (): Promise<string | null> => null);
-vi.mock('@/lib/settings', () => ({ getPauseNoticeNow }));
+const settings = { maxReservedUnitsPerCustomer: 30 };
+vi.mock('@/lib/settings', () => ({ getPauseNoticeNow, getSettings: async () => settings }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
 
 import { TOKENS, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
@@ -34,6 +35,7 @@ describe('POST /api/orders/[orderId]/regenerate-pix', () => {
     vi.clearAllMocks();
     vi.mocked(rateLimit).mockResolvedValue(true);
     getPauseNoticeNow.mockResolvedValue(null);
+    settings.maxReservedUnitsPerCustomer = 30;
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('ABACATEPAY_API_KEY', 'chave-producao');
     seed('orders/pedido1', order());
@@ -153,5 +155,61 @@ describe('POST /api/orders/[orderId]/regenerate-pix', () => {
     seed('orders/pedido1', order({ payment: { method: 'pix', abacateSandbox: true } }));
     expect((await regen()).status).toBe(200);
     expect(((fetchMock.mock.calls[0][1] as RequestInit).headers as Record<string, string>).Authorization).toBe('Bearer chave-teste');
+  });
+  describe('teto de peças em pedidos não pagos', () => {
+    const pendente = (userId: string, quantity: number, extra: Record<string, unknown> = {}) =>
+      ({ userId, status: 'pending_payment', items: [{ productId: 'prod2', sku: 'prod2_casal', quantity }], ...extra });
+
+    it('reativar pedido vencido que passaria do teto: 409 sem cobrar nem reservar', async () => {
+      seed('orders/pedido1', order({ status: 'payment_expired' }));
+      seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
+      seed('orders/outro', pendente('cliente1', 29));
+      const res = await regen();
+      expect(res.status).toBe(409);
+      const body = await res.json();
+      expect(body.code).toBe('RESERVED_UNITS_LIMIT');
+      expect(body.error).toContain('até 30 peças');
+      expect(body.error).toContain('29 peças em pedidos não pagos');
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(read('inventory/prod1_casal')?.reserved).toBe(0);
+      expect(read('orders/pedido1')?.status).toBe('payment_expired');
+    });
+
+    it('conta outra conta com o mesmo CPF (cpfHash do pedido)', async () => {
+      seed('orders/pedido1', order({ status: 'payment_expired', cpfHash: 'h1' }));
+      seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
+      seed('orders/daOutraConta', pendente('cliente9', 29, { cpfHash: 'h1' }));
+      expect((await regen()).status).toBe(409);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('teto maior no painel deixa reativar; pedido cancelado não conta', async () => {
+      seed('orders/pedido1', order({ status: 'payment_expired' }));
+      seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
+      seed('orders/outro', pendente('cliente1', 29));
+      seed('orders/velho', pendente('cliente1', 40, { status: 'cancelled' }));
+      settings.maxReservedUnitsPerCustomer = 31;
+      expect((await regen()).status).toBe(200);
+      expect(read('inventory/prod1_casal')?.reserved).toBe(2);
+    });
+
+    it('pedido criado enquanto o PIX era gerado: a transação confere de novo e recusa', async () => {
+      seed('orders/pedido1', order({ status: 'payment_expired' }));
+      seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
+      fetchMock.mockImplementationOnce(async () => {
+        seed('orders/novo', pendente('cliente1', 29));
+        return Response.json({ data: { id: 'pix_novo', brCode: '000201-novo' } });
+      });
+      const res = await regen();
+      expect(res.status).toBe(409);
+      expect((await res.json()).code).toBe('RESERVED_UNITS_LIMIT');
+      expect(read('inventory/prod1_casal')?.reserved).toBe(0);
+      expect(read('orders/pedido1')?.status).toBe('payment_expired');
+    });
+
+    it('PIX vencido de pedido ainda pendente não reserva de novo: não passa pelo teto', async () => {
+      seed('orders/outro', pendente('cliente1', 29));
+      expect((await regen()).status).toBe(200);
+    });
   });
 });

@@ -1,5 +1,6 @@
 'use client';
 import { cardMinCents } from '@/lib/orderPricing';
+import { DEFAULT_MAX_RESERVED_UNITS, MAX_RESERVED_UNITS_CAP, maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import React, { useEffect, useRef, useState } from 'react';
@@ -765,6 +766,18 @@ export default function ConfiguracoesPage() {
               />
             </Row>
           </Card>
+
+          {/* Segurança do estoque: só o admin grava (firestore.rules). */}
+          {isAdmin && (
+            <Card icon="shield" title="Peças reservadas por cliente" desc="Pedido não pago segura o estoque até pagar ou vencer. Este teto impede que um cliente trave a loja sem pagar">
+              <Num label="Máximo de peças em pedidos não pagos"
+                value={settings.maxReservedUnitsPerCustomer ?? DEFAULT_MAX_RESERVED_UNITS}
+                onChange={v => set('maxReservedUnitsPerCustomer', Math.min(MAX_RESERVED_UNITS_CAP, Math.max(1, Math.round(v))))}
+                min={1}
+                max={MAX_RESERVED_UNITS_CAP}
+                hint={`Cada cliente (conta e CPF) pode ter até ${maxReservedUnits(settings.maxReservedUnitsPerCustomer)} peças somando os pedidos aguardando pagamento. Compra maior: pelo WhatsApp. O limite aparece no carrinho e nos Termos.`} />
+            </Card>
+          )}
 
         </div>
       )}

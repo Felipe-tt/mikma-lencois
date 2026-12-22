@@ -24,11 +24,12 @@ describe('campos que o vendedor grava (firestore.rules, sellerKeysOnly)', () => 
   const bloco = rules.slice(rules.indexOf('function sellerKeysOnly()'));
   const lista = bloco.slice(bloco.indexOf('hasOnly(['), bloco.indexOf(']);'));
   const doVendedor = [...lista.matchAll(/'([A-Za-z0-9]+)'/g)].map(m => m[1]);
-  // Dinheiro, modos de teste, nota fiscal e taxas: só o admin.
+  // Dinheiro, modos de teste, nota fiscal, taxas e o teto de peças
+  // reservadas por cliente (segurança do estoque): só o admin.
   const soAdmin = (k: string) => /^(nfe|abacateFee(?!Notice))/.test(k) || [
     'abacatePaySandboxMode', 'uberDirectSandboxMode', 'pixDiscountPct', 'pixDiscountThresholdCents',
     'freeShippingThresholdCents', 'freeShippingMaxLossCents', 'uberOverspendMarginCents',
-    'uberOverspendMarginPct', 'creditMinOrderCents'].includes(k);
+    'uberOverspendMarginPct', 'creditMinOrderCents', 'maxReservedUnitsPerCustomer'].includes(k);
   // Sem campo no painel: ninguém da equipe grava pelo navegador.
   const semTela = ['heroSubtitle', 'foundedYear', 'bedSizeRows', 'bedSizeColumns'];
 

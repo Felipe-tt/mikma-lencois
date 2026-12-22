@@ -16,6 +16,8 @@ import type { getSettings } from '@/lib/settings';
 import type { Coupon, ProductVariant } from '@/types';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
 import { custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { RESERVED_UNITS_CODE, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
+import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
 
 /*
  * Passos comuns a create-pix e create-checkout: carrinho conferido no
@@ -49,6 +51,9 @@ export type VerifiedCart = {
 };
 
 const conflict = (error: string) => NextResponse.json({ error }, { status: 409 });
+
+/** Passaria do teto de peças reservadas em pedidos não pagos (ver reservedUnits). */
+class ReservedUnitsError extends Error {}
 
 /**
  * Lê o carrinho do Firestore e confere cada item com o catálogo. Nada de
@@ -335,6 +340,8 @@ export async function orderCpfHash(uid: string, couponKeys: string[] = []): Prom
  * transação só. Juntos, dois pedidos simultâneos não levam a mesma última
  * unidade, e uma falha no meio não deixa estoque reservado sem pedido.
  * expandStockLines soma a fronha trocada (Jogo de Cama) às linhas normais.
+ * O teto de peças reservadas por cliente (conta e CPF) é conferido aqui
+ * também: dois pedidos ao mesmo tempo não passam dele juntos.
  */
 export async function reserveStockAndCreateOrder(opts: {
   uid: string;
@@ -344,9 +351,13 @@ export async function reserveStockAndCreateOrder(opts: {
   order: Record<string, unknown>;
   /** Custos internos do pedido (orders/{id}/interno/custos), gravados junto. */
   custos?: CustosInternos;
+  /** Teto de peças em pedidos não pagos por cliente (maxReservedUnits das configurações). */
+  maxReservedUnits: number;
 }): Promise<NextResponse | null> {
-  const { uid, cart, coupon: { couponCode, couponDiscountCents, couponPaidBefore, couponKeys = [] }, orderRef, order, custos } = opts;
+  const { uid, cart, coupon: { couponCode, couponDiscountCents, couponPaidBefore, couponKeys = [] }, orderRef, order, custos, maxReservedUnits } = opts;
   const stockLines = expandStockLines(cart.sanitizedItems);
+  // Peças que o cliente vê no carrinho (a fronha trocada vem junto do jogo).
+  const newUnits = unitsOf(cart.sanitizedItems);
   const nameOf = (i: number) => cart.productMap[stockLines[i].productId]?.name;
   // O ID do documento de estoque é o próprio SKU (produtos importados por
   // CSV não têm o campo `sku`).
@@ -379,6 +390,10 @@ export async function reserveStockAndCreateOrder(opts: {
           throw new StockError('O cupom aplicado não está mais disponível. Atualize o carrinho e tente novamente.');
         }
       }
+      const pending = await pendingUnitsInTx(tx, uid, [cpfHash]);
+      if (pending.units + newUnits > maxReservedUnits) {
+        throw new ReservedUnitsError(reservedUnitsMessage(maxReservedUnits, pending.units, newUnits));
+      }
       invSnaps.forEach((snap, i) => {
         // Apagado entre a primeira leitura e a transação.
         if (!snap.exists) throw new StockError(`"${nameOf(i) ?? 'Um item'}" nesta opção não está mais disponível. Remova do carrinho e tente novamente.`);
@@ -392,12 +407,14 @@ export async function reserveStockAndCreateOrder(opts: {
         reserved: FieldValue.increment(stockLines[i].quantity),
         updatedAt: FieldValue.serverTimestamp(),
       }));
+      pending.lock();
       if (couponCode) consumeCouponUse(tx, couponCode, uid, couponKeys);
       tx.set(orderRef, cpfHash ? { ...order, [ORDER_CPF_FIELD]: cpfHash } : order);
       if (custos) tx.set(custosRef(orderRef), custos);
     });
   } catch (err) {
     if (err instanceof StockError) return conflict(err.message);
+    if (err instanceof ReservedUnitsError) return NextResponse.json({ error: err.message, code: RESERVED_UNITS_CODE }, { status: 409 });
     throw err;
   }
   revalidarEstoque(stockLines.map(l => l.productId));

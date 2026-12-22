@@ -7,7 +7,11 @@ import { requireTrustedUser, getClientIp, tooManyRequests } from '@/lib/security
 import { sanitizePixDescription } from '@/lib/abacatepay';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { StockError } from '@/lib/errors';
-import { getPauseNoticeNow } from '@/lib/settings';
+import { getPauseNoticeNow, getSettings } from '@/lib/settings';
+import { RESERVED_UNITS_CODE, maxReservedUnits, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
+import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
+import { orderCpfHash } from '@/lib/orders/placeOrder';
+import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
 import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
 import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
@@ -18,6 +22,10 @@ import { invalidDocId, isDocId } from '@/lib/docId';
 const ORDER_PAYMENT_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 type StockItem = { productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number };
+
+/** Passaria do teto de peças reservadas por cliente (ver reservedUnits). */
+class ReservedUnitsError extends Error {}
+const reservedUnitsRefusal = (message: string) => NextResponse.json({ error: message, code: RESERVED_UNITS_CODE }, { status: 409 });
 
 // Ver nota em create-pix/route.ts: ambiente é decidido por qual key é
 // usada. Precisa usar a MESMA que gerou o pedido original — regenerar
@@ -92,6 +100,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   // checagem prévia, pra não gerar cobrança se já não há estoque; a reserva
   // de verdade acontece na transação lá embaixo.
   const stockLines = expandStockLines((order.items ?? []) as StockItem[]);
+  // Reativar um pedido vencido reserva o estoque de novo: entra no teto de
+  // peças em pedidos não pagos por cliente (conta e CPF), como um pedido
+  // novo. Sem isso, pedidos vencidos reativados em série passavam do teto.
+  const orderUnits = unitsOf(order.items);
+  let unitLimit = 0;
+  let cpfHashes: Array<string | null> = [];
+  if (order.status === 'payment_expired') {
+    const [settings, profileHash] = await Promise.all([getSettings(), orderCpfHash(uid)]);
+    unitLimit = maxReservedUnits(settings.maxReservedUnitsPerCustomer);
+    const orderHash = order[ORDER_CPF_FIELD];
+    cpfHashes = [profileHash, typeof orderHash === 'string' ? orderHash : null];
+    // Antes de gerar a cobrança; a conferência que vale é a da transação.
+    const pending = await pendingUnitsInTx(null, uid, cpfHashes, orderId);
+    if (pending.units + orderUnits > unitLimit) {
+      return reservedUnitsRefusal(reservedUnitsMessage(unitLimit, pending.units, orderUnits));
+    }
+  }
   if (order.status === 'payment_expired') {
     const invSnaps = await Promise.all(stockLines.map(l => adminDb.collection('inventory').doc(l.sku).get()));
     for (let i = 0; i < stockLines.length; i++) {
@@ -173,12 +198,24 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       if (freshStatus === 'payment_expired') {
         const invRefs = stockLines.map(l => adminDb.collection('inventory').doc(l.sku));
         const invSnaps = await Promise.all(invRefs.map(r => tx.get(r)));
+        // Vencido só agora (entre a leitura e aqui): o teto não tinha sido lido.
+        if (!unitLimit) {
+          const [settings, profileHash] = await Promise.all([getSettings(), orderCpfHash(uid)]);
+          unitLimit = maxReservedUnits(settings.maxReservedUnitsPerCustomer);
+          const orderHash = fresh.data()?.[ORDER_CPF_FIELD];
+          cpfHashes = [profileHash, typeof orderHash === 'string' ? orderHash : null];
+        }
+        const pending = await pendingUnitsInTx(tx, uid, cpfHashes, orderId);
+        if (pending.units + orderUnits > unitLimit) {
+          throw new ReservedUnitsError(reservedUnitsMessage(unitLimit, pending.units, orderUnits));
+        }
         for (let i = 0; i < stockLines.length; i++) {
           const inv = invSnaps[i].data();
           if (!inv || (inv.quantity ?? 0) - (inv.reserved ?? 0) < stockLines[i].quantity) {
             throw new StockError('Um dos itens deste pedido não tem mais estoque. Faça um novo pedido.');
           }
         }
+        pending.lock();
         for (let i = 0; i < stockLines.length; i++) {
           tx.update(invRefs[i], {
             reserved: FieldValue.increment(stockLines[i].quantity),
@@ -205,6 +242,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     if (err instanceof StockError) {
       return NextResponse.json({ error: err.message }, { status: 409 });
     }
+    if (err instanceof ReservedUnitsError) return reservedUnitsRefusal(err.message);
     throw err;
   }
   revalidarEstoque(stockLines.map(l => l.productId));

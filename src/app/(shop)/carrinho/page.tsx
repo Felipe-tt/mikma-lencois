@@ -29,6 +29,7 @@ import { readShopProducts } from '@/lib/shopProductsClient';
 import { loadCatalog } from '@/lib/catalogClient';
 import { CartShipping } from '@/components/cart/CartShipping';
 import { fetchPublicSettings } from '@/lib/publicSettings';
+import { ReservedUnitsNotice } from '@/components/cart/ReservedUnitsNotice';
 import { callApi } from '@/lib/callApi';
 import { useChristmas } from '@/components/christmas/ChristmasContext';
 import { HollySprig } from '@/components/christmas/ChristmasDecor';
@@ -73,6 +74,8 @@ export default function CartPage() {
   const focusAfterRemove = useRef<number | null>(null);
   // Vendas pausadas no painel: o carrinho continua editável, só não finaliza.
   const [pausedNotice, setPausedNotice] = useState<string | null>(null);
+  // Teto de peças por cliente em pedidos não pagos (0 = ainda não carregou).
+  const [unitLimit, setUnitLimit] = useState(0);
   const [pixRule, setPixRule] = useState<{ thresholdCents: number; pct: number } | null>(null);
   const [cardFees, setCardFees] = useState<PublicCardFees>(() => publicCardFees(undefined));
   // Mínimo para pagar no cartão (painel): abaixo dele o checkout só aceita PIX.
@@ -85,6 +88,7 @@ export default function CartPage() {
     void fetchPublicSettings().then(d => {
       setThreshold(Math.max(0, Number(d.freeShippingThresholdCents) || 0));
       setPausedNotice(typeof d.salesPausedNotice === 'string' ? d.salesPausedNotice : null);
+      setUnitLimit(Math.max(0, Number(d.maxReservedUnits) || 0));
     });
     fetch('/api/checkout/pix-discount').then(r => r.ok ? r.json() : null).then(d => {
       if (d) setPixRule({ thresholdCents: Number(d.pixDiscountThresholdCents) || 0, pct: Number(d.pixDiscountPct) || 0 });
@@ -680,12 +684,19 @@ export default function CartPage() {
               <PaymentHint total={totalWithShipping} subtotal={subtotal} discount={discount} pixRule={pixRule} cardFees={cardFees} cardMin={cardMin} />
 
               <div className="px-5 pb-5">
+                <ReservedUnitsNotice units={totalItems} limit={unitLimit} className="mb-3" />
                 {hasUnavailableItem ? (
                   <div
                     className="flex h-14 w-full cursor-not-allowed items-center justify-center bg-mist text-sm font-semibold text-faint"
                     title="Remova os itens indisponíveis pra continuar"
                   >
                     Remova os itens indisponíveis
+                  </div>
+                ) : unitLimit > 0 && totalItems > unitLimit ? (
+                  <div
+                    className="flex h-14 w-full cursor-not-allowed items-center justify-center rounded-full bg-mist text-sm font-semibold text-faint"
+                  >
+                    Diminua para até {unitLimit} peças
                   </div>
                 ) : pausedNotice ? (
                   <div role="status" className="border border-mist rounded-2xl bg-warm/60 px-4 py-3.5 text-center">

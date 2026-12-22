@@ -162,6 +162,9 @@ export type StoreSettings = {
   creditMinOrderCents: number; // 0 = desabilitado; >0 = valor mínimo para habilitar cartão
   pixDiscountThresholdCents: number; // 0 = desabilitado; >0 = valor mínimo para aplicar desconto PIX
   pixDiscountPct: number; // percentual do desconto PIX (ex: 10 = 10%)
+  // Teto de peças reservadas em pedidos aguardando pagamento por cliente
+  // (conta e CPF). Ver lib/orders/reservedUnits. Só o admin muda.
+  maxReservedUnitsPerCustomer: number;
   foundedYear: string;
   // Hero
   heroLine1: string;
@@ -269,6 +272,7 @@ export const STORE_DEFAULTS: StoreSettings = {
   creditMinOrderCents: 0,
   pixDiscountThresholdCents: 180000, // R$ 1.800,00
   pixDiscountPct: 10,
+  maxReservedUnitsPerCustomer: 30,
   foundedYear: '2018',
   heroLine1: '',
   heroLine2: '',

@@ -8,7 +8,10 @@
  * Cobre o que as rotas usam: doc/collection, get/set/update/create/delete,
  * where('=='/'in')/orderBy/limit/select, collectionGroup, getAll, add,
  * runTransaction e batch (escritas aplicadas no fim) e os FieldValue
- * increment, arrayUnion, serverTimestamp e delete. orderBy não ordena, mas
+ * increment, arrayUnion, serverTimestamp e delete. Transação concorrente que
+ * leu um documento que outra mudou antes dela gravar roda de novo (até 5
+ * vezes), como no Firestore; consulta lida na transação não entra nessa
+ * conferência, só documento. orderBy não ordena, mas
  * deixa de fora o documento sem o campo, como o Firestore faz.
  */
 import { vi } from 'vitest';
@@ -28,7 +31,16 @@ export const FieldValue = {
 
 export const SERVER_TS = 'SERVER_TIMESTAMP';
 
-const docs = new Map<string, Data>();
+/**
+ * Versão de cada documento, para a transação conferir no fim se o que leu
+ * mudou (como o Firestore: a transação concorrente perde e roda de novo).
+ */
+const versions = new Map<string, number>();
+class VersionedDocs extends Map<string, Data> {
+  set(path: string, data: Data) { versions.set(path, (versions.get(path) ?? 0) + 1); return super.set(path, data); }
+  delete(path: string) { versions.set(path, (versions.get(path) ?? 0) + 1); return super.delete(path); }
+}
+const docs = new VersionedDocs();
 let autoId = 0;
 /** Documentos lidos por consulta e getAll (o teste confere o custo). */
 export const reads = { docs: 0 };
@@ -199,18 +211,28 @@ export class FakeQuery {
 }
 
 async function runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
-  const writes: Array<() => void> = [];
-  const tx = {
-    get: (ref: FakeDocRef | FakeQuery) => ref.get(),
-    getAll: (...refs: FakeDocRef[]) => Promise.all(refs.map(r => r.get())),
-    update: (ref: FakeDocRef, data: Data) => { writes.push(() => writeUpdate(ref, data)); return tx; },
-    set: (ref: FakeDocRef, data: Data, opts?: { merge?: boolean }) => { writes.push(() => writeSet(ref, data, opts)); return tx; },
-    create: (ref: FakeDocRef, data: Data) => { writes.push(() => writeCreate(ref, data)); return tx; },
-    delete: (ref: FakeDocRef) => { writes.push(() => docs.delete(ref.path)); return tx; },
-  };
-  const result = await fn(tx);
-  for (const w of writes) w();
-  return result;
+  for (let attempt = 1; ; attempt++) {
+    const writes: Array<() => void> = [];
+    // Versão de cada documento no momento da leitura (síncrono, antes do await).
+    const seen = new Map<string, number>();
+    const track = (ref: FakeDocRef) => { if (!seen.has(ref.path)) seen.set(ref.path, versions.get(ref.path) ?? 0); };
+    const tx = {
+      get: (ref: FakeDocRef | FakeQuery) => { if (ref instanceof FakeDocRef) track(ref); return ref.get(); },
+      getAll: (...refs: FakeDocRef[]) => { refs.forEach(track); return Promise.all(refs.map(r => r.get())); },
+      update: (ref: FakeDocRef, data: Data) => { writes.push(() => writeUpdate(ref, data)); return tx; },
+      set: (ref: FakeDocRef, data: Data, opts?: { merge?: boolean }) => { writes.push(() => writeSet(ref, data, opts)); return tx; },
+      create: (ref: FakeDocRef, data: Data) => { writes.push(() => writeCreate(ref, data)); return tx; },
+      delete: (ref: FakeDocRef) => { writes.push(() => docs.delete(ref.path)); return tx; },
+    };
+    const result = await fn(tx);
+    const changed = [...seen].some(([path, v]) => (versions.get(path) ?? 0) !== v);
+    if (changed) {
+      if (attempt >= 5) throw Object.assign(new Error('ABORTED'), { code: 10 });
+      continue;
+    }
+    for (const w of writes) w();
+    return result;
+  }
 }
 
 function batch() {

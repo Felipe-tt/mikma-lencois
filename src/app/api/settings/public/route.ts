@@ -4,6 +4,7 @@ import { storeLink } from '@/lib/storeLinks';
 import { getSettings, getPauseNoticeNow, withPublicOffer } from '@/lib/settings';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
 import type { PublicSettings } from '@/lib/publicSettings';
+import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 
 // Expõe apenas campos públicos (sem dados sensíveis de logística/admin)
 export async function GET() {
@@ -15,6 +16,7 @@ export async function GET() {
     return NextResponse.json({
       freeShippingThresholdCents: s.freeShippingThresholdCents ?? 0,
       creditMinOrderCents: s.creditMinOrderCents ?? 0,
+      maxReservedUnits: maxReservedUnits(s.maxReservedUnitsPerCustomer),
       storeName: s.storeName,
       storeCity: s.storeCity,
       // Endereço da loja é público (retirada na loja, rodapé).
