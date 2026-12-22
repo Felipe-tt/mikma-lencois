@@ -7,7 +7,7 @@
  * /api/painel/produtos/massa.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Overlay } from '@/components/ui/Overlay';
 import { auth } from '@/lib/firebase/client';
 import { formatCurrency, parseBrlToCents } from '@/lib/utils/format';
@@ -57,6 +57,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
   const [weightRaw, setWeightRaw] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const priceRef = useRef<HTMLInputElement>(null);
   // Preço da loja física de cada um, que fica no interno (lib/productInternal):
   // a prévia parte dele, como o servidor ao gravar.
   const [internal, setInternal] = useState<Map<string, { storePrice?: unknown }> | null>(null);
@@ -75,6 +76,14 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
     return { p, before, after, site: after === null ? null : sitePriceCents(after, rule) };
   }) : [];
   const invalid = preview.filter(r => r.after === null);
+  // Valor digitado que não dá para usar: antes o botão só ficava apagado,
+  // sem dizer por quê.
+  const priceHint = action === 'preco' && priceRaw.trim() && !priceChange
+    ? (mode === 'set' ? 'Digite o preço, por exemplo 129,90.' : 'Digite um número diferente de zero, por exemplo 10 ou -5.')
+    : '';
+  const weightHint = action === 'peso' && weightRaw.trim() && !(weight !== null && weight > 0 && weight <= 30)
+    ? 'Use um peso entre 0,01 e 30 kg, por exemplo 0,8.'
+    : '';
 
   const changes: BulkChanges | null =
     action === 'preco' ? (priceChange && internal && invalid.length === 0 ? { price: priceChange } : null)
@@ -82,7 +91,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
     : weight !== null && weight > 0 && weight <= 30 ? { weightKg: weight } : null;
 
   async function save(close: () => void) {
-    if (!changes) return;
+    if (!changes || saving) return;
     setSaving(true); setError('');
     try {
       const token = await auth.currentUser?.getIdToken();
@@ -107,19 +116,22 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
   const tab = (a: Action, label: string) => (
     <button
       type="button" role="tab" aria-selected={action === a} onClick={() => { setAction(a); setError(''); }}
-      className={`flex-1 rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors ${action === a ? 'bg-paper text-ink shadow-sm' : 'text-faint hover:text-ink'}`}
+      className={`min-h-11 flex-1 rounded-lg px-2 py-2 text-[13px] leading-tight font-semibold transition-[background-color,color,box-shadow] duration-150 sm:min-h-9 ${action === a ? 'bg-paper text-ink shadow-sm' : 'text-faint hover:text-ink'}`}
     >
       {label}
     </button>
   );
 
   return (
+    // No celular sobe de baixo como as outras folhas do painel (perto do
+    // polegar); do sm para cima continua diálogo no meio da tela.
     <Overlay
       onClose={onClose}
+      variant="responsive"
       labelledBy="bulk-title"
-      className="bg-paper flex max-h-[88dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl p-5 shadow-xl"
+      className="bg-paper flex max-h-[88dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-3xl p-5 shadow-xl sm:rounded-2xl"
     >
-      {close => (<>
+      {close => (<form className="contents" onSubmit={e => { e.preventDefault(); save(close); }}>
         <div>
           <h2 id="bulk-title" className="text-[15px] font-bold text-ink">Alterar {products.length} produto{products.length === 1 ? '' : 's'}</h2>
           <p className="mt-1 text-[12px] text-faint">A mesma alteração vale para todos os selecionados.</p>
@@ -127,7 +139,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
 
         <div role="tablist" aria-label="O que alterar" className="flex gap-1 rounded-xl bg-warm p-1">
           {tab('preco', 'Preço')}
-          {tab('visibilidade', 'Aparecer no site')}
+          {tab('visibilidade', 'No site')}
           {tab('peso', 'Peso')}
         </div>
 
@@ -136,7 +148,11 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
             <div role="radiogroup" aria-label="Como mudar o preço" className="flex flex-col gap-1.5">
               {PRICE_MODES.map(m => (
                 <label key={m.mode} className={`border flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${mode === m.mode ? 'border-ink bg-warm' : 'border-mist hover:bg-warm/50'}`}>
-                  <input type="radio" name="bulk-price-mode" checked={mode === m.mode} onChange={() => { setMode(m.mode); setPriceRaw(''); }} className="accent-ink" />
+                  <input
+                    type="radio" name="bulk-price-mode" checked={mode === m.mode} className="accent-ink"
+                    // Escolheu o jeito: o campo do valor já fica pronto para digitar.
+                    onChange={() => { setMode(m.mode); setPriceRaw(''); requestAnimationFrame(() => priceRef.current?.focus({ preventScroll: true })); }}
+                  />
                   <span className="text-[13px]"><strong className="font-semibold text-ink">{m.label}</strong><span className="block text-[11px] text-faint">{m.hint}</span></span>
                 </label>
               ))}
@@ -146,10 +162,14 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
                 {mode === 'set' ? 'Preço da loja (R$)' : mode === 'pct' ? 'Porcentagem (%)' : 'Valor (R$)'}
               </span>
               <input
-                value={priceRaw} onChange={e => setPriceRaw(e.target.value)} inputMode="decimal" autoFocus
+                ref={priceRef}
+                value={priceRaw} onChange={e => setPriceRaw(e.target.value)} inputMode="decimal"
+                enterKeyHint="done" autoComplete="off"
+                aria-invalid={!!priceHint || invalid.length > 0} aria-describedby={priceHint ? 'bulk-price-hint' : undefined}
                 placeholder={mode === 'set' ? '129,90' : mode === 'pct' ? '10' : '15'}
                 className="input-sm w-full"
               />
+              {priceHint && <span id="bulk-price-hint" className="text-[11.5px] text-red-700">{priceHint}</span>}
             </label>
             <p className="text-[11px] leading-relaxed text-faint">
               Muda o preço da loja física; o preço do site sai dele com o acréscimo das Configurações, como no cadastro.
@@ -195,22 +215,25 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
         {action === 'peso' && (
           <label className="flex flex-col gap-1">
             <span className="text-[12px] font-semibold text-mid">Peso de cada unidade embalada (kg)</span>
-            <input value={weightRaw} onChange={e => setWeightRaw(e.target.value)} inputMode="decimal" autoFocus placeholder="0,8" className="input-sm w-full" />
-            <span className="text-[11px] text-faint">Usado para calcular o frete.</span>
+            <input
+              value={weightRaw} onChange={e => setWeightRaw(e.target.value)} inputMode="decimal" autoFocus placeholder="0,8"
+              enterKeyHint="done" autoComplete="off" aria-invalid={!!weightHint} aria-describedby="bulk-weight-hint" className="input-sm w-full"
+            />
+            <span id="bulk-weight-hint" className={`text-[11px] ${weightHint ? 'text-red-700' : 'text-faint'}`}>{weightHint || 'Usado para calcular o frete.'}</span>
           </label>
         )}
 
         {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">{error}</p>}
 
         <div className="flex gap-2 pt-1">
-          <button type="button" onClick={() => save(close)} disabled={saving || !changes} className="btn-primary flex-1 py-2.5 text-[13px] disabled:opacity-50">
+          <button type="submit" disabled={saving || !changes} aria-busy={saving} className="btn-primary min-h-11 flex-1 py-2.5 text-[13px] disabled:opacity-50">
             {saving ? <><span className="spinner" />Salvando…</> : `Aplicar em ${products.length} produto${products.length === 1 ? '' : 's'}`}
           </button>
-          <button type="button" onClick={close} className="border border-mist rounded-xl px-4 py-2.5 text-[13px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink">
+          <button type="button" onClick={close} disabled={saving} className="border border-mist min-h-11 rounded-xl px-4 py-2.5 text-[13px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink disabled:opacity-50">
             Cancelar
           </button>
         </div>
-      </>)}
+      </form>)}
     </Overlay>
   );
 }

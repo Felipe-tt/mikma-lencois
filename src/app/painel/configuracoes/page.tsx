@@ -260,8 +260,10 @@ export default function ConfiguracoesPage() {
         {visibleTabs.map(t => {
           const TabIcon = CARD_ICON_MAP[t.icon];
           return (
-            <button key={t.id} onClick={() => setTab(t.id)}
-              className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-center transition-colors sm:flex-col sm:gap-1 sm:px-1 sm:py-3 ${
+            <button key={t.id} type="button" aria-pressed={tab === t.id}
+              // No celular a aba tocada pela metade fica inteira à vista na fila.
+              onClick={e => { setTab(t.id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }}
+              className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-center transition-colors duration-150 sm:flex-col sm:gap-1 sm:px-1 sm:py-3 ${
                 tab === t.id
                   ? 'bg-ink text-paper shadow-sm'
                   : 'text-mid hover:bg-mist'
@@ -872,11 +874,14 @@ export default function ConfiguracoesPage() {
           (antes "Nenhuma alteração" ocupava ~76px o tempo todo); no tablet
           ficava no fim de uma página de 2600px, agora fica fixa até o lg. */}
       {tab !== 'equipe' && (
-      <div className={`${dirty || saved || saving || saveError || precosPendentes ? 'fixed' : 'hidden'} above-panel-tabbar right-0 left-0 z-30 animate-fade-up lg:relative lg:bottom-auto lg:mt-8 lg:block lg:animate-none`}>
+      <div className={`${dirty || saved || saving || saveError || precosPendentes ? 'fixed' : 'hidden'} above-panel-tabbar right-0 left-0 z-30 motion-safe:animate-fade-up motion-safe:[animation-duration:240ms] lg:relative lg:bottom-auto lg:mt-8 lg:block lg:animate-none`}>
         <div className="border-mist border-t bg-paper/95 px-4 py-3 backdrop-blur-md lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
-          {saveError && <p className="mb-2 text-center text-[12px] text-red-600">{saveError}</p>}
+          {saveError && <p role="alert" className="mb-2 text-center text-[12px] text-red-600">{saveError}</p>}
+          {/* O texto do botão muda para "Salvo", mas leitor de tela não lê troca de rótulo. */}
+          <p role="status" className="sr-only">{saved ? 'Alterações salvas.' : ''}</p>
           <button onClick={handleSave} disabled={saving || (!dirty && !saved && !precosPendentes)}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-sm font-semibold text-paper transition-colors hover:bg-ink/85 disabled:opacity-50 lg:h-14"
+            aria-busy={saving}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-sm font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.99] disabled:opacity-50 disabled:active:scale-100 lg:h-14"
           >
             {saving
               ? <><span className="spinner" />Salvando…</>
