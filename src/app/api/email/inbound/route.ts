@@ -14,6 +14,7 @@ import { resendEventSchema } from './schema';
 import { readBodyText } from '@/lib/body';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { createHash } from 'node:crypto';
+import { senderAuthFrom } from '@/lib/email/senderAuth';
 
 interface ResendInboundEvent {
   type: string;
@@ -166,8 +167,14 @@ export async function POST(req: NextRequest) {
   // ── 2. Anexos, guardados no Storage (as URLs do Resend expiram) ─────────
   const { attachments: savedAttachments } = await saveInboundAttachments(resend, email_id, rawHtml, { cotaDiaria: true });
 
+  // From é texto livre: sem SPF/DKIM/DMARC, qualquer um escrevia na conversa
+  // do cliente como se fosse ele. A mensagem fica marcada (o painel avisa) e
+  // o nome de exibição de quem não se autenticou não troca o da conversa
+  // (sem resultado, só preenche quando ainda não há nome; falha, nunca).
+  const senderAuth = senderAuthFrom(fullEmail.headers, customerEmail);
+
   // ── 4. Salva no Firestore ──────────────────────────────────────────────────
-  const customerName = nameFromHeader(from)?.slice(0, NAME_MAX);
+  const headerName = senderAuth === 'fail' ? undefined : nameFromHeader(from)?.slice(0, NAME_MAX);
   const now = new Date().toISOString();
   // Preview usa o texto limpo (sem quote), se vazio (só citação), usa assunto
   const preview = text.trim().slice(0, 140) || subject;
@@ -181,6 +188,7 @@ export async function POST(req: NextRequest) {
       const [snap, msgSnap] = await Promise.all([tx.get(convRef), tx.get(msgRef)]);
       if (msgSnap.exists) return; // gravado por um reenvio que chegou junto
       becameUnread = snap.data()?.unread !== true;
+      const customerName = senderAuth === 'pass' || !snap.data()?.customerName ? headerName : undefined;
       tx.set(
         convRef,
         {
@@ -203,6 +211,7 @@ export async function POST(req: NextRequest) {
         text,
         ...(html ? { html } : {}),
         attachments: savedAttachments,
+        senderAuth,
         createdAt: now,
       });
     });

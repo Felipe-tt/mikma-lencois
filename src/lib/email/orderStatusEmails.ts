@@ -4,7 +4,7 @@ import { formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
 import { escapeHtml } from '@/lib/html';
 import {
-  BASE_URL, emailCallout, emailCta, emailItemsTable, emailLayout, emailParagraph,
+  BASE_URL, emailCallout, emailCta, emailHref, emailItemsTable, emailLayout, emailParagraph,
   emailSection, emailSignature, orderSubject, shortOrderId, STORE_NAME, type EmailItem, type EmailMoney,
 } from './layout';
 import type { EmailAttachment } from '@/lib/email';
@@ -79,7 +79,7 @@ export function buildShipped(order: OrderDoc, name: string, now = new Date(), li
   const trackingBlock = code ? emailCallout(`
       <p style="margin:0 0 4px;font-size:11px;color:#7A6656;text-transform:uppercase;letter-spacing:.08em;">Código de rastreio · ${escapeHtml(carrierLabel)}</p>
       <p style="margin:0;font-family:monospace;font-size:18px;font-weight:bold;color:#1E1208;letter-spacing:.12em;">${escapeHtml(code)}</p>
-      ${rastreioUrl ? `<p style="margin:8px 0 0;"><a href="${escapeHtml(rastreioUrl)}" style="font-size:13px;color:#9A4A28;text-decoration:none;font-weight:bold;">Rastrear envio</a></p>` : ''}`) : '';
+      ${rastreioUrl ? `<p style="margin:8px 0 0;"><a href="${emailHref(rastreioUrl)}" style="font-size:13px;color:#9A4A28;text-decoration:none;font-weight:bold;">Rastrear envio</a></p>` : ''}`) : '';
   const html = emailLayout(`
     ${emailSection({
       eyebrow: `Pedido #${id}`,

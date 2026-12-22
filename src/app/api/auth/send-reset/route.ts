@@ -22,7 +22,22 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://mikma.com.br';
 // chamada: o mesmo objeto só tem corpo para a primeira resposta da instância.
 const OK = () => NextResponse.json({ ok: true });
 
+/**
+ * Tempo mínimo da resposta "ok". Sem conta, ela saía logo depois do
+ * getUserByEmail; com conta, só depois de gravar o token e enviar o e-mail
+ * (centenas de ms a mais), e o tempo dizia se o e-mail tinha conta. O envio
+ * continua antes da resposta (depois dela o Cloud Run pode congelar a CPU e o
+ * e-mail não sair): todas as respostas "ok" esperam até este piso.
+ */
+export const SEND_RESET_MIN_MS = 1500;
+
 export async function POST(req: NextRequest) {
+  const started = Date.now();
+  const ok = async () => {
+    const wait = SEND_RESET_MIN_MS - (Date.now() - started);
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    return OK();
+  };
   const ip = getClientIp(req);
 
   // Teto GLOBAL de envios por hora, independente de IP. É a defesa contra
@@ -38,32 +53,32 @@ export async function POST(req: NextRequest) {
   try { body = await readJson(req); } catch { return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 }); }
 
   const parsed = schema.safeParse(body);
-  if (!parsed.success) return OK(); // não revela erro
+  if (!parsed.success) return ok(); // não revela erro
 
   const { email, recaptchaToken } = parsed.data;
 
-  if (!await verifyRecaptcha(recaptchaToken, 'send_reset')) return OK(); // não revela erro
+  if (!await verifyRecaptcha(recaptchaToken, 'send_reset')) return ok(); // não revela erro
 
   const emailKey = `send-reset:email:${email}`;
-  if (!await rateLimit(emailKey, 3, 15 * 60 * 1000)) return OK(); // silencioso
+  if (!await rateLimit(emailKey, 3, 15 * 60 * 1000)) return ok(); // silencioso
 
   // Verifica se e-mail existe, mas responde igual de qualquer forma
   let firstName = 'você';
   try {
     const user = await adminAuth.getUserByEmail(email);
-    if (user.disabled) return OK();
+    if (user.disabled) return ok();
     // E-mail da conta trocado fora do site (lib/auth/authStamp.ts): o link
     // daria a conta a quem trocou. Responde igual e avisa o e-mail antigo.
     const recorded = (await adminDb.collection('users').doc(user.uid).get()).get('email');
     const account = await checkAuthStamp(adminDb, user, recorded);
     if (account.status === 'emailChanged') {
       await alertEmailChangedOutside({ uid: user.uid, email: account.email }, email);
-      return OK();
+      return ok();
     }
     firstName = (user.displayName || '').split(' ')[0] || 'você';
   } catch {
     // não existe, retorna OK mesmo assim (não revela)
-    return OK();
+    return ok();
   }
 
   const token = generateActionToken();
@@ -98,5 +113,5 @@ export async function POST(req: NextRequest) {
     console.error('[send-reset]', err);
   }
 
-  return OK();
+  return ok();
 }

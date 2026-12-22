@@ -5,6 +5,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { isManualDispatch, isValidTrackingCodeFor, normalizeTrackingCode, type CarrierKey } from '@/lib/carriers';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 const bodySchema = z.object({
   trackingCode: z.string().trim().min(1).max(60),
@@ -19,6 +20,7 @@ const bodySchema = z.object({
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
 
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;

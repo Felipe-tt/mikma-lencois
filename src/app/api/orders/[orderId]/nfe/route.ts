@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { cancelNfe, inutilizeNfe, issueNfe, NfeError, nfeField, syncNfe } from '@/lib/nfe/service';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 const bodySchema = z.object({
   action: z.enum(['emit', 'sync', 'cancel', 'inutilizar']),
@@ -18,6 +19,7 @@ const bodySchema = z.object({
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;

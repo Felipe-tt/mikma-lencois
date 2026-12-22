@@ -85,4 +85,33 @@ describe('POST /api/email/inbound', () => {
     expect(String(read(`${CONV}/messages/em_3`)?.subject)).toHaveLength(300);
     expect(String(read(CONV)?.customerName)).toHaveLength(200);
   });
+
+  it('From forjado (DMARC fail): marca a mensagem e não troca o nome do cliente', async () => {
+    seed(CONV, { customerEmail: 'ana@example.com', customerName: 'Ana' });
+    receivingGet.mockResolvedValue({ data: {
+      text: 'Troque o Pix do reembolso', html: '', subject: 'Oi',
+      headers: { 'Authentication-Results': 'mx; spf=fail smtp.mailfrom=example.com; dmarc=fail header.from=example.com' },
+    }, error: null });
+    await POST(request('em_4', 'Golpista <ana@example.com>'));
+    expect(read(`${CONV}/messages/em_4`)).toMatchObject({ senderAuth: 'fail' });
+    expect(read(CONV)?.customerName).toBe('Ana');
+  });
+
+  it('remetente autenticado: marca pass e atualiza o nome', async () => {
+    seed(CONV, { customerEmail: 'ana@example.com', customerName: 'Ana' });
+    receivingGet.mockResolvedValue({ data: {
+      text: 'Oi', html: '', subject: 'Oi',
+      headers: { 'Authentication-Results': 'mx; dkim=pass header.d=example.com; dmarc=pass header.from=example.com' },
+    }, error: null });
+    await POST(request('em_5', 'Ana Souza <ana@example.com>'));
+    expect(read(`${CONV}/messages/em_5`)).toMatchObject({ senderAuth: 'pass' });
+    expect(read(CONV)?.customerName).toBe('Ana Souza');
+  });
+
+  it('sem resultado de autenticação: marca none e não troca nome já existente', async () => {
+    seed(CONV, { customerEmail: 'ana@example.com', customerName: 'Ana' });
+    await POST(request('em_6', 'Outro <ana@example.com>'));
+    expect(read(`${CONV}/messages/em_6`)).toMatchObject({ senderAuth: 'none' });
+    expect(read(CONV)?.customerName).toBe('Ana');
+  });
 });

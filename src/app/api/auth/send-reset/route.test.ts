@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => {
@@ -20,18 +20,40 @@ const getUserByEmail = vi.fn(async (email: string) => {
 
 import { apiReq, paths, resetDb } from '@/app/api/__tests__/fakeFirestore';
 import { rateLimit } from '@/lib/rateLimit';
-const { POST } = await import('./route');
+const { POST, SEND_RESET_MIN_MS } = await import('./route');
 
-const reset = (body: unknown) => POST(apiReq('/api/auth/send-reset', { body }));
+/** Roda o POST com relógio falso, avançando até a resposta sair; devolve também quanto tempo ela levou. */
+async function timed(body: unknown) {
+  const start = Date.now();
+  let done = false;
+  const p = POST(apiReq('/api/auth/send-reset', { body })).finally(() => { done = true; });
+  while (!done) await vi.advanceTimersByTimeAsync(50);
+  return { res: await p, ms: Date.now() - start };
+}
+const reset = async (body: unknown) => (await timed(body)).res;
 const answer = async (body: unknown) => { const r = await reset(body); return { status: r.status, json: await r.json() }; };
 
 describe('POST /api/auth/send-reset', () => {
   beforeEach(() => {
     resetDb();
     vi.clearAllMocks();
+    vi.useFakeTimers();
     vi.mocked(rateLimit).mockResolvedValue(true);
     verifyRecaptcha.mockResolvedValue(true);
     sendEmail.mockResolvedValue({});
+  });
+
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('sem conta, a resposta espera o mesmo piso de tempo de quem tem conta (sem enumeração por tempo)', async () => {
+    // O envio com conta demora (Resend): sem o piso, quem não tem conta respondia na hora.
+    sendEmail.mockImplementation(() => new Promise(r => setTimeout(() => r({}), 800)));
+    const without = await timed({ email: 'ninguem@example.com', recaptchaToken: 't' });
+    const withAccount = await timed({ email: 'maria@example.com', recaptchaToken: 't' });
+    expect(without.ms).toBeGreaterThanOrEqual(SEND_RESET_MIN_MS);
+    expect(withAccount.ms).toBeGreaterThanOrEqual(SEND_RESET_MIN_MS);
+    expect(Math.abs(withAccount.ms - without.ms)).toBeLessThanOrEqual(50);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
   it('com conta e sem conta: mesma resposta, e-mail só para quem tem conta', async () => {

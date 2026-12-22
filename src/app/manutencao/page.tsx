@@ -1,5 +1,6 @@
 import { getStoreSettings } from '@/lib/settings';
 import { storeWhatsapp } from '@/lib/whatsapp';
+import { storeLink } from '@/lib/storeLinks';
 import { MaintenanceAdminRedirect } from '@/components/layout/MaintenanceAdminRedirect';
 import { MaintenancePoll } from '@/components/layout/MaintenancePoll';
 
@@ -21,7 +22,7 @@ export const metadata = {
 export default async function ManutencaoPage() {
   const s = await getStoreSettings();
 
-  const instagramUrl = s.instagramUrl || null;
+  const instagramUrl = storeLink('instagramUrl', s.instagramUrl) || null;
   const whatsappUrl = storeWhatsapp(s);
 
   return (

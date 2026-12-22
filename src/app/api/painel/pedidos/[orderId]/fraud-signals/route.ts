@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { assessOrderRisk, readStoredRisk, releaseOrderRisk, storeOrderRisk } from '@/lib/orders/risk';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * Detector de golpe do pedido (equipe). GET: avaliação gravada no pagamento
@@ -18,6 +19,7 @@ async function staff(req: NextRequest): Promise<{ uid: string; name: string } | 
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const who = await staff(req);
   if (who instanceof NextResponse) return who;
   const snap = await adminDb.collection('orders').doc(orderId).get();
@@ -32,6 +34,7 @@ const bodySchema = z.object({ action: z.enum(['release', 'reassess']) });
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const who = await staff(req);
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'risk', who.uid, 20, 'Muitas tentativas');

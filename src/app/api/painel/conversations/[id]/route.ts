@@ -4,11 +4,13 @@ import { requireStaff, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { deleteConversation } from '@/lib/email/deleteConversation';
 import { storageFiles } from '@/lib/storageFiles';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 interface Params { params: Promise<{ id: string }> }
 
 export async function DELETE(req: NextRequest, { params }: Params) {
   const { id } = await params;
+  if (!isDocId(id)) return invalidDocId();
 
   const staff = await requireStaff(req);
   if (staff instanceof NextResponse) return staff;

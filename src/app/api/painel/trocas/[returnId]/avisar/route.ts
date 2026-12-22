@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { requireStaff, limitPerMinute } from '@/lib/security';
 import { avisarCliente, avisoDoStatus } from '@/lib/returns/avisarCliente';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * POST /api/painel/trocas/[returnId]/avisar (equipe): depois de aprovar,
@@ -10,6 +11,7 @@ import { avisarCliente, avisoDoStatus } from '@/lib/returns/avisarCliente';
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
+  if (!isDocId(returnId)) return invalidDocId();
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
