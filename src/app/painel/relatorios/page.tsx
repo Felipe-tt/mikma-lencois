@@ -146,8 +146,8 @@ export default function RelatoriosPage() {
           <h1 className="font-display text-2xl font-normal text-ink">Relatórios</h1>
           <p className="mt-1 text-[13px] text-faint">Como a loja se saiu nos últimos {periodLabel}.</p>
         </div>
-        {stats && stats.orders > 0 && !loading && (
-          <button onClick={() => exportCsv(stats.rows, periodLabel)} className="btn-outline h-10 !rounded-full px-4 text-[12px]">
+        {stats && stats.orders > 0 && (
+          <button onClick={() => exportCsv(stats.rows, periodLabel)} disabled={loading} className="btn-outline h-11 !rounded-full px-4 text-[12px] disabled:opacity-50">
             Baixar planilha (CSV)
           </button>
         )}
@@ -163,7 +163,7 @@ export default function RelatoriosPage() {
             key={p.id}
             onClick={() => setPeriod(p.id)}
             aria-pressed={period === p.id}
-            className={`rounded-lg px-4 py-2 text-[12.5px] font-semibold transition-colors duration-150 ${
+            className={`min-h-11 rounded-lg px-4 py-2 text-[12.5px] font-semibold transition-colors duration-150 sm:min-h-9 ${
               period === p.id ? 'bg-paper text-ink shadow-card' : 'text-mid hover:text-ink'
             }`}
           >
@@ -172,7 +172,9 @@ export default function RelatoriosPage() {
         ))}
       </div>
 
-      {loading ? (
+      {/* Trocar o período mantém os números na tela, esmaecidos, até os
+          novos chegarem: antes tudo virava esqueleto e a página pulava. */}
+      {loading && !stats ? (
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[1, 2, 3].map(i => <div key={i} className={`skeleton h-28 rounded-2xl ${i === 1 ? 'col-span-2 sm:col-span-1' : ''}`} />)}
@@ -186,13 +188,13 @@ export default function RelatoriosPage() {
           <button onClick={load} className="btn-outline mt-4 px-4 py-2 text-[12px]">Tentar de novo</button>
         </div>
       ) : !stats ? null : stats.orders === 0 ? (
-        <div className="panel-card panel-empty">
+        <div className={`panel-card panel-empty transition-opacity duration-150 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
           <span className="panel-empty-icon"><IconReports size={20} /></span>
           <p className="text-[13px] font-medium text-ink">Nenhuma venda nos últimos {periodLabel}</p>
           <p className="mt-1 text-[12px] text-faint">Escolha um período maior para ver mais histórico.</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className={`flex flex-col gap-4 transition-opacity duration-150 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
 
           {/* No celular: faturamento na largura toda, pedidos e ticket lado a
               lado (antes eram três cartões de 150px empilhados). */}
