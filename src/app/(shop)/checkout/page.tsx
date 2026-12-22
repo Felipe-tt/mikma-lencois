@@ -1159,7 +1159,9 @@ export default function CheckoutPage() {
                     }} inputMode="numeric" placeholder="00000-000"
                       required hasError={!!shownErrors.cep} isValid={isValidCep(addr.cep)} autoComplete="postal-code" />
                     {(cepLoading || shippingLoading) && (
-                      <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"><span className="spinner" /></span>
+                      // spinner-dark: o claro (do botão escuro) sumia no campo branco. Fica
+                      // à esquerda do ✓ do CEP válido, sem os dois um sobre o outro.
+                      <span className="pointer-events-none absolute top-1/2 right-9 flex -translate-y-1/2" aria-hidden="true"><span className="spinner-dark" /></span>
                     )}
                   </div>
                   <Err id="co-cep-err" msg={shownErrors.cep} />
@@ -1233,9 +1235,23 @@ export default function CheckoutPage() {
                 <div>
                   <p className="mb-3 text-xs font-bold tracking-[0.05em] text-mid uppercase">Opção de entrega</p>
                   {shippingLoading ? (
-                    <div className="border border-mist bg-white flex items-center gap-3 rounded-2xl px-4 py-4 text-sm text-faint dark:bg-warm">
-                      <span className="spinner shrink-0" />
-                      Calculando opções para o CEP {addr.cep}…
+                    // Mesmo tamanho da lista que vem (três opções, em geral):
+                    // antes era uma linha só e o pagamento pulava para baixo.
+                    <div role="status" className="border border-mist bg-white flex flex-col divide-y divide-mist overflow-hidden rounded-2xl dark:bg-warm">
+                      <div className="flex min-h-[76px] items-center gap-3 px-4 text-sm text-faint">
+                        <span className="spinner-dark shrink-0" aria-hidden="true" />
+                        Calculando opções para o CEP {addr.cep}…
+                      </div>
+                      {[0, 1].map(i => (
+                        <div key={i} aria-hidden="true" className="flex min-h-[76px] items-center gap-4 px-4">
+                          <span className="border-mist h-5 w-5 shrink-0 rounded-full border-2" />
+                          <span className="flex flex-1 flex-col gap-2">
+                            <span className="h-3 w-28 animate-pulse rounded-full bg-mist/70" />
+                            <span className="h-2.5 w-20 animate-pulse rounded-full bg-mist/50" />
+                          </span>
+                          <span className="h-3 w-14 animate-pulse rounded-full bg-mist/70" />
+                        </div>
+                      ))}
                     </div>
                   ) : shippingError ? (
                     <div className="border flex items-center justify-between rounded-2xl border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-600">

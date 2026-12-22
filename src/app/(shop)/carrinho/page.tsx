@@ -654,7 +654,7 @@ export default function CartPage() {
                       aria-invalid={!!couponError || undefined}
                       aria-describedby={couponError ? 'cupom-erro' : undefined}
                       autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off" enterKeyHint="go"
-                      className="input flex-1 text-sm uppercase placeholder:text-faint placeholder:normal-case"
+                      className={`input flex-1 text-sm uppercase placeholder:text-faint placeholder:normal-case ${couponError ? '!border-red-400' : ''}`}
                       onKeyDown={e => e.key === 'Enter' && applyCoupon()}
                       autoFocus
                     />

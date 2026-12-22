@@ -501,7 +501,8 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
             disabled={checking}
             className="border border-mist inline-flex h-11 items-center justify-center gap-2 rounded-full px-6 text-[13px] font-medium text-ink transition-colors hover:bg-warm disabled:opacity-60"
           >
-            {checking ? <><span className="spinner h-3.5 w-3.5" /> Consultando…</> : 'Já paguei'}
+            {/* spinner-dark: o claro sumia neste botão de fundo claro. */}
+            {checking ? <><span className="spinner-dark h-3.5 w-3.5" aria-hidden="true" /> Consultando…</> : 'Já paguei'}
           </button>
           {hint && <p role="status" className="max-w-[32ch] text-center text-xs text-mid">{hint}</p>}
         </div>
