@@ -54,7 +54,16 @@ export function Select({
   const [activeIndex, setActiveIndex] = useState(-1);
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const id = useId();
+
+  // Fecha e devolve o foco ao botão. Sem isso, escolher uma opção (que
+  // desmonta a lista focada) largava o foco no <body>, e o próximo Tab
+  // recomeçava do topo da página.
+  function close() {
+    setOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  }
 
   const selected = options.find(o => o.value === value);
 
@@ -63,14 +72,20 @@ export function Select({
     function onDocClick(e: MouseEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
     }
+    // Esc fecha só a lista. Na captura da janela e sem propagar: dentro de
+    // um modal, o mesmo Esc também fechava o modal inteiro (useOverlay
+    // escuta no document) e a pessoa perdia o que tinha preenchido.
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') { setOpen(false); return; }
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setOpen(false);
+      triggerRef.current?.focus({ preventScroll: true });
     }
     document.addEventListener('mousedown', onDocClick);
-    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
     return () => {
       document.removeEventListener('mousedown', onDocClick);
-      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
     };
   }, [open]);
 
@@ -83,6 +98,13 @@ export function Select({
       setActiveIndex(idx >= 0 ? idx : 0);
     }
   }
+
+  // A lista recebe o foco ao abrir: as setas e o Enter são tratados nela
+  // (handleListKeyDown). Antes o foco ficava no botão e, pelo teclado, a
+  // lista abria mas nenhuma seta mudava a opção.
+  useEffect(() => {
+    if (open) listRef.current?.focus({ preventScroll: true });
+  }, [open]);
 
   useEffect(() => {
     if (open && activeIndex >= 0) {
@@ -106,29 +128,34 @@ export function Select({
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActiveIndex(i => Math.max(0, (i < 0 ? 1 : i) - 1));
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      setActiveIndex(e.key === 'Home' ? 0 : options.length - 1);
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       const opt = options[activeIndex];
-      if (opt && !opt.disabled) { onChange(opt.value); setOpen(false); }
+      if (opt && !opt.disabled) { onChange(opt.value); close(); }
     } else if (e.key === 'Tab') {
       setOpen(false);
     }
   }
 
+  // pointer-coarse: no dedo o campo pequeno chega a 44px de altura.
   const sizeClasses = size === 'sm'
-    ? 'px-3 py-2.5 text-sm'
+    ? 'px-3 py-2.5 text-sm pointer-coarse:min-h-11'
     : 'px-4 py-3 text-sm';
 
   const defaultTrigger = `w-full ${sizeClasses} bg-white dark:bg-warm text-ink text-left
     border border-mist rounded-xl outline-none flex items-center justify-between gap-2
     focus:border-clay/60 focus:ring-2 focus:ring-clay/[0.12]
-    hover:border-ink/20 transition-all duration-150
+    hover:border-ink/20 transition-[border-color,box-shadow] duration-micro
     disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer`;
 
   return (
     <div ref={rootRef} className={`relative ${className}`}>
       {name && <input type="hidden" name={name} value={value} />}
       <button
+        ref={triggerRef}
         id={triggerId}
         type="button"
         role="combobox"
@@ -145,7 +172,7 @@ export function Select({
           {selected ? selected.label : placeholder}
         </span>
         <svg aria-hidden="true"
-          className={`shrink-0 text-faint transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+          className={`shrink-0 text-faint transition-transform duration-micro ease-standard ${open ? 'rotate-180' : ''}`}
           width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
         >
           <path d="M6 9l6 6 6-6" />
@@ -158,8 +185,9 @@ export function Select({
           id={`${id}-listbox`}
           role="listbox"
           tabIndex={-1}
+          aria-activedescendant={activeIndex >= 0 && options[activeIndex] ? `${id}-opt-${activeIndex}` : undefined}
           onKeyDown={handleListKeyDown}
-          className={`absolute z-50 mt-1 ${fitContentEnd ? 'right-0 w-max max-w-[calc(100vw-2rem)] min-w-full' : 'w-full'} bg-white border border-mist max-h-64
+          className={`overlay-menu absolute z-50 mt-1 ${fitContentEnd ? 'right-0 w-max max-w-[calc(100vw-2rem)] min-w-full' : 'w-full'} bg-white border border-mist max-h-64
             overflow-auto rounded-xl p-1 shadow-lg focus:outline-none dark:bg-warm`}
         >
           {options.length === 0 && (
@@ -171,15 +199,17 @@ export function Select({
             return (
               <li
                 key={opt.value}
+                id={`${id}-opt-${i}`}
                 role="option"
                 aria-selected={isSelected}
+                aria-disabled={opt.disabled || undefined}
                 onMouseEnter={() => setActiveIndex(i)}
                 onClick={() => {
                   if (opt.disabled) return;
                   onChange(opt.value);
-                  setOpen(false);
+                  close();
                 }}
-                className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm select-none
+                className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm select-none pointer-coarse:min-h-11
                   ${opt.disabled ? 'cursor-not-allowed opacity-40' : ''}
                   ${isActive ? 'bg-clay/10 text-ink' : 'text-ink'}
                   ${isSelected ? 'font-semibold' : ''}`}

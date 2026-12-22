@@ -200,7 +200,7 @@ export function ConfirmDialogHost() {
             <button
               type="button"
               onClick={() => resolve(false)}
-              className="border border-mist rounded-full px-5 py-2.5 text-[12px] font-semibold text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.97]"
+              className="border border-mist min-h-11 rounded-full px-5 py-2.5 text-[12px] font-semibold text-mid transition-[background-color,color,scale] duration-micro ease-standard hover:bg-warm hover:text-ink active:scale-[0.97] active:duration-press"
             >
               {cancelLabel ?? 'Cancelar'}
             </button>
@@ -209,7 +209,7 @@ export function ConfirmDialogHost() {
             ref={confirmBtnRef}
             type="button"
             onClick={() => resolve(true)}
-            className={`rounded-full px-5 py-2.5 text-[12px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.97] ${confirmCls}`}
+            className={`min-h-11 rounded-full px-5 py-2.5 text-[12px] font-semibold transition-[background-color,scale] duration-micro ease-standard active:scale-[0.97] active:duration-press ${confirmCls}`}
           >
             {confirmLabel ?? (alertOnly ? 'OK' : 'Confirmar')}
           </button>

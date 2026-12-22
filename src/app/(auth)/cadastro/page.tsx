@@ -16,7 +16,8 @@ import {
   validateName, validateEmail, validatePhone, validateCpf,
   stripNameChars, suggestEmailFix, normalizeEmail, EMAIL_MAX, NAME_MAX,
 } from '@/lib/validation/signup';
-import { checkPassword, PASSWORD_MAX, PASSWORD_MIN, type PasswordReport } from '@/lib/validation/password';
+import { checkPassword, PASSWORD_MAX } from '@/lib/validation/password';
+import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { getRecaptchaToken } from '@/lib/recaptcha-client';
 import { IconAlert } from '@/components/ui/Icon';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
@@ -25,46 +26,6 @@ import { useFlash } from '@/lib/useFlash';
 
 type Step = 'email' | 'awaiting' | 'password' | 'done';
 
-const STRENGTH_LABELS = ['Muito fraca', 'Fraca', 'Razoável', 'Boa', 'Excelente'];
-const STRENGTH_COLORS = ['bg-red-500', 'bg-red-400', 'bg-yellow-400', 'bg-green-500', 'bg-green-600'];
-
-/** Indicador de força (zxcvbn pt-br) com checagem de senhas vazadas (HIBP). Debounce de 400 ms. */
-function PasswordStrength({ password, email }: { password: string; email: string }) {
-  const [report, setReport] = useState<PasswordReport | null>(null);
-
-  useEffect(() => {
-    if (password.length < PASSWORD_MIN) return;
-    let cancelled = false;
-    const t = setTimeout(() => {
-      checkPassword(password, { email }).then(r => { if (!cancelled) setReport(r); });
-    }, 400);
-    return () => { cancelled = true; clearTimeout(t); };
-  }, [password, email]);
-
-  if (!password) {
-    return <p className="mt-2 text-xs text-faint">Use {PASSWORD_MIN} ou mais caracteres. Uma frase longa é melhor que símbolos.</p>;
-  }
-  if (password.length < PASSWORD_MIN) {
-    return <p className="mt-2 text-xs text-faint" aria-live="polite">{PASSWORD_MIN - password.length === 1 ? 'Falta 1 caractere.' : `Faltam ${PASSWORD_MIN - password.length} caracteres.`}</p>;
-  }
-  if (!report) return <p className="mt-2 text-xs text-faint" aria-live="polite">Analisando…</p>;
-
-  const filled = Math.max(report.score, 1);
-  return (
-    <div className="mt-2 space-y-1.5" aria-live="polite">
-      <div className="flex gap-1">
-        {[1, 2, 3, 4].map(i => (
-          <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i <= filled ? STRENGTH_COLORS[report.score] : 'bg-mist'}`} />
-        ))}
-      </div>
-      <p className={`text-xs ${report.ok ? 'text-green-600' : 'text-red-600'}`}>
-        {STRENGTH_LABELS[report.score]}{report.error ? `. ${report.error}` : ''}
-      </p>
-      {report.suggestions.slice(0, 2).map(sug => <p key={sug} className="text-xs text-faint">{sug}</p>)}
-    </div>
-  );
-}
-
 function FieldError({ id, msg }: { id: string; msg?: string }) {
   if (!msg) return null;
   return <p id={id} role="alert" className="mt-1.5 text-xs text-red-600">{msg}</p>;
@@ -72,7 +33,7 @@ function FieldError({ id, msg }: { id: string; msg?: string }) {
 
 function ErrorBox({ msg }: { msg: string }) {
   return (
-    <div className="border mb-5 flex items-start gap-2.5 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+    <div role="alert" className="border mb-5 flex animate-fade-in items-start gap-2.5 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
       <IconAlert size={16} className="mt-0.5 shrink-0" />
       <span>{msg}</span>
     </div>
@@ -287,9 +248,9 @@ function RegisterContent() {
 
           {/* Indicador de progresso */}
           {step !== 'done' && (
-            <div className="mb-8 flex items-center gap-2">
+            <ol className="mb-8 flex items-center gap-2" aria-label={`Etapa ${stepNum} de 3`}>
               {[1,2,3].map(n => (
-                <div key={n} className="flex flex-1 items-center gap-2">
+                <li key={n} aria-current={n === stepNum ? 'step' : undefined} className="flex flex-1 items-center gap-2">
                   <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${
                     n < stepNum ? 'bg-clay text-paper' :
                     n === stepNum ? 'bg-ink text-paper' :
@@ -303,12 +264,15 @@ function RegisterContent() {
                     <span className="sm:hidden">{n===1?'E-mail':n===2?'Confirmar':'Senha'}</span>
                     <span className="hidden sm:inline">{n===1?'Seu e-mail':n===2?'Confirmar':'Sua senha'}</span>
                   </p>
-                  {n < 3 && <div className={`h-px flex-1 transition-colors duration-300 ${n < stepNum ? 'bg-clay' : 'bg-mist-d'}`} />}
-                </div>
+                  {n < 3 && <div aria-hidden="true" className={`h-px flex-1 transition-colors duration-300 ${n < stepNum ? 'bg-clay' : 'bg-mist-d'}`} />}
+                </li>
               ))}
-            </div>
+            </ol>
           )}
 
+          {/* Cada etapa entra com um fade curto (só opacidade): antes a troca
+              era seca e parecia que a página tinha recarregado. */}
+          <div key={step} className="animate-fade-in">
           {/* ── ETAPA 1: nome + e-mail ── */}
           {step === 'email' && (
             <>
@@ -327,7 +291,7 @@ function RegisterContent() {
                     onChange={e => { setName(stripNameChars(e.target.value)); if (fieldErrors.name) setFieldError('name'); }}
                     onBlur={() => name && blurValidate('name', validateName(name))}
                     className="input text-base" placeholder="Maria da Silva"
-                    autoComplete="name" autoCapitalize="words" maxLength={NAME_MAX} spellCheck={false}
+                    autoComplete="name" autoCapitalize="words" maxLength={NAME_MAX} spellCheck={false} enterKeyHint="next"
                     aria-invalid={!!fieldErrors.name} aria-describedby={fieldErrors.name ? 'err-name' : undefined}
                     autoFocus />
                   <FieldError id="err-name" msg={fieldErrors.name} />
@@ -339,14 +303,14 @@ function RegisterContent() {
                     onBlur={() => email && blurValidate('email', validateEmail(email))}
                     className="input text-base" placeholder="seu@email.com"
                     autoComplete="email" inputMode="email" autoCapitalize="none" autoCorrect="off"
-                    spellCheck={false} maxLength={EMAIL_MAX}
+                    spellCheck={false} maxLength={EMAIL_MAX} enterKeyHint="send"
                     aria-invalid={!!fieldErrors.email} aria-describedby={fieldErrors.email ? 'err-email' : undefined} />
                   <FieldError id="err-email" msg={fieldErrors.email} />
                   {!fieldErrors.email && emailSuggestion && (
                     <p className="mt-1.5 text-xs text-mid">
                       Você quis dizer{' '}
                       <button type="button" onClick={() => setEmail(emailSuggestion)}
-                        className="font-medium text-clay underline underline-offset-2">{emailSuggestion}</button>?
+                        className="relative font-medium text-clay underline underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-3 hover:text-clay-d">{emailSuggestion}</button>?
                     </p>
                   )}
                   <p className="mt-1.5 text-xs text-mid">Vamos te enviar um e-mail com um botão para confirmar.</p>
@@ -371,7 +335,7 @@ function RegisterContent() {
           {/* ── ETAPA 2: aguardando clique no e-mail ── */}
           {step === 'awaiting' && (
             <>
-              <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center bg-clay/10">
+              <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-clay/10">
                 <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-clay">
                   <path d="M22 6l-10 7L2 6" /><rect x="2" y="4" width="20" height="16" rx="2" />
                 </svg>
@@ -393,16 +357,17 @@ function RegisterContent() {
               <div className="text-center">
                 <p className="mb-2 text-sm text-mid">Não recebeu o e-mail?</p>
                 <button
+                  type="button"
                   onClick={handleResend}
                   disabled={resendCooldown > 0 || loading}
-                  className="text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline"
+                  className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline"
                 >
                   {loading ? 'Enviando…' : resendCooldown > 0 ? `Reenviar em ${resendCooldown}s` : 'Enviar novamente'}
                 </button>
-                {resent && <p className="mt-2 text-xs text-green-600">E-mail reenviado.</p>}
+                {resent && <p role="status" className="mt-1 animate-fade-in text-xs text-green-700">E-mail reenviado.</p>}
                 <p className="mt-2 text-xs text-faint">Verifique também a caixa de spam.</p>
-                <button onClick={() => { setStep('email'); setError(''); }}
-                  className="mx-auto mt-4 block text-xs text-faint underline underline-offset-2 hover:text-mid">
+                <button type="button" onClick={() => { setStep('email'); setError(''); }}
+                  className="mx-auto mt-2 flex min-h-11 items-center px-3 text-xs text-mid underline underline-offset-2 hover:text-ink">
                   Usar outro e-mail
                 </button>
               </div>
@@ -413,7 +378,7 @@ function RegisterContent() {
           {step === 'password' && (
             <>
               <div className="border mb-6 flex items-center gap-3 rounded-xl border-green-200 bg-green-50 p-3">
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-green-500">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-green-600">
                   <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
                 </svg>
                 <p className="text-sm font-medium text-green-700">E-mail confirmado! Agora crie sua senha.</p>
@@ -431,10 +396,10 @@ function RegisterContent() {
                       onChange={e => { setPassword(e.target.value); if (fieldErrors.password) setFieldError('password'); }}
                       className="input pr-11 text-base" placeholder="8+ caracteres, evite senhas comuns"
                       autoComplete="new-password" maxLength={PASSWORD_MAX}
-                      aria-invalid={!!fieldErrors.password} aria-describedby={fieldErrors.password ? 'err-password' : undefined}
-                      autoFocus />
-                    <button type="button" onClick={() => setShowPass(p => !p)} aria-label={showPass ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPass}
-                      className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-faint transition-colors hover:text-ink">
+                      aria-invalid={!!fieldErrors.password} aria-describedby={fieldErrors.password ? 'err-password' : 'forca-senha'}
+                      enterKeyHint="next" autoFocus />
+                    <button type="button" onClick={() => setShowPass(p => !p)} aria-label={showPass ? "Ocultar senha" : "Mostrar senha"}
+                      className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-faint transition-[color,transform] duration-150 hover:text-ink active:scale-90">
                       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                         {showPass
                           ? <><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></>
@@ -444,7 +409,7 @@ function RegisterContent() {
                   </div>
                   <FieldError id="err-password" msg={fieldErrors.password} />
                   {/* Com erro no campo, o medidor não repete a mesma mensagem. */}
-                  {!fieldErrors.password && <PasswordStrength password={password} email={email} />}
+                  {!fieldErrors.password && <PasswordStrength id="forca-senha" password={password} email={email} />}
                 </div>
 
                 <div>
@@ -456,13 +421,16 @@ function RegisterContent() {
                     aria-invalid={!!fieldErrors.confirm} aria-describedby={fieldErrors.confirm ? 'err-confirm' : undefined} />
                   <FieldError id="err-confirm" msg={fieldErrors.confirm} />
                   {confirm && password === confirm && (
-                    <p className="mt-1.5 flex items-center gap-1 text-xs text-green-500">Senhas iguais</p>
+                    <p className="mt-1.5 flex animate-fade-in items-center gap-1 text-xs text-green-700">
+                      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      Senhas iguais
+                    </p>
                   )}
                 </div>
 
                 {/* Dados opcionais em accordeon */}
                 <details id="optional-data" className="border border-mist overflow-hidden rounded-2xl">
-                  <summary className="cursor-pointer px-4 py-3 text-sm text-mid transition-colors select-none hover:text-ink">
+                  <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-sm text-mid transition-colors select-none hover:text-ink">
                     + Adicionar telefone e CPF (opcional)
                   </summary>
                   <div className="flex flex-col gap-4 px-4 pt-3 pb-4">
@@ -524,12 +492,13 @@ function RegisterContent() {
 
           {/* ── DONE ── */}
           {step === 'done' && (
-            <div className="py-10 text-center">
+            <div role="status" className="py-10 text-center">
               <AuthStatusIcon tone="success" />
               <h2 className="font-display mb-2 text-2xl text-ink">Conta criada!</h2>
               <p className="text-[14px] text-mid">Boas-vindas{name ? `, ${name.split(' ')[0]}` : ''}! Redirecionando…</p>
             </div>
           )}
+          </div>
 
         </div>
       </div>

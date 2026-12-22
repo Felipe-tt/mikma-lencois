@@ -5,6 +5,7 @@ import { IconArrowRight, IconCamera } from '@/components/ui/Icon';
 import { criarLeitor, type Leitor } from './leitor/detector';
 import { vigiarLuz } from './leitor/luz';
 import { Cena, type TipoRetorno } from './leitor/cena';
+import { degrauAbaixo, nivelDoAparelho, perfilDo } from './leitor/aparelho';
 
 /** A mesma etiqueta só conta de novo depois de sair da frente da câmera e voltar, e não antes disso. */
 const REPETIR_MS = 2500;
@@ -42,14 +43,17 @@ function vezes(z: { min: number; atual: number }) {
  * Leitor contínuo das etiquetas das peças, pela câmera traseira. Acha os
  * QR na imagem, vários de uma vez, e desenha em cima deles (ver
  * leitor/cena.ts). No Android usa o leitor do aparelho, por janelas e com
- * realce na GPU (leitor/motor.ts); senão, o jsQR num worker. Dois dedos dão
+ * realce na GPU (leitor/motor.ts); senão, o jsQR num worker. Resolução da
+ * câmera e ritmo da leitura seguem o celular (leitor/aparelho.ts): no
+ * fraco, a imagem continua fluida e a leitura espaça. Dois dedos dão
  * zoom na câmera; um toque foca naquele ponto. Cada etiqueta lida chama `onCodigo` uma vez; o som, a vibração
  * e o `retorno` ficam com quem usa, que sabe se a peça foi aceita. QR de
  * fora da loja ganha um contorno cinza e não conta. Sem câmera, sobra o
  * campo para digitar.
  *
  * `pausado` só para de ler: a câmera continua aberta, sem piscar a imagem
- * nem pedir permissão de novo entre uma baixa e outra.
+ * nem pedir permissão de novo entre uma baixa e outra. Com a aba escondida,
+ * a leitura para e a câmera desliga a imagem até a pessoa voltar.
  */
 export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
   onCodigo: (codigo: string) => void
@@ -93,7 +97,10 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
   }
 
   useEffect(() => { aviso.current = onCodigo; }, [onCodigo]);
-  useEffect(() => { pausadoRef.current = pausado; }, [pausado]);
+  useEffect(() => {
+    pausadoRef.current = pausado;
+    leitorRef.current?.pausar(pausado || document.hidden);
+  }, [pausado]);
   useEffect(() => { if (retorno) cena.current?.retorno(retorno.tipo, retorno.texto, retorno.codigo); }, [retorno]);
 
   /** `digitado`: veio do campo, não da câmera, então não passa pelo filtro de repetição. */
@@ -138,18 +145,21 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
         setErro('A câmera está bloqueada nesta página. Feche e abra o painel de novo.');
         return;
       }
-      // O leitor antes da câmera (e já aquecido): o do aparelho (Chrome no
-      // Android) pede a maior imagem que a câmera der (até 4000x3000), e lê por
-      // janelas (leitor/motor.ts), o que pega etiqueta bem mais longe; o
-      // worker fica com 720p.
+      // Resolução e ritmo pelo celular (leitor/aparelho.ts). O leitor do
+      // aparelho (Chrome no Android) lê por janelas (leitor/motor.ts) e tira
+      // proveito de mais pixels; o jsQR roda na CPU e fica com menos. Nunca
+      // 4K: no celular fraco a câmera, a GPU e a tela travariam juntas.
+      const perfil = perfilDo(nivelDoAparelho());
+      const temNativo = 'BarcodeDetector' in globalThis;
+      const resJsqr = perfil.nivel === 'fraco' ? { w: 960, h: 720 } : { w: 1280, h: 960 };
+      const res = temNativo ? perfil.camera : resJsqr;
       const [l, s] = await Promise.all([
-        criarLeitor(),
+        criarLeitor(perfil),
         navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: 'environment' },
-            // 4:3 é o formato do sensor: é nele que a câmera dá a maior
-            // imagem (no 16:9 muito Android para no Full HD).
-            width: { ideal: 4000 }, height: { ideal: 3000 },
+            // 4:3 é o formato do sensor: a imagem enche a área da câmera.
+            width: { ideal: res.w }, height: { ideal: res.h },
             frameRate: { ideal: 30 },
           },
           audio: false,
@@ -164,13 +174,13 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
       }
       const t = stream.getVideoTracks()[0];
       if (!leitor?.nativo) {
-        // Sem o leitor do aparelho, 4K só pesa: o worker lê em 720p.
-        await t.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }).catch(() => undefined);
+        // Tinha o BarcodeDetector mas sem QR: o jsQR fica com a imagem menor.
+        if (temNativo) await t.applyConstraints({ width: { ideal: resJsqr.w }, height: { ideal: resJsqr.h }, frameRate: { ideal: 30 } }).catch(() => undefined);
       } else {
         // Pouca luz: a câmera alonga a exposição e cai para 15 quadros por
         // segundo. Pedir no mínimo 24 deixa o vídeo fluido (a lanterna e a
         // compensação de exposição cuidam do resto).
-        await t.applyConstraints({ width: { ideal: 4000 }, height: { ideal: 3000 }, frameRate: { min: 24, ideal: 30 } }).catch(() => undefined);
+        await t.applyConstraints({ width: { ideal: res.w }, height: { ideal: res.h }, frameRate: { min: 24, ideal: 30 } }).catch(() => undefined);
       }
       trilha.current = t;
       const caps = (t.getCapabilities?.() ?? {}) as MediaTrackCapabilities & { torch?: boolean; focusMode?: string[]; zoom?: { min: number; max: number; step?: number } };
@@ -190,7 +200,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
         return;
       }
       const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      if (tela.current) cena.current = new Cena(tela.current, v, reduzido);
+      if (tela.current) cena.current = new Cena(tela.current, v, reduzido, { dpr: perfil.dpr, fps: perfil.fpsCena });
       // Escuro: acende a luz sozinho (o leitor não pede nada a ninguém).
       pararLuz = vigiarLuz(v, t, escuroAgora => {
         if (!escuroAgora || !caps.torch || apagouNaMao.current || lanternaRef.current) return;
@@ -212,8 +222,12 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
           zoomAuto.current = setTimeout(() => desfazerZoomAuto(t), 500);
         }
       }, {
-        // Aparelho que não dá conta da imagem grande: volta para 1920x1440.
-        baixar: () => { t.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1440 }, frameRate: { min: 24, ideal: 30 } }).catch(() => undefined); },
+        // Leitura lenta demais para este celular: a câmera desce um degrau.
+        baixar: () => {
+          const st = t.getSettings?.() ?? {};
+          const d = degrauAbaixo(st.width ?? v.videoWidth, st.height ?? v.videoHeight);
+          if (d) t.applyConstraints({ width: { ideal: d.w }, height: { ideal: d.h }, frameRate: { min: 24, ideal: 30 } }).catch(() => undefined);
+        },
         // O motor viu cara de QR que não lê: foca ali, sem ninguém tocar.
         aoFocar: p => focarCamera(t, p, voltaFoco),
         // Nem focando leu: zoom da câmera por 3 s (ou até ler), só se ninguém mexeu no zoom.
@@ -228,16 +242,28 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
           focarCamera(t, p, voltaFoco);
         },
       });
+      leitor.pausar(pausadoRef.current || document.hidden);
     }
+    // Aba escondida (outro app, tela apagada): para de ler e desliga a
+    // imagem da câmera; volta sozinho, sem pedir permissão de novo.
+    const aoMudarVisibilidade = () => {
+      const escondida = document.hidden;
+      const t = trilha.current;
+      if (t) t.enabled = !escondida;
+      leitorRef.current?.pausar(escondida || pausadoRef.current);
+    };
+    document.addEventListener('visibilitychange', aoMudarVisibilidade);
     iniciar();
     const volta = voltaFoco;
     const auto = zoomAuto;
     return () => {
       parar = true;
+      document.removeEventListener('visibilitychange', aoMudarVisibilidade);
       clearTimeout(volta.current);
       if (auto.current) clearTimeout(auto.current);
       pararLuz?.();
       leitor?.fechar();
+      leitorRef.current = null;
       cena.current?.destruir();
       cena.current = null;
       stream?.getTracks().forEach(t => t.stop());
