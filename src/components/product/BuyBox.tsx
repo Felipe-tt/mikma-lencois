@@ -6,6 +6,7 @@ import { startNavigation } from '@/components/ui/NavigationProgress';
 import { WhatsAppInline } from '@/components/contact/WhatsApp';
 
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
+import { Rolling } from '@/components/ui/Rolling';
 import Link from 'next/link';
 import { formatColorName } from '@/lib/colorNameMatch';
 import Image from 'next/image';
@@ -67,6 +68,10 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
   // esgotado, a página inteira parecia "Fora de estoque".
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(() => defaultVariantId(product.id, product.variants, inventory));
   const [addedQty, setAddedQty] = useState(0);
+  // Contagem do carrinho antes e depois do último "Adicionar": o aviso abre
+  // assim que a gravação termina, mas o número do carrinho só chega depois
+  // (pelo listener) e o "Ver carrinho (N itens)" piscava o valor antigo.
+  const [addedCount, setAddedCount] = useState<{ before: number; after: number } | null>(null);
   const [qtyState, setQty] = useState(1);
   const [adding, setAdding] = useState(false);
   const [buyingNow, setBuyingNow] = useState(false);
@@ -84,6 +89,11 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
   // CEP da última cotação: digitar o 8º número já cota (sem precisar achar
   // o botão; o teclado numérico do iPhone nem tem "Enter"), uma vez só.
   const quotedCep = useRef('');
+  // Quantidade da última cotação e número do pedido de cotação: mudar a
+  // quantidade depois de cotar refaz o cálculo, e a resposta de uma cotação
+  // antiga que chega atrasada não sobrescreve a nova.
+  const quotedQty = useRef(0);
+  const shipSeq = useRef(0);
 
   // CEP já digitado neste aparelho (outro produto, carrinho): vem
   // preenchido até a pessoa mexer no campo. Só preenche, não cota sozinho.
@@ -247,12 +257,14 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
     setAdding(true);
     setCartError(null);
     try {
+      const before = cartCount;
       const n = await addItemToCart(variant, amount);
       if (n === 0) {
         // Antes mostrava "Adicionado" mesmo sem adicionar nada.
         setCartError('Você já tem no carrinho todo o estoque disponível deste item.');
       } else {
         setAddedQty(n);
+        setAddedCount({ before, after: before + n });
         setAddedOpen(true);
         // Modo Natal: neve saindo do botão.
         snowBurstFromButton();
@@ -289,6 +301,8 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
     const clean = onlyDigits(value);
     if (clean.length !== 8) { setShipError('Digite os 8 números do CEP.'); return; }
     quotedCep.current = clean;
+    quotedQty.current = qty;
+    const seq = ++shipSeq.current;
     // A cotação anterior fica na tela (apagada) até a nova chegar: a caixa
     // não encolhe e cresce de novo a cada cálculo.
     setShipLoading(true); setShipError(null);
@@ -299,17 +313,32 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
         body: JSON.stringify({ destCep: clean, qty }),
       });
       const data = await res.json().catch(() => ({}));
+      if (seq !== shipSeq.current) return;
       if (!res.ok) { setShipOptions(null); setShipError(data.error || 'Não deu para calcular o frete agora. Tente de novo em instantes.'); return; }
       setShipOptions(data.options ?? []);
       // O carrinho e o checkout aproveitam o CEP (lib/cartCep.ts).
       saveTypedCep(clean);
     } catch {
+      if (seq !== shipSeq.current) return;
       setShipOptions(null);
       setShipError('Sem conexão. Confira a internet e tente de novo.');
     } finally {
-      setShipLoading(false);
+      if (seq === shipSeq.current) setShipLoading(false);
     }
   }
+
+  // Quantidade mudou depois de cotar: o prazo e o valor podem mudar (mais
+  // peças, caixa maior). Espera os toques no +/− pararem antes de cotar.
+  useEffect(() => {
+    if (!shipOptions || !quotedCep.current || qty === quotedQty.current) return;
+    const t = setTimeout(() => calcShipping(quotedCep.current), 400);
+    return () => clearTimeout(t);
+    // calcShipping é recriada a cada render e lê o qty desta renderização.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qty, shipOptions]);
+
+  // Enquanto o listener ainda traz o número de antes, mostra o já somado.
+  const shownCartCount = addedCount && cartCount === addedCount.before ? addedCount.after : cartCount;
 
   const cepMasked = maskCep(cepValue);
   const busy = adding || buyingNow;
@@ -329,14 +358,14 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
             ninguém acha que o preço "sobe" no cartão. */}
         <div>
           <p className="font-display tabular-nums text-[2rem] leading-none font-normal tracking-[-0.02em] text-ink">
-            <StaffPriceInsight productId={product.id}>{formatCurrency(cardTotal)}</StaffPriceInsight>
+            <StaffPriceInsight productId={product.id}><Rolling value={cardTotal}>{formatCurrency(cardTotal)}</Rolling></StaffPriceInsight>
           </p>
           <p className="mt-1.5 text-[12px] text-mid">
             {maxInstall > 1 ? <>em até <strong className="text-ink">{maxInstall}x de {formatCurrency(installVal)}</strong> sem juros no cartão</> : 'à vista no cartão'}
           </p>
           <p className="border mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 text-[12.5px] leading-snug text-mid">
             <PixIcon />
-            <span><strong className="tabular-nums text-[15px] text-ink">{formatCurrency(pixTotal)}</strong> no PIX</span>
+            <span><strong className="tabular-nums text-[15px] text-ink"><Rolling value={pixTotal}>{formatCurrency(pixTotal)}</Rolling></strong> no PIX</span>
             {cardTotal > pixTotal && <span className="tabular-nums font-semibold text-emerald-800">economize {formatCurrency(cardTotal - pixTotal)}</span>}
           </p>
           {qty > 1 && <p className="mt-1.5 text-[11.5px] text-faint">Total de {qty} unidades</p>}
@@ -476,7 +505,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
               >
                 −
               </button>
-              <span aria-live="polite" className="tabular-nums w-10 text-center text-[13px] font-semibold text-ink"><span className="sr-only">Quantidade: </span>{qty}</span>
+              <span aria-live="polite" className="tabular-nums w-10 text-center text-[13px] font-semibold text-ink"><span className="sr-only">Quantidade: </span><Rolling value={qty} /></span>
               <button
                 onClick={() => setQty(Math.min(availableStock, qty + 1))}
                 disabled={qty >= availableStock}
@@ -508,7 +537,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
                 ? 'cursor-wait bg-ink text-paper border-ink'
                 : adding
                 ? 'cursor-wait bg-ink text-paper border-ink'
-                : 'bg-ink text-paper border-ink hover:bg-clay hover:border-clay active:scale-[0.98]',
+                : 'bg-ink text-paper border-ink hover:bg-clay hover:border-clay active:scale-[0.97]',
             ].join(' ')}
           >
             {/* Texto num span só: com o "agora" separado, o gap do flex
@@ -525,7 +554,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
                 ? 'cursor-not-allowed bg-warm text-faint border-mist'
                 : busy
                 ? 'cursor-wait bg-paper text-ink border-ink'
-                : 'bg-paper text-ink border-ink hover:bg-warm active:scale-[0.98]',
+                : 'bg-paper text-ink border-ink hover:bg-warm active:scale-[0.97]',
             ].join(' ')}
           >
             {outOfStock
@@ -647,7 +676,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
         )}
         {/* Largura do preço: a parcela quebra embaixo dele, sem invadir os botões. */}
         <div className="w-min shrink-0">
-          <p className="font-display tabular-nums text-[1.2rem] leading-none whitespace-nowrap text-ink"><StaffPriceInsight productId={product.id}>{formatCurrency(cardTotal)}</StaffPriceInsight></p>
+          <p className="font-display tabular-nums text-[1.2rem] leading-none whitespace-nowrap text-ink"><StaffPriceInsight productId={product.id}><Rolling value={cardTotal}>{formatCurrency(cardTotal)}</Rolling></StaffPriceInsight></p>
           <p className="mt-1 text-[10px] leading-tight font-semibold whitespace-nowrap text-emerald-800">{formatCurrency(pixTotal)} no PIX</p>
         </div>
         {!outOfStock && (
@@ -722,7 +751,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
             <div className="px-6 pt-5 pb-5 sm:pt-6">
               <div className="mb-4 flex items-center gap-2.5">
                 <span className="animate-heart-pop flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{/* O check se desenha. */}<polyline className="check-draw" points="20 6 9 17 4 12"/></svg>
                 </span>
                 <h3 id="added-title" className="font-display text-[1.25rem] leading-none font-normal text-ink">Adicionado ao carrinho</h3>
               </div>
@@ -751,7 +780,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
                 onClick={() => { startNavigation('/carrinho'); router.push('/carrinho'); }}
                 className="border h-12 w-full rounded-full border-ink bg-ink text-[14px] font-semibold text-paper transition-[background-color,border-color,transform] duration-150 hover:border-clay hover:bg-clay active:scale-[0.98]"
               >
-                Ver carrinho{cartCount > 0 ? ` (${cartCount} ${cartCount === 1 ? 'item' : 'itens'})` : ''}
+                Ver carrinho{shownCartCount > 0 ? ` (${shownCartCount} ${shownCartCount === 1 ? 'item' : 'itens'})` : ''}
               </button>
               <button
                 type="button"

@@ -1,5 +1,6 @@
 'use client';
 import { userMessage } from '@/lib/userMessage';
+import { SwapText } from '@/components/ui/SwapText';
 import { useEffect, useState } from 'react';
 import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
@@ -236,8 +237,8 @@ export default function PedidosPage() {
                       aria-label={`Copiar código de rastreio ${order.delivery.trackingCode}`}
                       className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 px-2 text-[11px] font-semibold text-clay transition-colors hover:text-clay-d"
                     >
-                      {copiedId === order.id && <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="animate-fade-in"><polyline points="20 6 9 17 4 12"/></svg>}
-                      {copiedId === order.id ? 'Copiado' : 'Copiar'}
+                      {copiedId === order.id && <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" ><polyline className="check-draw" points="20 6 9 17 4 12"/></svg>}
+                      <SwapText show={copiedId === order.id ? 'Copiado' : 'Copiar'} options={['Copiar', 'Copiado']} />
                     </button>
                   </div>
                 )}

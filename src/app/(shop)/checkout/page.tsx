@@ -17,6 +17,7 @@ import { useAuth } from '@/lib/auth/AuthContext';
 import { useAuthModal } from '@/lib/auth/AuthModalContext';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { formatCurrency } from '@/lib/utils/format';
+import { Rolling } from '@/components/ui/Rolling';
 import type { Cart, CartItem, Address, Order } from '@/types';
 import { PIXModal } from '@/components/checkout/PIXModal';
 import { BrandMark, CardBrands, brandName } from '@/components/checkout/CardBrands';
@@ -150,7 +151,7 @@ function Input({
       />
       {valid && (
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-emerald-500">
-          <polyline points="20 6 9 17 4 12"/>
+          <polyline className="check-draw" points="20 6 9 17 4 12"/>
         </svg>
       )}
     </div>
@@ -1021,7 +1022,7 @@ export default function CheckoutPage() {
             <p className="text-[13.5px] leading-snug">
               Você já tem um PIX aguardando pagamento ({formatCurrency(openPix.totalCents)}). Pague esse pedido para não gerar outro.
             </p>
-            <Link href={`/pedidos/${openPix.id}`} className="inline-flex h-10 shrink-0 items-center self-start rounded-full bg-amber-900 px-5 text-[13px] font-semibold text-amber-50 transition-colors hover:bg-amber-800 sm:self-auto">
+            <Link href={`/pedidos/${openPix.id}`} className="inline-flex h-11 shrink-0 items-center self-start rounded-full bg-amber-900 px-5 text-[13px] font-semibold text-amber-50 transition-colors hover:bg-amber-800 sm:self-auto">
               Ver PIX do pedido
             </Link>
           </div>
@@ -1033,10 +1034,10 @@ export default function CheckoutPage() {
               {cardCancelErr && <p role="alert" className="mt-1.5 text-[12.5px] text-red-700">{cardCancelErr}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-3 self-start sm:self-auto">
-              <a href={openCard.checkoutUrl} className="inline-flex h-10 items-center rounded-full bg-amber-900 px-5 text-[13px] font-semibold text-amber-50 transition-colors hover:bg-amber-800">
+              <a href={openCard.checkoutUrl} className="inline-flex h-11 items-center rounded-full bg-amber-900 px-5 text-[13px] font-semibold text-amber-50 transition-colors hover:bg-amber-800">
                 Retomar pagamento
               </a>
-              <button type="button" onClick={cancelOpenCard} disabled={cardCancelling} className="inline-flex min-h-10 items-center px-1 text-[13px] font-medium underline underline-offset-2 hover:text-red-700 disabled:opacity-50">
+              <button type="button" onClick={cancelOpenCard} disabled={cardCancelling} className="inline-flex min-h-11 items-center px-1 text-[13px] font-medium underline underline-offset-2 hover:text-red-700 disabled:opacity-50">
                 {cardCancelling ? 'Cancelando…' : 'Cancelar pedido'}
               </button>
             </div>
@@ -1221,7 +1222,7 @@ export default function CheckoutPage() {
                       value={addr.state}
                       onChange={v => setAddr(a => ({ ...a, state: v }))}
                       options={[{ value: '', label: '--' }, ...BR_STATES.map(uf => ({ value: uf, label: uf }))]}
-                      triggerClassName={`w-full border px-3 py-3 text-sm bg-white dark:bg-warm focus:outline-none focus:ring-2 transition-all flex items-center justify-between gap-2 rounded-xl cursor-pointer ${shownErrors.state ? 'border-red-400 focus:ring-red-100' : 'border-mist hover:border-ink/20 focus:border-ink/40 focus:ring-ink/5'}`}
+                      triggerClassName={`w-full border px-3 py-3 text-sm bg-white dark:bg-warm focus:outline-none focus:ring-2 transition-[border-color,box-shadow] flex items-center justify-between gap-2 rounded-xl cursor-pointer ${shownErrors.state ? 'border-red-400 focus:ring-red-100' : 'border-mist hover:border-ink/20 focus:border-ink/40 focus:ring-ink/5'}`}
                     />
                     <Err id="co-state-err" msg={shownErrors.state} />
                   </div>
@@ -1278,10 +1279,10 @@ export default function CheckoutPage() {
                             role="radio"
                             aria-checked={sel}
                             onClick={() => setSelShip(opt)}
-                            className={`flex w-full items-center gap-4 px-4 py-4 text-left transition-all focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none ${sel ? 'bg-warm' : 'hover:bg-paper'}`}
+                            className={`flex w-full items-center gap-4 px-4 py-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none ${sel ? 'bg-warm' : 'hover:bg-paper'}`}
                           >
                             {/* Radio */}
-                            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-all ${sel ? 'border-ink' : 'border-faint-l'}`}>
+                            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${sel ? 'border-ink' : 'border-faint-l'}`}>
                               {sel && <span className="h-2.5 w-2.5 rounded-full bg-ink" />}
                             </span>
                             {/* Icon */}
@@ -1324,7 +1325,7 @@ export default function CheckoutPage() {
 
                     {/* PIX */}
                     <button type="button" role="radio" aria-checked={payMethod === 'pix'} onClick={() => setPayMethod('pix')}
-                      className={`flex w-full items-center gap-4 px-4 py-4 text-left transition-all ${payMethod === 'pix' ? 'bg-warm' : 'hover:bg-paper'}`}>
+                      className={`flex w-full items-center gap-4 px-4 py-4 text-left transition-colors ${payMethod === 'pix' ? 'bg-warm' : 'hover:bg-paper'}`}>
                       <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${payMethod === 'pix' ? 'border-ink' : 'border-faint-l'}`}>
                         {payMethod === 'pix' && <span className="h-2.5 w-2.5 rounded-full bg-ink" />}
                       </span>
@@ -1647,7 +1648,7 @@ export default function CheckoutPage() {
               <div className="border-mist flex items-center justify-between border-t px-5 py-4">
                 <span className="text-sm font-bold text-ink">Total</span>
                 <div className="text-right">
-                  <span className="font-display text-2xl text-ink">{formatCurrency(total)}</span>
+                  <span className="font-display text-2xl text-ink"><Rolling value={total}>{formatCurrency(total)}</Rolling></span>
                   <p className="text-[10px] text-faint">
                     {payMethod === 'credit' && installments > 1
                       ? `${installments}x de ${formatCurrency(installVal)}`

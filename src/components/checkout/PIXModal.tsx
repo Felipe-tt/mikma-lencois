@@ -1,5 +1,6 @@
 'use client';
 import { userMessage } from '@/lib/userMessage';
+import { SwapText } from '@/components/ui/SwapText';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
@@ -465,7 +466,7 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
             }`}
           >
             {copyIcon}
-            {copied ? 'Copiado' : 'Copiar'}
+            <SwapText show={copied ? 'Copiado' : 'Copiar'} options={['Copiar', 'Copiado']} />
           </button>
         </div>
         {copyFailed && (

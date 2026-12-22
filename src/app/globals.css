@@ -138,6 +138,12 @@ html.dark {
     outline-offset: 2px;
     scroll-margin-block: 5rem 6rem;
   }
+  /* O anel de foco chega 3px mais solto e assenta no lugar (140 ms): o
+     olho acha onde o foco foi parar sem o anel "estalar". Fica fora de
+     quem já tem animação própria (classe animate-*), que não é trocada. */
+  @media (prefers-reduced-motion: no-preference) {
+    *:focus-visible:not([class*="animate"]) { animation: focus-settle 140ms var(--ease-enter); }
+  }
   /* Links de texto (sem fundo nem cantos próprios): contorno com cantos
      suaves e um pouco mais de folga, como o resto da loja. */
   a:not([class*="rounded"]):not([class^="bg-"]):not([class*=" bg-"]):focus-visible {
@@ -235,10 +241,12 @@ button[aria-busy="true"] {
 @layer components {
 
   /* ─── Buttons ────────────────────────────────────────────────── */
+  /* Afundar no toque: 0,98 quase não se via no dedo; 0,97 nos botões
+     comuns (os largos ficam em 0,98, que já anda mais pixels), em 90 ms. */
   .btn-primary {
     @apply btn px-6 py-3 bg-ink text-paper border-ink
            hover:bg-clay hover:border-clay
-           active:scale-[0.98];
+           active:scale-[0.97];
   }
   .btn-primary-lg {
     @apply btn h-14 px-8 text-[14px] font-semibold
@@ -249,7 +257,7 @@ button[aria-busy="true"] {
   .btn-outline {
     @apply btn px-6 py-3 bg-transparent text-ink border-ink/25
            hover:bg-ink hover:text-paper hover:border-ink
-           active:scale-[0.98];
+           active:scale-[0.97];
   }
   .btn-outline-lg {
     @apply btn h-14 px-8 text-[14px] font-semibold
@@ -266,7 +274,7 @@ button[aria-busy="true"] {
   .btn-clay {
     @apply btn px-6 py-3 bg-clay text-paper border-clay
            hover:bg-clay-d hover:border-clay-d
-           active:scale-[0.98];
+           active:scale-[0.97];
   }
 
   /* ─── Inputs ──────────────────────────────────────────────────── */
@@ -933,6 +941,24 @@ html.dark .cookie-glass {
 /* Microinterações: coração ao favoritar e contador do carrinho quando muda.
    Fora de @layer pra não serem descartadas; reduced-motion já zera
    animações pela regra global. */
+/* <details> (dados do cliente, histórico do pedido, campos avançados):
+   o conteúdo abre e fecha pela altura em 220 ms em vez de aparecer de
+   estalo. Só onde o navegador sabe animar até "auto" (Chrome 131+); nos
+   outros, abre como sempre. Com "menos movimento", abre direto. */
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    details { interpolate-size: allow-keywords; }
+    details::details-content {
+      block-size: 0;
+      overflow-y: clip;
+      transition: block-size 220ms var(--ease-standard), content-visibility 220ms allow-discrete;
+    }
+    details[open]::details-content { block-size: auto; }
+  }
+}
+
+@keyframes focus-settle { from { outline-offset: 5px; } }
+
 @keyframes heart-pop {
   0%   { transform: scale(1); }
   35%  { transform: scale(1.35); }
@@ -962,12 +988,37 @@ html.dark .cookie-glass {
   .paid-check { animation: none; stroke-dashoffset: 0; }
 }
 
+/* Contador (carrinho, sino, quantidade): o número novo sobe 35% e
+   aparece, em 200 ms. Antes crescia de 0,6 a 1,18 com mola: um pulo que
+   chamava mais atenção que o próprio número. */
 @keyframes badge-bump {
-  0%   { transform: scale(0.6); opacity: 0; }
-  55%  { transform: scale(1.18); opacity: 1; }
-  100% { transform: scale(1); }
+  from { transform: translateY(35%); opacity: 0; }
 }
-.animate-badge-bump { animation: badge-bump 360ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.animate-badge-bump { animation: badge-bump 200ms var(--ease-enter); }
+@media (prefers-reduced-motion: reduce) {
+  .animate-badge-bump { animation: none; }
+}
+
+/* Número que rola (components/ui/Rolling.tsx): entra do lado para onde
+   foi, 60% da altura, em 180 ms. */
+@keyframes roll-from-below { from { transform: translateY(60%); opacity: 0; } }
+@keyframes roll-from-above { from { transform: translateY(-60%); opacity: 0; } }
+@utility roll-up {
+  display: inline-block;
+  @media (prefers-reduced-motion: no-preference) { animation: roll-from-below 180ms var(--ease-enter); }
+}
+@utility roll-down {
+  display: inline-block;
+  @media (prefers-reduced-motion: no-preference) { animation: roll-from-above 180ms var(--ease-enter); }
+}
+
+/* Check que se desenha em vez de surgir pronto (campo válido, item no
+   carrinho). Traço de ~23 unidades no viewBox 24 dos ícones. */
+@keyframes check-draw { from { stroke-dashoffset: 24; } }
+@utility check-draw {
+  stroke-dasharray: 24;
+  @media (prefers-reduced-motion: no-preference) { animation: check-draw 240ms var(--ease-enter) both; }
+}
 
 /* Medidas do pacote: os números entram com um fade curto ao trocar de tamanho. */
 @keyframes measure-in {

@@ -7,7 +7,7 @@ import { linesForProduct, packageContents, parseTable, type PackageLine } from '
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { ProductCard } from '@/components/product/ProductCard';
 import { SortSelect } from '@/components/product/SortSelect';
-import { CatalogResults, LoadMoreLabel } from '@/components/product/CatalogResults';
+import { CatalogResults, CategoryTabs, LoadMoreLabel } from '@/components/product/CatalogResults';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { Product } from '@/types';
 import { getCatalog } from '@/lib/catalog';
@@ -154,28 +154,15 @@ export default async function ProdutosPage({ searchParams }: Props) {
       {orderedCats.length > 1 && (
         <div className="border-mist sticky top-[60px] z-30 border-y bg-paper/92 backdrop-blur-md">
           <nav aria-label="Categoria" className="container-shop scrollbar-none overflow-x-auto overflow-y-hidden">
-            <ul className="flex h-12 w-max items-stretch gap-6 sm:gap-8">
-              {[{ name: 'Tudo', key: undefined as string | undefined, count: allCount }, ...orderedCats.map(c => ({ ...c, key: c.name }))].map(c => {
-                const on = categoria === c.key;
-                return (
-                  <li key={c.name} className="flex">
-                    <Link href={hrefWith({ categoria: c.key, pagina: undefined })} scroll={false}
-                      aria-current={on ? 'page' : undefined}
-                      className={`relative flex items-center gap-1.5 text-[13.5px] whitespace-nowrap transition-colors duration-200 ${on ? 'font-semibold text-ink' : 'text-mid hover:text-ink'}`}>
-                      {c.name}
-                      {!search && <span className={`tabular-nums text-[10.5px] ${on ? 'text-clay' : 'text-faint'}`}>{c.count}</span>}
-                      <span aria-hidden="true"
-                        className={`absolute inset-x-0 -bottom-px h-[2px] origin-center rounded-full bg-ink transition-transform duration-300 ease-out ${on ? 'scale-x-100' : 'scale-x-0'}`} />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <CategoryTabs showCount={!search}
+              items={[{ name: 'Tudo', key: undefined as string | undefined, count: allCount }, ...orderedCats.map(c => ({ ...c, key: c.name }))]
+                .map(c => ({ name: c.name, count: c.count, href: hrefWith({ categoria: c.key, pagina: undefined }), on: categoria === c.key }))} />
           </nav>
         </div>
       )}
 
-      <div className="container-shop pt-5 pb-20 sm:pt-7">
+      {/* scroll-mt: cabeçalho (60) + abas (48), para a aba parar logo acima da lista. */}
+      <div id="catalogo-lista" className="container-shop scroll-mt-[108px] pt-5 pb-20 sm:pt-7">
         <div>
 
           {/* ── Tamanho: a cama desenhada na proporção de cada um ── */}

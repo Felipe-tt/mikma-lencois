@@ -47,6 +47,12 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
   // Só anima o coração quando a pessoa toca: sem isso, todos os favoritos
   // "pulavam" juntos quando a lista carregava.
   const [pops, setPops] = useState(0);
+  // Foto que ainda está baixando quando o cartão aparece entra com fade
+  // (a transição de opacidade que já existe), em vez de surgir seca por
+  // cima do fundo. Só depois de o JS rodar e só se ela não estiver pronta:
+  // sem JS, ou com a foto em cache, aparece direto. A primeira da lista
+  // (priority, o LCP) fica de fora.
+  const [waiting, setWaiting] = useState(false);
 
   const isNew        = product.tags?.includes('novo') || product.tags?.includes('new');
   const isBestSeller = product.tags?.includes('bestseller') || product.tags?.includes('mais vendido');
@@ -91,10 +97,12 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
                 // lista (o LCP do Lighthouse) baixava junto com as outras.
                 fetchPriority={priority ? 'high' : undefined}
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                ref={el => { if (el && !priority && !el.complete) setWaiting(true); }}
+                onLoad={() => setWaiting(false)}
                 className={`object-cover [transition:opacity_350ms_ease-out,transform_600ms_cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:scale-100 ${
                   img1 && hovered ? 'scale-[1.03] opacity-0' : hovered ? 'scale-[1.04]' : 'scale-100'
-                }`}
-                onError={() => setImgError(true)}
+                } ${waiting ? 'opacity-0' : ''}`}
+                onError={() => { setWaiting(false); setImgError(true); }}
               />
               {img1 && canHover && (
                 <Image
@@ -168,12 +176,17 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
           favorite ? '' : 'group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0'
         }`}
       >
+        {/* O coração enche de dentro para fora ao favoritar (o recheio cresce
+            do centro), em vez de trocar de vazio para cheio num quadro. */}
         <svg aria-hidden="true" key={pops} width="16" height="16" viewBox="0 0 24 24"
-          fill={favorite ? '#b45744' : 'none'}
+          fill="none"
           stroke={favorite ? '#b45744' : 'currentColor'}
           strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
           className={favorite ? (pops > 0 ? 'animate-heart-pop' : '') : 'text-ink/70'}
         >
+          <path fill="#b45744" stroke="none"
+            className={`origin-center transition-[scale] duration-300 ease-(--ease-enter) [transform-box:fill-box] ${favorite ? `scale-100 ${pops > 0 ? 'motion-safe:starting:scale-0' : ''}` : 'scale-0'}`}
+            d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z" />
           <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z" />
         </svg>
       </button>

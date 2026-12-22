@@ -135,14 +135,14 @@ function CookieBannerView({ pathname }: { pathname: string }) {
           <button
             type="button"
             onClick={() => choose(false)}
-            className="border h-10 rounded-full border-ink/20 bg-paper/40 text-[13px] font-medium tracking-[0.01em] text-ink backdrop-blur-sm transition-all duration-200 hover:border-ink/40 hover:bg-paper/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay active:scale-[0.98]"
+            className="border h-11 rounded-full border-ink/20 bg-paper/40 text-[13px] font-medium tracking-[0.01em] text-ink backdrop-blur-sm transition-[background-color,border-color,scale] duration-200 hover:border-ink/40 hover:bg-paper/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay active:scale-[0.96]"
           >
             Recusar
           </button>
           <button
             type="button"
             onClick={() => choose(true)}
-            className="h-10 rounded-full bg-ink text-[13px] font-medium tracking-[0.01em] text-paper shadow-[0_4px_14px_-4px_rgb(var(--c-ink)/0.5)] transition-all duration-200 hover:bg-clay hover:shadow-[0_6px_18px_-4px_rgb(var(--c-clay)/0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay active:scale-[0.98]"
+            className="h-11 rounded-full bg-ink text-[13px] font-medium tracking-[0.01em] text-paper shadow-[0_4px_14px_-4px_rgb(var(--c-ink)/0.5)] transition-[background-color,box-shadow,scale] duration-200 hover:bg-clay hover:shadow-[0_6px_18px_-4px_rgb(var(--c-clay)/0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay active:scale-[0.96]"
           >
             Aceitar
           </button>

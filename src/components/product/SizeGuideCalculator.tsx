@@ -158,7 +158,7 @@ export function SizeGuideCalculator({ products, widths }: Props) {
             <span className="text-[12px] text-faint">Ouviu outro nome (viúva, solteirão)?</span>
             <input value={otherName} onChange={e => setOtherName(e.target.value)} placeholder="ex: viúva" aria-label="Outro nome de tamanho"
               className="border bg-white h-10 w-36 rounded-full border-mist-d px-4 text-[16px] transition-colors duration-150 outline-none focus:border-ink sm:text-[13px] dark:bg-warm" />
-            <button type="submit" className="border h-10 rounded-full border-ink px-5 text-[12px] font-semibold text-ink transition-colors duration-150 hover:bg-ink hover:text-paper">Ver</button>
+            <button type="submit" className="border h-11 rounded-full border-ink px-5 text-[12px] font-semibold text-ink transition-colors duration-150 hover:bg-ink hover:text-paper">Ver</button>
           </form>
           {error && <p role="alert" className="animate-fade-in text-center text-[12px] text-red-600">{error}</p>}
         </div>
