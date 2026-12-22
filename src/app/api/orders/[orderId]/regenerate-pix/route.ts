@@ -115,7 +115,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     // Antes de gerar a cobrança; a conferência que vale é a da transação.
     const pending = await pendingUnitsInTx(null, uid, cpfHashes, orderId);
     if (pending.units + orderUnits > unitLimit) {
-      return reservedUnitsRefusal(reservedUnitsMessage(unitLimit, pending.units, orderUnits));
+      return reservedUnitsRefusal(reservedUnitsMessage(unitLimit, pending.units, orderUnits, pending.otherAccountUnits));
     }
   }
   if (order.status === 'payment_expired') {
@@ -222,7 +222,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
         }
         const pending = await pendingUnitsInTx(tx, uid, cpfHashes, orderId);
         if (pending.units + orderUnits > unitLimit) {
-          throw new ReservedUnitsError(reservedUnitsMessage(unitLimit, pending.units, orderUnits));
+          throw new ReservedUnitsError(reservedUnitsMessage(unitLimit, pending.units, orderUnits, pending.otherAccountUnits));
         }
         for (let i = 0; i < stockLines.length; i++) {
           const inv = invSnaps[i].data();

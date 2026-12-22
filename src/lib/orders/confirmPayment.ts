@@ -17,6 +17,7 @@ import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { custosRef, pagoPorFora } from '@/lib/orders/custosInternos';
+import { cpfDonoRef, gravarDonaNaTx } from '@/lib/orders/cpfDono';
 
 /**
  * Confirmação manual de um PIX expirado sem estoque livre pra cobrir: a
@@ -173,6 +174,12 @@ export async function confirmOrderPaid(
       const lines = orderStockLines(data.items);
       const invRefs = lines.map(line => adminDb.collection('inventory').doc(line.sku));
       const invSnaps = invRefs.length > 0 ? await tx.getAll(...invRefs) : [];
+      // Primeiro pedido pago com este CPF: a conta vira a dona dele
+      // (lib/orders/cpfDono.ts). Lido aqui, antes das escritas.
+      // cpfHash: o mesmo campo de ORDER_CPF_FIELD (couponUsage.ts).
+      const cpfHash = typeof data.cpfHash === 'string' && data.cpfHash ? data.cpfHash : null;
+      const buyer = typeof data.userId === 'string' && data.userId ? data.userId : null;
+      const donoSnap = cpfHash && buyer ? await tx.get(cpfDonoRef(cpfHash)) : null;
 
       if (wasExpired && !manual?.force) {
         const needed = new Map<string, number>();
@@ -203,6 +210,7 @@ export async function confirmOrderPaid(
       if (manual) {
         tx.set(custosRef(orderRef), { confirmedManuallyBy: manual.uid, confirmedManuallyNote: manual.note }, { merge: true });
       }
+      if (donoSnap && cpfHash && buyer) gravarDonaNaTx(tx, cpfHash, buyer, donoSnap);
 
       // Decrementa quantity (estoque real, debitado de fato) e reserved
       // (libera a reserva feita em create-checkout/create-pix na criação

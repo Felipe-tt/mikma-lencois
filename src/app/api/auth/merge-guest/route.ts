@@ -6,6 +6,7 @@ import { MAX_CART_ITEM_QUANTITY, MAX_CART_LINES, getClientIp, tooManyRequests, v
 import type { CartItem } from '@/types';
 import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
 import { cpfBlindIndex, piiPatch, readPii } from '@/lib/piiCrypto';
+import { cpfDeOutraConta, moverDonaDoCpf } from '@/lib/orders/cpfDono';
 import { isValidCpf } from '@/lib/masks';
 import { isGuestToken } from '@/lib/guestAccess';
 
@@ -114,6 +115,8 @@ export async function POST(req: NextRequest) {
   // Usos de cupom do convidado contam para a conta (limite por cliente).
   const codes = new Set(orders.docs.map(d => d.get('couponCode')).filter((c): c is string => typeof c === 'string' && c.length > 0));
   for (const code of codes) await moveCouponUsage(code, guest.uid, account.uid);
+  // O convidado era o dono do CPF (lib/orders/cpfDono.ts): passa para a conta.
+  if (guestCpfHash) await moverDonaDoCpf(guestCpfHash, guest.uid, account.uid);
   // Conta sem CPF: fica com o do convidado (o mesmo dos pedidos que acabaram
   // de passar). Sem isso a conta tinha compra paga e nenhum CPF, e o primeiro
   // CPF gravado depois podia ser qualquer um, furando a trava do CPF
@@ -146,6 +149,8 @@ async function adoptGuestCpf(accountUid: string, guestProfile: Record<string, un
   if (!guestProfile || !process.env.PII_ENCRYPTION_KEY) return;
   const cpf = readPii(guestProfile).cpf.replace(/\D/g, '');
   if (!isValidCpf(cpf)) return;
+  // CPF que já é de outra conta com compra paga não entra nesta.
+  if (await cpfDeOutraConta(cpf, accountUid)) return;
   const ref = adminDb.collection('users').doc(accountUid);
   await adminDb.runTransaction(async tx => {
     const current = readPii((await tx.get(ref)).data()).cpf.replace(/\D/g, '');

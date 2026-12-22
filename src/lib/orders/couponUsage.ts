@@ -2,6 +2,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue, type Transaction } from 'firebase-admin/firestore';
 import type { CouponCustomerUsage } from '@/lib/orderPricing';
 import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
+import { donasDosCpfs } from '@/lib/orders/cpfDono';
 
 /** Status de pedido que contam como compra paga (para "só na primeira compra"). */
 const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'];
@@ -89,16 +90,25 @@ export async function customerCouponKeys(uid: string): Promise<string[]> {
  * os usos de todas as contas com o mesmo CPF.
  * Dentro de uma transação quando `tx` vem. `keys` já calculadas evitam ler
  * o perfil de novo (e são as mesmas que consumeCouponUse grava).
+ *
+ * A conta dona do CPF (lib/orders/cpfDono.ts) conta só os próprios usos:
+ * outra conta que gravou o CPF dela e usou o cupom não gasta o limite da
+ * dona. As outras contas continuam somando os usos do CPF.
  */
 export async function couponCustomerUsage(code: string, uid: string, tx?: Transaction, hasPaidOrder?: boolean, keys?: string[]): Promise<CouponCustomerUsage> {
-  const ids = [uid, ...(keys ?? await customerCouponKeys(uid)).filter(isCpfKey)];
+  const cpfKeys = (keys ?? await customerCouponKeys(uid)).filter(isCpfKey);
+  const ids = [uid, ...cpfKeys];
   const refs = ids.map(id => couponCustomerRef(code, id));
-  const [snaps, paid] = await Promise.all([
+  const [snaps, paid, donas] = await Promise.all([
     Promise.all(refs.map(ref => (tx ? tx.get(ref) : ref.get()))),
     hasPaidOrder ?? customerHasPaidOrder(uid),
+    donasDosCpfs(tx ?? null, cpfKeys.map(k => k.slice(CPF_KEY_PREFIX.length))),
   ]);
-  const uses = Math.max(0, ...snaps.map(snap => (snap.get('usos') as number | undefined) ?? 0));
-  return { uses, hasPaidOrder: paid };
+  const usosDe = (i: number) => (snaps[i].get('usos') as number | undefined) ?? 0;
+  const own = usosDe(0);
+  const cpfUses = cpfKeys.map((k, j) => (donas.get(k.slice(CPF_KEY_PREFIX.length)) === uid ? 0 : usosDe(j + 1)));
+  const uses = Math.max(0, own, ...cpfUses);
+  return { uses, hasPaidOrder: paid, ...(uses > own ? { usesFromOtherAccount: true } : {}) };
 }
 
 /**

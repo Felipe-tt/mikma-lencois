@@ -16,6 +16,10 @@ const db = vi.hoisted(() => ({
 
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
 vi.mock('@/lib/orders/couponUsage', () => ({ ORDER_CPF_FIELD: 'cpfHash', moveCouponUsage: vi.fn(async () => {}) }));
+// Dono do CPF (lib/orders/cpfDono.ts): testado à parte; aqui só a decisão.
+const cpfDeOutraConta = vi.fn(async (_cpf: string, _uid: string) => false);
+const moverDonaDoCpf = vi.fn(async (_h: string, _from: string, _to: string) => {});
+vi.mock('@/lib/orders/cpfDono', () => ({ cpfDeOutraConta, moverDonaDoCpf }));
 vi.mock('@/lib/firebase/admin', () => {
   const tokens: Record<string, unknown> = {
     conta: { uid: 'conta', email: 'ana@exemplo.com', email_verified: true, firebase: { sign_in_provider: 'password' } },
@@ -111,6 +115,21 @@ describe('merge-guest: CPF do convidado na conta', () => {
     expect(set.data.cpfHash).toBe(cpfBlindIndex('52998224725'));
     expect(readPii(set.data).cpf).toBe('52998224725');
     expect(JSON.stringify(set.data)).not.toContain('52998224725');
+  });
+
+  it('CPF do convidado que já é de outra conta com compra paga: não entra na conta', async () => {
+    db.users = { convidado: { email: 'ana@exemplo.com', cpf: '52998224725' }, conta: { email: 'ana@exemplo.com' } };
+    cpfDeOutraConta.mockResolvedValueOnce(true);
+    await merge();
+    expect(cpfDeOutraConta).toHaveBeenCalledWith('52998224725', 'conta');
+    expect(contaSets()).toEqual([]);
+  });
+
+  it('convidado dono do CPF: a dona passa a ser a conta', async () => {
+    db.users = { convidado: { email: 'ana@exemplo.com', cpf: '52998224725' }, conta: { email: 'ana@exemplo.com' } };
+    moverDonaDoCpf.mockClear();
+    await merge();
+    expect(moverDonaDoCpf).toHaveBeenCalledWith(cpfBlindIndex('52998224725'), 'convidado', 'conta');
   });
 
   it('conta com outro CPF fica com o dela', async () => {

@@ -32,6 +32,8 @@ export interface CouponCustomerUsage {
   uses: number
   /** O cliente já tem algum pedido pago. */
   hasPaidOrder: boolean
+  /** Os usos que passam do limite vêm de outra conta com o mesmo CPF. */
+  usesFromOtherAccount?: boolean
 }
 
 interface CouponResult {
@@ -99,13 +101,16 @@ export function validateCoupon(coupon: CouponLike, productsCents: number, now: D
   if (coupon.maxUses != null && (coupon.usedCount ?? 0) >= coupon.maxUses) {
     return { valid: false, reason: 'Cupom esgotado', discountCents: 0 };
   }
+  // Uso que veio de outra conta com o mesmo CPF: não é "você já usou".
+  const usedElsewhere = 'Este cupom já atingiu o limite de uso para este cadastro. Se não reconhece, fale com a gente pelo WhatsApp.'
   if (usage && coupon.maxUsesPerCustomer != null && coupon.maxUsesPerCustomer > 0 && usage.uses >= coupon.maxUsesPerCustomer) {
+    if (usage.usesFromOtherAccount) return { valid: false, reason: usedElsewhere, discountCents: 0 };
     return { valid: false, reason: coupon.maxUsesPerCustomer === 1 ? 'Você já usou este cupom' : `Você já usou este cupom ${coupon.maxUsesPerCustomer} vezes`, discountCents: 0 };
   }
   // Primeira compra vale uma vez: com um pedido em aberto já usando o cupom,
   // um segundo pedido ainda não pago passava, e os dois saíam com desconto.
   if (usage && coupon.firstPurchaseOnly && usage.uses > 0) {
-    return { valid: false, reason: 'Você já usou este cupom', discountCents: 0 };
+    return { valid: false, reason: usage.usesFromOtherAccount ? usedElsewhere : 'Você já usou este cupom', discountCents: 0 };
   }
   if (usage && coupon.firstPurchaseOnly && usage.hasPaidOrder) {
     return { valid: false, reason: 'Este cupom vale só na primeira compra', discountCents: 0 };

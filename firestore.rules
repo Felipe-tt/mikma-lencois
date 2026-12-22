@@ -533,6 +533,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Dono do CPF (id = HMAC do CPF, lib/orders/cpfDono.ts). Só a API lê e
+    // grava: saber se o documento existe já diria que o CPF comprou aqui.
+    match /cpfDono/{cpfHash} {
+      allow read, write: if false;
+    }
+
     // Cartões salvos: cardToken cifrado, endereços e trava de cobrança. Só a
     // API (Admin SDK) lê e grava; nem o dono nem a equipe acessam direto.
     match /savedCards/{id} {

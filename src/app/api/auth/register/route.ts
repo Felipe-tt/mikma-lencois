@@ -13,6 +13,11 @@ import { issueLoginTicket } from '@/lib/auth/loginTicket';
 import { saveAuthStamp } from '@/lib/auth/authStamp';
 import { readJson } from '@/lib/body';
 import { sameSecret } from '@/lib/sameSecret';
+import { CPF_EM_OUTRA_CONTA, CPF_EM_OUTRA_CONTA_CODE, cpfDeOutraConta } from '@/lib/orders/cpfDono';
+import { esperarRespostaMinima } from '@/lib/respostaMinima';
+
+/** Piso da conferência do CPF: com ou sem dona, o mesmo tempo. */
+const CPF_CHECK_MIN_MS = 900;
 
 const schema = z
   .object({
@@ -110,6 +115,15 @@ export async function POST(req: NextRequest) {
   const passwordReport = await checkPassword(password, { email, name });
   if (!passwordReport.ok) {
     return NextResponse.json({ error: passwordReport.error }, { status: 400 });
+  }
+
+  // CPF que já é de outra conta com compra paga (lib/orders/cpfDono.ts):
+  // não entra numa conta nova. Sem dizer de quem é.
+  if (cpf) {
+    const started = Date.now();
+    const deOutra = await cpfDeOutraConta(cpf, '');
+    await esperarRespostaMinima(started, CPF_CHECK_MIN_MS);
+    if (deOutra) return NextResponse.json({ error: CPF_EM_OUTRA_CONTA, field: 'cpf', code: CPF_EM_OUTRA_CONTA_CODE }, { status: 409 });
   }
 
   try {

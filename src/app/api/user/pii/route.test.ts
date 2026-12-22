@@ -12,14 +12,19 @@ vi.mock('@/lib/auth/loginTicket', () => ({
 vi.mock('@/lib/piiCrypto', () => ({
   readPii: (p: Record<string, unknown> | undefined) => ({ cpf: String(p?.cpfEnc ?? '').replace('enc:', ''), phone: String(p?.phoneEnc ?? '').replace('enc:', '') }),
   piiPatch: (v: { cpf?: string; phone?: string }) => ({
-    ...(v.cpf !== undefined ? { cpfEnc: `enc:${v.cpf}` } : {}),
+    ...(v.cpf !== undefined ? { cpfEnc: `enc:${v.cpf}`, cpfHash: `h:${v.cpf}` } : {}),
     ...(v.phone !== undefined ? { phoneEnc: `enc:${v.phone}` } : {}),
   }),
+  cpfBlindIndex: (cpf: string) => `h:${cpf.replace(/\D/g, '')}`,
 }));
+// O piso de tempo da resposta é conferido pelas chamadas (sem esperar de verdade).
+const esperarRespostaMinima = vi.fn(async (_started: number, _ms: number) => {});
+vi.mock('@/lib/respostaMinima', () => ({ esperarRespostaMinima }));
+process.env.PII_ENCRYPTION_KEY = 'chave-de-teste';
 
 import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 import { rateLimit } from '@/lib/rateLimit';
-const { GET, PUT } = await import('./route');
+const { GET, PUT, CPF_CHANGE_MIN_MS } = await import('./route');
 
 const get = (token: string | null = 'cliente') => GET(apiReq('/api/user/pii', { method: 'GET', token }));
 const put = (body: unknown, token: string | null = 'cliente') => PUT(apiReq('/api/user/pii', { method: 'PUT', token, body }));
@@ -28,7 +33,8 @@ describe('/api/user/pii', () => {
   beforeEach(() => {
     resetDb();
     trusted = true;
-    vi.mocked(rateLimit).mockResolvedValue(true);
+    vi.mocked(rateLimit).mockReset().mockResolvedValue(true);
+    esperarRespostaMinima.mockClear();
     seed('users/cliente1', { name: 'Maria', cpfEnc: 'enc:52998224725', phoneEnc: 'enc:47999990000' });
     seed('users/cliente2', { name: 'João', cpfEnc: 'enc:11144477735' });
   });
@@ -78,7 +84,7 @@ describe('/api/user/pii', () => {
 
   it('grava normalizado só na própria conta, sem apagar o resto do perfil', async () => {
     expect((await put({ cpf: '111.444.777-35', phone: '(47) 98888-7777' })).status).toBe(200);
-    expect(read('users/cliente1')).toEqual({ name: 'Maria', cpfEnc: 'enc:11144477735', phoneEnc: 'enc:47988887777' });
+    expect(read('users/cliente1')).toEqual({ name: 'Maria', cpfEnc: 'enc:11144477735', cpfHash: 'h:11144477735', phoneEnc: 'enc:47988887777' });
     expect(read('users/cliente2')?.cpfEnc).toBe('enc:11144477735');
   });
 
@@ -122,14 +128,71 @@ describe('/api/user/pii', () => {
       seed('orders/p2', { userId: 'cliente1', status: 'payment_expired', payment: {} });
       seed('orders/p3', { userId: 'cliente1', status: 'cancelled' });
       seed('orders/p4', { userId: 'cliente2', status: 'delivered', payment: { paidAt: 'ts' } });
-      expect((await put({ cpf: '11144477735' })).status).toBe(200);
-      expect(read('users/cliente1')?.cpfEnc).toBe('enc:11144477735');
+      expect((await put({ cpf: '39053344705' })).status).toBe(200);
+      expect(read('users/cliente1')?.cpfEnc).toBe('enc:39053344705');
     });
 
     it('a leitura avisa o checkout e o perfil (cpfLocked)', async () => {
       seed('orders/p1', { userId: 'cliente1', status: 'preparing', payment: { paidAt: 'ts' } });
       expect((await (await get()).json()).cpfLocked).toBe(true);
       expect((await (await get('outro')).json()).cpfLocked).toBe(false);
+    });
+  });
+
+  describe('CPF com dona (outra conta com compra paga)', () => {
+    const EM_OUTRA = 'Este CPF já está em outra conta. Se for seu, fale com a loja pelo WhatsApp.';
+
+    it('CPF de quem já comprou: 409 educado, sem dados da outra conta, e não grava', async () => {
+      seed('cpfDono/h:11144477735', { uid: 'cliente2' });
+      const res = await put({ cpf: '111.444.777-35' });
+      expect(res.status).toBe(409);
+      const body = await res.json();
+      expect(body).toEqual({ error: EM_OUTRA, field: 'cpf', code: 'CPF_EM_OUTRA_CONTA' });
+      expect(JSON.stringify(body)).not.toMatch(/cliente2|example\.com|João/);
+      expect(read('users/cliente1')?.cpfEnc).toBe('enc:52998224725');
+    });
+
+    it('compra paga de antes do índice também conta (e o índice fica gravado)', async () => {
+      seed('users/cliente2', { name: 'João', cpfEnc: 'enc:11144477735', cpfHash: 'h:11144477735' });
+      seed('orders/p9', { userId: 'cliente2', status: 'delivered', payment: { paidAt: 'ts' } });
+      expect((await put({ cpf: '11144477735' })).status).toBe(409);
+      expect(read('cpfDono/h:11144477735')?.uid).toBe('cliente2');
+      expect(read('users/cliente1')?.cpfEnc).toBe('enc:52998224725');
+    });
+
+    it('a própria dona grava o CPF dela (primeiro CPF ou o mesmo de novo)', async () => {
+      seed('users/cliente1', { name: 'Maria' });
+      seed('cpfDono/h:52998224725', { uid: 'cliente1' });
+      expect((await put({ cpf: '52998224725' })).status).toBe(200);
+      expect(read('users/cliente1')?.cpfEnc).toBe('enc:52998224725');
+    });
+
+    it('CPF de outra conta sem compra paga: grava (ainda não tem dona)', async () => {
+      seed('users/cliente2', { name: 'João', cpfEnc: 'enc:11144477735', cpfHash: 'h:11144477735' });
+      seed('orders/p9', { userId: 'cliente2', status: 'payment_expired' });
+      expect((await put({ cpf: '11144477735' })).status).toBe(200);
+      expect(read('cpfDono/h:11144477735')).toBeUndefined();
+    });
+
+    it('com ou sem dona, a resposta espera o mesmo piso de tempo', async () => {
+      seed('cpfDono/h:11144477735', { uid: 'cliente2' });
+      expect((await put({ cpf: '11144477735' })).status).toBe(409);
+      expect((await put({ cpf: '39053344705' })).status).toBe(200);
+      expect(esperarRespostaMinima).toHaveBeenCalledTimes(2);
+      expect(esperarRespostaMinima.mock.calls.map(c => c[1])).toEqual([CPF_CHANGE_MIN_MS, CPF_CHANGE_MIN_MS]);
+      expect(CPF_CHANGE_MIN_MS).toBeGreaterThanOrEqual(500);
+    });
+
+    it('troca de CPF tem limite por conta e por IP; o mesmo CPF de novo não conta', async () => {
+      expect((await put({ cpf: '529.982.247-25' })).status).toBe(200);
+      expect(vi.mocked(rateLimit).mock.calls.map(c => c[0])).toEqual(['user-pii:cliente1']);
+      vi.mocked(rateLimit).mockImplementation(async key => !key.startsWith('user-pii-cpf:'));
+      const res = await put({ cpf: '11144477735' });
+      expect(res.status).toBe(429);
+      expect(read('users/cliente1')?.cpfEnc).toBe('enc:52998224725');
+      vi.mocked(rateLimit).mockImplementation(async key => !key.startsWith('user-pii-cpf-ip:'));
+      expect((await put({ cpf: '11144477735' })).status).toBe(429);
+      expect(vi.mocked(rateLimit).mock.calls.some(c => c[0] === 'user-pii-cpf-ip:203.0.113.7')).toBe(true);
     });
   });
 });

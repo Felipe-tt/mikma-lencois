@@ -15,7 +15,7 @@ vi.mock('@/lib/firebase/admin', () => ({
       return { ...query, doc: (id: string) => ({ id, get: async () => ({ exists: true, data: () => ({ quantity: 10, reserved: 0 }) }) }) };
     },
     runTransaction: async (fn: (tx: unknown) => Promise<void>) => fn({
-      get: async () => ({ exists: true, docs: [], data: () => ({ quantity: 10, reserved: 0 }) }),
+      get: async () => ({ exists: true, docs: [], data: () => ({ quantity: 10, reserved: 0 }), get: () => undefined }),
       update: () => {},
       set: (ref: unknown, data: Record<string, unknown>) => { state.sets.push([ref, data]); if (!(ref as { custos?: boolean }).custos) state.written = data; },
     }),

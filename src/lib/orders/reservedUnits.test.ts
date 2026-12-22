@@ -116,6 +116,27 @@ describe('teto de peças reservadas: na transação do pedido', () => {
     expect(await novoPedido('u1', 'a_casal', 6, { cpf: 'h9' })).toBeNull();
   });
 
+  it('dona do CPF: pedidos não pagos de outra conta com o CPF dela não a travam', async () => {
+    // Quem sabe o CPF da dona grava no próprio perfil e abre pedidos sem pagar.
+    seed('cpfDono/h1', { uid: 'dona' });
+    seed('orders/atacante', pendente('atacante', 30, { cpfHash: 'h1' }));
+    expect(await novoPedido('dona', 'a_casal', 6, { cpf: 'h1' })).toBeNull();
+    // Os pedidos dela mesma continuam contando.
+    expect((await novoPedido('dona', 'b_casal', 25, { cpf: 'h1' }))?.status).toBe(409);
+  });
+
+  it('conta que não é a dona continua somando o CPF (dona inclusa), sem dizer "você já tem"', async () => {
+    seed('cpfDono/h1', { uid: 'dona' });
+    seed('orders/daDona', pendente('dona', 25, { cpfHash: 'h1' }));
+    const res = await novoPedido('outra', 'a_casal', 6, { cpf: 'h1' });
+    expect(res?.status).toBe(409);
+    const msg = (await res!.json()).error as string;
+    expect(msg).not.toMatch(/você já tem|seus pedidos/i);
+    // Nada de quantas peças a outra conta reservou.
+    expect(msg).not.toContain('25');
+    expect(msg).toContain('WhatsApp');
+  });
+
   it('dois pedidos ao mesmo tempo da mesma conta não passam do teto juntos', async () => {
     const results = await Promise.all([novoPedido('u1', 'a_casal', 20), novoPedido('u1', 'b_casal', 20)]);
     expect(results.filter(r => r === null)).toHaveLength(1);
