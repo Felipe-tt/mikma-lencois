@@ -2,6 +2,8 @@
 export interface PublicSettings {
   freeShippingThresholdCents: number;
   creditMinOrderCents: number;
+  /** Teto de peças em pedidos não pagos por cliente (aviso no carrinho e no checkout). */
+  maxReservedUnits: number;
   storeName: string;
   storeCity: string;
   storeAddress: string;

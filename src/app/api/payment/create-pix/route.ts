@@ -23,6 +23,7 @@ import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
 import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
 import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
+import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { quoteOrder, recentPendingOrder, deliveryFields, custosDoFrete, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
 
 
@@ -100,7 +101,7 @@ export async function POST(req: NextRequest) {
     const orderId = `ord_${randomBytes(8).toString('hex')}`;
     const orderRef = adminDb.collection('orders').doc(orderId);
     const now = new Date().toISOString();
-    const reserveError = await reserveStockAndCreateOrder({ uid, cart, coupon, orderRef, custos: custosDoFrete(shippingChoice), order: {
+    const reserveError = await reserveStockAndCreateOrder({ uid, cart, coupon, orderRef, custos: custosDoFrete(shippingChoice), maxReservedUnits: maxReservedUnits(settings.maxReservedUnitsPerCustomer), order: {
       userId: uid,
       customerName,
       customerEmail,
