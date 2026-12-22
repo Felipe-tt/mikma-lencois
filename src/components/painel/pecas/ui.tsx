@@ -9,6 +9,7 @@ import { variantLabel } from '@/lib/variantLabel';
 import { IconAlert, IconCheck, IconImage, IconSearch, IconX } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 import { Thumb } from '@/components/ui/Thumb';
+import { SegmentPill } from '@/components/ui/SegmentPill';
 
 /** Primeira foto de cada produto, buscada uma vez por aba aberta. */
 const fotos = new Map<string, Promise<string>>();
@@ -141,10 +142,11 @@ export function Pilulas<T extends string>({ rotulo, opcoes, valor, onChange }: {
   onChange: (v: T) => void
 }) {
   return (
-    <div role="radiogroup" aria-label={rotulo} className="flex rounded-full bg-warm p-1">
+    <div role="radiogroup" aria-label={rotulo} className="relative flex rounded-full bg-warm p-1">
+      <SegmentPill index={opcoes.findIndex(o => o.valor === valor)} count={opcoes.length} inset={4} className="bg-paper rounded-full shadow-sm" />
       {opcoes.map(o => (
         <button key={o.valor} type="button" role="radio" aria-checked={valor === o.valor} onClick={() => onChange(o.valor)}
-          className={`h-12 flex-1 rounded-full text-[15.5px] font-semibold transition-all ${valor === o.valor ? 'bg-paper text-ink shadow-sm' : 'text-mid hover:text-ink'}`}>
+          className={`relative h-12 flex-1 rounded-full text-[15.5px] font-semibold transition-colors ${valor === o.valor ? 'text-ink' : 'text-mid hover:text-ink'}`}>
           {o.nome}
         </button>
       ))}
@@ -164,7 +166,7 @@ export function CartaoVariacao({ item, ativo = false, onEscolher }: { item: Item
   const variacao = variantLabel(item.variant);
   const { tamanho, resto } = partesVariacao(variacao);
   return (
-    <div className={`flex items-center gap-3 rounded-2xl border-2 p-2.5 transition-all ${ativo ? 'border-ink bg-warm' : 'border-mist bg-paper'}`}>
+    <div className={`flex items-center gap-3 rounded-2xl border-2 p-2.5 transition-[background-color,border-color] ${ativo ? 'border-ink bg-warm' : 'border-mist bg-paper'}`}>
       <FotoProduto src={item.productImage ?? ''} nome={nome} detalhe={variacao} tamanho="lg" />
       <button type="button" onClick={onEscolher} disabled={!onEscolher} aria-pressed={ativo}
         className="flex min-w-0 flex-1 flex-col items-start gap-1.5 self-stretch py-1 text-left disabled:cursor-default">
@@ -225,7 +227,7 @@ export function EscolherVariacao({ itens, titulo, onEscolher, onFechar }: {
                   return (
                     <li key={i.id}>
                       <button type="button" onClick={() => { onEscolher(i.id); fechar(); }}
-                        className="border-mist bg-paper group flex h-full w-full flex-col overflow-hidden rounded-2xl border-2 text-left transition-all hover:border-ink active:scale-[.98]">
+                        className="border-mist bg-paper group flex h-full w-full flex-col overflow-hidden rounded-2xl border-2 text-left transition-[border-color,scale] hover:border-ink active:scale-[.98]">
                         <span className="relative block aspect-square w-full bg-warm">
                           {i.productImage
                             ? <Thumb src={i.productImage} alt="" sizes="(max-width: 640px) 50vw, 220px" />

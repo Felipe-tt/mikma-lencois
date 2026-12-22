@@ -34,6 +34,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { RegisterReturnModal } from '@/components/painel/RegisterReturnModal';
 import { NfeCard } from '@/components/painel/NfeCard';
+import { SwapText } from '@/components/ui/SwapText';
 import { RiskCard } from '@/components/painel/RiskCard';
 import { CorreiosLabelCard, type PrePostagemView } from '@/components/painel/CorreiosLabelCard';
 import { Thumb } from '@/components/ui/Thumb';
@@ -1334,8 +1335,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                     Corrigir
                   </button>
                   <button onClick={() => copy(order.delivery!.trackingCode!, 'tracking')}
-                    className="text-[11px] font-semibold text-clay transition-colors hover:text-clay-d">
-                    {copied === 'tracking' ? 'Copiado!' : 'Copiar'}
+                    className="relative text-[11px] font-semibold text-clay transition-colors after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] hover:text-clay-d">
+                    <SwapText show={copied === 'tracking' ? 'Copiado!' : 'Copiar'} options={['Copiar', 'Copiado!']} />
                   </button>
                 </div>
               </div>
@@ -1494,8 +1495,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                 <div className="mb-1.5 flex items-center justify-between">
                   <span className="text-[12px] text-faint">Código de rastreio</span>
                   <button onClick={() => copy(order.delivery!.trackingCode!, 'tracking')}
-                    className="text-[11px] font-semibold text-clay transition-colors hover:text-clay-d">
-                    {copied === 'tracking' ? 'Copiado!' : 'Copiar'}
+                    className="relative text-[11px] font-semibold text-clay transition-colors after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] hover:text-clay-d">
+                    <SwapText show={copied === 'tracking' ? 'Copiado!' : 'Copiar'} options={['Copiar', 'Copiado!']} />
                   </button>
                 </div>
                 <p className="mb-2 font-mono text-[13px] font-bold text-ink">{order.delivery.trackingCode}</p>
@@ -1564,7 +1565,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                       <div key={i} className="flex items-start gap-3.5">
                         {/* Caixa fixa: ícones de tamanhos diferentes ficam centrados na linha */}
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center">
-                          <div className={`border relative z-10 flex shrink-0 items-center justify-center rounded-full transition-all ${tone} ${isLatest ? 'h-8 w-8' : 'h-7 w-7'}`}>
+                          <div className={`border relative z-10 flex shrink-0 items-center justify-center rounded-full transition-colors ${tone} ${isLatest ? 'h-8 w-8' : 'h-7 w-7'}`}>
                             <TLIcon size={isLatest ? 14 : 12} />
                           </div>
                         </div>

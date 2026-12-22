@@ -7,6 +7,7 @@ import type { NfeEnvironment } from '@/lib/nfe/config';
 import { nfeDocUrl } from '@/lib/nfe/links';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { callApi } from '@/lib/callApi';
+import { IconReceipt } from '@/components/ui/Icon';
 
 const STATUS_LABEL: Record<NfeStatus, string> = {
   processando: 'Enviando à SEFAZ',
@@ -96,7 +97,10 @@ export function NfeCard({ order, user, hasCertificate }: {
   if (!hasCertificate && !order.nfe && !order.nfeTeste) {
     return (
       <div className="bg-paper border border-mist rounded-2xl px-5 py-4">
-        <h2 className="mb-1 font-sans text-[15px] font-semibold text-ink">Nota fiscal</h2>
+        <div className="mb-1 flex items-center gap-2.5">
+          <IconReceipt size={16} className="shrink-0 text-clay" />
+          <h2 className="font-sans text-[15px] font-semibold text-ink">Nota fiscal</h2>
+        </div>
         <p className="text-[12px] text-faint">
           Para emitir notas, importe o certificado digital em <Link href="/painel/configuracoes" className="font-semibold text-clay">Configurações</Link>.
         </p>
@@ -152,7 +156,8 @@ export function NfeCard({ order, user, hasCertificate }: {
 
   return (
     <div className="bg-paper border border-mist overflow-hidden rounded-2xl">
-      <div className="flex items-center gap-2 px-5 pt-4">
+      <div className="flex items-center gap-2.5 px-5 pt-4">
+        <IconReceipt size={16} className="shrink-0 text-clay" />
         <h2 className="font-sans text-[15px] font-semibold text-ink">Nota fiscal</h2>
       </div>
       <div className="px-5 py-1">

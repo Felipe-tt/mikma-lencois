@@ -112,7 +112,7 @@ export default function HistoricoEstoquePage() {
             { value: 'out', label: 'Só saídas' },
             { value: 'in', label: 'Só entradas' },
           ]}
-          triggerClassName="border border-mist bg-paper px-3 py-2.5 text-sm focus:outline-none rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-ink/20 transition-all min-w-[160px]"
+          triggerClassName="border border-mist bg-paper px-3 py-2.5 text-sm focus:outline-none rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-ink/20 transition-colors min-w-[160px]"
         />
       </div>
 

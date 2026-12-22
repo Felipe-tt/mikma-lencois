@@ -104,8 +104,10 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
       <div className="flex flex-col gap-3 px-5 pt-2 pb-4">
         {total > 0 && (
           <div className="h-1.5 overflow-hidden rounded-full bg-warm" aria-hidden="true">
-            <div className={`h-full rounded-full transition-all duration-500 ${completo ? 'bg-emerald-600' : 'bg-ink'}`}
-              style={{ width: `${Math.min(100, Math.round((bipadas / total) * 100))}%` }} />
+            {/* Barra cheia deslocada para a esquerda: anima só o translate,
+                sem recalcular layout a cada bipe. */}
+            <div className={`h-full w-full rounded-full transition-[translate,background-color] duration-300 ease-out ${completo ? 'bg-emerald-600' : 'bg-ink'}`}
+              style={{ translate: `${Math.min(100, Math.round((bipadas / total) * 100)) - 100}% 0` }} />
           </div>
         )}
         {erroCarga && !pecas && (
@@ -168,7 +170,7 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
             </>
           ) : (
             <button type="button" onClick={() => setAberto(true)}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-paper transition-all hover:bg-ink/85 active:scale-[.98]">
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-paper transition-[background-color,scale] hover:bg-ink/85 active:scale-[.98]">
               <IconCamera size={18} />
               Bipar peças do pacote
             </button>

@@ -344,7 +344,7 @@ export default function PainelPedidos() {
             if (count === 0 && filter !== f.id) return null;
             return (
               <button key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
-                className={`border flex shrink-0 items-center gap-1.5 px-3 py-2 text-[13px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] ${ filter === f.id ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm' } rounded-full`}>
+                className={`border flex min-h-11 shrink-0 items-center gap-1.5 px-3 py-2 text-[13px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] ${ filter === f.id ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm' } rounded-full`}>
                 {f.Icon && <f.Icon size={11} className="shrink-0" />}
                 {f.label}
                 {count !== null && <span className="text-[11px] font-bold">{count}</span>}

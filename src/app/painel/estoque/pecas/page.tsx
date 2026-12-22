@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { IconArrowLeft, IconListCheck, IconPrint, IconCamera } from '@/components/ui/Icon';
+import { SegmentPill } from '@/components/ui/SegmentPill';
 import { Bipar } from '@/components/painel/pecas/Bipar';
 import { Etiquetar, type EtiquetarInicio } from '@/components/painel/pecas/Etiquetar';
 import { Inventario } from '@/components/painel/pecas/Inventario';
@@ -36,12 +37,13 @@ export default function PecasPage() {
         <h1 className="font-display mt-1 text-[28px] leading-tight font-normal text-ink">Etiquetas</h1>
         <p className="mt-1 text-[15.5px] text-mid">{ABAS.find(a => a.id === aba)?.ajuda}</p>
       </div>
-      <div role="tablist" className="mb-5 grid grid-cols-3 gap-1.5 rounded-3xl bg-warm p-1.5">
+      <div role="tablist" className="relative mb-5 grid grid-cols-3 gap-1.5 rounded-3xl bg-warm p-1.5">
+        <SegmentPill index={ABAS.findIndex(a => a.id === aba)} count={ABAS.length} inset={6} gap={6} className="rounded-[1.1rem] bg-ink shadow-sm" />
         {ABAS.map(a => {
           const Icone = a.icone;
           return (
             <button key={a.id} role="tab" aria-selected={aba === a.id} onClick={() => { setInicio(null); setAba(a.id); }}
-              className={`flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-[1.1rem] text-[15px] font-semibold transition-all ${aba === a.id ? 'bg-ink text-paper shadow-sm' : 'text-mid hover:text-ink'}`}>
+              className={`relative flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-[1.1rem] text-[15px] font-semibold transition-colors ${aba === a.id ? 'text-paper' : 'text-mid hover:text-ink'}`}>
               <Icone size={22} />
               {a.nome}
             </button>

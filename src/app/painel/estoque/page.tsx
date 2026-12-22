@@ -23,6 +23,7 @@ import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHist
 import { foldText } from '@/lib/text';
 import { avisarEstoque } from '@/lib/avisarEstoque';
 import { Toast } from '@/components/ui/Toast';
+import { SegmentPill } from '@/components/ui/SegmentPill';
 
 type MovementLog = { type: 'in' | 'out' | 'adjust'; quantity: number; reason: string; date: string; by?: string; saleId?: string; source?: OrderStockSource };
 type InventoryItem = {
@@ -82,11 +83,9 @@ export default function EstoquePage() {
   const [toast, setToast] = useState<{ msg: string; onUndo?: () => void } | null>(null);
 
   function showToast(msg: string, onUndo?: () => void) {
-    // Compara o aviso em si, não o texto: duas vendas seguidas têm o mesmo
-    // texto, e o tempo da primeira fechava o "Desfazer" da segunda antes.
-    const next = { msg, onUndo };
-    setToast(next);
-    setTimeout(() => setToast(t => (t === next ? null : t)), onUndo ? 5000 : 2600);
+    // Um objeto novo por aviso: duas vendas seguidas têm o mesmo texto e,
+    // comparando só o texto, a contagem da primeira fechava a segunda.
+    setToast({ msg, onUndo });
   }
 
   const available = (item: InventoryItem) => item.quantity - item.reserved;
@@ -434,10 +433,12 @@ export default function EstoquePage() {
       {/* As duas telas principais: ver o estoque por tamanho ou vender e
           registrar chegada pelas fotos (a tela de antes). */}
       {mode === 'dia' && subview !== 'lista' && items.length > 0 && (
-        <div role="tablist" aria-label="Tela do estoque" className="border border-mist mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-warm/70 p-1 lg:inline-grid lg:min-w-[420px]">
+        <div role="tablist" aria-label="Tela do estoque" className="border border-mist relative mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-warm/70 p-1 lg:inline-grid lg:min-w-[420px]">
+          <SegmentPill index={subview === 'mapa' ? 0 : subview === 'grade' ? 1 : -1} count={2} inset={4} gap={4}
+            className="bg-paper rounded-xl shadow-[0_2px_8px_-2px_rgb(30_18_8/0.25)]" />
           {([['mapa', 'Ver estoque', <IconBox key="i" size={15} />], ['grade', 'Vender / Chegou', <IconPlusCircle key="i" size={15} />]] as const).map(([id, label, icon]) => (
             <button key={id} type="button" role="tab" aria-selected={subview === id} onClick={() => setSubview(id)}
-              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-[13.5px] font-semibold transition-all duration-200 ${subview === id ? 'bg-paper text-ink shadow-[0_2px_8px_-2px_rgb(30_18_8/0.25)]' : 'text-mid hover:text-ink'}`}>
+              className={`relative flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-[13.5px] font-semibold transition-colors duration-200 ${subview === id ? 'text-ink' : 'text-mid hover:text-ink'}`}>
               {icon} {label}
             </button>
           ))}
@@ -696,7 +697,7 @@ export default function EstoquePage() {
       </>
       )}
 
-      <Toast open={!!toast} className="above-panel-tabbar-toast fixed right-4 left-4 z-50 sm:right-6 sm:left-auto sm:w-auto">
+      <Toast open={!!toast} duration={toast?.onUndo ? 5000 : 2600} onTimeout={() => setToast(null)} resetKey={toast} className="above-panel-tabbar-toast fixed right-4 left-4 z-50 sm:right-6 sm:left-auto sm:w-auto">
         {toast && (
           <div className="flex items-center gap-3 rounded-lg bg-ink px-5 py-3 text-[13px] font-semibold text-paper shadow-lg">
             <IconCheck size={14} className="shrink-0" />

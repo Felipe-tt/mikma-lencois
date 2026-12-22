@@ -93,11 +93,6 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
     return () => clearTimeout(t);
   }, [justAdded]);
   const [removed, setRemoved] = useState<CartItem | null>(null);
-  useEffect(() => {
-    if (!removed) return;
-    const t = setTimeout(() => setRemoved(null), 6000);
-    return () => clearTimeout(t);
-  }, [removed]);
   const [openedAt] = useState(() => Date.now());
   // Este navegador, pra não aparecer na própria lista de online.
   const [me] = useState(() => (typeof window === 'undefined' ? '' : viewerId()));
@@ -563,7 +558,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
             <span className="block text-[11px] text-faint">{count} {count === 1 ? 'item' : 'itens'}</span>
             <span className="font-display tabular-nums block text-lg leading-none text-ink">{formatCurrency(total)}</span>
           </span>
-          <button type="button" onClick={() => setTab('carrinho')} className="h-10 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper">Ver carrinho</button>
+          <button type="button" onClick={() => setTab('carrinho')} className="h-11 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-[scale] active:scale-[0.96]">Ver carrinho</button>
         </div>
       )}
 
@@ -586,11 +581,11 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
           </div>
         )}
       </Toast>
-      <Toast open={!!removed} className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 md:bottom-6">
+      <Toast open={!!removed} duration={6000} onTimeout={() => setRemoved(null)} resetKey={removed} className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 md:bottom-6">
         {removed && (
           <div className="flex items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-5 text-paper shadow-lg">
             <span className="min-w-0 flex-1 truncate text-[13px]"><span className="font-semibold">Item removido</span><span className="text-paper/60"> · {removed.productName}</span></span>
-            <button type="button" onClick={undoRemove} className="h-10 shrink-0 rounded-full bg-paper/10 px-4 text-[13px] font-semibold transition-colors hover:bg-paper/20">Desfazer</button>
+            <button type="button" onClick={undoRemove} className="relative h-10 shrink-0 rounded-full bg-paper/10 px-4 text-[13px] font-semibold transition-[background-color,scale] after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-[''] hover:bg-paper/20 active:scale-[0.96]">Desfazer</button>
           </div>
         )}
       </Toast>

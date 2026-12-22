@@ -260,7 +260,7 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
             { ativo: !!escopo, icone: <IconSearch size={22} />, titulo: 'Uma peça só', onClick: () => setEscolhendo(true) },
           ].map(o => (
             <button key={o.titulo} type="button" role="radio" aria-checked={o.ativo} onClick={o.onClick}
-              className={`flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border-2 text-[15.5px] font-semibold transition-all active:scale-[.98] ${o.ativo ? 'border-ink bg-ink text-paper' : 'border-mist bg-paper text-ink'}`}>
+              className={`flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl border-2 text-[15.5px] font-semibold transition-[background-color,border-color,color,scale] active:scale-[.98] ${o.ativo ? 'border-ink bg-ink text-paper' : 'border-mist bg-paper text-ink'}`}>
               {o.icone}
               {o.titulo}
             </button>
