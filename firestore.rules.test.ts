@@ -514,6 +514,13 @@ describe('settings/store: parâmetros de dinheiro e sandbox só o admin altera',
     await assertFails(updateDoc(ref, { nfeRtcInicio: '2030-01-01' }));
   });
 
+  it('CRÍTICO: seller não muda a taxa do PIX que vai junto na devolução', async () => {
+    await seed();
+    const ref = doc(testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore(), 'settings/store');
+    // Somada ao PIX da devolução: um valor alto mandava dinheiro a mais ao cliente.
+    await assertFails(updateDoc(ref, { abacatePixFeeCents: 999999 }));
+  });
+
   it('admin altera tudo, inclusive os campos sensíveis', async () => {
     await seed();
     const ref = doc(testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA }).firestore(), 'settings/store');
