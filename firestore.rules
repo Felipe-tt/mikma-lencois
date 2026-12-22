@@ -141,10 +141,44 @@ service cloud.firestore {
       allow delete: if hasRole('admin');
     }
 
-    // ── Products (leitura pública, escrita apenas vendedor/admin) ───────────
+    // ── Products (leitura pública só do que está à venda) ───────────────────
+    // Inativo (rascunho, fora do catálogo) só a equipe lê, como na
+    // /api/products/[id]. Consulta de fora precisa filtrar active == true.
+    // Antes tudo era público: com a chave pública dava para ler os produtos
+    // escondidos e o preço da loja física de cada um.
     match /products/{productId} {
-      allow read: if true;
-      allow write: if isSellerOrAdmin();
+      allow read: if resource.data.active == true || isSellerOrAdmin();
+      // O preço da loja física fica em interno/loja (abaixo). No produto, só
+      // pode sair: um painel antigo aberto não volta a gravá-lo aqui.
+      // Preço do site em centavos, inteiro e positivo (antes aceitava 0 ou
+      // negativo, e o produto saía de graça). No update, só se mudou.
+      allow create: if isSellerOrAdmin() && !('storePrice' in request.resource.data)
+        && validPrice(request.resource.data);
+      allow update: if isSellerOrAdmin()
+        && (!('storePrice' in request.resource.data)
+            || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['storePrice']))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['price'])
+            || validPrice(request.resource.data));
+      allow delete: if isSellerOrAdmin();
+
+      // Dados só da equipe (preço da loja física). O painel grava o preço ao
+      // salvar o produto (ProductForm); o servidor também (lib/productInternal.ts).
+      match /interno/{docId} {
+        allow read: if isSellerOrAdmin();
+        allow create: if isSellerOrAdmin() && docId == 'loja'
+          && request.resource.data.keys().hasOnly(['storePrice', 'updatedAt'])
+          && validStorePrice(request.resource.data);
+        allow update: if isSellerOrAdmin() && docId == 'loja'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storePrice', 'updatedAt'])
+          && validStorePrice(request.resource.data);
+        allow delete: if isSellerOrAdmin();
+      }
+    }
+    function validPrice(d) {
+      return d.price is int && d.price > 0 && d.price <= 10000000;
+    }
+    function validStorePrice(d) {
+      return d.storePrice is int && d.storePrice > 0 && d.storePrice <= 10000000;
     }
 
     // ── Inventory ────────────────────────────────────────────────────────────

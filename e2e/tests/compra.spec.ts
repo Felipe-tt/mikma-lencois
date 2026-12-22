@@ -239,3 +239,24 @@ test('checkout com PIX: o pedido gravado e a cobrança batem com o carrinho, o e
   expect(await reservado('p2_v1')).toBe(antes.p2 + 1);
   expect(await reservado('p4_v1')).toBe(antes.p4 + 1);
 });
+
+test('produto que saiu do catálogo no carrinho aparece indisponível e não deixa seguir', async ({ page }) => {
+  // As regras só deixam o cliente ler produto à venda: o inativo (m1) não
+  // pode derrubar a checagem do carrinho nem passar para o pagamento.
+  const user = await db().collection('users').where('email', '==', 'fora-catalogo@e2e.mikma').limit(1).get();
+  const item = (productId: string, productName: string, unitPrice: number, size: string) => ({
+    productId, productName, sku: `${productId}_v1`, quantity: 1, unitPrice, image: '/hero-mikma.jpg',
+    variant: { id: 'v1', size, fabric: 'Malha', color: '#FFFFFF', colorName: 'Branco' },
+  });
+  await db().collection('carts').doc(user.docs[0].id).set({
+    items: [item('p1', 'Lençol Casal Malha Branco', 18990, 'casal'), item('m1', 'Lençol Solteiro Malha Teste A', 9990, 'solteiro')],
+    couponCode: null, updatedAt: new Date().toISOString(),
+  });
+  await login(page, 'fora-catalogo@e2e.mikma', 'senha-e2e-123');
+  await page.goto('/carrinho');
+  await expect(page.getByText('Produto não está mais disponível, remova do carrinho').first()).toBeVisible();
+  await expect(page.getByText('Lençol Casal Malha Branco').first()).toBeVisible();
+  // O checkout confere de novo e manda de volta ao carrinho.
+  await page.goto('/checkout');
+  await page.waitForURL(/\/carrinho$/);
+});

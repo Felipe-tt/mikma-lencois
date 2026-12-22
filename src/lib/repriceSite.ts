@@ -2,6 +2,7 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { FieldPath, FieldValue, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
+import { productInternalPath, savedStorePrice } from '@/lib/productInternal';
 
 /**
  * Refaz o preço do site de todos os produtos com a regra salva nas
@@ -15,20 +16,26 @@ export async function repriceSite(): Promise<{ products: number; carts: number }
   const rule = siteRuleFrom(snap.data());
 
   const products = await adminDb.collection('products').get();
+  // Preço da loja física: no interno de cada produto (lib/productInternal).
+  const internals = products.empty ? [] : await adminDb.getAll(...products.docs.map(d => adminDb.doc(productInternalPath(d.id))));
   const newPrice = new Map<string, number>();
   let batch = adminDb.batch();
   let pending = 0;
   let changed = 0;
-  for (const d of products.docs) {
+  for (const [i, d] of products.docs.entries()) {
     const data = d.data();
-    const store = typeof data.storePrice === 'number' && data.storePrice > 0 ? data.storePrice : Number(data.price) || 0;
+    const internal = internals[i]?.data();
+    const saved = savedStorePrice(data, internal);
+    const store = saved ?? (Number(data.price) || 0);
     if (store <= 0) continue;
     const price = sitePriceCents(store, rule);
     newPrice.set(d.id, price);
-    if (price === data.price && data.storePrice === store) continue;
-    batch.update(d.ref, { storePrice: store, price, updatedAt: FieldValue.serverTimestamp() });
+    if (price === data.price && saved === store) continue;
+    // Ao gravar, o preço da loja vai para o interno e sai do produto.
+    batch.update(d.ref, { storePrice: FieldValue.delete(), price, updatedAt: FieldValue.serverTimestamp() });
+    batch.set(adminDb.doc(productInternalPath(d.id)), { storePrice: store, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     changed++;
-    if (++pending === 400) { await batch.commit(); batch = adminDb.batch(); pending = 0; }
+    if (++pending === 200) { await batch.commit(); batch = adminDb.batch(); pending = 0; }
   }
   if (pending) await batch.commit();
 

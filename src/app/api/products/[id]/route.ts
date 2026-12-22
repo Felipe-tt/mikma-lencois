@@ -7,6 +7,7 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema, productImagePath } from '@/lib/security';
 import { revalidateProduct } from '@/lib/revalidateProduct';
 import { publicProduct } from '@/lib/utils/serialize';
+import { productInternalPath } from '@/lib/productInternal';
 
 // ID de documento simples: barra ou ".." viraria outro caminho no Firestore.
 const VALID_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -108,6 +109,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const batch = adminDb.batch();
   invSnap.docs.forEach(d => batch.delete(d.ref));
   batch.delete(productRef);
+  // O interno (preço da loja física) é subcoleção: não sai junto sozinho.
+  batch.delete(adminDb.doc(productInternalPath(id)));
   await batch.commit();
   revalidateProduct(id);
 

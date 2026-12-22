@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
 import { requireStaff, safeJson, limitPerMinute } from '@/lib/security';
 import { siteRuleFrom } from '@/lib/sitePrice';
-import { bulkChangesSchema, bulkUpdateFor, MAX_BULK_PRODUCTS } from '@/lib/bulkProducts';
+import { bulkChangesSchema, bulkUpdateFor, MAX_BULK_PRODUCTS, type BulkUpdate } from '@/lib/bulkProducts';
+import { productInternalPath, withStorePrice } from '@/lib/productInternal';
 import { repriceCarts } from '@/lib/repriceSite';
 import { revalidateProduct } from '@/lib/revalidateProduct';
 
@@ -37,15 +38,18 @@ export async function POST(req: NextRequest) {
   const [settings, ...snaps] = await adminDb.getAll(
     adminDb.collection('settings').doc('store'),
     ...ids.map(id => adminDb.collection('products').doc(id)),
+    ...ids.map(id => adminDb.doc(productInternalPath(id))),
   );
   const rule = siteRuleFrom(settings.data());
+  const internals = snaps.splice(ids.length);
 
-  const plans: { ref: FirebaseFirestore.DocumentReference; id: string; update: Record<string, unknown> }[] = [];
+  const plans: { ref: FirebaseFirestore.DocumentReference; id: string; update: BulkUpdate }[] = [];
   const problems: string[] = [];
-  for (const snap of snaps) {
+  for (const [i, snap] of snaps.entries()) {
     if (!snap.exists) { problems.push(`${snap.id}: produto não existe mais`); continue; }
     const data = snap.data()!;
-    const out = bulkUpdateFor(data, changes, rule);
+    // Preço da loja física: interno primeiro, depois o campo antigo (lib/productInternal).
+    const out = bulkUpdateFor(withStorePrice(data, internals[i].data()), changes, rule);
     if ('error' in out) { problems.push(`${String(data.name ?? snap.id)}: ${out.error}`); continue; }
     plans.push({ ref: snap.ref, id: snap.id, update: out.update });
   }
@@ -54,7 +58,18 @@ export async function POST(req: NextRequest) {
   }
 
   const batch = adminDb.batch();
-  for (const p of plans) batch.update(p.ref, { ...p.update, updatedAt: FieldValue.serverTimestamp() });
+  for (const p of plans) {
+    const { storePrice, ...update } = p.update;
+    batch.update(p.ref, {
+      ...update,
+      // O preço da loja vai para o interno e sai do produto, que é público.
+      ...(storePrice !== undefined ? { storePrice: FieldValue.delete() } : {}),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    if (storePrice !== undefined) {
+      batch.set(adminDb.doc(productInternalPath(p.id)), { storePrice, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    }
+  }
   await batch.commit();
 
   // Carrinhos guardam o preço de quando o item entrou (como no repriceSite).
