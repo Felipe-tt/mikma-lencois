@@ -102,11 +102,11 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
 
         <div className="flex flex-col gap-4 overflow-y-auto px-5 py-4">
           <div className="border border-mist grid grid-cols-2 rounded-xl p-1">
-            <button onClick={() => setType('troca')}
+            <button type="button" onClick={() => setType('troca')} aria-pressed={type === 'troca'}
               className={`rounded-lg py-2 text-[12px] font-bold tracking-wide uppercase transition-colors ${type === 'troca' ? 'bg-ink text-paper' : 'text-mid'}`}>
               Troca
             </button>
-            <button onClick={() => setType('devolucao')}
+            <button type="button" onClick={() => setType('devolucao')} aria-pressed={type === 'devolucao'}
               className={`rounded-lg py-2 text-[12px] font-bold tracking-wide uppercase transition-colors ${type === 'devolucao' ? 'bg-ink text-paper' : 'text-mid'}`}>
               Devolução
             </button>
@@ -127,6 +127,7 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
                   {i in selected && it.quantity > 1 && (
                     <input
                       type="number" inputMode="numeric" min={1} max={it.quantity} value={selected[i]}
+                      aria-label={`Quantidade de ${it.productName}`}
                       onChange={e => setQty(i, Number(e.target.value), it.quantity)}
                       onClick={e => e.stopPropagation()}
                       className="border border-mist w-14 shrink-0 rounded-xl px-1.5 py-1 text-center text-[12px]"
@@ -150,18 +151,19 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
           </div>
 
           <div>
-            <p className="mb-2 text-[11px] font-bold tracking-wide text-faint uppercase">Motivo</p>
+            <label htmlFor="ret-motivo" className="mb-2 block text-[11px] font-bold tracking-wide text-faint uppercase">Motivo</label>
             <textarea
+              id="ret-motivo"
               value={reason} onChange={e => setReason(e.target.value)} rows={3}
               placeholder="Ex: cliente pediu tamanho errado, veio com defeito de costura..."
               className="border border-mist bg-white w-full resize-none rounded-xl px-3 py-2 text-[13px] focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
             />
           </div>
 
-          {error && <p className="text-[12px] text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-[12px] text-red-600">{error}</p>}
         </div>
 
-        <div className="border-mist shrink-0 border-t px-5 py-4">
+        <div className="border-mist shrink-0 border-t px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4">
           <button
             onClick={submit}
             disabled={saving}

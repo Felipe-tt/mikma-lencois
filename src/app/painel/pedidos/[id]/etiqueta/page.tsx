@@ -60,12 +60,27 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
     })();
   }, [id]);
 
-  if (loading) return <p className="text-[13px] text-faint">Carregando etiqueta…</p>;
+  // Esqueleto com o desenho da folha (barra de cima + folha branca), em vez
+  // de uma linha de texto que depois "virava" a página inteira.
+  if (loading) return (
+    <div aria-busy="true" aria-label="Carregando etiqueta" className="max-w-2xl animate-pulse">
+      <div className="mb-6 flex items-center justify-between">
+        <div className="h-4 w-32 rounded-md bg-mist" />
+        <div className="h-10 w-32 rounded-[var(--panel-radius-sm)] bg-mist" />
+      </div>
+      <div className="border border-mist bg-white flex h-[420px] flex-col gap-4 rounded-[var(--panel-radius-sm)] p-8 dark:bg-warm">
+        <div className="h-6 w-40 rounded-md bg-mist" />
+        <div className="h-3.5 w-2/3 rounded-md bg-warm" />
+        <div className="h-3.5 w-1/2 rounded-md bg-warm" />
+      </div>
+    </div>
+  );
   if (notFound || !order) {
     return (
-      <div>
-        <p className="text-[13px] text-red-600">Pedido não encontrado.</p>
-        <Link href="/painel/pedidos" className="mt-2 inline-block text-[12px] font-semibold text-clay">Voltar pros pedidos</Link>
+      <div className="panel-card panel-empty max-w-2xl">
+        <p className="text-[13px] font-medium text-ink">Pedido não encontrado.</p>
+        <p className="mt-1 text-[12px] text-faint">Ele pode ter sido apagado, ou o link está incompleto.</p>
+        <Link href="/painel/pedidos" className="btn-outline mt-4 inline-flex min-h-11 items-center px-5 text-[12px]">Voltar pros pedidos</Link>
       </div>
     );
   }
@@ -82,7 +97,8 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
         </Link>
         <button
           onClick={() => window.print()}
-          className="flex items-center gap-1.5 bg-ink px-5 py-2.5 text-[11px] font-bold tracking-[0.08em] text-paper uppercase transition-colors hover:bg-ink/80"
+          type="button"
+          className="flex min-h-11 items-center gap-1.5 rounded-[var(--panel-radius-sm)] bg-ink px-5 py-2.5 text-[11px] font-bold tracking-[0.08em] text-paper uppercase transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97]"
         >
           <IconPrint size={13} /> Imprimir
         </button>
