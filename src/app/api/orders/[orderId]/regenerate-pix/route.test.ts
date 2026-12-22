@@ -125,6 +125,16 @@ describe('POST /api/orders/[orderId]/regenerate-pix', () => {
     expect(read('inventory/prod1_casal')?.reserved).toBe(2);
   });
 
+  it('pedido expirado com o teto de pendentes cheio: 409 sem cobrar nem reservar', async () => {
+    seed('orders/pedido1', order({ status: 'payment_expired' }));
+    for (const id of ['p2', 'p3', 'p4']) seed(`orders/${id}`, order({ status: 'pending_payment' }));
+    const res = await regen();
+    expect(res.status).toBe(409);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(read('orders/pedido1')?.status).toBe('payment_expired');
+    expect(read('inventory/prod1_casal')?.reserved).toBe(2);
+  });
+
   it('pedido expirado sem estoque: 409 sem cobrar', async () => {
     seed('orders/pedido1', order({ status: 'payment_expired' }));
     seed('inventory/prod1_casal', { quantity: 3, reserved: 2 });
