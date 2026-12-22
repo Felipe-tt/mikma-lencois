@@ -6,7 +6,7 @@ import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { requireStaff, limitPerMinute } from '@/lib/security';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
-import type { FreteReenvio } from '@/lib/returns/reenvio';
+import { creditoPagoDaTroca, type FreteReenvio } from '@/lib/returns/reenvio';
 import type { Order, OrderItem, ReturnRequest } from '@/types';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { custosRef } from '@/lib/orders/custosInternos';
@@ -74,6 +74,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     const totalCents = Math.max(0, saldo);
     const f = t.freteNovo;
     const short = t.orderId.slice(-8).toUpperCase();
+    // Quanto das peças devolvidas o cliente pagou de verdade: numa troca
+    // desta peça depois, conta como pago (lib/returns/reenvio.ts).
+    const devolvidosCents = (t.items ?? []).reduce((s, i) => s + (original.items?.find(b => b.sku === i.sku)?.unitPrice ?? 0) * i.quantity, 0);
+    const creditoPagoCents = creditoPagoDaTroca(original as Parameters<typeof creditoPagoDaTroca>[0], devolvidosCents, saldo);
     tx.set(orderRef, {
       userId: original.userId,
       customerName: original.customerName ?? '',
@@ -89,7 +93,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       payment: { method: 'pix', abacateSandbox: !!(original.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox },
       delivery: { carrier: f.carrier, label: f.label, priceCents: freteCents, estimatedDays: f.estimatedDays, uberSandbox: f.uberSandbox },
       selectedShipping: { carrier: f.carrier, label: f.label, priceCents: freteCents, estimatedDays: f.estimatedDays },
-      troca: { returnId, origemOrderId: t.orderId, aguardandoPecas: true },
+      troca: { returnId, origemOrderId: t.orderId, aguardandoPecas: true, creditoPagoCents },
       timeline: [{ status: 'created', at: now, note: `Peça nova da troca do pedido #${short}` }],
       createdAt: now,
       updatedAt: now,

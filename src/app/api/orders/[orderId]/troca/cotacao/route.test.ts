@@ -57,6 +57,46 @@ describe('POST /api/orders/[orderId]/troca/cotacao', () => {
     expect((await res.json()).saldoCents).toBe(0);
   });
 
+  describe('troca de troca: a peça recebida na primeira troca já foi paga', () => {
+    // Pedido da peça nova da primeira troca: o lençol veio no lugar de outra
+    // peça de 30.000 paga cheia; o cliente só pagou o frete do reenvio.
+    const reenvio = (troca: Record<string, unknown>) => ({
+      ...pedidoBase, items: [lencol], productsCents: 30000, shippingCents: 2000,
+      delivery: { carrier: 'correios_pac', priceCents: 2000 },
+      discountCents: 30000, totalCents: 2000, troca: { returnId: 'troca1', origemOrderId: 'origem', ...troca },
+    });
+
+    it('o crédito pago da primeira troca conta como pago: devolve a diferença', async () => {
+      seed('orders/pedido1', reenvio({ creditoPagoCents: 30000 }));
+      const body = await (await cotar(trocaPorFronha)).json();
+      // Igual a quem comprou o lençol direto: 30.000 - 2.000 da fronha - 2.000 de frete.
+      expect(body.saldoCents).toBe(-26000);
+      expect(body.diferencaCents + body.freteCents).toBe(body.saldoCents);
+    });
+
+    it('nunca devolve mais do que foi pago: crédito de peça comprada com 50% vale a metade', async () => {
+      seed('orders/pedido1', reenvio({ creditoPagoCents: 15000 }));
+      const body = await (await cotar(trocaPorFronha)).json();
+      expect(body.saldoCents).toBe(-11000);
+    });
+
+    it('pedido de troca de antes do campo: calcula o crédito pela primeira troca', async () => {
+      seed('orders/origem', { ...pedidoBase, items: [outro], productsCents: 30000, discountCents: 0, totalCents: 32000 });
+      seed('returns/troca1', { orderId: 'origem', items: [{ sku: 'edredom_casal', quantity: 1 }], saldoCents: 2000 });
+      seed('orders/pedido1', reenvio({}));
+      expect((await (await cotar(trocaPorFronha)).json()).saldoCents).toBe(-26000);
+    });
+
+    it('primeira troca que já devolveu dinheiro: o que voltou sai do crédito', async () => {
+      // Pagou 30.000 pelo edredom, trocou pelo lençol de 20.000 e recebeu 8.000.
+      seed('orders/origem', { ...pedidoBase, items: [outro], productsCents: 30000, discountCents: 0, totalCents: 32000 });
+      seed('returns/troca1', { orderId: 'origem', items: [{ sku: 'edredom_casal', quantity: 1 }], saldoCents: -8000 });
+      seed('orders/pedido1', { ...reenvio({}), items: [{ ...lencol, unitPrice: 20000 }], productsCents: 20000, discountCents: 22000, totalCents: 0 });
+      // Crédito pago 22.000 (30.000 - 8.000), mas as peças valem 20.000: no máximo 20.000 - 2.000 - 2.000.
+      expect((await (await cotar(trocaPorFronha)).json()).saldoCents).toBe(-16000);
+    });
+  });
+
   it('peça nova mais cara: o cliente paga a diferença cheia, como antes', async () => {
     seed('products/king', { name: 'Lençol King', price: 40000, active: true, variants: [{ id: 'k', size: 'King' }] });
     seed('orders/pedido1', { ...pedidoBase, discountCents: 30000, totalCents: 32000 });
