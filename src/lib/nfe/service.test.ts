@@ -209,6 +209,54 @@ describe('nota de devolução espelha o IBS/CBS da venda', () => {
   });
 });
 
+describe('nota de devolução só das peças vendidas', () => {
+  const venda = (orderId: string, extra: Data = {}) => {
+    const cfg = nfeConfigFrom(store);
+    const dhEmi = '2026-12-02T10:00:00-03:00';
+    const chave = chaveAcesso('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
+    const { nfe } = buildNfe({ id: orderId, ...pedido }, { name: 'Maria', cpf: '52998224725' }, cfg, { numero: 3, serie: 1, cNF: '33334444', dhEmi, homologacao: true, cMunDest: '3550308' });
+    h.docs.set(`orders/${orderId}/nfeDocs/${chave}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
+    h.docs.set(`orders/${orderId}`, {
+      ...pedido, status: 'cancelled',
+      nfeTeste: { environment: 'homologacao', status: 'autorizada', attempt: 1, numero: 3, serie: 1, chave, dhEmi, cMunDest: '3550308', requestedAt: 'x', updatedAt: 'x' },
+      ...extra,
+    });
+  };
+  const notaFeita = { nfeDevTeste: { r1: { environment: 'homologacao', status: 'autorizada', chave: '1'.repeat(44) } } };
+
+  it('mesma peça registrada de novo em outra troca: não sai segunda nota', async () => {
+    venda('o20', notaFeita);
+    h.docs.set('returns/r1', { orderId: 'o20', status: 'concluida', type: 'troca', items: [items[0]] });
+    h.docs.set('returns/r2', { orderId: 'o20', status: 'concluida', type: 'troca', items: [items[0]] });
+    await expect(issueNfeDevolucao('o20', 'r2', 'homologacao')).rejects.toThrow(/passa do que foi vendido/);
+    expect(h.sent).toHaveLength(0);
+  });
+
+  it('peça que não foi vendida (preço digitado) ou quantidade a mais: recusa', async () => {
+    venda('o21');
+    h.docs.set('returns/r3', { orderId: 'o21', status: 'concluida', type: 'troca', items: [{ sku: 'xx', productName: 'Inventada', quantity: 1, unitPrice: 999999 }] });
+    await expect(issueNfeDevolucao('o21', 'r3', 'homologacao')).rejects.toThrow(/Inventada/);
+    h.docs.set('returns/r4', { orderId: 'o21', status: 'concluida', type: 'troca', items: [{ ...items[1], quantity: 50 }] });
+    await expect(issueNfeDevolucao('o21', 'r4', 'homologacao')).rejects.toThrow(/passa do que foi vendido/);
+    expect(h.sent).toHaveLength(0);
+  });
+
+  it('a outra peça do pedido, ainda não devolvida, sai normalmente', async () => {
+    venda('o22', notaFeita);
+    h.docs.set('returns/r1', { orderId: 'o22', status: 'concluida', type: 'troca', items: [items[0]] });
+    h.docs.set('returns/r5', { orderId: 'o22', status: 'concluida', type: 'troca', items: [items[1]] });
+    h.authorize = [{ kind: 'autorizada', nProt: '342260000006000', xml: '<nfeProc/>' }];
+    expect(await issueNfeDevolucao('o22', 'r5', 'homologacao')).toBe('autorizada');
+  });
+
+  it('pedido inteiro depois de devolução parcial com nota: recusa', async () => {
+    venda('o23', notaFeita);
+    h.docs.set('returns/r1', { orderId: 'o23', status: 'concluida', type: 'troca', items: [items[0]] });
+    await expect(issueNfeDevolucao('o23', 'cancelamento', 'homologacao')).rejects.toThrow(/devolveria essas peças de novo/);
+    expect(h.sent).toHaveLength(0);
+  });
+});
+
 describe('aviso de número parado', () => {
   const DIA = 86_400_000;
   const velho = new Date(Date.now() - 5 * DIA).toISOString();
