@@ -39,6 +39,7 @@ import { CorreiosLabelCard, type PrePostagemView } from '@/components/painel/Cor
 import { Thumb } from '@/components/ui/Thumb';
 import { PecasDoPacote } from '@/components/painel/PecasDoPacote';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { PedidoSkeleton } from '@/components/painel/PainelAreaSkeletons';
 
 const STATUS_LABELS: Record<Order['status'], string> = {
   pending_payment: 'Aguardando Pagamento',
@@ -146,6 +147,17 @@ function formatDateTime(value: unknown): string {
       hour: '2-digit', minute: '2-digit',
     }).format(d);
   } catch { return String(value); }
+}
+
+/** Seta dos blocos que abrem e fecham. O "⌄" de texto ficava alto, fora do
+ *  centro da linha, e cada fonte desenhava de um jeito. */
+function Chevron({ className = '' }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      className={`text-faint transition-transform duration-200 ease-out group-open:rotate-180 motion-reduce:transition-none ${className}`}>
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
 }
 
 function Row({ label, value, mono }: { label: string; value?: string | null; mono?: boolean }) {
@@ -768,14 +780,17 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
     }
   }
 
-  if (loading) return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-3">
-      {[1,2,3,4].map(i => <div key={i} className="skeleton border border-mist h-20 rounded-xl" />)}
-    </div>
-  );
+  if (loading) return <PedidoSkeleton />;
 
   if (!order && loadError) return <PanelErrorState message="Não foi possível carregar o pedido." onRetry={() => window.location.reload()} />;
-  if (!order) return <p className="py-8 text-center text-sm text-faint">Pedido não encontrado.</p>;
+  if (!order) return (
+    <div className="panel-card panel-empty mx-auto max-w-5xl">
+      <span className="panel-empty-icon"><IconBox size={20} /></span>
+      <p className="text-[13px] font-medium text-ink">Pedido não encontrado</p>
+      <p className="mt-1 max-w-[40ch] text-[12px] text-faint">Ele pode ter sido apagado, ou o link está incompleto.</p>
+      <Link href="/painel/pedidos" className="btn-outline mt-4 inline-flex min-h-11 items-center px-5 text-[12px]">Ver todos os pedidos</Link>
+    </div>
+  );
 
   const timeline = [...(order.timeline ?? [])].reverse();
   // Só dígitos, sem o 55 (o cadastro guarda o celular com DDD).
@@ -868,7 +883,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             {simulatingPayment ? 'Simulando…' : 'Simular pagamento (teste)'}
           </button>
           {simulatePaymentError && (
-            <p className="mt-2 text-[12px] text-red-600">{simulatePaymentError}</p>
+            <p role="alert" className="mt-2 text-[12px] text-red-600">{simulatePaymentError}</p>
           )}
         </div>
       )}
@@ -886,7 +901,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             {markingPaid ? 'Confirmando…' : 'Marcar como pago manualmente'}
           </button>
           {markPaidError && (
-            <p className="mt-2 text-[12px] text-red-600">{markPaidError}</p>
+            <p role="alert" className="mt-2 text-[12px] text-red-600">{markPaidError}</p>
           )}
         </div>
       )}
@@ -906,7 +921,10 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
       <CopyStatus message={copyMessage} />
       {/* Cabeçalho: de quem é, quanto, como vai e em que passo está. */}
       <div className="mb-5 flex items-start gap-2">
-        <button onClick={() => router.back()} aria-label="Voltar" className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-faint transition-colors hover:bg-paper hover:text-ink">
+        {/* Aberto pelo aviso do celular (aba nova, sem histórico), voltar
+            saía do painel: aí vai para a lista. */}
+        <button onClick={() => { if (window.history.length > 1) router.back(); else router.push('/painel/pedidos'); }} aria-label="Voltar para os pedidos"
+          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-faint transition-[background-color,color,transform] duration-150 hover:bg-paper hover:text-ink active:scale-90">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M19 12H5M12 5l-7 7 7 7"/>
           </svg>
@@ -1033,7 +1051,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                   </button>
                 ))}
               </div>
-              {refundError && <p className="mt-2 text-[12px] text-red-600">{refundError}</p>}
+              {refundError && <p role="alert" className="mt-2 text-[12px] text-red-600">{refundError}</p>}
             </div>
           );
         })()}
@@ -1058,7 +1076,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                 Já devolvi por fora
               </button>
             </div>
-            {refundError && <p className="mt-2 text-[12px] text-red-600">{refundError}</p>}
+            {refundError && <p role="alert" className="mt-2 text-[12px] text-red-600">{refundError}</p>}
           </div>
         )}
 
@@ -1102,18 +1120,18 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                   {pagoPorFora(order.payment) ? 'Marcar estorno como feito' : 'Já devolvi por fora'}
                 </button>
               </div>
-              {refundError && <p className="mt-2 text-[12px] text-red-600">{refundError}</p>}
+              {refundError && <p role="alert" className="mt-2 text-[12px] text-red-600">{refundError}</p>}
             </div>
           )
         )}
 
         {/* ── Alerta de ação necessária ── */}
         {order.status === 'paid' && (
-          <div className="rounded-xl border-2 border-clay-l bg-clay-l/5 px-5 py-4">
+          <div className="animate-fade-in rounded-xl border-2 border-clay-l bg-clay-l/5 px-5 py-4">
             <p className="mb-1 text-[15px] font-bold text-ink">Próximo passo: separar as peças</p>
             <p className="mb-3 text-[13px] text-mid">O pagamento caiu. Pegue as peças da lista &quot;O que separar&quot; e toque no botão quando começar.</p>
-            <button onClick={advanceStatus} disabled={updating}
-              className="w-full rounded-xl bg-clay py-3 text-[13px] font-bold text-paper transition-colors hover:bg-clay-d disabled:opacity-50">
+            <button onClick={advanceStatus} disabled={updating} aria-busy={updating || undefined}
+              className="w-full rounded-xl bg-clay py-3 text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-clay-d active:scale-[0.98] disabled:opacity-50">
               {updating ? 'Salvando…' : 'Comecei a separar o pedido'}
             </button>
           </div>
@@ -1138,7 +1156,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             uber_direct:     'Uber Direct',
           };
           return (
-            <div className="border flex flex-col gap-3 rounded-xl border-ink/20 bg-ink/5 px-5 py-4">
+            <div className="border flex animate-fade-in flex-col gap-3 rounded-xl border-ink/20 bg-ink/5 px-5 py-4">
               <p className="text-[13px] font-bold text-ink">Pedido sendo separado</p>
 
               {/* Forma de envio escolhida pelo cliente, não editável */}
@@ -1193,7 +1211,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
               )}
 
               {dispatchError && (
-                <p className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{dispatchError}</p>
+                <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{dispatchError}</p>
               )}
 
               {!isPickup && !isUberDirect ? (
@@ -1243,7 +1261,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                   <button
                     onClick={advanceStatus}
                     disabled={updating || !codeOk}
-                    className="w-full rounded-xl bg-ink py-3 text-[13px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50"
+                    aria-busy={updating || undefined}
+                    className="w-full rounded-xl bg-ink py-3 text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50"
                   >
                     {updating ? 'Salvando…' : 'Confirmar despacho'}
                   </button>
@@ -1252,7 +1271,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                 <button
                   onClick={() => dispatchDelivery()}
                   disabled={updating}
-                  className="w-full rounded-xl bg-ink py-3 text-[13px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50"
+                  aria-busy={updating || undefined}
+                  className="w-full rounded-xl bg-ink py-3 text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50"
                 >
                   {updating
                     ? (isPickup ? 'Salvando…' : 'Solicitando motoboy…')
@@ -1284,7 +1304,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         )}
 
         {order.status === 'shipped' && (
-          <div className="border border-mist flex flex-col gap-3 rounded-xl px-5 py-4">
+          <div className="border border-mist flex animate-fade-in flex-col gap-3 rounded-xl px-5 py-4">
             <div>
               <p className="flex items-center gap-1.5 text-[15px] font-bold text-ink"><IconTruck size={15} className="text-clay" /> Pedido a caminho</p>
               <p className="mt-1 text-[13px] leading-relaxed text-mid">
@@ -1333,14 +1353,14 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
               </a>
             )}
             {/* Correios fecha sozinho pelo rastreio: o botão fica de reserva, sem chamar atenção. */}
-            <button onClick={advanceStatus} disabled={updating}
-              className={`w-full rounded-xl py-3 text-[13px] font-bold transition-colors disabled:opacity-50 ${order.delivery?.carrier && isCorreios(order.delivery.carrier)
+            <button onClick={advanceStatus} disabled={updating} aria-busy={updating || undefined}
+              className={`w-full rounded-xl py-3 text-[13px] font-bold transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-50 ${order.delivery?.carrier && isCorreios(order.delivery.carrier)
                 ? 'border border-mist bg-paper text-ink hover:bg-warm' : 'bg-ink text-paper hover:bg-ink/80'}`}>
               {updating ? 'Salvando…' : order.delivery?.carrier && isCorreios(order.delivery.carrier) ? 'Já foi entregue? Confirmar entrega' : 'Confirmar entrega ao cliente'}
             </button>
 
             {cancelDeliveryError && (
-              <p className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{cancelDeliveryError}</p>
+              <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{cancelDeliveryError}</p>
             )}
             <button onClick={cancelDelivery} disabled={cancellingDelivery}
               className="w-full py-1 text-[12px] font-semibold text-red-600 transition-colors hover:text-red-700 disabled:opacity-50">
@@ -1438,7 +1458,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           <details className="group border-t border-warm">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[13px] font-medium text-mid">
               Mais dados do cliente
-              <span aria-hidden="true" className="text-faint transition-transform group-open:rotate-180">⌄</span>
+              <Chevron />
             </summary>
             {customer ? (
               <>
@@ -1525,7 +1545,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             <IconClock size={16} className="shrink-0 text-clay" />
             <span className="shrink-0 text-[15px] font-semibold text-ink">Histórico</span>
             {timeline[0] && <span className="ml-auto truncate pl-2 text-[12px] text-faint">{timelineLabel(timeline[0].status, order)}, {quando(timeline[0].at)}</span>}
-            <span aria-hidden="true" className="shrink-0 text-faint transition-transform group-open:rotate-180">⌄</span>
+            <Chevron className="shrink-0" />
           </summary>
           <div className="px-5 pt-1 pb-4">
             {timeline.length === 0 ? (
@@ -1569,7 +1589,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-5 py-3 select-none">
             <IconMaintenance size={15} className="shrink-0 text-faint" />
             <span className="text-[13px] font-medium text-mid">Informações técnicas</span>
-            <span aria-hidden="true" className="ml-auto text-faint transition-transform group-open:rotate-180">⌄</span>
+            <Chevron className="ml-auto" />
           </summary>
           <div className="px-5 py-1">
             <Row label="ID do pedido" value={order.id} mono />
@@ -1588,8 +1608,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         {order.status !== 'pending_payment' && order.status !== 'payment_expired' && order.status !== 'cancelled' && (
           <div className="flex flex-col gap-2">
             {returnRegistered && (
-              <p className="border rounded-xl border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-700">
-                Registrado. Acompanhe em <a href="/painel/trocas" className="font-semibold underline">Trocas</a>.
+              <p role="status" className="border animate-fade-in rounded-xl border-emerald-200 bg-emerald-50 px-3 py-2 text-[12px] text-emerald-700">
+                Registrado. Acompanhe em <Link href="/painel/trocas" className="font-semibold underline">Trocas</Link>.
               </p>
             )}
             <button onClick={() => setReturnModalOpen(true)}

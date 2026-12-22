@@ -51,8 +51,13 @@ export function NotificationBell() {
   const router = useRouter();
   const [items, setItems] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
+  // Fica montado durante a saída (some com fade) e só então desmonta.
+  const [present, setPresent] = useState(false);
+  if (open && !present) setPresent(true);
+  const [shown, setShown] = useState(false);
+  if (!open && shown) setShown(false);
   const mounted = useHydrated();
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; origin: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -93,8 +98,32 @@ export function NotificationBell() {
       Math.max(MARGIN, r.right - PANEL_WIDTH),
       window.innerWidth - PANEL_WIDTH - MARGIN
     );
-    setPos({ top: r.bottom + 8, left });
+    // A caixa cresce a partir do sino, onde quer que ela caiba na tela.
+    setPos({ top: r.bottom + 8, left, origin: r.left + r.width / 2 - left });
   }
+
+  // Entrada no quadro seguinte à montagem (a transição precisa do estado
+  // fechado antes); saída espera a transição e desmonta.
+  useEffect(() => {
+    if (open) {
+      const raf = requestAnimationFrame(() => setShown(true));
+      return () => cancelAnimationFrame(raf);
+    }
+    const t = setTimeout(() => setPresent(false), 160);
+    return () => clearTimeout(t);
+  }, [open]);
+
+  // Esc fecha e devolve o foco ao sino (antes só um clique fora fechava).
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      btnRef.current?.focus();
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
 
   function toggleOpen() {
     if (!open) computePos();
@@ -134,44 +163,52 @@ export function NotificationBell() {
       <button
         ref={btnRef}
         onClick={toggleOpen}
-        aria-label="Notificações"
-        className="relative flex h-10 w-10 items-center justify-center rounded-xl text-mid transition-colors hover:bg-warm hover:text-ink"
+        aria-label={unread.length > 0 ? `Notificações, ${unread.length} não lida${unread.length === 1 ? '' : 's'}` : 'Notificações'}
+        aria-expanded={open}
+        aria-haspopup="true"
+        className="relative flex h-10 w-10 items-center justify-center rounded-xl text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
       >
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.73 21a2 2 0 01-3.46 0" />
         </svg>
         {unread.length > 0 && (
-          <span className="absolute top-0.5 right-0.5 h-[15px] min-w-[15px] rounded-full bg-clay px-[3px] text-center text-[9px] leading-[15px] font-bold text-paper">
+          <span aria-hidden="true" key={unread.length} className="animate-badge-bump absolute top-0.5 right-0.5 h-[15px] min-w-[15px] rounded-full bg-clay px-[3px] text-center text-[9px] leading-[15px] font-bold text-paper">
             {unread.length > 9 ? '9+' : unread.length}
           </span>
         )}
       </button>
 
-      {open && pos && mounted && createPortal(
+      {present && pos && mounted && createPortal(
         <div
           ref={panelRef}
-          style={{ position: 'fixed', top: pos.top, left: pos.left, width: PANEL_WIDTH }}
-          className="bg-white border z-[100] flex max-h-[70vh] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border-mist/80 shadow-modal dark:bg-warm"
+          role="region"
+          aria-label="Notificações"
+          style={{ position: 'fixed', top: pos.top, left: pos.left, width: PANEL_WIDTH, transformOrigin: `${pos.origin}px 0` }}
+          className={`bg-white border z-[100] flex max-h-[70vh] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border-mist/80 shadow-modal transition-[opacity,scale,translate] dark:bg-warm ${
+            shown
+              ? 'translate-y-0 scale-100 opacity-100 duration-200 ease-out'
+              : 'pointer-events-none -translate-y-1 scale-95 opacity-0 duration-150 ease-in motion-reduce:translate-y-0 motion-reduce:scale-100'
+          }`}
         >
           <div className="border-mist flex items-center justify-between border-b bg-warm/50 px-4 py-3">
             <p className="text-[12px] font-bold tracking-wide text-ink uppercase">Notificações</p>
             {unread.length > 0 && (
-              <button onClick={markAllRead} className="text-[11px] font-semibold text-clay transition-colors hover:text-clay-d">
+              <button onClick={markAllRead} className="-my-2 -mr-2 min-h-10 rounded-lg px-2 text-[11px] font-semibold text-clay transition-colors hover:text-clay-d">
                 Marcar todas como lidas
               </button>
             )}
           </div>
           <div className="flex-1 overflow-y-auto">
             {items.length === 0 ? (
-              <p className="py-8 text-center text-[12px] text-faint">Nenhuma notificação ainda.</p>
+              <p className="px-6 py-8 text-center text-[12px] text-faint">Nenhuma notificação ainda. Pedidos pagos, mensagens e avisos de entrega aparecem aqui.</p>
             ) : items.map(n => {
               const { Icon: NotifIcon, tone } = NOTIF_STYLE[n.type] ?? NOTIF_STYLE_DEFAULT;
               return (
                 <button
                   key={n.id}
                   onClick={() => handleClick(n)}
-                  className={`flex w-full items-start gap-3 border-b border-warm px-4 py-3 text-left transition-colors last:border-0 hover:bg-warm ${!n.read ? 'bg-[#FDF6EF]' : ''}`}
+                  className={`flex w-full items-start gap-3 border-b border-warm px-4 py-3 text-left transition-colors last:border-0 hover:bg-warm ${!n.read ? 'bg-clay/[0.06]' : ''}`}
                 >
                   <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${tone}`}>
                     <NotifIcon size={13} />

@@ -11,13 +11,22 @@ import { cn } from '@/lib/utils/cn';
  * com "menos movimento" ligado, só o fade.
  *
  * `className` posiciona (fixed, top/bottom, largura); o visual do aviso
- * vem nos `children`, que podem ser `null` quando `open` é falso.
+ * vem nos `children`, que podem ser `null` quando `open` é falso. `from`
+ * diz de onde ele chega: de baixo (rodapé), de cima (preso ao topo) ou de
+ * cima no celular e de baixo a partir do sm (aviso que troca de lugar).
  */
-export function Toast({ open, children, className, role = 'status' }: {
+const OFFSET = {
+  below: { hidden: 'translate-y-2', start: 'starting:translate-y-2' },
+  above: { hidden: '-translate-y-2', start: 'starting:-translate-y-2' },
+  'above-mobile': { hidden: '-translate-y-2 sm:translate-y-2', start: 'starting:-translate-y-2 sm:starting:translate-y-2' },
+} as const;
+
+export function Toast({ open, children, className, role = 'status', from = 'below' }: {
   open: boolean;
   children: ReactNode;
   className?: string;
   role?: 'status' | 'alert';
+  from?: keyof typeof OFFSET;
 }) {
   // Guarda o último conteúdo para ele continuar visível durante a saída.
   const [shown, setShown] = useState<ReactNode>(open ? children : null);
@@ -30,8 +39,8 @@ export function Toast({ open, children, className, role = 'status' }: {
       className={cn(
         'transition-[opacity,translate]',
         open
-          ? 'translate-y-0 opacity-100 duration-toast ease-enter starting:translate-y-2 starting:opacity-0 motion-reduce:starting:translate-y-0'
-          : 'pointer-events-none translate-y-2 opacity-0 duration-exit ease-exit motion-reduce:translate-y-0',
+          ? `translate-y-0 opacity-100 duration-toast ease-enter starting:opacity-0 ${OFFSET[from].start} motion-reduce:starting:translate-y-0`
+          : `pointer-events-none opacity-0 duration-exit ease-exit ${OFFSET[from].hidden} motion-reduce:translate-y-0`,
         className,
       )}
     >

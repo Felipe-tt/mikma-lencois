@@ -572,7 +572,7 @@ export default function OrderDetailPage() {
 
         {justPaid && <GoogleReviewsOptIn orderId={order.id} email={order.customerEmail || user?.email} estimatedDays={order.delivery?.estimatedDays} />}
         {justPaid && (
-          <div role="status" className="border mb-8 flex flex-col items-center gap-5 rounded-3xl border-emerald-200 bg-emerald-50/60 px-6 py-7 text-center sm:flex-row sm:text-left dark:border-emerald-500/30 dark:bg-emerald-500/[0.07]">
+          <div role="status" className="border mb-8 flex animate-fade-in flex-col items-center gap-5 rounded-3xl border-emerald-200 bg-emerald-50/60 px-6 py-7 text-center sm:flex-row sm:text-left dark:border-emerald-500/30 dark:bg-emerald-500/[0.07]">
             <PaidCheck size={72} />
             <div>
               <p className="font-display text-[1.4rem] leading-tight text-ink">Pagamento confirmado!</p>

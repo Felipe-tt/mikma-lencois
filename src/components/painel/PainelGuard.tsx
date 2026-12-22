@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { onIdTokenChanged } from 'firebase/auth';
 import { auth } from '@/lib/firebase/client';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { PainelDashboardSkeleton } from '@/components/painel/PainelSkeleton';
+import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { StaffMfaGate } from '@/components/painel/StaffMfaGate';
 import { hasSecondFactor, usedFirebaseSecondFactor, type MfaClaims } from '@/lib/staffMfa';
 import { callApi } from '@/lib/callApi';
@@ -57,9 +57,7 @@ export function PainelGuard({ children }: { children: React.ReactNode }) {
   if (loading || !user || (user.role !== 'seller' && user.role !== 'admin') || secondFactor === null) {
     return (
       <div className="min-h-screen bg-warm p-5 sm:p-8">
-        <div className="mx-auto max-w-4xl">
-          <PainelDashboardSkeleton />
-        </div>
+        <InicioSkeleton />
       </div>
     );
   }

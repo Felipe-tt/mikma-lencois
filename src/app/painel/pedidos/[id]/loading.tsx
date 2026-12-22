@@ -1,2 +1,2 @@
-import { PainelDetailSkeleton } from '@/components/painel/PainelSkeleton';
-export default function Loading() { return <PainelDetailSkeleton />; }
+import { PedidoSkeleton } from '@/components/painel/PainelAreaSkeletons';
+export default function Loading() { return <PedidoSkeleton />; }

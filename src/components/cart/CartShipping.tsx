@@ -108,10 +108,10 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
         <form onSubmit={submit} className="flex items-center gap-2">
           <label htmlFor="cart-cep" className="sr-only">CEP para calcular o frete</label>
           <input id="cart-cep" value={maskCep(draft)} onChange={e => setDraft(e.target.value)} inputMode="numeric" autoComplete="postal-code"
-            placeholder="00000-000" maxLength={9} autoFocus
+            placeholder="00000-000" enterKeyHint="go" autoFocus
             className="border border-mist bg-white h-11 min-w-0 flex-1 rounded-full px-4 text-[13px] text-ink placeholder:text-faint focus:border-ink/40 focus:outline-none dark:bg-warm" />
           <button type="submit" disabled={onlyDigits(draft).length !== 8}
-            className="border h-11 shrink-0 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-warm disabled:opacity-40">
+            className="border h-11 shrink-0 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-40">
             Calcular
           </button>
         </form>

@@ -84,6 +84,14 @@ export default function CartPage() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   // Frete da entrega mais barata para o CEP (CartShipping); null = sem CEP ainda.
   const [shipCents, setShipCents] = useState<number | null>(null);
+  // "Finalizar compra" tocado: a página do checkout está abrindo.
+  const [goingToCheckout, setGoingToCheckout] = useState(false);
+  // Voltou pelo navegador (página do cache): o botão volta ao normal.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) setGoingToCheckout(false); };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
 
   useEffect(() => {
     void fetchPublicSettings().then(d => {
@@ -279,16 +287,23 @@ export default function CartPage() {
     }
   }
 
-  async function updateQty(sku: string, qty: number, note?: string) {
+  // + e − somam sobre o que está gravado: dois toques rápidos, antes de a
+  // tela atualizar, mandavam a mesma quantidade e valiam um só.
+  async function stepQty(item: CartItem, delta: 1 | -1) {
     if (!user || !cart) return;
-    if (qty < 1) { await removeItem(sku, note); return; }
+    if (delta < 0 && item.quantity <= 1) { await removeItem(item.sku, item.note); return; }
     setItemError('');
     try {
       await changeCart(user.uid, c => {
         const items = c.items ?? [];
+        const current = items.find(i => i.sku === item.sku && i.note === item.note);
+        if (!current) return null;
+        const qty = current.quantity + delta;
+        // Um toque a mais no − não tira o item (para tirar, o toque é no 1).
+        if (qty < 1 || (delta > 0 && qty > (lineAvailable(current, stockMap, items) ?? 99))) return null;
         return {
-          items: items.map(i => (i.sku === sku && i.note === note) ? { ...i, quantity: qty } : i),
-          ...shareLog(c.share, `mudou a quantidade de ${items.find(i => i.sku === sku && i.note === note)?.productName ?? 'um item'}`),
+          items: items.map(i => (i === current ? { ...i, quantity: qty } : i)),
+          ...shareLog(c.share, `mudou a quantidade de ${current.productName}`),
         };
       });
     } catch {
@@ -343,7 +358,8 @@ export default function CartPage() {
     if (!user) return;
     setCouponApplied(null);
     setCouponCode('');
-    await updateDoc(doc(db, 'carts', user.uid), { couponCode: null });
+    await updateDoc(doc(db, 'carts', user.uid), { couponCode: null })
+      .catch(() => setCouponError('Não foi possível remover o cupom. Verifique sua conexão e tente de novo.'));
   }
 
   const items: CartItem[] = cart?.items ?? [];
@@ -365,7 +381,7 @@ export default function CartPage() {
   if (loading || cartLoading || (items.length > 0 && !stockReady)) return <CartSkeleton />;
 
   const undoBar = (
-    <Toast open={!!lastRemoved} className="fixed top-[72px] left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 sm:top-auto sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]">
+    <Toast open={!!lastRemoved} from="above-mobile" className="fixed top-[72px] left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 sm:top-auto sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]">
       {/* Arrastar para o lado dispensa o aviso (antes ele não saía). */}
       {lastRemoved && <SwipeToDismiss onDismiss={() => setLastRemoved(null)}
         className="flex items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-5 text-paper shadow-lg">
@@ -446,9 +462,10 @@ export default function CartPage() {
               <span className="tabular-nums text-xs font-medium text-faint">{Math.round(progress)}%</span>
             </div>
             <div className="h-[3px] overflow-hidden rounded-full bg-mist/60">
+              {/* transform em vez de width: a barra anda sem refazer o layout. */}
               <div
-                className={`h-full w-[var(--w)] rounded-full transition-[width,background-color] duration-700 ease-out ${freeShip ? 'bg-clay' : 'bg-ink'}`}
-                style={{ '--w': `${progress}%` } as React.CSSProperties}
+                className={`h-full origin-left rounded-full transition-[transform,background-color] duration-700 ease-out motion-reduce:duration-0 ${freeShip ? 'bg-clay' : 'bg-ink'}`}
+                style={{ transform: `scaleX(${progress / 100})` }}
               />
             </div>
           </div>
@@ -475,21 +492,28 @@ export default function CartPage() {
             <div className="divide-y divide-mist/70">
               {items.map((item, index) => {
                 const lineKey = item.note ? `${item.sku}::${item.note}` : item.sku;
+                // Com 1 peça o − tira o item: mostra a lixeira, para o toque
+                // não pegar ninguém de surpresa (e o leitor diz "Remover").
+                const last = item.quantity <= 1;
                 const stepper = (
                     <div className="border border-mist flex items-center overflow-hidden rounded-full">
                     <button
-                      onClick={() => updateQty(item.sku, item.quantity - 1, item.note)}
-                      className="flex h-11 w-11 items-center justify-center text-mid transition-colors hover:bg-warm hover:text-ink"
-                      aria-label="Diminuir"
+                      type="button"
+                      onClick={() => stepQty(item, -1)}
+                      className={`flex h-11 w-11 items-center justify-center text-mid transition-colors hover:bg-warm ${last ? 'hover:text-red-600' : 'hover:text-ink'}`}
+                      aria-label={last ? `Remover ${item.productName}` : `Diminuir quantidade de ${item.productName}`}
                     >
-                      <svg aria-hidden="true" width="12" height="2" viewBox="0 0 12 2" fill="currentColor"><rect width="12" height="2" rx="1"/></svg>
+                      {last
+                        ? <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>
+                        : <svg aria-hidden="true" width="12" height="2" viewBox="0 0 12 2" fill="currentColor"><rect width="12" height="2" rx="1"/></svg>}
                     </button>
-                    <span className="tabular-nums w-9 text-center text-sm font-semibold text-ink">{item.quantity}</span>
+                    <span aria-live="polite" className="tabular-nums w-9 text-center text-sm font-semibold text-ink">{item.quantity}</span>
                     <button
-                      onClick={() => { const avail = lineAvailable(item, stockMap, items) ?? 99; if (item.quantity < avail) updateQty(item.sku, item.quantity + 1, item.note); }}
+                      type="button"
+                      onClick={() => stepQty(item, 1)}
                       disabled={(lineAvailable(item, stockMap, items) ?? 99) <= item.quantity}
                       className="flex h-11 w-11 items-center justify-center text-mid transition-colors hover:bg-warm hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
-                      aria-label="Aumentar"
+                      aria-label={`Aumentar quantidade de ${item.productName}`}
                     >
                       <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M6 0a1 1 0 011 1v4h4a1 1 0 110 2H7v4a1 1 0 11-2 0V7H1a1 1 0 010-2h4V1a1 1 0 011-1z"/></svg>
                     </button>
@@ -614,7 +638,7 @@ export default function CartPage() {
                   Adicionar cupom de desconto
                 </button>
               ) : coupon ? (
-                <div className="border flex items-center justify-between rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3">
+                <div className="border flex animate-fade-in items-center justify-between rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3">
                   <div className="flex items-center gap-2.5">
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="shrink-0 text-emerald-700"><polyline points="20 6 9 17 4 12"/></svg>
                     <div>
@@ -629,11 +653,13 @@ export default function CartPage() {
                   <div className="flex gap-2">
                     <input
                       value={couponCode}
-                      onChange={e => setCouponCode(e.target.value)}
+                      onChange={e => { setCouponCode(e.target.value); setCouponError(''); }}
                       placeholder="Código do cupom"
                       aria-label="Código do cupom"
-                      autoCapitalize="characters" autoCorrect="off" spellCheck={false}
-                      className="input flex-1 text-sm uppercase placeholder:text-faint placeholder:normal-case"
+                      aria-invalid={!!couponError || undefined}
+                      aria-describedby={couponError ? 'cupom-erro' : undefined}
+                      autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off" enterKeyHint="go"
+                      className={`input flex-1 text-sm uppercase placeholder:text-faint placeholder:normal-case ${couponError ? '!border-red-400' : ''}`}
                       onKeyDown={e => e.key === 'Enter' && applyCoupon()}
                       autoFocus
                     />
@@ -648,7 +674,7 @@ export default function CartPage() {
                       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
                     </button>
                   </div>
-                  {couponError && <p role="alert" className="text-xs text-red-600">{couponError}</p>}
+                  {couponError && <p id="cupom-erro" role="alert" className="animate-fade-in text-xs text-red-600">{couponError}</p>}
                 </div>
               )}
               {!couponOpen && couponError && <p role="alert" className="mt-2 text-xs text-red-600">{couponError}</p>}
@@ -688,7 +714,7 @@ export default function CartPage() {
                 <ReservedUnitsNotice units={totalItems} limit={unitLimit} className="mb-3" />
                 {hasUnavailableItem ? (
                   <div
-                    className="flex h-14 w-full cursor-not-allowed items-center justify-center bg-mist text-sm font-semibold text-faint"
+                    className="flex h-14 w-full cursor-not-allowed items-center justify-center rounded-full bg-mist text-sm font-semibold text-faint"
                     title="Remova os itens indisponíveis pra continuar"
                   >
                     Remova os itens indisponíveis
@@ -708,14 +734,25 @@ export default function CartPage() {
                   // Página inteira, não navegação do React: o checkout tem a
                   // própria política de segurança (CSP) para o formulário do
                   // cartão, e ela só vale quando o documento abre nele.
+                  // O carregamento da página inteira leva um instante no celular:
+                  // o botão responde na hora com o indicador, e um segundo toque
+                  // não recomeça a navegação.
                   <a
                     href="/checkout"
-                    className="flex h-14 w-full items-center justify-center rounded-full bg-ink text-sm font-semibold text-paper transition-colors duration-200 hover:bg-clay active:scale-[0.99]"
+                    aria-busy={goingToCheckout || undefined}
+                    onClick={e => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      if (goingToCheckout) { e.preventDefault(); return; }
+                      setGoingToCheckout(true);
+                    }}
+                    className={`flex h-14 w-full items-center justify-center rounded-full bg-ink text-sm font-semibold text-paper transition-[background-color,transform] duration-200 hover:bg-clay active:scale-[0.99] ${goingToCheckout ? 'pointer-events-none cursor-wait' : ''}`}
                   >
                     Finalizar compra
-                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="ml-2 opacity-60">
-                      <path d="M5 12h14M12 5l7 7-7 7"/>
-                    </svg>
+                    {goingToCheckout
+                      ? <span aria-hidden="true" className="spinner-sm ml-2.5" />
+                      : <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="ml-2 opacity-60">
+                          <path d="M5 12h14M12 5l7 7-7 7"/>
+                        </svg>}
                   </a>
                 )}
               </div>

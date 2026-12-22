@@ -76,35 +76,3 @@ export function PainelFormSkeleton() {
     </div>
   );
 }
-
-/** Detalhe de um registro (ex.: pedido): título, ações e cartões em duas colunas. */
-export function PainelDetailSkeleton() {
-  return (
-    <div className="flex flex-col gap-5">
-      <div className={`h-3 w-24 ${bar}`} />
-      <div className="flex items-center justify-between gap-4">
-        <div className={`h-7 w-56 ${bar}`} />
-        <div className={`h-9 w-32 !rounded-full ${bar}`} />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex flex-col gap-4">
-          {[1, 2].map(i => (
-            <div key={i} className={`${card} flex flex-col gap-3 rounded-xl p-5`}>
-              <div className={`h-4 w-32 ${soft}`} />
-              {[1, 2, 3].map(j => (
-                <div key={j} className="flex items-center gap-3">
-                  <div className={`h-12 w-12 shrink-0 !rounded-lg ${soft}`} />
-                  <div className={`h-3.5 flex-1 ${soft}`} />
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-        <div className={`${card} flex h-fit flex-col gap-3 rounded-xl p-5`}>
-          <div className={`h-4 w-24 ${soft}`} />
-          {[1, 2, 3, 4].map(j => <div key={j} className={`h-3.5 ${soft}`} />)}
-        </div>
-      </div>
-    </div>
-  );
-}

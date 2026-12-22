@@ -44,6 +44,8 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery]           = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const mobileSearchRef = useRef<HTMLInputElement>(null);
   // No celular a lupa abre o menu já com o campo de busca focado (a
@@ -73,6 +75,26 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
   }, []);
 
   useEffect(() => { if (searchOpen) setTimeout(() => searchRef.current?.focus(), 80); }, [searchOpen]);
+
+  // Busca do computador: clicar fora fecha (antes ficava aberta por cima
+  // do menu até a pessoa achar o X).
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (searchBoxRef.current?.contains(t) || searchButtonRef.current?.contains(t)) return;
+      setSearchOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [searchOpen]);
+
+  // Esc fecha e devolve o foco à lupa: o campo some (inert) e o foco caía
+  // no começo da página, o leitor de tela perdia onde estava.
+  function closeSearch() {
+    setSearchOpen(false);
+    searchButtonRef.current?.focus();
+  }
 
   // Entrar/Cadastrar pelo header volta pra página onde a pessoa estava
   // (antes sempre caía na home depois do login).
@@ -153,10 +175,10 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
             {NAV_LINKS.map(({ href, label }) => (
               <NavLink key={href} href={href}
                 className={`relative pb-0.5 text-[13px] font-medium tracking-[0.01em] whitespace-nowrap transition-colors duration-150
-                  after:absolute after:bottom-0 after:left-0 after:h-px after:bg-clay after:transition-all after:duration-200
+                  after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:bg-clay after:transition-transform after:duration-200 after:ease-out
                   ${pathname.startsWith(href)
-                    ? `${isDark ? 'text-paper' : 'text-ink'} after:w-full`
-                    : `${isDark ? 'text-paper/50 hover:text-paper' : 'text-mid hover:text-ink'} after:w-0 hover:after:w-full`
+                    ? `${isDark ? 'text-paper' : 'text-ink'} after:scale-x-100`
+                    : `${isDark ? 'text-paper/50 hover:text-paper' : 'text-mid hover:text-ink'} after:scale-x-0 hover:after:scale-x-100`
                   }`}
               >
                 {label}
@@ -166,7 +188,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
 
           {/* Search inline */}
           <div inert={!searchOpen} className={`mx-6 hidden min-w-0 flex-1 items-center lg:mx-8 ${searchOpen ? 'animate-fade-in md:flex' : ''}`}>
-            <div className="relative flex-1">
+            <div ref={searchBoxRef} className="relative flex-1">
             <form onSubmit={handleSearch} className="border flex h-10 flex-1 items-center gap-2.5 rounded-full border-transparent bg-warm/70 px-4 transition-colors focus-within:border-mist-d focus-within:bg-paper">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="shrink-0 text-faint">
                 <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
@@ -176,13 +198,16 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
                 type="search"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Escape') setSearchOpen(false); }}
+                onKeyDown={e => { if (e.key === 'Escape') closeSearch(); }}
                 placeholder="Buscar produtos, categorias…"
                 aria-label="Buscar produtos"
-                className="flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
+                // Sem o histórico do navegador por cima das sugestões.
+                autoComplete="off" enterKeyHint="search"
+                // O X do próprio navegador aparecia ao lado do "Limpar busca": dois X.
+                className="flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
-                <button type="button" onClick={() => { setQuery(''); searchRef.current?.focus(); }} aria-label="Limpar busca" className="p-0.5 text-faint transition-colors hover:text-ink">
+                <button type="button" onClick={() => { setQuery(''); searchRef.current?.focus(); }} aria-label="Limpar busca" className="-mr-1.5 flex h-7 w-7 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-ink">
                   <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
                 </button>
               )}
@@ -190,7 +215,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
             </form>
             {searchOpen && (
               <SearchSuggestions query={query} onPick={() => { setSearchOpen(false); setQuery(''); }}
-                className="border border-mist bg-paper absolute top-12 right-0 left-0 z-50 overflow-hidden rounded-2xl shadow-[0_18px_40px_-20px_rgba(30,18,8,0.35)]" />
+                className="border border-mist bg-paper absolute top-12 right-0 left-0 z-50 animate-fade-in overflow-hidden rounded-2xl shadow-[0_18px_40px_-20px_rgba(30,18,8,0.35)]" />
             )}
             </div>
           </div>
@@ -200,6 +225,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
 
             {/* Search */}
             <button
+              ref={searchButtonRef}
               type="button"
               className={`flex h-11 w-11 items-center justify-center rounded-full transition-[color,background-color,transform] duration-150 active:scale-90 ${isDark ? 'text-paper/50 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`}
               onClick={onSearchButton} aria-label={searchOpen ? 'Fechar busca' : 'Buscar'} aria-expanded={searchOpen}
@@ -285,8 +311,9 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
         {showFreeShippingBar && (
           <div className="border-t border-mist/60 bg-warm/50">
             <div className="container-shop flex items-center gap-3 py-1.5">
+              {/* A barra anda por transform (não pela largura): sem refazer o layout a cada item. */}
               <div className="h-1 flex-1 overflow-hidden rounded-full bg-mist">
-                <div className="h-full w-[var(--w)] rounded-full bg-clay transition-all duration-500 ease-out" style={{ '--w': `${progress}%` } as React.CSSProperties} />
+                <div className="h-full w-full -translate-x-[var(--w)] rounded-full bg-clay transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ '--w': `${100 - progress}%` } as React.CSSProperties} />
               </div>
               <span className="shrink-0 text-[10px] font-medium text-mid">
                 {freeShippingUnlocked
@@ -335,7 +362,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
                   <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
                 </svg>
                 <input ref={mobileSearchRef} type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar…"
-                  aria-label="Buscar produtos" enterKeyHint="search"
+                  aria-label="Buscar produtos" enterKeyHint="search" autoComplete="off"
                   className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-faint" />
                 <button type="submit" className="sr-only">Buscar</button>
               </form>
@@ -372,7 +399,7 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
                 <div className="flex flex-wrap gap-2">
                   {CATEGORIES.map(c => (
                     <NavLink key={c} href={`/produtos?categoria=${encodeURIComponent(c)}`}
-                      className="border border-mist inline-flex h-10 items-center rounded-full px-4 text-[13px] font-medium text-ink transition-colors hover:border-ink">
+                      className="border border-mist inline-flex h-11 items-center rounded-full px-4 text-[13px] font-medium text-ink transition-colors hover:border-ink">
                       {c}
                     </NavLink>
                   ))}

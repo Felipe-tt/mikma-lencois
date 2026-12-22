@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Cart } from '@/types';
 import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
 import { doc, runTransaction, updateDoc } from 'firebase/firestore';
@@ -7,6 +7,7 @@ import { db } from '@/lib/firebase/db';
 import { CHAT_MAX, VIEWER_TTL_MS } from '@/lib/sharedCart';
 import { callApi } from '@/lib/callApi';
 import { useFlash } from '@/lib/useFlash';
+import { copyText } from '@/lib/clipboard';
 
 /**
  * "Montar junto": link secreto pra outras pessoas mexerem neste carrinho
@@ -18,6 +19,10 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, flashCopied] = useFlash(2000);
+  const [copyFailed, setCopyFailed] = useState(false);
+  // Abriu o painel: o foco vai para "Criar link" (o botão que abriu some).
+  const createRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (open) createRef.current?.focus(); }, [open]);
   const [openedAt] = useState(() => Date.now());
   const share = cart?.share;
   const active = !!share && !share.paidAt && share.expiresAt.toMillis() > openedAt;
@@ -84,9 +89,12 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
     finally { setBusy(false); }
   }
 
+  // Antes dizia "Link copiado" mesmo quando o navegador não deixava copiar
+  // (comum dentro do Instagram e do WhatsApp).
   async function shareLink() {
-    await navigator.clipboard?.writeText(url).catch(() => {});
-    flashCopied();
+    const ok = await copyText(url);
+    setCopyFailed(!ok);
+    if (ok) flashCopied();
   }
 
 
@@ -118,10 +126,17 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-2-1.2 7.4 7.4 0 01-1.4-1.7c-.1-.2 0-.4.1-.5l.4-.4.2-.4v-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.4-.3z" /></svg>
                   WhatsApp
                 </a>
-          <button type="button" onClick={shareLink} className="border border-mist bg-paper h-11 rounded-full px-4 text-[13px] font-semibold text-ink transition-colors hover:border-ink">
+          <button type="button" onClick={shareLink} className={`border inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${copied ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-mist bg-paper text-ink hover:border-ink'}`}>
+            {copied && <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>}
             {copied ? 'Link copiado' : 'Copiar link'}
           </button>
+          <span role="status" className="sr-only">{copied ? 'Link copiado' : ''}</span>
         </div>
+        {copyFailed && (
+          <p role="status" className="mt-2 animate-fade-in text-[12px] text-mid">
+            O navegador não deixou copiar. Copie o endereço: <span className="font-medium break-all text-ink select-all">{url}</span>
+          </p>
+        )}
         <p className="mt-3 text-[11px] text-faint">
           Vale até {new Date(share!.expiresAt.toMillis()).toLocaleDateString('pt-BR')} ·{' '}
           {share!.expiresAt.toMillis() - openedAt < 3 * 86_400_000 && (
@@ -148,13 +163,13 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
           Montar junto com alguém
         </button>
       ) : (
-        <div className="border border-mist mt-2 rounded-2xl bg-warm/30 p-5 text-left">
+        <div className="border border-mist mt-2 animate-fade-in rounded-2xl bg-warm/30 p-5 text-left">
           <h2 className="font-sans text-xs font-bold tracking-[0.2em] text-faint uppercase">Montar junto</h2>
           <p className="mt-2 text-[13px] leading-relaxed text-mid">
             Gere um link e mande pra quem vai escolher com você: a pessoa vê este carrinho e pode adicionar, tirar, trocar fronhas e mandar recados em tempo real. Só você finaliza a compra.
           </p>
           {error && <p role="alert" className="mt-2 text-[12px] text-red-700">{error}</p>}
-          <button type="button" disabled={busy} onClick={() => call('POST')} className="mt-3 h-11 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-colors hover:bg-clay disabled:opacity-40">
+          <button ref={createRef} type="button" disabled={busy} onClick={() => call('POST')} className="mt-3 h-11 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-colors hover:bg-clay disabled:opacity-40">
             {busy ? 'Criando…' : 'Criar link'}
           </button>
         </div>

@@ -29,11 +29,13 @@ const STATUS_TONE: Record<NfeStatus, string> = {
 const PAID = new Set(['paid', 'preparing', 'shipped', 'delivered']);
 type Action = 'emit' | 'sync' | 'cancel' | 'inutilizar';
 
-function NfeBlock({ env, rec, order, busy, onAction }: {
+function NfeBlock({ env, rec, order, busy, busyAction, onAction }: {
   env: NfeEnvironment;
   rec?: NfeRecord;
   order: Order;
   busy: boolean;
+  /** Qual botão foi tocado: só ele troca o texto enquanto espera a SEFAZ. */
+  busyAction: Action | null;
   onAction: (action: Action, env: NfeEnvironment) => void;
 }) {
   const test = env === 'homologacao';
@@ -42,7 +44,8 @@ function NfeBlock({ env, rec, order, busy, onAction }: {
     && (!rec || rec.status === 'erro' || rec.status === 'pendente_dados' || (rec.status === 'cancelada' && active));
   const danfe = nfeDocUrl(order.id, rec, 'danfe');
   const xml = !rec?.xmlPendente ? nfeDocUrl(order.id, rec, 'xml') : null;
-  const btn = 'min-h-10 px-3.5 text-[12px] font-semibold rounded-full border transition-colors disabled:opacity-50 inline-flex items-center';
+  const btn = 'min-h-10 px-3.5 text-[12px] font-semibold rounded-full border transition-[background-color,transform] duration-150 active:scale-[0.97] disabled:opacity-50 inline-flex items-center';
+  const doing = (a: Action) => busy && busyAction === a;
   const ghost = `${btn} border-mist text-ink hover:bg-warm`;
   return (
     <div className="border-b border-warm py-3 last:border-0">
@@ -62,17 +65,17 @@ function NfeBlock({ env, rec, order, busy, onAction }: {
       <div className="flex flex-wrap gap-2">
         {canEmit && (
           <button disabled={busy} onClick={() => onAction('emit', env)} className={`${btn} ${test ? 'border-mist text-ink hover:bg-warm' : 'border-ink bg-ink text-paper hover:bg-ink/80'}`}>
-            {busy ? 'Enviando…' : rec ? 'Emitir de novo' : test ? 'Emitir nota de teste' : 'Emitir nota fiscal'}
+            {doing('emit') ? 'Enviando…' : rec ? 'Emitir de novo' : test ? 'Emitir nota de teste' : 'Emitir nota fiscal'}
           </button>
         )}
-        {rec?.status === 'processando' && <button disabled={busy} onClick={() => onAction('sync', env)} className={ghost}>Consultar SEFAZ</button>}
+        {rec?.status === 'processando' && <button disabled={busy} onClick={() => onAction('sync', env)} className={ghost}>{doing('sync') ? 'Consultando…' : 'Consultar SEFAZ'}</button>}
         {danfe && <a href={danfe} target="_blank" rel="noopener noreferrer" className={ghost}>DANFE (PDF)</a>}
         {xml && <a href={xml} className={ghost}>XML</a>}
         {rec?.status === 'autorizada' && (
-          <button disabled={busy} onClick={() => onAction('cancel', env)} className={`${btn} border-red-200 text-red-700 hover:bg-red-50`}>Cancelar nota</button>
+          <button disabled={busy} onClick={() => onAction('cancel', env)} className={`${btn} border-red-200 text-red-700 hover:bg-red-50`}>{doing('cancel') ? 'Cancelando…' : 'Cancelar nota'}</button>
         )}
         {rec?.status === 'erro' && rec.numero && !rec.numeroUsado && !active && (
-          <button disabled={busy} onClick={() => onAction('inutilizar', env)} className={ghost}>Inutilizar número</button>
+          <button disabled={busy} onClick={() => onAction('inutilizar', env)} className={ghost}>{doing('inutilizar') ? 'Inutilizando…' : 'Inutilizar número'}</button>
         )}
       </div>
     </div>
@@ -86,6 +89,7 @@ export function NfeCard({ order, user, hasCertificate }: {
   hasCertificate: boolean;
 }) {
   const [busy, setBusy] = useState<NfeEnvironment | null>(null);
+  const [busyAction, setBusyAction] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Sem certificado não há nota: nem os botões aparecem.
@@ -130,6 +134,7 @@ export function NfeCard({ order, user, hasCertificate }: {
       if (!confirmed) return;
     }
     setBusy(environment);
+    setBusyAction(action);
     setError(null);
     try {
       const { res, data } = await callApi(`/api/orders/${order.id}/nfe`, {
@@ -141,6 +146,7 @@ export function NfeCard({ order, user, hasCertificate }: {
       setError('Erro de conexão. Tente de novo.');
     } finally {
       setBusy(null);
+      setBusyAction(null);
     }
   }
 
@@ -150,8 +156,8 @@ export function NfeCard({ order, user, hasCertificate }: {
         <h2 className="font-sans text-[15px] font-semibold text-ink">Nota fiscal</h2>
       </div>
       <div className="px-5 py-1">
-        <NfeBlock env="producao" rec={order.nfe} order={order} busy={busy === 'producao'} onAction={onAction} />
-        <NfeBlock env="homologacao" rec={order.nfeTeste} order={order} busy={busy === 'homologacao'} onAction={onAction} />
+        <NfeBlock env="producao" rec={order.nfe} order={order} busy={busy === 'producao'} busyAction={busyAction} onAction={onAction} />
+        <NfeBlock env="homologacao" rec={order.nfeTeste} order={order} busy={busy === 'homologacao'} busyAction={busyAction} onAction={onAction} />
         {error && <p role="alert" className="py-2 text-[12px] text-red-700">{error}</p>}
       </div>
     </div>

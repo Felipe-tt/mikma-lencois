@@ -67,9 +67,11 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
   return (
     <div
       className="group relative"
-      onMouseEnter={() => { setHovered(true); setIntent(true); }}
+      // Zoom e segunda foto só com mouse: no celular o toque também dispara
+      // "mouseenter", e a foto ficava ampliada até tocar em outro lugar.
+      onPointerEnter={e => { setIntent(true); if (e.pointerType === 'mouse') setHovered(true); }}
       onFocus={() => setIntent(true)}
-      onMouseLeave={() => setHovered(false)}
+      onPointerLeave={() => setHovered(false)}
     >
       <NavLink
         href={`/produtos/${product.id}`}
@@ -89,7 +91,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
                 // lista (o LCP do Lighthouse) baixava junto com as outras.
                 fetchPriority={priority ? 'high' : undefined}
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                className={`object-cover transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] ${
+                className={`object-cover [transition:opacity_350ms_ease-out,transform_600ms_cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:scale-100 ${
                   img1 && hovered ? 'scale-[1.03] opacity-0' : hovered ? 'scale-[1.04]' : 'scale-100'
                 }`}
                 onError={() => setImgError(true)}
@@ -98,7 +100,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
                 <Image
                   src={img1} alt="" fill
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                  className={`object-cover transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] ${
+                  className={`object-cover [transition:opacity_350ms_ease-out,transform_600ms_cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:scale-100 ${
                     hovered ? 'scale-100 opacity-100' : 'scale-[1.03] opacity-0'
                   }`}
                 />
@@ -127,7 +129,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
           )}
 
           {/* "Ver produto" que sobe no hover (só em quem tem mouse) */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-3 bottom-3 hidden translate-y-2 items-center justify-between rounded-full bg-paper/90 px-4 py-2.5 text-[10px] font-semibold tracking-[0.16em] text-ink uppercase opacity-0 backdrop-blur-sm transition-[opacity,transform] duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:hover)]:flex">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-3 bottom-3 hidden translate-y-2 items-center justify-between rounded-full bg-paper/90 px-4 py-2.5 text-[10px] font-semibold tracking-[0.16em] text-ink uppercase opacity-0 backdrop-blur-sm transition-[opacity,transform] duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:translate-y-0 [@media(hover:hover)]:flex">
             Ver produto
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </div>
@@ -163,7 +165,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
         aria-label={favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
         aria-pressed={favorite}
         className={`theme-locked absolute top-2 right-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-paper/85 backdrop-blur-sm transition-[opacity,transform] duration-200 hover:scale-110 focus-visible:opacity-100 active:scale-90 ${
-          favorite ? '' : 'group-hover:opacity-100 [@media(hover:hover)]:opacity-0'
+          favorite ? '' : 'group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0'
         }`}
       >
         <svg aria-hidden="true" key={pops} width="16" height="16" viewBox="0 0 24 24"
