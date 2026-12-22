@@ -21,6 +21,19 @@ export function SecondFactorPromptHost() {
 
   useEffect(() => { if (pending) inputRef.current?.focus(); }, [pending]);
 
+  // Esc cancela, como nas outras janelas da loja.
+  useEffect(() => {
+    if (!pending) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      pending.resolve(null);
+      setPending(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [pending]);
+
   if (!pending) return null;
 
   const finish = (result: string | null) => {
@@ -30,9 +43,11 @@ export function SecondFactorPromptHost() {
   const digits = value.replace(/\D/g, '').slice(0, 6);
 
   return createPortal(
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-ink/50 p-4" role="dialog" aria-modal="true" aria-labelledby="mfa-title">
+    <div className="fixed inset-0 z-[1000] flex animate-fade-in items-center justify-center bg-ink/50 p-4" role="dialog" aria-modal="true" aria-labelledby="mfa-title">
+      {/* Entrada igual à dos outros modais (overlay-enter: sobe e aparece,
+          só fade com menos movimento). Antes surgia seco. */}
       <form
-        className="bg-paper w-full max-w-sm rounded-2xl p-6 shadow-xl"
+        className="bg-paper overlay-enter w-full max-w-sm rounded-2xl p-6 shadow-xl"
         onSubmit={e => { e.preventDefault(); if (digits.length === 6) finish(digits); }}
       >
         <h2 id="mfa-title" className="text-[17px] font-semibold text-ink">Verificação em duas etapas</h2>
@@ -45,8 +60,9 @@ export function SecondFactorPromptHost() {
           onChange={e => setValue(e.target.value)}
           inputMode="numeric"
           autoComplete="one-time-code"
+          enterKeyHint="done"
           aria-label="Código de 6 dígitos"
-          className="border border-mist bg-paper mt-4 w-full rounded-xl px-4 py-3 text-center text-[22px] tracking-[0.4em] text-ink outline-none focus:border-ink"
+          className="border border-mist bg-paper tabular-nums mt-4 w-full rounded-xl px-4 py-3 text-center text-[22px] tracking-[0.4em] text-ink outline-none focus:border-ink focus-visible:ring-2 focus-visible:ring-clay/30"
           placeholder="000000"
         />
         {pending.retry && <p role="alert" className="mt-2 text-[12.5px] font-medium text-red-700">Código incorreto. Confira no app e tente de novo.</p>}

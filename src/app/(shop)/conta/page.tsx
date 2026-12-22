@@ -8,7 +8,7 @@ import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useWishlist } from '@/lib/hooks/useWishlist';
 import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
-import { AccountSkeleton } from '@/components/ui/Skeleton';
+import { ContaSkeleton } from './ContaSkeleton';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import type { Address, Order, OrderStatus } from '@/types';
 import { toAddress, streetLine, cityLine } from '@/lib/address';
@@ -118,7 +118,7 @@ export default function ContaPage() {
     return () => { cancelled = true; };
   }, [user]);
 
-  if (loading || !user) return <AccountSkeleton />;
+  if (loading || !user) return <ContaSkeleton />;
 
   const firstName = user.displayName?.split(' ')[0] || 'cliente';
   const initial = (user.displayName || user.email || '?').trim().charAt(0).toUpperCase();
@@ -261,8 +261,8 @@ function CurrentOrderCard({ order }: { order: Order }) {
           ) : (
             <ol className="mt-5 grid grid-cols-4 gap-1.5" aria-label="Andamento do pedido">
               {STEPS.map((s, i) => (
-                <li key={s.key} className="min-w-0">
-                  <span className={`block h-1.5 rounded-full transition-colors ${i <= step ? 'bg-clay' : 'bg-mist'}`} />
+                <li key={s.key} aria-current={i === step ? 'step' : undefined} className="min-w-0">
+                  <span aria-hidden="true" className={`block h-1.5 rounded-full transition-colors ${i <= step ? 'bg-clay' : 'bg-mist'}`} />
                   <span className={`mt-2 block truncate text-[11px] ${i === step ? 'font-semibold text-ink' : i < step ? 'text-mid' : 'text-faint'}`}>{s.label}</span>
                 </li>
               ))}
