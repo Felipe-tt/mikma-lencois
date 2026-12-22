@@ -1524,11 +1524,17 @@ html.dark [data-card-fields] input { background: rgb(var(--c-paper)) !important;
       linear-gradient(black, black) no-clip subtract,
       linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--scroll-fade-start) no-repeat no-clip,
       linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--scroll-fade-end) no-repeat no-clip;
-    animation: scroll-fade-start linear both, scroll-fade-end linear both;
+    /* Longhands de propósito: o shorthand vira animation-duration: 0s no
+       build, e com 0s a borda pulava de 0 a 2,5rem em vez de crescer. */
+    animation-name: scroll-fade-start, scroll-fade-end;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
     animation-timeline: scroll(self block);
     animation-range: 0 var(--scroll-fade-size), calc(100% - var(--scroll-fade-size)) 100%;
     @media (prefers-reduced-motion: reduce) {
       --animation-reduced: scroll-fade-start linear both, scroll-fade-end linear both;
+      animation-duration: auto !important;
       animation-timeline: scroll(self block) !important;
       animation-range: 0 var(--scroll-fade-size), calc(100% - var(--scroll-fade-size)) 100% !important;
     }
