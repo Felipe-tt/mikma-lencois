@@ -385,6 +385,8 @@ export interface EmailMessage {
   createdAt: string
   /** UID do seller/admin que enviou (só presente em direction: outbound) */
   sentBy?: string
+  /** SPF/DKIM/DMARC do remetente (só inbound; ausente em mensagens antigas) */
+  senderAuth?: 'pass' | 'fail' | 'none'
 }
 
 export interface Conversation {
