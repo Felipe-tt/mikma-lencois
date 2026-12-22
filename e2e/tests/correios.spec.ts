@@ -790,7 +790,7 @@ test('troca recusada depois de 7 dias: o cliente ainda pede por defeito', async 
   await login(page, 'devolve@e2e.mikma', SENHA);
   await page.goto(`/pedidos/${orderRef.id}`);
   await expect(page.getByText('Não foi aprovado. Se tiver dúvida, fale com a loja.')).toBeVisible();
-  await page.getByRole('button', { name: 'Fazer um novo pedido' }).click();
+  await page.getByRole('button', { name: 'Fazer uma nova solicitação' }).click();
   const form = page.getByRole('region', { name: 'Pedir troca ou devolução' });
   // Entregue há 20 dias: troca e devolução só até 7, então só sobra defeito.
   await expect(form.getByRole('radio', { name: 'Devolver' })).toHaveCount(0);

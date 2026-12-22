@@ -24,7 +24,18 @@ export function PasskeyManager() {
     return () => { alive = false; };
   }, [user]);
 
-  if (!user || list === null) return null;
+  if (!user) return null;
+  // Enquanto a lista carrega, o bloco já ocupa o lugar (antes surgia do
+  // nada e empurrava o resto do cartão para baixo).
+  if (list === null) {
+    return (
+      <div className="border-mist mt-6 border-t pt-5" aria-busy="true">
+        <p className="text-[13.5px] font-semibold text-ink">Passkeys</p>
+        <span className="skeleton mt-2 mb-4 block h-3.5 w-full max-w-[44ch]" />
+        <span className="skeleton block h-11 w-36 !rounded-full" />
+      </div>
+    );
+  }
 
   async function handleCreate() {
     if (!user) return;
@@ -78,7 +89,7 @@ export function PasskeyManager() {
                 onClick={() => handleRemove(p.id)}
                 disabled={busy !== null}
                 aria-label={`Remover passkey ${p.name}`}
-                className="-my-3 shrink-0 py-3 text-[13px] font-medium text-mid transition-colors hover:text-red-600 disabled:opacity-50"
+                className="-my-3 min-h-11 shrink-0 py-3 text-[13px] font-medium text-mid transition-colors hover:text-red-600 disabled:opacity-50"
               >
                 {busy === p.id ? 'Removendo…' : 'Remover'}
               </button>
@@ -89,7 +100,7 @@ export function PasskeyManager() {
 
       {supported ? (
         <button onClick={handleCreate} disabled={busy !== null} className="btn-outline">
-          {busy === 'new' ? <><span className="spinner-dark h-3.5 w-3.5" /> Aguardando o aparelho…</> : list.length ? 'Criar outra passkey' : 'Criar passkey'}
+          {busy === 'new' ? <><span className="spinner-dark h-3.5 w-3.5" aria-hidden="true" /> Aguardando o aparelho…</> : list.length ? 'Criar outra passkey' : 'Criar passkey'}
         </button>
       ) : (
         <p className="text-[12.5px] text-mid">Este navegador não suporta passkeys.</p>

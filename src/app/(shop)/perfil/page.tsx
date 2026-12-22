@@ -379,9 +379,9 @@ export default function PerfilPage() {
                     <button
                       onClick={handleDelete}
                       disabled={deleting}
-                      className="rounded-full bg-red-600 px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-red-600 px-5 text-[13px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-red-700 active:scale-[0.98] disabled:opacity-60"
                     >
-                      {deleting ? 'Excluindo…' : 'Sim, excluir'}
+                      {deleting ? <><span className="spinner h-3.5 w-3.5" aria-hidden="true" /> Excluindo…</> : 'Sim, excluir'}
                     </button>
                     <button onClick={() => { setConfirmDelete(false); setDeleteError(''); }} className="btn-ghost">
                       Cancelar
@@ -518,7 +518,7 @@ function AddressForm({ initial, onSave, onCancel }: { initial: Address; onSave: 
             inputMode="numeric" maxLength={9} placeholder="00000-000" autoComplete="postal-code"
             aria-invalid={!!errors.cep} aria-describedby={errors.cep ? 'perfil-cep-err' : cepMsg ? 'perfil-cep-msg' : undefined}
             className={`input ${errors.cep ? '!border-red-400' : ''}`} />
-          {cepLoading && <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"><span className="spinner-dark h-3.5 w-3.5" /></span>}
+          {cepLoading && <span role="status" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"><span className="spinner-dark h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only">Buscando o endereço do CEP…</span></span>}
         </div>
         {errors.cep && <p id="perfil-cep-err" className="mt-1.5 text-[11.5px] text-red-600">{errors.cep}</p>}
         {!errors.cep && cepMsg && <p id="perfil-cep-msg" role="status" className="mt-1.5 text-[11.5px] text-mid">{cepMsg}</p>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Agenda, ajustar, inteiroPara, janelaCanto, janelaCentro, janelaInteira, janelaLupa, janelaSeguir, paraVideo, pequeno } from './janelas';
+import { Agenda, ajustar, inteiroPara, janelaCanto, janelaCentro, janelaInteira, janelaJsqr, janelaLupa, janelaSeguir, paraVideo, pequeno } from './janelas';
 
 describe('janelas do leitor', () => {
   it('imagem inteira vai em Full HD no máximo, sem ampliar', () => {
@@ -65,5 +65,20 @@ describe('janelas do leitor', () => {
     const ids = Array.from({ length: 12 }, () => a.proxima(1920, 1080, [], { movendo: true, inteiroMax: 1280 }));
     expect(new Set(ids.map(j => j.id))).toEqual(new Set(['inteiro']));
     expect(ids[0].ow).toBe(1280);
+  });
+
+  it('jsQR alterna a imagem inteira reduzida e o meio sem reduzir', () => {
+    const inteiro = janelaJsqr(0, 1280, 960, 720);
+    expect(inteiro).toMatchObject({ id: 'inteiro', x: 0, y: 0, w: 1280, h: 960, ow: 720, oh: 540 });
+    const meio = janelaJsqr(1, 1280, 960, 720);
+    // Quadrado no meio (onde fica a mira), com 60% do lado menor, sem reduzir.
+    expect(meio).toMatchObject({ id: 'centro', w: 576, h: 576, ow: 576, oh: 576 });
+    expect(meio.x + meio.w / 2).toBe(640);
+    expect(meio.y + meio.h / 2).toBe(480);
+    // Cantos achados no meio voltam para pixels do vídeo.
+    expect(paraVideo(meio, { x: 0, y: 0 })).toEqual({ x: meio.x, y: meio.y });
+    // Imagem já pequena não amplia.
+    expect(janelaJsqr(0, 640, 480, 720)).toMatchObject({ ow: 640, oh: 480 });
+    expect(janelaJsqr(3, 1920, 1440, 560)).toMatchObject({ ow: 560, oh: 560 });
   });
 });

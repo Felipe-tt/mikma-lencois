@@ -13,8 +13,44 @@ const FALLBACK_SIZE = { w: 1600, h: 1600 };
 
 export function ProductGallery({ images, name, tag, productId }: Props) {
   const [active, setActive] = useState(0);
+  // Troca de foto sem piscar: a foto nova entra por cima da que está na
+  // tela, só depois de carregada (antes o src mudava e, no 3G, ficava um
+  // instante o fundo vazio). As fotos já vistas continuam montadas, então
+  // voltar a uma delas é na hora. `shown` é a que está visível agora.
+  const [mounted, setMounted] = useState<number[]>([0]);
+  // A primeira já vem pronta do servidor (e o onLoad dela pode ter
+  // acontecido antes da hidratação).
+  const [loaded, setLoaded] = useState<number[]>([0]);
+  const [shown, setShown] = useState(0);
+  // Lado de onde a foto nova vem (seta, arrasto ou miniatura à frente/atrás).
+  const [dir, setDir] = useState<1 | -1>(1);
+  const activeRef = useRef(0);
+  const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  function goTo(i: number, d?: 1 | -1) {
+    if (i === activeRef.current) return;
+    setDir(d ?? (i > activeRef.current ? 1 : -1));
+    activeRef.current = i;
+    setActive(i);
+    setMounted(m => (m.includes(i) ? m : [...m, i]));
+    if (loaded.includes(i)) setShown(i);
+  }
+
+  function onLayerLoad(i: number) {
+    setLoaded(l => (l.includes(i) ? l : [...l, i]));
+    if (i === activeRef.current) setShown(i);
+    // Já deixa a próxima foto a caminho: o primeiro arrasto não espera a rede.
+    if (images.length > 1) {
+      const n = (i + 1) % images.length;
+      setMounted(m => (m.includes(n) ? m : [...m, n]));
+    }
+  }
   const lightboxRef = useRef<import('photoswipe/lightbox').default | null>(null);
   const dimsRef = useRef<Record<string, { w: number; h: number }>>({});
+
+  // O visualizador é montado uma vez: lê o goTo atual por aqui.
+  const goToRef = useRef(goTo);
+  useEffect(() => { goToRef.current = goTo; });
 
   // Descobre a dimensão real de cada foto em segundo plano (só um <img> na
   // memória, não vai pra tela), o PhotoSwipe usa isso pra calcular até
@@ -44,7 +80,9 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
         pswpModule: () => import('photoswipe'),
         dataSource: images.map(src => {
           const dims = dimsRef.current[src];
-          return { src, width: dims?.w ?? FALLBACK_SIZE.w, height: dims?.h ?? FALLBACK_SIZE.h, alt: name };
+          // thumbCropped: a foto da página é recortada (4:5, object-cover);
+          // o zoom de abrir e fechar parte do recorte, sem "pular".
+          return { src, width: dims?.w ?? FALLBACK_SIZE.w, height: dims?.h ?? FALLBACK_SIZE.h, alt: name, thumbCropped: true };
         }),
         // Visual da loja (fundo claro, botões redondos, nome do produto e
         // miniaturas) no lugar do tema padrão preto do PhotoSwipe, que
@@ -136,8 +174,13 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
       // certa continua selecionada por trás.
       lightbox.on('change', () => {
         const idx = lightbox.pswp?.currIndex;
-        if (typeof idx === 'number') setActive(idx);
+        if (typeof idx === 'number') goToRef.current(idx);
       });
+      // A foto abre crescendo a partir dela mesma na página (e fecha
+      // voltando para lá), em vez de surgir do nada no meio da tela. Com
+      // movimento reduzido o próprio PhotoSwipe desliga a animação.
+      lightbox.addFilter('thumbEl', (thumbEl, _data, index) =>
+        (index === activeRef.current ? layerRefs.current[index] ?? thumbEl : thumbEl) as HTMLElement);
 
       // As medidas reais são lidas na hora de abrir, não quando o
       // visualizador foi montado: antes a foto ainda não tinha carregado,
@@ -171,8 +214,8 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
   }
 
   const hasImages = images.length > 0;
-  const prev = () => setActive(a => (a - 1 + images.length) % images.length);
-  const next = () => setActive(a => (a + 1) % images.length);
+  const prev = () => goTo((active - 1 + images.length) % images.length, -1);
+  const next = () => goTo((active + 1) % images.length, 1);
 
   // Swipe no celular: arrastar a foto pro lado troca de foto (antes só
   // dava pelas setinhas). Um arrasto não conta como toque pra ampliar.
@@ -206,8 +249,8 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
             <button
               key={i}
               type="button"
-              onClick={() => setActive(i)}
-              className={`relative aspect-[4/5] shrink-0 overflow-hidden rounded-xl bg-warm transition-[opacity,box-shadow] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+              onClick={() => goTo(i)}
+              className={`relative aspect-[4/5] shrink-0 overflow-hidden rounded-xl bg-warm transition-[opacity,box-shadow,scale] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.96] ${
                 active === i ? 'opacity-100 ring-1 ring-ink ring-offset-2 ring-offset-paper' : 'opacity-55 hover:opacity-100'
               }`}
               aria-label={`Ver foto ${i + 1}`}
@@ -235,6 +278,12 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
             <button
               type="button"
               onClick={onZoomClick}
+              // Setas do teclado trocam a foto, como no visualizador.
+              onKeyDown={e => {
+                if (images.length < 2) return;
+                if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+                if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+              }}
               aria-label={`Ampliar foto ${active + 1} de ${images.length}`}
               className="absolute inset-0 z-[1] cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-4"
             />
@@ -243,15 +292,40 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
             <div className="absolute inset-0">
               {/* Zoom no tecido enquanto a foto sai da tela (CSS .sd-zoom). */}
               <div className="sd-zoom relative h-full w-full">
-                <Image
-                  src={images[active]}
-                  alt={`${name}, foto ${active + 1}`}
-                  fill
-                  priority
-                  fetchPriority="high"
-                  sizes="(max-width: 1024px) 100vw, 45vw"
-                  className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] group-hover:scale-[1.03]"
-                />
+                {mounted.map(i => {
+                  const on = i === shown;
+                  return (
+                    // Entrando: por cima, fade e 12px vindo do lado da troca
+                    // (só opacity e transform). Saindo: fica parada embaixo e
+                    // some de uma vez quando a nova já cobriu (delay), sem
+                    // o "vão" de duas fotos meio transparentes. Movimento
+                    // reduzido: só o fade.
+                    <div
+                      key={i}
+                      ref={el => { layerRefs.current[i] = el; }}
+                      aria-hidden={on ? undefined : true}
+                      className={`absolute inset-0 motion-reduce:translate-x-0 ${on
+                        ? 'z-[1] translate-x-0 opacity-100 transition-[opacity,translate] duration-[240ms] ease-out'
+                        : `opacity-0 transition-[opacity,translate] delay-[240ms] duration-0 ${dir === 1 ? 'translate-x-3' : '-translate-x-3'}`}`}
+                    >
+                      <Image
+                        src={images[i]}
+                        alt={on ? `${name}, foto ${i + 1}` : ''}
+                        fill
+                        // Só a primeira é a foto principal (LCP); as outras
+                        // carregam quando a pessoa pede ou logo antes.
+                        priority={i === 0}
+                        fetchPriority={i === 0 ? 'high' : 'low'}
+                        loading={i === 0 ? undefined : 'eager'}
+                        onLoad={() => onLayerLoad(i)}
+                        // Foto que falhou não pode prender a anterior na tela.
+                        onError={() => onLayerLoad(i)}
+                        sizes="(max-width: 1024px) 100vw, 45vw"
+                        className="object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] group-hover:scale-[1.03]"
+                      />
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : (
@@ -269,7 +343,9 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
           {images.length > 1 && (
             <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5 lg:hidden">
               {images.slice(0, 8).map((_, i) => (
-                <div key={i} className={`rounded-full transition-all duration-200 ${i === active ? 'h-1.5 w-5 bg-ink' : 'h-1.5 w-1.5 bg-ink/25'}`} />
+                // Tamanho fixo: antes a largura animava (pulava o layout dos
+                // vizinhos). Agora só cor e escala.
+                <div key={i} className={`h-1.5 w-1.5 rounded-full transition-[background-color,scale] duration-200 ease-out ${i === active ? 'scale-[1.35] bg-ink' : 'bg-ink/30'}`} />
               ))}
             </div>
           )}
@@ -310,8 +386,8 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
               <button
                 key={i}
                 type="button"
-                onClick={() => setActive(i)}
-                className={`relative aspect-[4/5] w-14 shrink-0 overflow-hidden rounded-lg bg-warm transition-[opacity,box-shadow] duration-200 ${
+                onClick={() => goTo(i)}
+                className={`relative aspect-[4/5] w-14 shrink-0 overflow-hidden rounded-lg bg-warm transition-[opacity,box-shadow,scale] duration-200 active:scale-[0.96] ${
                   active === i ? 'opacity-100 ring-1 ring-ink ring-offset-2 ring-offset-paper' : 'opacity-55'
                 }`}
                 aria-label={`Ver foto ${i + 1}`}
