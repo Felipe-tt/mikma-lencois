@@ -387,7 +387,9 @@ service cloud.firestore {
               'abacateFeeCheckedAt', 'abacateFeeCardPct1x', 'abacateFeeCardPct2x', 'abacateFeeCardPct3x',
               'abacateFeeCardPct4x', 'abacateFeeCardPct5x', 'abacateFeeCardPct6x', 'abacateFeeCardPct7x',
               'abacateFeeCardPct8x', 'abacateFeeCardPct9x', 'abacateFeeCardPct10x', 'abacateFeeCardPct11x',
-              'abacateFeeCardPct12x']);
+              'abacateFeeCardPct12x',
+              // Taxa do PIX de saída, somada ao PIX da devolução (painel/trocas/estorno).
+              'abacatePixFeeCents']);
       }
       // Links da loja (rodapé, manutenção, dados para o Google, e-mails): o
       // painel grava pelo navegador, então a conferência fica aqui também.

@@ -6,6 +6,8 @@ type Doc = Record<string, unknown>;
 const returns: Record<string, Doc> = {};
 const orders: Record<string, Doc> = {};
 const gravados: { col: string; id: string; patch: Doc }[] = [];
+const loja: Doc = {};
+const cliente = { cpf: '' };
 
 const ref = (col: string, id: string): { col: string; id: string; collection: (sub: string) => { doc: (d: string) => unknown } } =>
   ({ col, id, collection: (sub: string) => ({ doc: (d: string) => ref(`${col}/${id}/${sub}`, d) }) });
@@ -17,7 +19,9 @@ vi.mock('firebase-admin/firestore', () => ({
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {
     collection: (col: string) => ({
-      doc: (id: string) => ({ ...ref(col, id), update: async (patch: Doc) => { gravados.push({ col, id, patch }); }, get: async () => ({ get: () => undefined }) }),
+      doc: (id: string) => ({ ...ref(col, id), update: async (patch: Doc) => { gravados.push({ col, id, patch }); },
+        set: async (patch: Doc) => { gravados.push({ col, id, patch }); },
+        get: async () => { const d = col === 'settings' ? loja : {}; return { get: (k: string) => d[k], data: () => d }; } }),
       where: (_f: string, _op: string, v: unknown) => ({ query: { col, orderId: v } }),
     }),
     runTransaction: async <T,>(fn: (tx: unknown) => Promise<T>) => fn({
@@ -44,13 +48,14 @@ vi.mock('@/lib/security', () => ({
   },
 }));
 vi.mock('@/lib/staffName', () => ({ staffName: async () => 'Equipe' }));
-vi.mock('@/lib/piiCrypto', () => ({ readPii: () => ({ cpf: '' }) }));
+vi.mock('@/lib/piiCrypto', () => ({ readPii: () => ({ cpf: cliente.cpf }) }));
 vi.mock('@/lib/abacatepayApi', () => ({ refundCharge: vi.fn(), sendPixTransfer: vi.fn(), getPixTransfer: vi.fn() }));
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderRefunded: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 
 import { POST } from './route';
+import { sendPixTransfer } from '@/lib/abacatepayApi';
 
 const devolucao = (extra: Doc = {}) => ({
   orderId: 'o1', type: 'devolucao', status: 'concluida', items: [{ sku: 'a', quantity: 1 }], ...extra,
@@ -87,5 +92,36 @@ describe('POST /api/painel/trocas/[returnId]/estorno: teto por pedido', () => {
     returns.r1 = devolucao({ estorno: { status: 'processando', cents: 10000, claimAt: Date.now() } });
     returns.r2 = devolucao();
     expect((await pedir('r2')).status).toBe(409);
+  });
+});
+
+describe('POST /api/painel/trocas/[returnId]/estorno: taxa do PIX gravada pela equipe', () => {
+  const pedirPix = (id: string) => POST(
+    new NextRequest(`http://x/api/painel/trocas/${id}/estorno`, { method: 'POST', body: JSON.stringify({ modo: 'abacatepay' }) }),
+    { params: Promise.resolve({ returnId: id }) },
+  );
+  beforeEach(() => {
+    for (const k of Object.keys(returns)) delete returns[k];
+    for (const k of Object.keys(loja)) delete loja[k];
+    gravados.length = 0;
+    cliente.cpf = '12345678909';
+    vi.mocked(sendPixTransfer).mockReset();
+    vi.mocked(sendPixTransfer).mockResolvedValue({ ok: true, data: { id: 'tx1', status: 'COMPLETE', platformFee: 80 } } as never);
+    // Duas peças, volta uma: parte do pedido, sai por PIX no CPF.
+    orders.o1 = { totalCents: 10000, status: 'delivered', items: [{ sku: 'a', quantity: 2, unitPrice: 5000 }], payment: { paidAt: 'x' } };
+  });
+
+  it('valor absurdo nas settings não engorda o PIX: vale a taxa da tabela', async () => {
+    loja.abacatePixFeeCents = 9_999_999;
+    returns.r1 = devolucao();
+    expect((await pedirPix('r1')).status).toBe(200);
+    expect(vi.mocked(sendPixTransfer).mock.calls[0][0].amount).toBe(5000 + 80);
+  });
+
+  it('taxa razoável salva continua valendo', async () => {
+    loja.abacatePixFeeCents = 95;
+    returns.r1 = devolucao();
+    expect((await pedirPix('r1')).status).toBe(200);
+    expect(vi.mocked(sendPixTransfer).mock.calls[0][0].amount).toBe(5000 + 95);
   });
 });

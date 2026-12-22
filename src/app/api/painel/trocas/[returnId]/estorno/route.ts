@@ -9,7 +9,7 @@ import { getPixTransfer, refundCharge, sendPixTransfer } from '@/lib/abacatepayA
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { cobrancaAbacate, estornoTotalAnterior, tetoDoPedido, valorDaDevolucao, type PedidoParaEstorno } from '@/lib/returns/estorno';
+import { cobrancaAbacate, estornoTotalAnterior, taxaPixSaida, tetoDoPedido, valorDaDevolucao, type PedidoParaEstorno } from '@/lib/returns/estorno';
 import type { ReturnRequest } from '@/types';
 import { staffName } from '@/lib/staffName';
 import { formatCurrency } from '@/lib/utils/format';
@@ -155,8 +155,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     }
     // A taxa do PIX sai do valor enviado: soma a taxa para o cliente receber o valor cheio.
     // Tabela da AbacatePay: PIX de saída R$ 0,80 (corrigida sozinha se a cobrança vier diferente).
-    const salva = Number((await storeRef().get()).get('abacatePixFeeCents'));
-    const taxa = Number.isFinite(salva) && salva >= 0 ? salva : 80;
+    const taxa = taxaPixSaida((await storeRef().get()).get('abacatePixFeeCents'));
     const sandbox = !!(order.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
     const result = await sendPixTransfer({
       amount: Math.max(100, valor.cents + taxa),
@@ -175,7 +174,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       return NextResponse.json({ error: 'O banco recusou o PIX para o CPF do cliente (sem chave PIX?). Devolva por fora e registre.' }, { status: 502 });
     }
     // Aprende a taxa cobrada para as próximas devoluções.
-    if (result.data.platformFee !== taxa) await storeRef().set({ abacatePixFeeCents: result.data.platformFee }, { merge: true }).catch(() => {});
+    if (result.data.platformFee !== taxa && taxaPixSaida(result.data.platformFee) === result.data.platformFee) await storeRef().set({ abacatePixFeeCents: result.data.platformFee }, { merge: true }).catch(() => {});
     extra = { transferId: result.data.id, ...(result.data.receiptUrl ? { receiptUrl: result.data.receiptUrl } : {}), sandbox };
   }
 
