@@ -356,5 +356,10 @@ export async function proxy(req: NextRequest) {
 export const config = {
   // Arquivos estáticos (imagens, robots, sitemap) não passam pelo proxy:
   // cada um custava uma execução e, sem cache, uma leitura do Firestore.
-  matcher: ['/((?!_next/static|_next/image|favicon|logo|public|icons|manifest|brand/|.*\\.(?:jpg|jpeg|png|webp|avif|svg|ico|gif|txt|xml|webmanifest|woff2?)$).*)'],
+  // A extensão só pula o proxy na raiz e nas pastas de arquivos (public/
+  // natal, pagamento; feed do Google; .well-known). Antes valia em qualquer
+  // caminho: /painel/pedidos/x.png abria o painel sem CSP nem
+  // X-Frame-Options (dava para pôr o painel num iframe de outro site) e
+  // sem a checagem da Cloudflare e da manutenção.
+  matcher: ['/((?!_next/static|_next/image|favicon|logo|public|icons|manifest|brand/|(?:natal/|pagamento/|feed/|\\.well-known/)?[^/]+\\.(?:jpg|jpeg|png|webp|avif|svg|ico|gif|txt|xml|webmanifest|woff2?)$).*)'],
 };
