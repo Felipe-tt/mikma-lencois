@@ -1,6 +1,7 @@
 import { escapeHtml, htmlToText } from '@/lib/html';
-import { emailCallout, emailCta, emailLayout, emailParagraph, emailSection, emailSignature } from '@/lib/email/layout';
+import { emailCallout, emailCta, emailHref, emailLayout, emailParagraph, emailSection, emailSignature } from '@/lib/email/layout';
 
+/** introText, securityNote e expiryNote são HTML fixo do código (levam <strong>): nunca dado de fora. */
 interface ActionEmailInput {
   greetingName: string;
   /** Texto explicando o que aconteceu e o que o botão faz */
@@ -16,6 +17,7 @@ interface ActionEmailInput {
 interface DeliveryStatusEmailInput {
   greetingName: string;
   headline: string;
+  /** Texto puro (sai escapado). */
   bodyText: string;
   buttonLabel: string;
   actionUrl: string;
@@ -35,10 +37,10 @@ export function deliveryStatusEmailHtml({
 }: DeliveryStatusEmailInput): string {
   return emailLayout(`
     ${emailSection({
-      eyebrow: escapeHtml(headline),
-      title: `Olá, ${escapeHtml(greetingName)}!`,
+      eyebrow: headline,
+      title: `Olá, ${greetingName}!`,
       html: `
-        ${emailParagraph(bodyText)}
+        ${emailParagraph(escapeHtml(bodyText))}
         ${emailCta(buttonLabel, actionUrl)}`,
     })}
     ${emailSignature()}`, { preheader: plainPreview(bodyText) });
@@ -68,14 +70,14 @@ export function actionButtonEmailHtml({
 }: ActionEmailInput): string {
   return emailLayout(`
     ${emailSection({
-      title: `Olá, ${escapeHtml(greetingName)}!`,
+      title: `Olá, ${greetingName}!`,
       html: `
         ${emailParagraph(introText)}
         ${emailCta(buttonLabel, actionUrl)}
         <p style="margin:0 0 18px;font-size:12px;color:#705A48;">${expiryNote}</p>
         <p style="margin:0 0 6px;font-size:12px;color:#705A48;line-height:1.6;">
           Se o botão não funcionar, copie e cole este link no navegador:<br>
-          <a href="${escapeHtml(actionUrl)}" style="color:#9A4A28;word-break:break-all;">${escapeHtml(actionUrl)}</a>
+          <a href="${emailHref(actionUrl)}" style="color:#9A4A28;word-break:break-all;">${escapeHtml(actionUrl)}</a>
         </p>
         ${emailCallout(`<p style="margin:0;font-size:13px;color:#705A48;line-height:1.6;">${securityNote}</p>`)}`,
     })}

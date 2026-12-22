@@ -22,6 +22,7 @@ import { HolidayHoursEditor } from '@/components/painel/settings/HolidayHoursEdi
 import { parseBusinessHours, serializeBusinessHours } from '@/lib/business-hours';
 import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep } from '@/lib/masks';
 import { isGoogleUrl } from '@/lib/googleProfile';
+import { STORE_LINK_FIELDS, isValidStoreLink, normalizeStoreLink, storeLinksError } from '@/lib/storeLinks';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
 import { CARD_ICON_MAP, Card, Row, Divider, Info, F, TA, Toggle, Num, TableEditor, TimelineEditor } from '@/components/painel/settings/fields';
@@ -168,9 +169,20 @@ export default function ConfiguracoesPage() {
       setSaveError(nfeErro);
       return;
     }
+    // Links da loja: só https e o domínio esperado (a regra do Firestore
+    // confere igual). Confere só o que mudou, como a regra.
+    const toSave: StoreSettings = { ...settings };
+    for (const f of STORE_LINK_FIELDS) toSave[f] = normalizeStoreLink(String(settings[f] ?? ''));
+    const linkErro = storeLinksError(Object.fromEntries(
+      STORE_LINK_FIELDS.filter(f => toSave[f] !== savedRef.current[f]).map(f => [f, toSave[f]])));
+    if (linkErro) {
+      setSaveError(linkErro);
+      return;
+    }
     setSaveError('');
+    if (STORE_LINK_FIELDS.some(f => toSave[f] !== settings[f])) setSettings(toSave);
     const changed = Object.fromEntries(
-      Object.entries(settings).filter(([k, v]) =>
+      Object.entries(toSave).filter(([k, v]) =>
         JSON.stringify(v) !== JSON.stringify(savedRef.current[k as keyof StoreSettings]))
     );
     const mudouAcrescimo = ['sitePriceMarkupPct', 'sitePriceRounding', 'abacateFeePixCents', 'abacateFeePixInPrice'].some(k => k in changed);
@@ -182,8 +194,8 @@ export default function ConfiguracoesPage() {
     try {
       if (Object.keys(changed).length > 0) {
         await setDoc(doc(db, 'settings', 'store'), changed, { merge: true });
-        savedRef.current = settings;
-        setSavedSnapshot(settings);
+        savedRef.current = toSave;
+        setSavedSnapshot(toSave);
       }
       // Acréscimo mudou: refaz o preço do site de todos os produtos. Se
       // falhar, o próximo "Salvar" tenta de novo: antes o acréscimo já
@@ -355,11 +367,16 @@ export default function ConfiguracoesPage() {
               hint={!settings.storePhone ? 'Número principal de atendimento' : isValidPhone(settings.storePhone) ? 'Número principal de atendimento' : 'Telefone incompleto'} />
             <F label="Link do WhatsApp" type="url" value={settings.whatsappUrl ?? ''} onChange={v => set('whatsappUrl', v)}
               placeholder="https://wa.me/5547999990000"
-              hint='Cole o link gerado em wa.me, é o botão "Falar no WhatsApp"' />
+              hint={settings.whatsappUrl && !isValidStoreLink('whatsappUrl', normalizeStoreLink(settings.whatsappUrl))
+                ? 'O link precisa começar com https://wa.me/ ou https://api.whatsapp.com/'
+                : 'Cole o link gerado em wa.me, é o botão "Falar no WhatsApp"'} />
             <F label="E-mail" type="email" value={settings.storeEmail} onChange={v => set('storeEmail', v)} placeholder="contato@minhaloja.com.br"
               hint={!settings.storeEmail || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.storeEmail) ? undefined : 'E-mail incompleto'} />
             <F label="Instagram (opcional)" type="url" value={settings.instagramUrl ?? ''} onChange={v => set('instagramUrl', v)}
-              placeholder="https://instagram.com/mikmalencois" hint="Aparece no rodapé" />
+              placeholder="https://instagram.com/mikmalencois"
+              hint={settings.instagramUrl && !isValidStoreLink('instagramUrl', normalizeStoreLink(settings.instagramUrl))
+                ? 'O link precisa começar com https://instagram.com/'
+                : 'Aparece no rodapé'} />
             <Divider label="Perfil da empresa no Google" />
             <F label="Link para avaliar no Google (opcional)" type="url" value={settings.googleReviewUrl ?? ''} onChange={v => set('googleReviewUrl', v.trim())}
               placeholder="https://g.page/r/..."
