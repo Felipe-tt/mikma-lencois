@@ -6,6 +6,7 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { BodyTooLargeError, readBodyBytes } from '@/lib/body';
 import { returnWindow } from '@/lib/returnRequest';
 import { privateFileMetadata } from '@/lib/storageFiles';
+import { invalidDocId, isDocId } from '@/lib/docId';
 import type { Order } from '@/types';
 
 /** Teto de cada foto (o navegador já reduz para 1600 px em JPEG). */
@@ -26,13 +27,13 @@ const FOTOS_POR_DIA = 12;
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const decoded = await requireTrustedUser(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
 
   const n = Number(req.nextUrl.searchParams.get('n') ?? 0);
   if (!Number.isInteger(n) || n < 0 || n > 3) return NextResponse.json({ error: 'Foto inválida.' }, { status: 400 });
-  if (!/^[\w-]{1,128}$/.test(orderId)) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
 
   const orderSnap = await adminDb.collection('orders').doc(orderId).get();
   const order = orderSnap.data() as Order | undefined;
