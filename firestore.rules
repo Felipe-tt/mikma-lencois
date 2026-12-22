@@ -88,7 +88,33 @@ service cloud.firestore {
         return (!('name' in keys) || (d.name is string && d.name.size() >= 1
                   && d.name.size() <= 100 && !d.name.matches('.*[<>].*')))
             && (!('address' in keys) || !('address' in d) || validAddress(d.address)
-                  || (d.address is string && d.address.size() <= 500));
+                  || (d.address is string && d.address.size() <= 500))
+            && validStaffPrefs(d, keys);
+      }
+      // Preferências do painel (lib/staffPrefs.ts): só as chaves conhecidas,
+      // texto curto e listas curtas. Antes qualquer conta (cliente também)
+      // gravava ali um mapa de qualquer formato, até o teto de 1 MB do doc.
+      function prefOk(v, k) {
+        return k in ['lastFabrics', 'navOrder']
+          ? v is list && v.size() <= 40
+          : v is string && v.size() <= 80;
+      }
+      function prefKeyOk(d, keys, k) {
+        return !(('staffPrefs.' + k) in keys) || !(('staffPrefs.' + k) in d)
+          || prefOk(d['staffPrefs.' + k], k);
+      }
+      function validStaffPrefs(d, keys) {
+        return (!('staffPrefs' in keys) || !('staffPrefs' in d)
+                  || (d.staffPrefs is map
+                      && d.staffPrefs.keys().hasOnly(['lastYarnCount', 'lastCategory', 'lastSize', 'lastFabrics', 'navOrder'])
+                      && (!('lastYarnCount' in d.staffPrefs) || prefOk(d.staffPrefs.lastYarnCount, 'lastYarnCount'))
+                      && (!('lastCategory' in d.staffPrefs) || prefOk(d.staffPrefs.lastCategory, 'lastCategory'))
+                      && (!('lastSize' in d.staffPrefs) || prefOk(d.staffPrefs.lastSize, 'lastSize'))
+                      && (!('lastFabrics' in d.staffPrefs) || prefOk(d.staffPrefs.lastFabrics, 'lastFabrics'))
+                      && (!('navOrder' in d.staffPrefs) || prefOk(d.staffPrefs.navOrder, 'navOrder'))))
+            && prefKeyOk(d, keys, 'lastYarnCount') && prefKeyOk(d, keys, 'lastCategory')
+            && prefKeyOk(d, keys, 'lastSize') && prefKeyOk(d, keys, 'lastFabrics')
+            && prefKeyOk(d, keys, 'navOrder');
       }
       // Endereço: só os campos conhecidos, cada um com tamanho limitado
       // (antes aceitava qualquer mapa, de qualquer tamanho).

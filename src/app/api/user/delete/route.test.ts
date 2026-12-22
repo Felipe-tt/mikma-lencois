@@ -108,6 +108,14 @@ describe('DELETE /api/user/delete', () => {
     expect((sendEmail.mock.calls[0][0] as { to: string }).to).toBe('maria@example.com');
   });
 
+  it('token de link de outra pessoa gravado no próprio carrinho: o link dela fica', async () => {
+    seed('carts/cliente1', { items: [], share: { token: 'tokDela' } });
+    seed('sharedCarts/tokDela', { uid: 'cliente2' });
+    expect((await del()).status).toBe(200);
+    expect(read('carts/cliente1')).toBeUndefined();
+    expect(read('sharedCarts/tokDela')).toEqual({ uid: 'cliente2' });
+  });
+
   it('cancela os pedidos não pagos (libera a reserva e o cupom) e deixa os pagos', async () => {
     seed('inventory/lencol1_casal', { quantity: 10, reserved: 2 });
     seed('orders/aberto', { userId: 'cliente1', status: 'pending_payment', items, couponCode: 'BEMVINDO' });

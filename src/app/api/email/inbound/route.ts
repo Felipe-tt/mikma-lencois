@@ -165,7 +165,7 @@ export async function POST(req: NextRequest) {
   const html = sanitized.length <= 600_000 ? sanitized : '';
 
   // ── 2. Anexos, guardados no Storage (as URLs do Resend expiram) ─────────
-  const { attachments: savedAttachments } = await saveInboundAttachments(resend, email_id, rawHtml);
+  const { attachments: savedAttachments } = await saveInboundAttachments(resend, email_id, rawHtml, { cotaDiaria: true });
 
   // From é texto livre: sem SPF/DKIM/DMARC, qualquer um escrevia na conversa
   // do cliente como se fosse ele. A mensagem fica marcada (o painel avisa) e

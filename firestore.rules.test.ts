@@ -340,6 +340,21 @@ describe('users/{uid}: whitelist de campos graváveis pelo próprio usuário', (
     );
   });
 
+  it('staffPrefs: só chaves conhecidas, texto curto e listas curtas', async () => {
+    const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
+    await seedUser();
+    const ref = doc(buyer.firestore(), 'users/buyer1');
+    await assertFails(setDoc(ref, { 'staffPrefs.lastSize': 'x'.repeat(81) }, { merge: true }));
+    await assertFails(setDoc(ref, { 'staffPrefs.lastSize': ['Queen'] }, { merge: true }));
+    await assertFails(setDoc(ref, { 'staffPrefs.navOrder': Array.from({ length: 41 }, (_, i) => `/p${i}`) }, { merge: true }));
+    await assertFails(setDoc(ref, { 'staffPrefs.navOrder': 'x'.repeat(50_000) }, { merge: true }));
+    await assertFails(setDoc(ref, { staffPrefs: { lixo: 'x'.repeat(50_000) } }, { merge: true }));
+    await assertFails(setDoc(ref, { staffPrefs: { lastSize: 'x'.repeat(81) } }, { merge: true }));
+    await assertSucceeds(setDoc(ref, { staffPrefs: { lastSize: 'Queen', lastFabrics: ['Percal'] } }, { merge: true }));
+    await assertSucceeds(setDoc(ref, { 'staffPrefs.lastFabrics': ['Percal', 'Malha'] }, { merge: true }));
+    await assertSucceeds(setDoc(ref, { 'staffPrefs.lastYarnCount': '200 fios' }, { merge: true }));
+  });
+
   it('create: dono cria o próprio documento só com campos da whitelist', async () => {
     const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
     await assertSucceeds(setDoc(doc(buyer.firestore(), 'users/buyer1'), { name: 'Ana' }));
