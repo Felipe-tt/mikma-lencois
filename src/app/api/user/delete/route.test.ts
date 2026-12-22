@@ -66,6 +66,22 @@ describe('DELETE /api/user/delete', () => {
     expect(auth.deleteUser).not.toHaveBeenCalled();
   });
 
+  it('equipe só com a senha (sem a segunda etapa): 403 e a conta fica', async () => {
+    seed('users/vendedor1', { name: 'Ana Loja' });
+    const res = await del('vendedor-sem-2fa');
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'mfa_required' });
+    expect(read('users/vendedor1')).toBeDefined();
+    expect(auth.deleteUser).not.toHaveBeenCalled();
+    expect(auth.revokeRefreshTokens).not.toHaveBeenCalled();
+  });
+
+  it('equipe com a segunda etapa apaga a própria conta', async () => {
+    seed('users/vendedor1', { name: 'Ana Loja' });
+    expect((await del('vendedor')).status).toBe(200);
+    expect(auth.deleteUser).toHaveBeenCalledWith('vendedor1');
+  });
+
   it('pedido a caminho: 409 e a conta fica', async () => {
     blocker = 'Você tem um pedido a caminho.';
     const res = await del();
