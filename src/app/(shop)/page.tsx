@@ -188,7 +188,7 @@ export default async function HomePage() {
             {categories.map(cat => (
               <Link key={cat}
                 href={`/produtos?categoria=${encodeURIComponent(cat)}`}
-                className="border inline-flex h-10 shrink-0 items-center rounded-full border-mist-d px-4 text-[13px] text-mid transition-colors duration-150 hover:border-ink hover:text-ink">
+                className="border inline-flex h-11 shrink-0 items-center rounded-full border-mist-d px-4 text-[13px] text-mid transition-colors duration-150 hover:border-ink hover:text-ink sm:h-10">
                 {cat.charAt(0).toUpperCase() + cat.slice(1).toLowerCase()}
               </Link>
             ))}

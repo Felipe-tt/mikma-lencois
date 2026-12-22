@@ -7,7 +7,7 @@ import { linesForProduct, packageContents, parseTable, type PackageLine } from '
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { ProductCard } from '@/components/product/ProductCard';
 import { SortSelect } from '@/components/product/SortSelect';
-import { CatalogResults } from '@/components/product/CatalogResults';
+import { CatalogResults, LoadMoreLabel } from '@/components/product/CatalogResults';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { Product } from '@/types';
 import { getCatalog } from '@/lib/catalog';
@@ -138,7 +138,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
               {shownTotal} {search ? (shownTotal === 1 ? 'resultado' : 'resultados') : (shownTotal === 1 ? 'produto' : 'produtos')}
               {hasFilter && (
                 <Link href={hrefWith({ categoria: undefined, tamanho: undefined, pagina: undefined })} scroll={false}
-                  className="ml-2.5 font-medium text-clay underline-offset-4 hover:text-clay-d hover:underline">
+                  className="relative ml-2.5 font-medium text-clay underline-offset-4 before:absolute before:-inset-x-2 before:-inset-y-3.5 before:content-[''] hover:text-clay-d hover:underline">
                   Limpar filtros
                 </Link>
               )}
@@ -236,7 +236,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
               <div className="mt-14 flex flex-col items-center gap-3">
                 <p className="tabular-nums text-[12.5px] text-faint">Mostrando {products.length} de {shownTotal}</p>
                 <Link href={hrefWith({ pagina: String(page + 1) })} scroll={false} className="btn-outline">
-                  Ver mais produtos
+                  <LoadMoreLabel />
                 </Link>
               </div>
             )}
