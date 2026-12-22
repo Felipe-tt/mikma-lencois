@@ -56,6 +56,11 @@ import { Stepper } from '@/components/ui/Stepper';
 import { PRODUCT_DRAFT_KEY } from '@/lib/productDraft';
 import { vibrate } from '@/lib/haptics';
 import { staffActor } from '@/lib/staffActor';
+import { Checkbox } from '@/components/ui/Checkbox';
+
+// Rolagem suave só para quem não pediu menos movimento no aparelho.
+const suave = (): ScrollBehavior =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
 // id do campo da cor: o nome do tecido tem espaços ("Percal 200 fios"), e id com espaço é inválido.
 const colorFieldId = (fabric: string) => `prod-cor-${fabric.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}`;
@@ -576,7 +581,7 @@ export default function ProductForm({ initial }: Props) {
       // puxar o foco de volta seria mais irritante que útil.
       if (isEdit) setTimeout(() => {
         priceInputRef.current?.focus();
-        priceInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        priceInputRef.current?.scrollIntoView({ behavior: suave(), block: 'center' });
       }, 350);
     }
   }
@@ -615,7 +620,7 @@ export default function ProductForm({ initial }: Props) {
     // Espera o campo aparecer (o peso fica em "Mais campos") e leva até ele.
     setTimeout(() => {
       const el = document.getElementById(elementId);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.scrollIntoView({ behavior: suave(), block: 'center' });
       (el as HTMLElement | null)?.focus?.({ preventScroll: true });
     }, 60);
   }
@@ -637,12 +642,12 @@ export default function ProductForm({ initial }: Props) {
     setFieldError(null);
     vibrate();
     setWizardStep(s => Math.min(WIZARD_STEPS.length, s + 1));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: suave() });
   }
   function goBack() {
     setFieldError(null);
     setWizardStep(s => Math.max(1, s - 1));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: suave() });
   }
 
   const [successToast, setSuccessToast] = useState('');
@@ -903,7 +908,7 @@ export default function ProductForm({ initial }: Props) {
     setTags('');
     setCreated(null);
     setWizardStep(1);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: suave() });
   }
 
   // Atalho Ctrl/Cmd+Enter salva de qualquer lugar da tela — evita ter que
@@ -937,7 +942,9 @@ export default function ProductForm({ initial }: Props) {
                     <button
                       type="button"
                       onClick={() => makeCover(i)}
-                      className="absolute bottom-1 left-1 rounded-full bg-black/70 px-2 py-1 text-[10px] font-semibold whitespace-nowrap text-white backdrop-blur-sm transition-colors hover:bg-black/85"
+                      aria-label={`Usar de capa (foto ${i + 1})`}
+                      // Área de toque maior que a pílula (ficava com ~20px de altura).
+                      className="absolute bottom-1 left-1 rounded-full bg-black/70 px-2 py-1 text-[10px] font-semibold whitespace-nowrap text-white backdrop-blur-sm transition-colors after:absolute after:-inset-2 after:content-[''] hover:bg-black/85"
                       title="Usar esta foto de capa"
                     >
                       Usar de capa
@@ -950,7 +957,7 @@ export default function ProductForm({ initial }: Props) {
                     type="button"
                     onClick={() => removeImage(i)}
                     className="group/rm absolute top-0 right-0 flex h-10 w-10 items-center justify-center"
-                    aria-label="Remover foto"
+                    aria-label={`Remover a foto ${i + 1}`}
                   >
                     {/* Círculo de 28px, área de toque de 40px. */}
                     <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-sm transition-[background-color,transform] duration-150 group-hover/rm:bg-red-600 group-active/rm:scale-90">
@@ -1053,7 +1060,7 @@ export default function ProductForm({ initial }: Props) {
                   <button
                     type="button"
                     onClick={() => { setName(currentNameSuggestion); setNameEditedManually(false); }}
-                    className="flex items-center gap-1 text-[11px] font-medium text-clay transition-colors hover:text-ink"
+                    className="-my-2 flex min-h-9 items-center gap-1 text-[11px] font-medium text-clay transition-colors hover:text-ink"
                   >
                     <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/>
@@ -1069,6 +1076,8 @@ export default function ProductForm({ initial }: Props) {
                   value={name}
                   onChange={e => { setName(e.target.value); setNameEditedManually(true); }}
                   placeholder="Jogo de cama queen algodão"
+                  autoComplete="off"
+                  enterKeyHint="next"
                   aria-invalid={fieldError?.field === 'nome'}
                   className={`input ${!nameEditedManually && name ? 'pr-9' : ''} ${justAutoUpdated ? 'border-clay/40 bg-clay/[0.06]' : ''} ${fieldError?.field === 'nome' ? 'border-red-400' : ''}`}
                 />
@@ -1127,7 +1136,7 @@ export default function ProductForm({ initial }: Props) {
                 <button
                   type="button"
                   onClick={() => setPrice(maskBRL(String(priceSuggestion)))}
-                  className="border mt-2 inline-flex items-center gap-1.5 rounded-full border-clay/30 bg-clay/5 px-3 py-1.5 text-[12px] font-semibold text-clay hover:bg-clay/10"
+                  className="border mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border-clay/30 bg-clay/5 px-3.5 py-1.5 text-[12px] font-semibold text-clay transition-[background-color,transform] duration-150 hover:bg-clay/10 active:scale-[0.97]"
                 >
                   Usar {formatCurrency(priceSuggestion)}
                   <span className="font-normal text-faint">· média dos parecidos</span>
@@ -1145,9 +1154,9 @@ export default function ProductForm({ initial }: Props) {
               type="button"
               onClick={() => setMoreOpen(o => !o)}
               aria-expanded={moreOpen}
-              className="flex items-center gap-1.5 self-start text-[12.5px] font-semibold text-clay transition-colors hover:text-clay-d"
+              className="flex min-h-11 items-center gap-1.5 self-start text-[12.5px] font-semibold text-clay transition-colors hover:text-clay-d"
             >
-              <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`transition-transform ${moreOpen ? 'rotate-90' : ''}`}><path d="M9 18l6-6-6-6"/></svg>
+              <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`transition-transform duration-200 ease-out ${moreOpen ? 'rotate-90' : ''}`}><path d="M9 18l6-6-6-6"/></svg>
               <span className="text-left">
                 {moreOpen ? 'Menos campos' : 'Mais campos'}
                 {!moreOpen && <span className="block text-[11.5px] font-normal text-faint">Descrição, peso e palavras de busca</span>}
@@ -1155,7 +1164,7 @@ export default function ProductForm({ initial }: Props) {
             </button>
 
             {moreOpen && (
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-4 motion-safe:animate-fade-down">
             <div>
               <div className="mb-1 flex items-center justify-between gap-3">
                 <label htmlFor="prod-descricao" className="label mb-0">Descrição <span className="font-normal text-faint normal-case">(opcional)</span></label>
@@ -1192,7 +1201,8 @@ export default function ProductForm({ initial }: Props) {
                 <button
                   type="button"
                   onClick={() => setWeightsModalOpen(true)}
-                  className="text-[10px] font-semibold whitespace-nowrap text-clay hover:text-clay-d"
+                  // Era um texto de 10px sem área de toque; agora 44px de altura sem mexer na linha.
+                  className="-my-3 -mr-2 inline-flex min-h-11 items-center px-2 text-[12px] font-semibold whitespace-nowrap text-clay hover:text-clay-d"
                 >
                   Editar padrões
                 </button>
@@ -1233,6 +1243,8 @@ export default function ProductForm({ initial }: Props) {
                 value={tags}
                 onChange={e => setTags(e.target.value)}
                 placeholder="Ex.: presente, verão"
+                autoComplete="off"
+                autoCapitalize="none"
                 className="input"
               />
             </div>
@@ -1252,7 +1264,7 @@ export default function ProductForm({ initial }: Props) {
                     <button
                       type="button"
                       onClick={() => toggleFabric(r.fabric)}
-                      className="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center text-red-400 transition-colors hover:text-red-600"
+                      className="-my-1 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-red-400 transition-colors hover:bg-red-50 hover:text-red-600"
                       aria-label={`Remover ${r.fabric}`}
                     >
                       <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -1301,13 +1313,8 @@ export default function ProductForm({ initial }: Props) {
   );
   const visibilityBlock = (
     <>
-            <label className="flex cursor-pointer items-center gap-3">
-              <input
-                type="checkbox"
-                checked={active}
-                onChange={e => setActive(e.target.checked)}
-                className="h-4 w-4 rounded-[3px] accent-clay"
-              />
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <Checkbox checked={active} onChange={e => setActive(e.target.checked)} />
               <span className="text-sm text-mid">{isEdit ? 'Mostrar na loja' : 'Mostrar na loja assim que salvar'} <span className="block text-[11.5px] text-faint">{isEdit ? 'Desmarque para esconder sem apagar.' : 'Desmarque se ainda for terminar depois.'}</span></span>
             </label>
     </>
@@ -1318,7 +1325,7 @@ export default function ProductForm({ initial }: Props) {
     const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${created.name}\n${storeUrl}`)}`;
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center gap-5 px-4 pt-6 pb-24 text-center sm:px-0">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-clay/10 text-clay">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-clay/10 text-clay motion-safe:animate-scale-in">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
         </div>
         <div>
@@ -1378,12 +1385,12 @@ export default function ProductForm({ initial }: Props) {
         {!isEdit && (
           <div className="mb-5">
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-[12px] font-semibold text-mid">Passo {wizardStep} de {WIZARD_STEPS.length}</p>
+              <p aria-live="polite" className="text-[12px] font-semibold text-mid">Passo {wizardStep} de {WIZARD_STEPS.length}<span className="sr-only">: {WIZARD_STEPS[wizardStep - 1]}</span></p>
               <p className="text-[12px] text-faint">{WIZARD_STEPS[wizardStep - 1]}</p>
             </div>
             <div className="flex gap-1.5" aria-hidden="true">
               {WIZARD_STEPS.map((_, i) => (
-                <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i < wizardStep ? 'bg-clay' : 'bg-mist'}`} />
+                <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < wizardStep ? 'bg-clay' : 'bg-mist'}`} />
               ))}
             </div>
           </div>
@@ -1395,8 +1402,8 @@ export default function ProductForm({ initial }: Props) {
               Encontramos um rascunho não finalizado{pendingDraft.name ? ` de "${pendingDraft.name}"` : ''}.
             </p>
             <div className="flex shrink-0 gap-2">
-              <button onClick={restoreDraft} className="text-[12px] font-semibold text-clay hover:text-clay-d">Continuar rascunho</button>
-              <button onClick={discardDraft} className="text-[12px] font-semibold text-faint hover:text-mid">Descartar</button>
+              <button onClick={restoreDraft} className="min-h-11 rounded-lg px-2 text-[12px] font-semibold text-clay hover:bg-clay/10 hover:text-clay-d">Continuar rascunho</button>
+              <button onClick={discardDraft} className="min-h-11 rounded-lg px-2 text-[12px] font-semibold text-faint hover:bg-warm hover:text-mid">Descartar</button>
             </div>
           </div>
         )}
@@ -1421,7 +1428,7 @@ export default function ProductForm({ initial }: Props) {
         )}
 
         {error && (
-          <div className="border mb-5 flex items-center gap-2 rounded-[4px] border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+          <div role="alert" className="border mb-5 flex items-center gap-2 rounded-[4px] border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
             <IconAlert size={15} className="shrink-0" />
             {error}
           </div>
@@ -1461,7 +1468,9 @@ export default function ProductForm({ initial }: Props) {
           )}
         </div>
         ) : (
-        <div className="flex flex-col gap-5">
+        // Cada etapa entra num esmaecer curto (antes trocava de estalo e parecia
+        // que a tela só piscou); key reinicia a animação a cada passo.
+        <div key={wizardStep} className="flex flex-col gap-5 motion-safe:animate-fade-in motion-safe:[animation-duration:180ms]">
           {wizardStep === 1 && (
             <FormSection step={1} title="Fotos do produto" hint="A primeira foto é a capa da loja.">
               {photosBlock}
@@ -1522,9 +1531,11 @@ export default function ProductForm({ initial }: Props) {
       {/* Toast de sucesso — só aparece no fluxo "cadastrar outro", já que
           não há navegação de página que sirva de confirmação nesse caso */}
       {successToast && (
-        <div className="fixed top-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[13px] font-medium text-paper shadow-lg transition-opacity duration-200">
+        <div role="status" className="fixed top-[calc(env(safe-area-inset-top)+1rem)] left-1/2 z-50 -translate-x-1/2">
+         <div className="flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[13px] font-medium text-paper shadow-lg motion-safe:animate-fade-down">
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M20 6L9 17l-5-5"/></svg>
           {successToast}
+         </div>
         </div>
       )}
 
@@ -1542,7 +1553,7 @@ export default function ProductForm({ initial }: Props) {
           {isEdit ? (
             <div className="flex items-center gap-3">
               <button onClick={() => handleSubmit('list')} disabled={saving} className="btn-primary flex-1 py-3.5 text-[15px] sm:py-3">
-                {saving ? 'Salvando…' : 'Salvar alterações'}
+                {saving ? <><span className="spinner" />Salvando…</> : 'Salvar alterações'}
               </button>
               <button onClick={() => router.push('/painel/produtos')} className="border border-mist shrink-0 rounded-xl px-4 py-3.5 text-sm font-medium text-mid transition-colors hover:bg-warm sm:py-3">
                 Cancelar
@@ -1565,7 +1576,7 @@ export default function ProductForm({ initial }: Props) {
                 </button>
               ) : (
                 <button onClick={() => handleSubmit('list')} disabled={saving} className="btn-primary flex-1 py-3.5 text-[15px] sm:py-3">
-                  {saving ? 'Salvando…' : active ? 'Publicar na loja' : 'Salvar escondido'}
+                  {saving ? <><span className="spinner" />Salvando…</> : active ? 'Publicar na loja' : 'Salvar escondido'}
                 </button>
               )}
             </div>

@@ -9,9 +9,13 @@ const state = vi.hoisted(() => ({ keys: [] as string[], written: null as Record<
 
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {
-    collection: () => ({ doc: (id: string) => ({ id, get: async () => ({ exists: true, data: () => ({ quantity: 10, reserved: 0 }) }) }) }),
+    collection: () => {
+      // Consulta dos pedidos pendentes (teto de peças): nenhum.
+      const query = { where: () => query, limit: () => query, get: async () => ({ docs: [] }) };
+      return { ...query, doc: (id: string) => ({ id, get: async () => ({ exists: true, data: () => ({ quantity: 10, reserved: 0 }) }) }) };
+    },
     runTransaction: async (fn: (tx: unknown) => Promise<void>) => fn({
-      get: async () => ({ exists: true, data: () => ({ quantity: 10, reserved: 0 }) }),
+      get: async () => ({ exists: true, docs: [], data: () => ({ quantity: 10, reserved: 0 }) }),
       update: () => {},
       set: (ref: unknown, data: Record<string, unknown>) => { state.sets.push([ref, data]); if (!(ref as { custos?: boolean }).custos) state.written = data; },
     }),
@@ -46,20 +50,20 @@ describe('cpfHash no pedido novo', () => {
 
   it('com CPF no perfil, o pedido é gravado com o HMAC', async () => {
     state.keys = ['cpf_abc'];
-    const err = await reserveStockAndCreateOrder({ uid: 'u', cart, coupon: noCoupon, orderRef: {} as DocumentReference, order: { userId: 'u' } });
+    const err = await reserveStockAndCreateOrder({ uid: 'u', cart, coupon: noCoupon, orderRef: {} as DocumentReference, order: { userId: 'u' }, maxReservedUnits: 30 });
     expect(err).toBeNull();
     expect(state.written).toEqual({ userId: 'u', cpfHash: 'abc' });
   });
 
   it('sem CPF (ou sem chave de PII), o pedido sai sem o campo', async () => {
-    await reserveStockAndCreateOrder({ uid: 'u', cart, coupon: noCoupon, orderRef: {} as DocumentReference, order: { userId: 'u' } });
+    await reserveStockAndCreateOrder({ uid: 'u', cart, coupon: noCoupon, orderRef: {} as DocumentReference, order: { userId: 'u' }, maxReservedUnits: 30 });
     expect(state.written).toEqual({ userId: 'u' });
   });
 
   it('custo real do frete vai para os custos internos, na mesma transação', async () => {
     const custosDoc = { custos: true };
     const orderRef = { collection: (c: string) => ({ doc: (d: string) => (c === 'interno' && d === 'custos' ? custosDoc : null) }) };
-    await reserveStockAndCreateOrder({ uid: 'u', cart, coupon: noCoupon, orderRef: orderRef as unknown as DocumentReference, order: { userId: 'u' }, custos: { realPriceCents: 2500 } });
+    await reserveStockAndCreateOrder({ uid: 'u', cart, coupon: noCoupon, orderRef: orderRef as unknown as DocumentReference, order: { userId: 'u' }, custos: { realPriceCents: 2500 }, maxReservedUnits: 30 });
     expect(state.written).toEqual({ userId: 'u' });
     expect(state.sets).toContainEqual([custosDoc, { realPriceCents: 2500 }]);
   });

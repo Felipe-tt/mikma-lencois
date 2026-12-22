@@ -525,13 +525,19 @@ export default function EstoquePage() {
                 </div>
                 <div className="flex shrink-0 items-center">
                   <button type="button" onClick={() => setCountDraft(d => ({ ...d, [item.id]: Math.max(0, val - 1) }))}
-                    className="border border-mist bg-white flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold text-mid active:bg-warm dark:bg-warm">−</button>
+                    aria-label={`Tirar 1 de ${item.productName}`}
+                    className="border border-mist bg-white flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold text-mid transition-[background-color,transform] duration-100 active:scale-95 active:bg-warm dark:bg-warm"><span aria-hidden="true">−</span></button>
                   <input type="number" min={0} inputMode="numeric" value={val}
                     aria-label={`Quantidade em mãos de ${item.productName}, ${variantLabel(item.variant)}`}
+                    // Ao tocar, o número fica selecionado: digitar a contagem troca o valor
+                    // em vez de grudar no que estava ("5" virava "57").
+                    onFocus={e => e.currentTarget.select()}
+                    enterKeyHint="next"
                     onChange={e => setCountDraft(d => ({ ...d, [item.id]: Number(e.target.value) }))}
-                    className="border-mist bg-white h-10 w-14 border-y text-center font-bold text-ink focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm" />
+                    className="border-mist bg-white tabular-nums h-11 w-14 border-y text-center font-bold text-ink focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm" />
                   <button type="button" onClick={() => setCountDraft(d => ({ ...d, [item.id]: val + 1 }))}
-                    className="border border-mist bg-white flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold text-mid active:bg-warm dark:bg-warm">+</button>
+                    aria-label={`Somar 1 a ${item.productName}`}
+                    className="border border-mist bg-white flex h-11 w-11 items-center justify-center rounded-xl text-lg font-bold text-mid transition-[background-color,transform] duration-100 active:scale-95 active:bg-warm dark:bg-warm"><span aria-hidden="true">+</span></button>
                 </div>
               </div>
             );
@@ -539,9 +545,9 @@ export default function EstoquePage() {
           {/* above-panel-tabbar: no celular fica acima da barra de baixo
               (antes "sticky bottom-4" nunca grudava, o main rolava junto). */}
           <div className="above-panel-tabbar pointer-events-none sticky z-10 flex justify-end px-4 py-3 [&>*]:pointer-events-auto">
-            <button onClick={saveCount} disabled={savingCount}
-              className="h-12 rounded-full bg-ink px-6 text-[13px] font-semibold text-paper shadow-lg transition-colors hover:bg-ink/80 disabled:opacity-50">
-              {savingCount ? 'Salvando...' : `Salvar contagem${changedCount > 0 ? ` (${changedCount})` : ''}`}
+            <button onClick={saveCount} disabled={savingCount} aria-busy={savingCount}
+              className="flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[13px] font-semibold text-paper shadow-lg transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
+              {savingCount ? <><span className="spinner" />Salvando…</> : `Salvar contagem${changedCount > 0 ? ` (${changedCount})` : ''}`}
             </button>
           </div>
         </div>
@@ -690,11 +696,11 @@ export default function EstoquePage() {
       )}
 
       {toast && (
-        <div className="above-panel-tabbar-toast fixed right-4 left-4 z-50 flex items-center gap-3 rounded-lg bg-ink px-5 py-3 text-[13px] font-semibold text-paper shadow-lg sm:right-6 sm:left-auto sm:w-auto">
+        <div role="status" className="above-panel-tabbar-toast fixed right-4 left-4 z-50 flex items-center gap-3 rounded-lg bg-ink px-5 py-3 text-[13px] font-semibold text-paper shadow-lg motion-safe:animate-fade-up motion-safe:[animation-duration:220ms] sm:right-6 sm:left-auto sm:w-auto">
           <IconCheck size={14} className="shrink-0" />
           <span className="flex-1">{toast.msg}</span>
           {toast.onUndo && (
-            <button onClick={() => { toast.onUndo!(); setToast(null); }} className="shrink-0 underline decoration-white/50 hover:decoration-white">
+            <button onClick={() => { toast.onUndo!(); setToast(null); }} className="-my-3 -mr-2 min-h-11 shrink-0 px-2 underline decoration-white/50 underline-offset-2 hover:decoration-white">
               Desfazer
             </button>
           )}

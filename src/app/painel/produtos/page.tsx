@@ -36,6 +36,10 @@ function readReturn(): ReturnState | null {
 const sizeOf = (p: Product) => p.variants?.[0]?.size ?? '';
 const sizeChipLabel = (s: string) => (s === 'unico' ? 'Fronha' : SIZE_LABEL[s] ?? s);
 
+// Busca sem acento e sem caixa: no celular quase ninguém digita "ç" ou "ã"
+// ("lencol queen" acha "Lençol Queen").
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 const chip = (on: boolean) =>
   `border min-h-11 rounded-full px-3.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors ${on ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm'}`;
 
@@ -43,7 +47,9 @@ export default function PainelProdutosPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [busyId, setBusyId] = useState<string | null>(null);
+  // Qual ação está em curso em qual produto: antes um só "ocupado" fazia o
+  // botão Apagar mostrar "Apagando…" enquanto só a visibilidade mudava.
+  const [busy, setBusy] = useState<{ id: string; action: 'visivel' | 'apagar' } | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [loadError, setLoadError] = useState(false);
   // Cadastro que ficou pela metade neste aparelho (rascunho salvo sozinho).
@@ -137,7 +143,7 @@ export default function PainelProdutosPage() {
   }
 
   async function toggleActive(id: string, active: boolean) {
-    setErrorMsg(''); setBusyId(id);
+    setErrorMsg(''); setBusy({ id, action: 'visivel' });
     try {
       await authedFetch(`/api/products/${id}`, {
         method: 'PATCH',
@@ -146,7 +152,7 @@ export default function PainelProdutosPage() {
       });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Não foi possível alterar a visibilidade. Tente novamente.');
-    } finally { setBusyId(null); }
+    } finally { setBusy(null); }
   }
 
   // Mesmo diálogo de Cupons/Avaliações (antes era uma confirmação inline
@@ -159,16 +165,17 @@ export default function PainelProdutosPage() {
       variant: 'danger',
     });
     if (!confirmed) return;
-    setErrorMsg(''); setBusyId(id);
+    setErrorMsg(''); setBusy({ id, action: 'apagar' });
     try {
       await authedFetch(`/api/products/${id}`, { method: 'DELETE' });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Não foi possível apagar o produto. Tente novamente.');
-    } finally { setBusyId(null); }
+    } finally { setBusy(null); }
   }
 
+  const term = semAcento(search.trim());
   const filtered = products.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase())
+    semAcento(p.name).includes(term)
     && (!cat || p.category === cat)
     && (!size || sizeOf(p) === size)
   );
@@ -176,6 +183,8 @@ export default function PainelProdutosPage() {
   const sizesInUse = SIZES.filter(s => products.some(p => sizeOf(p) === s));
   const selectedProducts = products.filter(p => selected.has(p.id));
   const allFilteredSelected = filtered.length > 0 && filtered.every(p => selected.has(p.id));
+  const hasFilter = !!(cat || size || term);
+  function clearFilters() { setSearch(''); setCat(''); setSize(''); }
 
   function toggle(id: string) {
     setSelected(cur => {
@@ -198,9 +207,35 @@ export default function PainelProdutosPage() {
     <div className="mx-auto max-w-6xl"><PanelErrorState onRetry={() => window.location.reload()} /></div>
   );
 
+  // Mesmo desenho da tela pronta (texto, busca, botões, filtros e linhas),
+  // para nada pular quando a lista chega.
   if (loading) return (
-    <div className="flex flex-col gap-2">
-      {[1,2,3,4].map(i => <div key={i} className="skeleton border border-mist h-[72px] rounded-xl" />)}
+    <div className="mx-auto max-w-6xl" aria-busy="true" aria-label="Carregando produtos">
+      <div className="mb-6"><div className="skeleton mt-1 h-4 w-3/4 max-w-md rounded-sm" /></div>
+      <div className="mb-3 flex flex-col gap-3 sm:flex-row">
+        <div className="skeleton h-11 flex-1 rounded-xl" />
+        <div className="grid grid-cols-[1fr_auto] gap-3 sm:flex">
+          <div className="skeleton h-11 rounded-xl sm:w-40" />
+          <div className="skeleton h-11 w-36 rounded-xl" />
+        </div>
+      </div>
+      <div className="mb-4 flex gap-1.5 overflow-hidden">
+        {[64, 76, 76, 112].map((w, i) => <div key={i} className="skeleton h-11 shrink-0 rounded-full" style={{ width: w }} />)}
+      </div>
+      <div className="mb-4 h-11" />
+      <div className="border border-mist bg-paper overflow-hidden rounded-xl">
+        {[1, 2, 3, 4].map(i => (
+          <div key={i} className="border-mist grid grid-cols-[20px_40px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 border-b px-4 py-3 last:border-b-0 lg:grid-cols-[20px_44px_minmax(0,1fr)] lg:gap-4">
+            <div className="skeleton h-5 w-5 rounded-md" />
+            <div className="skeleton h-10 w-10 rounded-xl" />
+            <div className="flex flex-col gap-1.5">
+              <div className="skeleton h-4 w-2/3 max-w-xs rounded-sm" />
+              <div className="skeleton h-3.5 w-1/3 max-w-[10rem] rounded-sm" />
+            </div>
+            <div className="col-span-3 h-11 lg:hidden" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 
@@ -224,15 +259,16 @@ export default function PainelProdutosPage() {
       )}
 
       {errorMsg && (
-        <div className="border mb-4 flex items-center gap-2 rounded-lg border-red-200 bg-red-50 px-4 py-3 text-[12px] font-semibold text-red-700">
-          <IconAlert size={12} className="shrink-0" /> {errorMsg}
+        <div role="alert" className="border mb-4 flex items-center gap-2 rounded-lg border-red-200 bg-red-50 py-1 pr-1 pl-4 text-[12px] font-semibold text-red-700 motion-safe:animate-fade-down">
+          <IconAlert size={12} className="shrink-0" /> <span className="min-w-0 flex-1 py-2">{errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg('')} className="min-h-11 shrink-0 rounded-lg px-3 font-medium text-red-700 opacity-80 hover:bg-black/5 hover:opacity-100">Fechar</button>
         </div>
       )}
 
       {notice && (
-        <div role="status" className="border mb-4 flex items-center justify-between gap-3 rounded-lg border-emerald-200 bg-emerald-50 px-4 py-3 text-[12.5px] font-semibold text-emerald-800">
+        <div role="status" className="border mb-4 flex items-center justify-between gap-3 rounded-lg border-emerald-200 bg-emerald-50 py-1 pr-1 pl-4 text-[12.5px] font-semibold text-emerald-800 motion-safe:animate-fade-down">
           {notice}
-          <button type="button" onClick={() => setNotice('')} className="text-[12px] font-medium text-emerald-800/70 hover:text-emerald-900">Fechar</button>
+          <button type="button" onClick={() => setNotice('')} className="min-h-11 shrink-0 rounded-lg px-3 text-[12px] font-medium text-emerald-800/70 hover:bg-black/5 hover:text-emerald-900">Fechar</button>
         </div>
       )}
 
@@ -241,9 +277,13 @@ export default function PainelProdutosPage() {
           <svg aria-hidden="true" className="absolute top-1/2 left-3 -translate-y-1/2 text-faint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input
             value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Digite o nome do produto..."
+            placeholder="Buscar pelo nome"
             aria-label="Buscar produto"
             type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
             className="border border-mist bg-paper w-full rounded-xl py-2.5 pr-3 pl-9 text-sm focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none"
           />
         </div>
@@ -282,16 +322,29 @@ export default function PainelProdutosPage() {
         {filtered.length > 0 && (
           <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[12.5px] font-semibold text-mid">
             <Checkbox checked={allFilteredSelected} onChange={toggleAllFiltered} />
-            {allFilteredSelected ? 'Desmarcar' : 'Selecionar'} {cat || size || search ? 'os filtrados' : 'todos'} ({filtered.length})
+            {allFilteredSelected ? 'Desmarcar' : 'Selecionar'} {hasFilter ? 'os filtrados' : 'todos'} ({filtered.length})
           </label>
         )}
       </div>
 
       {filtered.length === 0 ? (
-        <div className="border border-mist bg-paper rounded-xl py-16 text-center">
-          {search ? <IconSearch size={36} className="mx-auto mb-3 text-mist" /> : <IconProducts size={36} className="mx-auto mb-3 text-mist" />}
-          <p className="text-sm text-faint">{search ? 'Nenhum produto encontrado com esse nome.' : 'Você ainda não cadastrou nenhum produto.'}</p>
-          {!search && <p className="mt-2 text-[12px] font-semibold text-clay">Clique em &quot;+ Novo produto&quot; para começar!</p>}
+        // Com filtro ligado e nada na lista, a loja TEM produtos: antes dizia
+        // "Você ainda não cadastrou nenhum produto" ao filtrar uma categoria vazia.
+        <div className="border border-mist bg-paper rounded-xl px-4 py-14 text-center">
+          {products.length > 0 ? <IconSearch size={36} className="mx-auto mb-3 text-mist" /> : <IconProducts size={36} className="mx-auto mb-3 text-mist" />}
+          <p className="text-sm text-faint">
+            {products.length === 0 ? 'Você ainda não cadastrou nenhum produto.'
+              : term ? 'Nenhum produto com esse nome nestes filtros.' : 'Nenhum produto nestes filtros.'}
+          </p>
+          {products.length === 0 ? (
+            <Link href="/painel/produtos/novo" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-ink px-5 text-[14px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97]">
+              Cadastrar o primeiro produto
+            </Link>
+          ) : (
+            <button type="button" onClick={clearFilters} className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-xl px-5 text-[13px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97]">
+              Limpar busca e filtros
+            </button>
+          )}
         </div>
       ) : (
         <div className="bg-paper border border-mist overflow-hidden rounded-xl">
@@ -306,7 +359,7 @@ export default function PainelProdutosPage() {
             <span className="text-right text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Ações</span>
           </div>
           {filtered.map((p, idx) => {
-            const isBusy = busyId === p.id;
+            const isBusy = busy?.id === p.id;
             return (
               <div
                 key={p.id}
@@ -319,7 +372,7 @@ export default function PainelProdutosPage() {
                 {/* Thumb */}
                 <div className="border border-mist relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-warm">
                   {p.images?.[0] ? (
-                    <Image src={p.images[0]} alt={p.name} fill className="object-cover" sizes="40px" />
+                    <Image src={p.images[0]} alt="" fill className="object-cover" sizes="40px" />
                   ) : (
                     <div className="flex h-full items-center justify-center">
                       <span className="font-display text-sm text-faint">M</span>
@@ -353,9 +406,10 @@ export default function PainelProdutosPage() {
                   <button
                     onClick={() => toggleActive(p.id, p.active)}
                     disabled={isBusy}
-                    className={`border px-2.5 py-1 text-[10px] font-bold tracking-[0.1em] uppercase transition-colors disabled:cursor-wait disabled:opacity-50 ${ p.active ? 'border-clay-l text-clay hover:bg-clay hover:text-paper' : 'border-mist text-faint hover:bg-warm' } rounded-full`}
+                    aria-label={`${p.active ? 'Visível' : 'Oculto'}: ${p.name}, ${p.active ? 'toque para esconder da loja' : 'toque para mostrar na loja'}`}
+                    className={`border min-h-7 px-2.5 py-1 text-[10px] font-bold tracking-[0.1em] uppercase transition-colors disabled:cursor-wait disabled:opacity-50 ${ p.active ? 'border-clay-l text-clay hover:bg-clay hover:text-paper' : 'border-mist text-faint hover:bg-warm' } rounded-full`}
                   >
-                    {isBusy ? '…' : p.active ? 'Visível' : 'Oculto'}
+                    {isBusy && busy?.action === 'visivel' ? '…' : p.active ? 'Visível' : 'Oculto'}
                   </button>
                 </div>
 
@@ -364,7 +418,7 @@ export default function PainelProdutosPage() {
                 <div className="col-span-3 flex items-center justify-between gap-2 pl-8 lg:col-span-1 lg:justify-end lg:pl-0">
                   {/* Chave, e não etiqueta: antes "Aparece no site" parecia só
                       um aviso e um toque sem querer escondia o produto. */}
-                  <label className={`flex min-h-10 items-center gap-2.5 select-none lg:hidden ${isBusy ? 'opacity-50' : 'cursor-pointer'}`}>
+                  <label className={`flex min-h-11 items-center gap-2.5 select-none lg:hidden ${isBusy ? 'opacity-50' : 'cursor-pointer'}`}>
                     <button
                       type="button"
                       role="switch"
@@ -383,7 +437,7 @@ export default function PainelProdutosPage() {
                     <Link
                       href={`/painel/produtos/${p.id}`}
                       onClick={rememberPlace}
-                      className="inline-flex min-h-10 items-center rounded-xl px-3 text-[12.5px] font-semibold text-clay transition-colors hover:bg-warm hover:text-clay-d"
+                      className="inline-flex min-h-11 items-center rounded-xl px-3 text-[12.5px] font-semibold text-clay transition-colors hover:bg-warm hover:text-clay-d active:bg-warm lg:min-h-9"
                     >
                       Editar
                     </Link>
@@ -391,9 +445,9 @@ export default function PainelProdutosPage() {
                       onClick={() => deleteProduct(p.id, p.name)}
                       disabled={isBusy}
                       aria-label={`Apagar ${p.name}`}
-                      className="inline-flex min-h-10 items-center rounded-xl px-3 text-[12.5px] font-semibold text-faint transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                      className="inline-flex min-h-11 items-center rounded-xl px-3 text-[12.5px] font-semibold text-faint transition-colors hover:bg-red-50 hover:text-red-700 active:bg-red-50 disabled:opacity-50 lg:min-h-9"
                     >
-                      {isBusy ? 'Apagando…' : 'Apagar'}
+                      {isBusy && busy?.action === 'apagar' ? 'Apagando…' : 'Apagar'}
                     </button>
                   </div>
                 </div>
@@ -407,14 +461,16 @@ export default function PainelProdutosPage() {
 
       {/* Barra das alterações em massa, enquanto houver produto marcado. */}
       {selected.size > 0 && (
-        <div className="above-panel-tabbar border-mist fixed right-0 left-0 z-40 border-t bg-paper/95 shadow-modal backdrop-blur-sm lg:left-64 lg:pb-[env(safe-area-inset-bottom)]">
+        // Sobe da borda ao marcar o primeiro produto (antes surgia de estalo
+        // por cima da lista); sem movimento para quem pediu menos animação.
+        <div className="above-panel-tabbar border-mist fixed right-0 left-0 z-40 border-t bg-paper/95 shadow-modal backdrop-blur-sm motion-safe:animate-slide-up motion-safe:[animation-duration:220ms] lg:left-64 lg:pb-[env(safe-area-inset-bottom)]">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
-            <p className="text-[13px] font-semibold whitespace-nowrap text-ink">{selected.size} selecionado{selected.size === 1 ? '' : 's'}</p>
+            <p aria-live="polite" className="tabular-nums text-[13px] font-semibold whitespace-nowrap text-ink">{selected.size} selecionado{selected.size === 1 ? '' : 's'}</p>
             <div className="flex shrink-0 items-center gap-1.5">
-              <button type="button" onClick={() => setSelected(new Set())} className="min-h-10 rounded-xl px-3 text-[13px] font-medium text-mid hover:bg-warm hover:text-ink">
+              <button type="button" onClick={() => setSelected(new Set())} className="min-h-11 rounded-xl px-3 text-[13px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink active:bg-warm">
                 Limpar
               </button>
-              <button type="button" onClick={() => { setNotice(''); setBulkOpen(true); }} disabled={!rule} className="min-h-10 rounded-xl bg-ink px-4 text-[13px] font-semibold whitespace-nowrap text-paper transition-colors hover:bg-ink/80 disabled:opacity-50">
+              <button type="button" onClick={() => { setNotice(''); setBulkOpen(true); }} disabled={!rule} className="min-h-11 rounded-xl bg-ink px-4 text-[13px] font-semibold whitespace-nowrap text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
                 {/* No celular só "Alterar": o número já está ao lado. */}
                 Alterar<span className="sr-only sm:not-sr-only"> selecionados</span>
               </button>

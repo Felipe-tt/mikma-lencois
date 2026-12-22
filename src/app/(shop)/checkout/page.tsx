@@ -41,6 +41,7 @@ import { readTypedCep } from '@/lib/cartCep';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
 import { fetchViaCep } from '@/lib/viaCep';
 import { fetchPublicSettings } from '@/lib/publicSettings';
+import { ReservedUnitsNotice } from '@/components/cart/ReservedUnitsNotice';
 import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { callApi } from '@/lib/callApi';
@@ -249,8 +250,13 @@ export default function CheckoutPage() {
   // Vendas pausadas no painel: mostra o aviso e não deixa pagar (o servidor
   // também recusa). O carrinho e os dados continuam salvos.
   const [pausedNotice, setPausedNotice] = useState<string | null>(null);
+  // Teto de peças por cliente em pedidos não pagos (0 = ainda não carregou).
+  const [unitLimit, setUnitLimit] = useState(0);
   useEffect(() => {
-    void fetchPublicSettings().then(d => setPausedNotice(typeof d.salesPausedNotice === 'string' ? d.salesPausedNotice : null));
+    void fetchPublicSettings().then(d => {
+      setPausedNotice(typeof d.salesPausedNotice === 'string' ? d.salesPausedNotice : null);
+      setUnitLimit(Math.max(0, Number(d.maxReservedUnits) || 0));
+    });
   }, []);
   const [pixData, setPixData] = useState<{ txId: string; qrCode: string; copyPaste: string; orderId: string; expiresAt?: string; totalCents?: number } | null>(null);
   // Com o PIX na tela, o carrinho esvazia quando o pagamento confirma.
@@ -1588,9 +1594,10 @@ export default function CheckoutPage() {
                       <p className="mt-1 text-[12.5px] leading-relaxed text-mid">{pausedNotice}</p>
                     </div>
                   )}
+                  <ReservedUnitsNotice units={totalItems} limit={unitLimit} />
                   <button
                     type="submit"
-                    disabled={!!pausedNotice || submitting || !selectedShipping || (payMethod === 'credit' && !savedChosen && !!cardKey && !cardCanPay)}
+                    disabled={!!pausedNotice || (unitLimit > 0 && totalItems > unitLimit) || submitting || !selectedShipping || (payMethod === 'credit' && !savedChosen && !!cardKey && !cardCanPay)}
                     aria-busy={submitting || undefined}
                     className={`flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-ink text-[15px] font-bold tracking-[0.03em] text-paper transition-[background-color,opacity,transform] duration-200 hover:bg-mid active:scale-[0.99] ${submitting ? 'cursor-wait' : 'disabled:cursor-not-allowed disabled:opacity-50'}`}
                   >

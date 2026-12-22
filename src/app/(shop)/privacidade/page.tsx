@@ -106,6 +106,7 @@ export default async function PrivacidadePage() {
           'pedir a sua avaliação depois que a compra chega e avisar quando um produto que você pediu voltar ao estoque;',
           'emitir a nota fiscal e cumprir as leis fiscais e do consumidor;',
           'proteger o site e você contra fraudes, robôs e acessos indevidos;',
+          'conferir o limite de peças reservadas por cliente em pedidos não pagos (pela conta e por um código tirado do CPF);',
           ...(hasAnalytics ? ['entender como o site é usado, para melhorá-lo, só se você aceitar os cookies de medição;'] : []),
           'nos defender, se um dia for preciso, em processos judiciais ou administrativos.',
         ]),
