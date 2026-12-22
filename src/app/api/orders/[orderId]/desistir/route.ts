@@ -7,6 +7,7 @@ import { notifyWithdrawalReceived } from '@/lib/email/cancelledEmail';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { withdrawalBlockReason } from '@/lib/orders/withdrawal';
 import { effectiveRole } from '@/lib/staffMfa';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * POST /api/orders/[orderId]/desistir
@@ -23,6 +24,7 @@ import { effectiveRole } from '@/lib/staffMfa';
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const decoded = await requireTrustedUser(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
@@ -85,6 +87,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
  */
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const decoded = await requireTrustedUser(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;

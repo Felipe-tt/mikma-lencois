@@ -13,6 +13,7 @@ import { cobrancaAbacate, estornoTotalAnterior, tetoDoPedido, valorDaDevolucao, 
 import type { ReturnRequest } from '@/types';
 import { staffName } from '@/lib/staffName';
 import { formatCurrency } from '@/lib/utils/format';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * Dinheiro de uma devolução (ou da sobra de uma troca por peça mais barata),
@@ -44,6 +45,7 @@ const storeRef = () => adminDb.collection('settings').doc('store');
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
+  if (!isDocId(returnId)) return invalidDocId();
   const who = await staff(req);
   if (who instanceof NextResponse) return who;
   const { uid, quem } = who;
@@ -212,6 +214,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 /** O PIX "COMPLETE" na criação pode virar "FAILED" depois: confere e avisa no painel. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
   const { returnId } = await params;
+  if (!isDocId(returnId)) return invalidDocId();
   const who = await staff(req);
   if (who instanceof NextResponse) return who;
   const ref = adminDb.collection('returns').doc(returnId);

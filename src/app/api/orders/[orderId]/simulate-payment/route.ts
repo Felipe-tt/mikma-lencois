@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { requireStaff, limitPerMinute } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 
@@ -21,6 +22,7 @@ const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
 
   const staff = await requireStaff(req);
   if (staff instanceof NextResponse) return staff;

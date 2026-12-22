@@ -3,6 +3,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { pollingViewer } from '@/lib/orders/pollingViewer';
 import { rateLimit } from '@/lib/rateLimit';
 import { syncOrderPayment } from '@/lib/orders/syncPayment';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * POST /api/orders/[orderId]/check-payment
@@ -13,6 +14,7 @@ import { syncOrderPayment } from '@/lib/orders/syncPayment';
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const viewer = await pollingViewer(req);
   if (viewer instanceof NextResponse) return viewer;
   const { uid, staff } = viewer;

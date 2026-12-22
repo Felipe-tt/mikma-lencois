@@ -8,6 +8,7 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 import type { Order } from '@/types';
 import { UBER_REFUND_REASONS, type UberRefundReason, uberErrorMessage, uberSubmitRefund } from '@/lib/uber-direct';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 const schema = z.object({
   reason: z.enum(Object.keys(UBER_REFUND_REASONS) as [UberRefundReason, ...UberRefundReason[]]),
@@ -27,6 +28,7 @@ const schema = z.object({
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const limited = await limitPerMinute(req, 'uber-reembolso', decoded.uid, 5);

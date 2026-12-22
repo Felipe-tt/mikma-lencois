@@ -8,6 +8,7 @@ import { orderStockLog } from '@/lib/stockHistory';
 import { staffName } from '@/lib/staffName';
 import { liberarPecasDoPedido } from '@/lib/pecasServer';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * POST /api/painel/pedidos/[orderId]/repor-estoque (equipe): o pedido foi
@@ -17,6 +18,7 @@ import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;

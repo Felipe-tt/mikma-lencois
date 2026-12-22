@@ -11,6 +11,7 @@ import { getPauseNoticeNow } from '@/lib/settings';
 import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
 import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 
 /** Mesmo prazo do cron expire-orders: depois disso o pedido é cancelado. */
@@ -26,6 +27,7 @@ type StockItem = { productId: string; sku: string; quantity: number; swapSku?: s
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const ip = getClientIp(req);
   const decoded = await requireTrustedUser(req);
   if (decoded instanceof NextResponse) return decoded;

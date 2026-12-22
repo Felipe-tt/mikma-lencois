@@ -7,6 +7,7 @@ import { getSettings } from '@/lib/settings';
 import { calcularTroca } from '@/lib/returns/reenvio';
 import { devolvidosSchema, novosSchema } from '@/lib/returns/novosSchema';
 import type { Order } from '@/types';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * POST /api/orders/[orderId]/troca/cotacao: antes de pedir a troca, o
@@ -21,6 +22,7 @@ const schema = z.object({
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const decoded = await requireTrustedUser(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
