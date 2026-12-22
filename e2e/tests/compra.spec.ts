@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { ABACATE, addToCart, charges, expirePix, goToPayment, login, payPix, prepare, signedWebhook, staffLogin } from './helpers';
-import { db, emptyCart, forgetPasskeys, readOrder } from './db';
+import { cartOf, db, emptyCart, forgetPasskeys, readOrder } from './db';
 
 test.beforeEach(async ({ context }) => { await prepare(context); });
 
@@ -259,4 +259,25 @@ test('produto que saiu do catálogo no carrinho aparece indisponível e não dei
   // O checkout confere de novo e manda de volta ao carrinho.
   await page.goto('/checkout');
   await page.waitForURL(/\/carrinho$/);
+});
+
+test('dois toques rápidos no + do carrinho somam dois, e o − no 1 vira remover', async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = 'cliente@e2e.mikma';
+  await emptyCart(email);
+  await login(page, email, 'senha-e2e-123');
+  await addToCart(page, 'p4');
+  await page.goto('/carrinho');
+  const plus = page.getByRole('button', { name: 'Aumentar quantidade de Fronha Avulsa Malha Azul' }).first();
+  // Antes os dois toques mandavam a mesma quantidade e valiam um só.
+  await plus.click();
+  await plus.click();
+  await expect.poll(async () => (await cartOf(email)).find(i => i.sku === 'p4_v1')?.quantity).toBe(3);
+  await expect(page.getByRole('button', { name: 'Diminuir quantidade de Fronha Avulsa Malha Azul' }).first()).toBeVisible();
+  await emptyCart(email);
+  await addToCart(page, 'p4');
+  await page.goto('/carrinho');
+  await expect(page.getByRole('button', { name: 'Aumentar quantidade de Fronha Avulsa Malha Azul' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Diminuir quantidade/ })).toHaveCount(0);
+  await emptyCart(email);
 });

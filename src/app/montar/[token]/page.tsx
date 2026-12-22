@@ -567,16 +567,16 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
       )}
 
       {toast && (
-        <div role="status" className="fixed top-16 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 animate-fade-up items-center gap-3 rounded-full bg-ink py-2 pr-5 pl-2 text-paper shadow-lg">
+        <div role="status" className="fixed top-16 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 animate-fade-down items-center gap-3 rounded-full bg-ink py-2 pr-5 pl-2 text-paper shadow-lg">
           <Avatar name={toast.by} size={28} ring={false} />
           <span className="text-[13px] leading-snug"><strong>{toast.by}</strong> {toast.text}</span>
         </div>
       )}
       {/* Erros num aviso flutuante: aparecem mesmo rolando o catálogo. */}
       {error && (
-        <div role="alert" className="border fixed top-16 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 animate-fade-up items-center gap-3 rounded-2xl border-red-200 bg-red-50 py-1.5 pr-1.5 pl-4 text-red-700 shadow-lg">
+        <div role="alert" className="border fixed top-16 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 animate-fade-down items-center gap-3 rounded-2xl border-red-200 bg-red-50 py-1.5 pr-1.5 pl-4 text-red-700 shadow-lg">
           <span className="flex-1 text-[13px] leading-snug">{error}</span>
-          <button type="button" onClick={() => setError('')} aria-label="Fechar aviso" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-red-100">
+          <button type="button" onClick={() => setError('')} aria-label="Fechar aviso" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-red-100">
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
@@ -584,7 +584,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
       {removed && (
         <div role="status" className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 animate-fade-up items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-5 text-paper shadow-lg md:bottom-6">
           <span className="min-w-0 flex-1 truncate text-[13px]"><span className="font-semibold">Item removido</span><span className="text-paper/60"> · {removed.productName}</span></span>
-          <button type="button" onClick={undoRemove} className="h-10 shrink-0 rounded-full bg-paper/10 px-4 text-[13px] font-semibold hover:bg-paper/20">Desfazer</button>
+          <button type="button" onClick={undoRemove} className="h-10 shrink-0 rounded-full bg-paper/10 px-4 text-[13px] font-semibold transition-colors hover:bg-paper/20">Desfazer</button>
         </div>
       )}
 
