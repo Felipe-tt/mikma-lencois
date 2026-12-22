@@ -60,9 +60,12 @@ test('carrinho mostra o frete pelo CEP e o total já com ele', async ({ page }) 
   await page.fill('#co-name', 'Rita Convidada');
   await page.fill('#co-email', 'rita.convidada@e2e.mikma');
   await page.fill('#co-cpf', '52998224725');
-  await page.fill('#co-phone', '47999998888');
+  // Celular preenchido pelo navegador com o +55: o DDD continua o certo.
+  await page.fill('#co-phone', '+55 47 99999-8888');
+  await expect(page.locator('#co-phone')).toHaveValue('(47) 99999-8888');
   await page.check('#co-terms');
-  await page.getByRole('button', { name: 'Continuar para endereço' }).click();
+  // Enter no último campo avança para o endereço (o "ir" do teclado).
+  await page.locator('#co-phone').press('Enter');
   await expect(page.locator('#co-cep')).toHaveValue('01310-100');
 });
 
