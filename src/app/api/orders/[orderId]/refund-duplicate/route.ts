@@ -7,6 +7,7 @@ import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { refundCharge } from '@/lib/abacatepayApi';
 import { staffName } from '@/lib/staffName';
 import { notifyDuplicateRefunded } from '@/lib/email/cancelledEmail';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 const bodySchema = z.object({ chargeId: z.string().regex(/^[\w-]{1,100}$/) });
 
@@ -20,6 +21,7 @@ const bodySchema = z.object({ chargeId: z.string().regex(/^[\w-]{1,100}$/) });
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const limited = await limitPerMinute(req, 'refund-duplicate', decoded.uid, 10);

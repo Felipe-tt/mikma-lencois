@@ -7,6 +7,7 @@ import { requireTrustedUser, limitPerMinute } from '@/lib/security';
 import { buildDelivered } from '@/lib/email/orderStatusEmails';
 import type { Order, User } from '@/types';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * POST /api/orders/[orderId]/confirm-received
@@ -27,6 +28,7 @@ class ConfirmError extends Error {
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
 
   const decoded = await requireTrustedUser(req);
   if (decoded instanceof NextResponse) return decoded;

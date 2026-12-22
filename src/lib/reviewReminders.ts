@@ -1,7 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { sendEmail, emailEnabled } from '@/lib/email';
-import { BASE_URL, CONTACT_EMAIL, emailCta, emailLayout, emailParagraph, emailSection, emailSignature, shortOrderId } from '@/lib/email/layout';
+import { BASE_URL, CONTACT_EMAIL, emailCta, emailHref, emailLayout, emailParagraph, emailSection, emailSignature, shortOrderId } from '@/lib/email/layout';
 import { escapeHtml } from '@/lib/html';
 import { googleUrl } from '@/lib/googleProfile';
 import { isOptedOut, unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
@@ -64,7 +64,7 @@ export function reviewReminderEmail(name: string, orderId: string, products: Pen
   const one = products.length === 1;
   const links = products.map(p => ({ ...p, url: accessUrl || `${BASE_URL}/produtos/${encodeURIComponent(p.productId)}#avaliacoes` }));
   const list = one ? '' : `<ul style="margin:0 0 16px;padding-left:20px;">${links
-    .map(p => `<li style="margin:0 0 8px;"><a href="${p.url}" style="color:inherit;">${escapeHtml(p.productName)}</a></li>`)
+    .map(p => `<li style="margin:0 0 8px;"><a href="${emailHref(p.url)}" style="color:inherit;">${escapeHtml(p.productName)}</a></li>`)
     .join('')}</ul>`;
   const html = emailLayout(
     emailSection({

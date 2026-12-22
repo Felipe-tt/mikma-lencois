@@ -11,6 +11,7 @@ import { staffName } from '@/lib/staffName';
 import { formatCurrency } from '@/lib/utils/format';
 import { pagoPorFora } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 const bodySchema = z.object({ reason: z.string().trim().max(300).optional() });
 
@@ -25,6 +26,7 @@ const bodySchema = z.object({ reason: z.string().trim().max(300).optional() });
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;

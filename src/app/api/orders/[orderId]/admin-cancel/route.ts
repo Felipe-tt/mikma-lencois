@@ -16,6 +16,7 @@ import { archiveOrderProduct } from '@/lib/abacatepayApi';
 import { liberarPecasDoPedido } from '@/lib/pecasServer';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { anotarTimeline, timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 // Statuses que ainda não tiveram o estoque debitado (só reservado)
 const PENDING_STATUSES = new Set(['pending_payment']);
@@ -27,6 +28,7 @@ export async function POST(
   { params }: { params: Promise<{ orderId: string }> }
 ) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
 
   const staff = await requireStaff(req);
   if (staff instanceof NextResponse) return staff;

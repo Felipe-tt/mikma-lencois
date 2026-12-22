@@ -7,14 +7,13 @@ import { readJson } from '@/lib/body';
 import { DEVICE_COOKIE } from '@/lib/staffDevices';
 import { isDeviceId } from '@/lib/userDevices';
 import { pushDeviceKey, tokensToReplace } from '@/lib/push/pushTokens';
+import { isDocId } from '@/lib/docId';
 
-const saveSchema = z.object({
-  token: z.string().min(20).max(4096),
-});
-
-const deleteSchema = z.object({
-  token: z.string().min(20).max(4096),
-});
+// Token do FCM: letras, números, "_", "-" e ":", com folga no tamanho. O
+// token vira id de documento: com "/" ele apontava para uma subcoleção.
+const tokenSchema = z.string().regex(/^[A-Za-z0-9_:-]{20,1024}$/).refine(isDocId);
+const saveSchema = z.object({ token: tokenSchema });
+const deleteSchema = z.object({ token: tokenSchema });
 
 // Só seller/admin podem se cadastrar para push, essa notificação é
 // exclusivamente para o vendor, nunca para o comprador.
@@ -40,11 +39,37 @@ export async function POST(req: NextRequest) {
   const { token } = parsed.data;
   const uid = auth.decoded.uid;
 
-  // Tokens antigos do MESMO aparelho saem antes de salvar o novo: o token
-  // velho pode continuar válido por um tempo e receber a notificação em
-  // dobro. Os dos outros aparelhos da pessoa ficam (ver pushTokens.ts).
   const deviceCookie = req.cookies.get(DEVICE_COOKIE)?.value;
   const device = isDeviceId(deviceCookie) ? pushDeviceKey(deviceCookie) : null;
+
+  // Um documento por token (não por uid), o mesmo vendor pode ter o token
+  // trocado ao reinstalar/limpar o navegador; guardamos por token para
+  // permitir múltiplos dispositivos por vendor sem duplicar envio.
+  // Token que já é de outra pessoa da equipe só muda de dono no mesmo
+  // aparelho (cookie mikma_dev, HttpOnly): quem soubesse o token de um
+  // colega tomava o documento e depois o apagava, e o celular dele parava
+  // de receber o aviso de pedido.
+  const ref = adminDb.collection('pushTokens').doc(token);
+  const taken = await adminDb.runTransaction(async (tx) => {
+    const cur = (await tx.get(ref)).data();
+    if (cur && cur.uid !== uid && !(device && cur.device === device)) return true;
+    tx.set(ref, {
+      uid,
+      role: (auth.decoded as { role?: string }).role ?? 'seller',
+      token,
+      ...(device ? { device } : {}),
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    return false;
+  });
+  if (taken) {
+    return NextResponse.json({ error: 'Este aparelho está cadastrado em outra conta da equipe.' }, { status: 409 });
+  }
+
+  // Tokens antigos do MESMO aparelho saem depois de salvar o novo: o token
+  // velho pode continuar válido por um tempo e receber a notificação em
+  // dobro. Os dos outros aparelhos da pessoa ficam (ver pushTokens.ts).
   const mineSnap = await adminDb
     .collection('pushTokens')
     .where('uid', '==', uid)
@@ -59,18 +84,6 @@ export async function POST(req: NextRequest) {
     for (const id of replaced) batch.delete(adminDb.collection('pushTokens').doc(id));
     await batch.commit();
   }
-
-  // Um documento por token (não por uid), o mesmo vendor pode ter o token
-  // trocado ao reinstalar/limpar o navegador; guardamos por token para
-  // permitir múltiplos dispositivos por vendor sem duplicar envio.
-  await adminDb.collection('pushTokens').doc(token).set({
-    uid,
-    role: (auth.decoded as { role?: string }).role ?? 'seller',
-    token,
-    ...(device ? { device } : {}),
-    createdAt: FieldValue.serverTimestamp(),
-    updatedAt: FieldValue.serverTimestamp(),
-  }, { merge: true });
 
   return NextResponse.json({ ok: true });
 }

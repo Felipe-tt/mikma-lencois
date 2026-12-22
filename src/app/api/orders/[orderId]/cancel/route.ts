@@ -8,9 +8,11 @@ import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { invalidDocId, isDocId } from '@/lib/docId';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
+  if (!isDocId(orderId)) return invalidDocId();
   const decoded = await requireTrustedUser(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;

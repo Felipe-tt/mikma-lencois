@@ -28,6 +28,16 @@ const MUTED = '#705A48';
 const SOFT = '#7A6656';
 const LINK = '#9A4A28';
 
+/**
+ * Endereço para href de e-mail: só http(s) e mailto, já escapado para o
+ * atributo. escapeHtml sozinho deixava passar "javascript:" e "data:", que
+ * alguns clientes de e-mail (e a versão no navegador) abrem ao clicar.
+ */
+export function emailHref(url: string): string {
+  const u = String(url ?? '').trim();
+  return /^(https?:\/\/|mailto:)/i.test(u) ? escapeHtml(u) : '#';
+}
+
 interface LayoutOptions {
   /** Texto pequeno extra no rodapé (ex: aviso de e-mail automático nos e-mails de conta). */
   footerNote?: string;
@@ -70,8 +80,8 @@ ${preheaderHtml}
     <p style="margin:0;font-size:12px;color:${MUTED};text-align:center;line-height:1.7;">
       ${replyHint ? 'Dúvidas? Responda este e-mail ou escreva para ' : 'Dúvidas? Escreva para '}<a href="mailto:${CONTACT_EMAIL}" style="color:${LINK};text-decoration:none;">${CONTACT_EMAIL}</a>
       &nbsp;·&nbsp;<a href="${BASE_URL}" style="color:${LINK};text-decoration:none;">mikma.com.br</a>
-      ${footerNote ? `<br><span style="color:${MUTED};">${footerNote}</span>` : ''}
-      ${unsubscribeUrl ? `<br><a href="${escapeHtml(unsubscribeUrl)}" style="color:${LINK};">Não quero mais receber estes e-mails</a>` : ''}
+      ${footerNote ? `<br><span style="color:${MUTED};">${escapeHtml(footerNote)}</span>` : ''}
+      ${unsubscribeUrl ? `<br><a href="${emailHref(unsubscribeUrl)}" style="color:${LINK};">Não quero mais receber estes e-mails</a>` : ''}
     </p>
   </td></tr>
 
@@ -82,11 +92,15 @@ ${preheaderHtml}
 </html>`;
 }
 
-/** Bloco de conteúdo com o "eyebrow" (ex: Pedido #X), título e parágrafos. */
+/**
+ * Bloco de conteúdo com o "eyebrow" (ex: Pedido #X), título e parágrafos.
+ * eyebrow e title são TEXTO e saem escapados aqui (o título leva o nome do
+ * cliente); só `html` é HTML, e quem monta escapa o que vier de fora.
+ */
 export function emailSection({ eyebrow, title, html }: { eyebrow?: string; title: string; html: string }): string {
   return `<div style="padding:32px 28px 8px;">
-    ${eyebrow ? `<p style="margin:0 0 4px;font-size:12px;color:${SOFT};letter-spacing:.08em;text-transform:uppercase;">${eyebrow}</p>` : ''}
-    <h1 style="margin:0 0 18px;font-family:Georgia,serif;font-size:26px;font-weight:normal;color:#1E1208;line-height:1.2;">${title}</h1>
+    ${eyebrow ? `<p style="margin:0 0 4px;font-size:12px;color:${SOFT};letter-spacing:.08em;text-transform:uppercase;">${escapeHtml(eyebrow)}</p>` : ''}
+    <h1 style="margin:0 0 18px;font-family:Georgia,serif;font-size:26px;font-weight:normal;color:#1E1208;line-height:1.2;">${escapeHtml(title)}</h1>
     ${html}
   </div>`;
 }
@@ -95,18 +109,18 @@ export function emailParagraph(html: string, { muted = false }: { muted?: boolea
   return `<p style="margin:0 0 14px;font-size:${muted ? 14 : 15}px;color:${muted ? '#705A48' : '#2C1F14'};line-height:1.7;">${html}</p>`;
 }
 
-/** Botão principal em tinta escura (o terracota com texto branco ficava em 3,6:1). */
+/** Botão principal em tinta escura (o terracota com texto branco ficava em 3,6:1). Rótulo é texto (escapado). */
 export function emailCta(label: string, url: string, { secondary = false }: { secondary?: boolean } = {}): string {
   if (secondary) {
     return `<table cellpadding="0" cellspacing="0" style="margin:10px 0 8px;">
     <tr><td style="border:1px solid #1E1208;border-radius:999px;">
-      <a href="${escapeHtml(url)}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:bold;color:#1E1208;text-decoration:none;letter-spacing:.02em;">${label}</a>
+      <a href="${emailHref(url)}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:bold;color:#1E1208;text-decoration:none;letter-spacing:.02em;">${escapeHtml(label)}</a>
     </td></tr>
   </table>`;
   }
   return `<table cellpadding="0" cellspacing="0" style="margin:22px 0 8px;">
     <tr><td style="background:#1E1208;border-radius:999px;">
-      <a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 30px;font-size:14px;font-weight:bold;color:#fff;text-decoration:none;letter-spacing:.02em;">${label}</a>
+      <a href="${emailHref(url)}" style="display:inline-block;padding:14px 30px;font-size:14px;font-weight:bold;color:#fff;text-decoration:none;letter-spacing:.02em;">${escapeHtml(label)}</a>
     </td></tr>
   </table>`;
 }

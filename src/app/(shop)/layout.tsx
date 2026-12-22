@@ -1,5 +1,6 @@
 import { Header } from '@/components/layout/Header';
 import { googleUrl } from '@/lib/googleProfile';
+import { storeLink } from '@/lib/storeLinks';
 import { Footer } from '@/components/layout/Footer';
 import { CookieBanner } from '@/components/layout/CookieBanner';
 import { LoginCheckBanner } from '@/components/layout/LoginCheckBanner';
@@ -28,6 +29,8 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   // Endereço, telefone e perfis da loja, do painel. Completa a loja do layout
   // raiz (mesmo @id) e liga o site ao perfil da empresa no Google, para ele
   // saber que a página oficial é a home e não, por exemplo, os Termos.
+  // Só o link https do Instagram (a regra do banco também confere).
+  const instagram = storeLink('instagramUrl', s.instagramUrl);
   const storeJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Store',
@@ -45,7 +48,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       addressCountry: 'BR',
     },
     // Instagram e o perfil no Google Maps: o Google entende que são a mesma loja.
-    ...((s.instagramUrl || googleUrl(s.googleBusinessUrl)) && { sameAs: [s.instagramUrl, googleUrl(s.googleBusinessUrl)].filter(Boolean) }),
+    ...((instagram || googleUrl(s.googleBusinessUrl)) && { sameAs: [instagram, googleUrl(s.googleBusinessUrl)].filter(Boolean) }),
   };
   return (
     <WhatsAppProvider href={storeWhatsapp(s)} hours={s.businessHours} holiday={s.holidayHours} timeZone={s.businessHoursTimezone}>
@@ -67,7 +70,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         storeCity={s.storeCity}
         storePhone={s.storePhone}
         storeEmail={s.storeEmail}
-        instagramUrl={s.instagramUrl}
+        instagramUrl={instagram}
         whatsappUrl={s.whatsappUrl}
         tagline={s.storeSlogan}
         legalName={identity.legalName}

@@ -16,11 +16,20 @@ import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { emailEnabled, sendEmail } from '@/lib/email';
 import { accountDeletedEmail } from '@/lib/email/accountNoticeEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
+import { hasSecondFactor } from '@/lib/staffMfa';
 
 export async function DELETE(req: NextRequest) {
   const decoded = await requireTrustedUser(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
+
+  // Equipe só apaga a própria conta com a segunda etapa nesta sessão. O
+  // login com senha passa pela checagem do site e fica confiável, então
+  // quem tinha só a senha de quem usa passkey apagava a conta do admin.
+  const role = (decoded as { role?: unknown }).role;
+  if ((role === 'seller' || role === 'admin') && !hasSecondFactor(decoded)) {
+    return NextResponse.json({ error: 'Entre com a passkey ou o app autenticador para excluir a conta.', code: 'mfa_required' }, { status: 403 });
+  }
 
   // Rate limit: 3 tentativas por usuário por hora (evita loop de delete/recriação)
   const key = `delete:${uid}`;
