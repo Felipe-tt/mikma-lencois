@@ -514,6 +514,52 @@ describe('settings/store: parâmetros de dinheiro e sandbox só o admin altera',
     await assertFails(updateDoc(ref, { nfeRtcInicio: '2030-01-01' }));
   });
 
+  it('CRÍTICO: seller só grava os campos da lista; campo novo ou fora dela é recusado', async () => {
+    await seed();
+    const ref = doc(testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore(), 'settings/store');
+    // Campo que ainda não existe (ex.: um parâmetro de dinheiro futuro).
+    await assertFails(updateDoc(ref, { cashbackPct: 50 }));
+    await assertFails(setDoc(ref, { storeName: 'Mikma', cashbackPct: 50 }, { merge: true }));
+    // Taxas da AbacatePay, certificado da nota e campos sem tela no painel.
+    await assertFails(updateDoc(ref, { abacateFeeCardPct3x: 0 }));
+    await assertFails(updateDoc(ref, { abacateFeeCheckedAt: '2030-01-01' }));
+    await assertFails(updateDoc(ref, { nfeCertificado: { validTo: '2099-01-01' } }));
+    await assertFails(updateDoc(ref, { heroSubtitle: 'x' }));
+    await assertFails(updateDoc(ref, { foundedYear: '1900' }));
+    // Um campo fora junto com um permitido derruba a gravação inteira.
+    await assertFails(updateDoc(ref, { storeName: 'Mikma Lençóis', freeShippingMaxLossCents: 0 }));
+  });
+
+  it('seller salva tudo o que a tela dele edita, de uma vez', async () => {
+    await seed();
+    const ref = doc(testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore(), 'settings/store');
+    await assertSucceeds(updateDoc(ref, {
+      storeName: 'Mikma Lençóis', storeSlogan: 's', storeCity: 'Blumenau', storeState: 'SC', storeAddress: 'Rua',
+      storeNumber: '1', storeComplement: '', storeNeighborhood: 'Centro', storeCep: '89010100',
+      storePhone: '47999990000', storeEmail: 'a@b.co', storeCnpj: '05.338.341/0001-95', productOrigin: 'Brasil',
+      instagramUrl: 'https://instagram.com/m', googleBusinessUrl: '', googleReviewUrl: '', whatsappUrl: 'https://wa.me/5547999990000',
+      topbarText: 't', heroLine1: 'a', heroLine2: 'b', heroLine3: 'c', heroTrust1: '1', heroTrust2: '2', heroTrust3: '3', heroTrust4: '4',
+      ctaSloganLine1: 'a', ctaSloganLine2: 'b', ctaBtn1: 'a', ctaBtn2: 'b', featuredTitle: 'f',
+      aboutPara1: 'a', aboutPara2: 'b', aboutPara3: 'c', aboutHeroLine1: 'a', aboutHeroLine2: 'b',
+      aboutStat1Label: 'a', aboutStat1Value: 'b', aboutStat2Label: 'a', aboutStat2Value: 'b', aboutStat3Label: 'a', aboutStat3Value: 'b',
+      aboutWhatsappLabel: 'w', aboutTimelineTitle: 't', aboutTimeline: '[]',
+      sizeGuideRows: '[]', sizeGuideColumns: '[]', sizeGuideNote: 'n', productTrust1: 'a', productTrust2: 'b', productTrust3: 'c',
+      sitePriceMarkupPct: 5, sitePriceRounding: '90', abacateFeeNotice: '', lowStockThreshold: 2,
+      defaultItemWeightKg: 1, defaultWeightsBySize: { casal: 1.1 },
+      originLat: -26.9, originLng: -49.1, originCep: '89042300', localDeliveryRadiusKm: 8, handlingDays: 1, dispatchCutoffTime: '16:00',
+      uberPinEnabled: true, uberPinMinCents: 20000, uberPictureRequired: true, uberSignatureRequired: false, uberUndeliverableAction: 'return',
+      businessHours: '{}', businessHoursTimezone: 'America/Sao_Paulo', holidayHours: '', christmasMode: true,
+      salesPaused: false, salesPausedMessage: '', salesPausedUntil: '',
+    }));
+  });
+
+  it('seller grava o doc inteiro de volta (Pesos padrão) sem mexer no que é do admin', async () => {
+    await seed();
+    const ref = doc(testEnv.authenticatedContext('seller1', { role: 'seller', ...MFA }).firestore(), 'settings/store');
+    const atual = (await getDoc(ref)).data() ?? {};
+    await assertSucceeds(setDoc(ref, { ...atual, defaultWeightsBySize: { casal: 1.2 } }, { merge: true }));
+  });
+
   it('admin altera tudo, inclusive os campos sensíveis', async () => {
     await seed();
     const ref = doc(testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA }).firestore(), 'settings/store');

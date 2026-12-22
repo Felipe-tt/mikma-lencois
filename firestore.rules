@@ -299,35 +299,35 @@ service cloud.firestore {
     // ── Settings ─────────────────────────────────────────────────────────────
     match /settings/{doc} {
       allow read: if true;
-      // Parâmetros que movem dinheiro e os modos sandbox só o admin altera.
-      // Seller continua podendo editar o resto das configurações da loja.
-      // (Antes um seller podia, por exemplo, pôr 99% de desconto no PIX ou
-      // ligar o modo sandbox de pagamento.)
-      function moneyAndSandboxUnchanged() {
-        return request.resource.data.get('abacatePaySandboxMode', false) == resource.data.get('abacatePaySandboxMode', false)
-            && request.resource.data.get('uberDirectSandboxMode', false) == resource.data.get('uberDirectSandboxMode', false)
-            && request.resource.data.get('pixDiscountPct', 0) == resource.data.get('pixDiscountPct', 0)
-            && request.resource.data.get('pixDiscountThresholdCents', 0) == resource.data.get('pixDiscountThresholdCents', 0)
-            && request.resource.data.get('freeShippingThresholdCents', 0) == resource.data.get('freeShippingThresholdCents', 0)
-            && request.resource.data.get('freeShippingMaxLossCents', 0) == resource.data.get('freeShippingMaxLossCents', 0)
-            && request.resource.data.get('uberOverspendMarginCents', 0) == resource.data.get('uberOverspendMarginCents', 0)
-            // A margem em % vale junto com a fixa (a maior das duas, api/delivery).
-            && request.resource.data.get('uberOverspendMarginPct', 0) == resource.data.get('uberOverspendMarginPct', 0)
-            && request.resource.data.get('creditMinOrderCents', 0) == resource.data.get('creditMinOrderCents', 0)
-            // Nota fiscal: dados fiscais e emissão automática, só o admin.
-            && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-              'nfeAutoEmit', 'nfeAutoEmitSince', 'nfeEnvironment', 'nfeCertificado', 'nfeCnpj', 'nfeRazaoSocial', 'nfeIe',
-              'nfeCrt', 'nfeSerie', 'nfeProximoNumero', 'nfeCodMunicipio', 'nfeUfEmitente', 'nfeNcm', 'nfeCsosn',
-              'nfePisCofinsCst', 'nfeCfopInterno', 'nfeCfopInterestadual', 'nfeNaturezaOperacao', 'nfeInfoAdicional',
-              'nfeOrigem', 'nfeDevCfopInterno', 'nfeDevCfopInterestadual', 'nfeDevCsosn', 'nfeDevNaturezaOperacao',
-              // Reforma tributária (IBS/CBS do Simples) e tributos aproximados.
-              'nfeRtcInicio', 'nfeRtcCst', 'nfeRtcClassTrib', 'nfeCAtivSN', 'nfePIBSSN', 'nfePCBSSN', 'nfeTributosAprox',
-              // Taxas da AbacatePay: mexem no preço e no total do cartão.
-              'abacateFeePixCents', 'abacateFeePixInPrice', 'abacateFeeCardFixedCents', 'abacateFeeCardToCustomer',
-              'abacateFeeCheckedAt', 'abacateFeeCardPct1x', 'abacateFeeCardPct2x', 'abacateFeeCardPct3x',
-              'abacateFeeCardPct4x', 'abacateFeeCardPct5x', 'abacateFeeCardPct6x', 'abacateFeeCardPct7x',
-              'abacateFeeCardPct8x', 'abacateFeeCardPct9x', 'abacateFeeCardPct10x', 'abacateFeeCardPct11x',
-              'abacateFeeCardPct12x']);
+      // Vendedor só grava os campos que as telas dele editam (Configurações
+      // e "Pesos padrão" dos Produtos). Lista do que PODE, e não do que não
+      // pode: campo novo nasce só do admin, e quem esquecer de liberar vê o
+      // salvar recusado, em vez de o vendedor ganhar acesso a dinheiro sem
+      // ninguém notar. Ficam com o admin: desconto PIX, frete grátis, mínimo
+      // do cartão, margem da Uber, modos de teste, nota fiscal e taxas da
+      // AbacatePay. Conferida com StoreSettings em src/lib/store-settings.test.ts.
+      function sellerKeysOnly() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          // Dados da loja e links
+          'storeName', 'storeSlogan', 'storeCity', 'storeState', 'storeAddress', 'storeNumber',
+          'storeComplement', 'storeNeighborhood', 'storeCep', 'storePhone', 'storeEmail', 'storeCnpj',
+          'productOrigin', 'instagramUrl', 'googleBusinessUrl', 'googleReviewUrl', 'whatsappUrl',
+          // Textos do site
+          'topbarText', 'heroLine1', 'heroLine2', 'heroLine3',
+          'heroTrust1', 'heroTrust2', 'heroTrust3', 'heroTrust4',
+          'ctaSloganLine1', 'ctaSloganLine2', 'ctaBtn1', 'ctaBtn2', 'featuredTitle',
+          'aboutPara1', 'aboutPara2', 'aboutPara3', 'aboutHeroLine1', 'aboutHeroLine2',
+          'aboutStat1Label', 'aboutStat1Value', 'aboutStat2Label', 'aboutStat2Value',
+          'aboutStat3Label', 'aboutStat3Value', 'aboutWhatsappLabel', 'aboutTimelineTitle', 'aboutTimeline',
+          'sizeGuideRows', 'sizeGuideColumns', 'sizeGuideNote', 'productTrust1', 'productTrust2', 'productTrust3',
+          // Produtos, preço no site e aviso da taxa (o "Entendi" apaga)
+          'sitePriceMarkupPct', 'sitePriceRounding', 'abacateFeeNotice', 'lowStockThreshold',
+          'defaultItemWeightKg', 'defaultWeightsBySize',
+          // Entrega, horários e pausa de vendas
+          'originLat', 'originLng', 'originCep', 'localDeliveryRadiusKm', 'handlingDays', 'dispatchCutoffTime',
+          'uberPinEnabled', 'uberPinMinCents', 'uberPictureRequired', 'uberSignatureRequired', 'uberUndeliverableAction',
+          'businessHours', 'businessHoursTimezone', 'holidayHours', 'christmasMode',
+          'salesPaused', 'salesPausedMessage', 'salesPausedUntil']);
       }
       // Links da loja (rodapé, manutenção, dados para o Google, e-mails): o
       // painel grava pelo navegador, então a conferência fica aqui também.
@@ -352,7 +352,7 @@ service cloud.firestore {
                     && storeLinksOk(request.resource.data.keys().toSet());
       allow delete: if doc != 'googleRating' && hasRole('admin');
       allow update: if doc != 'googleRating'
-                    && (hasRole('admin') || (hasRole('seller') && moneyAndSandboxUnchanged()))
+                    && (hasRole('admin') || (hasRole('seller') && sellerKeysOnly()))
                     && storeLinksOk(request.resource.data.diff(resource.data).affectedKeys());
     }
 

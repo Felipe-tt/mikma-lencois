@@ -50,6 +50,8 @@ export const USERS = {
   equipe7: { email: 'equipe7@e2e.mikma', password: 'senha-e2e-123', name: 'Equipe 7', role: 'admin' },
   // Equipe da acessibilidade (acessibilidade.spec.ts): uma passkey por variação.
   equipe8: { email: 'equipe8@e2e.mikma', password: 'senha-e2e-123', name: 'Equipe 8', role: 'admin' },
+  // Vendedor (não admin) que salva as Configurações (configuracoes-vendedor.spec.ts).
+  vendedor: { email: 'vendedor@e2e.mikma', password: 'senha-e2e-123', name: 'Vendedor E2E', role: 'seller' },
   // Para este CEP a API dos Correios simulada responde "fora do ar".
   semCorreios: { email: 'sem-correios@e2e.mikma', password: 'senha-e2e-123', name: 'Carla Reis', role: 'customer', cpf: '93541134780', address: { cep: '04538133', street: 'Avenida Brigadeiro Faria Lima', number: '3477', neighborhood: 'Itaim Bibi', city: 'São Paulo', state: 'SP' } },
 };
