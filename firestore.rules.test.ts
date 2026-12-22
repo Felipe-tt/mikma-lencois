@@ -562,6 +562,22 @@ describe('orderRisk/{orderId}: avaliação de golpe só a equipe lê', () => {
   });
 });
 
+describe('reservaCliente/{id}: trava do teto de peças reservadas', () => {
+  it('CRÍTICO: nem o dono nem a equipe leem, criam ou apagam a trava pelo client SDK', async () => {
+    const buyer = testEnv.authenticatedContext('buyer1', { role: 'buyer' });
+    const admin = testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'reservaCliente/buyer1'), { at: serverTimestamp(), expireAt: Timestamp.fromMillis(Date.now() + 60_000) });
+    });
+    await assertFails(getDoc(doc(buyer.firestore(), 'reservaCliente/buyer1')));
+    await assertFails(getDocs(collection(buyer.firestore(), 'reservaCliente')));
+    await assertFails(getDoc(doc(admin.firestore(), 'reservaCliente/buyer1')));
+    await assertFails(setDoc(doc(buyer.firestore(), 'reservaCliente/cpf_abc'), { at: serverTimestamp() }));
+    await assertFails(updateDoc(doc(buyer.firestore(), 'reservaCliente/buyer1'), { expireAt: Timestamp.fromMillis(0) }));
+    await assertFails(deleteDoc(doc(buyer.firestore(), 'reservaCliente/buyer1')));
+  });
+});
+
 describe('settings/store: parâmetros de dinheiro e sandbox só o admin altera', () => {
   const seed = () =>
     testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -627,6 +643,8 @@ describe('settings/store: parâmetros de dinheiro e sandbox só o admin altera',
     await assertFails(updateDoc(ref, { nfeCertificado: { validTo: '2099-01-01' } }));
     await assertFails(updateDoc(ref, { heroSubtitle: 'x' }));
     await assertFails(updateDoc(ref, { foundedYear: '1900' }));
+    // Teto de peças reservadas por cliente: só o admin muda.
+    await assertFails(updateDoc(ref, { maxReservedUnitsPerCustomer: 2000 }));
     // Um campo fora junto com um permitido derruba a gravação inteira.
     await assertFails(updateDoc(ref, { storeName: 'Mikma Lençóis', freeShippingMaxLossCents: 0 }));
   });
@@ -673,6 +691,7 @@ describe('settings/store: parâmetros de dinheiro e sandbox só o admin altera',
     const ref = doc(testEnv.authenticatedContext('admin1', { role: 'admin', ...MFA }).firestore(), 'settings/store');
     await assertSucceeds(updateDoc(ref, { pixDiscountPct: 12, abacatePaySandboxMode: true }));
     await assertSucceeds(updateDoc(ref, { nfeAutoEmit: true, nfeEnvironment: 'producao' }));
+    await assertSucceeds(updateDoc(ref, { maxReservedUnitsPerCustomer: 12 }));
   });
 
   it('CRÍTICO: tokens da nota fiscal (secureConfig) ninguém lê pelo app', async () => {
