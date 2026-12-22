@@ -16,6 +16,7 @@ import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
 import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 
 
 /** Mesmo prazo do cron expire-orders: depois disso o pedido é cancelado. */
@@ -118,6 +119,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     }
   }
   if (order.status === 'payment_expired') {
+    // O pedido volta a segurar estoque: vale o mesmo teto de pendentes da
+    // criação. Sem isso, pedidos vencidos reativados um a um passavam do
+    // teto e uma conta segurava mais estoque do que a criação deixa.
+    const pending = await adminDb.collection('orders')
+      .where('userId', '==', uid)
+      .where('status', '==', 'pending_payment')
+      .limit(MAX_PENDING_ORDERS_PER_USER)
+      .get();
+    if (pending.size >= MAX_PENDING_ORDERS_PER_USER) {
+      return NextResponse.json(
+        { error: 'Você já tem pedidos aguardando pagamento. Conclua ou cancele um deles para pagar este.' },
+        { status: 409 }
+      );
+    }
     const invSnaps = await Promise.all(stockLines.map(l => adminDb.collection('inventory').doc(l.sku).get()));
     for (let i = 0; i < stockLines.length; i++) {
       const inv = invSnaps[i];
