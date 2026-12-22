@@ -122,7 +122,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
         label="Mostrar o horário de fim de ano"
         checked={h.on}
         onChange={on => save({ on })}
-        hint="Aparece numa linha discreta na página inicial, que abre os dias. Vale também para o aberto agora do rodapé, o WhatsApp e o prazo de retirada e entrega local. Some sozinho depois da volta."
+        hint="Aparece como um aviso curto na página inicial: se a loja está aberta, quando fecha, quando volta e os dias com horário diferente. Vale também para o aberto agora do rodapé, o WhatsApp e o prazo de retirada e entrega local. Some sozinho depois da volta."
       />
 
       {h.on && (
@@ -295,7 +295,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
 
           <TA label="Recado (opcional)" value={h.note} onChange={note => save({ note: note.slice(0, 200) })} rows={2}
             placeholder="Se não puder vir nesse horário, chame no WhatsApp que a gente combina."
-            hint="Aparece embaixo dos dias, junto do botão do WhatsApp." />
+            hint="Aparece no fim do aviso, junto do link do WhatsApp." />
         </>
       )}
     </div>

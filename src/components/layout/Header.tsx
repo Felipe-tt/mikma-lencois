@@ -16,7 +16,6 @@ import { useOverlay } from '@/lib/hooks/useOverlay';
 import { SearchSuggestions } from '@/components/layout/SearchSuggestions';
 import { CATEGORIES } from '@/lib/productOptions';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { ChristmasLights, SantaHat } from '@/components/christmas/ChristmasDecor';
 import { christmasCountdownText } from '@/lib/christmas';
 import { useNow } from '@/lib/hooks/useClientOnly';
 
@@ -131,20 +130,19 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
     <>
       {/* ── Topbar ──────────────────────────────────────────────── */}
       {christmas ? (
-        // Natal: contagem para o Natal na frente do aviso da loja.
-        // No celular as duas frases não cabem numa linha: elas se revezam.
-        <div className="natal-topbar theme-locked flex items-center justify-center px-4 py-2 text-[10px] font-semibold tracking-[0.2em] text-white/90 uppercase">
-          <span aria-hidden="true" className="natal-twinkle mr-2 shrink-0">✦</span>
-          <span className={topbarText ? 'natal-alterna grid min-w-0 text-center sm:block' : 'min-w-0 truncate'}>
-            <span className="truncate">{now === null ? 'Natal Mikma' : christmasCountdownText(now)}</span>
-            {topbarText && <span className="truncate text-white/65"><span className="hidden sm:inline"> · </span>{topbarText}</span>}
-          </span>
-          <span aria-hidden="true" className="natal-twinkle ml-2 shrink-0 [animation-delay:1.1s]">✦</span>
-        </div>
+        // Natal: a mesma faixa de sempre, com a contagem para o Natal na
+        // frente do aviso da loja. No celular não cabem as duas frases: fica
+        // o aviso da loja (pausa nas vendas, frete), que é o que muda a compra.
+        // aside: a faixa fica fora do cabeçalho e, sem marco, o leitor de tela
+        // (e o axe) a deixavam solta na página.
+        <aside aria-label="Aviso da loja" className="theme-locked truncate bg-ink px-4 py-2 text-center text-[10px] font-medium tracking-[0.22em] text-paper/55 uppercase">
+          <span className={`text-paper/80 ${topbarText ? 'max-sm:hidden' : ''}`}>{now === null ? 'Natal Mikma' : christmasCountdownText(now)}</span>
+          {topbarText && <><span className="max-sm:hidden"> · </span>{topbarText}</>}
+        </aside>
       ) : topbarText && (
-        <div className="theme-locked bg-ink py-2 text-center text-[10px] font-medium tracking-[0.22em] text-paper/55 uppercase">
+        <aside aria-label="Aviso da loja" className="theme-locked bg-ink py-2 text-center text-[10px] font-medium tracking-[0.22em] text-paper/55 uppercase">
           {topbarText}
-        </div>
+        </aside>
       )}
 
       {/* ── Main header ─────────────────────────────────────────── */}
@@ -165,7 +163,6 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
           {/* Logo */}
           <NavLink href="/" className="relative mr-auto shrink-0 md:mr-0">
             <BrandLogo alt="Mikma Lençóis – início" className="h-8 w-auto object-contain" />
-            {christmas && <SantaHat className="top-[-13px] left-[22px] w-[30px]" />}
           </NavLink>
 
           {/* Desktop nav, right next to the logo */}
@@ -327,8 +324,6 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
             </div>
           </div>
         )}
-
-        {christmas && <ChristmasLights />}
       </header>
 
       {/* ── Mobile drawer ──────────────────────────────────────────── */}

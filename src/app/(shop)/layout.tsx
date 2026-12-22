@@ -13,7 +13,6 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { WhatsAppProvider, WhatsAppFloat } from '@/components/contact/WhatsApp';
 import { storeWhatsapp } from '@/lib/whatsapp';
 import { pauseNotice } from '@/lib/salesPause';
-import { Snowfall } from '@/components/christmas/Snowfall';
 import { ChristmasProvider } from '@/components/christmas/ChristmasContext';
 
 // Prerender parcial (cacheComponents): o layout sai no HTML estático com as
@@ -83,7 +82,6 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         christmas={s.christmasMode}
         googleRating={googleRating}
       />
-      {s.christmasMode && <Snowfall />}
       <WhatsAppFloat />
       <CookieBanner />
     </div>

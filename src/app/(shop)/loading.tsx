@@ -12,7 +12,7 @@ export default function ShopLoading() {
           texto por cima), então o esqueleto também tem a mesma altura. */}
       <section aria-hidden="true" className="natal-hero natal-only theme-locked">
         <div className="container-shop flex min-h-[clamp(440px,68vh,640px)] flex-col items-center justify-center gap-5 py-16 sm:py-20">
-          <div className="h-7 w-36 animate-pulse rounded-full bg-white/15" />
+          <div className="h-3 w-28 animate-pulse rounded-full bg-white/15" />
           <div className="h-[clamp(5rem,13vw,10rem)] w-[80%] max-w-[640px] animate-pulse rounded-xl bg-white/15" />
           <div className="h-12 w-52 animate-pulse rounded-full bg-white/20" />
         </div>
