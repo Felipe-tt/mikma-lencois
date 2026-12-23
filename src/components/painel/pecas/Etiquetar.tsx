@@ -116,7 +116,7 @@ export function Etiquetar({ inicio }: { inicio?: EtiquetarInicio | null }) {
             <div className="mt-4 grid gap-2">
               {origens.map(o => (
                 <label key={String(o.existente)}
-                  className="border-mist flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 transition-all has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-paper">
+                  className="border-mist flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 transition-[background-color,border-color,color] has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-paper">
                   <input type="radio" name="origem" checked={existente === o.existente} onChange={() => setExistente(o.existente)} className="peer sr-only" />
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-current">
                     <span className={`h-3 w-3 rounded-full bg-current ${existente === o.existente ? '' : 'opacity-0'}`} />

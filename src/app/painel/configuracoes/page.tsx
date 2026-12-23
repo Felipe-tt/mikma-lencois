@@ -325,7 +325,7 @@ export default function ConfiguracoesPage() {
             desc="Como sua loja aparece para os clientes"
             onPreview={() => setPreview('footer')}
           >
-            <F label="Nome da loja" placeholder="Mikma Lençóis"
+            <F label="Nome da loja" autoComplete="organization" placeholder="Mikma Lençóis"
               value={settings.storeName} onChange={v => set('storeName', v)} />
             <F label="Slogan" hint="Uma frase curta que resume o que você faz"
               value={settings.storeSlogan} onChange={v => set('storeSlogan', v)}
@@ -348,24 +348,24 @@ export default function ConfiguracoesPage() {
 
           <Card icon="pin" title="Onde você fica" desc="Endereço físico da sua loja, usado também para gerar etiquetas de envio" onPreview={() => setPreview('sobre')}>
             <Row>
-              <F label="Rua" value={settings.storeAddress} onChange={v => set('storeAddress', v)} placeholder="Rua das Flores" />
-              <F label="Número" inputMode="numeric" value={settings.storeNumber} onChange={v => set('storeNumber', v)} placeholder="123" />
+              <F label="Rua" autoComplete="address-line1" value={settings.storeAddress} onChange={v => set('storeAddress', v)} placeholder="Rua das Flores" />
+              <F label="Número" inputMode="numeric" autoComplete="off" value={settings.storeNumber} onChange={v => set('storeNumber', v)} placeholder="123" />
             </Row>
-            <F label="Complemento (opcional)" value={settings.storeComplement} onChange={v => set('storeComplement', v)} placeholder="Sala 2, fundos, etc." />
+            <F label="Complemento (opcional)" autoComplete="address-line3" value={settings.storeComplement} onChange={v => set('storeComplement', v)} placeholder="Sala 2, fundos, etc." />
             <Row>
-              <F label="Bairro" value={settings.storeNeighborhood} onChange={v => set('storeNeighborhood', v)} placeholder="Centro" />
-              <F label="CEP" inputMode="numeric" value={settings.storeCep} onChange={v => set('storeCep', maskCep(v))}
+              <F label="Bairro" autoComplete="address-level3" value={settings.storeNeighborhood} onChange={v => set('storeNeighborhood', v)} placeholder="Centro" />
+              <F label="CEP" inputMode="numeric" autoComplete="postal-code" value={settings.storeCep} onChange={v => set('storeCep', maskCep(v))}
                 placeholder="89000-000" maxLength={9}
                 hint={!settings.storeCep ? undefined : isValidCep(settings.storeCep) ? 'CEP válido' : 'CEP incompleto'} />
             </Row>
             <Row>
-              <F label="Cidade" value={settings.storeCity} onChange={v => set('storeCity', v)} placeholder="Blumenau" />
-              <F label="Estado" value={settings.storeState} onChange={v => set('storeState', v.toUpperCase().slice(0, 2))} placeholder="SC" maxLength={2} />
+              <F label="Cidade" autoComplete="address-level2" value={settings.storeCity} onChange={v => set('storeCity', v)} placeholder="Blumenau" />
+              <F label="Estado" autoComplete="address-level1" value={settings.storeState} onChange={v => set('storeState', v.toUpperCase().slice(0, 2))} placeholder="SC" maxLength={2} />
             </Row>
           </Card>
 
           <Card icon="phone" title="Como te chamam?" desc="Formas de contato que aparecem no site" onPreview={() => setPreview('footer')}>
-            <F label="WhatsApp" type="tel" value={settings.storePhone} onChange={v => set('storePhone', maskPhone(v))}
+            <F label="WhatsApp" type="tel" autoComplete="tel-national" value={settings.storePhone} onChange={v => set('storePhone', maskPhone(v))}
               placeholder="(47) 99999-0000" maxLength={15}
               hint={!settings.storePhone ? 'Número principal de atendimento' : isValidPhone(settings.storePhone) ? 'Número principal de atendimento' : 'Telefone incompleto'} />
             <F label="Link do WhatsApp" type="url" value={settings.whatsappUrl ?? ''} onChange={v => set('whatsappUrl', v)}
@@ -373,7 +373,7 @@ export default function ConfiguracoesPage() {
               hint={settings.whatsappUrl && !isValidStoreLink('whatsappUrl', normalizeStoreLink(settings.whatsappUrl))
                 ? 'O link precisa começar com https://wa.me/ ou https://api.whatsapp.com/'
                 : 'Cole o link gerado em wa.me, é o botão "Falar no WhatsApp"'} />
-            <F label="E-mail" type="email" value={settings.storeEmail} onChange={v => set('storeEmail', v)} placeholder="contato@minhaloja.com.br"
+            <F label="E-mail" type="email" autoComplete="email" value={settings.storeEmail} onChange={v => set('storeEmail', v)} placeholder="contato@minhaloja.com.br"
               hint={!settings.storeEmail || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.storeEmail) ? undefined : 'E-mail incompleto'} />
             <F label="Instagram (opcional)" type="url" value={settings.instagramUrl ?? ''} onChange={v => set('instagramUrl', v)}
               placeholder="https://instagram.com/mikmalencois"
@@ -410,7 +410,7 @@ export default function ConfiguracoesPage() {
                   { value: 'America/Rio_Branco', label: 'Acre (GMT-5)' },
                   { value: 'America/Noronha', label: 'Fernando de Noronha (GMT-2)' },
                 ]}
-                triggerClassName="w-full border border-mist bg-white dark:bg-warm px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-clay-l/20 rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-ink/20 transition-all"
+                triggerClassName="w-full border border-mist bg-white dark:bg-warm px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-clay-l/20 rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-ink/20 transition-[border-color,box-shadow]"
               />
             </div>
           </Card>
@@ -572,7 +572,7 @@ export default function ConfiguracoesPage() {
         <div className="flex flex-col gap-5">
 
           <Card icon="produto" title="De onde você envia?" desc="Endereço de onde seus produtos saem, usado para calcular o frete automaticamente">
-            <F label="CEP de envio" inputMode="numeric" value={settings.originCep} onChange={v => set('originCep', v)}
+            <F label="CEP de envio" inputMode="numeric" autoComplete="postal-code" value={settings.originCep} onChange={v => set('originCep', v)}
               placeholder="89000-000" hint="CEP do seu estoque ou loja física" />
             <Num label="Raio de entrega rápida (km)"
               value={settings.localDeliveryRadiusKm} onChange={v => set('localDeliveryRadiusKm', v)}

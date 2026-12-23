@@ -68,16 +68,17 @@ function examplePlaceholder(p?: string) {
 // inputMode/type certos trazem o teclado certo no celular (números pro
 // CEP, telefone pro WhatsApp, @ pro e-mail); antes todo campo abria o
 // teclado de letras.
-export function F({ label, value, onChange, hint, placeholder, maxLength, type='text', inputMode }: {
+export function F({ label, value, onChange, hint, placeholder, maxLength, type='text', inputMode, autoComplete }: {
   label:string; value:string; onChange:(v:string)=>void;
   hint?:string; placeholder?:string; maxLength?:number; type?:string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
+  autoComplete?: string;
 }) {
   const id = useId();
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-mid">{label}</label>
-      <input id={id} type={type} inputMode={inputMode} value={value} onChange={e=>onChange(e.target.value)}
+      <input id={id} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value} onChange={e=>onChange(e.target.value)}
         placeholder={examplePlaceholder(placeholder)} maxLength={maxLength}
         {...(type === 'url' || type === 'email' ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
         className="panel-input placeholder:text-faint/60 placeholder:italic" />
@@ -255,7 +256,7 @@ export function TableEditor({ colsJson, rowsJson, onRowsChange, measures = false
         </div>
       ))}
       <button onClick={() => onRowsChange(JSON.stringify([...rows, Object.fromEntries(cols.map(c=>[c,'']))]))}
-        className="mt-1 border-2 border-dashed border-clay-l/25 py-2.5 text-[12px] font-semibold text-clay transition-all hover:border-clay-l/50 hover:bg-clay-l/5">
+        className="mt-1 border-2 border-dashed border-clay-l/25 py-2.5 text-[12px] font-semibold text-clay transition-[background-color,border-color] hover:border-clay-l/50 hover:bg-clay-l/5">
         + Adicionar linha
       </button>
     </div>
@@ -293,7 +294,7 @@ export function TimelineEditor({ value, onChange }: { value:string; onChange:(v:
         </div>
       ))}
       <button onClick={()=>upd([...items,{year:'',label:'',desc:''}])}
-        className="border-2 border-dashed border-clay-l/30 py-3 text-[13px] font-semibold text-clay transition-all hover:bg-clay-l/5">
+        className="border-2 border-dashed border-clay-l/30 py-3 text-[13px] font-semibold text-clay transition-colors hover:bg-clay-l/5">
         + Adicionar marco
       </button>
     </div>

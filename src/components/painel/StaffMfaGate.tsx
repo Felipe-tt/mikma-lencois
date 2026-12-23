@@ -169,7 +169,7 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
                                 <span className={`absolute inset-x-0 top-0 bg-clay transition-[height] duration-500 ${done ? 'h-full' : 'h-0'}`} />
                               </span>
                             )}
-                            <span className={`relative z-[1] flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-full text-[12px] font-semibold transition-all duration-300 ${
+                            <span className={`relative z-[1] flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-full text-[12px] font-semibold transition-[background-color,color,box-shadow,scale] duration-300 ${
                               done ? 'scale-105 bg-emerald-500 text-white ring-0'
                                 : active ? 'mfa-active bg-clay text-paper'
                                 : 'bg-paper text-clay shadow-card ring-1 ring-clay/25'}`}>
@@ -213,9 +213,9 @@ export function StaffMfaGate({ onHold }: { onHold?: (hold: boolean) => void } = 
                     </div>
 
                     <button onClick={() => { setUseApp(true); setError(''); }} disabled={busy || success}
-                      className="border mfa-rise group mt-6 flex w-full items-center gap-3 rounded-2xl border-dashed border-mist-d/70 px-4 py-3 text-left transition-all duration-200 hover:-translate-y-px hover:border-clay-l/50 hover:bg-warm/50 disabled:opacity-50"
+                      className="border mfa-rise group mt-6 flex w-full items-center gap-3 rounded-2xl border-dashed border-mist-d/70 px-4 py-3 text-left transition-[background-color,border-color,opacity,translate] duration-200 hover:-translate-y-px hover:border-clay-l/50 hover:bg-warm/50 disabled:opacity-50"
                       style={delay(800)}>
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warm text-mid transition-all duration-300 group-hover:rotate-[-8deg] group-hover:text-clay"><IconMobile size={17} /></span>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warm text-mid transition-[color,rotate] duration-300 group-hover:rotate-[-8deg] group-hover:text-clay"><IconMobile size={17} /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-[13px] font-medium text-ink">Prefiro um app autenticador</span>
                         <span className="block text-[11.5px] text-faint">Código de 6 dígitos a cada login</span>
@@ -345,7 +345,7 @@ function PasskeyArt({ busy, success }: { busy: boolean; success: boolean }) {
           <div className="bg-paper relative h-full w-full rounded-[22px] p-[5px] shadow-[0_18px_40px_-14px_rgba(40,20,5,0.45)] ring-1 ring-ink/10">
             <div className="relative flex h-full w-full flex-col items-center overflow-hidden rounded-[17px] bg-gradient-to-b from-warm to-paper">
               <span className="mt-2 h-[5px] w-7 rounded-full bg-ink/80" />
-              <span className={`relative mt-6 flex h-11 w-11 items-center justify-center rounded-2xl text-white transition-all duration-500 lg:mt-8 lg:h-12 lg:w-12 ${
+              <span className={`relative mt-6 flex h-11 w-11 items-center justify-center rounded-2xl text-white transition-[background-color,box-shadow,scale] duration-500 lg:mt-8 lg:h-12 lg:w-12 ${
                 success ? 'scale-110 bg-emerald-500 shadow-[0_8px_20px_-6px_rgba(16,185,129,0.8)]' : 'mfa-glow bg-clay'} ${busy ? 'animate-pulse' : ''}`}>
                 {success ? <IconCheck size={24} strokeWidth={2.8} className="mfa-pop" /> : <IconKey size={22} strokeWidth={2} />}
               </span>

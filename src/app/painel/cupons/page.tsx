@@ -18,9 +18,11 @@ type Coupon = {
   minOrderCents: number; maxUses: number; usedCount: number; active: boolean; expiresAt?: CouponExpiry;
   maxUsesPerCustomer?: number | null; firstPurchaseOnly?: boolean;
 };
-type FormState = { code: string; type: 'percent' | 'fixed'; value: number; minOrderReais: number; maxUses: number; expiresAt: string; perCustomer: number; firstPurchaseOnly: boolean };
+// Os números ficam como texto enquanto a pessoa digita: guardados como
+// Number, apagar o campo virava 0 na hora e o "0" voltava para a tela.
+type FormState = { code: string; type: 'percent' | 'fixed'; value: string; minOrderReais: string; maxUses: string; expiresAt: string; perCustomer: number; firstPurchaseOnly: boolean };
 /** perCustomer 0 = sem limite por cliente. Novo cupom: 1 uso por cliente. */
-const EMPTY: FormState = { code: '', type: 'percent', value: 10, minOrderReais: 0, maxUses: 100, expiresAt: '', perCustomer: 1, firstPurchaseOnly: false };
+const EMPTY: FormState = { code: '', type: 'percent', value: '10', minOrderReais: '', maxUses: '100', expiresAt: '', perCustomer: 1, firstPurchaseOnly: false };
 
 /** Hoje em Brasília, no formato do campo de data (AAAA-MM-DD). */
 const todayInBrasilia = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
@@ -49,12 +51,16 @@ export default function CuponsPage() {
     if (!code) { setError('Digite o código do cupom.'); return; }
     // O código vira o ID do documento: "/" ou espaço quebravam o caminho.
     if (!/^[A-Z0-9_-]{3,30}$/.test(code)) { setError('Use só letras, números, - ou _ (de 3 a 30).'); return; }
-    if (!(form.value > 0)) { setError('Digite um valor de desconto maior que zero.'); return; }
-    if (form.type === 'percent' && form.value > 100) { setError('A porcentagem vai até 100%.'); return; }
-    if (!(form.minOrderReais >= 0) || !Number.isInteger(form.maxUses) || form.maxUses < 1) { setError('Confira o pedido mínimo e o limite de usos.'); return; }
+    // Vazio conta como 0 (pedido mínimo vazio = sem mínimo).
+    const value = Number(form.value);
+    const minOrderReais = Number(form.minOrderReais);
+    const maxUses = Number(form.maxUses);
+    if (!(value > 0)) { setError('Digite um valor de desconto maior que zero.'); return; }
+    if (form.type === 'percent' && value > 100) { setError('A porcentagem vai até 100%.'); return; }
+    if (!(minOrderReais >= 0) || !Number.isInteger(maxUses) || maxUses < 1) { setError('Confira o pedido mínimo e o limite de usos.'); return; }
     // Data já passada criava um cupom que nasce vencido.
     if (form.expiresAt && form.expiresAt < todayInBrasilia()) { setError('A data de validade já passou.'); return; }
-    if (form.type === 'fixed' && form.minOrderReais > 0 && form.value > form.minOrderReais) { setError('O desconto não pode ser maior que o pedido mínimo.'); return; }
+    if (form.type === 'fixed' && minOrderReais > 0 && value > minOrderReais) { setError('O desconto não pode ser maior que o pedido mínimo.'); return; }
     setSaving(true); setError('');
     try {
       // IMPORTANTE: o código do cupom precisa ser o ID do documento, é
@@ -73,9 +79,9 @@ export default function CuponsPage() {
         // Valor fixo é guardado em centavos (é assim que o cálculo lê, ver
         // lib/orderPricing). Antes ia em reais: "R$ 20 off" dava R$ 0,20.
         code, type: form.type,
-        value: form.type === 'fixed' ? Math.round(form.value * 100) : form.value,
-        minOrderCents: Math.round(form.minOrderReais * 100),
-        maxUses: form.maxUses, usedCount: 0, active: true,
+        value: form.type === 'fixed' ? Math.round(value * 100) : value,
+        minOrderCents: Math.round(minOrderReais * 100),
+        maxUses, usedCount: 0, active: true,
         maxUsesPerCustomer: form.perCustomer > 0 ? form.perCustomer : null,
         firstPurchaseOnly: form.firstPurchaseOnly,
         // Vale até o fim do dia escolhido no horário de Brasília (só a data
@@ -173,25 +179,25 @@ export default function CuponsPage() {
               <Field label={form.type === 'percent' ? 'Quantos % de desconto?' : 'Quantos R$ de desconto?'} required>
                 {p => (
                   <input {...p} type="number" inputMode={form.type === 'percent' ? 'numeric' : 'decimal'} min={0} value={form.value}
-                    onChange={e => setForm(f => ({ ...f, value: Number(e.target.value) }))}
+                    onChange={e => setForm(f => ({ ...f, value: e.target.value }))}
                     className="panel-input" />
                 )}
               </Field>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Valor mínimo do pedido (R$)" hint="Deixe 0 para não exigir mínimo.">
+              <Field label="Valor mínimo do pedido (R$)" hint="Deixe vazio para não exigir mínimo.">
                 {p => (
                   <input {...p} type="number" inputMode="decimal" min={0} value={form.minOrderReais}
-                    onChange={e => setForm(f => ({ ...f, minOrderReais: Number(e.target.value) }))}
-                    placeholder="0 = sem mínimo"
+                    onChange={e => setForm(f => ({ ...f, minOrderReais: e.target.value }))}
+                    placeholder="Sem mínimo"
                     className="panel-input" />
                 )}
               </Field>
               <Field label="Quantas vezes pode ser usado?">
                 {p => (
                   <input {...p} type="number" inputMode="numeric" min={1} value={form.maxUses}
-                    onChange={e => setForm(f => ({ ...f, maxUses: Number(e.target.value) }))}
+                    onChange={e => setForm(f => ({ ...f, maxUses: e.target.value }))}
                     className="panel-input" />
                 )}
               </Field>
@@ -226,13 +232,13 @@ export default function CuponsPage() {
               )}
             </Field>
 
-            {form.code && form.value > 0 && (
+            {form.code && Number(form.value) > 0 && (
               <div className="border rounded-xl border-clay-l/20 bg-clay-l/5 px-4 py-3">
                 <p className="text-[12px] text-ink">
                   <IconInfo size={13} className="text-mid" /> <strong>Resumo:</strong> O cupom <strong className="font-mono">{form.code || '...'}</strong> vai dar{' '}
-                  <strong>{form.type === 'percent' ? `${form.value}%` : formatCurrency(Math.round(form.value * 100))} de desconto</strong>
-                  {form.minOrderReais > 0 && ` em pedidos acima de ${formatCurrency(Math.round(form.minOrderReais * 100))}`}
-                  {` e pode ser usado ${form.maxUses} vez${form.maxUses !== 1 ? 'es' : ''}`}
+                  <strong>{form.type === 'percent' ? `${Number(form.value)}%` : formatCurrency(Math.round(Number(form.value) * 100))} de desconto</strong>
+                  {Number(form.minOrderReais) > 0 && ` em pedidos acima de ${formatCurrency(Math.round(Number(form.minOrderReais) * 100))}`}
+                  {Number(form.maxUses) > 0 && ` e pode ser usado ${Number(form.maxUses)} vez${Number(form.maxUses) !== 1 ? 'es' : ''}`}
                   {form.firstPurchaseOnly ? ' (1 vez por cliente, só na primeira compra)'
                     : form.perCustomer > 0 && ` (${form.perCustomer === 1 ? '1 vez' : `${form.perCustomer} vezes`} por cliente)`}
                   {form.expiresAt && ` até ${new Date(form.expiresAt + 'T00:00:00').toLocaleDateString('pt-BR')}`}.

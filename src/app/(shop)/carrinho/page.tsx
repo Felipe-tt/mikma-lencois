@@ -13,6 +13,7 @@ import { doc, onSnapshot, runTransaction, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { formatCurrency } from '@/lib/utils/format';
+import { Rolling } from '@/components/ui/Rolling';
 import { useRouter } from 'next/navigation';
 import type { Cart, CartItem, Product } from '@/types';
 import { lineAvailable } from '@/lib/cartLine';
@@ -134,13 +135,6 @@ export default function CartPage() {
       .then((map: Record<string, number>) => setStockMap(map))
       .catch(() => {}).finally(() => setStockReady(true));
   }, [cart]);
-
-  // "Desfazer" some sozinho depois de alguns segundos.
-  useEffect(() => {
-    if (!lastRemoved) return;
-    const t = setTimeout(() => setLastRemoved(null), 6000);
-    return () => clearTimeout(t);
-  }, [lastRemoved]);
 
   // Depois que o item sai da lista, o foco vai pro botão de remover da
   // linha que ocupou o lugar dele (ou da anterior, ou o título). Sem isso
@@ -377,8 +371,9 @@ export default function CartPage() {
 
   if (loading || cartLoading || (items.length > 0 && !stockReady)) return <CartSkeleton />;
 
+  // "Desfazer" some sozinho em 6 s; o tempo para com o mouse ou o foco nele.
   const undoBar = (
-    <Toast open={!!lastRemoved} from="above-mobile" className="fixed top-[72px] left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 sm:top-auto sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]">
+    <Toast open={!!lastRemoved} duration={6000} onTimeout={() => setLastRemoved(null)} resetKey={lastRemoved} from="above-mobile" className="fixed top-[72px] left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 sm:top-auto sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom))]">
       {/* Arrastar para o lado dispensa o aviso (antes ele não saía). */}
       {lastRemoved && <SwipeToDismiss onDismiss={() => setLastRemoved(null)}
         className="flex items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-5 text-paper shadow-lg">
@@ -387,7 +382,7 @@ export default function CartPage() {
           <span className="text-paper/60"> · {lastRemoved.item.productName}</span>
         </span>
         <button type="button" onClick={undoRemove}
-          className="h-10 shrink-0 rounded-full bg-paper/10 px-4 text-[13px] font-semibold text-paper transition-colors hover:bg-paper/20">
+          className="relative h-10 shrink-0 rounded-full bg-paper/10 px-4 text-[13px] font-semibold text-paper transition-[background-color,scale] after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-[''] hover:bg-paper/20 active:scale-[0.96]">
           Desfazer
         </button>
       </SwipeToDismiss>}
@@ -502,7 +497,7 @@ export default function CartPage() {
                         ? <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>
                         : <svg aria-hidden="true" width="12" height="2" viewBox="0 0 12 2" fill="currentColor"><rect width="12" height="2" rx="1"/></svg>}
                     </button>
-                    <span aria-live="polite" className="tabular-nums w-9 text-center text-sm font-semibold text-ink">{item.quantity}</span>
+                    <span aria-live="polite" className="tabular-nums w-9 text-center text-sm font-semibold text-ink"><Rolling value={item.quantity} /></span>
                     <button
                       type="button"
                       onClick={() => stepQty(item, 1)}
@@ -585,7 +580,7 @@ export default function CartPage() {
                         a conta não fechava com o subtotal). */}
                     <div className="mt-auto flex items-end justify-between gap-3 pt-1">
                       <div>
-                        <p className="font-display tabular-nums text-[1.15rem] leading-none text-ink">{formatCurrency(item.unitPrice * item.quantity)}</p>
+                        <p className="font-display tabular-nums text-[1.15rem] leading-none text-ink"><Rolling value={item.unitPrice * item.quantity}>{formatCurrency(item.unitPrice * item.quantity)}</Rolling></p>
                         {item.quantity > 1 && (
                           <p className="tabular-nums mt-1 text-[11px] text-faint">{item.quantity} × {formatCurrency(item.unitPrice)}</p>
                         )}
@@ -686,7 +681,7 @@ export default function CartPage() {
               <div className="flex flex-col gap-3 px-5 py-4">
                 <div className="flex justify-between text-sm text-mid">
                   <span>Subtotal ({totalItems} {totalItems === 1 ? 'item' : 'itens'})</span>
-                  <span className="font-medium text-ink">{formatCurrency(subtotal)}</span>
+                  <span className="font-medium text-ink"><Rolling value={subtotal}>{formatCurrency(subtotal)}</Rolling></span>
                 </div>
 
                 {coupon && (
@@ -701,7 +696,7 @@ export default function CartPage() {
 
               <div className="border-mist flex items-baseline justify-between border-t px-5 pt-4 pb-4">
                 <span className="text-sm font-semibold text-ink">Total estimado</span>
-                <span className="font-display text-2xl text-ink">{formatCurrency(totalWithShipping)}</span>
+                <span className="font-display text-2xl text-ink"><Rolling value={totalWithShipping}>{formatCurrency(totalWithShipping)}</Rolling></span>
               </div>
               <PaymentHint total={totalWithShipping} subtotal={subtotal} discount={discount} pixRule={pixRule} cardFees={cardFees} cardMin={cardMin} />
 

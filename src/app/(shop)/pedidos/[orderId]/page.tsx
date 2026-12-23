@@ -1,5 +1,6 @@
 'use client';
 import { userMessage } from '@/lib/userMessage';
+import { SwapText } from '@/components/ui/SwapText';
 import { PixPayBlock, PaidCheck } from '@/components/checkout/PIXModal';
 import { groupConsecutiveDays, parseBusinessHours } from '@/lib/business-hours';
 
@@ -881,8 +882,8 @@ function CopyCode({ code }: { code: string }) {
         }}
         className="border inline-flex h-11 items-center gap-1.5 rounded-full border-mist-d px-4 text-[12.5px] font-medium text-ink transition-[border-color,background-color,transform] duration-150 hover:border-ink hover:bg-warm/60 active:scale-[0.97] sm:h-9 sm:px-3.5"
       >
-        {state === 'copied' && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="animate-fade-in text-emerald-700"><polyline points="20 6 9 17 4 12"/></svg>}
-        {state === 'copied' ? 'Copiado' : state === 'failed' ? 'Copie à mão' : 'Copiar'}
+        {state === 'copied' && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-700"><polyline className="check-draw" points="20 6 9 17 4 12"/></svg>}
+        <SwapText show={state === 'copied' ? 'Copiado' : state === 'failed' ? 'Copie à mão' : 'Copiar'} options={['Copiar', 'Copiado', 'Copie à mão']} />
       </button>
       <CopyStatus message={message} />
     </>

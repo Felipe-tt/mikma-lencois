@@ -57,7 +57,7 @@ export function Field({
         <p id={hintId} className="mt-1 text-[11px] leading-relaxed text-faint">{hint}</p>
       )}
       {error && (
-        <p id={errorId} className="mt-1 text-[11px] leading-relaxed text-red-600">{error}</p>
+        <p id={errorId} className="mt-1 text-[11px] leading-relaxed text-red-600 motion-safe:animate-fade-in">{error}</p>
       )}
     </div>
   );
