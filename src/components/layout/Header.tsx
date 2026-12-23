@@ -17,6 +17,7 @@ import { SearchSuggestions } from '@/components/layout/SearchSuggestions';
 import { CATEGORIES } from '@/lib/productOptions';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { christmasCountdownText } from '@/lib/christmas';
+import { LinhaDeLuzes } from '@/components/christmas/NatalDecor';
 import { useNow } from '@/lib/hooks/useClientOnly';
 
 interface Props { topbarText?: string; freeShippingThresholdCents?: number; christmas?: boolean }
@@ -324,6 +325,8 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
             </div>
           </div>
         )}
+
+        {christmas && <LinhaDeLuzes />}
       </header>
 
       {/* ── Mobile drawer ──────────────────────────────────────────── */}
