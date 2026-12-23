@@ -26,12 +26,9 @@ export function ChristmasHero({ subtitle }: { subtitle: string }) {
       <div aria-hidden="true" className="natal-hero-veil absolute inset-0 -z-10" />
 
       <div className="container-shop flex min-h-[clamp(440px,68vh,640px)] flex-col items-center justify-center py-16 text-center sm:py-20">
-        <p className="natal-pill mx-auto inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[12px] font-semibold tracking-[0.08em] text-white uppercase">
-          <span aria-hidden="true" className="natal-twinkle">✦</span>
-          {/* A contagem fica na faixa do topo, em todas as páginas. */}
-          <span>Natal Mikma</span>
-          <span aria-hidden="true" className="natal-twinkle [animation-delay:1.1s]">✦</span>
-        </p>
+        {/* Só texto, como o selo da cidade no banner de sempre (antes era
+            uma pílula de vidro com estrelinhas piscando). */}
+        <p className="text-[11px] font-medium tracking-[0.24em] text-white/75 uppercase">Natal Mikma</p>
 
         <h1 className="font-display mx-auto mt-5 max-w-[18ch] text-[clamp(2.4rem,6.4vw,5rem)] leading-[1.02] font-normal tracking-[-0.02em] [text-wrap:balance] text-white [text-shadow:0_2px_24px_rgb(0_0_0/0.35)] sm:mt-7">
           O presente mais gostoso <em className="text-[#FFD9A8]">é uma noite bem dormida.</em>

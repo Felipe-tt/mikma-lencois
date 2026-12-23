@@ -1,6 +1,5 @@
 'use client';
 import { estimatedDate } from '@/lib/deliveryDate';
-import { snowBurstFromButton } from '@/lib/christmasBurst';
 import { StaffPriceInsight } from './StaffPriceInsight';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { WhatsAppInline } from '@/components/contact/WhatsApp';
@@ -254,8 +253,6 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
       } else {
         setAddedQty(n);
         setAddedOpen(true);
-        // Modo Natal: neve saindo do botão.
-        snowBurstFromButton();
       }
     } catch (err) {
       console.error('addToCart error:', err);

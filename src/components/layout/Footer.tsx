@@ -9,8 +9,6 @@ import { CookiePreferencesButton } from '@/components/layout/CookiePreferencesBu
 import { storeWhatsapp } from '@/lib/whatsapp';
 import { displayPhone } from '@/lib/masks';
 import { useNow } from '@/lib/hooks/useClientOnly';
-import { HollySprig, SnowDrift } from '@/components/christmas/ChristmasDecor';
-import { SnowToggle } from '@/components/christmas/Snowfall';
 import { MARCA_AVISO } from '@/lib/legal';
 
 const BUILD_YEAR = Number(process.env.NEXT_PUBLIC_BUILD_YEAR) || 2026;
@@ -113,7 +111,6 @@ function FooterView({
 
   return (
     <footer className="theme-locked mt-auto overflow-hidden bg-ink text-paper">
-      {christmas && <SnowDrift />}
 
       {/* ── Corpo ── */}
       <div className="container-shop py-14">
@@ -225,11 +222,7 @@ function FooterView({
         <div className="flex flex-wrap items-center justify-between gap-4 pt-7">
           <div className="text-[11px] leading-relaxed text-paper/55">
             {christmas && (
-              <p className="mb-2 flex items-center gap-2 text-[12.5px] text-paper/80">
-                <HollySprig className="h-4 w-6" />
-                Boas festas da família Mikma
-                <SnowToggle className="ml-1 inline-flex items-center gap-1.5 rounded-full bg-paper/[0.07] px-2.5 py-1 text-[11px] text-paper/70 transition-colors hover:bg-paper/[0.12] hover:text-paper" />
-              </p>
+              <p className="mb-2 text-[12.5px] text-paper/80">Boas festas da família Mikma</p>
             )}
             <p>© {year} {storeName}{legal} · Todos os direitos reservados</p>
             <p>{MARCA_AVISO}</p>

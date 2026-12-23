@@ -44,8 +44,6 @@ import { maskCep } from '@/lib/masks';
 import { fetchPublicSettings } from '@/lib/publicSettings';
 import { callApi } from '@/lib/callApi';
 import { useChristmas } from '@/components/christmas/ChristmasContext';
-import { HollySprig } from '@/components/christmas/ChristmasDecor';
-import { snowBurst } from '@/lib/christmasBurst';
 
 // ─── Status steps ─────────────────────────────────────────────────────────────
 
@@ -153,16 +151,8 @@ export default function OrderDetailPage() {
   const askedExpiry = useRef(false);
   const prevStatus = useRef<string | null>(null);
   const [justPaid, setJustPaid] = useState(false);
-  // Modo Natal: o pagamento confirmado comemora com uma rajada de neve.
+  // Modo Natal: o pagamento confirmado ganha uma linha de boas festas.
   const christmas = useChristmas();
-  useEffect(() => {
-    if (!justPaid || !christmas) return;
-    const t = setTimeout(() => {
-      const w = window.innerWidth;
-      [0.25, 0.5, 0.75].forEach(x => snowBurst(w * x, window.innerHeight * 0.3));
-    }, 300);
-    return () => clearTimeout(t);
-  }, [justPaid, christmas]);
   const [storeWa, setStoreWa] = useState<string | null>(null);
   const [googleReview, setGoogleReview] = useState('');
   const [store, setStore] = useState<{ address: string; city: string; hours: { label: string; text: string }[] } | null>(null);
@@ -577,10 +567,7 @@ export default function OrderDetailPage() {
             <div>
               <p className="font-display text-[1.4rem] leading-tight text-ink">Pagamento confirmado!</p>
               {christmas && (
-                <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-clay">
-                  <HollySprig className="h-4 w-6" />
-                  Feliz Natal da família Mikma!
-                </p>
+                <p className="mt-1 text-sm font-medium text-ink">Feliz Natal da família Mikma!</p>
               )}
               <p className="mt-1 max-w-[42ch] text-sm text-mid">{order.payment.method === 'pix' ? 'Recebemos o seu PIX.' : 'Cartão aprovado.'} Já vamos separar o pedido e você recebe um e-mail a cada etapa.</p>
             </div>
