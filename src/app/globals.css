@@ -1320,6 +1320,91 @@ html.dark [data-natal] {
 /* Faixas de tema fixo continuam com a paleta delas. */
 [data-natal] .theme-locked { --c-clay: 172 32 50; }
 
+/* Linha de luzes embaixo do cabeçalho (components/christmas/NatalDecor).
+   Uma linha de costura frouxa com poucas luzinhas brancas quentes. Acendem
+   uma vez, uma depois da outra, e ficam acesas: nada de piscar. Só opacity
+   anima (placa de vídeo, sem repintar). */
+/* Cor de linha crua de algodão: aparece no papel, no banner vinho e no escuro. */
+.natal-linha { color: rgb(205 178 138 / 0.6); }
+.natal-luz {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2px 0 0 -2.5px;
+  border-radius: 9999px;
+  /* Vidro apagado, visto antes de acender. */
+  background: rgb(var(--c-ink) / 0.14);
+}
+.natal-luz::before,
+.natal-luz::after {
+  content: '';
+  position: absolute;
+  border-radius: inherit;
+}
+/* Acesa: branco quente, com um aro dourado fino que aparece no fundo claro. */
+.natal-luz::after {
+  inset: 0;
+  background: #FBE7BE;
+  box-shadow: 0 0 0 1px rgb(190 136 58 / 0.5);
+}
+/* Mouse no cabeçalho: as luzes esquentam um pouco. */
+.natal-luz::before {
+  inset: -5px;
+  background: radial-gradient(closest-side, rgb(255 214 150 / 0.5), transparent);
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+}
+header:hover .natal-luz::before { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .natal-luz::after { animation: natal-acende 900ms ease-out calc(var(--i) * 130ms + 350ms) both; }
+  /* Versão 'respira' (constante LUZES): depois de acesa, cada luz baixa e
+     volta devagar no seu tempo. Não apaga. */
+  [data-luzes='respira'] .natal-luz::after {
+    animation:
+      natal-acende 900ms ease-out calc(var(--i) * 130ms + 350ms) both,
+      natal-respira var(--r) ease-in-out calc(var(--i) * 830ms + 2s) infinite;
+  }
+}
+@keyframes natal-acende {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes natal-respira {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* Neve do banner (components/christmas/NeveDoBanner): fiapos de algodão
+   que descem um pouco, balançando, e somem, uma vez só. Uma animação por
+   floco, só transform e opacity, com valores fixos nos quadros (var() ali
+   tira a animação da placa de vídeo). A opacidade de cada floco vem do
+   elemento de dentro. Quem pede menos movimento não vê nada. */
+.natal-neve { display: none; color: rgb(255 244 230); }
+.natal-neve i { display: block; border-radius: 9999px; background: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .natal-neve { display: block; }
+  .natal-neve > span {
+    position: absolute;
+    opacity: 0;
+    animation: natal-cai var(--dur) linear var(--atraso) both;
+  }
+  .natal-neve > span:nth-child(even) { animation-name: natal-cai-2; }
+}
+@keyframes natal-cai {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 1; }
+  35% { transform: translate(5px, 38px); }
+  65% { opacity: 1; transform: translate(-4px, 72px); }
+  100% { opacity: 0; transform: translate(2px, 110px); }
+}
+@keyframes natal-cai-2 {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 1; }
+  40% { transform: translate(-6px, 44px); }
+  65% { opacity: 1; transform: translate(3px, 72px); }
+  100% { opacity: 0; transform: translate(-3px, 110px); }
+}
+
 /* Partes que só existem com o modo Natal ligado (ou desligado). */
 .natal-only { display: none; }
 [data-natal] .natal-only { display: block; }

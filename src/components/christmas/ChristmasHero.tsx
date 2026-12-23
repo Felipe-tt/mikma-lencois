@@ -1,5 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { NeveDoBanner } from './NeveDoBanner';
+import { PontoCruz } from './NatalDecor';
 
 /**
  * Banner da home no modo natalino: a arte "Mikma de Natal" fica de fundo,
@@ -24,10 +26,12 @@ export function ChristmasHero({ subtitle }: { subtitle: string }) {
         className="-z-20 object-cover object-[50%_45%] opacity-20"
       />
       <div aria-hidden="true" className="natal-hero-veil absolute inset-0 -z-10" />
+      {/* Por cima da arte e atrás do texto: a neve nunca passa na frente das letras. */}
+      <NeveDoBanner />
 
       <div className="container-shop flex min-h-[clamp(440px,68vh,640px)] flex-col items-center justify-center py-16 text-center sm:py-20">
-        {/* Só texto, como o selo da cidade no banner de sempre (antes era
-            uma pílula de vidro com estrelinhas piscando). */}
+        {/* Um pinheirinho bordado em ponto-cruz em cima do selo de sempre. */}
+        <PontoCruz desenho="pinheiro" className="mb-3 h-[26px] w-[26px] text-[#FFD9A8]/90" />
         <p className="text-[11px] font-medium tracking-[0.24em] text-white/75 uppercase">Natal Mikma</p>
 
         <h1 className="font-display mx-auto mt-5 max-w-[18ch] text-[clamp(2.4rem,6.4vw,5rem)] leading-[1.02] font-normal tracking-[-0.02em] [text-wrap:balance] text-white [text-shadow:0_2px_24px_rgb(0_0_0/0.35)] sm:mt-7">

@@ -10,6 +10,7 @@ import { storeWhatsapp } from '@/lib/whatsapp';
 import { displayPhone } from '@/lib/masks';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { MARCA_AVISO } from '@/lib/legal';
+import { PontoCruz } from '@/components/christmas/NatalDecor';
 
 const BUILD_YEAR = Number(process.env.NEXT_PUBLIC_BUILD_YEAR) || 2026;
 
@@ -222,7 +223,10 @@ function FooterView({
         <div className="flex flex-wrap items-center justify-between gap-4 pt-7">
           <div className="text-[11px] leading-relaxed text-paper/55">
             {christmas && (
-              <p className="mb-2 text-[12.5px] text-paper/80">Boas festas da família Mikma</p>
+              <p className="mb-2 flex items-center gap-2 text-[12.5px] text-paper/80">
+                <PontoCruz desenho="floco" className="h-3 w-3 shrink-0 text-paper/55" />
+                Boas festas da família Mikma
+              </p>
             )}
             <p>© {year} {storeName}{legal} · Todos os direitos reservados</p>
             <p>{MARCA_AVISO}</p>
