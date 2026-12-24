@@ -213,6 +213,33 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
     lightboxRef.current?.loadAndOpen(index);
   }
 
+  // A miniatura acompanha a foto: trocando pelo arrasto, pelas setas ou
+  // dentro do visualizador, a da foto atual rola para dentro da faixa
+  // (antes, da 6ª foto em diante, a marcada ficava escondida fora dela).
+  // Só a faixa rola, a página fica parada.
+  const railRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const box of [railRef.current, stripRef.current]) {
+      const btn = box?.children[active] as HTMLElement | undefined;
+      if (!box || !btn || box.offsetParent === null) continue;
+      const vertical = box === railRef.current;
+      // A faixa é relative: a posição da miniatura conta a partir dela.
+      const start = vertical ? btn.offsetTop : btn.offsetLeft;
+      const size = vertical ? btn.offsetHeight : btn.offsetWidth;
+      const view = vertical ? box.clientHeight : box.clientWidth;
+      const pos = vertical ? box.scrollTop : box.scrollLeft;
+      // Folga de meia miniatura: dá para ver que tem mais do lado.
+      const pad = size / 2;
+      let to = pos;
+      if (start - pad < pos) to = start - pad;
+      else if (start + size + pad > pos + view) to = start + size + pad - view;
+      if (to === pos) continue;
+      box.scrollTo({ [vertical ? 'top' : 'left']: Math.max(0, to), behavior: reduce ? 'auto' : 'smooth' });
+    }
+  }, [active]);
+
   const hasImages = images.length > 0;
   const prev = () => goTo((active - 1 + images.length) % images.length, -1);
   const next = () => goTo((active + 1) % images.length, 1);
@@ -244,7 +271,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
     <div className="flex gap-3 sm:gap-4">
       {/* Trilha de miniaturas, desktop */}
       {images.length > 1 && (
-        <div className="-m-1 scrollbar-none hidden max-h-[600px] w-[72px] shrink-0 flex-col gap-2.5 overflow-y-auto p-1 lg:flex">
+        <div ref={railRef} className="relative -m-1 scrollbar-none hidden max-h-[600px] w-[72px] shrink-0 flex-col gap-2.5 overflow-y-auto p-1 lg:flex">
           {images.slice(0, 10).map((img, i) => (
             <button
               key={i}
@@ -381,7 +408,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
         </ViewTransition>
 
         {images.length > 1 && (
-          <div className="-m-1 scrollbar-none flex gap-2.5 overflow-x-auto p-1 lg:hidden">
+          <div ref={stripRef} className="relative -m-1 scrollbar-none flex gap-2.5 overflow-x-auto p-1 lg:hidden">
             {images.slice(0, 10).map((img, i) => (
               <button
                 key={i}

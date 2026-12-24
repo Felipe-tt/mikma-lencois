@@ -118,3 +118,74 @@ export function CategoryTabs({ items, showCount }: {
     </ul>
   );
 }
+
+/**
+ * Filtro de tamanho (a cama desenhada na proporção de cada um). O cartão
+ * tocado marca na hora, como as abas: antes o "Casal" só ficava escuro
+ * quando a lista nova chegava, e no 4G o toque parecia não ter pegado.
+ * Sem JavaScript, é um link comum e marca quando a página chega.
+ */
+export function SizeFilter({ items }: {
+  items: { label: string; href: string; on: boolean; widthCm?: number; pillows?: 1 | 2; caption: string }[];
+}) {
+  const serverOn = items.find(i => i.on)?.label ?? null;
+  // A lista nova chegou (ou a pessoa voltou pelo navegador): vale a do servidor.
+  const [picked, setPicked] = useState<string | null>(null);
+  const [lastServer, setLastServer] = useState(serverOn);
+  if (serverOn !== lastServer) { setLastServer(serverOn); setPicked(null); }
+  const active = picked ?? serverOn;
+
+  function choose(e: React.MouseEvent<HTMLAnchorElement>, label: string) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    setPicked(label);
+  }
+
+  return (
+    <ul className="flex w-max gap-2.5">
+      {items.map(sz => {
+        const on = active === sz.label;
+        return (
+          <li key={sz.label}>
+            <Link href={sz.href} scroll={false} onClick={e => choose(e, sz.label)}
+              aria-current={sz.on ? 'page' : undefined}
+              className={`border group flex h-[5.4rem] w-[5.6rem] flex-col items-center justify-end gap-1.5 rounded-2xl px-2 pt-3 pb-2.5 transition-[border-color,background-color,box-shadow,scale] duration-200 active:scale-[0.97] active:duration-100 ${on ? 'border-ink bg-warm shadow-[0_6px_18px_-10px_rgba(40,24,12,0.45)]' : 'border-mist bg-paper hover:border-mist-d hover:bg-warm/50'}`}>
+              <span className="flex h-7 items-end">
+                {sz.widthCm ? <BedGlyph widthCm={sz.widthCm} pillows={sz.pillows ?? 2} on={on} /> : <AllBedsGlyph on={on} />}
+              </span>
+              <span className={`text-[12.5px] leading-none text-ink ${on ? 'font-semibold' : ''}`}>{sz.label}</span>
+              <span className="tabular-nums text-[10px] leading-none text-faint">{sz.caption}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Colchão visto de cima, largura proporcional à medida (King é a maior). */
+function BedGlyph({ widthCm, pillows, on }: { widthCm: number; pillows: 1 | 2; on: boolean }) {
+  // Berço ~14 px, King ~42 px: a diferença entre os tamanhos aparece.
+  const w = Math.round(14 + (Math.min(Math.max(widthCm, 70), 200) - 70) / 130 * 28);
+  const h = 26;
+  const pw = pillows === 1 ? w - 8 : (w - 10) / 2;
+  return (
+    <svg aria-hidden="true" width={w} height={h} viewBox={`0 0 ${w} ${h}`} className={`transition-colors duration-200 ${on ? 'text-clay' : 'text-mid group-hover:text-ink'}`}>
+      <rect x="0.75" y="0.75" width={w - 1.5} height={h - 1.5} rx="3" fill="currentColor" fillOpacity={on ? 0.12 : 0.06} stroke="currentColor" strokeWidth="1.5" />
+      {Array.from({ length: pillows }).map((_, i) => (
+        <rect key={i} x={4 + i * (pw + 2)} y="3.5" width={pw} height="5" rx="1.6" fill="currentColor" fillOpacity="0.55" />
+      ))}
+      <path d={`M3 12.5H${w - 3}`} stroke="currentColor" strokeWidth="1" strokeOpacity="0.45" />
+    </svg>
+  );
+}
+
+/** "Todos": três camas de tamanhos diferentes, lado a lado. */
+function AllBedsGlyph({ on }: { on: boolean }) {
+  return (
+    <svg aria-hidden="true" width="34" height="26" viewBox="0 0 34 26" className={`transition-colors duration-200 ${on ? 'text-clay' : 'text-mid group-hover:text-ink'}`}>
+      <rect x="0.75" y="10.75" width="8" height="14.5" rx="2" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeWidth="1.3" />
+      <rect x="11" y="6.75" width="10" height="18.5" rx="2" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeWidth="1.3" />
+      <rect x="23.25" y="0.75" width="10" height="24.5" rx="2" fill="currentColor" fillOpacity={on ? 0.14 : 0.06} stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  );
+}

@@ -294,8 +294,15 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
     }
   }
 
-  async function calcShipping(value = cepValue) {
+  // Celular: o 8º número já cota. O teclado numérico e a barra de compra
+  // cobriam a resposta logo abaixo do campo, e a pessoa não via que tinha
+  // calculado. Agora o teclado desce e a lista para inteira na tela.
+  const shipListRef = useRef<HTMLDivElement>(null);
+  const revealShip = useRef(false);
+  async function calcShipping(value = cepValue, auto = false) {
     const clean = onlyDigits(value);
+    revealShip.current = auto && clean.length === 8 && matchMedia('(pointer: coarse)').matches;
+    if (revealShip.current && document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
     if (clean.length !== 8) { setShipError('Digite os 8 números do CEP.'); return; }
     quotedCep.current = clean;
     quotedQty.current = qty;
@@ -313,6 +320,14 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
       if (seq !== shipSeq.current) return;
       if (!res.ok) { setShipOptions(null); setShipError(data.error || 'Não deu para calcular o frete agora. Tente de novo em instantes.'); return; }
       setShipOptions(data.options ?? []);
+      if (revealShip.current) {
+        revealShip.current = false;
+        // Dois quadros: a lista nova já montou e o teclado já desceu.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          shipListRef.current?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+        }));
+      }
       // O carrinho e o checkout aproveitam o CEP (lib/cartCep.ts).
       saveTypedCep(clean);
     } catch {
@@ -358,14 +373,18 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
             <StaffPriceInsight productId={product.id}><Rolling value={cardTotal}>{formatCurrency(cardTotal)}</Rolling></StaffPriceInsight>
           </p>
           <p className="mt-1.5 text-[12px] text-mid">
-            {maxInstall > 1 ? <>em até <strong className="text-ink">{maxInstall}x de {formatCurrency(installVal)}</strong> sem juros no cartão</> : 'à vista no cartão'}
+            {maxInstall > 1 ? <>em até <strong className="tabular-nums text-ink">{maxInstall}x de <Rolling value={installVal}>{formatCurrency(installVal)}</Rolling></strong> sem juros no cartão</> : 'à vista no cartão'}
           </p>
           <p className="border mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 text-[12.5px] leading-snug text-mid">
             <PixIcon />
             <span><strong className="tabular-nums text-[15px] text-ink"><Rolling value={pixTotal}>{formatCurrency(pixTotal)}</Rolling></strong> no PIX</span>
-            {cardTotal > pixTotal && <span className="tabular-nums font-semibold text-emerald-800">economize {formatCurrency(cardTotal - pixTotal)}</span>}
+            {cardTotal > pixTotal && <span className="tabular-nums font-semibold text-emerald-800">economize <Rolling value={cardTotal - pixTotal}>{formatCurrency(cardTotal - pixTotal)}</Rolling></span>}
           </p>
-          {qty > 1 && <p className="mt-1.5 text-[11.5px] text-faint">Total de {qty} unidades</p>}
+          {/* A linha existe desde a 1ª unidade (vazia): antes ela surgia no
+              primeiro "+" e empurrava o próprio "+" 20 px para baixo do dedo. */}
+          <p aria-hidden={qty > 1 ? undefined : true} className={`tabular-nums mt-1.5 text-[11.5px] text-faint transition-opacity duration-150 ${qty > 1 ? '' : 'opacity-0'}`}>
+            {qty > 1 ? <>Total de {qty} unidades</> : '\u00a0'}
+          </p>
           {/* Só fala do desconto quando ele está ao alcance: "10% a partir de
               R$ 1.800" num item de R$ 189 desanimava em vez de ajudar. */}
           {pixDiscountThresholdCents > 0 && lineTotal >= pixDiscountThresholdCents * 0.5 && (
@@ -601,7 +620,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
                 setCepTouched(true);
                 setShipError(null);
                 const d = onlyDigits(e.target.value);
-                if (d.length === 8 && d !== quotedCep.current && !shipLoading) calcShipping(d);
+                if (d.length === 8 && d !== quotedCep.current && !shipLoading) calcShipping(d, true);
               }}
               onKeyDown={e => { if (e.key === 'Enter') calcShipping(); }}
               placeholder="00000-000"
@@ -634,11 +653,12 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
 
           {/* Região viva: o leitor de tela anuncia as opções quando chegam.
               Recalculando, a lista anterior fica apagada até a nova. */}
-          <div aria-live="polite" aria-busy={shipLoading || undefined}>
+          {/* scroll-mb: para acima da barra de compra fixa do celular. */}
+          <div ref={shipListRef} aria-live="polite" aria-busy={shipLoading || undefined} className="scroll-mb-28">
           {shipOptions && shipOptions.length > 0 && (
             <div className={`border border-mist mt-3 flex animate-fade-in flex-col divide-y divide-mist overflow-hidden rounded-2xl transition-opacity duration-150 ${shipLoading ? 'opacity-50' : ''}`}>
-              {shipOptions.map((o, i) => (
-                <div key={i} className="flex items-center justify-between px-3 py-2.5">
+              {shipOptions.map(o => (
+                <div key={`${o.carrier}-${o.label}`} className="flex items-center justify-between px-3 py-2.5">
                   <div>
                     <p className="flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-ink">
                       {o.label}
@@ -650,8 +670,9 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
                       {o.whenLabel ?? (o.estimatedDays === 0 ? 'Hoje' : `${o.estimatedDays} ${o.estimatedDays === 1 ? 'dia útil' : 'dias úteis'} · chega até ${estimatedDate(o.estimatedDays)}`)}
                     </p>
                   </div>
-                  <span className="text-[13px] font-semibold text-ink">
-                    {o.priceCents === 0 ? 'Grátis' : formatCurrency(o.priceCents)}
+                  {/* Recotado (mudou a quantidade): o valor rola em vez de trocar seco. */}
+                  <span className="tabular-nums text-[13px] font-semibold text-ink">
+                    {o.priceCents === 0 ? 'Grátis' : <Rolling value={o.priceCents}>{formatCurrency(o.priceCents)}</Rolling>}
                   </span>
                 </div>
               ))}
@@ -674,7 +695,7 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
         {/* Largura do preço: a parcela quebra embaixo dele, sem invadir os botões. */}
         <div className="w-min shrink-0">
           <p className="font-display tabular-nums text-[1.2rem] leading-none whitespace-nowrap text-ink"><StaffPriceInsight productId={product.id}><Rolling value={cardTotal}>{formatCurrency(cardTotal)}</Rolling></StaffPriceInsight></p>
-          <p className="mt-1 text-[10px] leading-tight font-semibold whitespace-nowrap text-emerald-800">{formatCurrency(pixTotal)} no PIX</p>
+          <p className="tabular-nums mt-1 text-[10px] leading-tight font-semibold whitespace-nowrap text-emerald-800"><Rolling value={pixTotal}>{formatCurrency(pixTotal)}</Rolling> no PIX</p>
         </div>
         {!outOfStock && (
           <button
