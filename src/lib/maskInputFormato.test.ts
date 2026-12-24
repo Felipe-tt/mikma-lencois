@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { maskCnpj } from '@/lib/masks';
-import { formatKeepingCaret, isDigit } from './caret';
+import { formatKeepingCaret, isDigit } from './maskInput';
 
 /** Campo de mentira: valor e cursor, como o navegador deixa depois da tecla. */
 function campo(value: string, caret: number) {

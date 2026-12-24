@@ -798,7 +798,7 @@ export default function ImportarCsvPage() {
                       />
                     </div>
                     <div className="col-span-2">
-                      <label className="label">Cor <span className="font-normal text-faint normal-case">(opcional)</span></label>
+                      <label className="label">Cor <span className="font-normal text-faint">(opcional)</span></label>
                       <div className="flex gap-2">
                         <input className={inputSm} value={d.colorHex} onChange={(e) => updateDraftLocal(d.id, { colorHex: e.target.value })} onBlur={() => saveDraftField(d)} placeholder="#1a1a2e" />
                         <input className={inputSm} value={d.colorName} onChange={(e) => updateDraftLocal(d.id, { colorName: e.target.value })} onBlur={() => saveDraftField(d)} placeholder="Azul marinho" />

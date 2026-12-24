@@ -1,7 +1,7 @@
 'use client';
 import { userMessage } from '@/lib/userMessage';
 import { SwapText } from '@/components/ui/SwapText';
-import { BusyLabel } from '@/components/checkout/BusyLabel';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';

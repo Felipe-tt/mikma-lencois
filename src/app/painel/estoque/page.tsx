@@ -26,7 +26,7 @@ import { Toast } from '@/components/ui/Toast';
 import { SegmentPill } from '@/components/ui/SegmentPill';
 import { Rolling } from '@/components/ui/Rolling';
 import { SwapText } from '@/components/ui/SwapText';
-import { BusyLabel } from '@/components/painel/BusyLabel';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
 
 type MovementLog = { type: 'in' | 'out' | 'adjust'; quantity: number; reason: string; date: string; by?: string; saleId?: string; source?: OrderStockSource };

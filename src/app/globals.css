@@ -534,8 +534,26 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
 .painel-scope .btn-outline-lg {
   border-radius: var(--panel-radius);
 }
-.painel-scope .badge {
+/* Selos e rótulos no painel: na loja eles são 10px em caixa alta
+   espaçada (parte do visual da loja), mas no painel quem lê é a
+   vendedora, no celular. Aqui viram letra normal e maior, sem espaço
+   entre letras: "Pago, falta separar" se lê de relance. As telas não
+   precisam mais sobrescrever com text-[13px] normal-case. Os selos de
+   status (.badge-paid etc.) aplicam a base por @apply, então entram na
+   lista pelo nome. */
+.painel-scope :is(.badge, .badge-pending, .badge-paid, .badge-preparing, .badge-shipped, .badge-delivered, .badge-cancelled) {
   border-radius: 999px;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.painel-scope .label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  letter-spacing: normal;
+  text-transform: none;
+  color: rgb(var(--c-ink) / 0.8);
 }
 .painel-scope .chip {
   border-radius: var(--panel-radius-sm);
@@ -637,16 +655,26 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
          pb-[env(safe-area-inset-bottom)];
 }
 .panel-tabbar-item {
-  @apply flex-1 flex flex-col items-center justify-center gap-1 py-2.5 text-mid transition-colors duration-200;
+  @apply flex-1 flex flex-col items-center justify-center gap-0.5 py-1.5 text-mid
+         transition-[color,scale] duration-200 active:scale-95;
 }
 .panel-tabbar-item.is-active {
   @apply text-clay;
 }
-.panel-tabbar-item.is-active .panel-tabbar-dot {
-  @apply opacity-100 scale-100;
+/* Ícone dentro de uma pílula que ganha fundo na aba atual (só a cor
+   e um ponto de 4px era difícil de notar). */
+.panel-tabbar-icon {
+  @apply relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200;
 }
-.panel-tabbar-dot {
-  @apply block w-1 h-1 rounded-full bg-clay-l opacity-0 scale-0 transition-[opacity,scale] duration-200;
+.panel-tabbar-item.is-active .panel-tabbar-icon {
+  @apply bg-clay/12;
+}
+/* Nome da aba sempre embaixo do ícone, em 12px legível. */
+.panel-tabbar-label {
+  @apply text-[0.75rem] leading-none font-medium;
+}
+.panel-tabbar-item.is-active .panel-tabbar-label {
+  @apply font-bold;
 }
 
 /* Campo de texto com foco no celular (teclado aberto): a barra some e as

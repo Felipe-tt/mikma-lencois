@@ -4,7 +4,7 @@ import { parseBRL } from '@/lib/parseBRL';
 import React, { useId, useState } from 'react';
 import { IconStore, IconImage, IconBox, IconTruck, IconEdit, IconPin, IconPhone, IconClock, IconAlert, IconCheck, IconTrend, IconBolt, IconShield, IconRuler, IconGift, IconBell, IconCard, IconReceipt, IconSettings, IconInfo, IconX, IconInventory, IconMail } from '@/components/ui/Icon';
 import { PreviewButton } from '@/components/painel/PreviewModal';
-import { formatKeepingCaret, isDigit } from '@/components/painel/caret';
+import { formatKeepingCaret, isDigit } from '@/lib/maskInput';
 
 /* ── Card container ────────────────────────────────────────────────────── */
 export const CARD_ICON_MAP: Record<string, React.FC<{ size?: number; className?: string }>> = {

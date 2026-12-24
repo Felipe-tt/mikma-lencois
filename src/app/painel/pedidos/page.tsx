@@ -10,7 +10,7 @@ import { diaBr, formatCurrency, formatQuando } from '@/lib/utils/format';
 import type { Order } from '@/types';
 import { PedidosSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { BusyLabel } from '@/components/painel/BusyLabel';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
 import { CorreiosBatchBar } from '@/components/painel/CorreiosBatchBar';
 import Link from 'next/link';
@@ -428,11 +428,11 @@ export default function PainelPedidos() {
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`${BADGE[order.status] ?? 'badge'} text-[13px] tracking-normal normal-case`}>
+                  <span className={`${BADGE[order.status] ?? 'badge'}`}>
                     {STATUS_LABEL[order.status] ?? order.status}
                   </span>
                   {order.cancelRequest && order.status !== 'cancelled' && (
-                    <span className="badge-cancelled text-[13px] tracking-normal normal-case">Quer desistir</span>
+                    <span className="badge-cancelled">Quer desistir</span>
                   )}
                   <span className="rounded-md bg-warm px-1.5 py-0.5 font-mono text-[12px] text-faint">
                     #{order.id.slice(-8).toUpperCase()}
@@ -466,7 +466,7 @@ export default function PainelPedidos() {
                 <p className="flex-1 text-[14px] text-ink"><strong>Próximo passo:</strong> pegue as peças e toque no botão quando começar.</p>
                 <button onClick={() => markPreparing(order.id)} disabled={updating === order.id} aria-busy={updating === order.id || undefined}
                   className="min-h-12 shrink-0 rounded-full bg-clay px-5 text-[15px] font-bold text-paper transition-[background-color,transform] hover:bg-clay-d active:scale-[0.97] disabled:opacity-50">
-                  <BusyLabel busy={updating === order.id} idle="Comecei a separar" busyText="Atualizando…" />
+                  <BusyLabel busy={updating === order.id} idle="Comecei a separar" busyText="Atualizando…" spinner="none" />
                 </button>
               </div>
             )}
@@ -491,7 +491,7 @@ export default function PainelPedidos() {
                 {order.delivery?.carrier === 'uber_direct' || order.delivery?.carrier === 'pickup' ? (
                   <button onClick={() => dispatch(order.id)} disabled={dispatching === order.id} aria-busy={dispatching === order.id || undefined}
                     className="min-h-12 shrink-0 rounded-full bg-ink px-5 text-[15px] font-bold text-paper transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
-                    <BusyLabel busy={dispatching === order.id} idle={order.delivery?.carrier === 'pickup' ? 'Cliente retirou' : 'Chamar motoboy'} busyText="Enviando…" />
+                    <BusyLabel busy={dispatching === order.id} idle={order.delivery?.carrier === 'pickup' ? 'Cliente retirou' : 'Chamar motoboy'} busyText="Enviando…" spinner="none" />
                   </button>
                 ) : (
                   <Link href={`/painel/pedidos/${order.id}`}

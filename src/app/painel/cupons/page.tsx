@@ -1,5 +1,5 @@
 'use client';
-import { formatKeepingCaret } from '@/components/painel/caret';
+import { formatKeepingCaret } from '@/lib/maskInput';
 import { IconAlert, IconCoupons, IconInfo } from '@/components/ui/Icon';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 

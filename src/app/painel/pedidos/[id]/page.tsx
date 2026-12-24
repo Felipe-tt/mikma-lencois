@@ -40,7 +40,7 @@ import { CorreiosLabelCard, type PrePostagemView } from '@/components/painel/Cor
 import { Thumb } from '@/components/ui/Thumb';
 import { PecasDoPacote } from '@/components/painel/PecasDoPacote';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { formatKeepingCaret } from '@/components/painel/caret';
+import { formatKeepingCaret } from '@/lib/maskInput';
 import { PedidoSkeleton } from '@/components/painel/PainelAreaSkeletons';
 
 const STATUS_LABELS: Record<Order['status'], string> = {
@@ -936,7 +936,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             <h1 className="font-display text-[22px] leading-tight font-normal text-ink">
               {nomeCliente ? `Pedido de ${nomeCliente}` : `Pedido #${order.id.slice(-8).toUpperCase()}`}
             </h1>
-            <span className={`${STATUS_BADGE[order.status] ?? 'badge'} text-[13px] tracking-normal normal-case`}>{STATUS_LABELS[order.status]}</span>
+            <span className={`${STATUS_BADGE[order.status] ?? 'badge'}`}>{STATUS_LABELS[order.status]}</span>
           </div>
           <p className="mt-1 text-[13px] text-faint">
             {nomeCliente && <span className="font-mono">#{order.id.slice(-8).toUpperCase()} · </span>}
