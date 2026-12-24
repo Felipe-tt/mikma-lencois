@@ -11,43 +11,11 @@
  * nunca para de funcionar.
  */
 
-import { Redis } from '@upstash/redis';
-
-// UPSTASH_REDIS_CREDS: 1 secret JSON com { url, token } em vez de 2
-// separados, reduz busca no Secret Manager por cold start. As vars antigas
-// (UPSTASH_REDIS_REST_URL/TOKEN) foram apagadas do Secret Manager, nao
-// existe mais fallback pra elas.
-function upstashCreds(): { url?: string; token?: string } {
-  const raw = process.env.UPSTASH_REDIS_CREDS;
-  if (!raw) return {};
-  try {
-    return JSON.parse(raw) as { url?: string; token?: string };
-  } catch {
-    console.error('UPSTASH_REDIS_CREDS: JSON invalido');
-    return {};
-  }
-}
-
-const { url: UPSTASH_URL, token: UPSTASH_TOKEN } = upstashCreds();
-
-const redis =
-  UPSTASH_URL && UPSTASH_TOKEN
-    ? new Redis({ url: UPSTASH_URL, token: UPSTASH_TOKEN })
-    : null;
+import { redis, withTimeout } from '@/lib/redis';
 
 // Timeout curto pra chamada ao Upstash: se a rede/serviço estiver lento,
 // cai pro fallback em memória em vez de segurar a requisição do usuário.
 const UPSTASH_TIMEOUT_MS = 1500;
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('upstash_timeout')), ms);
-    promise.then(
-      (v) => { clearTimeout(timer); resolve(v); },
-      (e) => { clearTimeout(timer); reject(e); }
-    );
-  });
-}
 
 // ── Fallback em memória (idêntico ao rate limiter original) ──────────────────
 

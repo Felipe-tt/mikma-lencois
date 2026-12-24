@@ -5,6 +5,7 @@ vi.mock('@/lib/uber-direct', () => ({}));
 
 import { assignRelativeTags, computeShippingOptions, packageFor, unitWeightKg, type ShippingOption } from './shipping-pricing';
 import { resetCorreiosToken } from './correiosContrato';
+import { resetShippingQuoteCache } from './shippingQuoteCache';
 import type { StoreSettings } from './store-settings';
 
 const opt = (carrier: string, priceCents: number, estimatedDays: number, tag?: ShippingOption['tag']): ShippingOption =>
@@ -86,6 +87,7 @@ describe('computeShippingOptions: contrato dos Correios e Melhor Envio', () => {
 
   beforeEach(() => {
     resetCorreiosToken();
+    resetShippingQuoteCache();
     vi.stubEnv('CORREIOS_CWS', 'loja:codigo');
     vi.stubEnv('CORREIOS_CARTAO', '0075520150');
     vi.stubEnv('MELHOR_ENVIO_TOKEN', 'token');
