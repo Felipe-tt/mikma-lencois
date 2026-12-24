@@ -370,7 +370,7 @@ export default function PainelPedidos() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             onKeyDown={e => { if (e.key === 'Escape' && search) { e.preventDefault(); setSearch(''); } }}
-            placeholder="Buscar nome, e-mail ou nº do pedido"
+            placeholder="Nome do cliente ou nº do pedido"
             aria-label="Buscar pedidos"
             enterKeyHint="search"
             autoComplete="off"
@@ -428,11 +428,11 @@ export default function PainelPedidos() {
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={BADGE[order.status] ?? 'badge'}>
+                  <span className={`${BADGE[order.status] ?? 'badge'} text-[13px] tracking-normal normal-case`}>
                     {STATUS_LABEL[order.status] ?? order.status}
                   </span>
                   {order.cancelRequest && order.status !== 'cancelled' && (
-                    <span className="badge-cancelled">Quer desistir</span>
+                    <span className="badge-cancelled text-[13px] tracking-normal normal-case">Quer desistir</span>
                   )}
                   <span className="rounded-md bg-warm px-1.5 py-0.5 font-mono text-[12px] text-faint">
                     #{order.id.slice(-8).toUpperCase()}
