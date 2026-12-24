@@ -29,6 +29,8 @@ test('painel: taxas da AbacatePay nas Configurações', async ({ page }) => {
   await staffLogin(page, 'admin@e2e.mikma', 'senha-e2e-123');
   await page.goto('/painel/configuracoes');
   await page.getByRole('button', { name: /Produtos/ }).first().click();
+  // Taxas ficam recolhidas em "Mais opções" (uso raro).
+  await page.locator('summary', { hasText: 'Mais opções' }).filter({ visible: true }).first().click();
   await expect(page.getByText('Taxas da AbacatePay')).toBeVisible();
   await expect(page.getByRole('switch', { name: /Incluir no preço de cada produto/ })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByText(/sai R\$\s?319,76, e a loja recebe pelo menos R\$\s?300,00/)).toBeVisible();
