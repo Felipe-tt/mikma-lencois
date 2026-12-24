@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
@@ -9,6 +9,7 @@ import { formatCurrency } from '@/lib/utils/format';
 import { NovasPecas, type Cotacao, type NovaEscolhida } from './NovasPecas';
 import type { Order, ReturnRequest } from '@/types';
 import { callApi } from '@/lib/callApi';
+import { BusyLabel } from '@/components/checkout/BusyLabel';
 
 type Devolucao = ReturnRequest & {
   defeito?: boolean;
@@ -50,6 +51,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
   const [motivo, setMotivo] = useState('');
   const [qty, setQty] = useState<Record<string, number>>(() => Object.fromEntries(order.items.map(i => [i.sku, order.items.length === 1 ? i.quantity : 0])));
   const [sending, setSending] = useState(false);
+  const formRef = useRef<HTMLElement>(null);
   const [error, setError] = useState('');
   const [semUso, setSemUso] = useState(false);
   // path: já enviada (um novo envio depois de um erro não sobe de novo).
@@ -122,14 +124,27 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
   const resta = (sku: string, comprado: number) => Math.max(0, comprado - (jaVoltou.get(sku) ?? 0));
   const pecasQueRestam = order.items.filter(i => resta(i.sku, i.quantity) > 0);
 
+  // Faltou algo: o foco (e a tela) vai até o que falta, não só o aviso
+  // vermelho perto do botão. No celular o formulário é longo e o campo
+  // ficava lá em cima, fora da tela.
+  function focusField(key: 'pecas' | 'motivo' | 'texto' | 'semuso') {
+    requestAnimationFrame(() => {
+      const box = formRef.current?.querySelector<HTMLElement>(`[data-campo="${key}"]`);
+      const el = box?.matches('select, textarea, input, button') ? box : box?.querySelector<HTMLElement>('select, textarea, input, button');
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+  }
+
   async function send() {
     const items = pecasQueRestam
       .map(i => ({ sku: i.sku, quantity: Math.min(qty[i.sku] ?? 0, resta(i.sku, i.quantity)) }))
       .filter(i => i.quantity > 0);
-    if (!items.length) { setError('Escolha pelo menos uma peça.'); return; }
+    if (!items.length) { setError('Escolha pelo menos uma peça.'); focusField('pecas'); return; }
     const conferido = motivoFinal(tipo, motivo || undefined, reason);
-    if (!conferido.ok) { setError(conferido.error); return; }
-    if (tipo !== 'defeito' && !semUso) { setError('Confirme que as peças não foram lavadas nem usadas.'); return; }
+    if (!conferido.ok) { setError(conferido.error); focusField(motivo ? 'texto' : 'motivo'); return; }
+    if (tipo !== 'defeito' && !semUso) { setError('Confirme que as peças não foram lavadas nem usadas.'); focusField('semuso'); return; }
     if (tipo !== 'devolucao' && !troca.pronto) { setError('Escolha a peça nova e espere o valor ser calculado.'); return; }
     setSending(true); setError('');
     try {
@@ -228,7 +243,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
   }
 
   return (
-    <section className="border flex animate-fade-in flex-col gap-4 rounded-2xl border-ink/30 p-5" aria-label="Pedir troca ou devolução">
+    <section ref={formRef} className="border flex animate-fade-in flex-col gap-4 rounded-2xl border-ink/30 p-5" aria-label="Pedir troca ou devolução">
       <h2 className="font-display text-[1.15rem] leading-tight font-normal text-ink">{tipo === 'defeito' ? 'Problema com o produto' : 'Pedir troca ou devolução'}</h2>
       {trocaOk && tipo !== 'defeito' && (
         <div role="radiogroup" aria-label="O que você prefere" className="grid grid-cols-2 gap-2">
@@ -241,7 +256,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
         </div>
       )}
       {tipo === 'defeito' && <p className="text-[12.5px] leading-relaxed text-mid">Conte o que aconteceu e, se puder, mande fotos do problema.</p>}
-      <fieldset className="flex flex-col gap-2">
+      <fieldset data-campo="pecas" className="flex flex-col gap-2">
         <legend className="mb-1 text-[12px] font-semibold text-mid">Quais peças?</legend>
         {pecasQueRestam.map(i => {
           const max = resta(i.sku, i.quantity);
@@ -262,7 +277,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
       )}
       <div className="flex flex-col gap-2">
         <span id="motivo-label" className="text-[12px] font-semibold text-mid">{tipo === 'defeito' ? 'Qual é o problema?' : 'Qual o motivo?'}</span>
-        <div role="radiogroup" aria-labelledby="motivo-label" className="flex flex-wrap gap-2">
+        <div role="radiogroup" aria-labelledby="motivo-label" data-campo="motivo" className="flex flex-wrap gap-2">
           {MOTIVOS[tipo].map(m => (
             <button key={m} type="button" role="radio" aria-checked={motivo === m} onClick={() => { setMotivo(m); setError(''); }}
               className={`border h-11 rounded-full px-3.5 text-[12.5px] transition-colors ${motivo === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist text-ink hover:border-ink'}`}>
@@ -278,7 +293,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
       </div>
       <label className="flex flex-col gap-1.5">
         <span className="text-[12px] font-semibold text-mid">{motivo && motivoPedeTexto(motivo) ? (tipo === 'defeito' ? 'Conte qual é o defeito' : 'Conte o que aconteceu') : 'Quer contar mais? (opcional)'}</span>
-        <textarea value={reason} onChange={e => setReason(e.target.value)} rows={3} maxLength={600}
+        <textarea data-campo="texto" value={reason} onChange={e => setReason(e.target.value)} rows={3} maxLength={600}
           placeholder={tipo === 'defeito' ? 'Ex.: o furo fica perto da barra' : motivo === 'Não coube no colchão' ? 'Ex.: o colchão tem 30 cm de altura, quero o de elástico maior' : 'Ex.: quero trocar pelo tamanho queen'}
           className="border border-mist bg-paper rounded-xl px-3 py-2.5 text-[14px] text-ink focus:border-ink focus:outline-none" />
       </label>
@@ -307,7 +322,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
       )}
       {tipo !== 'defeito' && (
         <label className="-my-3 flex items-start gap-2.5 py-3 text-[13px] leading-snug text-ink">
-          <input type="checkbox" checked={semUso} onChange={e => setSemUso(e.target.checked)} className="mt-0.5 h-4 w-4 accent-ink" />
+          <input data-campo="semuso" type="checkbox" checked={semUso} onChange={e => setSemUso(e.target.checked)} className="mt-0.5 h-4 w-4 accent-ink" />
           <span>As peças não foram lavadas nem usadas.</span>
         </label>
       )}
@@ -331,7 +346,7 @@ export function ReturnRequestCard({ order, user, whatsappHref }: {
           className="border border-mist h-11 rounded-full px-4 text-[13px] text-mid hover:border-ink">Voltar</button>
         <button type="button" onClick={send} disabled={sending}
           className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay active:scale-[0.98] disabled:opacity-60">
-          {sending ? <><span className="spinner h-3.5 w-3.5" aria-hidden="true" /> Enviando…</> : 'Enviar pedido'}
+          <BusyLabel busy={sending} idle="Enviar pedido" busyText="Enviando…" />
         </button>
       </div>
       <p className="text-[11.5px] text-faint">{COMO[por].depois}</p>

@@ -22,6 +22,7 @@ import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
 import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
 import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
 import { useFlash } from '@/lib/useFlash';
+import { retypePassword } from '@/lib/auth/retypePassword';
 
 type SignupStep = 'form' | 'awaiting';
 type ForgotStep = 'email' | 'sent';
@@ -132,7 +133,7 @@ export function AuthModal() {
     } catch (err: unknown) {
       const msg = userMessage(err, '');
       if (msg.includes('Muitas tentativas')) setLoginError(msg);
-      else if (msg.includes('auth/invalid-credential') || msg.includes('auth/wrong-password') || msg.includes('auth/user-not-found')) setLoginError('E-mail ou senha incorretos.');
+      else if (msg.includes('auth/invalid-credential') || msg.includes('auth/wrong-password') || msg.includes('auth/user-not-found')) { setLoginError('E-mail ou senha incorretos.'); retypePassword('modal-login-senha'); }
       else if (msg.includes('auth/network-request-failed')) setLoginError('Erro de conexão. Verifique sua internet.');
       else if (msg.includes('auth/too-many-requests')) setLoginError('Muitas tentativas. Tente novamente em alguns minutos.');
       else if (msg.includes('auth/user-disabled')) setLoginError('Esta conta está desativada. Fale com a loja pelo WhatsApp.');
@@ -296,13 +297,6 @@ export function AuthModal() {
               </div>
             )}
 
-            {loginError && (
-              <div role="alert" className="border mb-5 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                <IconAlert size={16} className="mt-0.5 shrink-0" />
-                <span>{loginError}</span>
-              </div>
-            )}
-
             {awaitingChallenge ? (
               <LoginChallengeWaiting email={email} onCancel={() => { setAwaitingChallenge(false); setLoginError(''); }} />
             ) : (
@@ -325,13 +319,21 @@ export function AuthModal() {
                       </button>
                     </div>
                     <PasswordInput id="modal-login-senha" required value={password} onChange={e => { setPassword(e.target.value); if (loginError) setLoginError(''); }}
-                      placeholder="Sua senha" autoComplete="current-password" enterKeyHint="go" />
+                      placeholder="Sua senha" autoComplete="current-password" enterKeyHint="go"
+                      aria-describedby={loginError ? 'modal-login-erro' : undefined} />
                   </div>
                   <button type="submit" disabled={loginLoading}
                     className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide">
                     {loginLoading ? <><span className="spinner" /><span>Entrando…</span></> : 'Entrar na minha conta'}
                   </button>
                 </form>
+                {/* Erro abaixo do botão, sem empurrar os campos (ver /entrar). */}
+                {loginError && (
+                  <div id="modal-login-erro" role="alert" className="border mt-4 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    <IconAlert size={16} className="mt-0.5 shrink-0" />
+                    <span>{loginError}</span>
+                  </div>
+                )}
 
                 <div className="my-5 flex items-center gap-3">
                   <div className="divider flex-1" /><span className="text-xs tracking-wider text-faint uppercase">ou</span><div className="divider flex-1" />

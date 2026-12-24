@@ -1,6 +1,7 @@
 'use client';
 import { userMessage } from '@/lib/userMessage';
 import { SwapText } from '@/components/ui/SwapText';
+import { BusyLabel } from '@/components/checkout/BusyLabel';
 import { PixPayBlock, PaidCheck } from '@/components/checkout/PIXModal';
 import { groupConsecutiveDays, parseBusinessHours } from '@/lib/business-hours';
 
@@ -44,6 +45,7 @@ import { Thumb } from '@/components/ui/Thumb';
 import { maskCep } from '@/lib/masks';
 import { fetchPublicSettings } from '@/lib/publicSettings';
 import { callApi } from '@/lib/callApi';
+import { markOrderDetail } from '@/lib/orders/listMemory';
 import { useChristmas } from '@/components/christmas/ChristmasContext';
 
 // ─── Status steps ─────────────────────────────────────────────────────────────
@@ -144,6 +146,8 @@ export default function OrderDetailPage() {
     order?.delivery?.carrier === 'uber_direct' && !!order.delivery.uberDirectDeliveryId && order.status === 'shipped',
     user,
   );
+  // "Meus pedidos" volta na mesma rolagem quando a pessoa sai daqui para lá.
+  useEffect(() => { markOrderDetail(true); return () => markOrderDetail(false); }, []);
   const [pixTimeUp, setPixTimeUp] = useState(false);
   const now = useNow();
   // Tempo do PIX acabou com a página aberta: pede para o servidor conferir na
@@ -378,7 +382,7 @@ export default function OrderDetailPage() {
                       disabled={confirmingReceived}
                       className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-60 sm:w-auto"
                     >
-                      {confirmingReceived ? <><span className="spinner h-3.5 w-3.5" aria-hidden="true" /> Confirmando…</> : 'Já recebi meu pedido'}
+                      <BusyLabel busy={confirmingReceived} idle="Já recebi meu pedido" busyText="Confirmando…" />
                     </button>
                     <p className="mt-2 text-[11px] leading-relaxed text-faint">
                       Confirme aqui se o pedido já chegou, mesmo antes da transportadora atualizar o status sozinha.
@@ -536,7 +540,7 @@ export default function OrderDetailPage() {
               Total: <span className="font-bold text-ink">{formatCurrency(order.totalCents)}</span>
             </p>
             <button type="button" onClick={generatePix} disabled={pixLoading} className="btn-clay min-h-11 px-6 py-3 text-xs font-semibold tracking-wide">
-              {pixLoading ? <><span className="spinner h-3.5 w-3.5" /> Gerando…</> : 'Gerar novo PIX'}
+              <BusyLabel busy={pixLoading} idle="Gerar novo PIX" busyText="Gerando…" />
             </button>
             {pixError && <p role="alert" className="text-xs text-red-600">{pixError}</p>}
           </div>
@@ -760,7 +764,7 @@ export default function OrderDetailPage() {
                       disabled={confirmingReceived}
                       className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-60"
                     >
-                      {confirmingReceived ? <><span className="spinner h-3.5 w-3.5" aria-hidden="true" /> Confirmando…</> : 'Já recebi meu pedido'}
+                      <BusyLabel busy={confirmingReceived} idle="Já recebi meu pedido" busyText="Confirmando…" />
                     </button>
                     <p className="mt-2 text-[11px] leading-relaxed text-faint">
                       Confirme aqui se o pedido já chegou, mesmo antes da transportadora atualizar o status sozinha.

@@ -46,6 +46,8 @@ import { ReservedUnitsNotice } from '@/components/cart/ReservedUnitsNotice';
 import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { callApi } from '@/lib/callApi';
+import { maskInput } from '@/lib/maskInput';
+import { BusyLabel } from '@/components/checkout/BusyLabel';
 
 interface CustomerData { name: string; cpf: string; phone: string; email: string }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -57,6 +59,8 @@ function phoneDigits(v: string): string {
   if (d.length > 11 && d.startsWith('0')) d = d.slice(1);
   return d;
 }
+
+const phoneMask = (v: string) => maskPhone(phoneDigits(v));
 
 // ── Carrier delivery date estimate ───────────────────────────────────────────
 
@@ -93,19 +97,30 @@ function Label({ children, optional, htmlFor }: { children: React.ReactNode; opt
     </label>
   );
 }
+/**
+ * Erro do campo: abre e fecha a linha em 160 ms. Antes ele sumia de estalo
+ * no instante em que o campo ficava certo (ainda digitando) e tudo abaixo
+ * subia de uma vez, debaixo do dedo. A mensagem fica até a linha fechar.
+ */
 function Err({ msg, id }: { msg?: string; id?: string }) {
-  if (!msg) return null;
+  const [last, setLast] = useState(msg);
+  if (msg && msg !== last) setLast(msg);
   return (
-    <p id={id} className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-red-600">
-      <svg aria-hidden="true" width="10" height="10" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/></svg>
-      {msg}
-    </p>
+    <div aria-hidden={!msg || undefined}
+      className={`grid transition-[grid-template-rows,opacity] duration-160 ease-(--ease-standard) motion-reduce:transition-none ${msg ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+      <div className="min-h-0 overflow-hidden">
+        <p id={msg ? id : undefined} className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-red-600">
+          <svg aria-hidden="true" width="10" height="10" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"/></svg>
+          {last}
+        </p>
+      </div>
+    </div>
   );
 }
 function Input({
   id, value, onChange, onBlur, placeholder, type = 'text', inputMode,
   maxLength, required, hasError, disabled, readOnly, autoComplete, isValid,
-  autoCapitalize, spellCheck, enterKeyHint = 'next',
+  autoCapitalize, spellCheck, enterKeyHint = 'next', mask,
 }: {
   id?: string;
   value: string; onChange: (v: string) => void; onBlur?: () => void;
@@ -118,6 +133,8 @@ function Input({
   /** Rótulo do Enter no teclado do celular. O Enter leva ao próximo campo
    *  da etapa (e, no último, avança), ver onFieldEnter. */
   enterKeyHint?: React.InputHTMLAttributes<HTMLInputElement>['enterKeyHint'];
+  /** Máscara (CPF, celular, CEP): aplicada sem o cursor pular para o fim. */
+  mask?: (v: string) => string;
 }) {
   const valid = !hasError && (isValid ?? value.trim().length > 0);
   return (
@@ -139,7 +156,7 @@ function Input({
         enterKeyHint={enterKeyHint}
         maxLength={maxLength}
         placeholder={placeholder}
-        onChange={e => onChange(e.target.value)}
+        onChange={e => onChange(mask ? maskInput(e, value, mask) : e.target.value)}
         onBlur={onBlur}
         className={`border w-full rounded-xl px-3.5 py-3 text-sm text-ink transition-[border-color,box-shadow,background-color] duration-150 placeholder:text-faint focus:outline-none ${
           hasError
@@ -567,11 +584,17 @@ export default function CheckoutPage() {
 
   // Troca de etapa leva o foco ao título da etapa aberta: antes caía no
   // <body> e o leitor de tela não anunciava a mudança.
-  function goToStep(n: 1 | 2 | 3) {
+  // Veio pelo Enter do teclado (o "próximo" do celular): o foco vai direto
+  // para o primeiro campo vazio da etapa nova. O teclado continua aberto e
+  // já troca para o certo (numérico no CEP); antes ele fechava no título e
+  // a pessoa tocava no CEP para abrir de novo. Pelo botão, segue no título.
+  function goToStep(n: 1 | 2 | 3, toField = false) {
     setStep(n);
     requestAnimationFrame(() => {
       const h = document.getElementById(`co-step-${n}`);
-      h?.focus({ preventScroll: true });
+      const body = h?.closest('.scroll-mt-36')?.querySelector('[data-step-body]');
+      const empty = toField ? Array.from(body?.querySelectorAll<HTMLInputElement>('input:not([type=checkbox]):not([readonly]):not([disabled])') ?? []).find(i => !i.value) : undefined;
+      (empty ?? h)?.focus({ preventScroll: true });
       h?.closest('.scroll-mt-36')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
   }
@@ -581,12 +604,12 @@ export default function CheckoutPage() {
     if (!user) return;
     setDoc(doc(db, 'users', user.uid), data, { merge: true }).catch(() => {});
   }
-  function advanceToStep2() {
+  function advanceToStep2(viaEnter = false) {
     if (!validateStep1()) return;
     saveProgress({ name: customer.name.trim() });
     if (user) saveMyPii(user, { cpf: onlyDigits(customer.cpf), phone: onlyDigits(customer.phone) }).catch(() => {});
     setS1Done(true);
-    goToStep(2);
+    goToStep(2, viaEnter);
   }
   // Enter (o "próximo" do teclado do celular) nas etapas 1 e 2: vai para o
   // campo seguinte e, no último, avança. Antes não fazia nada: o formulário
@@ -600,14 +623,14 @@ export default function CheckoutPage() {
       'input:not([type=checkbox]):not([readonly]):not([disabled]), #co-state') ?? []);
     const next = fields[fields.indexOf(el) + 1];
     if (next) next.focus();
-    else if (step === 1) advanceToStep2();
-    else advanceToStep3();
+    else if (step === 1) advanceToStep2(true);
+    else advanceToStep3(true);
   }
-  function advanceToStep3() {
+  function advanceToStep3(viaEnter = false) {
     if (!validateStep2()) return;
     saveProgress({ address: { ...addr, cep: onlyDigits(addr.cep) } });
     setS2Done(true);
-    goToStep(3);
+    goToStep(3, viaEnter);
     if (isValidCep(addr.cep)) quoteShipping(addr.cep);
   }
 
@@ -953,7 +976,7 @@ export default function CheckoutPage() {
           </svg>
         </span>
         <span className="tabular-nums text-[13px] text-mid">
-          {totalItems} {totalItems === 1 ? 'item' : 'itens'} · <span className="font-semibold text-ink">{formatCurrency(total)}</span>
+          {totalItems} {totalItems === 1 ? 'item' : 'itens'} · <span className="font-semibold text-ink"><Rolling value={total}>{formatCurrency(total)}</Rolling></span>
         </span>
       </button>
       <div
@@ -964,11 +987,11 @@ export default function CheckoutPage() {
         <div className="overflow-hidden">
           <div className="border-mist flex flex-col gap-4 border-t px-5 pt-1 pb-4">
             <div className="flex flex-col gap-4 pt-4">{itemRows}</div>
-            <div className="border-mist flex flex-col gap-2.5 border-t pt-4">
+            <div className="border-mist tabular-nums flex flex-col gap-2.5 border-t pt-4">
               {totalRows}
               <div className="border-mist flex items-baseline justify-between border-t pt-2.5">
                 <span className="text-sm font-bold text-ink">Total</span>
-                <span className="font-display tabular-nums text-xl text-ink">{formatCurrency(total)}</span>
+                <span className="font-display tabular-nums text-xl text-ink"><Rolling value={total}>{formatCurrency(total)}</Rolling></span>
               </div>
             </div>
           </div>
@@ -1038,7 +1061,7 @@ export default function CheckoutPage() {
                 Retomar pagamento
               </a>
               <button type="button" onClick={cancelOpenCard} disabled={cardCancelling} className="inline-flex min-h-11 items-center px-1 text-[13px] font-medium underline underline-offset-2 hover:text-red-700 disabled:opacity-50">
-                {cardCancelling ? 'Cancelando…' : 'Cancelar pedido'}
+                <BusyLabel busy={cardCancelling} idle="Cancelar pedido" busyText="Cancelando…" spinner="dark" />
               </button>
             </div>
           </div>
@@ -1117,7 +1140,7 @@ export default function CheckoutPage() {
                   <div>
                     <Label htmlFor="co-cpf">CPF</Label>
                     <Input id="co-cpf" value={customer.cpf} onChange={v => { if (!cpfLocked) setCustomer(c => ({ ...c, cpf: maskCpf(v) })); }}
-                      inputMode="numeric" placeholder="000.000.000-00" readOnly={cpfLocked}
+                      inputMode="numeric" placeholder="000.000.000-00" readOnly={cpfLocked} mask={maskCpf}
                       required hasError={!!shownErrors.cpf} isValid={isValidCpf(customer.cpf)} autoComplete="off" />
                     <Err id="co-cpf-err" msg={shownErrors.cpf} />
                     {cpfLocked && !shownErrors.cpf && <CpfLockedHint />}
@@ -1127,7 +1150,7 @@ export default function CheckoutPage() {
                     {/* Sem maxLength nos campos com máscara: cortava o valor colado
                         com espaços ou +55 antes da máscara (que já limita). */}
                     <Input id="co-phone" value={customer.phone} onChange={v => setCustomer(c => ({ ...c, phone: maskPhone(phoneDigits(v)) }))}
-                      type="tel" placeholder="(47) 99999-0000" enterKeyHint={isGuest ? 'next' : 'go'}
+                      type="tel" placeholder="(47) 99999-0000" mask={phoneMask} enterKeyHint={isGuest ? 'next' : 'go'}
                       required hasError={!!shownErrors.phone} isValid={isValidPhone(customer.phone)} autoComplete="tel-national" />
                     <Err id="co-phone-err" msg={shownErrors.phone} />
                   </div>
@@ -1143,7 +1166,7 @@ export default function CheckoutPage() {
                     <Err id="co-terms-err" msg={shownErrors.terms} />
                   </div>
                 )}
-                <button type="button" onClick={advanceToStep2}
+                <button type="button" onClick={() => advanceToStep2()}
                   className="mt-1 h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-mid active:scale-[0.99]">
                   Continuar para endereço
                 </button>
@@ -1163,7 +1186,7 @@ export default function CheckoutPage() {
                       setAddr(a => ({ ...a, cep: masked }));
                       setCepMiss('');
                       if (onlyDigits(masked).length === 8) lookupCep(masked);
-                    }} inputMode="numeric" placeholder="00000-000"
+                    }} inputMode="numeric" placeholder="00000-000" mask={maskCep}
                       required hasError={!!shownErrors.cep} isValid={isValidCep(addr.cep)} autoComplete="postal-code" />
                     {(cepLoading || shippingLoading) && (
                       // spinner-dark: o claro (do botão escuro) sumia no campo branco. Fica
@@ -1227,7 +1250,7 @@ export default function CheckoutPage() {
                     <Err id="co-state-err" msg={shownErrors.state} />
                   </div>
                 </div>
-                <button type="button" onClick={advanceToStep3}
+                <button type="button" onClick={() => advanceToStep3()}
                   className="mt-1 h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-mid active:scale-[0.99]">
                   Continuar para entrega
                 </button>
@@ -1281,9 +1304,10 @@ export default function CheckoutPage() {
                             onClick={() => setSelShip(opt)}
                             className={`flex w-full items-center gap-4 px-4 py-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none ${sel ? 'bg-warm' : 'hover:bg-paper'}`}
                           >
-                            {/* Radio */}
+                            {/* Radio: o ponto cresce do centro em 150 ms ao escolher (antes
+                                só aparecia), igual nas outras escolhas desta etapa. */}
                             <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${sel ? 'border-ink' : 'border-faint-l'}`}>
-                              {sel && <span className="h-2.5 w-2.5 rounded-full bg-ink" />}
+                              {sel && <span className="h-2.5 w-2.5 rounded-full bg-ink transition-transform duration-150 ease-(--ease-enter) motion-reduce:transition-none starting:scale-0" />}
                             </span>
                             {/* Icon */}
                             <span className="shrink-0 text-faint">
@@ -1327,7 +1351,7 @@ export default function CheckoutPage() {
                     <button type="button" role="radio" aria-checked={payMethod === 'pix'} onClick={() => setPayMethod('pix')}
                       className={`flex w-full items-center gap-4 px-4 py-4 text-left transition-colors ${payMethod === 'pix' ? 'bg-warm' : 'hover:bg-paper'}`}>
                       <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${payMethod === 'pix' ? 'border-ink' : 'border-faint-l'}`}>
-                        {payMethod === 'pix' && <span className="h-2.5 w-2.5 rounded-full bg-ink" />}
+                        {payMethod === 'pix' && <span className="h-2.5 w-2.5 rounded-full bg-ink transition-transform duration-150 ease-(--ease-enter) motion-reduce:transition-none starting:scale-0" />}
                       </span>
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#32BCAD]/10">
                         <svg aria-hidden="true" viewBox="0 0 512 512" className="h-5 w-5 fill-[#32BCAD]">
@@ -1383,7 +1407,7 @@ export default function CheckoutPage() {
                         className={`flex w-full flex-col px-4 py-4 text-left transition-colors ${payMethod === 'credit' ? '' : 'hover:bg-paper'}`}>
                         <div className="flex w-full items-center gap-4">
                           <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${payMethod === 'credit' ? 'border-ink' : 'border-faint-l'}`}>
-                            {payMethod === 'credit' && <span className="h-2.5 w-2.5 rounded-full bg-ink" />}
+                            {payMethod === 'credit' && <span className="h-2.5 w-2.5 rounded-full bg-ink transition-transform duration-150 ease-(--ease-enter) motion-reduce:transition-none starting:scale-0" />}
                           </span>
                           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist">
                             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#705A48" strokeWidth="1.8" strokeLinecap="round">
@@ -1462,7 +1486,7 @@ export default function CheckoutPage() {
                                       <button key={id} type="button" role="radio" aria-checked={selected} onClick={() => setCardChoice(id)}
                                         className={`flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors ${selected ? 'bg-warm/70' : 'hover:bg-warm/40'}`}>
                                         <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-ink' : 'border-faint-l'}`}>
-                                          {selected && <span className="h-2 w-2 rounded-full bg-ink" />}
+                                          {selected && <span className="h-2 w-2 rounded-full bg-ink transition-transform duration-150 ease-(--ease-enter) motion-reduce:transition-none starting:scale-0" />}
                                         </span>
                                         {card ? (
                                           <>
@@ -1528,7 +1552,7 @@ export default function CheckoutPage() {
 
                 {/* Resumo de valores (mobile repetition) */}
                 <div className="border border-mist bg-white rounded-2xl p-4 lg:hidden dark:bg-warm">
-                  <div className="flex flex-col gap-2 text-sm">
+                  <div className="tabular-nums flex flex-col gap-2 text-sm">
                     {/* O que está sendo pago, logo acima do botão: antes só havia os valores. */}
                     <ul className="border-mist mb-1 flex flex-col gap-1.5 border-b pb-3" aria-label="Itens do pedido">
                       {items.map(item => (
@@ -1571,7 +1595,7 @@ export default function CheckoutPage() {
                       </span>
                     </div>
                     <div className="border-mist mt-1 flex justify-between border-t pt-2 font-bold text-ink">
-                      <span>Total</span><span>{formatCurrency(total)}</span>
+                      <span>Total</span><span><Rolling value={total}>{formatCurrency(total)}</Rolling></span>
                     </div>
                     {payMethod === 'credit' && installments > 1 && (
                       <p className="text-right text-[11px] text-faint">{installments}x de {formatCurrency(installVal)}</p>
@@ -1640,7 +1664,7 @@ export default function CheckoutPage() {
               </div>
 
               {/* Totais */}
-              <div className="border-mist flex flex-col gap-2.5 border-t px-5 py-4">
+              <div className="border-mist tabular-nums flex flex-col gap-2.5 border-t px-5 py-4">
                 {totalRows}
               </div>
 

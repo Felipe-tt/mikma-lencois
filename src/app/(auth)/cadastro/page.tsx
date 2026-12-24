@@ -12,6 +12,7 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
 import { consumeReturnTo } from '@/lib/auth/returnTo';
 import { maskPhone, maskCpf } from '@/lib/masks';
+import { maskInput } from '@/lib/maskInput';
 import {
   validateName, validateEmail, validatePhone, validateCpf,
   stripNameChars, suggestEmailFix, normalizeEmail, EMAIL_MAX, NAME_MAX,
@@ -437,7 +438,7 @@ function RegisterContent() {
                     <div>
                       <label htmlFor="cad-tel" className="label">Telefone / WhatsApp</label>
                       <input id="cad-tel" type="tel" value={phone}
-                        onChange={e => { setPhone(maskPhone(e.target.value)); if (fieldErrors.phone) setFieldError('phone'); }}
+                        onChange={e => { setPhone(maskInput(e, phone, maskPhone)); if (fieldErrors.phone) setFieldError('phone'); }}
                         onBlur={() => phone && blurValidate('phone', validatePhone(phone))}
                         className="input" placeholder="(47) 99999-0000" autoComplete="tel" inputMode="tel"
                         aria-invalid={!!fieldErrors.phone} aria-describedby={fieldErrors.phone ? 'err-phone' : undefined} />
@@ -446,7 +447,7 @@ function RegisterContent() {
                     <div>
                       <label htmlFor="cad-cpf" className="label">CPF</label>
                       <input id="cad-cpf" type="text" inputMode="numeric" value={cpf}
-                        onChange={e => { setCpf(maskCpf(e.target.value)); if (fieldErrors.cpf) setFieldError('cpf'); }}
+                        onChange={e => { setCpf(maskInput(e, cpf, maskCpf)); if (fieldErrors.cpf) setFieldError('cpf'); }}
                         onBlur={() => cpf && blurValidate('cpf', validateCpf(cpf))}
                         className="input" placeholder="000.000.000-00" autoComplete="off"
                         aria-invalid={!!fieldErrors.cpf} aria-describedby={fieldErrors.cpf ? 'err-cpf' : undefined} />

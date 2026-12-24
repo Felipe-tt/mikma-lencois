@@ -21,6 +21,8 @@ import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCep, isValidPhone, BR_S
 import { fetchViaCep } from '@/lib/viaCep';
 import { downloadBlob } from '@/lib/download';
 import { callApi } from '@/lib/callApi';
+import { maskInput } from '@/lib/maskInput';
+import { BusyLabel } from '@/components/checkout/BusyLabel';
 import { useFlash } from '@/lib/useFlash';
 import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
 
@@ -235,7 +237,7 @@ export default function PerfilPage() {
               </div>
               <div>
                 <label htmlFor="perfil-phone" className="label">Celular / WhatsApp</label>
-                <input id="perfil-phone" value={phone} onChange={e => { phoneTouched.current = true; setPhone(maskPhone(e.target.value)); clearSaved(); setPhoneErr(''); }}
+                <input id="perfil-phone" value={phone} onChange={e => { phoneTouched.current = true; setPhone(maskInput(e, phone, maskPhone)); clearSaved(); setPhoneErr(''); }}
                   type="tel" maxLength={15} placeholder="(47) 99999-0000" autoComplete="tel"
                   aria-invalid={!!phoneErr} aria-describedby={phoneErr ? 'perfil-phone-err' : 'perfil-phone-dica'}
                   className={`input ${phoneErr ? '!border-red-400' : ''}`} />
@@ -339,7 +341,7 @@ export default function PerfilPage() {
                 </p>
               ) : (
                 <button onClick={handleSendReset} disabled={sendingReset} className="btn-outline">
-                  {sendingReset ? <><span className="spinner-dark h-3.5 w-3.5" /> Enviando…</> : 'Alterar minha senha'}
+                  <BusyLabel busy={sendingReset} idle="Alterar minha senha" busyText="Enviando…" spinner="dark" />
                 </button>
               )
             ) : (
@@ -514,7 +516,7 @@ function AddressForm({ initial, onSave, onCancel }: { initial: Address; onSave: 
         <label htmlFor="perfil-cep" className="label">CEP</label>
         <div className="relative max-w-[12rem]">
           <input id="perfil-cep" value={addr.cep} autoFocus
-            onChange={e => { const m = maskCep(e.target.value); set('cep', m); setCepMsg(''); if (onlyDigits(m).length === 8) lookupCep(m); }}
+            onChange={e => { const m = maskInput(e, addr.cep, maskCep); set('cep', m); setCepMsg(''); if (onlyDigits(m).length === 8) lookupCep(m); }}
             inputMode="numeric" maxLength={9} placeholder="00000-000" autoComplete="postal-code"
             aria-invalid={!!errors.cep} aria-describedby={errors.cep ? 'perfil-cep-err' : cepMsg ? 'perfil-cep-msg' : undefined}
             className={`input ${errors.cep ? '!border-red-400' : ''}`} />
