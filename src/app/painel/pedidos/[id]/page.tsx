@@ -54,7 +54,7 @@ const STATUS_LABELS: Record<Order['status'], string> = {
 };
 const STATUS_BADGE: Record<Order['status'], string> = {
   pending_payment: 'badge-pending', payment_expired: 'badge-pending', paid: 'badge-paid', preparing: 'badge-preparing',
-  shipped: 'badge-shipped', delivered: 'badge-delivered', cancelled: 'badge-cancelled',
+  shipped: 'badge-shipped', delivered: 'badge-delivered', cancelled: 'badge-cancelled bg-warm',
 };
 const STATUS_NEXT: Partial<Record<Order['status'], Order['status']>> = {
   paid: 'preparing', preparing: 'shipped', shipped: 'delivered',
@@ -1618,7 +1618,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           </div>
         </details>
 
-        <h2 className="mt-6 px-1 text-[15px] font-semibold text-mid">Outras ações</h2>
+        <h2 className="mt-6 px-1 font-sans text-[15px] font-semibold text-mid">Outras ações</h2>
 
         {/* ── Troca / devolução ── */}
         {order.status !== 'pending_payment' && order.status !== 'payment_expired' && order.status !== 'cancelled' && (

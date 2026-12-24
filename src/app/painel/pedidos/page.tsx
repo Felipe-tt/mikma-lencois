@@ -37,7 +37,7 @@ const BADGE: Record<string, string> = {
   preparing:       'badge-preparing',
   shipped:         'badge-shipped',
   delivered:       'badge-delivered',
-  cancelled:       'badge-cancelled',
+  cancelled:       'badge-cancelled bg-warm',
 };
 
 const FILTERS: { id: string; label: string; Icon?: React.FC<React.SVGProps<SVGSVGElement> & { size?: number }> }[] = [
