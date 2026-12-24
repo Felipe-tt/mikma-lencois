@@ -4,6 +4,7 @@ import { storeLink } from '@/lib/storeLinks';
 import { Footer } from '@/components/layout/Footer';
 import { CookieBanner } from '@/components/layout/CookieBanner';
 import { LoginCheckBanner } from '@/components/layout/LoginCheckBanner';
+import { OfflineNotice } from '@/components/layout/OfflineNotice';
 import { PageTransition } from '@/components/ui/PageTransition';
 import { MaintenanceGate } from '@/components/layout/MaintenanceGate';
 import { getStoreSettings } from '@/lib/settings';
@@ -61,6 +62,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       </a>
       <Header topbarText={pauseNotice(s) ?? s.topbarText} freeShippingThresholdCents={s.freeShippingThresholdCents} christmas={s.christmasMode} />
       <LoginCheckBanner />
+      <OfflineNotice />
       <main id="conteudo" tabIndex={-1} className="flex-1 focus:outline-none">
         <ChristmasProvider on={s.christmasMode}><PageTransition>{children}</PageTransition></ChristmasProvider>
       </main>
