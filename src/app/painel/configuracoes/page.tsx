@@ -66,6 +66,25 @@ function nfeSettingsError(s: StoreSettings): string {
   return '';
 }
 
+// O que se ajusta uma vez e quase nunca mais fica recolhido: a aba abre
+// com o que o vendedor usa no dia a dia.
+function MaisOpcoes({ desc, children }: { desc: string; children: React.ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="border border-mist bg-white flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-5 py-3 transition-colors select-none hover:bg-warm dark:bg-warm [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-bold text-ink">Mais opções</span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-mid">{desc}</span>
+        </span>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-mid transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none">
+          <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <div className="flex flex-col gap-5 pt-5">{children}</div>
+    </details>
+  );
+}
+
 export default function ConfiguracoesPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
@@ -73,7 +92,9 @@ export default function ConfiguracoesPage() {
   const [settings, setSettings] = useState<StoreSettings>(STORE_DEFAULTS);
   const [loading, setLoading]   = useState(true);
   const [saving, setSaving]     = useState(false);
-  const [saved, flashSaved] = useFlash(2500);
+  // "Salvo" fica 1,5 s na barra e ela some; antes a linha de aviso sumia
+  // primeiro e a barra encolhia embaixo do dedo.
+  const [saved, flashSaved] = useFlash(1500);
   const [saveError, setSaveError] = useState('');
   const [tab, setTab]           = useState<Tab>('loja');
   const [preview, setPreview]   = useState<null|'hero'|'featured'|'cta'|'footer'|'sobre'|'trust'|'sizeguide'>(null);
@@ -444,73 +465,81 @@ export default function ConfiguracoesPage() {
       )}
 
       {/* ── VITRINE ── */}
+      {/* Dia a dia: a faixa de aviso e o banner. Textos que se escrevem uma
+          vez (selos, chamada final, Sobre nós) ficam em "Mais opções". */}
       {tab === 'vitrine' && (
         <div className="flex flex-col gap-5">
 
-          <Card icon="megaphone" title="Faixa de aviso" desc='Barra no topo do site, ótima para promoções ("Frete grátis acima de R$ 199")' onPreview={() => setPreview('hero')}>
-            <F label="Texto do aviso"
+          <Card icon="megaphone" title="Faixa de aviso no topo do site" desc="Uma frase curta numa faixa bem no alto de todas as páginas. Boa para avisar promoção ou frete grátis." onPreview={() => setPreview('hero')}>
+            <F label="Texto da faixa"
               value={settings.topbarText} onChange={v => set('topbarText', v)}
               placeholder="Entrega grátis acima de R$ 199 · Blumenau em 1h"
-              hint="Deixe em branco para ocultar" />
+              hint="Aparece assim que você salvar. Para tirar a faixa do site, apague o texto e salve." />
           </Card>
 
-          <Card icon="frame" title="Banner principal" desc="A primeira coisa que o cliente vê, título grande e destaque da sua loja" onPreview={() => setPreview('hero')}>
-            <Info>O título aparece em 3 linhas. A linha do meio fica em laranja, use para a parte mais impactante.</Info>
+          <Card icon="frame" title="Frase grande da página inicial" desc="A primeira coisa que o cliente lê ao abrir o site. São 3 linhas; a do meio fica em laranja." onPreview={() => setPreview('hero')}>
             <F label="Linha 1" value={settings.heroLine1 ?? ''} onChange={v => set('heroLine1', v)} placeholder="O conforto" />
-            <F label="Linha 2 (laranja)" value={settings.heroLine2 ?? ''} onChange={v => set('heroLine2', v)} placeholder="que acompanha" />
-            <F label="Linha 3" value={settings.heroLine3 ?? ''} onChange={v => set('heroLine3', v)} placeholder="seus sonhos." />
+            <F label="Linha 2 (laranja)" value={settings.heroLine2 ?? ''} onChange={v => set('heroLine2', v)} placeholder="que acompanha"
+              hint="Use a parte que você quer que chame mais atenção." />
+            <F label="Linha 3" value={settings.heroLine3 ?? ''} onChange={v => set('heroLine3', v)} placeholder="seus sonhos."
+              hint="Linha em branco: o site usa o texto de exemplo. Toque em Visualizar para ver como fica." />
           </Card>
 
-          <Card icon="check" title="Selos de confiança" desc="4 frases curtas que aparecem abaixo do banner, transmite segurança ao cliente" onPreview={() => setPreview('hero')}>
-            <Info>Frases objetivas que respondem: por que comprar aqui? Ex: entrega rápida, PIX, frete grátis.</Info>
-            {[1,2,3,4].map(n => (
-              <F key={n} label={`Selo ${n}`}
-                value={(settings as unknown as Record<string,string>)[`heroTrust${n}`] ?? ''}
-                onChange={v => set(`heroTrust${n}` as keyof StoreSettings, v)}
-                placeholder={['Entrega em 1h em Blumenau','Frete para todo o Brasil','PIX ou cartão','Qualidade direto de fábrica'][n-1]} />
-            ))}
-          </Card>
+          <MaisOpcoes desc="Frases embaixo do banner, título dos destaques, fim da página inicial e página Sobre nós. Quase nunca precisa mexer.">
+            <Card icon="check" title="Frases embaixo do banner" desc="4 frases curtas logo abaixo da frase grande. Dizem por que vale comprar aqui." onPreview={() => setPreview('hero')}>
+              {[1,2,3,4].map(n => (
+                <F key={n} label={`Frase ${n}`}
+                  value={(settings as unknown as Record<string,string>)[`heroTrust${n}`] ?? ''}
+                  onChange={v => set(`heroTrust${n}` as keyof StoreSettings, v)}
+                  placeholder={['Entrega em 1h em Blumenau','Frete para todo o Brasil','PIX ou cartão','Qualidade direto de fábrica'][n-1]}
+                  hint={n === 4 ? 'Frase em branco: o site usa o exemplo. Só escreva o que a loja cumpre de verdade.' : undefined} />
+              ))}
+            </Card>
 
-          <Card icon="trend" title="Grade de produtos" desc="Título da seção de produtos em destaque na página inicial" onPreview={() => setPreview('featured')}>
-            <F label="Título da seção" value={settings.featuredTitle} onChange={v => set('featuredTitle', v)}
-              placeholder="Escolhas da semana" hint="Aparece acima dos produtos em destaque na página inicial. Em branco usa 'Destaques'." />
-          </Card>
+            <Card icon="trend" title="Título dos produtos em destaque" desc="O nome que aparece em cima dos produtos em destaque, na página inicial." onPreview={() => setPreview('featured')}>
+              <F label="Título" value={settings.featuredTitle} onChange={v => set('featuredTitle', v)}
+                placeholder="Escolhas da semana" hint="Em branco, o site escreve Destaques." />
+            </Card>
 
-          <Card icon="bolt" title="Chamada final" desc="Seção escura no final da página inicial com uma frase marcante e botões de ação" onPreview={() => setPreview('cta')}>
-            <F label="Linha 1 da frase" value={settings.ctaSloganLine1 ?? ''} onChange={v => set('ctaSloganLine1', v)} placeholder="Feito em Blumenau." />
-            <F label="Linha 2 (em laranja)" value={settings.ctaSloganLine2 ?? ''} onChange={v => set('ctaSloganLine2', v)} placeholder="Dorme bem." />
-            <Row>
-              <F label="Botão principal" value={settings.ctaBtn1 ?? ''} onChange={v => set('ctaBtn1', v)} placeholder="Comprar agora" />
-              <F label="Botão secundário" value={settings.ctaBtn2 ?? ''} onChange={v => set('ctaBtn2', v)} placeholder="Nossa história" />
-            </Row>
-          </Card>
-
-          <Card icon="book" title="Página Sobre nós" desc="Conte a história da sua empresa para os clientes" onPreview={() => setPreview('sobre')}>
-            <Row>
-              <F label="Título (linha laranja)" value={settings.aboutHeroLine1} onChange={v => set('aboutHeroLine1', v)} placeholder={settings.storeName || 'Mikma Lençóis'} />
-              <F label="Título (linha cinza)" value={settings.aboutHeroLine2} onChange={v => set('aboutHeroLine2', v)} placeholder={`em ${settings.storeCity || 'Blumenau'}, SC.`} />
-            </Row>
-            <TA label="Parágrafo 1, apresentação" rows={4}
-              value={settings.aboutPara1} onChange={v => set('aboutPara1', v)}
-              placeholder="Conte como a loja nasceu e o que você vende..." />
-            <TA label="Parágrafo 2 (opcional)" rows={3} value={settings.aboutPara2} onChange={v => set('aboutPara2', v)} />
-            <TA label="Parágrafo 3 (opcional)" rows={3} value={settings.aboutPara3} onChange={v => set('aboutPara3', v)} />
-            <Divider label="Cards informativos (lado direito)" />
-            {([
-              { lf:'aboutStat1Label', vf:'aboutStat1Value', pl:'Localização', pv:'Blumenau, SC' },
-              { lf:'aboutStat2Label', vf:'aboutStat2Value', pl:'Entrega local', pv:'Até 1 hora' },
-              { lf:'aboutStat3Label', vf:'aboutStat3Value', pl:'Cobertura', pv:'Todo o Brasil' },
-            ] as const).map((r, i) => (
-              <Row key={i}>
-                <F label={`Card ${i+1}, título`} value={(settings as unknown as Record<string,string>)[r.lf]} onChange={v => set(r.lf as keyof StoreSettings, v)} placeholder={r.pl} />
-                <F label={`Card ${i+1}, valor`} value={(settings as unknown as Record<string,string>)[r.vf]} onChange={v => set(r.vf as keyof StoreSettings, v)} placeholder={r.pv} />
+            <Card icon="bolt" title="Fim da página inicial" desc="A faixa escura no fim da página inicial: uma frase e dois botões. Um leva para os produtos, o outro para a página Sobre nós." onPreview={() => setPreview('cta')}>
+              <F label="Linha 1 da frase" value={settings.ctaSloganLine1 ?? ''} onChange={v => set('ctaSloganLine1', v)} placeholder="Feito em Blumenau." />
+              <F label="Linha 2 (em laranja)" value={settings.ctaSloganLine2 ?? ''} onChange={v => set('ctaSloganLine2', v)} placeholder="Dorme bem." />
+              <Row>
+                <F label="Botão que leva aos produtos" value={settings.ctaBtn1 ?? ''} onChange={v => set('ctaBtn1', v)} placeholder="Comprar agora" />
+                <F label="Botão que leva ao Sobre nós" value={settings.ctaBtn2 ?? ''} onChange={v => set('ctaBtn2', v)} placeholder="Nossa história" />
               </Row>
-            ))}
-            <F label="Texto do botão WhatsApp" value={settings.aboutWhatsappLabel} onChange={v => set('aboutWhatsappLabel', v)} placeholder="Falar no WhatsApp" />
-            <Divider label="Linha do tempo (história da empresa)" />
-            <F label="Título da seção" value={settings.aboutTimelineTitle} onChange={v => set('aboutTimelineTitle', v)} placeholder="Nossa trajetória" />
-            <TimelineEditor value={settings.aboutTimeline} onChange={v => set('aboutTimeline', v)} />
-          </Card>
+            </Card>
+
+            <Card icon="book" title="Página Sobre nós" desc="A página onde o cliente conhece a história da loja." onPreview={() => setPreview('sobre')}>
+              <Row>
+                <F label="Título, parte em laranja" value={settings.aboutHeroLine1} onChange={v => set('aboutHeroLine1', v)} placeholder={settings.storeName || 'Mikma Lençóis'} />
+                <F label="Título, parte em cinza" value={settings.aboutHeroLine2} onChange={v => set('aboutHeroLine2', v)} placeholder={`em ${settings.storeCity || 'Blumenau'}, SC.`} />
+              </Row>
+              <TA label="Primeiro parágrafo: como a loja começou" rows={4}
+                value={settings.aboutPara1} onChange={v => set('aboutPara1', v)}
+                placeholder="Conte como a loja nasceu e o que você vende..." />
+              <TA label="Segundo parágrafo (opcional)" rows={3} value={settings.aboutPara2} onChange={v => set('aboutPara2', v)} />
+              <TA label="Terceiro parágrafo (opcional)" rows={3} value={settings.aboutPara3} onChange={v => set('aboutPara3', v)}
+                hint="Parágrafo em branco não aparece no site." />
+              <Divider label="Quadros ao lado do texto" />
+              <p className="-mt-2 text-[13px] leading-snug text-mid">Três quadrinhos com uma informação rápida cada, como cidade e prazo de entrega.</p>
+              {([
+                { lf:'aboutStat1Label', vf:'aboutStat1Value', pl:'Localização', pv:'Blumenau, SC' },
+                { lf:'aboutStat2Label', vf:'aboutStat2Value', pl:'Entrega local', pv:'Até 1 hora' },
+                { lf:'aboutStat3Label', vf:'aboutStat3Value', pl:'Cobertura', pv:'Todo o Brasil' },
+              ] as const).map((r, i) => (
+                <Row key={i}>
+                  <F label={`Quadro ${i+1}: assunto`} value={(settings as unknown as Record<string,string>)[r.lf]} onChange={v => set(r.lf as keyof StoreSettings, v)} placeholder={r.pl} />
+                  <F label={`Quadro ${i+1}: informação`} value={(settings as unknown as Record<string,string>)[r.vf]} onChange={v => set(r.vf as keyof StoreSettings, v)} placeholder={r.pv} />
+                </Row>
+              ))}
+              <F label="Texto do botão do WhatsApp" value={settings.aboutWhatsappLabel} onChange={v => set('aboutWhatsappLabel', v)} placeholder="Falar no WhatsApp"
+                hint="O botão abre o WhatsApp da loja (o número fica em Minha loja, Contato)." />
+              <Divider label="História da loja, ano a ano" />
+              <F label="Título dessa parte" value={settings.aboutTimelineTitle} onChange={v => set('aboutTimelineTitle', v)} placeholder="Nossa trajetória" />
+              <TimelineEditor value={settings.aboutTimeline} onChange={v => set('aboutTimeline', v)} />
+            </Card>
+          </MaisOpcoes>
 
         </div>
       )}
@@ -518,7 +547,7 @@ export default function ConfiguracoesPage() {
       {/* ── PRODUTOS ── */}
       {tab === 'produto' && (
         <div className="flex flex-col gap-5">
-          <Card icon="tag" title="Preço no site" desc="O site cobra o preço da loja física mais um acréscimo, para cobrir troca e frete das vendas online">
+          <Card icon="tag" title="Preço no site" desc="No cadastro você digita o preço da loja física. O site cobra esse preço mais o acréscimo daqui, para cobrir troca e frete das vendas pela internet.">
             <Num label="Acréscimo no site (%)"
               value={settings.sitePriceMarkupPct ?? 0}
               onChange={v => set('sitePriceMarkupPct', Math.min(100, Math.max(0, v)))}
@@ -526,7 +555,7 @@ export default function ConfiguracoesPage() {
               max={100}
               hint={(settings.sitePriceMarkupPct ?? 0) === 0 ? 'Sem acréscimo: o site cobra o mesmo preço da loja.' : 'Vale para todos os produtos. No cadastro você digita o preço da loja.'} />
             <div className="mt-4">
-              <p className="mb-2 text-[12px] font-semibold text-mid">Como fica o preço</p>
+              <p className="mb-2 text-[13px] font-semibold text-mid">Como fica o preço</p>
               <div role="radiogroup" aria-label="Como fica o preço" className="grid grid-cols-2 gap-2">
                 {([['exato', 'Valor exato'], ['90', 'Terminar em ,90']] as const).map(([value, label]) => {
                   const on = (settings.sitePriceRounding ?? 'exato') === value;
@@ -535,38 +564,24 @@ export default function ConfiguracoesPage() {
                     <button key={value} type="button" role="radio" aria-checked={on}
                       onClick={() => set('sitePriceRounding', value)}
                       className={`border rounded-xl px-3.5 py-3 text-left transition-colors ${on ? 'border-ink bg-warm' : 'border-mist hover:border-mist-d'}`}>
-                      <span className="block text-[13px] font-semibold text-ink">{label}</span>
-                      <span className="tabular-nums mt-0.5 block text-[12px] text-mid">R$ 99,00 na loja vira {formatCurrency(example)}</span>
+                      <span className="block text-[14px] font-semibold text-ink">{label}</span>
+                      <span className="tabular-nums mt-0.5 block text-[13px] text-mid">R$ 99,00 na loja vira {formatCurrency(example)}</span>
                     </button>
                   );
                 })}
               </div>
-              {priceMsg && <p role="status" className={`mt-3 text-[12px] ${precosPendentes ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-400'}`}>{priceMsg}</p>}
+              <p className="mt-2 text-[13px] leading-snug text-mid">Ao salvar uma mudança aqui, o site refaz o preço de todos os produtos sozinho.</p>
+              {priceMsg && <p role="status" className={`mt-3 text-[13px] ${precosPendentes ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-400'}`}>{priceMsg}</p>}
             </div>
           </Card>
 
 
-          <GatewayFeesCard settings={settings} set={set} isAdmin={isAdmin} onReprice={async () => {
-            const { res, data: out } = await callApi<{ products: number }>('/api/painel/precos-site', { method: 'POST' });
-            return res.ok
-              ? `Preços do site atualizados em ${out.products ?? 0} ${out.products === 1 ? 'produto' : 'produtos'}.`
-              : out.error ?? 'Não deu para atualizar os preços agora. Tente de novo.';
-          }} />
-
-          <Card icon="shield" title="Garantias do produto" desc="3 frases que aparecem na página de cada produto abaixo do botão de comprar, reforça confiança" onPreview={() => setPreview('trust')}>
-            <Info>Use frases curtas e diretas. Ex: entrega, pagamento, suporte.</Info>
-            <F label="Garantia 1" value={settings.productTrust1 ?? ''} onChange={v => set('productTrust1', v)} placeholder="Entrega local em Blumenau em até 1h" />
-            <F label="Garantia 2" value={settings.productTrust2 ?? ''} onChange={v => set('productTrust2', v)} placeholder="Frete para todo o Brasil com rastreio" />
-            <F label="Garantia 3" value={settings.productTrust3 ?? ''} onChange={v => set('productTrust3', v)} placeholder="Pagamento PIX com confirmação imediata" />
-          </Card>
-
-          <Card icon="ruler" title="Medidas da embalagem" desc="As medidas do cartão que vai dentro de cada pacote. Aparecem na página do produto, embaixo do tamanho que o cliente escolhe." onPreview={() => setPreview('sizeguide')}>
+          <Card icon="ruler" title="Medidas da embalagem" desc="As medidas do cartão que vai dentro de cada pacote. O cliente vê na página do produto, embaixo do tamanho que escolhe." onPreview={() => setPreview('sizeguide')}>
             <Info>
-              Preencha cada tamanho igual ao cartão da embalagem: o <strong>lençol</strong> em largura × comprimento ×
-              altura (ex.: 88 × 188 × 40) e a <strong>fronha</strong> em largura × comprimento (ex.: 50 × 70). O site
-              monta sozinho “01 Lençol (88 × 188 × 40 cm) / 01 fronha (50 × 70 cm)”: Solteiro com 1 fronha, os outros com 2.
-              Como o lençol é box, a medida dele é a do colchão, então a calculadora do{' '}
-              <code className="rounded-sm bg-warm px-1 text-[11px]">/guia-de-tamanhos</code> usa esses mesmos números.
+              Copie do cartão da embalagem: o <strong>lençol</strong> em largura × comprimento × altura (ex.: 88 × 188 × 40)
+              e a <strong>fronha</strong> em largura × comprimento (ex.: 50 × 70). O site escreve sozinho
+              “01 Lençol (88 × 188 × 40 cm) / 01 fronha (50 × 70 cm)”: Solteiro com 1 fronha, os outros com 2.
+              A calculadora de tamanhos do site usa esses mesmos números.
               Para a fronha avulsa, crie uma linha “Par de fronhas” e preencha só a fronha.
             </Info>
             <TableEditor
@@ -575,12 +590,15 @@ export default function ConfiguracoesPage() {
               rowsJson={settings.sizeGuideRows}
               onRowsChange={v => set('sizeGuideRows', v)}
             />
-            <F label="Observação (aparece embaixo da lista)"
+            <F label="Recado embaixo das medidas"
               value={settings.sizeGuideNote ?? ''} onChange={v => set('sizeGuideNote', v)}
-              placeholder="Medidas podem variar ±2 cm após lavagem. Recomendamos lavar antes do primeiro uso." />
-            <details className="text-[12px] text-mid">
-              <summary className="cursor-pointer text-faint">Avançado: peças da tabela</summary>
-              <div className="mt-3">
+              placeholder="Medidas podem variar ±2 cm após lavagem. Recomendamos lavar antes do primeiro uso."
+              hint="Opcional. Aparece para o cliente logo abaixo das medidas." />
+            <details className="border border-mist rounded-xl">
+              <summary className="cursor-pointer px-3 py-3 text-[14px] text-mid select-none">
+                Nomes das colunas (só mexa se souber)
+              </summary>
+              <div className="px-3 pt-2 pb-3">
                 <F label="Peças (separadas por vírgula; a primeira é o nome do tamanho)"
                   value={(() => { try { return JSON.parse(settings.sizeGuideColumns || '[]').join(', '); } catch { return ''; } })()}
                   onChange={v => set('sizeGuideColumns', JSON.stringify(v.split(',').map((s: string) => s.trim()).filter(Boolean)))}
@@ -588,6 +606,22 @@ export default function ConfiguracoesPage() {
               </div>
             </details>
           </Card>
+
+          <MaisOpcoes desc="Frases de garantia no produto e taxas do pagamento. Quase nunca precisa mexer.">
+            <Card icon="shield" title="Frases de garantia no produto" desc="3 frases curtas que aparecem na página de cada produto, embaixo do botão de comprar." onPreview={() => setPreview('trust')}>
+              <F label="Frase 1" value={settings.productTrust1 ?? ''} onChange={v => set('productTrust1', v)} placeholder="Entrega local em Blumenau em até 1h" />
+              <F label="Frase 2" value={settings.productTrust2 ?? ''} onChange={v => set('productTrust2', v)} placeholder="Frete para todo o Brasil com rastreio" />
+              <F label="Frase 3" value={settings.productTrust3 ?? ''} onChange={v => set('productTrust3', v)} placeholder="Pagamento PIX com confirmação imediata"
+                hint="Frase em branco: o site usa o exemplo. Só escreva o que a loja cumpre de verdade." />
+            </Card>
+
+            <GatewayFeesCard settings={settings} set={set} isAdmin={isAdmin} onReprice={async () => {
+              const { res, data: out } = await callApi<{ products: number }>('/api/painel/precos-site', { method: 'POST' });
+              return res.ok
+                ? `Preços do site atualizados em ${out.products ?? 0} ${out.products === 1 ? 'produto' : 'produtos'}.`
+                : out.error ?? 'Não deu para atualizar os preços agora. Tente de novo.';
+            }} />
+          </MaisOpcoes>
 
         </div>
       )}
@@ -688,19 +722,7 @@ export default function ConfiguracoesPage() {
             </p>
           )}
 
-          {/* O que se ajusta uma vez e quase nunca mais fica recolhido: a
-              aba abre com o que o vendedor usa no dia a dia. */}
-          <details className="group">
-            <summary className="border border-mist bg-white flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-5 py-3 transition-colors select-none hover:bg-warm dark:bg-warm [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-bold text-ink">Mais opções</span>
-                <span className="mt-0.5 block text-[13px] leading-snug text-mid">Teste de pagamento, Uber, limite do frete grátis. Quase nunca precisa mexer.</span>
-              </span>
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-mid transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none">
-                <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
-              </svg>
-            </summary>
-            <div className="flex flex-col gap-5 pt-5">
+          <MaisOpcoes desc="Teste de pagamento, Uber, limite do frete grátis. Quase nunca precisa mexer.">
               <Card icon="shield" title="Limite de prejuízo do frete grátis" desc="Se o frete grátis começar a dar muito prejuízo, o site desliga ele sozinho">
                 {soAdmin}
                 <Num label="Prejuízo máximo tolerado (R$)" reais
@@ -834,8 +856,7 @@ export default function ConfiguracoesPage() {
                     hint={`Cada cliente (conta e CPF) pode ter até ${maxReservedUnits(settings.maxReservedUnitsPerCustomer)} peças somando os pedidos aguardando pagamento. Compra maior: pelo WhatsApp. O limite aparece no carrinho e nos Termos.`} />
                 </Card>
               )}
-            </div>
-          </details>
+          </MaisOpcoes>
 
         </div>
       )}
@@ -949,7 +970,10 @@ export default function ConfiguracoesPage() {
               ? 'Atualizar preços do site'
               : 'Nenhuma alteração'}
           </button>
-          {dirty && !saving && <p className="mt-2 text-center text-[13px] text-clay">Você mudou algo e ainda não salvou.</p>}
+          {/* Linha sempre presente: a barra não muda de altura ao salvar. */}
+          <p aria-hidden="true" className={`mt-2 min-h-[1.25rem] text-center text-[13px] leading-5 font-semibold ${saved && !dirty ? 'text-emerald-700 dark:text-emerald-400' : 'text-clay'}`}>
+            {saving ? 'Salvando…' : dirty ? 'Você mudou algo e ainda não salvou.' : saved ? 'Salvo' : ''}
+          </p>
         </div>
       </div>
       )}
