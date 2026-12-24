@@ -245,7 +245,10 @@ export async function applyUberStatus(
       if (uberStatus === 'canceled') {
         tx.set(custos, { uberCanceledRides: FieldValue.arrayUnion({ id: deliveryId, at: new Date().toISOString() }) }, { merge: true });
       }
-      update['delivery.carrier']              = null;
+      // Volta para a transportadora que o cliente escolheu, como no
+      // cancelamento pelo painel (api/delivery). Null deixava a página do
+      // pedido e o painel sem transportadora até o novo despacho.
+      update['delivery.carrier']              = order.selectedShipping?.carrier ?? null;
       update['delivery.uberDirectDeliveryId'] = null;
       // Próximo despacho usa uma chave nova (a mesma devolveria esta corrida).
       update['delivery.uberAttempts']         = FieldValue.increment(1);
