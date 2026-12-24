@@ -1,0 +1,14 @@
+/* Favoritos: cartão desfavoritado sai e os outros deslizam para o lugar
+   (page.tsx, <ViewTransition exit="fav-sai" update="fav-move">). Saída
+   curta acelerando; a arrumação um pouco mais longa, desacelerando. Com
+   "menos movimento", o globals.css desliga as View Transitions. */
+::view-transition-old(.fav-sai) {
+  animation: fav-sai 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-group(.fav-move) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes fav-sai {
+  to { opacity: 0; transform: scale(0.94); }
+}

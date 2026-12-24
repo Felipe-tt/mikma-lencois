@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { LegalToc } from './LegalToc';
 import { LEGAL_PAGES, LEGAL_UPDATED_LABEL, type StoreIdentity } from '@/lib/legal';
 
 /** Um parágrafo da seção, com uma lista opcional de tópicos logo abaixo. */
@@ -109,15 +110,7 @@ export function LegalPage({
 
               <nav aria-label="Nesta página">
                 <p className="eyebrow mb-3">Nesta página</p>
-                <ol className="flex flex-col gap-1.5 text-[13px] leading-snug">
-                  {sections.map(s => (
-                    <li key={s.id}>
-                      <a href={`#${s.id}`} className="text-mid transition-colors hover:text-ink">
-                        {s.title}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
+                <LegalToc sections={sections.map(({ id, title }) => ({ id, title }))} />
               </nav>
             </div>
           </aside>
@@ -140,7 +133,7 @@ export function LegalPage({
             )}
 
             {sections.map(s => (
-              <section key={s.id} id={s.id} className="scroll-mt-24">
+              <section key={s.id} id={s.id} tabIndex={-1} className="scroll-mt-24 focus:outline-none">
                 <h2 className="font-display mb-4 text-[24px] leading-snug font-normal text-ink">
                   {s.title}
                 </h2>

@@ -60,9 +60,14 @@ export function CategoryTabs({ items, showCount }: {
   showCount: boolean;
 }) {
   const serverOn = items.find(i => i.on)?.name ?? null;
-  // A aba marca no toque, sem esperar a página nova chegar.
-  const [picked, setPicked] = useState<{ name: string; from: string | null } | null>(null);
-  const active = picked && picked.from === serverOn ? picked.name : serverOn;
+  // A aba marca no toque, sem esperar a página nova chegar. Quando a página
+  // muda (chegou a categoria tocada ou a pessoa voltou pelo navegador), vale
+  // a do servidor: antes o toque ficava guardado e, ao voltar para a aba de
+  // onde ele saiu, o traço continuava na que tinha sido tocada.
+  const [picked, setPicked] = useState<string | null>(null);
+  const [lastServer, setLastServer] = useState(serverOn);
+  if (serverOn !== lastServer) { setLastServer(serverOn); setPicked(null); }
+  const active = picked ?? serverOn;
   const list = useRef<HTMLUListElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
   const [ready, setReady] = useState(false);
@@ -86,7 +91,7 @@ export function CategoryTabs({ items, showCount }: {
 
   function choose(e: React.MouseEvent<HTMLAnchorElement>, name: string) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    setPicked({ name, from: serverOn });
+    setPicked(name);
     const target = document.getElementById('catalogo-lista');
     if (!target) return;
     const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
