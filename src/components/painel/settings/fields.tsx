@@ -26,10 +26,10 @@ export function Card({ icon, title, desc, children, onPreview }: {
     <div className="border border-mist bg-white overflow-hidden rounded-xl dark:bg-warm">
       <div className="bg-paper border-mist flex items-start justify-between gap-3 border-b px-5 py-4">
         <div className="flex items-start gap-3">
-          {IconComp ? <IconComp size={16} className="mt-0.5 shrink-0 text-mid" /> : null}
+          {IconComp ? <IconComp size={18} className="mt-0.5 shrink-0 text-mid" /> : null}
           <div>
-            <p className="text-[13px] font-bold text-ink">{title}</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-faint">{desc}</p>
+            <p className="text-[15px] font-bold text-ink">{title}</p>
+            <p className="mt-0.5 text-[13px] leading-snug text-mid">{desc}</p>
           </div>
         </div>
         {onPreview && <div className="shrink-0 pt-0.5"><PreviewButton onClick={onPreview} /></div>}
@@ -45,8 +45,8 @@ export function Row({ children }: { children: React.ReactNode }) {
 }
 export function Divider({ label }: { label: string }) {
   return (
-    <div className="-mx-5 flex items-center gap-3 border-t border-warm px-5 pt-2 pb-1">
-      <span className="text-[10px] font-bold tracking-[0.16em] whitespace-nowrap text-faint uppercase">{label}</span>
+    <div className="-mx-5 flex items-center gap-3 border-t border-warm px-5 pt-3 pb-0.5">
+      <span className="text-[14px] font-bold text-ink">{label}</span>
     </div>
   );
 }
@@ -54,7 +54,7 @@ export function Info({ children }: { children: React.ReactNode }) {
   return (
     <div className="border -mt-1 flex gap-2 rounded-sm border-blue-100 bg-blue-50 px-3 py-2.5">
       <IconInfo size={13} className="mt-0.5 shrink-0 text-blue-400" />
-      <p className="text-[11px] leading-relaxed text-blue-700">{children}</p>
+      <p className="text-[13px] leading-snug text-blue-700">{children}</p>
     </div>
   );
 }
@@ -80,7 +80,7 @@ export function F({ label, value, onChange, hint, placeholder, maxLength, type='
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-mid">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[14px] font-semibold text-ink">{label}</label>
       <input id={id} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value}
         onChange={e => onChange(mask
           ? formatKeepingCaret(e.currentTarget, mask, isDigit, { prev: value, inputType: (e.nativeEvent as InputEvent).inputType })
@@ -88,7 +88,7 @@ export function F({ label, value, onChange, hint, placeholder, maxLength, type='
         placeholder={examplePlaceholder(placeholder)} maxLength={maxLength}
         {...(type === 'url' || type === 'email' ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
         className="panel-input placeholder:text-faint/60 placeholder:italic" />
-      {hint && <p className="mt-1.5 text-[11px] leading-relaxed text-faint">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[13px] leading-snug text-mid">{hint}</p>}
     </div>
   );
 }
@@ -98,36 +98,40 @@ export function TA({ label, value, onChange, rows=3, placeholder, hint }: {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-mid">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[14px] font-semibold text-ink">{label}</label>
       <textarea id={id} value={value} onChange={e=>onChange(e.target.value)} rows={rows} placeholder={examplePlaceholder(placeholder)}
         className="panel-input resize-y placeholder:text-faint/60 placeholder:italic" />
-      {hint && <p className="mt-1.5 text-[11px] text-faint">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[13px] leading-snug text-mid">{hint}</p>}
     </div>
   );
 }
 export function Toggle({ label, checked, onChange, hint, warn, disabled }: {
   label:string; checked:boolean; onChange:(v:boolean)=>void; hint?:string; warn?:string; disabled?:boolean;
 }) {
+  // Chave maior e com "Ligado"/"Desligado" escrito ao lado: só a cor da
+  // bolinha não dizia a quem não está acostumado se a opção estava valendo.
   return (
     <div>
-      <label className={`flex min-h-11 items-center gap-3 select-none ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
+      <label className={`flex min-h-12 items-center gap-3 select-none ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
         <button
           type="button"
           role="switch"
           aria-checked={checked}
           disabled={disabled}
           onClick={() => onChange(!checked)}
-          className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-150 ${checked ? 'bg-clay-l' : 'bg-mist'}`}
+          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-150 ${checked ? 'bg-clay' : 'bg-mist-d'}`}
         >
-          <span className={`bg-white absolute top-0.5 left-0.5 h-5 w-5 rounded-full shadow-sm transition-transform duration-150 dark:bg-warm ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
+          <span className={`bg-white absolute top-0.5 left-0.5 h-6 w-6 rounded-full shadow-sm transition-transform duration-150 motion-reduce:transition-none ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
         </button>
-        <span className="text-[13px] font-semibold text-mid">{label}</span>
+        <span className="min-w-0 flex-1 text-[15px] leading-snug font-semibold text-ink">{label}</span>
+        <span aria-hidden="true" className={`shrink-0 text-[13px] font-semibold ${checked ? 'text-clay' : 'text-faint'}`}>{checked ? 'Ligado' : 'Desligado'}</span>
       </label>
-      {hint && <p className="mt-1.5 text-[11px] leading-relaxed text-faint">{hint}</p>}
-      {checked && warn && <p className="mt-1.5 text-[11px] leading-relaxed font-semibold text-clay">{warn}</p>}
+      {hint && <p className="mt-1 text-[13px] leading-snug text-mid">{hint}</p>}
+      {checked && warn && <p className="mt-1.5 text-[13px] leading-snug font-semibold text-clay">{warn}</p>}
     </div>
   );
 }
+
 export function Num({ label, value, onChange, hint, min, max, money, reais = money }: {
   label:string; value:number; onChange:(v:number)=>void;
   hint?:string; min?:number; max?:number; step?:number;
@@ -144,7 +148,7 @@ export function Num({ label, value, onChange, hint, min, max, money, reais = mon
   const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-mid">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[14px] font-semibold text-ink">{label}</label>
       {/* Texto livre enquanto edita: antes apagar o campo pra digitar outro
           número fazia ele voltar pra 0 na hora. Campo vazio ao sair volta
           pro último valor válido. */}
@@ -157,7 +161,7 @@ export function Num({ label, value, onChange, hint, min, max, money, reais = mon
         }}
         onBlur={() => setDraft(null)}
         className="panel-input" />
-      {hint && <p className="mt-1.5 text-[11px] leading-relaxed text-faint">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[13px] leading-snug text-mid">{hint}</p>}
     </div>
   );
 }

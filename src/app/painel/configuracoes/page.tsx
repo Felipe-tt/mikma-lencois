@@ -34,9 +34,9 @@ import { useFlash } from '@/lib/useFlash';
 type Tab = 'loja' | 'vitrine' | 'produto' | 'entrega' | 'fiscal' | 'equipe';
 
 const TABS: { id: Tab; icon: string; label: string; sub: string }[] = [
-  { id: 'loja',    icon: 'loja',    label: 'Minha loja',   sub: 'Nome, endereço, contato' },
-  { id: 'vitrine', icon: 'vitrine', label: 'Vitrine',       sub: 'Como o site aparece' },
-  { id: 'produto', icon: 'produto', label: 'Produtos',      sub: 'Guias e informações' },
+  { id: 'loja',    icon: 'loja',    label: 'Minha loja',   sub: 'Horário, férias, contato' },
+  { id: 'vitrine', icon: 'vitrine', label: 'Vitrine',       sub: 'Textos do site' },
+  { id: 'produto', icon: 'produto', label: 'Produtos',      sub: 'Preço e medidas' },
   { id: 'entrega', icon: 'entrega', label: 'Entrega',       sub: 'Frete e pagamento' },
 ];
 
@@ -262,36 +262,42 @@ export default function ConfiguracoesPage() {
     </div>
   );
 
+  // O vendedor vê os valores de dinheiro, mas quem muda é o admin
+  // (firestore.rules): avisa antes, em vez de só recusar ao salvar.
+  const soAdmin = !isAdmin && (
+    <p className="rounded-xl bg-warm px-3.5 py-2.5 text-[13px] leading-snug text-mid">Só o administrador pode mudar este valor. Se precisar, peça a ele.</p>
+  );
+
   return (
     <div className="mx-auto max-w-5xl pb-20">
 
       {/* Título */}
       <div className="mb-6">
         <h1 className="font-display sr-only text-2xl font-normal text-ink lg:not-sr-only">Configurações</h1>
-        <p className="mt-1 text-[13px] text-faint">Personalize sua loja. As mudanças aparecem no site logo depois de salvar.</p>
+        <p className="mt-1 text-[14px] leading-snug text-mid">Escolha um assunto abaixo. Depois de mudar o que precisa, toque em <strong className="font-semibold text-ink">Salvar alterações</strong>, no fim da tela.</p>
       </div>
 
       {/* Tabs */}
-      {/* No celular vira uma fila de chips que rola; no desktop, grade. */}
-      <div className="mb-8 scrollbar-none flex gap-1.5 overflow-x-auto rounded-2xl bg-warm p-1 sm:grid sm:[grid-template-columns:var(--tab-cols)]"
+      {/* No celular, duas colunas com todas as abas à vista (antes uma fila
+          que rolava de lado escondia "Entrega"); no desktop, uma linha. */}
+      <div className="mb-8 grid grid-cols-2 gap-1.5 rounded-2xl bg-warm p-1 sm:[grid-template-columns:var(--tab-cols)]"
         style={{ '--tab-cols': `repeat(${visibleTabs.length}, minmax(0, 1fr))` } as React.CSSProperties}>
         {visibleTabs.map(t => {
           const TabIcon = CARD_ICON_MAP[t.icon];
           return (
             <button key={t.id} type="button" aria-pressed={tab === t.id}
-              // No celular a aba tocada pela metade fica inteira à vista na fila.
-              onClick={e => { setTab(t.id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }}
-              className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-center transition-colors duration-150 sm:flex-col sm:gap-1 sm:px-1 sm:py-3 ${
+              onClick={() => setTab(t.id)}
+              className={`grid min-h-14 grid-cols-[auto_1fr] items-center gap-x-2.5 rounded-xl px-3 py-2 text-left transition-colors duration-150 sm:flex sm:flex-col sm:gap-1 sm:px-1 sm:py-3 sm:text-center ${
                 tab === t.id
                   ? 'bg-ink text-paper shadow-sm'
                   : 'text-mid hover:bg-mist'
               }`}
             >
               {TabIcon && (
-                <TabIcon size={18} className={tab === t.id ? 'text-paper' : 'text-faint'} />
+                <TabIcon size={20} className={`row-span-2 ${tab === t.id ? 'text-paper' : 'text-mid'}`} />
               )}
-              <span className="text-[12px] leading-tight font-bold">{t.label}</span>
-              <span className={`hidden text-[10px] leading-tight sm:block ${tab === t.id ? 'text-paper/70' : 'text-faint'}`}>{t.sub}</span>
+              <span className="text-[15px] leading-tight font-bold sm:text-[13px]">{t.label}</span>
+              <span className={`text-[12px] leading-tight sm:text-[11px] ${tab === t.id ? 'text-paper/80' : 'text-mid'}`}>{t.sub}</span>
             </button>
           );
         })}
@@ -301,32 +307,54 @@ export default function ConfiguracoesPage() {
       {tab === 'loja' && (
         <div className="flex flex-col gap-5">
 
-          <Card icon="clock" title="Não estamos atendendo" desc="Para férias ou enquanto os pagamentos e as entregas ainda estão em teste. O site continua aberto e o cliente monta o carrinho, mas ninguém consegue finalizar a compra">
+          <Card icon="clock" title="Pausar as vendas (férias)" desc="Para quando a loja não puder atender, como nas férias ou numa viagem. O site continua no ar e o cliente pode olhar os produtos, mas ninguém consegue pagar.">
             <Toggle
-              label="Pausar as compras"
+              label="Pausar as vendas agora"
               checked={!!settings.salesPaused}
               onChange={v => set('salesPaused', v)}
-              hint="Ligado: aparece um aviso no topo do site, o carrinho guarda tudo e o botão de pagar fica bloqueado. Desligado: a loja vende normalmente."
-              warn="COMPRAS PAUSADAS: ninguém consegue finalizar pedido até você desligar."
+              hint="Ligado: aparece um aviso no topo do site e ninguém consegue pagar. O carrinho do cliente fica guardado. Desligado: a loja vende normalmente."
+              warn="As vendas estão pausadas. Lembre de desligar (e salvar) quando voltar a atender."
             />
             {settings.salesPaused && (
               <div className="mt-4 flex flex-col gap-3">
-                <F label="Volta em (opcional)" type="date" value={settings.salesPausedUntil ?? ''}
-                  onChange={v => set('salesPausedUntil', v)} hint="Aparece no aviso: voltamos em 15/01." />
+                <F label="Dia em que você volta (opcional)" type="date" value={settings.salesPausedUntil ?? ''}
+                  onChange={v => set('salesPausedUntil', v)} hint="O cliente vê no aviso, por exemplo: voltamos em 15/01." />
                 <F label="Aviso para o cliente (opcional)" value={settings.salesPausedMessage ?? ''}
                   onChange={v => set('salesPausedMessage', v)} maxLength={180}
                   placeholder="No momento não estamos atendendo. Seu carrinho fica salvo para quando voltarmos."
-                  hint="Em branco usa o texto acima, com a data de volta se tiver." />
+                  hint="Se deixar em branco, o site usa o texto de exemplo acima, com o dia da volta." />
               </div>
             )}
           </Card>
 
-          <Card icon="gift" title="Modo Natal" desc="Deixa o site com cara de Natal sem exagero: destaque em vermelho, contagem para o Natal na faixa do topo e o banner com a arte de Natal na página inicial">
+          <Card icon="clock" title="Horário de funcionamento" desc="Os dias e horas em que a loja abre. O cliente vê no site se a loja está aberta agora." onPreview={() => setPreview('sobre')}>
+            <BusinessHoursEditor
+              value={parseBusinessHours(settings.businessHours)}
+              onChange={next => set('businessHours', serializeBusinessHours(next))}
+            />
+            <div>
+              <label htmlFor="config-fuso" className="mb-1.5 block text-[13px] font-semibold text-mid">Fuso horário</label>
+              <Select
+                value={settings.businessHoursTimezone || 'America/Sao_Paulo'}
+                onChange={v => set('businessHoursTimezone', v)}
+                triggerId="config-fuso"
+                options={[
+                  { value: 'America/Sao_Paulo', label: 'Brasília (GMT-3), maioria do Brasil' },
+                  { value: 'America/Manaus', label: 'Manaus (GMT-4)' },
+                  { value: 'America/Rio_Branco', label: 'Acre (GMT-5)' },
+                  { value: 'America/Noronha', label: 'Fernando de Noronha (GMT-2)' },
+                ]}
+                triggerClassName="w-full border border-mist bg-white dark:bg-warm px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-clay-l/20 rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-ink/20 transition-[border-color,box-shadow]"
+              />
+            </div>
+          </Card>
+
+          <Card icon="gift" title="Modo Natal e fim de ano" desc="Deixa o site com cara de Natal: detalhes em vermelho, contagem para o Natal no topo e o banner de Natal na página inicial. Aqui também fica o horário especial das festas.">
             <Toggle
-              label="Ligar o modo Natal"
+              label="Site com cara de Natal"
               checked={!!settings.christmasMode}
               onChange={v => set('christmasMode', v)}
-              hint="Muda na hora, para todos os clientes, assim que você salvar. Desligue depois das festas e o site volta ao normal."
+              hint="Ligado: o site fica com cara de Natal para todos, assim que você salvar. Desligado: o site volta ao normal. Desligue depois das festas."
             />
             <Divider label="Horário de fim de ano" />
             <HolidayHoursEditor
@@ -339,8 +367,8 @@ export default function ConfiguracoesPage() {
 
           <Card
             icon="edit"
-            title="Nome e slogan"
-            desc="Como sua loja aparece para os clientes"
+            title="Dados da loja"
+            desc="Nome, CNPJ e razão social, como aparecem no rodapé do site e na nota fiscal"
             onPreview={() => setPreview('footer')}
           >
             <F label="Nome da loja" autoComplete="organization" placeholder="Mikma Lençóis"
@@ -359,12 +387,12 @@ export default function ConfiguracoesPage() {
               hint="Aparece na ficha de cada produto (o Código de Defesa do Consumidor pede a origem)." />
             {(!(settings.storeCnpj || settings.nfeCnpj) || !settings.nfeRazaoSocial?.trim() || !settings.storeAddress?.trim() || !settings.storeCity?.trim()) && (
               <p role="status" className="border rounded-xl border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] leading-snug text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-                A lei do comércio eletrônico (Decreto 7.962/2013) pede que o site mostre CNPJ, razão social e endereço completo. Preencha aqui e em <strong>Onde você fica</strong>.
+                A lei do comércio eletrônico (Decreto 7.962/2013) pede que o site mostre CNPJ, razão social e endereço completo. Preencha aqui e em <strong>Endereço da loja</strong>.
               </p>
             )}
           </Card>
 
-          <Card icon="pin" title="Onde você fica" desc="Endereço físico da sua loja, usado também para gerar etiquetas de envio" onPreview={() => setPreview('sobre')}>
+          <Card icon="pin" title="Endereço da loja" desc="Onde fica a loja física. Aparece no site e vai nas etiquetas de envio." onPreview={() => setPreview('sobre')}>
             <Row>
               <F label="Rua" autoComplete="address-line1" value={settings.storeAddress} onChange={v => set('storeAddress', v)} placeholder="Rua das Flores" />
               <F label="Número" inputMode="numeric" autoComplete="off" value={settings.storeNumber} onChange={v => set('storeNumber', v)} placeholder="123" />
@@ -382,7 +410,7 @@ export default function ConfiguracoesPage() {
             </Row>
           </Card>
 
-          <Card icon="phone" title="Como te chamam?" desc="Formas de contato que aparecem no site" onPreview={() => setPreview('footer')}>
+          <Card icon="phone" title="Contato" desc="Como o cliente fala com a loja: WhatsApp, e-mail e redes. Aparece no site." onPreview={() => setPreview('footer')}>
             <F label="WhatsApp" type="tel" autoComplete="tel-national" value={settings.storePhone} mask={maskPhone} onChange={v => set('storePhone', v)}
               placeholder="(47) 99999-0000" maxLength={15}
               hint={!settings.storePhone ? 'Número principal de atendimento' : isValidPhone(settings.storePhone) ? 'Número principal de atendimento' : 'Telefone incompleto'} />
@@ -411,27 +439,6 @@ export default function ConfiguracoesPage() {
                 : 'No Google Maps, abra a Mikma e toque em "Compartilhar". Liga o site ao perfil, para o Google saber que os dois são a mesma loja.'} />
           </Card>
 
-          <Card icon="clock" title="Horário de funcionamento" desc="Quando sua loja está aberta, aparece no site com indicador 'aberto agora'" onPreview={() => setPreview('sobre')}>
-            <BusinessHoursEditor
-              value={parseBusinessHours(settings.businessHours)}
-              onChange={next => set('businessHours', serializeBusinessHours(next))}
-            />
-            <div>
-              <label htmlFor="config-fuso" className="mb-1.5 block text-[13px] font-semibold text-mid">Fuso horário</label>
-              <Select
-                value={settings.businessHoursTimezone || 'America/Sao_Paulo'}
-                onChange={v => set('businessHoursTimezone', v)}
-                triggerId="config-fuso"
-                options={[
-                  { value: 'America/Sao_Paulo', label: 'Brasília (GMT-3), maioria do Brasil' },
-                  { value: 'America/Manaus', label: 'Manaus (GMT-4)' },
-                  { value: 'America/Rio_Branco', label: 'Acre (GMT-5)' },
-                  { value: 'America/Noronha', label: 'Fernando de Noronha (GMT-2)' },
-                ]}
-                triggerClassName="w-full border border-mist bg-white dark:bg-warm px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-clay-l/20 rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-ink/20 transition-[border-color,box-shadow]"
-              />
-            </div>
-          </Card>
 
         </div>
       )}
@@ -589,159 +596,18 @@ export default function ConfiguracoesPage() {
       {tab === 'entrega' && (
         <div className="flex flex-col gap-5">
 
-          <Card icon="produto" title="De onde você envia?" desc="Endereço de onde seus produtos saem, usado para calcular o frete automaticamente">
-            <F label="CEP de envio" inputMode="numeric" autoComplete="postal-code" value={settings.originCep} onChange={v => set('originCep', v)}
-              placeholder="89000-000" hint="CEP do seu estoque ou loja física" />
-            <Num label="Raio de entrega rápida (km)"
-              value={settings.localDeliveryRadiusKm} onChange={v => set('localDeliveryRadiusKm', v)}
-              hint={`Pedidos dentro de ${settings.localDeliveryRadiusKm} km recebem opção de entrega em 1h`}
-              min={1} max={100} />
-            <Num label="Dias para postar o pedido"
-              value={settings.handlingDays ?? 1} onChange={v => set('handlingDays', Math.max(0, Math.min(10, Math.round(v))))}
-              hint="Dias úteis, somados ao prazo dos Correios e da Jadlog que o cliente vê. Use 0 se você posta no mesmo dia do pagamento."
-              min={0} max={10} />
-            <details className="border border-mist rounded-xl">
-              <summary className="cursor-pointer px-3 py-2.5 text-[12px] text-faint select-none">
-                Coordenadas GPS (avançado, só mexa se souber)
-              </summary>
-              <div className="flex flex-col gap-3 px-3 pt-2 pb-3">
-                <Row>
-                  <Num label="Latitude" value={settings.originLat} onChange={v => set('originLat', v)} step={0.0001} />
-                  <Num label="Longitude" value={settings.originLng} onChange={v => set('originLng', v)} step={0.0001} />
-                </Row>
-              </div>
-            </details>
-          </Card>
-
-          <Card icon="produto" title="Uber Direct, ambiente" desc="Alterna instantaneamente entre teste e produção, sem precisar de novo deploy">
-            <Toggle
-              label="Usar ambiente de teste (sandbox)"
-              checked={!!settings.uberDirectSandboxMode}
-              onChange={v => set('uberDirectSandboxMode', v)}
-              hint="Ligado: usa as credenciais de teste do Uber Direct, cotações funcionam normalmente, mas nenhuma entrega real é criada nem cobrada. Desligado: usa as credenciais de produção (entregas reais, motoboy de verdade)."
-              warn="TESTE ATIVO: nenhuma entrega será despachada de verdade (o cliente não vê aviso de teste). Desligue antes de vender de verdade."
-            />
-          </Card>
-
-          <Card icon="produto" title="AbacatePay, ambiente" desc="Alterna entre a chave de Dev Mode e a de produção da AbacatePay, sem novo deploy">
-            {abacateTestKey === false && (
-              <p className="border mb-2.5 rounded-md border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                A chave de Dev Mode ainda não chegou ao servidor, então o teste fica desligado. Rode o workflow &ldquo;Infra · manutenção do Google Cloud&rdquo; com &ldquo;Copiar a chave de teste da AbacatePay&rdquo; marcado.
-              </p>
-            )}
-            <Toggle
-              label="Usar ambiente de teste (Dev Mode)"
-              disabled={abacateTestKey === false && !settings.abacatePaySandboxMode}
-              checked={!!settings.abacatePaySandboxMode}
-              onChange={v => set('abacatePaySandboxMode', v)}
-              hint="Ligado: usa a chave de Dev Mode da AbacatePay, o PIX/cartão gerado é de teste, nenhum valor real é cobrado. No pedido, aparece um botão para simular o pagamento (aprova na hora, sem PIX de verdade). Desligado: usa a chave de produção, pagamentos reais."
-              warn="TESTE ATIVO, os PIX/checkouts gerados são de Dev Mode e não cobram nada de verdade. Desligue antes de vender de verdade."
-            />
-          </Card>
-
-          <Card icon="shield" title="Margem de erro, Uber Direct" desc="O preço da Uber é recotado no momento do despacho, se a diferença passar dessa margem, o despacho é bloqueado até você confirmar">
-            <Row>
-              <Num label="Margem fixa (R$)" reais
-                value={settings.uberOverspendMarginCents / 100}
-                onChange={v => set('uberOverspendMarginCents', Math.round(v * 100))}
-                hint="Diferença em reais tolerada sem confirmação"
-                min={0} step={0.5} />
-              <Num label="Margem percentual (%)"
-                value={settings.uberOverspendMarginPct}
-                onChange={v => set('uberOverspendMarginPct', v)}
-                hint="Diferença em % do frete cobrado, tolerada sem confirmação"
-                min={0} max={100} step={1} />
-            </Row>
-            <p className="mt-2 text-[11px] text-faint">
-              Usa-se o que for MAIOR entre os dois. Ex: frete cobrado R$13, margem fixa R$5 e margem 20% (R$2,60): tolera até R$18 sem pedir confirmação, porque R$5 é maior que R$2,60.
-            </p>
-          </Card>
-
-          <Card icon="shield" title="Uber Direct, entrega" desc="O que o entregador precisa fazer ao entregar. Vale para as próximas corridas.">
-            <Toggle
-              label="Código na entrega (PIN)"
-              checked={!!settings.uberPinEnabled}
-              onChange={v => set('uberPinEnabled', v)}
-              hint="O cliente vê um código de 4 números no pedido e no e-mail de saída para entrega. O entregador só conclui a entrega com ele."
-            />
-            {settings.uberPinEnabled && (
-              <Num label="Pedir o código a partir de (R$)" reais
-                value={(settings.uberPinMinCents ?? 0) / 100}
-                onChange={v => set('uberPinMinCents', Math.round(v * 100))}
-                hint="Valor dos itens do pedido. Use 0 para pedir em todas as entregas."
-                min={0} step={10} />
-            )}
-            <Toggle
-              label="Foto obrigatória na entrega"
-              checked={!!settings.uberPictureRequired}
-              onChange={v => set('uberPictureRequired', v)}
-              hint="O entregador fotografa o pacote entregue. A foto fica no pedido como prova e o cliente vê no site."
-            />
-            <Toggle
-              label="Assinatura de quem recebe"
-              checked={!!settings.uberSignatureRequired}
-              onChange={v => set('uberSignatureRequired', v)}
-              hint="Nome e assinatura no app do entregador. Fica no pedido como prova."
-            />
-            <div>
-              <label htmlFor="uber-undeliverable" className="mb-1.5 block text-[13px] font-semibold text-mid">Se não tiver ninguém em casa</label>
-              <select id="uber-undeliverable" className="panel-input"
-                value={settings.uberUndeliverableAction === 'leave_at_door' ? 'leave_at_door' : 'return'}
-                onChange={e => set('uberUndeliverableAction', e.target.value === 'leave_at_door' ? 'leave_at_door' : 'return')}>
-                <option value="return">Voltar para a loja (padrão da Uber)</option>
-                <option value="leave_at_door">Deixar na porta, com foto</option>
-              </select>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-faint">
-                Deixar na porta não combina com código nem assinatura: quando um dos dois vale para o pedido, o pacote volta para a loja.
-              </p>
-            </div>
-          </Card>
-
-          <Card icon="gift" title="Frete grátis" desc="A partir de qual valor o frete passa a ser gratuito">
+          <Card icon="gift" title="Frete grátis" desc="Pedidos a partir desse valor não pagam frete. Use 0 para não dar frete grátis.">
+            {soAdmin}
             <Num label="Valor mínimo para frete grátis (R$)" reais
               value={settings.freeShippingThresholdCents / 100}
               onChange={v => set('freeShippingThresholdCents', Math.round(v * 100))}
               hint={settings.freeShippingThresholdCents === 0
-                ? 'Digite 0 para manter desativado'
-                : `Frete grátis em pedidos acima de ${formatCurrency(settings.freeShippingThresholdCents)}`}
+                ? 'Agora: sem frete grátis.'
+                : `Agora: frete grátis em pedidos acima de ${formatCurrency(settings.freeShippingThresholdCents)}.`}
               min={0} />
           </Card>
 
-          <Card icon="shield" title="Blindagem do frete grátis" desc="Trava automática pra o frete grátis nunca sangrar a sua margem">
-            <Num label="Prejuízo máximo tolerado (R$)" reais
-              value={settings.freeShippingMaxLossCents / 100}
-              onChange={v => set('freeShippingMaxLossCents', Math.round(v * 100))}
-              hint={settings.freeShippingMaxLossCents === 0
-                ? 'Digite 0 pra desativar o teto (frete grátis sempre vale, sem limite)'
-                : `Se o "caixa de frete" acumular ${formatCurrency(settings.freeShippingMaxLossCents)} de prejuízo, o frete grátis é desligado sozinho até o saldo se recuperar. A oferta some do site junto (barra do carrinho e faixa de aviso que fala de grátis), para o site nunca prometer o que não vai cobrar.`}
-              min={0} />
-            {shippingLedger && (
-              <div className="mt-3 flex items-center justify-between rounded-lg bg-[#F0EBE1] px-4 py-3">
-                <div>
-                  <p className="text-[11px] font-semibold tracking-wide text-[#B09C8C] uppercase">Saldo atual do caixa de frete</p>
-                  <p className="mt-0.5 text-[10px] text-[#B09C8C]">
-                    Cobrado dos clientes: {formatCurrency(shippingLedger.collectedCents)} · Gasto real: {formatCurrency(shippingLedger.spentCents)}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className={`text-[18px] font-bold ${shippingLedger.balanceCents < 0 ? 'text-red-600' : 'text-[#1E1208]'}`}>
-                    {formatCurrency(shippingLedger.balanceCents)}
-                  </p>
-                  <button type="button" onClick={recalcularCaixa} disabled={recalculando}
-                    className="text-[11px] font-semibold text-clay underline underline-offset-2 disabled:opacity-50">
-                    {recalculando ? 'Recalculando...' : 'Recalcular'}
-                  </button>
-                </div>
-              </div>
-            )}
-            {shippingLedger && settings.freeShippingThresholdCents > 0 && settings.freeShippingMaxLossCents > 0 && shippingLedger.balanceCents <= -settings.freeShippingMaxLossCents && (
-              <p role="status" className="border mt-2 rounded-xl border-red-200 bg-red-50 px-3.5 py-2.5 text-[12px] leading-snug text-red-700">
-                Frete grátis desligado agora: o prejuízo do caixa chegou no teto. O site já não anuncia frete grátis. Para voltar, aumente o teto ou espere o saldo se recuperar.
-              </p>
-            )}
-          </Card>
-
-          <Card icon="timer" title="Quando você envia?" desc="Horário limite para o pedido sair hoje, depois desse horário vai no próximo dia útil">
+          <Card icon="timer" title="Horário para enviar no mesmo dia" desc="Pedido pago até esse horário sai hoje. Depois dele, sai no próximo dia útil.">
             <F label="Horário de corte" value={settings.dispatchCutoffTime}
               onChange={v => set('dispatchCutoffTime', v)} type="time"
               hint={`Pedidos feitos após ${settings.dispatchCutoffTime} são enviados no próximo dia útil`} />
@@ -750,22 +616,8 @@ export default function ConfiguracoesPage() {
               step={0.1} hint="Usado para calcular o frete, peso do lençol já dentro da embalagem" />
           </Card>
 
-          <Card icon="bell" title="Alerta de estoque baixo" desc="Quando o sistema avisa que um produto está quase acabando">
-            <Num label="Avisar quando restar quantas unidades?"
-              value={settings.lowStockThreshold} onChange={v => set('lowStockThreshold', v)}
-              min={0}
-              hint={`O produto aparecerá como "Últimas unidades" quando restar ${settings.lowStockThreshold} ou menos`} />
-          </Card>
-
-          <Card icon="card" title="Pagamento por cartão" desc="Valor mínimo do pedido para aceitar cartão de crédito">
-            <Num label="Valor mínimo para cartão (R$)" reais
-              value={settings.creditMinOrderCents / 100}
-              onChange={v => set('creditMinOrderCents', Math.round(v * 100))}
-              min={0}
-              hint={`Cartão aceito a partir de ${formatCurrency(cardMinCents(settings.creditMinOrderCents))} (produtos, cupom e frete). O mínimo nunca fica abaixo de R$ 100,00.`} />
-          </Card>
-
-          <Card icon="tag" title="Desconto PIX" desc="Ofereça desconto percentual para pagamentos via PIX acima de um valor mínimo, 0 desativa">
+          <Card icon="tag" title="Desconto no PIX" desc="Quem paga com PIX ganha um desconto, a partir de um valor de pedido. Valor mínimo 0 deixa sem desconto.">
+            {soAdmin}
             <Row>
               <Num label="Valor mínimo para desconto (R$)" reais
                 value={(settings.pixDiscountThresholdCents ?? 0) / 100}
@@ -781,23 +633,209 @@ export default function ConfiguracoesPage() {
                 min={0}
                 max={100}
                 hint={(settings.pixDiscountThresholdCents ?? 0) === 0
-                  ? '-'
+                  ? undefined
                   : `Cliente economiza ${settings.pixDiscountPct ?? 10}% pagando com PIX`}
               />
             </Row>
           </Card>
 
-          {/* Segurança do estoque: só o admin grava (firestore.rules). */}
-          {isAdmin && (
-            <Card icon="shield" title="Peças reservadas por cliente" desc="Pedido não pago segura o estoque até pagar ou vencer. Este teto impede que um cliente trave a loja sem pagar">
-              <Num label="Máximo de peças em pedidos não pagos"
-                value={settings.maxReservedUnitsPerCustomer ?? DEFAULT_MAX_RESERVED_UNITS}
-                onChange={v => set('maxReservedUnitsPerCustomer', Math.min(MAX_RESERVED_UNITS_CAP, Math.max(1, Math.round(v))))}
-                min={1}
-                max={MAX_RESERVED_UNITS_CAP}
-                hint={`Cada cliente (conta e CPF) pode ter até ${maxReservedUnits(settings.maxReservedUnitsPerCustomer)} peças somando os pedidos aguardando pagamento. Compra maior: pelo WhatsApp. O limite aparece no carrinho e nos Termos.`} />
-            </Card>
+          <Card icon="card" title="Pagamento no cartão" desc="Valor mínimo do pedido para o cliente poder pagar com cartão de crédito.">
+            {soAdmin}
+            <Num label="Valor mínimo para cartão (R$)" reais
+              value={settings.creditMinOrderCents / 100}
+              onChange={v => set('creditMinOrderCents', Math.round(v * 100))}
+              min={0}
+              hint={`Cartão aceito a partir de ${formatCurrency(cardMinCents(settings.creditMinOrderCents))} (produtos, cupom e frete). O mínimo nunca fica abaixo de R$ 100,00.`} />
+          </Card>
+
+          <Card icon="bell" title="Aviso de estoque acabando" desc="Com poucas peças, o site mostra &quot;Últimas unidades&quot; no produto.">
+            <Num label="Avisar quando restar quantas unidades?"
+              value={settings.lowStockThreshold} onChange={v => set('lowStockThreshold', v)}
+              min={0}
+              hint={`O produto aparecerá como "Últimas unidades" quando restar ${settings.lowStockThreshold} ou menos`} />
+          </Card>
+
+          <Card icon="entrega" title="De onde saem os pacotes" desc="O CEP de onde você envia. O site usa para calcular o frete e o prazo.">
+            <F label="CEP de envio" inputMode="numeric" autoComplete="postal-code" value={settings.originCep} onChange={v => set('originCep', v)}
+              placeholder="89000-000" hint="CEP do seu estoque ou loja física" />
+            <Num label="Raio de entrega rápida (km)"
+              value={settings.localDeliveryRadiusKm} onChange={v => set('localDeliveryRadiusKm', v)}
+              hint={`Pedidos dentro de ${settings.localDeliveryRadiusKm} km recebem opção de entrega em 1h`}
+              min={1} max={100} />
+            <Num label="Dias para postar o pedido"
+              value={settings.handlingDays ?? 1} onChange={v => set('handlingDays', Math.max(0, Math.min(10, Math.round(v))))}
+              hint="Dias úteis, somados ao prazo dos Correios e da Jadlog que o cliente vê. Use 0 se você posta no mesmo dia do pagamento."
+              min={0} max={10} />
+            <details className="border border-mist rounded-xl">
+              <summary className="cursor-pointer px-3 py-3 text-[14px] text-mid select-none">
+                Localização no mapa (só mexa se souber)
+              </summary>
+              <div className="flex flex-col gap-3 px-3 pt-2 pb-3">
+                <Row>
+                  <Num label="Latitude" value={settings.originLat} onChange={v => set('originLat', v)} step={0.0001} />
+                  <Num label="Longitude" value={settings.originLng} onChange={v => set('originLng', v)} step={0.0001} />
+                </Row>
+              </div>
+            </details>
+          </Card>
+
+          {/* Modo de teste fica dentro de "Mais opções": o aviso fica à vista. */}
+          {(settings.uberDirectSandboxMode || settings.abacatePaySandboxMode) && (
+            <p role="status" className="border rounded-xl border-amber-200 bg-amber-50 px-4 py-3 text-[14px] leading-snug text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+              {settings.abacatePaySandboxMode ? 'Pagamentos em modo de teste: nenhum valor é cobrado de verdade. ' : ''}
+              {settings.uberDirectSandboxMode ? 'Entregas da Uber em modo de teste: nenhum motoboy é chamado. ' : ''}
+              Para vender de verdade, abra <strong>Mais opções</strong> aqui embaixo e desligue o teste.
+            </p>
           )}
+
+          {/* O que se ajusta uma vez e quase nunca mais fica recolhido: a
+              aba abre com o que o vendedor usa no dia a dia. */}
+          <details className="group">
+            <summary className="border border-mist bg-white flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-5 py-3 transition-colors select-none hover:bg-warm dark:bg-warm [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold text-ink">Mais opções</span>
+                <span className="mt-0.5 block text-[13px] leading-snug text-mid">Teste de pagamento, Uber, limite do frete grátis. Quase nunca precisa mexer.</span>
+              </span>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-mid transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none">
+                <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <div className="flex flex-col gap-5 pt-5">
+              <Card icon="shield" title="Limite de prejuízo do frete grátis" desc="Se o frete grátis começar a dar muito prejuízo, o site desliga ele sozinho">
+                {soAdmin}
+                <Num label="Prejuízo máximo tolerado (R$)" reais
+                  value={settings.freeShippingMaxLossCents / 100}
+                  onChange={v => set('freeShippingMaxLossCents', Math.round(v * 100))}
+                  hint={settings.freeShippingMaxLossCents === 0
+                    ? 'Digite 0 pra desativar o teto (frete grátis sempre vale, sem limite)'
+                    : `Se o "caixa de frete" acumular ${formatCurrency(settings.freeShippingMaxLossCents)} de prejuízo, o frete grátis é desligado sozinho até o saldo se recuperar. A oferta some do site junto (barra do carrinho e faixa de aviso que fala de grátis), para o site nunca prometer o que não vai cobrar.`}
+                  min={0} />
+                {shippingLedger && (
+                  <div className="mt-3 flex items-center justify-between rounded-lg bg-warm px-4 py-3">
+                    <div>
+                      <p className="text-[13px] font-semibold text-mid">Saldo do frete hoje</p>
+                      <p className="mt-0.5 text-[12px] text-mid">
+                        Cobrado dos clientes: {formatCurrency(shippingLedger.collectedCents)} · Gasto real: {formatCurrency(shippingLedger.spentCents)}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className={`text-[18px] font-bold ${shippingLedger.balanceCents < 0 ? 'text-red-600' : 'text-ink'}`}>
+                        {formatCurrency(shippingLedger.balanceCents)}
+                      </p>
+                      <button type="button" onClick={recalcularCaixa} disabled={recalculando}
+                        className="text-[11px] font-semibold text-clay underline underline-offset-2 disabled:opacity-50">
+                        {recalculando ? 'Recalculando...' : 'Recalcular'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {shippingLedger && settings.freeShippingThresholdCents > 0 && settings.freeShippingMaxLossCents > 0 && shippingLedger.balanceCents <= -settings.freeShippingMaxLossCents && (
+                  <p role="status" className="border mt-2 rounded-xl border-red-200 bg-red-50 px-3.5 py-2.5 text-[12px] leading-snug text-red-700">
+                    Frete grátis desligado agora: o prejuízo do caixa chegou no teto. O site já não anuncia frete grátis. Para voltar, aumente o teto ou espere o saldo se recuperar.
+                  </p>
+                )}
+              </Card>
+
+              <Card icon="shield" title="Regras da entrega pela Uber" desc="O que o entregador precisa fazer ao entregar. Vale para as próximas corridas.">
+                <Toggle
+                  label="Código na entrega (PIN)"
+                  checked={!!settings.uberPinEnabled}
+                  onChange={v => set('uberPinEnabled', v)}
+                  hint="O cliente vê um código de 4 números no pedido e no e-mail de saída para entrega. O entregador só conclui a entrega com ele."
+                />
+                {settings.uberPinEnabled && (
+                  <Num label="Pedir o código a partir de (R$)" reais
+                    value={(settings.uberPinMinCents ?? 0) / 100}
+                    onChange={v => set('uberPinMinCents', Math.round(v * 100))}
+                    hint="Valor dos itens do pedido. Use 0 para pedir em todas as entregas."
+                    min={0} step={10} />
+                )}
+                <Toggle
+                  label="Foto obrigatória na entrega"
+                  checked={!!settings.uberPictureRequired}
+                  onChange={v => set('uberPictureRequired', v)}
+                  hint="O entregador fotografa o pacote entregue. A foto fica no pedido como prova e o cliente vê no site."
+                />
+                <Toggle
+                  label="Assinatura de quem recebe"
+                  checked={!!settings.uberSignatureRequired}
+                  onChange={v => set('uberSignatureRequired', v)}
+                  hint="Nome e assinatura no app do entregador. Fica no pedido como prova."
+                />
+                <div>
+                  <label htmlFor="uber-undeliverable" className="mb-1.5 block text-[13px] font-semibold text-mid">Se não tiver ninguém em casa</label>
+                  <select id="uber-undeliverable" className="panel-input"
+                    value={settings.uberUndeliverableAction === 'leave_at_door' ? 'leave_at_door' : 'return'}
+                    onChange={e => set('uberUndeliverableAction', e.target.value === 'leave_at_door' ? 'leave_at_door' : 'return')}>
+                    <option value="return">Voltar para a loja (padrão da Uber)</option>
+                    <option value="leave_at_door">Deixar na porta, com foto</option>
+                  </select>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-faint">
+                    Deixar na porta não combina com código nem assinatura: quando um dos dois vale para o pedido, o pacote volta para a loja.
+                  </p>
+                </div>
+              </Card>
+
+              <Card icon="shield" title="Diferença de preço da Uber" desc="Na hora de chamar o motoboy, a Uber refaz o preço. Se subir mais que isso, o site pede sua confirmação antes">
+                {soAdmin}
+                <Row>
+                  <Num label="Margem fixa (R$)" reais
+                    value={settings.uberOverspendMarginCents / 100}
+                    onChange={v => set('uberOverspendMarginCents', Math.round(v * 100))}
+                    hint="Diferença em reais tolerada sem confirmação"
+                    min={0} step={0.5} />
+                  <Num label="Margem percentual (%)"
+                    value={settings.uberOverspendMarginPct}
+                    onChange={v => set('uberOverspendMarginPct', v)}
+                    hint="Diferença em % do frete cobrado, tolerada sem confirmação"
+                    min={0} max={100} step={1} />
+                </Row>
+                <p className="mt-2 text-[11px] text-faint">
+                  Usa-se o que for MAIOR entre os dois. Ex: frete cobrado R$13, margem fixa R$5 e margem 20% (R$2,60): tolera até R$18 sem pedir confirmação, porque R$5 é maior que R$2,60.
+                </p>
+              </Card>
+
+              <Card icon="produto" title="Teste das entregas da Uber" desc="Só para testar o site. Ligado, nenhum motoboy é chamado de verdade">
+                {soAdmin}
+                <Toggle
+                  label="Usar ambiente de teste (sandbox)"
+                  checked={!!settings.uberDirectSandboxMode}
+                  onChange={v => set('uberDirectSandboxMode', v)}
+                  hint="Ligado: usa as credenciais de teste do Uber Direct, cotações funcionam normalmente, mas nenhuma entrega real é criada nem cobrada. Desligado: usa as credenciais de produção (entregas reais, motoboy de verdade)."
+                  warn="Modo de teste ligado: nenhuma entrega sai de verdade (o cliente não vê aviso de teste). Desligue antes de vender."
+                />
+              </Card>
+
+              <Card icon="produto" title="Teste dos pagamentos" desc="Só para testar o site. Ligado, nenhum PIX ou cartão é cobrado de verdade">
+                {soAdmin}
+                {abacateTestKey === false && (
+                  <p className="border mb-2.5 rounded-md border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                    A chave de Dev Mode ainda não chegou ao servidor, então o teste fica desligado. Rode o workflow &ldquo;Infra · manutenção do Google Cloud&rdquo; com &ldquo;Copiar a chave de teste da AbacatePay&rdquo; marcado.
+                  </p>
+                )}
+                <Toggle
+                  label="Usar ambiente de teste (Dev Mode)"
+                  disabled={abacateTestKey === false && !settings.abacatePaySandboxMode}
+                  checked={!!settings.abacatePaySandboxMode}
+                  onChange={v => set('abacatePaySandboxMode', v)}
+                  hint="Ligado: usa a chave de Dev Mode da AbacatePay, o PIX/cartão gerado é de teste, nenhum valor real é cobrado. No pedido, aparece um botão para simular o pagamento (aprova na hora, sem PIX de verdade). Desligado: usa a chave de produção, pagamentos reais."
+                  warn="Modo de teste ligado: os PIX e pagamentos gerados não cobram nada de verdade. Desligue antes de vender."
+                />
+              </Card>
+
+              {/* Segurança do estoque: só o admin grava (firestore.rules). */}
+              {isAdmin && (
+                <Card icon="shield" title="Peças reservadas por cliente" desc="Pedido não pago segura o estoque até pagar ou vencer. Este teto impede que um cliente trave a loja sem pagar">
+                  <Num label="Máximo de peças em pedidos não pagos"
+                    value={settings.maxReservedUnitsPerCustomer ?? DEFAULT_MAX_RESERVED_UNITS}
+                    onChange={v => set('maxReservedUnitsPerCustomer', Math.min(MAX_RESERVED_UNITS_CAP, Math.max(1, Math.round(v))))}
+                    min={1}
+                    max={MAX_RESERVED_UNITS_CAP}
+                    hint={`Cada cliente (conta e CPF) pode ter até ${maxReservedUnits(settings.maxReservedUnitsPerCustomer)} peças somando os pedidos aguardando pagamento. Compra maior: pelo WhatsApp. O limite aparece no carrinho e nos Termos.`} />
+                </Card>
+              )}
+            </div>
+          </details>
 
         </div>
       )}
@@ -894,12 +932,12 @@ export default function ConfiguracoesPage() {
       {tab !== 'equipe' && (
       <div className={`${dirty || saved || saving || saveError || precosPendentes ? 'fixed' : 'hidden'} above-panel-tabbar right-0 left-0 z-30 animate-toast-in lg:relative lg:bottom-auto lg:mt-8 lg:block lg:animate-none`}>
         <div className="border-mist border-t bg-paper/95 px-4 py-3 backdrop-blur-md lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
-          {saveError && <p role="alert" className="mb-2 text-center text-[12px] text-red-600">{saveError}</p>}
+          {saveError && <p role="alert" className="mb-2 text-center text-[14px] leading-snug text-red-600">{saveError}</p>}
           {/* O texto do botão muda para "Salvo", mas leitor de tela não lê troca de rótulo. */}
           <p role="status" className="sr-only">{saved ? 'Alterações salvas.' : ''}</p>
           <button onClick={handleSave} disabled={saving || (!dirty && !saved && !precosPendentes)}
             aria-busy={saving}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-sm font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.99] disabled:opacity-50 disabled:active:scale-100 lg:h-14"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.99] disabled:opacity-50 disabled:active:scale-100 lg:h-14"
           >
             {saving
               ? <><span className="spinner" />Salvando…</>
@@ -911,7 +949,7 @@ export default function ConfiguracoesPage() {
               ? 'Atualizar preços do site'
               : 'Nenhuma alteração'}
           </button>
-          {dirty && !saving && <p className="mt-2 text-center text-[11px] text-clay">Você tem mudanças não salvas.</p>}
+          {dirty && !saving && <p className="mt-2 text-center text-[13px] text-clay">Você mudou algo e ainda não salvou.</p>}
         </div>
       </div>
       )}

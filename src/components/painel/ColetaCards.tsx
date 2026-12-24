@@ -27,7 +27,7 @@ const STATUS: Record<string, string> = {
 };
 
 const erroBox = 'text-[12px] text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-xl';
-const botao = 'self-start border border-ink text-ink text-[11px] font-bold uppercase tracking-wide px-3.5 py-2 hover:bg-ink hover:text-paper transition-colors disabled:opacity-50 rounded-full';
+const botao = 'self-start min-h-12 border border-ink text-ink text-[15px] font-semibold px-5 py-2 hover:bg-ink hover:text-paper transition-colors disabled:opacity-50 rounded-full';
 
 /**
  * Troca de pedido que chegou pela Uber: a loja chama um entregador para
@@ -85,7 +85,7 @@ export function ColetaUberCard({ returnId, coleta: coletaTroca, saving = false }
         <button type="button" onClick={chamar} disabled={!!busy || saving} className={botao}>
           {busy === 'chamar' ? 'Chamando a Uber…' : 'Chamar entregador da Uber'}
         </button>
-        <p className="text-[11px] text-faint">Combine o horário com o cliente antes: o entregador sai na hora e leva o pacote até a loja. A corrida é por conta da loja.</p>
+        <p className="text-[13px] leading-snug text-mid">Combine o horário com o cliente antes: o entregador sai na hora e leva o pacote até a loja. A corrida é por conta da loja.</p>
         {error && <p role="alert" className={erroBox}>{error}</p>}
       </div>
     );
@@ -95,7 +95,7 @@ export function ColetaUberCard({ returnId, coleta: coletaTroca, saving = false }
     <div className="border border-mist mt-3 flex flex-col gap-2 rounded-xl bg-warm/40 px-4 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold tracking-[0.12em] text-faint uppercase">Coleta pela Uber</p>
+          <p className="text-[14px] font-bold text-ink">Coleta pela Uber</p>
           <p className="text-[14px] font-semibold text-ink">{coleta.entregueEm ? STATUS.delivered : STATUS[coleta.status ?? 'pending'] ?? 'Em andamento'}</p>
           <p className="text-[11.5px] text-mid">
             {coleta.entregueEm ? `Chegou em ${hora(coleta.entregueEm)}. Confira as peças e conclua.`
@@ -126,7 +126,7 @@ export function LojaCard({ recebidaEm, onReceber, busy = false }: { recebidaEm?:
   if (recebidaEm) {
     return (
       <div className="border border-mist mt-3 rounded-xl bg-warm/40 px-4 py-3">
-        <p className="text-[10px] font-bold tracking-[0.12em] text-faint uppercase">Entrega na loja</p>
+        <p className="text-[14px] font-bold text-ink">Entrega na loja</p>
         <p className="text-[13px] text-ink">Peças recebidas em {hora(recebidaEm)}. Confira e conclua.</p>
       </div>
     );
@@ -136,7 +136,7 @@ export function LojaCard({ recebidaEm, onReceber, busy = false }: { recebidaEm?:
       <button type="button" onClick={onReceber} disabled={busy} className={botao}>
         Recebi as peças na loja
       </button>
-      <p className="text-[11px] text-faint">O cliente vai trazer as peças no balcão. Quando chegarem, toque aqui: ele recebe um e-mail.</p>
+      <p className="text-[13px] leading-snug text-mid">O cliente vai trazer as peças no balcão. Quando chegarem, toque aqui: ele recebe um e-mail.</p>
     </div>
   );
 }
