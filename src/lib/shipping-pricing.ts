@@ -12,7 +12,8 @@ import { nextDispatchWindow, parseBusinessHours } from '@/lib/business-hours';
 import { businessDaysUntil } from '@/lib/deliveryDate';
 import { getUberToken, uberQuote, buildUberAddress, uberDirectConfigured } from '@/lib/uber-direct';
 import type { StoreSettings } from '@/lib/store-settings';
-import { quoteCorreiosContrato } from '@/lib/correiosContrato';
+import { quoteCorreiosContrato, correiosContratoConfigured } from '@/lib/correiosContrato';
+import { cachedCarrierQuote } from '@/lib/shippingQuoteCache';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -301,6 +302,44 @@ async function quoteJadlog(
   return results;
 }
 
+// ── Cotações das transportadoras pelo cache (src/lib/shippingQuoteCache.ts) ──
+// Só o preço e o prazo crus da transportadora. Frete grátis, cupom, caixa de
+// frete, prazo de postagem e Uber são aplicados depois, a cada cotação.
+
+function quoteCarriersCorreios(fromCep: string, toCep: string, pkg: PackageDimensions): Promise<ShippingOption[]> {
+  if (!correiosContratoConfigured()) return quoteCorreiosContrato(fromCep, toCep, pkg);
+  return cachedCarrierQuote(
+    { carrier: 'correios', sandbox: false, fromCep, toCep, pkg, services: '03298,03220', account: process.env.CORREIOS_CARTAO },
+    () => quoteCorreiosContrato(fromCep, toCep, pkg),
+    // PAC e SEDEX juntos: se um falhou, o Melhor Envio cobre agora e o
+    // contrato é tentado de novo na próxima cotação.
+    { cacheable: o => o.length === 2 },
+  );
+}
+
+function quoteCarriersMelhorEnvio(
+  fromCep: string, toCep: string, pkg: PackageDimensions, productValueCents: number, token: string, sandbox: boolean,
+): Promise<ShippingOption[]> {
+  return cachedCarrierQuote(
+    { carrier: 'melhorenvio', sandbox, fromCep, toCep, pkg, declaredValueCents: productValueCents, services: '1,2,7,18', account: token },
+    () => quoteMelhorEnvio(fromCep, toCep, pkg, productValueCents, token, sandbox),
+    { cacheable: () => true },
+  );
+}
+
+function quoteCarriersJadlog(fromCep: string, toCep: string, pkg: PackageDimensions, productValueCents: number): Promise<ShippingOption[]> {
+  const token = process.env.JADLOG_TOKEN;
+  const account = process.env.JADLOG_ACCOUNT;
+  // Sem conta é sempre o preço de reserva: nem gasta comando do Redis.
+  if (!token || !account) return quoteJadlog(fromCep, toCep, pkg, productValueCents);
+  return cachedCarrierQuote(
+    { carrier: 'jadlog', sandbox: false, fromCep, toCep, pkg, declaredValueCents: productValueCents, services: '3,0', account: `${account}:${token}` },
+    () => quoteJadlog(fromCep, toCep, pkg, productValueCents),
+    // Preço de reserva não é cotação: não guarda, e a cópia continua marcada.
+    { cacheable: o => !o.some(x => PLACEHOLDER.has(x)), copy: o => (PLACEHOLDER.has(o) ? placeholder({ ...o }) : { ...o }) },
+  );
+}
+
 /**
  * Peso de uma unidade para o frete: o do cadastro, senão o padrão das
  * Configurações, senão 0,8 kg. Mesma regra na página do produto, no
@@ -442,10 +481,10 @@ export async function computeShippingOptions(
   // Melhor Envio cota a Jadlog e cobre os Correios se o contrato falhar.
   if (fromCep) {
     const [contrato, others] = await Promise.all([
-      quoteCorreiosContrato(fromCep, destCep, pkg),
+      quoteCarriersCorreios(fromCep, destCep, pkg),
       meToken
-        ? quoteMelhorEnvio(fromCep, destCep, pkg, productValueCents, meToken, sandbox)
-        : quoteJadlog(fromCep, destCep, pkg, productValueCents),
+        ? quoteCarriersMelhorEnvio(fromCep, destCep, pkg, productValueCents, meToken, sandbox)
+        : quoteCarriersJadlog(fromCep, destCep, pkg, productValueCents),
     ]);
     const fromContract = new Set(contrato.map(o => o.carrier));
     options.push(...contrato, ...others.filter(o => !fromContract.has(o.carrier)));

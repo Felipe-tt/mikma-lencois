@@ -24,7 +24,7 @@ let pending: Promise<Token | null> | null = null;
 /** Só para os testes. */
 export function resetCorreiosToken() { cached = null; pending = null; }
 
-function correiosContratoConfigured(): boolean {
+export function correiosContratoConfigured(): boolean {
   return !!process.env.CORREIOS_CWS?.includes(':') && !!process.env.CORREIOS_CARTAO;
 }
 

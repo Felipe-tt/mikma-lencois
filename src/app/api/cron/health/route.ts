@@ -3,6 +3,7 @@ import { adminDb, getAdminAppCheck } from '@/lib/firebase/admin';
 import { envPrivateKey, signRsaSha256Hex } from '@/lib/firebase/signer';
 import { checkCorreiosContrato } from '@/lib/correiosContrato';
 import { packageFor } from '@/lib/shipping-pricing';
+import { shippingQuoteCacheStats } from '@/lib/shippingQuoteCache';
 import { remetenteFrom, remetenteProblems } from '@/lib/correiosPrepostagem';
 import { withStoreDefaults } from '@/lib/store-settings';
 import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
@@ -39,6 +40,10 @@ import { cronUnauthorized } from '@/lib/cronAuth';
  * um token e cota PAC e SEDEX pelo contrato, da loja até São Paulo, com um
  * pacote de 1,5 kg. Só informa, não conta para o `ok`: Correios fora do ar
  * não é motivo para voltar o deploy (o Melhor Envio cobre o frete).
+ *
+ * `freteCache`: contadores do cache das cotações das transportadoras nesta
+ * instância (lib/shippingQuoteCache.ts): acertos na memória e no Redis,
+ * cotações feitas na transportadora e falhas do Redis. Só números.
  */
 const REQUIRED_ENV = ['ABACATEPAY_API_KEY', 'ABACATEPAY_WEBHOOK_SECRET', 'CRON_SECRET', 'STAFF_SESSION_SECRET'];
 
@@ -100,7 +105,7 @@ export async function GET(req: NextRequest) {
   const env = Object.fromEntries(REQUIRED_ENV.map(k => [k, !!process.env[k]]));
   const ok = firestore && Object.values(env).every(Boolean) && (signing !== false || !!envPrivateKey());
   return NextResponse.json(
-    { ok, firestore, signing, appCheck, ...(login === null ? {} : { login }), ...(cookie === null ? {} : { cookie }), env, ...(correios ? { correios } : {}), version: process.env.NEXT_PUBLIC_BUILD_VERSION ?? '', ms: Date.now() - started },
+    { ok, firestore, signing, appCheck, ...(login === null ? {} : { login }), ...(cookie === null ? {} : { cookie }), env, ...(correios ? { correios } : {}), freteCache: shippingQuoteCacheStats(), version: process.env.NEXT_PUBLIC_BUILD_VERSION ?? '', ms: Date.now() - started },
     { status: ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } },
   );
 }
