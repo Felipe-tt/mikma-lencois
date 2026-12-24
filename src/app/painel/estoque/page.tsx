@@ -174,7 +174,9 @@ export default function EstoquePage() {
       });
       avisarEstoque([item.productId]);
       setActionFor(null);
-      showToast(type === 'out' ? 'Venda registrada.' : 'Entrada registrada.', () => reverseMovement(item, log));
+      // Diz o que foi salvo e como ficou, em vez de só "Venda registrada".
+      const ficou = available(item) + (type === 'out' ? -qty : qty);
+      showToast(`${type === 'out' ? 'Venda' : 'Chegada'} de ${qty} salva. Agora: ${plural(ficou, 'peça', 'peças')} para vender.`, () => reverseMovement(item, log));
     } catch (err) {
       console.error('[estoque] falha ao registrar movimentação', err);
       showToast('Não deu pra salvar, tenta de novo.');
@@ -200,7 +202,7 @@ export default function EstoquePage() {
       });
       avisarEstoque([item.productId]);
       setActionFor(null);
-      showToast('Estoque corrigido.', () => reverseMovement(item, log));
+      showToast(`Número corrigido. Agora: ${plural(newQty, 'peça', 'peças')} na loja.`, () => reverseMovement(item, log));
     } catch (err) {
       console.error('[estoque] falha ao corrigir', err);
       showToast('Não deu pra salvar, tenta de novo.');
@@ -425,8 +427,10 @@ export default function EstoquePage() {
                 <IconListCheck size={13} /> <span><span className="sm:hidden">Contagem</span><span className="hidden sm:inline">Modo contagem</span></span>
               </button>
             ) : (
+              // Mesmo formato das vizinhas: em 390px "Sair da contagem" numa
+              // linha só encostava nas bordas e o X sumia.
               <button onClick={exitCountMode}
-                className="flex items-center justify-center gap-1.5 bg-ink px-3.5 py-2.5 font-bold whitespace-nowrap text-paper">
+                className="flex flex-col items-center justify-center gap-1 bg-ink px-2 py-2.5 text-center leading-tight font-bold text-paper sm:flex-row sm:gap-1.5 sm:px-3.5">
                 <IconX size={13} /> Sair da contagem
               </button>
             )}
@@ -534,18 +538,28 @@ export default function EstoquePage() {
       {filtered.length === 0 ? (
         <div className="border border-mist bg-paper rounded-xl py-16 text-center">
           <IconBox size={40} className="mx-auto mb-3 text-mist" />
-          <p className="text-sm text-faint">{search ? 'Nenhum resultado.' : 'Nenhum produto no estoque ainda.'}</p>
+          <p className="text-[15px] text-mid">{search ? `Nenhum produto com "${search}".` : 'Nenhum produto no estoque ainda.'}</p>
+          {search && (
+            <button type="button" onClick={() => setSearch('')} className="mt-2 inline-flex min-h-11 items-center px-3 text-[14px] font-semibold text-clay-d underline underline-offset-2 dark:text-clay">
+              Apagar a busca
+            </button>
+          )}
           {!search && <Link href="/painel/produtos/novo" className="mt-3 inline-block text-[12px] font-semibold text-clay">Adicionar produto</Link>}
         </div>
       ) : mode === 'contagem' ? (
         <div className="border border-mist bg-paper rounded-xl">
           {filtered.map((item, idx) => {
             const val = countDraft[item.id] ?? item.quantity;
+            const mudou = val !== item.quantity;
             return (
-              <div key={item.id} className={`flex items-center gap-2 px-4 py-2.5 ${idx !== 0 ? 'border-mist border-t' : ''}`}>
+              <div key={item.id} className={`flex items-center gap-2 px-4 py-3 transition-colors duration-200 ${mudou ? 'bg-clay/[0.06]' : ''} ${idx !== 0 ? 'border-mist border-t' : ''}`}>
+                {/* Nome inteiro (cortado em "Lençol Casal Malha Bra…" não dava
+                    para saber qual peça contar) e o número de antes quando muda:
+                    a pessoa vê o que vai ser salvo. */}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold text-ink">{item.productName}</p>
-                  <p className="truncate text-[11px] text-faint">{variantLabel(item.variant)}</p>
+                  <p className="text-[14px] leading-snug font-semibold text-ink">{item.productName}</p>
+                  <p className="text-[12px] text-faint">{variantLabel(item.variant)}</p>
+                  {mudou && <p className="mt-0.5 text-[12px] font-semibold text-clay-d dark:text-clay">Antes: {item.quantity.toLocaleString('pt-BR')}</p>}
                 </div>
                 <div className="flex shrink-0 items-center">
                   <button type="button" onClick={() => setCountDraft(d => ({ ...d, [item.id]: Math.max(0, val - 1) }))}
@@ -580,7 +594,10 @@ export default function EstoquePage() {
           })}
           {/* above-panel-tabbar: no celular fica acima da barra de baixo
               (antes "sticky bottom-4" nunca grudava, o main rolava junto). */}
-          <div className="above-panel-tabbar pointer-events-none sticky z-10 flex justify-end px-4 py-3 [&>*]:pointer-events-auto">
+          {/* Linha vazia do tamanho do botão: antes o "Salvar contagem"
+              ficava em cima do último item e escondia o + dele. */}
+          <div aria-hidden="true" className="h-[72px]" />
+          <div className="above-panel-tabbar pointer-events-none sticky z-10 -mt-[72px] flex justify-end px-4 py-3 [&>*]:pointer-events-auto">
             <button id="salvar-contagem" onClick={saveCount} disabled={savingCount} aria-busy={savingCount}
               className="flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[13px] font-semibold text-paper shadow-lg transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
               <BusyLabel busy={savingCount} spinner="light" busyText="Salvando…"
@@ -594,12 +611,15 @@ export default function EstoquePage() {
             <div key={group.productId}>
               {/* Nome quebra, a contagem não: antes "20" virar "19" mudava a
                   quebra das duas linhas e a lista inteira pulava ao tocar em Vendi 1. */}
+              {/* Com um tamanho/cor só, o cabeçalho repetia o nome do cartão logo abaixo. */}
+              {group.list.length > 1 && (
               <div className="mb-2 flex items-baseline justify-between gap-3 px-0.5">
                 <p className="min-w-0 text-[13px] font-bold text-ink">{group.productName}</p>
                 <p className="tabular-nums shrink-0 text-[11px] whitespace-nowrap text-faint">
-                  {group.list.length} {group.list.length === 1 ? 'variação' : 'variações'} · {(() => { const n = group.list.reduce((s, i) => s + available(i), 0); return plural(n, 'unidade disponível', 'unidades disponíveis'); })()}
+                  {group.list.length} opções · {(() => { const n = group.list.reduce((s, i) => s + available(i), 0); return plural(n, 'peça para vender', 'peças para vender'); })()}
                 </p>
               </div>
+              )}
               <div className="flex flex-col gap-2.5">
                 {group.list.map((item) => {
             const low = isLow(item);
@@ -615,44 +635,48 @@ export default function EstoquePage() {
                 <button onClick={() => setExpandedId(e => e === item.id ? null : item.id)} aria-expanded={expanded}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13.5px] font-semibold text-ink">{item.productName}</p>
-                    <p className="truncate text-[11.5px] text-faint">{variantLabel(item.variant)}</p>
+                    <p className="text-[15px] leading-snug font-semibold text-ink">{item.productName}</p>
+                    <p className="text-[13px] text-faint">{variantLabel(item.variant)}</p>
                   </div>
                   {low && <IconAlert size={16} className="shrink-0 text-amber-600" />}
                   <div className="shrink-0 text-right leading-none">
                     {/* "Vendi 1": o 5 desce rolando para 4, no lugar (antes trocava seco). */}
                     <p className={`tabular-nums text-xl font-bold ${low ? 'text-amber-600' : 'text-ink'}`}><Rolling value={avail}>{avail.toLocaleString('pt-BR')}</Rolling></p>
-                    <p className="mt-0.5 text-[9px] text-faint">disponível</p>
+                    <p className="mt-1 text-[11px] text-faint">para vender</p>
                   </div>
                   <svg aria-hidden="true" className={`shrink-0 text-faint transition-transform ${expanded ? 'rotate-180' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
                 </button>
 
                 {/* Ações rápidas -- 1 toque cobre o caso mais comum (vender/repor 1 unidade) */}
-                <div className="flex gap-2 px-4 pb-3">
+                {/* O + sozinho não dizia o que fazia e "Outra qtd. / mais" era
+                    abreviação: agora cada botão diz a ação em palavras. */}
+                <div className="grid grid-cols-2 gap-2 px-4 pb-3">
                   <button onClick={() => quickSale(item)} disabled={busy}
-                    className="flex h-11 flex-1 items-center justify-center gap-1.5 bg-ink text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
-                    <IconMinusCircle size={15} /> Vendi 1
+                    className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-ink text-[14px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
+                    <IconMinusCircle size={16} /> Vendi 1
                   </button>
                   <button onClick={() => quickRestock(item)} disabled={busy}
-                    className="border border-mist flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-mid transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.94] disabled:opacity-50" aria-label="Chegou 1 unidade">
-                    <IconPlusCircle size={17} />
+                    className="border border-mist bg-paper flex h-12 items-center justify-center gap-1.5 rounded-xl text-[14px] font-bold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50">
+                    <IconPlusCircle size={16} /> Chegou 1
                   </button>
-                  <button onClick={() => setExpandedId(item.id)} disabled={busy}
-                    className="border border-mist h-11 shrink-0 rounded-xl px-3 text-[12px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-50">
-                    Outra qtd. / mais
-                  </button>
+                  {!expanded && (
+                    <button onClick={() => setExpandedId(item.id)} disabled={busy}
+                      className="col-span-2 -mb-1 flex min-h-11 items-center justify-center gap-1 text-[13px] font-semibold text-clay-d transition-colors hover:text-ink disabled:opacity-50 dark:text-clay">
+                      Vendeu ou chegou mais de 1? Corrigir o número
+                    </button>
+                  )}
                 </div>
 
                 {expanded && (
                   <div className="border-mist flex flex-col gap-3.5 border-t border-dashed px-4 pt-3.5 pb-4">
                     <div className="grid grid-cols-2 gap-3">
                       <div className="bg-white border border-mist rounded-xl px-3 py-2.5 text-center dark:bg-warm">
-                        <p className="mb-1 text-[9.5px] font-bold tracking-wide text-faint uppercase">Reservado (pedidos)</p>
+                        <p className="mb-1 text-[12px] leading-tight font-semibold text-faint">Separadas para pedidos</p>
                         <p className="text-lg font-bold text-mid">{item.reserved}</p>
                       </div>
                       <div className="bg-white border border-mist rounded-xl px-3 py-2.5 text-center dark:bg-warm">
-                        <p className={`mb-1 text-[9.5px] font-bold tracking-wide uppercase transition-colors duration-150 ${thresholdSaved === item.id ? 'text-emerald-700 dark:text-emerald-400' : 'text-faint'}`}>
-                          <SwapText show={thresholdSaved === item.id ? 'Salvo' : 'Avisar quando restar'} options={['Avisar quando restar', 'Salvo']} />
+                        <p className={`mb-1 text-[12px] leading-tight font-semibold transition-colors duration-150 ${thresholdSaved === item.id ? 'text-emerald-700 dark:text-emerald-400' : 'text-faint'}`}>
+                          <SwapText show={thresholdSaved === item.id ? 'Aviso salvo' : 'Me avisar quando restar'} options={['Me avisar quando restar', 'Aviso salvo']} />
                         </p>
                         <input type="number" min={0} inputMode="numeric" value={threshold}
                           onFocus={ev => ev.currentTarget.select()}
@@ -679,38 +703,39 @@ export default function EstoquePage() {
                         }}
                       />
                     ) : (
-                      <div className="flex gap-2">
-                        <button onClick={() => setActionFor({ id: item.id, kind: 'venda' })} disabled={busy}
-                          className="border border-mist flex-1 rounded-xl py-2.5 text-[12px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-50">
-                          Vender + de 1
-                        </button>
-                        <button onClick={() => setActionFor({ id: item.id, kind: 'entrada' })} disabled={busy}
-                          className="border border-mist flex-1 rounded-xl py-2.5 text-[12px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-50">
-                          Entrada + de 1
-                        </button>
-                        <button onClick={() => setActionFor({ id: item.id, kind: 'correcao' })} disabled={busy}
-                          className="border border-mist flex-1 rounded-xl py-2.5 text-[12px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-50">
-                          Corrigir número
-                        </button>
+                      // Uma ação por linha, em palavras do dia a dia: os três
+                      // botões de 12px lado a lado ("Entrada + de 1") eram
+                      // difíceis de ler e de acertar com o dedo.
+                      <div className="flex flex-col gap-2">
+                        {([
+                          ['venda', 'Vendi mais de 1', <IconMinusCircle key="i" size={16} />],
+                          ['entrada', 'Chegou mais de 1', <IconPlusCircle key="i" size={16} />],
+                          ['correcao', 'Corrigir o número (contei e está diferente)', <IconEdit key="i" size={16} />],
+                        ] as const).map(([kind, label, icon]) => (
+                          <button key={kind} onClick={() => setActionFor({ id: item.id, kind })} disabled={busy}
+                            className="border border-mist bg-paper flex min-h-12 items-center gap-2 rounded-xl px-4 text-left text-[14px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.98] disabled:opacity-50">
+                            <span className="shrink-0 text-mid">{icon}</span> {label}
+                          </button>
+                        ))}
                       </div>
                     )}
 
                     <div>
                       <div className="mb-1.5 flex items-center justify-between gap-2">
-                        <p className="text-[11px] font-bold tracking-wide text-faint uppercase">
-                          Histórico{item.history?.length ? ` (${item.history.length})` : ''}
+                        <p className="text-[13px] font-semibold text-mid">
+                          Últimas mudanças{item.history?.length ? ` (${item.history.length})` : ''}
                         </p>
                         <a href={`/painel/estoque/pecas?etiquetar=${encodeURIComponent(item.id)}`}
                           aria-label={`Gerar etiqueta, ${item.productName}, ${variantLabel(item.variant)}`}
-                          className="-my-1 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-faint transition-colors hover:bg-warm hover:text-ink">
+                          className="-my-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[12px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink">
                           <IconPrint size={12} /> Gerar etiqueta
                         </a>
                       </div>
                       <div className="flex flex-col gap-1.5">
                         {history.length === 0 ? (
-                          <p className="text-[11px] text-faint">Nenhuma movimentação registrada ainda.</p>
+                          <p className="text-[12px] text-faint">Nada mudou nesta peça ainda.</p>
                         ) : history.map((m, i) => (
-                          <div key={i} className="flex items-center justify-between text-[11px]">
+                          <div key={i} className="flex items-center justify-between text-[12px]">
                             <span className={m.type === 'out' ? 'text-red-600' : m.type === 'adjust' ? 'text-faint' : 'text-emerald-700'}>
                               {m.type === 'out' ? '−' : m.type === 'adjust' ? '±' : '+'}{m.quantity} · {m.source ? `${ORDER_STOCK_SOURCE_LABEL[m.source]} · ` : ''}{m.reason}{m.by ? ` (${m.by})` : ''}
                             </span>
@@ -718,7 +743,7 @@ export default function EstoquePage() {
                               {timeAgo(m.date)}
                               {i === 0 && m.type !== 'adjust' && !m.source && (
                                 <button onClick={() => undoLast(item)} disabled={busy}
-                                  className="text-red-700 underline disabled:opacity-50">
+                                  className="-my-3 min-h-11 px-1 text-red-700 underline disabled:opacity-50">
                                   Desfazer
                                 </button>
                               )}
@@ -765,13 +790,13 @@ function InlineActionForm({ item, kind, available, submitting, onCancel, onConfi
   const [note, setNote] = useState('');
   const qtyId = useId();
   const noteId = useId();
-  const title = kind === 'venda' ? 'Registrar venda na loja física'
-    : kind === 'entrada' ? 'Registrar chegada de mercadoria'
-    : 'Corrigir número após contagem';
-  const qtyLabel = kind === 'correcao' ? 'Quantidade total real (contando)' : 'Quantidade';
-  const placeholder = kind === 'venda' ? 'Ex: cliente do bairro (opcional)'
-    : kind === 'entrada' ? 'Ex: reposição do fornecedor (opcional)'
-    : 'Ex: recontagem de terça-feira (opcional)';
+  const title = kind === 'venda' ? 'Quantas você vendeu na loja?'
+    : kind === 'entrada' ? 'Quantas chegaram?'
+    : 'Quantas peças você tem agora, contando na mão?';
+  const qtyLabel = kind === 'correcao' ? 'Tenho agora' : 'Quantidade';
+  const placeholder = kind === 'venda' ? 'Ex.: cliente do bairro'
+    : kind === 'entrada' ? 'Ex.: chegou do fornecedor'
+    : 'Ex.: contei na terça';
 
   return (
     // Formulário de verdade: Enter no número ou na observação confirma, Esc
@@ -779,32 +804,35 @@ function InlineActionForm({ item, kind, available, submitting, onCancel, onConfi
     <form onSubmit={e => { e.preventDefault(); if (!submitting) onConfirm(qty, note); }}
       onKeyDown={e => { if (e.key === 'Escape' && !submitting) { e.preventDefault(); onCancel(); } }}
       className="border bg-white flex flex-col gap-2.5 rounded-xl border-clay-l/30 p-3 dark:bg-warm">
-      <p className="text-[12px] font-bold text-ink">{title}</p>
+      <p className="text-[14px] font-bold text-ink">{title}</p>
+      {kind === 'correcao' && (
+        <p className="-mt-1 text-[12.5px] text-mid">O sistema tinha {plural(item.quantity, 'peça', 'peças')}. Digite o número certo e confirme.</p>
+      )}
       <div className="flex gap-2">
         <div className="w-24 shrink-0">
-          <label htmlFor={qtyId} className="mb-1 block text-[10px] font-semibold text-mid">{qtyLabel}</label>
+          <label htmlFor={qtyId} className="mb-1 block text-[12px] font-semibold text-mid">{qtyLabel}</label>
           <input id={qtyId} type="number" min={0} inputMode="numeric" value={qty} autoFocus disabled={submitting}
             // Abre com o número selecionado: digitar 3 troca o 1 por 3 (antes virava 13).
             onFocus={e => e.currentTarget.select()}
             enterKeyHint="done"
             onChange={e => setQty(Number(e.target.value))}
-            className="border w-full rounded-xl border-clay-l/40 py-2 text-center font-bold focus:outline-none disabled:opacity-50" />
+            className="border h-12 w-full rounded-xl border-clay-l/40 text-center text-[18px] font-bold focus:outline-none disabled:opacity-50" />
         </div>
         <div className="flex-1">
-          <label htmlFor={noteId} className="mb-1 block text-[10px] font-semibold text-mid">Observação</label>
+          <label htmlFor={noteId} className="mb-1 block text-[12px] font-semibold text-mid">Anotação <span className="font-normal text-faint">(se quiser)</span></label>
           <input id={noteId} type="text" value={note} onChange={e => setNote(e.target.value)} placeholder={placeholder} disabled={submitting} enterKeyHint="done"
-            className="border border-mist w-full rounded-xl px-2.5 py-2 text-sm focus:ring-2 focus:ring-clay-l/20 focus:outline-none disabled:opacity-50" />
+            className="border border-mist h-12 w-full rounded-xl px-3 text-[16px] focus:ring-2 focus:ring-clay-l/20 focus:outline-none disabled:opacity-50" />
         </div>
       </div>
       {kind !== 'correcao' && (
-        <p className="text-[11px] text-faint">Disponível hoje: {available} unidade{available === 1 ? '' : 's'}</p>
+        <p className="text-[12.5px] text-faint">Tem {plural(available, 'peça', 'peças')} para vender agora.</p>
       )}
       <div className="mt-0.5 flex gap-2">
         <button type="submit" disabled={submitting} aria-busy={submitting || undefined}
-          className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-ink py-2.5 text-[12px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50">
-          <IconCheck size={12} /> {submitting ? 'Salvando…' : 'Confirmar'}
+          className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-ink text-[14px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50">
+          <IconCheck size={14} /> {submitting ? 'Salvando…' : 'Confirmar'}
         </button>
-        <button type="button" onClick={onCancel} disabled={submitting} className="border border-mist flex-1 rounded-xl py-2.5 text-[12px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-50">
+        <button type="button" onClick={onCancel} disabled={submitting} className="border border-mist h-12 flex-1 rounded-xl text-[14px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-50">
           Cancelar
         </button>
       </div>

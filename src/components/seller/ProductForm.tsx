@@ -97,6 +97,10 @@ type DraftShape = {
   savedAt: number;
 };
 
+// Rótulo dos campos em letra normal e maior: o .label geral é 10px em
+// caixa alta espaçada ("TIPO DE PRODUTO"), difícil de ler no celular.
+const LABEL = 'label text-[14px] font-semibold tracking-normal normal-case text-ink/80';
+
 const defaultFronhas = (size: string) => (size === 'solteiro' || size === 'berco' ? 1 : 2);
 
 /* ───────────────────────────── Seção wrapper ───────────────────────────── */
@@ -108,7 +112,7 @@ function FormSection({ step, title, hint, children }: { step: number; title: str
         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink text-[10px] font-bold text-paper">{step}</span>
         <h2 className="text-[13px] font-bold tracking-[0.02em] text-ink">{title}</h2>
       </div>
-      {hint && <p className="-mt-2 ml-0 text-[12px] text-faint sm:ml-[30px]">{hint}</p>}
+      {hint && <p className="-mt-2 ml-0 text-[13.5px] text-mid sm:ml-[30px]">{hint}</p>}
       <div className="ml-0 flex flex-col gap-4 sm:ml-[30px]">{children}</div>
     </section>
   );
@@ -937,7 +941,7 @@ export default function ProductForm({ initial }: Props) {
                 <div key={i} className="group relative">
                   <img src={img.dataUrl} alt="" className="border border-mist h-20 w-20 rounded-xl object-cover" />
                   {i === 0 ? (
-                    <span className="absolute bottom-1 left-1 rounded-sm bg-ink/80 px-1.5 py-0.5 text-[8px] font-bold tracking-wide text-paper uppercase">Capa</span>
+                    <span className="absolute bottom-1 left-1 rounded-sm bg-ink/80 px-1.5 py-0.5 text-[11px] font-semibold text-paper">Capa</span>
                   ) : (
                     <button
                       type="button"
@@ -983,7 +987,7 @@ export default function ProductForm({ initial }: Props) {
   const typeBlock = (
     <>
             <div>
-              <label id="prod-categoria-label" className="label">Tipo de produto</label>
+              <label id="prod-categoria-label" className={LABEL}>Tipo de produto</label>
               <div role="group" aria-labelledby="prod-categoria-label" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {CATEGORIES.map(c => (
                   <button
@@ -1004,7 +1008,7 @@ export default function ProductForm({ initial }: Props) {
             </div>
 
             <div>
-              <label id="prod-tamanho-label" className="label">Tamanho</label>
+              <label id="prod-tamanho-label" className={LABEL}>Tamanho</label>
               <div role="group" aria-labelledby="prod-tamanho-label" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                 {SIZES.map(s => (
                   <button
@@ -1026,7 +1030,7 @@ export default function ProductForm({ initial }: Props) {
 
             {category === 'Jogos de cama' && (fronhaOpen ? (
               <div>
-                <label id="prod-fronhas-label" className="label">Quantas fronhas vêm no jogo?</label>
+                <label id="prod-fronhas-label" className={LABEL}>Quantas fronhas vêm no jogo?</label>
                 <Stepper
                   labelledBy="prod-fronhas-label"
                   value={fronhaCount}
@@ -1055,7 +1059,7 @@ export default function ProductForm({ initial }: Props) {
     <>
             <div>
               <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <label htmlFor="prod-nome" className="label mb-0">Nome do produto</label>
+                <label htmlFor="prod-nome" className={`${LABEL} mb-0`}>Nome do produto</label>
                 {nameEditedManually && currentNameSuggestion && name !== currentNameSuggestion && (
                   <button
                     type="button"
@@ -1075,27 +1079,15 @@ export default function ProductForm({ initial }: Props) {
                   id="prod-nome"
                   value={name}
                   onChange={e => { setName(e.target.value); setNameEditedManually(true); }}
-                  placeholder="Jogo de cama queen algodão"
+                  placeholder="Ex.: Lençol Casal Malha Branco"
                   autoComplete="off"
                   enterKeyHint="next"
                   aria-invalid={fieldError?.field === 'nome'}
-                  className={`input ${!nameEditedManually && name ? 'pr-9' : ''} ${justAutoUpdated ? 'border-clay/40 bg-clay/[0.06]' : ''} ${fieldError?.field === 'nome' ? 'border-red-400' : ''}`}
+                  className={`input ${justAutoUpdated ? 'border-clay/40 bg-clay/[0.06]' : ''} ${fieldError?.field === 'nome' ? 'border-red-400' : ''}`}
                 />
-                {!nameEditedManually && name && (
-                  <span
-                    className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-clay/70"
-                    title="Preenchido automaticamente"
-                    aria-hidden="true"
-                  >
-                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M9.5 3 11 6.5 14.5 8 11 9.5 9.5 13 8 9.5 4.5 8 8 6.5 9.5 3Z"/>
-                      <path d="M18.5 13 19.5 15.5 22 16.5 19.5 17.5 18.5 20 17.5 17.5 15 16.5 17.5 15.5 18.5 13Z"/>
-                    </svg>
-                  </span>
-                )}
               </div>
               {!nameEditedManually && name && (
-                <p className="mt-1 text-[11px] text-faint" aria-live="polite">
+                <p className="mt-1 text-[12.5px] text-faint" aria-live="polite">
                   Preenchido sozinho com o tipo e o tamanho. Pode mudar se quiser.
                 </p>
               )}
@@ -1106,7 +1098,7 @@ export default function ProductForm({ initial }: Props) {
   const priceBlock = (
     <>
             <div>
-              <label htmlFor="prod-preco" className="label">{priceRule.pct > 0 || (priceRule.feeCents ?? 0) > 0 ? 'Preço na loja' : 'Preço de venda'}</label>
+              <label htmlFor="prod-preco" className={LABEL}>{priceRule.pct > 0 || (priceRule.feeCents ?? 0) > 0 ? 'Preço na loja' : 'Preço de venda'}</label>
               <div className="relative max-w-[14rem]">
                 <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[17px] text-mid">R$</span>
                 <input
@@ -1120,6 +1112,9 @@ export default function ProductForm({ initial }: Props) {
                   className={`input pl-12 text-[18px] ${(price && !priceValid) || fieldError?.field === 'preco' ? 'border-red-400' : ''}`}
                 />
               </div>
+              {!price && priceSuggestion === null && fieldError?.field !== 'preco' && (
+                <p className="mt-1 text-[12.5px] text-faint">Só os números, sem vírgula: 8990 vira R$ 89,90.</p>
+              )}
               {price && !priceValid && fieldError?.field !== 'preco' && (
                 <p className="mt-1 text-[11.5px] text-red-600">Digite o valor, por exemplo 8990 para R$ 89,90.</p>
               )}
@@ -1167,7 +1162,7 @@ export default function ProductForm({ initial }: Props) {
               <div className="flex flex-col gap-4 motion-safe:animate-fade-down">
             <div>
               <div className="mb-1 flex items-center justify-between gap-3">
-                <label htmlFor="prod-descricao" className="label mb-0">Descrição <span className="font-normal text-faint normal-case">(opcional)</span></label>
+                <label htmlFor="prod-descricao" className={`${LABEL} mb-0`}>Descrição <span className="font-normal text-faint normal-case">(opcional)</span></label>
                 {!description.trim() && (
                   <button
                     type="button"
@@ -1195,7 +1190,7 @@ export default function ProductForm({ initial }: Props) {
 
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <label htmlFor="prod-peso" className="label mb-0">
+                <label htmlFor="prod-peso" className={`${LABEL} mb-0`}>
                   Peso de uma peça (kg) <span className="text-red-700">*</span>
                 </label>
                 <button
@@ -1217,27 +1212,15 @@ export default function ProductForm({ initial }: Props) {
                   inputMode="decimal"
                   className={`input ${(weightKg && !weightKgValid) || fieldError?.field === 'peso' ? 'border-red-400' : ''} ${justAutoUpdatedWeight ? 'border-clay/40 bg-clay/[0.06]' : ''}`}
                 />
-                {!weightEditedManually && weightKg && (
-                  <span
-                    className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-clay/70"
-                    title="Preenchido a partir do padrão desse tamanho"
-                    aria-hidden="true"
-                  >
-                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M9.5 3 11 6.5 14.5 8 11 9.5 9.5 13 8 9.5 4.5 8 8 6.5 9.5 3Z"/>
-                      <path d="M18.5 13 19.5 15.5 22 16.5 19.5 17.5 18.5 20 17.5 17.5 15 16.5 17.5 15.5 18.5 13Z"/>
-                    </svg>
-                  </span>
-                )}
               </div>
               {!weightEditedManually && weightKg && (
-                <p className="mt-1 text-[11px] text-faint">Já vem com o peso padrão desse tamanho. Usado para calcular o frete.</p>
+                <p className="mt-1 text-[12.5px] text-faint">Já vem com o peso padrão desse tamanho. Usado para calcular o frete.</p>
               )}
               {fieldErr('peso')}
             </div>
 
             <div>
-              <label htmlFor="prod-tags" className="label">Palavras para a busca <span className="font-normal text-faint normal-case">(opcional, separe com vírgula)</span></label>
+              <label htmlFor="prod-tags" className={LABEL}>Palavras para a busca <span className="font-normal text-faint normal-case">(opcional, separe com vírgula)</span></label>
               <input
                 id="prod-tags"
                 value={tags}
@@ -1274,7 +1257,7 @@ export default function ProductForm({ initial }: Props) {
 
                   <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto]">
                     <div>
-                      <label htmlFor={colorFieldId(r.fabric)} className="mb-1 block text-[10px] font-semibold tracking-[0.1em] text-faint uppercase">Nome da cor</label>
+                      <label htmlFor={colorFieldId(r.fabric)} className={LABEL}>Nome da cor</label>
                       <ColorNameField
                         id={colorFieldId(r.fabric)}
                         value={r.color}
@@ -1292,7 +1275,7 @@ export default function ProductForm({ initial }: Props) {
 
                     {!isEdit && (
                       <div>
-                        <label htmlFor={`prod-estoque-${r.fabric}`} className="mb-1 block text-[10px] font-semibold tracking-[0.1em] text-faint uppercase">Quantas tem</label>
+                        <label htmlFor={`prod-estoque-${r.fabric}`} className={LABEL}>Quantas peças você tem</label>
                         <Stepper
                           id={`prod-estoque-${r.fabric}`}
                           value={r.qty}
@@ -1498,7 +1481,7 @@ export default function ProductForm({ initial }: Props) {
                 preenchimento, sem precisar publicar pra conferir. ── */}
             {(images[0] || name || price) && (
               <div>
-                <p className="mb-2 text-[10px] font-semibold tracking-[0.12em] text-faint uppercase">É assim que vai aparecer na loja</p>
+                <p className="mb-2 text-[13px] font-semibold text-mid">É assim que vai aparecer na loja</p>
                 <div className="border border-mist bg-paper w-40 overflow-hidden rounded-xl shadow-sm">
                   <div className="relative aspect-[3/4] bg-warm">
                     {images[0] ? (
