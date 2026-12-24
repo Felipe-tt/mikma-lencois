@@ -351,7 +351,7 @@ export default function TrocasPage() {
                     <span className="text-[14px] font-bold text-ink">{r.type === 'troca' ? 'Troca' : 'Devolução'}</span>
                     {r.createdBy === 'cliente' && <span className="text-[13px] text-mid">pedida pelo site</span>}
                     {/* Enquanto dá para mudar o caminho, os botões abaixo já mostram qual é. */}
-                    {extras(r).devolverPor && !podeMudarCaminho(r) && <span className="text-[13px] text-mid">· {DEVOLVE[extras(r).devolverPor!]}</span>}
+                    {extras(r).devolverPor && !podeMudarCaminho(r) && r.status !== 'recusada' && <span className="text-[13px] text-mid">· {DEVOLVE[extras(r).devolverPor!]}</span>}
                     {r.restocked && (
                       <span className="flex items-center gap-1 text-[13px] text-emerald-700 dark:text-emerald-400">
                         <IconBox size={13} /> repôs estoque

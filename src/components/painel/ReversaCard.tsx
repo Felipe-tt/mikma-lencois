@@ -61,10 +61,10 @@ export function ReversaCard({ returnId, reversa, saving = false }: {
     return (
       <div className="mt-3 flex flex-col gap-2">
         <button type="button" onClick={generate} disabled={!!busy || saving}
-          className="border self-start rounded-full border-ink px-3.5 py-2 text-[11px] font-bold tracking-wide text-ink uppercase transition-colors hover:bg-ink hover:text-paper disabled:opacity-50">
+          className="border min-h-12 self-start rounded-full border-ink px-5 py-2 text-[15px] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper disabled:opacity-50">
           {busy === 'gerar' ? 'Falando com os Correios…' : 'Gerar código de devolução (Correios)'}
         </button>
-        <p className="text-[11px] text-faint">O cliente posta de graça em qualquer agência; o frete sai do contrato da loja.</p>
+        <p className="text-[13px] leading-snug text-mid">O cliente posta de graça em qualquer agência; o frete sai do contrato da loja.</p>
         {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{error}</p>}
       </div>
     );
@@ -74,7 +74,7 @@ export function ReversaCard({ returnId, reversa, saving = false }: {
     <div className="border border-mist mt-3 flex flex-col gap-2 rounded-xl bg-warm/40 px-4 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold tracking-[0.12em] text-faint uppercase">Código de devolução dos Correios</p>
+          <p className="text-[14px] font-bold text-ink">Código de devolução dos Correios</p>
           <p className="font-mono text-[15px] font-bold tracking-wide text-ink">{reversa.codigoObjeto}</p>
           <p className="text-[11.5px] text-mid">
             {reversa.entregueEm

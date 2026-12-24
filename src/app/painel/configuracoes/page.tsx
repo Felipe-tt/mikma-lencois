@@ -633,7 +633,7 @@ export default function ConfiguracoesPage() {
                 min={0}
                 max={100}
                 hint={(settings.pixDiscountThresholdCents ?? 0) === 0
-                  ? '-'
+                  ? undefined
                   : `Cliente economiza ${settings.pixDiscountPct ?? 10}% pagando com PIX`}
               />
             </Row>
