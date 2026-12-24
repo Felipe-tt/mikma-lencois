@@ -1,6 +1,7 @@
 'use client';
 import { userMessage } from '@/lib/userMessage';
 import { SwapText } from '@/components/ui/SwapText';
+import { BusyLabel } from '@/components/checkout/BusyLabel';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
@@ -238,7 +239,7 @@ export function PIXModal({ qrCode: initialQr, copyPaste: initialCopy, totalCents
                     disabled={regenerating}
                     className="btn-clay px-6 py-3 text-xs font-semibold tracking-wide"
                   >
-                    {regenerating ? <><span className="spinner h-3.5 w-3.5" /> Gerando…</> : 'Gerar novo PIX'}
+                    <BusyLabel busy={regenerating} idle="Gerar novo PIX" busyText="Gerando…" />
                   </button>
                 )}
                 {regenError && <p role="alert" className="text-xs text-red-600">{regenError}</p>}
@@ -503,7 +504,7 @@ export function PixPayBlock({ qrCode, copyPaste, expiresAt, orderId }: { qrCode:
             className="border border-mist inline-flex h-11 items-center justify-center gap-2 rounded-full px-6 text-[13px] font-medium text-ink transition-colors hover:bg-warm disabled:opacity-60"
           >
             {/* spinner-dark: o claro sumia neste botão de fundo claro. */}
-            {checking ? <><span className="spinner-dark h-3.5 w-3.5" aria-hidden="true" /> Consultando…</> : 'Já paguei'}
+            <BusyLabel busy={checking} idle="Já paguei" busyText="Consultando…" spinner="dark" />
           </button>
           {hint && <p role="status" className="max-w-[32ch] text-center text-xs text-mid">{hint}</p>}
         </div>

@@ -20,6 +20,7 @@ import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
 import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
 import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
 import { useFlash } from '@/lib/useFlash';
+import { retypePassword } from '@/lib/auth/retypePassword';
 
 
 // ── Modal recuperação de senha ────────────────────────────────────────────────
@@ -196,6 +197,7 @@ export default function LoginPage() {
           setError(msg);
         } else if (msg.includes('auth/invalid-credential') || msg.includes('auth/wrong-password') || msg.includes('auth/user-not-found')) {
           setError('E-mail ou senha incorretos.');
+          retypePassword('login-senha');
         } else if (msg.includes('auth/too-many-requests')) {
           setError('Muitas tentativas. Tente novamente em alguns minutos.');
         } else if (msg.includes('auth/network-request-failed')) {
@@ -204,6 +206,7 @@ export default function LoginPage() {
           setError('Esta conta está desativada. Fale com a loja pelo WhatsApp.');
         } else if (msg.includes('auth/invalid-email')) {
           setError('Confira o e-mail digitado.');
+          document.getElementById('login-email')?.focus();
         } else if (/^(Firebase|auth\/)/i.test(msg) || !msg) {
           // Nunca mostra texto cru do Firebase ("Firebase: Error (auth/...)").
           setError('Não foi possível entrar. Tente de novo.');
@@ -279,13 +282,6 @@ export default function LoginPage() {
               </div>
             )}
 
-            {error && (
-              <div role="alert" className="border mb-6 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                <IconAlert size={16} className="mt-0.5 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
             {awaitingChallenge ? (
               <LoginChallengeWaiting email={email} onCancel={() => { setAwaitingChallenge(false); setError(''); }} />
             ) : (
@@ -308,7 +304,8 @@ export default function LoginPage() {
                 </div>
                 <PasswordInput id="login-senha" required value={password}
                   onChange={e => { setPassword(e.target.value); if (error) setError(''); }}
-                  placeholder="Sua senha" autoComplete="current-password" enterKeyHint="go" />
+                  placeholder="Sua senha" autoComplete="current-password" enterKeyHint="go"
+                  aria-describedby={error ? 'login-erro' : undefined} />
               </div>
 
               <button type="submit" disabled={loading}
@@ -316,6 +313,16 @@ export default function LoginPage() {
                 {loading ? <><span className="spinner" /><span>Entrando…</span></> : 'Entrar na minha conta'}
               </button>
             </form>
+            )}
+
+            {/* Erro logo abaixo do botão que a pessoa acabou de tocar. Em cima
+                do formulário ele empurrava os campos e o próprio botão para
+                baixo no instante do toque, e puxava tudo de volta ao digitar. */}
+            {error && (
+              <div id="login-erro" role="alert" className="border mt-4 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <IconAlert size={16} className="mt-0.5 shrink-0" />
+                <span>{error}</span>
+              </div>
             )}
 
             {!awaitingChallenge && (

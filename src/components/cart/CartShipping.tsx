@@ -4,6 +4,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { maskCep, onlyDigits } from '@/lib/masks';
+import { maskInput } from '@/lib/maskInput';
 import { formatCurrency } from '@/lib/utils/format';
 import { estimatedDate } from '@/lib/deliveryDate';
 import type { ShippingOption } from '@/lib/shipping-pricing';
@@ -107,7 +108,7 @@ export function CartShipping({ uid, signature, freeShip, onPrice }: {
         {label}
         <form onSubmit={submit} className="flex items-center gap-2">
           <label htmlFor="cart-cep" className="sr-only">CEP para calcular o frete</label>
-          <input id="cart-cep" value={maskCep(draft)} onChange={e => setDraft(e.target.value)} inputMode="numeric" autoComplete="postal-code"
+          <input id="cart-cep" value={maskCep(draft)} onChange={e => setDraft(maskInput(e, maskCep(draft), maskCep))} inputMode="numeric" autoComplete="postal-code"
             placeholder="00000-000" enterKeyHint="go" autoFocus
             className="border border-mist bg-white h-11 min-w-0 flex-1 rounded-full px-4 text-[13px] text-ink placeholder:text-faint focus:border-ink/40 focus:outline-none dark:bg-warm" />
           <button type="submit" disabled={onlyDigits(draft).length !== 8}
