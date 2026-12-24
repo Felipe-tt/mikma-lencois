@@ -186,7 +186,7 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
               return (
                 <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`panel-tabbar-item gap-0.5! py-1.5! active:scale-95 ${active ? 'is-active' : ''}`}>
                   <TabIcon active={active} badge={badge}><Icon size={21} /></TabIcon>
-                  <span className={`text-[12px] leading-none ${active ? 'font-bold' : 'font-semibold'}`}>
+                  <span className={`text-[12px] leading-none ${active ? 'font-bold' : 'font-medium'}`}>
                     {label}
                     {badge && <span className="sr-only">, {badge} não lidas</span>}
                   </span>
@@ -201,7 +201,7 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
               </TabIcon>
               {/* Fora da barra (Trocas, Cupons...) mostra o nome da tela atual:
                   a pessoa sabe onde está e que veio pelo Menu. */}
-              <span className={`max-w-full truncate px-1 text-[12px] leading-none ${moreActive ? 'font-bold' : 'font-semibold'}`}>
+              <span className={`max-w-full truncate px-1 text-[12px] leading-none ${moreActive ? 'font-bold' : 'font-medium'}`}>
                 {moreActive ? currentTitle : 'Menu'}
               </span>
             </button>

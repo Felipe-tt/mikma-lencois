@@ -185,7 +185,7 @@ export function PainelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => vo
         <a href="/" className="-ml-2 flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-warm">
           <BrandLogo alt="Mikma" className="h-7 w-auto object-contain" />
           <div className="h-4 w-px bg-mist" />
-          <span className="font-mono text-[9px] tracking-[0.22em] text-clay uppercase">Painel</span>
+          <span className="text-[14px] font-semibold text-clay">Painel</span>
         </a>
         <span className="flex items-center">
           <NotificationBell />
