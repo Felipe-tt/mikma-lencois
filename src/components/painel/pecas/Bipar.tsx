@@ -7,7 +7,7 @@ import { codigoLegivel, MOTIVO_SAIDA_LABEL, type Peca } from '@/lib/pecas';
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
 import { IconCheck } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
-import { BusyLabel } from '@/components/painel/BusyLabel';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { botaoPrincipal, tituloPasso } from './estilos';
 import { Aviso, LinhaPeca, Pilulas } from './ui';

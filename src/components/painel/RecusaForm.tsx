@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { BusyLabel } from '@/components/painel/BusyLabel';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 
 /** Motivos prontos para recusar; o texto do vendedor completa (obrigatório). */
 const MOTIVOS_RECUSA = {
@@ -76,7 +76,7 @@ export function RecusaForm({ defeito, onConfirm, onCancel, busy }: {
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={confirmar} disabled={busy} aria-busy={busy || undefined}
           className="rounded-full bg-red-600 px-3.5 py-2 text-[11px] font-bold tracking-wide text-white uppercase hover:bg-red-700 disabled:opacity-50">
-          <BusyLabel busy={busy} idle="Confirmar recusa" busyText="Recusando…" />
+          <BusyLabel busy={busy} idle="Confirmar recusa" busyText="Recusando…" spinner="none" />
         </button>
         <button type="button" onClick={onCancel} disabled={busy}
           className="border border-mist rounded-full px-3.5 py-2 text-[11px] font-bold tracking-wide text-mid uppercase hover:bg-warm">

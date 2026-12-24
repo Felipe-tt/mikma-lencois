@@ -22,7 +22,7 @@ import { fetchViaCep } from '@/lib/viaCep';
 import { downloadBlob } from '@/lib/download';
 import { callApi } from '@/lib/callApi';
 import { maskInput } from '@/lib/maskInput';
-import { BusyLabel } from '@/components/checkout/BusyLabel';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 import { useFlash } from '@/lib/useFlash';
 import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
 

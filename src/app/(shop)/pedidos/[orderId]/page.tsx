@@ -1,7 +1,7 @@
 'use client';
 import { userMessage } from '@/lib/userMessage';
 import { SwapText } from '@/components/ui/SwapText';
-import { BusyLabel } from '@/components/checkout/BusyLabel';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 import { PixPayBlock, PaidCheck } from '@/components/checkout/PIXModal';
 import { groupConsecutiveDays, parseBusinessHours } from '@/lib/business-hours';
 

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useClientValue, useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, limit } from 'firebase/firestore';
 import { callApi } from '@/lib/callApi';
-import { BusyLabel } from '@/components/painel/BusyLabel';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 import { db } from '@/lib/firebase/db';
 import { formatTsDateTime } from '@/lib/utils/format';
 import type { EmailMessage, EmailAttachment, Conversation } from '@/types';

@@ -184,24 +184,24 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
               const active = isActive({ href, exact });
               const badge = href === '/painel/mensagens' && unread > 0 ? unreadLabel(unread) : null;
               return (
-                <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`panel-tabbar-item gap-0.5! py-1.5! active:scale-95 ${active ? 'is-active' : ''}`}>
-                  <TabIcon active={active} badge={badge}><Icon size={21} /></TabIcon>
-                  <span className={`text-[12px] leading-none ${active ? 'font-bold' : 'font-medium'}`}>
+                <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`panel-tabbar-item ${active ? 'is-active' : ''}`}>
+                  <TabIcon badge={badge}><Icon size={21} /></TabIcon>
+                  <span className="panel-tabbar-label">
                     {label}
                     {badge && <span className="sr-only">, {badge} não lidas</span>}
                   </span>
                 </Link>
               );
             })}
-            <button type="button" onClick={() => setOpen(true)} className={`panel-tabbar-item gap-0.5! py-1.5! active:scale-95 ${moreActive ? 'is-active' : ''}`} aria-label={moreActive ? `Menu, agora em ${currentTitle}` : "Menu"} aria-expanded={open} aria-controls="painel-menu">
-              <TabIcon active={moreActive} badge={null}>
+            <button type="button" onClick={() => setOpen(true)} className={`panel-tabbar-item ${moreActive ? 'is-active' : ''}`} aria-label={moreActive ? `Menu, agora em ${currentTitle}` : "Menu"} aria-expanded={open} aria-controls="painel-menu">
+              <TabIcon badge={null}>
                 <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                   <path d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
               </TabIcon>
               {/* Fora da barra (Trocas, Cupons...) mostra o nome da tela atual:
                   a pessoa sabe onde está e que veio pelo Menu. */}
-              <span className={`max-w-full truncate px-1 text-[12px] leading-none ${moreActive ? 'font-bold' : 'font-medium'}`}>
+              <span className="panel-tabbar-label max-w-full truncate px-1">
                 {moreActive ? currentTitle : 'Menu'}
               </span>
             </button>
@@ -212,9 +212,9 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
 }
 
 /** Ícone da barra de baixo, com fundo na aba atual e selo de contagem. */
-function TabIcon({ active, badge, children }: { active: boolean; badge: string | null; children: React.ReactNode }) {
+function TabIcon({ badge, children }: { badge: string | null; children: React.ReactNode }) {
   return (
-    <span className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ${active ? 'bg-clay/12' : ''}`}>
+    <span className="panel-tabbar-icon">
       {children}
       {badge && (
         <span aria-hidden="true" className="absolute -top-1 right-1 min-w-5 rounded-full bg-clay px-1 py-0.5 text-center text-[11px] leading-none font-bold text-paper ring-2 ring-paper">

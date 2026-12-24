@@ -47,7 +47,7 @@ import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/or
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { callApi } from '@/lib/callApi';
 import { maskInput } from '@/lib/maskInput';
-import { BusyLabel } from '@/components/checkout/BusyLabel';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 
 interface CustomerData { name: string; cpf: string; phone: string; email: string }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

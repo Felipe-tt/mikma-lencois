@@ -23,7 +23,7 @@ import { RecusaForm } from '@/components/painel/RecusaForm';
 import { Toast } from '@/components/ui/Toast';
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { BusyLabel } from '@/components/painel/BusyLabel';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 import { avisarEstoque } from '@/lib/avisarEstoque';
 
 const STATUS_LABEL: Record<ReturnStatus, string> = {
@@ -385,7 +385,7 @@ export default function TrocasPage() {
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => setStatus(r, 'aprovada')} disabled={busyId === r.id} aria-busy={busyId === r.id || undefined}
                     className="flex min-h-12 items-center gap-2 rounded-full bg-ink px-5 py-2 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.97] disabled:opacity-50">
-                    <BusyLabel busy={busyId === r.id && recusando !== r.id} idle={<><IconCheck size={16} /> Aprovar</>} busyText="Aprovando…" />
+                    <BusyLabel busy={busyId === r.id && recusando !== r.id} idle={<><IconCheck size={16} /> Aprovar</>} busyText="Aprovando…" spinner="none" />
                   </button>
                   <button id={`recusar-${r.id}`} onClick={() => setRecusando(r.id)} disabled={busyId === r.id || recusando === r.id}
                     className="border flex min-h-12 items-center gap-2 rounded-full border-mist-d px-5 py-2 text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50">
@@ -458,7 +458,7 @@ export default function TrocasPage() {
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => concludeAndRestock(r, true)} disabled={busyId === r.id} aria-busy={busyId === r.id || undefined}
                     className="flex min-h-12 items-center gap-2 rounded-full bg-ink px-5 py-2 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.97] disabled:opacity-50">
-                    <BusyLabel busy={busyId === r.id} idle={<><IconBox size={16} /> Concluir e repor estoque</>} busyText="Concluindo…" />
+                    <BusyLabel busy={busyId === r.id} idle={<><IconBox size={16} /> Concluir e repor estoque</>} busyText="Concluindo…" spinner="none" />
                   </button>
                   <button onClick={() => concludeAndRestock(r, false)} disabled={busyId === r.id}
                     className="border min-h-12 rounded-full border-mist-d px-5 py-2 text-left text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50">

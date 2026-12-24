@@ -9,7 +9,7 @@ import { formatCurrency } from '@/lib/utils/format';
 import { NovasPecas, type Cotacao, type NovaEscolhida } from './NovasPecas';
 import type { Order, ReturnRequest } from '@/types';
 import { callApi } from '@/lib/callApi';
-import { BusyLabel } from '@/components/checkout/BusyLabel';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 
 type Devolucao = ReturnRequest & {
   defeito?: boolean;
