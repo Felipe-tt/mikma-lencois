@@ -11,23 +11,27 @@
 const bar = 'skeleton bg-mist';
 const soft = 'skeleton';
 
-/** Início: saudação, avisos, quatro números e os últimos pedidos. */
+/** Início: saudação, vendas de hoje e do mês e os últimos pedidos. */
 export function InicioSkeleton() {
   return (
     <div aria-busy="true" aria-label="Carregando o resumo" className="mx-auto max-w-6xl">
-      <div className="mb-8">
+      <div className="mb-6">
         <div className={`h-8 w-40 ${bar}`} />
-        <div className={`mt-2 h-3.5 w-64 max-w-full ${soft}`} />
+        <div className={`mt-2 h-4 w-72 max-w-full ${soft}`} />
       </div>
-      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[1, 2, 3, 4].map(i => (
-          <div key={i} className="border bg-paper rounded-2xl border-mist/70 p-4">
-            <div className="skeleton mb-3 h-9 w-9 rounded-xl bg-warm" />
-            <div className={`mb-2 h-2.5 w-20 ${soft}`} />
-            <div className={`h-6 w-24 ${bar}`} />
-            <div className={`mt-2 h-3 w-16 ${soft}`} />
-          </div>
-        ))}
+      <div className="mb-8">
+        <div className={`mb-3 h-5 w-20 ${bar}`} />
+        <div className="border bg-paper grid divide-y divide-mist/70 overflow-hidden rounded-2xl border-mist/70 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          {[1, 2].map(i => (
+            <div key={i} className="flex items-center justify-between gap-3 px-5 py-4">
+              <div>
+                <div className={`h-4 w-16 ${bar}`} />
+                <div className={`mt-2 h-3.5 w-28 ${soft}`} />
+              </div>
+              <div className={`h-6 w-28 ${bar}`} />
+            </div>
+          ))}
+        </div>
       </div>
       <div className="mb-3 flex items-center justify-between">
         <div className={`h-5 w-36 ${bar}`} />

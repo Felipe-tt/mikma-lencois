@@ -6,7 +6,7 @@ import type { Order } from '@/types';
 import { diaBr, formatCurrency, formatQuando, inicioDoMesBr } from '@/lib/utils/format';
 import Link from 'next/link';
 import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { IconBox, IconMoney, IconCalendar, IconTrend, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
+import { IconBox, IconMoney, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { Rolling } from '@/components/ui/Rolling';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -17,11 +17,25 @@ const BADGE: Record<string, string> = {
   pending_payment: 'badge-pending', payment_expired: 'badge-pending', paid: 'badge-paid', preparing: 'badge-preparing',
   shipped: 'badge-shipped', delivered: 'badge-delivered', cancelled: 'badge-cancelled',
 };
+// Diz o que falta, não só o estado: "Pago" sozinho não dizia que o
+// pedido ainda esperava ser separado.
 const LABEL: Record<string, string> = {
-  pending_payment: 'Aguardando pagamento', payment_expired: 'PIX expirado', paid: 'Pago', preparing: 'Separando',
+  pending_payment: 'Aguardando pagamento', payment_expired: 'PIX expirado', paid: 'Pago, falta separar', preparing: 'Pronto para enviar',
   shipped: 'A caminho', delivered: 'Entregue', cancelled: 'Cancelado',
 };
 
+
+type Tom = 'primary' | 'neutral' | 'danger' | 'warning' | 'quiet';
+interface Tarefa { key: string; tone: Tom; href: string; Icon: typeof IconBox; title: string; text: string }
+
+const TONE: Record<Tom, { card: string; icon: string; text: string }> = {
+  primary: { card: 'bg-clay text-paper shadow-card hover:bg-clay-d hover:shadow-card-hover', icon: 'bg-paper/15', text: 'text-paper/90' },
+  neutral: { card: 'bg-paper border border-mist text-ink hover:bg-warm', icon: 'bg-warm', text: 'text-mid' },
+  danger: { card: 'border border-red-200 bg-red-50 text-red-800 hover:bg-red-100 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/15', icon: 'bg-red-500/15', text: '' },
+  warning: { card: 'border border-amber-200/80 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/15', icon: 'bg-amber-500/15', text: '' },
+  // Não pede nada da pessoa: sem cor de alerta.
+  quiet: { card: 'bg-paper/60 border border-mist/70 text-ink hover:bg-warm', icon: 'bg-warm text-mid', text: 'text-mid' },
+};
 
 export default function PainelDashboard() {
   const { user } = useAuth();
@@ -115,133 +129,108 @@ export default function PainelDashboard() {
   const needAction = pending.filter(o => o.status === 'paid').length;
   const readyToShip = pending.filter(o => o.status === 'preparing').length;
 
-  const kpis = [
-    { label: 'Pedidos hoje',    value: hoje.orders,  fmt: 'n' as const, desc: 'pedidos pagos',  Icon: IconBox },
-    { label: 'Dinheiro hoje',   value: hoje.revenue, fmt: 'c' as const, desc: 'receita do dia', Icon: IconMoney },
-    { label: 'Pedidos no mês',  value: mes.orders,   fmt: 'n' as const, desc: 'pedidos pagos',  Icon: IconCalendar },
-    { label: 'Dinheiro no mês', value: mes.revenue,  fmt: 'c' as const, desc: 'receita do mês', Icon: IconTrend },
+  const refundTotal = refunds.reduce((s, o) => s + o.totalCents, 0);
+  // Ordem pelo que a pessoa precisa fazer primeiro: separar e despachar são
+  // o dia a dia; aguardando pagamento vem por último porque não pede nada.
+  const tarefas: Tarefa[] = [];
+  if (needAction > 0) tarefas.push({
+    key: 'separar', tone: 'primary', href: '/painel/pedidos?status=enviar', Icon: IconBox,
+    title: `${needAction} ${needAction === 1 ? 'pedido para separar' : 'pedidos para separar'}`,
+    text: needAction === 1 ? 'Já foi pago. Separe as peças e embale.' : 'Já foram pagos. Separe as peças e embale.',
+  });
+  if (readyToShip > 0) tarefas.push({
+    key: 'despachar', tone: 'neutral', href: '/painel/pedidos?status=enviar', Icon: IconTruck,
+    title: `${readyToShip} ${readyToShip === 1 ? 'pacote pronto para enviar' : 'pacotes prontos para enviar'}`,
+    text: 'Poste nos Correios ou chame o motoboy e marque no pedido.',
+  });
+  if (refunds.length > 0) tarefas.push({
+    key: 'estorno', tone: 'danger', href: refunds.length === 1 ? `/painel/pedidos/${refunds[0].id}` : '/painel/pedidos?status=cancelled', Icon: IconMoney,
+    title: `Devolver ${formatCurrency(refundTotal)} ${refunds.length === 1 ? 'a 1 cliente' : `a ${refunds.length} clientes`}`,
+    text: refunds.length === 1 ? 'O pedido foi cancelado depois de pago.' : 'Os pedidos foram cancelados depois de pagos.',
+  });
+  if (awaitingReturn.length > 0) tarefas.push({
+    key: 'voltando', tone: 'warning', href: awaitingReturn.length === 1 ? `/painel/pedidos/${awaitingReturn[0].id}` : '/painel/pedidos?status=cancelled', Icon: IconTruck,
+    title: `${awaitingReturn.length} ${awaitingReturn.length === 1 ? 'pacote cancelado está voltando' : 'pacotes cancelados estão voltando'}`,
+    text: 'Quando chegar, abra o pedido e devolva as peças ao estoque.',
+  });
+  if (waiting > 0) tarefas.push({
+    key: 'aguardando', tone: 'quiet', href: '/painel/pedidos?status=pending_payment', Icon: IconHourglass,
+    title: `${waiting} ${waiting === 1 ? 'pedido esperando o pagamento' : 'pedidos esperando o pagamento'}`,
+    text: 'O cliente ainda não pagou. Não precisa fazer nada.',
+  });
+  const pedemAcao = tarefas.filter(t => t.tone !== 'quiet').length;
+
+  // Dois números por período, em frase: os 4 cartões de antes repetiam
+  // "pedidos pagos" e "receita do dia" e cada valor ficava longe do seu nome.
+  const vendas = [
+    { label: 'Hoje', value: hoje.revenue, orders: hoje.orders },
+    { label: 'Neste mês', value: mes.revenue, orders: mes.orders },
   ];
 
   return (
     <div className="mx-auto max-w-6xl">
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="font-display text-2xl font-normal text-ink">{firstName ? `Olá, ${firstName}!` : 'Olá!'}</h1>
-        <p className="mt-1 flex items-start gap-2 text-[13px] text-faint">
-          <span className="panel-live-dot mt-1.5 shrink-0" aria-hidden="true" />
-          Um resumo do que está acontecendo na loja, em tempo real.
+        {/* Responde a primeira pergunta de quem abre: tem algo para eu fazer?
+            Antes era uma frase genérica com um ponto piscando sem parar. */}
+        <p className="mt-1 text-[15px] text-mid">
+          {pedemAcao === 0
+            ? 'Tudo em dia. Nenhum pedido esperando por você agora.'
+            : pedemAcao === 1 ? 'Tem 1 coisa esperando por você.' : `Tem ${pedemAcao} coisas esperando por você.`}
         </p>
       </div>
 
       {/* Só aqui no Início: em todas as telas ele ocupava o topo do celular. */}
       <PainelPushOptIn />
 
-      {(waiting > 0 || needAction > 0 || readyToShip > 0 || refunds.length > 0 || awaitingReturn.length > 0) && (
-        <div className="mb-7 flex flex-col gap-2.5">
-          {awaitingReturn.length > 0 && (
-            <Link href={awaitingReturn.length === 1 ? `/painel/pedidos/${awaitingReturn[0].id}` : '/painel/pedidos?status=cancelled'} className="border group flex items-center justify-between gap-3 rounded-2xl border-amber-200/80 bg-amber-50 px-5 py-4 text-amber-800 transition-[background-color,box-shadow,transform] duration-200 hover:bg-amber-100 active:scale-[0.985] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/15">
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15">
-                  <IconTruck size={17} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-bold">
-                    {awaitingReturn.length} {awaitingReturn.length === 1 ? 'pacote cancelado voltando' : 'pacotes cancelados voltando'}
+      {tarefas.length > 0 && (
+        <section aria-labelledby="inicio-fazer" className="mb-8">
+          <h2 id="inicio-fazer" className="font-display mb-3 text-lg font-normal text-ink">O que fazer agora</h2>
+          <ul className="flex flex-col gap-2.5">
+            {tarefas.map(t => (
+              <li key={t.key}>
+                <Link href={t.href} className={`group flex items-center gap-3.5 rounded-2xl px-4 py-4 transition-[background-color,box-shadow,transform] duration-200 active:scale-[0.985] sm:px-5 ${TONE[t.tone].card}`}>
+                  <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${TONE[t.tone].icon}`}>
+                    <t.Icon size={19} />
                   </span>
-                  <span className="block text-[11px]">Quando chegar, devolva as peças ao estoque pelo pedido</span>
-                </span>
-              </span>
-              <IconArrowRight size={16} className="shrink-0 opacity-50 transition-opacity group-hover:opacity-90" />
-            </Link>
-          )}
-          {refunds.length > 0 && (
-            <Link href={refunds.length === 1 ? `/painel/pedidos/${refunds[0].id}` : '/painel/pedidos?status=cancelled'} className="border group flex items-center justify-between gap-3 rounded-2xl border-red-200 bg-red-50 px-5 py-4 text-red-800 transition-[background-color,box-shadow,transform] duration-200 hover:bg-red-100 active:scale-[0.985] dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/15">
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/15">
-                  <IconMoney size={17} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-bold">
-                    {refunds.length} {refunds.length === 1 ? 'estorno pendente' : 'estornos pendentes'}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] leading-snug font-bold">{t.title}</span>
+                    <span className={`mt-0.5 block text-[14px] leading-snug ${TONE[t.tone].text}`}>{t.text}</span>
                   </span>
-                  <span className="block text-[11px] opacity-75">
-                    {formatCurrency(refunds.reduce((s, o) => s + o.totalCents, 0))} a devolver para clientes de pedidos cancelados
-                  </span>
-                </span>
-              </span>
-              <IconArrowRight size={16} className="shrink-0 opacity-50 transition-opacity group-hover:opacity-90" />
-            </Link>
-          )}
-          {needAction > 0 && (
-            <Link href="/painel/pedidos?status=enviar" className="group flex items-center justify-between gap-3 rounded-2xl bg-clay px-5 py-4 text-paper shadow-card transition-[background-color,box-shadow,transform] duration-200 hover:bg-clay-d hover:shadow-card-hover active:scale-[0.985]">
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-paper/15">
-                  <IconBox size={17} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-bold">
-                    {needAction} {needAction === 1 ? 'pedido para separar' : 'pedidos para separar'}
-                  </span>
-                  <span className="block text-[11px]">Já foram pagos e estão esperando</span>
-                </span>
-              </span>
-              <IconArrowRight size={16} className="shrink-0 opacity-60 transition-opacity group-hover:opacity-100" />
-            </Link>
-          )}
-          {readyToShip > 0 && (
-            <Link href="/painel/pedidos?status=enviar" className="bg-paper border border-mist group flex items-center justify-between gap-3 rounded-2xl px-5 py-4 text-ink transition-[background-color,box-shadow,transform] duration-200 hover:bg-warm active:scale-[0.985]">
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warm">
-                  <IconTruck size={17} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-bold">
-                    {readyToShip} {readyToShip === 1 ? 'pedido separado' : 'pedidos separados'}, pronto{readyToShip === 1 ? '' : 's'} para despachar
-                  </span>
-                  <span className="block text-[11px] text-faint">Poste nos Correios ou chame o motoboy e informe no pedido</span>
-                </span>
-              </span>
-              <IconArrowRight size={16} className="shrink-0 text-faint opacity-60 transition-opacity group-hover:opacity-100" />
-            </Link>
-          )}
-          {waiting > 0 && (
-            <Link href="/painel/pedidos?status=pending_payment" className="border group flex items-center justify-between gap-3 rounded-2xl border-amber-200/80 bg-amber-50 px-5 py-4 text-amber-800 transition-[background-color,box-shadow,transform] duration-200 hover:bg-amber-100 active:scale-[0.985] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/15">
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15">
-                  <IconHourglass size={17} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-bold">
-                    {waiting} {waiting === 1 ? 'pedido aguardando pagamento' : 'pedidos aguardando pagamento'}
-                  </span>
-                  <span className="block text-[11px]">Normal levar alguns minutos até o PIX cair</span>
-                </span>
-              </span>
-              <IconArrowRight size={16} className="shrink-0 opacity-50 transition-opacity group-hover:opacity-90" />
-            </Link>
-          )}
-        </div>
+                  <IconArrowRight size={18} className="shrink-0 opacity-60 transition-[opacity,translate] duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
-      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {kpis.map(k => (
-          <div key={k.label} className="panel-stat">
-            <span className="panel-stat-icon mb-3"><k.Icon size={17} /></span>
-            <p className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-faint uppercase">{k.label}</p>
-            {/* Venda nova com o painel aberto: o número sobe rolando no lugar,
-                sem empurrar nada (antes trocava seco e a largura dançava). */}
-            <p className="font-display tabular-nums text-2xl leading-none text-ink">
-              <Rolling value={k.value}>{k.fmt === 'c' ? formatCurrency(k.value) : k.value}</Rolling>
-            </p>
-            <p className="mt-1 text-[12px] text-faint">{k.desc}</p>
-          </div>
-        ))}
-      </div>
+      <section aria-labelledby="inicio-vendas" className="mb-8">
+        <h2 id="inicio-vendas" className="font-display mb-3 text-lg font-normal text-ink">Vendas</h2>
+        <div className="panel-card grid divide-y divide-mist/70 overflow-hidden sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          {vendas.map(v => (
+            <div key={v.label} className="flex items-center justify-between gap-3 px-5 py-4">
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-ink">{v.label}</p>
+                <p className="text-[14px] text-mid">
+                  <Rolling value={v.orders}>{v.orders}</Rolling> {v.orders === 1 ? 'pedido pago' : 'pedidos pagos'}
+                </p>
+              </div>
+              {/* Venda nova com o painel aberto: o número sobe rolando no lugar,
+                  sem empurrar nada (antes trocava seco e a largura dançava). */}
+              <p className="font-display tabular-nums shrink-0 text-2xl leading-none text-ink">
+                <Rolling value={v.value}>{formatCurrency(v.value)}</Rolling>
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-display text-lg font-normal text-ink">Últimos pedidos</h2>
-        <Link href="/painel/pedidos" className="-mr-2 inline-flex min-h-10 items-center gap-1 px-2 text-[12px] font-semibold text-clay transition-colors hover:text-clay-d">
+        <Link href="/painel/pedidos" className="-mr-2 inline-flex min-h-12 items-center gap-1.5 px-2 text-[14px] font-semibold text-clay transition-colors hover:text-clay-d">
           Ver todos
-          <IconArrowRight size={13} />
+          <IconArrowRight size={15} />
         </Link>
       </div>
 
@@ -249,8 +238,8 @@ export default function PainelDashboard() {
         {recent.length === 0 ? (
           <div className="panel-empty">
             <span className="panel-empty-icon"><IconProducts size={20} /></span>
-            <p className="text-[13px] font-medium text-ink">Nenhum pedido ainda</p>
-            <p className="mt-1 text-[12px] text-faint">Quando alguém comprar, o pedido aparece aqui na hora.</p>
+            <p className="text-[15px] font-medium text-ink">Nenhum pedido ainda</p>
+            <p className="mt-1 text-[14px] text-mid">Quando alguém comprar, o pedido aparece aqui na hora.</p>
           </div>
         ) : recent.map(o => (
           <Link
@@ -261,7 +250,7 @@ export default function PainelDashboard() {
             {/* No celular o nome fica em cima do status: lado a lado, "Aguardando
                 pagamento" quebrava em duas linhas dentro do selo. */}
             <span className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
-              <span className="max-w-full min-w-0 truncate text-[14px] font-medium text-ink">
+              <span className="max-w-full min-w-0 truncate text-[15px] font-medium text-ink">
                 {(o as Order & { customerName?: string }).customerName || `#${o.id.slice(-8).toUpperCase()}`}
               </span>
               <span className={`${BADGE[o.status] ?? 'badge'} whitespace-nowrap`}>{LABEL[o.status] ?? o.status}</span>
@@ -270,8 +259,8 @@ export default function PainelDashboard() {
                 "Aguardando pagamento" passava por cima da data. */}
             <span className="flex shrink-0 items-center gap-3 sm:gap-4">
               <span className="flex flex-col items-end gap-0.5 sm:flex-row-reverse sm:items-center sm:gap-4">
-                <span className="font-display text-sm text-ink">{formatCurrency(o.totalCents)}</span>
-                <span className="text-[11px] whitespace-nowrap text-faint">{formatQuando(o.createdAt)}</span>
+                <span className="font-display text-[15px] text-ink">{formatCurrency(o.totalCents)}</span>
+                <span className="text-[13px] whitespace-nowrap text-mid">{formatQuando(o.createdAt)}</span>
               </span>
               <IconArrowRight size={13} className="text-faint transition-transform duration-150 group-hover:translate-x-0.5" />
             </span>
