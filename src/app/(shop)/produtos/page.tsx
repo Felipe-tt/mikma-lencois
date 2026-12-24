@@ -7,7 +7,7 @@ import { linesForProduct, packageContents, parseTable, type PackageLine } from '
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { ProductCard } from '@/components/product/ProductCard';
 import { SortSelect } from '@/components/product/SortSelect';
-import { CatalogResults, CategoryTabs, LoadMoreLabel } from '@/components/product/CatalogResults';
+import { CatalogResults, CategoryTabs, LoadMoreLabel, SizeFilter } from '@/components/product/CatalogResults';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { Product } from '@/types';
 import { getCatalog } from '@/lib/catalog';
@@ -168,25 +168,17 @@ export default async function ProdutosPage({ searchParams }: Props) {
           {/* ── Tamanho: a cama desenhada na proporção de cada um ── */}
           {sizes.length > 1 && (
             <nav aria-label="Tamanho" className="-mx-4 mb-6 scrollbar-none overflow-x-auto overflow-y-hidden px-4 sm:mx-0 sm:mb-8 sm:px-0">
-              <ul className="flex w-max gap-2.5">
-                {[{ key: undefined as string | undefined, label: 'Todos', w: 0 }, ...sizes.map(sz => ({ key: sz.key as string | undefined, label: sz.label, w: sizeDims(sz.key, lines)[0] }))].map(sz => {
-                  const on = tamanho === sz.key;
-                  const dims = sz.key ? sizeDims(sz.key, lines) : null;
-                  return (
-                    <li key={sz.label}>
-                      <Link href={hrefWith({ tamanho: sz.key, pagina: undefined })} scroll={false}
-                        aria-current={on ? 'page' : undefined}
-                        className={`border group flex h-[5.4rem] w-[5.6rem] flex-col items-center justify-end gap-1.5 rounded-2xl px-2 pt-3 pb-2.5 transition-[border-color,background-color,box-shadow] duration-200 ${on ? 'border-ink bg-warm shadow-[0_6px_18px_-10px_rgba(40,24,12,0.45)]' : 'border-mist bg-paper hover:border-mist-d hover:bg-warm/50'}`}>
-                        <span className="flex h-7 items-end">
-                          {sz.key ? <BedGlyph widthCm={sz.w} pillows={sz.key === 'solteiro' || sz.key === 'berco' ? 1 : 2} on={on} /> : <AllBedsGlyph on={on} />}
-                        </span>
-                        <span className={`text-[12.5px] leading-none ${on ? 'font-semibold text-ink' : 'text-ink'}`}>{sz.label}</span>
-                        <span className="tabular-nums text-[10px] leading-none text-faint">{dims ? `${dims[0]} x ${dims[1]}` : search ? '\u00a0' : `${catCount} ${catCount === 1 ? 'item' : 'itens'}`}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+              <SizeFilter items={[{ key: undefined as string | undefined, label: 'Todos' }, ...sizes.map(sz => ({ key: sz.key as string | undefined, label: sz.label }))].map(sz => {
+                const dims = sz.key ? sizeDims(sz.key, lines) : null;
+                return {
+                  label: sz.label,
+                  href: hrefWith({ tamanho: sz.key, pagina: undefined }),
+                  on: tamanho === sz.key,
+                  widthCm: dims?.[0],
+                  pillows: sz.key === 'solteiro' || sz.key === 'berco' ? 1 as const : 2 as const,
+                  caption: dims ? `${dims[0]} x ${dims[1]}` : search ? '\u00a0' : `${catCount} ${catCount === 1 ? 'item' : 'itens'}`,
+                };
+              })} />
             </nav>
           )}
 
@@ -244,32 +236,4 @@ function sizeDims(key: string, lines: PackageLine[]): [number, number] {
   const sheet = line?.pieces.find(p => p.kind === 'lencol');
   if (sheet?.dims.l && sheet.dims.c) return [sheet.dims.l, sheet.dims.c];
   return DEFAULT_DIMS[key] ?? [138, 188];
-}
-
-/** Colchão visto de cima, largura proporcional à medida (King é a maior). */
-function BedGlyph({ widthCm, pillows, on }: { widthCm: number; pillows: 1 | 2; on: boolean }) {
-  // Berço ~14 px, King ~42 px: a diferença entre os tamanhos aparece.
-  const w = Math.round(14 + (Math.min(Math.max(widthCm, 70), 200) - 70) / 130 * 28);
-  const h = 26;
-  const pw = pillows === 1 ? w - 8 : (w - 10) / 2;
-  return (
-    <svg aria-hidden="true" width={w} height={h} viewBox={`0 0 ${w} ${h}`} className={`transition-colors duration-200 ${on ? 'text-clay' : 'text-mid group-hover:text-ink'}`}>
-      <rect x="0.75" y="0.75" width={w - 1.5} height={h - 1.5} rx="3" fill="currentColor" fillOpacity={on ? 0.12 : 0.06} stroke="currentColor" strokeWidth="1.5" />
-      {Array.from({ length: pillows }).map((_, i) => (
-        <rect key={i} x={4 + i * (pw + 2)} y="3.5" width={pw} height="5" rx="1.6" fill="currentColor" fillOpacity="0.55" />
-      ))}
-      <path d={`M3 12.5H${w - 3}`} stroke="currentColor" strokeWidth="1" strokeOpacity="0.45" />
-    </svg>
-  );
-}
-
-/** "Todos": três camas de tamanhos diferentes, lado a lado. */
-function AllBedsGlyph({ on }: { on: boolean }) {
-  return (
-    <svg aria-hidden="true" width="34" height="26" viewBox="0 0 34 26" className={`transition-colors duration-200 ${on ? 'text-clay' : 'text-mid group-hover:text-ink'}`}>
-      <rect x="0.75" y="10.75" width="8" height="14.5" rx="2" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeWidth="1.3" />
-      <rect x="11" y="6.75" width="10" height="18.5" rx="2" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeWidth="1.3" />
-      <rect x="23.25" y="0.75" width="10" height="24.5" rx="2" fill="currentColor" fillOpacity={on ? 0.14 : 0.06} stroke="currentColor" strokeWidth="1.3" />
-    </svg>
-  );
 }

@@ -204,7 +204,14 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                 {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
                 <div className="mt-4 flex items-center gap-4">
                   <button onClick={handleSubmit} disabled={submitting} className="btn-clay min-h-11 px-5 py-2.5 text-xs font-semibold tracking-wide">
-                    {submitting ? <><span className="spinner h-3.5 w-3.5" /> Enviando…</> : 'Publicar avaliação'}
+                    {/* Os dois textos ocupam o mesmo lugar: o botão não encolhe
+                        ao virar "Enviando…" (e o "Cancelar" ao lado não pula). */}
+                    <span className="grid">
+                      <span className={`col-start-1 row-start-1 ${submitting ? 'invisible' : ''}`}>Publicar avaliação</span>
+                      <span aria-hidden={!submitting} className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 ${submitting ? '' : 'invisible'}`}>
+                        <span className="spinner h-3.5 w-3.5" />Enviando…
+                      </span>
+                    </span>
                   </button>
                   <button onClick={() => { setFormOpen(false); setFocusTarget('open'); }} className="relative text-xs font-medium text-mid transition-colors after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-ink">
                     Cancelar

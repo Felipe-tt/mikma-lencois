@@ -65,10 +65,10 @@ export function SearchSuggestions({ query, onPick, className = '' }: { query: st
                 <Link href={`/produtos/${p.id}`} onClick={onPick}
                   className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-warm focus-visible:bg-warm">
                   <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-warm">
-                    {p.images?.[0] && <Image src={p.images[0]} alt="" fill sizes="44px" className="object-cover" />}
+                    {p.images?.[0] && <Thumb src={p.images[0]} />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13.5px] font-medium text-ink">{p.name}</span>
+                    <span className="block truncate text-[13.5px] text-ink/75"><Highlight text={p.name} words={words} /></span>
                     <span className="block text-[11px] text-faint">{p.category}</span>
                   </span>
                   <span className="tabular-nums shrink-0 text-[13px] font-semibold text-ink">{formatCurrency(p.price)}</span>
@@ -80,5 +80,40 @@ export function SearchSuggestions({ query, onPick, className = '' }: { query: st
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * O pedaço do nome que bate com o que a pessoa digitou fica em negrito
+ * ("len" marca "Len" em "Lençol"), sem acento contar: o olho acha na hora
+ * por que aquela sugestão apareceu.
+ */
+function Highlight({ text, words }: { text: string; words: string[] }) {
+  // Letra a letra, para a posição no nome sem acento ser a mesma do original.
+  const chars = [...text];
+  const folded = chars.map(ch => foldText(ch));
+  if (folded.some(f => f.length !== 1)) return <>{text}</>;
+  const hay = folded.join('');
+  const on = new Array<boolean>(chars.length).fill(false);
+  for (const w of words) {
+    if (!w) continue;
+    for (let i = hay.indexOf(w); i >= 0; i = hay.indexOf(w, i + w.length)) on.fill(true, i, i + w.length);
+  }
+  const parts: { t: string; on: boolean }[] = [];
+  chars.forEach((ch, i) => {
+    const last = parts[parts.length - 1];
+    if (last && last.on === on[i]) last.t += ch; else parts.push({ t: ch, on: on[i] });
+  });
+  return <>{parts.map((p, i) => p.on ? <mark key={i} className="bg-transparent font-semibold text-ink">{p.t}</mark> : <span key={i}>{p.t}</span>)}</>;
+}
+
+/** Foto da sugestão: a que ainda está baixando entra com fade, sem surgir seca. */
+function Thumb({ src }: { src: string }) {
+  const [waiting, setWaiting] = useState(false);
+  return (
+    <Image src={src} alt="" fill sizes="44px"
+      ref={el => { if (el && !el.complete) setWaiting(true); }}
+      onLoad={() => setWaiting(false)} onError={() => setWaiting(false)}
+      className={`object-cover transition-opacity duration-200 ease-out ${waiting ? 'opacity-0' : ''}`} />
   );
 }

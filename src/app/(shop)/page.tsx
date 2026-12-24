@@ -186,7 +186,7 @@ export default async function HomePage() {
             {categories.map(cat => (
               <Link key={cat}
                 href={`/produtos?categoria=${encodeURIComponent(cat)}`}
-                className="border inline-flex h-11 shrink-0 items-center rounded-full border-mist-d px-4 text-[13px] text-mid transition-colors duration-150 hover:border-ink hover:text-ink sm:h-10">
+                className="border inline-flex h-11 shrink-0 items-center rounded-full border-mist-d px-4 text-[13px] text-mid transition-[border-color,color,scale] duration-150 hover:border-ink hover:text-ink active:scale-[0.97] sm:h-10">
                 {cat.charAt(0).toUpperCase() + cat.slice(1).toLowerCase()}
               </Link>
             ))}
@@ -216,7 +216,7 @@ export default async function HomePage() {
           )}
           <div className="mt-10 text-center sm:hidden">
             <Link href="/produtos"
-              className="border inline-flex h-12 items-center justify-center rounded-full border-ink px-7 text-[13px] font-medium text-ink transition-colors duration-200 hover:bg-ink hover:text-paper">
+              className="border inline-flex h-12 items-center justify-center rounded-full border-ink px-7 text-[13px] font-medium text-ink transition-[background-color,color,scale] duration-200 hover:bg-ink hover:text-paper active:scale-[0.98]">
               Ver todos os produtos
             </Link>
           </div>
@@ -243,7 +243,7 @@ export default async function HomePage() {
               {xmas ? 'Escolher presentes' : ctaBtn1}
             </Link>
             <Link href="/sobre"
-              className="border inline-flex h-12 items-center justify-center rounded-full border-ink/20 px-7 text-[14px] font-medium text-ink transition-colors duration-200 hover:border-ink/50 hover:bg-paper">
+              className="border inline-flex h-12 items-center justify-center rounded-full border-ink/20 px-7 text-[14px] font-medium text-ink transition-[background-color,border-color,scale] duration-200 hover:border-ink/50 hover:bg-paper active:scale-[0.98]">
               {ctaBtn2}
             </Link>
           </div>

@@ -39,7 +39,6 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
   const count      = useCartCount();
   const { total: cartTotal, hasCoupon } = useCartTotal();
   const router     = useRouter();
-  const [scrolled, setScrolled]     = useState(false);
   const [menuOpen, setMenuOpen]     = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery]           = useState('');
@@ -67,12 +66,6 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
     panelRef: drawerRef,
     initialFocusRef: focusSearch ? mobileSearchRef : undefined,
   });
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 4);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   useEffect(() => { if (searchOpen) setTimeout(() => searchRef.current?.focus(), 80); }, [searchOpen]);
 
@@ -147,7 +140,10 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
       )}
 
       {/* ── Main header ─────────────────────────────────────────── */}
-      <header className={`bg-paper sticky top-0 z-40 transition-shadow duration-200 ${scrolled ? 'shadow-[0_1px_0_0_rgb(var(--c-mist))]' : 'border-mist border-b'}`}>
+      {/* Sempre a mesma borda: antes, ao rolar, a borda (1 px de altura)
+          virava sombra (0 px), o cabeçalho encolhia e a página inteira dava
+          um tranco de 1 px no começo de toda rolagem. */}
+      <header className="bg-paper border-mist sticky top-0 z-40 border-b">
         <div className="container-shop flex h-[60px] items-center">
 
           {/* Mobile hamburger */}
@@ -394,13 +390,20 @@ function HeaderView({ topbarText, freeShippingThresholdCents = 0, christmas = fa
                   Produtos e depois o filtro). */}
               <div className="animate-drawer-item px-5 pt-5" style={{ animationDelay: `${70 + NAV_LINKS.length * 40}ms` }}>
                 <p className="mb-2.5 text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Categorias</p>
+                {/* A categoria aberta agora fica marcada (antes as três eram
+                    iguais, e quem estava em Fronhas não via onde estava). O
+                    menu só monta no navegador, depois do toque: ler a URL aqui
+                    não muda o HTML do servidor. */}
                 <div className="flex flex-wrap gap-2">
-                  {CATEGORIES.map(c => (
-                    <NavLink key={c} href={`/produtos?categoria=${encodeURIComponent(c)}`}
-                      className="border border-mist inline-flex h-11 items-center rounded-full px-4 text-[13px] font-medium text-ink transition-colors hover:border-ink">
-                      {c}
-                    </NavLink>
-                  ))}
+                  {CATEGORIES.map(c => {
+                    const here = pathname === '/produtos' && new URLSearchParams(window.location.search).get('categoria') === c;
+                    return (
+                      <NavLink key={c} href={`/produtos?categoria=${encodeURIComponent(c)}`} aria-current={here ? 'page' : undefined}
+                        className={`border inline-flex h-11 items-center rounded-full px-4 text-[13px] font-medium transition-[background-color,border-color,color,scale] duration-150 active:scale-[0.97] ${here ? 'border-ink bg-ink text-paper' : 'border-mist text-ink hover:border-ink'}`}>
+                        {c}
+                      </NavLink>
+                    );
+                  })}
                 </div>
               </div>
 

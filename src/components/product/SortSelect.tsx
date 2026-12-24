@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Select } from '@/components/ui/Select';
 import { startNavigation } from '@/components/ui/NavigationProgress';
@@ -14,10 +15,21 @@ export function SortSelect({ current }: Props) {
   ];
 
   const router = useRouter();
+  const serverValue = current ?? '';
+  // O botão mostra a ordem escolhida no toque. Antes ficava com a antiga
+  // até a lista nova chegar e só então trocava, parecia que não tinha pegado.
+  // A lista nova chegou (ou a pessoa voltou pelo navegador): vale a do servidor.
+  const [picked, setPicked] = useState<string | null>(null);
+  const [lastServer, setLastServer] = useState(serverValue);
+  if (serverValue !== lastServer) { setLastServer(serverValue); setPicked(null); }
+  const shown = picked ?? serverValue;
 
   // Navegação do Next em vez de recarregar a página inteira; volta pra
   // primeira página da lista quando muda a ordem.
   function handleChange(value: string) {
+    // Mesma ordem de novo: nada muda, a lista não precisa apagar e voltar.
+    if (value === shown) return;
+    setPicked(value);
     const url = new URL(window.location.href);
     if (value) url.searchParams.set('ordem', value);
     else url.searchParams.delete('ordem');
@@ -28,7 +40,7 @@ export function SortSelect({ current }: Props) {
 
   return (
     <Select
-      value={current ?? ''}
+      value={shown}
       onChange={handleChange}
       options={options}
       fitContentEnd

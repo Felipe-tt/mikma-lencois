@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { WithPathname } from '@/components/ui/Pathname';
 import Link from 'next/link';
 import {
@@ -41,8 +41,17 @@ function CookieBannerView({ pathname }: { pathname: string }) {
     return () => clearTimeout(t);
   }, []);
 
+  // Reaberto pelo rodapé: o foco entra no aviso (na escolha atual) e, ao
+  // escolher, volta para o botão que o abriu. Antes ficava no rodapé ao
+  // abrir e caía no começo da página ao fechar, e quem usa teclado ou leitor
+  // de tela perdia onde estava.
+  const opener = useRef<HTMLElement | null>(null);
+  const currentRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const open = () => setReopened(true);
+    const open = () => {
+      opener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+      setReopened(true);
+    };
     window.addEventListener(OPEN_PREFERENCES_EVENT, open);
     return () => window.removeEventListener(OPEN_PREFERENCES_EVENT, open);
   }, []);
@@ -58,7 +67,14 @@ function CookieBannerView({ pathname }: { pathname: string }) {
     return () => cancelAnimationFrame(id);
   }, [wantOpen]);
 
+  useEffect(() => {
+    if (reopened && shown) currentRef.current?.focus({ preventScroll: true });
+  }, [reopened, shown]);
+
   function choose(analytics: boolean) {
+    const back = opener.current;
+    opener.current = null;
+    if (back?.isConnected) back.focus({ preventScroll: true });
     setFrozen(status);
     setConsent(analytics);
     setReopened(false);
@@ -129,8 +145,7 @@ function CookieBannerView({ pathname }: { pathname: string }) {
             </p>
             {shownStatus !== 'unset' && (
               <p className="mt-2 text-[11.5px] text-ink/50">
-                Escolha atual: {shownStatus === 'granted' ? 'aceitar' : 'recusar'}. Você pode mudar quando
-                quiser.
+                A sua escolha atual está marcada. Você pode mudar quando quiser.
               </p>
             )}
           </div>
@@ -139,20 +154,38 @@ function CookieBannerView({ pathname }: { pathname: string }) {
         <div className="relative mt-5 grid grid-cols-2 gap-2.5">
           <button
             type="button"
+            ref={shownStatus !== 'granted' ? currentRef : undefined}
+            aria-pressed={shownStatus === 'unset' ? undefined : shownStatus === 'denied'}
             onClick={() => choose(false)}
             className="border h-11 rounded-full border-ink/20 bg-paper/40 text-[13px] font-medium tracking-[0.01em] text-ink backdrop-blur-sm transition-[background-color,border-color,scale] duration-200 hover:border-ink/40 hover:bg-paper/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay active:scale-[0.96]"
           >
-            Recusar
+            <ChoiceLabel on={shownStatus === 'denied'}>Recusar</ChoiceLabel>
           </button>
           <button
             type="button"
+            ref={shownStatus === 'granted' ? currentRef : undefined}
+            aria-pressed={shownStatus === 'unset' ? undefined : shownStatus === 'granted'}
             onClick={() => choose(true)}
-            className="h-11 rounded-full bg-ink text-[13px] font-medium tracking-[0.01em] text-paper shadow-[0_4px_14px_-4px_rgb(var(--c-ink)/0.5)] transition-[background-color,box-shadow,scale] duration-200 hover:bg-clay hover:shadow-[0_6px_18px_-4px_rgb(var(--c-clay)/0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay active:scale-[0.96]"
+            className="h-11 rounded-full bg-ink text-[13px] font-medium tracking-[0.01em] text-paper transition-[background-color,scale] duration-200 hover:bg-clay focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay active:scale-[0.96]"
           >
-            Aceitar
+            <ChoiceLabel on={shownStatus === 'granted'}>Aceitar</ChoiceLabel>
           </button>
         </div>
       </div>
     </div>
+  );
+}
+
+/** Rótulo do botão com o check da escolha atual (só quando reaberto). */
+function ChoiceLabel({ on, children }: { on: boolean; children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center justify-center gap-1.5">
+      {on && (
+        <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      )}
+      {children}
+    </span>
   );
 }
