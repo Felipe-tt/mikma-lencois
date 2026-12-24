@@ -1,6 +1,8 @@
 'use client';
 import { BackLink } from '@/components/ui/BackLink';
-import { useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useRef, useState, ViewTransition } from 'react';
+import { Rolling } from '@/components/ui/Rolling';
+import './favoritos.css';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -24,13 +26,22 @@ export default function FavoritosPage() {
   // Produtos já buscados ficam guardados: desfavoritar um card só tira ele
   // da grade, sem rebuscar todos e sem piscar o skeleton na página toda.
   const cacheRef = useRef(new Map<string, Product | null>());
+  const shownRef = useRef<Product[]>([]);
 
   useEffect(() => {
     if (wishlistLoading) return;
     const cache = cacheRef.current;
-    const show = () => setProducts(
-      productIds.map(id => cache.get(id)).filter((p): p is Product => !!p && p.active !== false)
-    );
+    // Desfavoritou: o cartão sai encolhendo um pouco e os outros deslizam
+    // para o lugar dele (View Transition), em vez de a grade se refazer de
+    // um quadro para o outro e a pessoa perder de vista onde estava. Só na
+    // remoção; a primeira carga aparece normal.
+    const show = () => {
+      const next = productIds.map(id => cache.get(id)).filter((p): p is Product => !!p && p.active !== false);
+      const removed = shownRef.current.some(p => !next.includes(p));
+      shownRef.current = next;
+      if (removed) startTransition(() => setProducts(next));
+      else setProducts(next);
+    };
     const missing = productIds.filter(id => !cache.has(id));
     if (missing.length === 0) { show(); setFetching(false); return; }
     let cancelled = false;
@@ -62,7 +73,7 @@ export default function FavoritosPage() {
           <div className="flex items-end justify-between gap-4">
             <h1 className="font-display text-[1.9rem] leading-[1.05] font-normal tracking-[-0.015em] text-ink sm:text-4xl">Favoritos</h1>
             {!isLoading && products.length > 0 && (
-              <p className="tabular-nums mb-1 text-[13px] text-mid">{products.length} {products.length === 1 ? 'produto salvo' : 'produtos salvos'}</p>
+              <p className="tabular-nums mb-1 text-[13px] text-mid"><Rolling value={products.length} /> {products.length === 1 ? 'produto salvo' : 'produtos salvos'}</p>
             )}
           </div>
         </div>
@@ -88,7 +99,11 @@ export default function FavoritosPage() {
           />
         ) : (
           <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4">
-            {products.map(p => <ProductCard key={p.id} product={p} />)}
+            {products.map(p => (
+              <ViewTransition key={p.id} exit="fav-sai" update="fav-move" default="none">
+                <div><ProductCard product={p} /></div>
+              </ViewTransition>
+            ))}
           </div>
         )}
       </div>

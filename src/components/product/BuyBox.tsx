@@ -203,6 +203,11 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
   const pixEligible = pixDiscountThresholdCents > 0 && lineTotal >= pixDiscountThresholdCents;
   const pixDiscount = pixEligible ? Math.round(lineTotal * (pixDiscountPct / 100)) : 0;
   const pixTotal = lineTotal - pixDiscount;
+  // Aviso do desconto no PIX (na linha da quantidade): só nos produtos em
+  // que dá para chegar lá com o estoque, e só a partir da metade do valor.
+  const pixReachable = pixDiscountThresholdCents > 0 && product.price * availableStock >= pixDiscountThresholdCents * 0.5;
+  const pixNear = pixReachable && lineTotal >= pixDiscountThresholdCents * 0.5;
+  const pixMissing = Math.max(0, pixDiscountThresholdCents - lineTotal);
 
   /** Devolve quantas unidades entraram de fato (0 se já estava no limite do estoque). */
   async function addItemToCart(variant: ProductVariant, finalQty: number): Promise<number> {
@@ -385,20 +390,6 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
           <p aria-hidden={qty > 1 ? undefined : true} className={`tabular-nums mt-1.5 text-[11.5px] text-faint transition-opacity duration-150 ${qty > 1 ? '' : 'opacity-0'}`}>
             {qty > 1 ? <>Total de {qty} unidades</> : '\u00a0'}
           </p>
-          {/* Só fala do desconto quando ele está ao alcance: "10% a partir de
-              R$ 1.800" num item de R$ 189 desanimava em vez de ajudar. */}
-          {pixDiscountThresholdCents > 0 && lineTotal >= pixDiscountThresholdCents * 0.5 && (
-            <p className="mt-3 flex items-start gap-2 rounded-xl bg-warm/70 px-3.5 py-2.5 text-[12px] leading-snug text-mid">
-              <PixIcon className="mt-px" />
-              <span>
-                {pixEligible ? (
-                  <>Pedido acima de <strong className="text-ink">{formatCurrency(pixDiscountThresholdCents)}</strong>: mais {pixDiscountPct}% de desconto no PIX, já no valor acima</>
-                ) : (
-                  <>Faltam <strong className="text-ink">{formatCurrency(pixDiscountThresholdCents - lineTotal)}</strong> para {pixDiscountPct}% off no PIX</>
-                )}
-              </span>
-            </p>
-          )}
         </div>
 
         {/* Estoque */}
@@ -510,8 +501,28 @@ export function BuyBox({ product, inventory, pixDiscountThresholdCents, pixDisco
 
         {/* Quantidade */}
         {!outOfStock && (
-          <div className="border-mist flex items-center justify-between border-t pt-5">
-            <p className="label">Quantidade</p>
+          <div className="border-mist flex items-center justify-between gap-3 border-t pt-5">
+            {/* O aviso do desconto no PIX mora aqui, ao lado do "+" que faz
+                ele mudar. Antes ficava acima, perto do preço, e surgia no
+                "+" que passava da metade do valor: empurrava o próprio "+"
+                para baixo do dedo. O espaço fica reservado desde o começo
+                (só nos produtos em que o desconto dá para alcançar) e o
+                valor que falta rola a cada unidade. Só fala do desconto
+                quando ele está perto: "10% a partir de R$ 1.800" num item
+                de R$ 189 desanimava em vez de ajudar. */}
+            <div className="min-w-0">
+              <p className="label">Quantidade</p>
+              {pixReachable && (
+                <p aria-live="polite" className="flex min-h-[28px] items-start gap-1.5 text-[11.5px] leading-[14px] text-mid">
+                  {pixNear && <PixIcon className="animate-measure-in mt-px" />}
+                  {pixEligible ? (
+                    <span key="ok" className="animate-measure-in">{pixDiscountPct}% off no PIX, já no preço acima</span>
+                  ) : pixNear ? (
+                    <span key="falta" className="animate-measure-in">Faltam <strong className="tabular-nums text-ink"><Rolling value={pixMissing}>{formatCurrency(pixMissing)}</Rolling></strong> para {pixDiscountPct}% off no PIX</span>
+                  ) : null}
+                </p>
+              )}
+            </div>
             <div className="border border-mist flex items-center overflow-hidden rounded-full">
               <button
                 onClick={() => setQty(Math.max(1, qty - 1))}

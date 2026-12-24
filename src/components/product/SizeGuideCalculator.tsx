@@ -128,14 +128,23 @@ export function SizeGuideCalculator({ products, widths }: Props) {
           </p>
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="guia-largura" className="text-[11px] font-bold tracking-wide text-mid uppercase">Largura (cm)</label>
-              <input id="guia-largura" value={width} onChange={e => setWidth(e.target.value)} inputMode="decimal" placeholder="138"
-                className="border bg-white h-12 min-w-0 rounded-xl border-mist-d px-4 text-[16px] transition-colors duration-150 outline-none focus:border-ink sm:text-[14px] dark:bg-warm" />
+              <label htmlFor="guia-largura" className="text-[13px] font-medium text-ink">Largura</label>
+              {/* O "cm" fica dentro do campo, ao lado do número, como na
+                  fita métrica: antes ia no rótulo em caixa alta, longe de
+                  onde se digita. */}
+              <div className="relative">
+                <input id="guia-largura" value={width} onChange={e => setWidth(e.target.value)} inputMode="decimal" placeholder="138" aria-describedby="guia-cm"
+                  className="border bg-white h-12 w-full min-w-0 rounded-xl border-mist-d pr-11 pl-4 text-[16px] transition-colors duration-150 outline-none focus:border-ink sm:text-[14px] dark:bg-warm" />
+                <span id="guia-cm" className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-[14px] text-faint">cm</span>
+              </div>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="guia-altura" className="text-[11px] font-bold tracking-wide text-mid uppercase">Altura (cm, opcional)</label>
-              <input id="guia-altura" value={height} onChange={e => setHeight(e.target.value)} inputMode="decimal" placeholder="25"
-                className="border bg-white h-12 min-w-0 rounded-xl border-mist-d px-4 text-[16px] transition-colors duration-150 outline-none focus:border-ink sm:text-[14px] dark:bg-warm" />
+              <label htmlFor="guia-altura" className="text-[13px] font-medium text-ink">Altura <span className="font-normal text-faint">(se quiser)</span></label>
+              <div className="relative">
+                <input id="guia-altura" value={height} onChange={e => setHeight(e.target.value)} inputMode="decimal" placeholder="25" aria-describedby="guia-cm"
+                  className="border bg-white h-12 w-full min-w-0 rounded-xl border-mist-d pr-11 pl-4 text-[16px] transition-colors duration-150 outline-none focus:border-ink sm:text-[14px] dark:bg-warm" />
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-[14px] text-faint">cm</span>
+              </div>
             </div>
           </div>
           {error && <p role="alert" className="animate-fade-in text-[12px] text-red-600">{error}</p>}
@@ -157,7 +166,7 @@ export function SizeGuideCalculator({ products, widths }: Props) {
           <form onSubmit={handleOtherName} className="flex flex-wrap items-center justify-center gap-2">
             <span className="text-[12px] text-faint">Ouviu outro nome (viúva, solteirão)?</span>
             <input value={otherName} onChange={e => setOtherName(e.target.value)} placeholder="ex: viúva" aria-label="Outro nome de tamanho"
-              className="border bg-white h-10 w-36 rounded-full border-mist-d px-4 text-[16px] transition-colors duration-150 outline-none focus:border-ink sm:text-[13px] dark:bg-warm" />
+              className="border bg-white h-11 w-36 rounded-full border-mist-d px-4 text-[16px] transition-colors duration-150 outline-none focus:border-ink sm:text-[13px] dark:bg-warm" />
             <button type="submit" className="border h-11 rounded-full border-ink px-5 text-[12px] font-semibold text-ink transition-colors duration-150 hover:bg-ink hover:text-paper">Ver</button>
           </form>
           {error && <p role="alert" className="animate-fade-in text-center text-[12px] text-red-600">{error}</p>}
