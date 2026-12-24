@@ -642,15 +642,6 @@ function useAttachmentUrls(attachments: EmailAttachment[]): (string | null)[] {
  * E-mail recebido sem anexo: busca de novo no Resend. Até dez/2026 a lista
  * vinha do endpoint errado e nenhum anexo era guardado.
  */
-// "Buscar anexos" aparecia em toda mensagem recebida, e quase nenhuma tem
-// anexo. Só aparece quando o texto fala de arquivo, foto ou comprovante, ou
-// quando a mensagem veio quase sem texto (foto mandada sem escrever nada).
-const FALA_DE_ANEXO = /anex|arquivo|foto|imagem|print|comprovante|boleto|pdf|documento|nota fiscal|segue|v[ií]deo|attach/i;
-function mayHaveAttachment(text: string | undefined): boolean {
-  const t = (text ?? '').trim();
-  return t.length < 40 || FALA_DE_ANEXO.test(t);
-}
-
 function FetchAttachments({ convId, msgId }: { convId: string; msgId: string }) {
   const [state, setState] = useState<'idle' | 'busy' | 'none' | 'error'>('idle');
   const [error, setError] = useState('');
@@ -669,8 +660,8 @@ function FetchAttachments({ convId, msgId }: { convId: string; msgId: string }) 
   if (state === 'none') return <span className="text-[12px] text-faint">Este e-mail não tem anexos.</span>;
   return (
     <span className="flex flex-wrap items-center gap-x-2 text-[12px]">
-      <button type="button" onClick={run} disabled={state === 'busy'} className="-my-2 min-h-11 font-semibold text-mid underline underline-offset-2 hover:text-ink disabled:opacity-60">
-        {state === 'busy' ? 'Buscando…' : 'Buscar anexos'}
+      <button type="button" onClick={run} disabled={state === 'busy'} className="-my-2 min-h-11 text-faint underline underline-offset-2 hover:text-mid disabled:opacity-60">
+        {state === 'busy' ? 'Buscando…' : 'Ver anexos deste e-mail'}
       </button>
       {state === 'error' && <span role="alert" className="text-red-600">{error}</span>}
     </span>
@@ -769,7 +760,7 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
 
       <span className="flex items-center gap-3">
         <span className="text-[12px] text-faint">{formatTsDateTime(msg.createdAt)}</span>
-        {!isOut && attachments.length === 0 && mayHaveAttachment(textContent || (htmlContent ? htmlToText(htmlContent) : '')) && <FetchAttachments convId={convId} msgId={msg.id} />}
+        {!isOut && attachments.length === 0 && <FetchAttachments convId={convId} msgId={msg.id} />}
       </span>
     </div>
   );
