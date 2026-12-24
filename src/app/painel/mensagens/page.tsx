@@ -577,11 +577,13 @@ function ConversationThread({
 
           {/* Barra de ações */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3">
+            {/* Sem quebrar "+ Assunto" e "Ver como fica" em duas linhas no
+                celular: o que não cabe ao lado do Enviar desce inteiro. */}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4">
               {!showSubject && (
                 <button
                   onClick={() => setShowSubject(true)}
-                  className="min-h-11 text-[14px] text-mid transition-colors hover:text-ink"
+                  className="min-h-11 text-[14px] whitespace-nowrap text-mid transition-colors hover:text-ink"
                 >
                   + Assunto
                 </button>
@@ -589,7 +591,7 @@ function ConversationThread({
               {reply.trim() && (
                 <button
                   onClick={() => setShowPreview(v => !v)}
-                  className="min-h-11 text-[14px] text-mid transition-colors hover:text-ink"
+                  className="min-h-11 text-[14px] whitespace-nowrap text-mid transition-colors hover:text-ink"
                 >
                   {showPreview ? 'Esconder' : 'Ver como fica'}
                 </button>
@@ -600,7 +602,7 @@ function ConversationThread({
               onClick={handleSend}
               disabled={!reply.trim() || sending}
               aria-busy={sending || undefined}
-              className="flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-clay px-6 py-2.5 text-[15px] font-semibold text-paper transition-[background-color,opacity,transform] duration-150 hover:bg-clay-d active:scale-[0.97] disabled:opacity-40"
+              className="flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-clay px-5 py-2.5 text-[15px] font-semibold text-paper transition-[background-color,opacity,transform] duration-150 hover:bg-clay-d active:scale-[0.97] disabled:opacity-40"
             >
               <BusyLabel busy={sending} idle="Enviar" busyText="Enviando…" spinner="light" />
             </button>

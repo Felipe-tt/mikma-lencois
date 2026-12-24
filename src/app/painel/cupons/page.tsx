@@ -94,9 +94,16 @@ export default function CuponsPage() {
     finally { setSaving(false); }
   };
 
-  const toggleActive = (id: string, active: boolean) =>
+  // Cada toque responde com uma frase: antes a pílula só trocava de cor e
+  // não dava para saber se o cupom tinha parado de valer.
+  const toggleActive = (id: string, active: boolean) => {
+    setError(''); setNotice('');
     updateDoc(doc(db, 'coupons', id), { active: !active })
+      .then(() => setNotice(active
+        ? `Cupom ${id} pausado. Ninguém consegue usar até você reativar.`
+        : `Cupom ${id} reativado. Já vale na loja.`))
       .catch(() => setError('Não foi possível alterar o cupom. Tente de novo.'));
+  };
   const remove = async (id: string) => {
     const { confirmed } = await confirmDialog({
       message: 'Apagar este cupom?',
@@ -105,7 +112,9 @@ export default function CuponsPage() {
       variant: 'danger',
     });
     if (!confirmed) return;
+    setError(''); setNotice('');
     deleteDoc(doc(db, 'coupons', id))
+      .then(() => setNotice(`Cupom ${id} apagado.`))
       .catch(() => setError('Não foi possível apagar o cupom. Tente de novo.'));
   };
 
@@ -273,20 +282,26 @@ export default function CuponsPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {coupons.map(c => (
-            // Pausado esmaece só o conteúdo: o botão de reativar continua
-            // nítido (antes o cartão inteiro, botão incluso, ia a 50%).
+            // Pausado esmaece só o código e o desconto: a situação e o botão
+            // de reativar continuam nítidos.
             <div key={c.id} className="border border-mist bg-paper rounded-2xl px-5 py-4">
               <div className="mb-3 flex items-start justify-between gap-3">
-                <div className={`min-w-0 transition-opacity ${!c.active ? 'opacity-50' : ''}`}>
+                <div className="min-w-0">
+                  <div className={`transition-opacity ${!c.active ? 'opacity-50' : ''}`}>
                   <span className="font-mono text-lg font-bold tracking-wider text-ink">{c.code}</span>
                   <p className="mt-0.5 text-[13px] text-mid">{desconto(c)}{c.minOrderCents > 0 && ` em pedidos acima de ${formatCurrency(c.minOrderCents)}`}</p>
+                  </div>
+                  {/* A situação fica escrita; o botão diz o que o toque faz
+                      (antes era uma pílula "Ativo" que pausava sem avisar). */}
+                  <p className={`mt-1 flex items-center gap-1.5 text-[13px] font-semibold ${c.active ? 'text-emerald-700 dark:text-emerald-400' : 'text-mid'}`}>
+                    <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${c.active ? 'bg-emerald-600' : 'bg-faint'}`} />
+                    {c.active ? 'Valendo na loja' : 'Pausado, não vale na loja'}
+                  </p>
                 </div>
                 <button onClick={() => toggleActive(c.id, c.active)}
-                  aria-pressed={c.active}
-                  aria-label={`${c.active ? 'Ativo' : 'Pausado'}: cupom ${c.code}, ${c.active ? 'toque para pausar' : 'toque para ativar'}`}
-                  className={`border inline-flex h-11 shrink-0 items-center gap-1.5 px-3.5 text-[12px] font-semibold transition-colors ${ c.active ? 'border-emerald-600/30 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400' : 'border-mist text-mid hover:bg-warm' } rounded-full`}>
-                  <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${c.active ? 'bg-emerald-600' : 'bg-faint'}`} />
-                  {c.active ? 'Ativo' : 'Pausado'}
+                  aria-label={`${c.active ? 'Pausar' : 'Reativar'} o cupom ${c.code}`}
+                  className={`border inline-flex h-11 shrink-0 items-center px-4 text-[13px] font-semibold transition-colors ${ c.active ? 'border-mist text-ink hover:bg-warm' : 'border-ink bg-ink text-paper hover:bg-ink/80' } rounded-full`}>
+                  {c.active ? 'Pausar' : 'Reativar'}
                 </button>
               </div>
               <div className={`border-mist flex items-center justify-between gap-3 border-t pt-3 text-[11px] text-faint ${!c.active ? '[&>span]:opacity-60' : ''}`}>

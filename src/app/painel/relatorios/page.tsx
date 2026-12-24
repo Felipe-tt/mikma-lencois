@@ -148,7 +148,7 @@ export default function RelatoriosPage() {
         </div>
         {stats && stats.orders > 0 && (
           <button onClick={() => exportCsv(stats.rows, periodLabel)} disabled={loading} className="btn-outline h-11 !rounded-full px-4 text-[12px] disabled:opacity-50">
-            Baixar planilha (CSV)
+            Baixar planilha
           </button>
         )}
       </div>
@@ -185,7 +185,7 @@ export default function RelatoriosPage() {
         <div className="panel-card panel-empty">
           <span className="panel-empty-icon"><IconAlert size={20} /></span>
           <p className="text-[13px] text-mid">{error}</p>
-          <button onClick={load} className="btn-outline mt-4 px-4 py-2 text-[12px]">Tentar de novo</button>
+          <button onClick={load} className="btn-outline mt-4 min-h-11 !rounded-full px-5 text-[13px]">Tentar de novo</button>
         </div>
       ) : !stats ? null : stats.orders === 0 ? (
         <div className={`panel-card panel-empty transition-opacity duration-150 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
@@ -200,16 +200,18 @@ export default function RelatoriosPage() {
               lado (antes eram três cartões de 150px empilhados). */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
-              { Icon: IconMoney,   label: 'Faturamento', value: formatCurrency(stats.revenue),   desc: 'pedidos pagos, menos devoluções' },
-              { Icon: IconBox,     label: 'Pedidos',     value: String(stats.orders), desc: 'pedidos no período, sem trocas' },
-              { Icon: IconReceipt, label: 'Ticket médio', value: formatCurrency(stats.avgTicket), desc: 'valor médio por pedido' },
+              // Palavras do dia a dia: "Ticket médio" e "Faturamento" eram
+              // termo de gerente, e o rótulo em caixa alta pesava a leitura.
+              { Icon: IconMoney,   label: 'Total vendido', value: formatCurrency(stats.revenue),   desc: 'pedidos pagos, menos devoluções' },
+              { Icon: IconBox,     label: 'Pedidos pagos', value: String(stats.orders), desc: 'trocas não entram' },
+              { Icon: IconReceipt, label: 'Média por pedido', value: formatCurrency(stats.avgTicket), desc: 'quanto cada cliente gastou, em média' },
               ...(stats.refundedCents > 0 ? [{ Icon: IconMoney, label: 'Devolvido', value: formatCurrency(stats.refundedCents), desc: 'estornos e devoluções aos clientes' }] : []),
             ].map((k, i) => (
               <div key={k.label} className={`panel-stat min-w-0 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}>
                 <span className="panel-stat-icon mb-3"><k.Icon size={17} /></span>
-                <p className="mb-1 text-[10px] font-semibold tracking-[0.12em] text-faint uppercase">{k.label}</p>
+                <p className="mb-1.5 text-[13px] font-semibold text-mid">{k.label}</p>
                 <p className="font-display text-2xl leading-none text-ink">{k.value}</p>
-                <p className="mt-1 text-[10.5px] text-faint">{k.desc}</p>
+                <p className="mt-1.5 text-[12px] leading-snug text-faint">{k.desc}</p>
               </div>
             ))}
           </div>

@@ -20,6 +20,8 @@ export default function AvaliacoesPage() {
   const [pageSize, setPageSize] = useState(PAGE);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  // A avaliação some da lista sem barulho: a frase confirma que foi apagada.
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     return onSnapshot(
@@ -37,12 +39,13 @@ export default function AvaliacoesPage() {
       variant: 'danger',
     });
     if (!confirmed) return;
-    setBusyId(r.id); setError('');
+    setBusyId(r.id); setError(''); setNotice('');
     try {
       const { res, data } = await callApi(`/api/reviews?id=${encodeURIComponent(r.id)}`, { method: 'DELETE' });
       if (!res.ok) {
         throw new Error(data.error);
       }
+      setNotice(`Avaliação de ${r.userName} apagada. Ela já saiu da página do produto.`);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Não foi possível apagar. Tente de novo.');
     } finally {
@@ -59,6 +62,13 @@ export default function AvaliacoesPage() {
         <h1 className="font-display text-2xl font-normal text-ink">Avaliações</h1>
         <p className="mt-1 text-[13px] text-faint">O que os clientes escreveram nos produtos. Apague só o que for ofensivo ou spam.</p>
       </div>
+
+      {notice && (
+        <div role="status" className="border mb-4 flex items-center justify-between gap-3 rounded-lg border-emerald-200 bg-emerald-50 py-1 pr-1 pl-4 text-[13px] font-semibold text-emerald-800 motion-safe:animate-fade-down dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+          {notice}
+          <button type="button" onClick={() => setNotice('')} className="min-h-11 shrink-0 rounded-lg px-3 text-[13px] font-medium opacity-75 hover:opacity-100">Fechar</button>
+        </div>
+      )}
 
       {error && (
         <div role="alert" className="border mb-4 rounded-lg border-red-200 bg-red-50 px-4 py-3 text-[12px] font-semibold text-red-700">{error}</div>
@@ -84,15 +94,15 @@ export default function AvaliacoesPage() {
                 {r.comment
                   ? <p className="text-[13px] leading-relaxed break-words text-mid">{r.comment}</p>
                   : <p className="text-[12px] text-faint italic">Sem comentário</p>}
-                <Link href={`/produtos/${r.productId}`} target="_blank" className="-my-1.5 inline-flex min-h-10 items-center text-[11px] font-semibold text-clay hover:text-clay-d">
-                  Ver produto
+                <Link href={`/produtos/${r.productId}`} target="_blank" className="-my-1 inline-flex min-h-11 items-center text-[13px] font-semibold text-clay-d hover:text-clay dark:text-clay">
+                  Ver o produto na loja
                 </Link>
               </div>
               <button
                 type="button"
                 onClick={() => remove(r)}
                 disabled={busyId === r.id}
-                className="min-h-9 shrink-0 rounded-lg px-3 text-[12px] font-semibold text-red-700 transition-[background-color,color,transform] duration-150 hover:bg-red-50 hover:text-red-700 active:scale-[0.97] disabled:opacity-50"
+                className="min-h-11 shrink-0 rounded-lg px-3 text-[13px] font-semibold text-red-700 transition-[background-color,color,transform] duration-150 hover:bg-red-50 hover:text-red-700 active:scale-[0.97] disabled:opacity-50"
               >
                 {busyId === r.id ? 'Apagando…' : 'Apagar'}
               </button>
