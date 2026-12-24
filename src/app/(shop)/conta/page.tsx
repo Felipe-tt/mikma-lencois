@@ -90,7 +90,7 @@ async function signOutEverywhere(logout: () => Promise<void>) {
 export default function ContaPage() {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
-  const { productIds } = useWishlist();
+  const { productIds, loading: wishLoading } = useWishlist();
   const [orders, setOrders] = useState<Order[] | null>(null);
   // Pedidos feitos (sem cancelados e PIX vencidos), contados no servidor:
   // antes a conta saía dos 20 últimos e travava em 20.
@@ -174,6 +174,12 @@ export default function ContaPage() {
               eram cartões à parte que repetiam os mesmos links). */}
           {LINKS.map(({ href, label, desc: baseDesc, icon }) => {
             // Sem a contagem (falhou), fica o texto padrão, sem número errado.
+            // Enquanto a contagem ou o endereço vêm, uma linha de espera no
+            // lugar: antes aparecia o texto padrão e ele trocava pelo número
+            // na frente da pessoa, meio segundo depois.
+            const waiting = (href === '/conta/pedidos' && placed === undefined)
+              || (href === '/favoritos' && wishLoading)
+              || (href === '/perfil' && address === undefined);
             const desc = href === '/conta/pedidos' && typeof placed === 'number'
               ? `${placed} ${placed === 1 ? 'pedido' : 'pedidos'} · status e rastreio`
               : href === '/favoritos'
@@ -190,7 +196,9 @@ export default function ContaPage() {
               <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-clay/10 text-clay transition-colors duration-200 group-hover:bg-clay group-hover:text-paper">{icon}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-semibold text-ink">{label}</span>
-                <span className={`mt-0.5 block text-[13px] leading-snug text-mid ${href === '/perfil' ? 'truncate' : ''}`}>{desc}</span>
+                {waiting
+                  ? <span aria-hidden="true" className="mt-0.5 flex h-[18px] items-center"><span className="skeleton block h-3 w-40 max-w-full !rounded-full" /></span>
+                  : <span className={`mt-0.5 block animate-fade-in text-[13px] leading-snug text-mid ${href === '/perfil' ? 'truncate' : ''}`}>{desc}</span>}
               </span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
                 className="shrink-0 text-faint transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-ink">

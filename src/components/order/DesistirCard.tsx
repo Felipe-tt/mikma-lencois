@@ -5,6 +5,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import type { Order } from '@/types';
 import { callApi } from '@/lib/callApi';
+import { BusyLabel } from '@/components/checkout/BusyLabel';
 
 /**
  * "Desistir da compra" no pedido pago que ainda não chegou (CDC, art. 49;
@@ -84,7 +85,7 @@ export function DesistirCard({ order, user }: {
       </p>
       <button onClick={desistir} disabled={sending}
         className="border border-mist inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.98] disabled:opacity-60">
-        {sending ? <><span className="spinner-dark h-3.5 w-3.5" aria-hidden="true" /> Enviando…</> : 'Desistir da compra'}
+        <BusyLabel busy={sending} idle="Desistir da compra" busyText="Enviando…" spinner="dark" />
       </button>
       {error && <p role="alert" className="mt-2 text-[12px] text-red-600">{error}</p>}
     </section>

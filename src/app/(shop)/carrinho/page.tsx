@@ -63,6 +63,12 @@ export default function CartPage() {
   const [couponError, setCouponError] = useState('');
   const [couponLoading, setCouponLoading] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
+  // Quantidade do toque no + e −, mostrada antes de o servidor gravar: o
+  // número, o total da linha e o resumo mudam no toque. Antes esperavam a
+  // ida e volta da gravação (meio segundo no 4G) e parecia que o toque não
+  // tinha pegado, então a pessoa tocava de novo. Sai quando o carrinho
+  // gravado chega com essa quantidade, ou se a gravação não acontece.
+  const [qtyOverride, setQtyOverride] = useState<Record<string, number>>({});
   const [itemError, setItemError] = useState('');
   // Estoque carregado ao menos uma vez: até lá fica o esqueleto. Antes o
   // aviso "Só restam N" aparecia depois e empurrava preço e quantidade.
@@ -113,7 +119,15 @@ export default function CartPage() {
     // direto no login, que não oferecia comprar sem cadastro.
     if (!user) return;
     return onSnapshot(doc(db, 'carts', user.uid), snap => {
-      setCart(snap.exists() ? snap.data() as Cart : null);
+      const next = snap.exists() ? snap.data() as Cart : null;
+      setCart(next);
+      setQtyOverride(o => {
+        const keys = Object.keys(o);
+        if (!keys.length) return o;
+        const saved = new Map((next?.items ?? []).map(i => [cartItemKey(i), i.quantity]));
+        const kept = Object.fromEntries(keys.filter(k => saved.has(k) && saved.get(k) !== o[k]).map(k => [k, o[k]]));
+        return Object.keys(kept).length === keys.length ? o : kept;
+      });
       setCartError(false);
       setCartLoading(false);
     }, () => {
@@ -284,20 +298,30 @@ export default function CartPage() {
     if (!user || !cart) return;
     if (delta < 0 && item.quantity <= 1) { await removeItem(item.sku, item.note); return; }
     setItemError('');
+    const key = cartItemKey(item);
+    // `item` já vem com a quantidade da tela (com os toques ainda gravando).
+    setQtyOverride(o => ({ ...o, [key]: item.quantity + delta }));
+    let changed = false;
+    const undo = () => setQtyOverride(o => Object.fromEntries(Object.entries(o).filter(([k]) => k !== key)));
     try {
       await changeCart(user.uid, c => {
+        changed = false;
         const items = c.items ?? [];
         const current = items.find(i => i.sku === item.sku && i.note === item.note);
         if (!current) return null;
         const qty = current.quantity + delta;
         // Um toque a mais no − não tira o item (para tirar, o toque é no 1).
         if (qty < 1 || (delta > 0 && qty > (lineAvailable(current, stockMap, items) ?? 99))) return null;
+        changed = true;
         return {
           items: items.map(i => (i === current ? { ...i, quantity: qty } : i)),
           ...shareLog(c.share, `mudou a quantidade de ${current.productName}`),
         };
       });
+      // Nada gravado (estoque, outra aba): volta para o que está salvo.
+      if (!changed) undo();
     } catch {
+      undo();
       setItemError('Não foi possível atualizar a quantidade. Verifique sua conexão e tente de novo.');
     }
   }
@@ -353,7 +377,10 @@ export default function CartPage() {
       .catch(() => setCouponError('Não foi possível remover o cupom. Verifique sua conexão e tente de novo.'));
   }
 
-  const items: CartItem[] = cart?.items ?? [];
+  const items: CartItem[] = (cart?.items ?? []).map(i => {
+    const q = qtyOverride[cartItemKey(i)];
+    return q === undefined ? i : { ...i, quantity: q };
+  });
   const subtotal = items.reduce((a, i) => a + i.unitPrice * i.quantity, 0);
   // Só vale o cupom que continua gravado no carrinho: quando ele deixava de
   // valer (ou saía por outra aba), o resumo seguia mostrando o desconto.
@@ -366,7 +393,8 @@ export default function CartPage() {
   const freeShip = threshold > 0 && total >= threshold;
   const totalItems = items.reduce((a, i) => a + i.quantity, 0);
   // O que muda o frete: itens, quantidades e cupom (o frete grátis conta o cupom).
-  const shipSignature = `${items.map(i => `${i.sku}:${i.quantity}`).join(',')}|${cart?.couponCode ?? ''}`;
+  // Do carrinho gravado: a cotação do servidor lê o que está salvo.
+  const shipSignature = `${(cart?.items ?? []).map(i => `${i.sku}:${i.quantity}`).join(',')}|${cart?.couponCode ?? ''}`;
   const totalWithShipping = total + (shipCents ?? 0);
 
   if (loading || cartLoading || (items.length > 0 && !stockReady)) return <CartSkeleton />;
@@ -794,6 +822,11 @@ function PaymentHint({ total, subtotal, discount, pixRule, cardFees, cardMin }: 
       )}
     </ul>
   );
+}
+
+/** Linha do carrinho: o mesmo SKU com recados diferentes são linhas diferentes. */
+function cartItemKey(i: CartItem) {
+  return i.note ? `${i.sku}::${i.note}` : i.sku;
 }
 
 // Com o "Montar junto" ligado, o que o dono muda também entra no

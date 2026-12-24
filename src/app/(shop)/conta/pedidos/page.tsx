@@ -1,7 +1,8 @@
 'use client';
 import { userMessage } from '@/lib/userMessage';
 import { SwapText } from '@/components/ui/SwapText';
-import { useEffect, useState } from 'react';
+import { BusyLabel } from '@/components/checkout/BusyLabel';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -22,6 +23,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
 import { callApi } from '@/lib/callApi';
+import { forgetOrdersList, peekOrdersList, rememberOrdersList } from '@/lib/orders/listMemory';
 
 const BADGES: Record<string, string> = {
   pending_payment: 'badge-pending',
@@ -52,8 +54,10 @@ export default function PedidosPage() {
   // "Meus pedidos" mandava o convidado para um login que ele não tem).
   const { buyer: user, isGuest, loading } = useAuth();
   const router = useRouter();
-  const [orders, setOrders]           = useState<Order[]>([]);
-  const [ordersLoading, setOL]        = useState(true);
+  // Voltando de um pedido: a lista que estava na tela (lib/orders/listMemory).
+  const [restored] = useState(() => peekOrdersList(user?.uid));
+  const [orders, setOrders]           = useState<Order[]>(() => restored?.orders ?? []);
+  const [ordersLoading, setOL]        = useState(!restored);
   const [pixModal, setPixModal]       = useState<PixModalData | null>(null);
   const [actionOrderId, setActionOId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<Record<string, string>>({});
@@ -61,7 +65,7 @@ export default function PedidosPage() {
   // (antes o aria-live ficava no próprio botão e o leitor não lia).
   const { copied: copiedId, message: copyMessage, copy } = useCopyStatus();
   const [listError, setListError]     = useState(false);
-  const [pageSize, setPageSize]       = useState(PAGE);
+  const [pageSize, setPageSize]       = useState(() => restored?.pageSize ?? PAGE);
   // "Ver pedidos mais antigos" esperando a lista maior chegar.
   const [moreLoading, setMoreLoading] = useState(false);
 
@@ -74,6 +78,36 @@ export default function PedidosPage() {
       () => { setOL(false); setListError(true); setMoreLoading(false); }
     );
   }, [user, loading, router, pageSize]);
+
+  // Mesma rolagem de antes de abrir o pedido. Lida aqui, e não só na
+  // montagem: o Next guarda a página escondida e só a mostra de novo, e aí
+  // só os efeitos rodam. A navegação leva a página ao topo logo depois,
+  // então confere por alguns quadros (para se a pessoa rolar ou tocar).
+  const uid = user?.uid;
+  useLayoutEffect(() => {
+    const m = peekOrdersList(uid);
+    forgetOrdersList();
+    if (!m) return;
+    let frames = 0;
+    let id = 0;
+    const quit = () => { frames = Infinity; };
+    const tick = () => {
+      if (frames++ > 24) return;
+      if (Math.abs(window.scrollY - m.y) > 2) window.scrollTo(0, m.y);
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    const opts = { passive: true, once: true } as const;
+    window.addEventListener('wheel', quit, opts);
+    window.addEventListener('touchstart', quit, opts);
+    window.addEventListener('keydown', quit, opts);
+    return () => {
+      cancelAnimationFrame(id);
+      window.removeEventListener('wheel', quit);
+      window.removeEventListener('touchstart', quit);
+      window.removeEventListener('keydown', quit);
+    };
+  }, [uid]);
 
   async function handlePayNow(order: Order) {
     if (!user) return;
@@ -267,10 +301,8 @@ export default function PedidosPage() {
                         disabled={actionOrderId === order.id}
                         className="btn-clay min-h-11 px-5 py-2.5 text-xs font-semibold tracking-wide"
                       >
-                        {actionOrderId === order.id
-                          ? <><span className="spinner h-3.5 w-3.5" /> Gerando…</>
-                          : order.status === 'payment_expired' ? 'Gerar novo PIX' : 'Pagar agora'
-                        }
+                        <BusyLabel busy={actionOrderId === order.id} busyText="Gerando…"
+                          idle={order.status === 'payment_expired' ? 'Gerar novo PIX' : 'Pagar agora'} />
                       </button>
                       <button
                         onClick={() => handleCancel(order)}
@@ -286,7 +318,9 @@ export default function PedidosPage() {
                 {/* Link para detalhe (também no aguardando pagamento: antes não
                     havia como abrir o pedido por aqui para ver itens e endereço). */}
                 <div className="border-mist border-t px-5 py-1 sm:px-6">
-                  <Link href={`/pedidos/${order.id}`} className="group inline-flex min-h-11 items-center gap-1 text-xs font-medium text-mid transition-colors hover:text-clay">
+                  <Link href={`/pedidos/${order.id}`}
+                    onClick={() => { if (user) rememberOrdersList({ uid: user.uid, orders, pageSize, y: window.scrollY }); }}
+                    className="group inline-flex min-h-11 items-center gap-1 text-xs font-medium text-mid transition-colors hover:text-clay">
                     Ver detalhes
                     <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-150 group-hover:translate-x-0.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                   </Link>
@@ -301,7 +335,7 @@ export default function PedidosPage() {
                 aria-busy={moreLoading}
                 className="border border-mist bg-paper inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-[13px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink disabled:cursor-wait"
               >
-                {moreLoading ? <><span className="spinner-dark h-3.5 w-3.5" aria-hidden="true" /> Carregando…</> : 'Ver pedidos mais antigos'}
+                <BusyLabel busy={moreLoading} idle="Ver pedidos mais antigos" busyText="Carregando…" spinner="dark" />
               </button>
             )}
           </div>
