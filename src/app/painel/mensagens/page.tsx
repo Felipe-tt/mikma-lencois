@@ -290,6 +290,7 @@ function ConversationThread({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [showPreview, setShowPreview] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   // E-mail em HTML ganha a altura depois de carregar: quem estava no fim da
   // conversa continua no fim; quem rolou para cima não é puxado. Só rolar
@@ -402,7 +403,7 @@ function ConversationThread({
         <button
           onClick={onBack}
           aria-label="Voltar para a lista de conversas"
-          className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-mid transition-colors hover:bg-warm hover:text-ink sm:hidden"
+          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-mid transition-colors hover:bg-warm hover:text-ink sm:hidden"
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5M12 19l-7-7 7-7" />
@@ -423,35 +424,73 @@ function ConversationThread({
           )}
         </div>
 
-        {/* Ações em ícones de 40px: no celular o texto "Abrir no e-mail"
-            espremia o nome do cliente em ~100px. */}
-        <div className="-mr-2 flex shrink-0 items-center gap-1">
-          <span className="mr-1 hidden text-[11px] text-faint sm:inline">
-            {messages.length} msg{messages.length !== 1 ? 's' : ''}
+        {/* No desktop, as duas ações com texto ao lado. */}
+        <div className="hidden shrink-0 items-center gap-1 lg:flex">
+          <span className="mr-1 text-[12px] text-faint">
+            {messages.length} mensage{messages.length !== 1 ? 'ns' : 'm'}
           </span>
           <a
             href={`mailto:${conversation.customerEmail}`}
-            aria-label="Abrir no e-mail"
-            title="Abrir no e-mail"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-mid transition-colors hover:bg-warm hover:text-ink"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink"
           >
-            <IconMail size={16} />
+            <IconMail size={15} />Abrir no e-mail
           </a>
           <button
+            type="button"
             onClick={onDelete}
             disabled={deleting}
-            aria-label="Excluir conversa"
-            title="Excluir conversa"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-faint transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-60 dark:hover:bg-red-500/10"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-mid transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-60 dark:hover:bg-red-500/10"
           >
             {deleting ? (
               <span className="border h-3.5 w-3.5 animate-spin rounded-full border-current border-t-transparent" />
             ) : (
               <IconTrash size={14} />
             )}
+            Excluir
           </button>
         </div>
+
+        {/* No celular os ícones sozinhos não diziam o que faziam, e com
+            texto espremiam o nome do cliente: ficam em "Mais opções". */}
+        <button
+          type="button"
+          onClick={() => setShowOptions(v => !v)}
+          aria-expanded={showOptions}
+          aria-controls="conversa-opcoes"
+          className={`border -mr-1 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] font-semibold transition-colors lg:hidden ${
+            showOptions ? 'border-ink bg-warm text-ink' : 'border-mist text-mid hover:bg-warm hover:text-ink'
+          }`}
+        >
+          Mais opções
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`transition-transform duration-200 motion-reduce:transition-none ${showOptions ? 'rotate-180' : ''}`}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
       </div>
+
+      {showOptions && (
+        <div id="conversa-opcoes" className="border-mist flex shrink-0 animate-fade-in flex-col gap-2 border-b bg-warm/60 px-4 py-2.5 lg:hidden">
+          <a
+            href={`mailto:${conversation.customerEmail}`}
+            className="border border-mist bg-paper flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-4 text-[14px] font-semibold text-ink transition-colors active:bg-warm"
+          >
+            <IconMail size={16} />Abrir no e-mail
+          </a>
+          <button
+            type="button"
+            onClick={onDelete}
+            disabled={deleting}
+            className="border bg-paper flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-red-200 px-4 text-[14px] font-semibold text-red-700 transition-colors active:bg-red-50 disabled:opacity-60 dark:border-red-500/40 dark:text-red-300"
+          >
+            {deleting ? (
+              <span className="border h-3.5 w-3.5 animate-spin rounded-full border-current border-t-transparent" />
+            ) : (
+              <IconTrash size={15} />
+            )}
+            Excluir conversa
+          </button>
+        </div>
+      )}
 
       {/* Mensagens */}
       <div
@@ -603,6 +642,15 @@ function useAttachmentUrls(attachments: EmailAttachment[]): (string | null)[] {
  * E-mail recebido sem anexo: busca de novo no Resend. Até dez/2026 a lista
  * vinha do endpoint errado e nenhum anexo era guardado.
  */
+// "Buscar anexos" aparecia em toda mensagem recebida, e quase nenhuma tem
+// anexo. Só aparece quando o texto fala de arquivo, foto ou comprovante, ou
+// quando a mensagem veio quase sem texto (foto mandada sem escrever nada).
+const FALA_DE_ANEXO = /anex|arquivo|foto|imagem|print|comprovante|boleto|pdf|documento|nota fiscal|segue|v[ií]deo|attach/i;
+function mayHaveAttachment(text: string | undefined): boolean {
+  const t = (text ?? '').trim();
+  return t.length < 40 || FALA_DE_ANEXO.test(t);
+}
+
 function FetchAttachments({ convId, msgId }: { convId: string; msgId: string }) {
   const [state, setState] = useState<'idle' | 'busy' | 'none' | 'error'>('idle');
   const [error, setError] = useState('');
@@ -618,10 +666,10 @@ function FetchAttachments({ convId, msgId }: { convId: string; msgId: string }) 
       setState('error');
     }
   }
-  if (state === 'none') return <span className="text-[10px] text-faint">Sem anexos</span>;
+  if (state === 'none') return <span className="text-[12px] text-faint">Este e-mail não tem anexos.</span>;
   return (
-    <span className="flex items-center gap-2 text-[10px]">
-      <button type="button" onClick={run} disabled={state === 'busy'} className="font-semibold text-mid underline underline-offset-2 hover:text-ink disabled:opacity-60">
+    <span className="flex flex-wrap items-center gap-x-2 text-[12px]">
+      <button type="button" onClick={run} disabled={state === 'busy'} className="-my-2 min-h-11 font-semibold text-mid underline underline-offset-2 hover:text-ink disabled:opacity-60">
         {state === 'busy' ? 'Buscando…' : 'Buscar anexos'}
       </button>
       {state === 'error' && <span role="alert" className="text-red-600">{error}</span>}
@@ -721,7 +769,7 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
 
       <span className="flex items-center gap-3">
         <span className="text-[12px] text-faint">{formatTsDateTime(msg.createdAt)}</span>
-        {!isOut && attachments.length === 0 && <FetchAttachments convId={convId} msgId={msg.id} />}
+        {!isOut && attachments.length === 0 && mayHaveAttachment(textContent || (htmlContent ? htmlToText(htmlContent) : '')) && <FetchAttachments convId={convId} msgId={msg.id} />}
       </span>
     </div>
   );

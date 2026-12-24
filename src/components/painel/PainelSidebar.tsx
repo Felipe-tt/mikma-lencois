@@ -268,29 +268,33 @@ export function PainelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => vo
         </ul>
       </nav>
 
-      {/* Footer */}
-      <div className="space-y-1 px-3 pt-2 pb-4">
-        <div className="mb-2 rounded-xl bg-warm/60 px-3 py-2.5">
-          <p className="mb-0.5 text-[12px] text-faint lg:text-[11px]">Você entrou como</p>
-          <p className="truncate text-[13px] font-medium text-ink lg:text-[11.5px]">{user?.email}</p>
+      {/* Footer. No desktop fica em duas linhas curtas: com a caixa do
+          e-mail e um botão por linha, o rodapé cobria o último item do menu
+          (Segurança) em telas de 900px de altura. */}
+      <div className="space-y-1 border-mist/70 px-3 pt-2 pb-4 lg:border-t lg:pb-3">
+        <div className="mb-2 rounded-xl bg-warm/60 px-3 py-2.5 lg:mb-1 lg:flex lg:items-baseline lg:gap-1 lg:bg-transparent lg:px-3 lg:py-1">
+          <p className="mb-0.5 shrink-0 text-[12px] text-faint lg:mb-0 lg:text-[11px]">Você entrou como</p>
+          <p className="truncate text-[13px] font-medium text-ink lg:text-[11.5px]" title={user?.email ?? undefined}>{user?.email}</p>
         </div>
-        {/* <a> normal, não <Link>, mesmo motivo do logo acima. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a
-          href="/"
-          className="flex min-h-12 items-center gap-2.5 rounded-xl px-3 py-2 text-[15px] text-mid transition-colors hover:bg-warm hover:text-ink lg:min-h-10 lg:gap-2 lg:text-[12px]"
-        >
-          <svg aria-hidden="true" width="16" height="16" className="lg:size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          Ver loja
-        </a>
-        <button
-          type="button"
-          onClick={logout}
-          className="flex min-h-12 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[15px] text-mid transition-colors hover:bg-red-50 hover:text-red-500 lg:min-h-10 lg:gap-2 lg:text-[12px] dark:hover:bg-red-500/10"
-        >
-          <svg aria-hidden="true" width="16" height="16" className="lg:size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          Sair da conta
-        </button>
+        <div className="space-y-1 lg:grid lg:grid-cols-2 lg:gap-1 lg:space-y-0">
+          {/* <a> normal, não <Link>, mesmo motivo do logo acima. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a
+            href="/"
+            className="flex min-h-12 items-center gap-2.5 rounded-xl px-3 py-2 text-[15px] text-mid transition-colors hover:bg-warm hover:text-ink lg:min-h-10 lg:gap-2 lg:text-[12px]"
+          >
+            <svg aria-hidden="true" width="16" height="16" className="lg:size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Ver loja
+          </a>
+          <button
+            type="button"
+            onClick={logout}
+            className="flex min-h-12 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[15px] text-mid transition-colors hover:bg-red-50 hover:text-red-500 lg:min-h-10 lg:gap-2 lg:px-2 lg:text-[12px] lg:whitespace-nowrap dark:hover:bg-red-500/10"
+          >
+            <svg aria-hidden="true" width="16" height="16" className="lg:size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Sair da conta
+          </button>
+        </div>
       </div>
     </aside>
   );
