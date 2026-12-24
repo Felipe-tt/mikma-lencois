@@ -92,8 +92,8 @@ async function dispatch(browser: Browser, orderId: string, servico: string, opts
 
   if (opts.cancelarAntes) {
     // Cancela e gera de novo, agora sem coleta (levar à agência).
-    await panel.getByRole('button', { name: 'Cancelar', exact: true }).click();
-    await panel.getByRole('button', { name: 'Cancelar etiqueta' }).click();
+    await panel.getByRole('button', { name: 'Cancelar esta etiqueta' }).click();
+    await panel.getByRole('dialog').getByRole('button', { name: 'Cancelar etiqueta' }).click();
     await expect(panel.getByRole('button', { name: 'Gerar etiqueta e pedir coleta' })).toBeVisible();
     await expect(code).toHaveValue('');
     expect(correiosLog().some(e => e.cancelada === pre!.id)).toBe(true);

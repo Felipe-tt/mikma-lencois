@@ -44,8 +44,8 @@ import { formatKeepingCaret } from '@/components/painel/caret';
 import { PedidoSkeleton } from '@/components/painel/PainelAreaSkeletons';
 
 const STATUS_LABELS: Record<Order['status'], string> = {
-  pending_payment: 'Aguardando Pagamento',
-  payment_expired: 'PIX expirado',
+  pending_payment: 'Esperando pagamento',
+  payment_expired: 'PIX venceu sem pagar',
   paid: 'Pago',
   preparing: 'Separando',
   shipped: 'A caminho',
@@ -54,7 +54,7 @@ const STATUS_LABELS: Record<Order['status'], string> = {
 };
 const STATUS_BADGE: Record<Order['status'], string> = {
   pending_payment: 'badge-pending', payment_expired: 'badge-pending', paid: 'badge-paid', preparing: 'badge-preparing',
-  shipped: 'badge-shipped', delivered: 'badge-delivered', cancelled: 'badge-cancelled',
+  shipped: 'badge-shipped', delivered: 'badge-delivered', cancelled: 'badge-cancelled bg-warm',
 };
 const STATUS_NEXT: Partial<Record<Order['status'], Order['status']>> = {
   paid: 'preparing', preparing: 'shipped', shipped: 'delivered',
@@ -194,7 +194,7 @@ function Card({ title, icon, hint, children }: { title: string; icon: string; hi
 const PASSOS: Array<{ status: Order['status']; label: string }> = [
   { status: 'paid', label: 'Pago' },
   { status: 'preparing', label: 'Separando' },
-  { status: 'shipped', label: 'Enviado' },
+  { status: 'shipped', label: 'A caminho' },
   { status: 'delivered', label: 'Entregue' },
 ];
 
@@ -527,8 +527,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   async function cancelDelivery() {
     if (!order) return;
     const { confirmed: hasReason, value: reason } = await confirmDialog({
-      message: 'Motivo do cancelamento',
-      detail: 'Obrigatório, aparece no registro do pedido.',
+      message: 'Por que cancelar a entrega?',
+      detail: 'Escreva o motivo. Ele fica guardado no histórico do pedido.',
       withInput: true,
       inputPlaceholder: 'Ex: etiqueta gerada com endereço errado',
       confirmLabel: 'Continuar',
@@ -543,8 +543,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
       // Nome da transportadora, não a chave interna ("correios_pac").
       message: `Cancelar a entrega despachada via ${carrier ? carrierNameVendor(carrier) : 'transportadora'}?`,
       detail: carrier === 'uber_direct'
-        ? 'A corrida será cancelada na Uber e o pedido voltará para "Em preparo".'
-        : 'O pedido voltará para "Em preparo" e o código de rastreio será removido.',
+        ? 'A corrida será cancelada na Uber e o pedido voltará para Separando.'
+        : 'O pedido voltará para Separando e o código de rastreio será removido.',
       confirmLabel: 'Cancelar entrega',
       variant: 'danger',
     });
@@ -936,7 +936,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             <h1 className="font-display text-[22px] leading-tight font-normal text-ink">
               {nomeCliente ? `Pedido de ${nomeCliente}` : `Pedido #${order.id.slice(-8).toUpperCase()}`}
             </h1>
-            <span className={STATUS_BADGE[order.status] ?? 'badge'}>{STATUS_LABELS[order.status]}</span>
+            <span className={`${STATUS_BADGE[order.status] ?? 'badge'} text-[13px] tracking-normal normal-case`}>{STATUS_LABELS[order.status]}</span>
           </div>
           <p className="mt-1 text-[13px] text-faint">
             {nomeCliente && <span className="font-mono">#{order.id.slice(-8).toUpperCase()} · </span>}
@@ -1131,9 +1131,9 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         {order.status === 'paid' && (
           <div className="animate-fade-in rounded-xl border-2 border-clay-l bg-clay-l/5 px-5 py-4">
             <p className="mb-1 text-[15px] font-bold text-ink">Próximo passo: separar as peças</p>
-            <p className="mb-3 text-[13px] text-mid">O pagamento caiu. Pegue as peças da lista &quot;O que separar&quot; e toque no botão quando começar.</p>
+            <p className="mb-3 text-[14px] text-mid">O pagamento caiu. Pegue as peças da lista &quot;O que separar&quot; e toque no botão quando começar.</p>
             <button onClick={advanceStatus} disabled={updating} aria-busy={updating || undefined}
-              className="w-full rounded-xl bg-clay py-3 text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-clay-d active:scale-[0.98] disabled:opacity-50">
+              className="min-h-12 w-full rounded-xl bg-clay py-3 text-[15px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-clay-d active:scale-[0.98] disabled:opacity-50">
               {updating ? 'Salvando…' : 'Comecei a separar o pedido'}
             </button>
           </div>
@@ -1159,19 +1159,19 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           };
           return (
             <div className="border flex animate-fade-in flex-col gap-3 rounded-xl border-ink/20 bg-ink/5 px-5 py-4">
-              <p className="text-[13px] font-bold text-ink">Pedido sendo separado</p>
+              <p className="text-[15px] font-bold text-ink">Pedido sendo separado</p>
 
               {/* Forma de envio escolhida pelo cliente, não editável */}
               <div className="bg-white border border-mist flex items-center justify-between rounded-xl px-4 py-3 dark:bg-warm">
                 <div>
-                  <p className="mb-0.5 text-[10px] font-bold tracking-[0.12em] text-faint uppercase">
+                  <p className="mb-0.5 text-[13px] text-mid">
                     Envio escolhido pelo cliente
                   </p>
-                  <p className="text-[13px] font-semibold text-ink">
+                  <p className="text-[15px] font-semibold text-ink">
                     {CARRIER_LABELS[carrier] ?? shipping?.label ?? carrier}
                   </p>
                   {shipping?.estimatedDays !== undefined && !isPickup && (
-                    <p className="mt-0.5 text-[11px] text-faint">
+                    <p className="mt-0.5 text-[13px] text-mid">
                       Prazo: {shipping.estimatedDays === 0 ? 'hoje' : plural(shipping.estimatedDays, 'dia útil', 'dias úteis')}
                     </p>
                   )}
@@ -1184,29 +1184,29 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
               </div>
 
               {isPickup ? (
-                <p className="text-[12px] text-mid">
-                  O cliente vai retirar na loja. Quando ele buscar o pedido, clique em &quot;Confirmar retirada&quot;: o pedido fica como entregue e o cliente recebe o e-mail.
+                <p className="text-[14px] text-mid">
+                  O cliente vai buscar na loja. Quando ele levar o pedido, toque em &quot;Cliente retirou&quot;: o pedido fica como entregue e o cliente recebe o e-mail.
                 </p>
               ) : isUberDirect ? (
-                <p className="text-[11px] text-faint">
-                  Um motoboy Uber será solicitado assim que você clicar. Acompanhe o status em tempo real aqui no painel.
+                <p className="text-[14px] text-mid">
+                  Embalou? Toque em &quot;Chamar motoboy&quot; e a Uber manda alguém buscar o pacote. Você acompanha o caminho dele aqui.
                 </p>
               ) : isCorreiosCarrier ? (
                 <>
                   <CorreiosLabelCard orderId={order.id} user={user!} onCode={setTrackingFromLabel}
                     prePostagem={(order.delivery as { prePostagem?: PrePostagemView } | undefined)?.prePostagem} />
-                  <p className="text-[11px] text-faint">
+                  <p className="text-[13px] text-mid">
                     Cole a etiqueta no pacote. Quando os Correios pegarem o pacote, o pedido passa para Enviado
                     sozinho e o cliente recebe o e-mail com o rastreio. Se quiser adiantar, confirme abaixo.
                   </p>
                 </>
               ) : isManualCarrier ? (
-                <p className="text-[11px] text-faint">
+                <p className="text-[14px] text-mid">
                   Poste numa unidade da Jadlog e cole aqui o código de rastreio do comprovante
                   pra confirmar o despacho.
                 </p>
               ) : (
-                <p className="text-[11px] text-faint">
+                <p className="text-[14px] text-mid">
                   Forma de envio sem despacho automático. Combine a entrega com o cliente e informe
                   o código de rastreio, se houver.
                 </p>
@@ -1242,7 +1242,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                       autoComplete="off"
                       spellCheck={false}
                       maxLength={30}
-                      className="border border-mist bg-white w-full rounded-xl py-3 pr-[5.5rem] pl-4 font-mono text-[13px] tracking-wide focus:border-ink focus:outline-none dark:bg-warm"
+                      className="border border-mist bg-white w-full rounded-xl py-3.5 pr-[6rem] pl-4 font-mono text-[15px] tracking-wide focus:border-ink focus:outline-none dark:bg-warm"
                     />
                     <button
                       type="button"
@@ -1254,16 +1254,16 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                           setPasteFailed(true);
                         }
                       }}
-                      className="absolute top-1/2 right-1.5 h-9 -translate-y-1/2 rounded-full bg-warm px-3.5 text-[12px] font-semibold text-ink transition-colors hover:bg-mist"
+                      className="absolute top-1/2 right-1.5 h-10 -translate-y-1/2 rounded-full bg-warm px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-mist"
                     >
                       Colar
                     </button>
                   </div>
                   {pasteFailed && (
-                    <p className="text-[11px] text-faint">Não deu para ler a área de transferência. Toque e segure no campo para colar.</p>
+                    <p className="text-[13px] text-mid">Não deu para ler a área de transferência. Toque e segure no campo para colar.</p>
                   )}
                   {trackingCode.trim().length > 0 && !codeOk && (
-                    <p className="text-[11px] text-amber-600">
+                    <p className="text-[13px] text-amber-700 dark:text-amber-300">
                       {isCorreiosCarrier
                         ? 'Isso não parece um código dos Correios (formato esperado: AA123456789BR). Confere antes de continuar.'
                         : 'Código muito curto ou longo. Confere antes de continuar.'}
@@ -1273,7 +1273,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                     onClick={advanceStatus}
                     disabled={updating || !codeOk}
                     aria-busy={updating || undefined}
-                    className="w-full rounded-xl bg-ink py-3 text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50"
+                    className="min-h-12 w-full rounded-xl bg-ink py-3 text-[15px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50"
                   >
                     {updating ? 'Salvando…' : 'Confirmar despacho'}
                   </button>
@@ -1283,11 +1283,11 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                   onClick={() => dispatchDelivery()}
                   disabled={updating}
                   aria-busy={updating || undefined}
-                  className="w-full rounded-xl bg-ink py-3 text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50"
+                  className="min-h-12 w-full rounded-xl bg-ink py-3 text-[15px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50"
                 >
                   {updating
-                    ? (isPickup ? 'Salvando…' : 'Solicitando motoboy…')
-                    : (isPickup ? 'Confirmar retirada' : 'Solicitar motoboy Uber')}
+                    ? (isPickup ? 'Salvando…' : 'Chamando motoboy…')
+                    : (isPickup ? 'Cliente retirou' : 'Chamar motoboy')}
                 </button>
               )}
             </div>
@@ -1336,16 +1336,16 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             {order.delivery?.trackingCode && (
               <div className="flex items-center justify-between rounded-xl bg-warm px-3 py-2.5">
                 <div>
-                  <p className="mb-0.5 text-[10px] text-faint">Código de rastreio</p>
-                  <p className="font-mono text-[13px] font-bold text-ink">{order.delivery.trackingCode}</p>
+                  <p className="mb-0.5 text-[13px] text-mid">Código de rastreio</p>
+                  <p className="font-mono text-[15px] font-bold text-ink">{order.delivery.trackingCode}</p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1">
                   <button onClick={fixTrackingCode}
-                    className="text-[11px] font-semibold text-mid transition-colors hover:text-ink">
+                    className="min-h-11 rounded-lg px-2.5 text-[14px] font-semibold text-mid transition-colors hover:text-ink">
                     Corrigir
                   </button>
                   <button onClick={() => copy(order.delivery!.trackingCode!, 'tracking')}
-                    className="relative text-[11px] font-semibold text-clay transition-colors after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] hover:text-clay-d">
+                    className="min-h-11 rounded-lg px-2.5 text-[14px] font-semibold text-clay transition-colors hover:text-clay-d">
                     <SwapText show={copied === 'tracking' ? 'Copiado!' : 'Copiar'} options={['Copiar', 'Copiado!']} />
                   </button>
                 </div>
@@ -1353,30 +1353,35 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             )}
             {order.delivery?.trackingUrl && order.delivery?.carrier !== 'uber_direct' && (
               <a href={order.delivery.trackingUrl} target="_blank" rel="noopener noreferrer"
-                className="text-[12px] font-semibold text-clay hover:underline">
-                Rastrear envio
+                className="inline-flex min-h-11 items-center text-[14px] font-semibold text-clay hover:underline">
+                Ver onde o pacote está
               </a>
             )}
             {order.delivery?.labelUrl && (
               <a href={order.delivery.labelUrl} target="_blank" rel="noopener noreferrer"
-                className="border border-mist flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[12px] font-semibold text-mid transition-colors hover:bg-warm">
+                className="border border-mist flex min-h-12 w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[14px] font-semibold text-mid transition-colors hover:bg-warm">
                 Reimprimir etiqueta
               </a>
             )}
             {/* Correios fecha sozinho pelo rastreio: o botão fica de reserva, sem chamar atenção. */}
             <button onClick={advanceStatus} disabled={updating} aria-busy={updating || undefined}
-              className={`w-full rounded-xl py-3 text-[13px] font-bold transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-50 ${order.delivery?.carrier && isCorreios(order.delivery.carrier)
+              className={`min-h-12 w-full rounded-xl py-3 text-[15px] font-bold transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-50 ${order.delivery?.carrier && isCorreios(order.delivery.carrier)
                 ? 'border border-mist bg-paper text-ink hover:bg-warm' : 'bg-ink text-paper hover:bg-ink/80'}`}>
               {updating ? 'Salvando…' : order.delivery?.carrier && isCorreios(order.delivery.carrier) ? 'Já foi entregue? Confirmar entrega' : 'Confirmar entrega ao cliente'}
             </button>
 
-            {cancelDeliveryError && (
-              <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{cancelDeliveryError}</p>
-            )}
-            <button onClick={cancelDelivery} disabled={cancellingDelivery}
-              className="w-full py-1 text-[12px] font-semibold text-red-600 transition-colors hover:text-red-700 disabled:opacity-50">
-              {cancellingDelivery ? 'Cancelando…' : 'Cancelar entrega'}
-            </button>
+            {/* Ação que desfaz o envio: longe do botão principal (antes um
+                texto vermelho miúdo logo embaixo dele, fácil de tocar sem querer). */}
+            <div className="border-mist mt-3 flex flex-col gap-2 border-t pt-4">
+              {cancelDeliveryError && (
+                <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-600">{cancelDeliveryError}</p>
+              )}
+              <p className="text-[13px] text-mid">Deu algum problema com o envio? Cancele a entrega e o pedido volta para Separando.</p>
+              <button onClick={cancelDelivery} disabled={cancellingDelivery}
+                className="border min-h-11 w-full rounded-xl border-red-200 text-[14px] font-semibold text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10">
+                {cancellingDelivery ? 'Cancelando…' : 'Cancelar entrega'}
+              </button>
+            </div>
           </div>
         )}
 
@@ -1613,7 +1618,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           </div>
         </details>
 
-        <h2 className="mt-4 px-1 text-[12px] font-semibold tracking-wide text-faint uppercase">Outras ações</h2>
+        <h2 className="mt-6 px-1 font-sans text-[15px] font-semibold text-mid">Outras ações</h2>
 
         {/* ── Troca / devolução ── */}
         {order.status !== 'pending_payment' && order.status !== 'payment_expired' && order.status !== 'cancelled' && (
@@ -1624,8 +1629,8 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
               </p>
             )}
             <button onClick={() => setReturnModalOpen(true)}
-              className="border border-mist flex w-full items-center justify-center gap-1.5 rounded-xl py-3 text-[13px] font-semibold text-mid transition-colors hover:bg-warm">
-              <IconExchange size={14} /> Registrar troca ou devolução
+              className="border border-mist flex min-h-12 w-full items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-semibold text-ink transition-colors hover:bg-warm">
+              <IconExchange size={16} /> Registrar troca ou devolução
             </button>
           </div>
         )}
@@ -1639,7 +1644,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         {order.status !== 'cancelled' && order.status !== 'delivered' && (
           <div className="flex flex-col gap-2">
             <button onClick={handleCancelOrder} disabled={cancellingOrder}
-              className="border w-full rounded-xl border-red-200 bg-red-50 py-3 text-[13px] font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50">
+              className="border min-h-12 w-full rounded-xl border-red-200 bg-red-50 py-3 text-[14px] font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300">
               {cancellingOrder ? 'Cancelando…' : 'Cancelar este pedido'}
             </button>
           </div>
