@@ -9,6 +9,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { ChristmasHero } from '@/components/christmas/ChristmasHero';
 import { FimDeAno } from '@/components/christmas/FimDeAno';
+import { NeveAcumulada } from '@/components/christmas/NatalDecor';
 import { parseHolidayHours } from '@/lib/business-hours';
 import { storeWhatsapp } from '@/lib/whatsapp';
 import { pauseNotice } from '@/lib/salesPause';
@@ -228,7 +229,8 @@ export default async function HomePage() {
           PROPOSTA, uma frase e dois botões. Sem stats, sem grade.
           Fundo escuro como ponto final da página.
       ═══════════════════════════════════════════════════════════ */}
-      <section className="border-mist border-t bg-warm">
+      <section className="border-mist relative border-t bg-warm">
+        {xmas && <NeveAcumulada />}
         {/* Centralizado: alinhado à esquerda sobrava metade da faixa vazia. */}
         <div className="container-shop py-14 text-center sm:py-20">
           <p className="mb-6 text-[11px] font-semibold tracking-[0.24em] text-faint uppercase">

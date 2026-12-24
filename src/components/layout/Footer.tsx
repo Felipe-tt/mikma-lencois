@@ -10,7 +10,7 @@ import { storeWhatsapp } from '@/lib/whatsapp';
 import { displayPhone } from '@/lib/masks';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { MARCA_AVISO } from '@/lib/legal';
-import { PontoCruz } from '@/components/christmas/NatalDecor';
+import { NeveAcumulada, PontoCruz } from '@/components/christmas/NatalDecor';
 
 const BUILD_YEAR = Number(process.env.NEXT_PUBLIC_BUILD_YEAR) || 2026;
 
@@ -111,7 +111,8 @@ function FooterView({
   );
 
   return (
-    <footer className="theme-locked mt-auto overflow-hidden bg-ink text-paper">
+    <footer className="theme-locked relative mt-auto overflow-hidden bg-ink text-paper">
+      {christmas && <NeveAcumulada />}
 
       {/* ── Corpo ── */}
       <div className="container-shop py-14">

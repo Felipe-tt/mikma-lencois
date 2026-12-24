@@ -99,3 +99,22 @@ export function PontoCruz({ desenho, className = '' }: { desenho: keyof typeof D
     </svg>
   );
 }
+
+// Borda de neve acumulada: cada vão cai numa profundidade diferente, como
+// neve que escorregou de um beiral. Mais baixa que a antiga (só um lábio).
+const NEVE_FUNDOS = [9, 15, 7, 18, 11, 6, 16, 9, 13, 19, 8, 14, 7, 16, 10, 17];
+const NEVE_BORDA = NEVE_FUNDOS.map((d, i) => {
+  const w = 1200 / NEVE_FUNDOS.length;
+  return `Q${(i + 0.5) * w} ${8 + d} ${(i + 1) * w} 8`;
+}).join(' ');
+
+/** Neve acumulada pendurada na borda de cima de uma seção. Estática. */
+export function NeveAcumulada({ className = '' }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 1200 30" preserveAspectRatio="none"
+      className={`natal-neve-acumulada pointer-events-none absolute inset-x-0 top-0 block h-[14px] w-full sm:h-[22px] ${className}`}>
+      <path d={`M0 0V8 ${NEVE_BORDA} V0z`} fill="#FBFAF8" />
+      <path d={`M0 8 ${NEVE_BORDA}`} fill="none" stroke="#D5DEEA" strokeOpacity=".7" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
