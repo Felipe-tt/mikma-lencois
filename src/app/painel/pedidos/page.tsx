@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
 
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, where, limit } from 'firebase/firestore';
 import { callApi } from '@/lib/callApi';
@@ -15,6 +15,7 @@ import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
 import { CorreiosBatchBar } from '@/components/painel/CorreiosBatchBar';
 import Link from 'next/link';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { Toast } from '@/components/ui/Toast';
 import {
   IconAlert, IconBox, IconTruck, IconCheck, IconHourglass, IconX,
   IconSearch,
@@ -118,6 +119,9 @@ export default function PainelPedidos() {
   const stale = shownFilter !== null && shownFilter !== filter;
   const [dispatching, setDispatching] = useState<string | null>(null);
   const [updating, setUpdating] = useState<string | null>(null);
+  // Aviso depois de despachar daqui: o pedido sai da aba e a pessoa vê
+  // para onde ele foi (antes só sumia da lista).
+  const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
     return onSnapshot(
@@ -222,7 +226,7 @@ export default function PainelPedidos() {
   async function dispatch(orderId: string, forceOverspend = false) {
     setDispatching(orderId);
     try {
-      const { res, data: err } = await callApi<{ message: string }>('/api/delivery', {
+      const { res, data: err } = await callApi<{ message: string; status?: string }>('/api/delivery', {
         method: 'POST',
         body: { orderId, ...(forceOverspend ? { forceOverspend: true } : {}) },
       });
@@ -241,6 +245,8 @@ export default function PainelPedidos() {
           return;
         }
         await confirmDialog({ message: err.error ?? 'Não deu pra despachar. Abra o pedido pra ver os detalhes.', alertOnly: true });
+      } else {
+        setAviso(`Pedido #${orderId.slice(-8).toUpperCase()} foi para "${STATUS_LABEL[err.status ?? 'shipped'] ?? 'A caminho'}".`);
       }
     } catch {
       await confirmDialog({ message: 'Sem conexão. Tente de novo.', alertOnly: true });
@@ -292,6 +298,42 @@ export default function PainelPedidos() {
     }
     return list;
   }, [orders, customers, search]);
+
+  // Pedido que muda de status e sai da aba (despachado aqui ou em outro
+  // aparelho) não some de estalo: fica no lugar enquanto esmaece e encolhe
+  // um pouco, e só então sai. Troca de aba, busca ou lista nova chegando do
+  // servidor não animam nada.
+  const [saindo, setSaindo] = useState<{ order: Order; index: number }[]>([]);
+  const anterior = useRef<{ chave: string; lista: Order[] }>({ chave: '', lista: [] });
+  useLayoutEffect(() => {
+    const chave = `${shownFilter}|${filter}|${search}`;
+    const prev = anterior.current;
+    anterior.current = { chave, lista: filtered };
+    if (prev.chave !== chave) return;
+    const ids = new Set(filtered.map(o => o.id));
+    const sumiram = prev.lista.flatMap((order, index) => (ids.has(order.id) ? [] : [{ order, index }]));
+    if (sumiram.length === 0 || sumiram.length > 5) return;
+    setSaindo(s => [...s.filter(g => !sumiram.some(n => n.order.id === g.order.id)), ...sumiram]);
+  }, [filtered, shownFilter, filter, search]);
+  const linhas = useMemo(() => {
+    const ids = new Set(filtered.map(o => o.id));
+    const out = filtered.map(order => ({ order, sai: false }));
+    for (const g of [...saindo].sort((a, b) => a.index - b.index)) {
+      if (!ids.has(g.order.id)) out.splice(Math.min(g.index, out.length), 0, { order: g.order, sai: true });
+    }
+    return out;
+  }, [filtered, saindo]);
+  function animarSaida(el: HTMLDivElement | null, id: string) {
+    if (!el || el.dataset.saindo) return;
+    el.dataset.saindo = '1';
+    const fim = () => setSaindo(s => s.filter(g => g.order.id !== id));
+    if (typeof el.animate !== 'function') { fim(); return; }
+    const menos = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.animate(
+      menos ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.97)' }],
+      { duration: menos ? 120 : 180, easing: 'ease-in', fill: 'forwards' },
+    ).finished.then(fim, fim);
+  }
 
   const needActionCount  = active.filter(o => o.status === 'paid').length;
   const cancelledCount   = orders.filter(o => o.status === 'cancelled').length;
@@ -391,7 +433,7 @@ export default function PainelPedidos() {
       {/* Lista */}
       <div aria-busy={stale || undefined}
         className={`border border-mist divide-y divide-mist overflow-hidden rounded-xl transition-opacity duration-150 ${stale ? 'opacity-55' : ''}`}>
-        {filtered.length === 0 ? (
+        {linhas.length === 0 ? (
           <div className="px-6 py-16 text-center">
             <IconSearch size={32} className="mx-auto mb-3 text-mist" />
             <p className="text-sm text-faint">
@@ -409,10 +451,12 @@ export default function PainelPedidos() {
               </button>
             )}
           </div>
-        ) : filtered.map(order => (
+        ) : linhas.map(({ order, sai }) => (
           // Linha inteira clicável (link "esticado" por cima); botões de ação
-          // ficam acima dele com z-index.
-          <div key={order.id} className="bg-white relative px-5 py-4 transition-colors hover:bg-paper active:bg-warm dark:bg-warm [&_button]:relative [&_button]:z-[1]">
+          // ficam acima dele com z-index. Saindo: fora do toque e do leitor.
+          <div key={order.id} inert={sai || undefined} aria-hidden={sai || undefined}
+            ref={sai ? el => animarSaida(el, order.id) : undefined}
+            className="bg-white relative px-5 py-4 transition-colors hover:bg-paper active:bg-warm dark:bg-warm [&_button]:relative [&_button]:z-[1]">
 
             {/* Linha principal */}
             <div className="flex items-start justify-between gap-3">
@@ -537,6 +581,15 @@ export default function PainelPedidos() {
           </button>
         </div>
       )}
+
+      <Toast open={!!aviso} duration={4000} onTimeout={() => setAviso(null)} resetKey={aviso} className="above-panel-tabbar-toast fixed right-4 left-4 z-50 sm:right-6 sm:left-auto sm:w-auto">
+        {aviso && (
+          <div className="flex items-center gap-3 rounded-lg bg-ink px-5 py-3.5 text-[15px] font-semibold text-paper shadow-lg">
+            <IconCheck size={16} className="shrink-0" />
+            <span className="flex-1">{aviso}</span>
+          </div>
+        )}
+      </Toast>
     </div>
   );
 }

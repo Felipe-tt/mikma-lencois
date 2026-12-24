@@ -409,11 +409,11 @@ export default function EstoquePage() {
           <div className={`grid ${mode === 'dia' ? 'grid-cols-4' : 'grid-cols-3'} border border-mist bg-white divide-x divide-mist overflow-hidden rounded-xl text-[12.5px] font-semibold text-mid lg:flex lg:items-center dark:bg-warm`}>
             {mode === 'dia' && (
               <button onClick={() => setSubview(subview === 'lista' ? principal : 'lista')}
-                className="flex flex-col items-center justify-center gap-1 px-2 py-2.5 text-center leading-tight transition-colors hover:bg-warm hover:text-ink sm:flex-row sm:gap-1.5 sm:px-3.5">
+                className="flex flex-col items-center justify-center gap-1 px-1 py-2.5 text-center leading-tight transition-colors hover:bg-warm hover:text-ink sm:flex-row sm:gap-1.5 sm:px-3.5">
                 {subview !== 'lista' ? (
                   <><IconEdit size={13} /> <span><span className="sm:hidden">Corrigir</span><span className="hidden sm:inline">Corrigir número</span></span></>
                 ) : (
-                  <><IconImage size={13} /> {principal === 'mapa' ? 'Ver estoque' : 'Ver fotos'}</>
+                  <><IconImage size={13} /> <span className="whitespace-nowrap">{principal === 'mapa' ? 'Ver estoque' : 'Ver fotos'}</span></>
                 )}
               </button>
             )}
@@ -694,7 +694,13 @@ export default function EstoquePage() {
                         kind={action}
                         available={avail}
                         submitting={busy}
-                        onCancel={() => setActionFor(null)}
+                        // O botão que abriu o formulário volta a existir só
+                        // depois de fechar: o foco vai para ele no quadro
+                        // seguinte (antes caía no começo da página).
+                        onCancel={() => {
+                          setActionFor(null);
+                          requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-acao="${CSS.escape(`${item.id}:${action}`)}"]`)?.focus());
+                        }}
                         onConfirm={(qty, note) => {
                           if (action === 'venda') applyMovement(item, 'out', qty, note);
                           else if (action === 'entrada') applyMovement(item, 'in', qty, note);
@@ -711,7 +717,7 @@ export default function EstoquePage() {
                           ['entrada', 'Chegou mais de 1', <IconPlusCircle key="i" size={16} />],
                           ['correcao', 'Corrigir o número (contei e está diferente)', <IconEdit key="i" size={16} />],
                         ] as const).map(([kind, label, icon]) => (
-                          <button key={kind} onClick={() => setActionFor({ id: item.id, kind })} disabled={busy}
+                          <button key={kind} data-acao={`${item.id}:${kind}`} onClick={() => setActionFor({ id: item.id, kind })} disabled={busy}
                             className="border border-mist bg-paper flex min-h-12 items-center gap-2 rounded-xl px-4 text-left text-[14px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.98] disabled:opacity-50">
                             <span className="shrink-0 text-mid">{icon}</span> {label}
                           </button>

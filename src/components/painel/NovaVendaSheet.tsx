@@ -301,7 +301,10 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
               const image = images[item.productId];
               return (
                 <div key={item.id} className="flex flex-col gap-1">
-                  <p className="truncate px-0.5 text-[12px] font-semibold text-ink">{item.productName}</p>
+                  {/* Nome inteiro em até 2 linhas (cortado em uma, "Lençol Casal Ma…"
+                      não dizia qual era). Altura de 2 linhas sempre: as fotos
+                      da mesma fileira ficam alinhadas. */}
+                  <p title={item.productName} className="line-clamp-2 min-h-[2.5em] px-0.5 text-[13px] leading-tight font-semibold break-words text-ink">{item.productName}</p>
                   <button type="button" onClick={() => tap(item)}
                     className={`relative aspect-square overflow-hidden rounded-2xl border-2 transition-colors ${
                       delta < 0 ? 'border-red-500' : delta > 0 ? 'border-emerald-500' : 'border-mist'

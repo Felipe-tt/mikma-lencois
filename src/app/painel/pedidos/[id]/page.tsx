@@ -2,7 +2,7 @@
 import { SIZE_LABEL } from '@/lib/productOptions';
 
 import { plural } from '@/lib/plural';
-import { use, useCallback, useEffect, useMemo, useState } from 'react';
+import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { DinheiroDevolvido } from '@/components/painel/DinheiroDevolvido';
@@ -261,6 +261,11 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   // etiqueta for cancelada). Estável, para o efeito do cartão não repetir.
   const setTrackingFromLabel = useCallback((code: string) => setTrackingCode(code), []);
   const [pasteFailed, setPasteFailed] = useState(false);
+  // "Colado" no lugar de "Colar" por 1,5 s: antes o toque não dava sinal
+  // nenhum e a pessoa colava de novo para ter certeza.
+  const [pasted, setPasted] = useState(false);
+  const pastedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (pastedTimer.current) clearTimeout(pastedTimer.current); }, []);
   const [refunding, setRefunding] = useState(false);
   const [refundError, setRefundError] = useState<string | null>(null);
   const [restocking, setRestocking] = useState(false);
@@ -1249,14 +1254,20 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                       onClick={async () => {
                         try {
                           const text = await navigator.clipboard.readText();
-                          if (text.trim()) setTrackingCode(text.toUpperCase().replace(/\s+/g, '').slice(0, 30));
+                          if (text.trim()) {
+                            setTrackingCode(text.toUpperCase().replace(/\s+/g, '').slice(0, 30));
+                            setPasteFailed(false);
+                            setPasted(true);
+                            if (pastedTimer.current) clearTimeout(pastedTimer.current);
+                            pastedTimer.current = setTimeout(() => setPasted(false), 1500);
+                          }
                         } catch {
                           setPasteFailed(true);
                         }
                       }}
-                      className="absolute top-1/2 right-1.5 h-10 -translate-y-1/2 rounded-full bg-warm px-4 text-[14px] font-semibold text-ink transition-colors hover:bg-mist"
+                      className={`absolute top-1/2 right-1.5 h-10 -translate-y-1/2 rounded-full px-4 text-[14px] font-semibold transition-colors ${pasted ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-warm text-ink hover:bg-mist'}`}
                     >
-                      Colar
+                      <SwapText show={pasted ? 'Colado' : 'Colar'} options={['Colar', 'Colado']} />
                     </button>
                   </div>
                   {pasteFailed && (
