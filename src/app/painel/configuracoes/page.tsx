@@ -232,6 +232,24 @@ export default function ConfiguracoesPage() {
     setSaving(false); flashSaved();
   };
 
+  // Ctrl+S (⌘+S no Mac) salva, como em qualquer editor. Antes abria o
+  // "Salvar página como" do navegador, a reação que os dedos já têm.
+  const saveShortcut = useRef<() => void>(() => {});
+  useEffect(() => {
+    saveShortcut.current = () => {
+      if (tab !== 'equipe' && !saving && (dirty || precosPendentes)) void handleSave();
+    };
+  });
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 's') return;
+      e.preventDefault();
+      saveShortcut.current();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   if (loadError) return (
     <div className="mx-auto max-w-5xl">
       <PanelErrorState onRetry={() => window.location.reload()} />
@@ -332,7 +350,7 @@ export default function ConfiguracoesPage() {
               placeholder="Conforto direto da fábrica" />
             <F label="CNPJ"
               hint={!settings.storeCnpj ? 'Obrigatório no rodapé do site (Decreto 7.962/2013)' : isValidCnpj(settings.storeCnpj) ? 'CNPJ válido · aparece no rodapé' : 'CNPJ incompleto'}
-              value={settings.storeCnpj ?? ''} onChange={v => set('storeCnpj', maskCnpj(v))}
+              value={settings.storeCnpj ?? ''} mask={maskCnpj} onChange={v => set('storeCnpj', v)}
               placeholder="00.000.000/0000-00" maxLength={18} />
             <F label="Razão social" value={settings.nfeRazaoSocial ?? ''} onChange={v => set('nfeRazaoSocial', v)} maxLength={60}
               hint="Como está no cartão CNPJ. Aparece no rodapé junto do CNPJ e vai na nota fiscal." />
@@ -354,7 +372,7 @@ export default function ConfiguracoesPage() {
             <F label="Complemento (opcional)" autoComplete="address-line3" value={settings.storeComplement} onChange={v => set('storeComplement', v)} placeholder="Sala 2, fundos, etc." />
             <Row>
               <F label="Bairro" autoComplete="address-level3" value={settings.storeNeighborhood} onChange={v => set('storeNeighborhood', v)} placeholder="Centro" />
-              <F label="CEP" inputMode="numeric" autoComplete="postal-code" value={settings.storeCep} onChange={v => set('storeCep', maskCep(v))}
+              <F label="CEP" inputMode="numeric" autoComplete="postal-code" value={settings.storeCep} mask={maskCep} onChange={v => set('storeCep', v)}
                 placeholder="89000-000" maxLength={9}
                 hint={!settings.storeCep ? undefined : isValidCep(settings.storeCep) ? 'CEP válido' : 'CEP incompleto'} />
             </Row>
@@ -365,7 +383,7 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card icon="phone" title="Como te chamam?" desc="Formas de contato que aparecem no site" onPreview={() => setPreview('footer')}>
-            <F label="WhatsApp" type="tel" autoComplete="tel-national" value={settings.storePhone} onChange={v => set('storePhone', maskPhone(v))}
+            <F label="WhatsApp" type="tel" autoComplete="tel-national" value={settings.storePhone} mask={maskPhone} onChange={v => set('storePhone', v)}
               placeholder="(47) 99999-0000" maxLength={15}
               hint={!settings.storePhone ? 'Número principal de atendimento' : isValidPhone(settings.storePhone) ? 'Número principal de atendimento' : 'Telefone incompleto'} />
             <F label="Link do WhatsApp" type="url" value={settings.whatsappUrl ?? ''} onChange={v => set('whatsappUrl', v)}

@@ -4,6 +4,7 @@ import { parseBRL } from '@/lib/parseBRL';
 import React, { useId, useState } from 'react';
 import { IconStore, IconImage, IconBox, IconTruck, IconEdit, IconPin, IconPhone, IconClock, IconAlert, IconCheck, IconTrend, IconBolt, IconShield, IconRuler, IconGift, IconBell, IconCard, IconReceipt, IconSettings, IconInfo, IconX, IconInventory, IconMail } from '@/components/ui/Icon';
 import { PreviewButton } from '@/components/painel/PreviewModal';
+import { formatKeepingCaret, isDigit } from '@/components/painel/caret';
 
 /* ── Card container ────────────────────────────────────────────────────── */
 export const CARD_ICON_MAP: Record<string, React.FC<{ size?: number; className?: string }>> = {
@@ -68,8 +69,10 @@ function examplePlaceholder(p?: string) {
 // inputMode/type certos trazem o teclado certo no celular (números pro
 // CEP, telefone pro WhatsApp, @ pro e-mail); antes todo campo abria o
 // teclado de letras.
-export function F({ label, value, onChange, hint, placeholder, maxLength, type='text', inputMode, autoComplete }: {
+export function F({ label, value, onChange, hint, placeholder, maxLength, type='text', inputMode, autoComplete, mask }: {
   label:string; value:string; onChange:(v:string)=>void;
+  /** Máscara (CNPJ, CEP, telefone): aplicada sem o cursor pular para o fim. */
+  mask?: (v: string) => string;
   hint?:string; placeholder?:string; maxLength?:number; type?:string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   autoComplete?: string;
@@ -78,7 +81,10 @@ export function F({ label, value, onChange, hint, placeholder, maxLength, type='
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-mid">{label}</label>
-      <input id={id} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value} onChange={e=>onChange(e.target.value)}
+      <input id={id} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value}
+        onChange={e => onChange(mask
+          ? formatKeepingCaret(e.currentTarget, mask, isDigit, { prev: value, inputType: (e.nativeEvent as InputEvent).inputType })
+          : e.target.value)}
         placeholder={examplePlaceholder(placeholder)} maxLength={maxLength}
         {...(type === 'url' || type === 'email' ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
         className="panel-input placeholder:text-faint/60 placeholder:italic" />

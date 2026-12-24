@@ -1,4 +1,5 @@
 'use client';
+import { formatKeepingCaret } from '@/components/painel/caret';
 import { IconAlert, IconCoupons, IconInfo } from '@/components/ui/Icon';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
@@ -155,7 +156,7 @@ export default function CuponsPage() {
                 <input {...p} value={form.code} autoFocus
                   // Código não é palavra: sem corretor trocando "VERAO20" e já em maiúsculas no teclado.
                   autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="next" maxLength={30}
-                  onChange={e => setForm(f => ({ ...f, code: e.target.value.toUpperCase() }))}
+                  onChange={e => { const code = formatKeepingCaret(e.currentTarget, v => v.toUpperCase(), () => true); setForm(f => ({ ...f, code })); }}
                   placeholder="Ex: VERAO20, BEMVINDO10"
                   className="panel-input font-mono uppercase placeholder:font-sans placeholder:normal-case" />
               )}

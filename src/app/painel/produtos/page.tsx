@@ -17,6 +17,7 @@ import { CATEGORIES, SIZES, SIZE_LABEL } from '@/lib/productOptions';
 import { siteRuleFrom, type SitePriceRule } from '@/lib/sitePrice';
 import { BulkEditModal } from '@/components/seller/BulkEditModal';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
 
 // Onde a lista estava ao abrir um produto: na volta do "Editar", a tela
 // continua no mesmo ponto (antes voltava para o topo), com a mesma busca.
@@ -61,6 +62,8 @@ export default function PainelProdutosPage() {
   const [notice, setNotice] = useState('');
   const [rule, setRule] = useState<SitePriceRule | null>(null);
   const pendingScroll = useRef<number | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  useBuscaAtalho(searchRef);
   // Peças para vender de cada produto (estoque menos as separadas para pedidos).
   // null até o estoque carregar, para não piscar "sem estoque" na abertura.
   const [stock, setStock] = useState<Record<string, number> | null>(null);
@@ -276,6 +279,7 @@ export default function PainelProdutosPage() {
         <div className="relative min-w-0 flex-1">
           <svg aria-hidden="true" className="absolute top-1/2 left-3 -translate-y-1/2 text-faint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input
+            ref={searchRef}
             value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Buscar pelo nome"
             aria-label="Buscar produto"
@@ -284,8 +288,9 @@ export default function PainelProdutosPage() {
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            className="border border-mist bg-paper w-full rounded-xl py-2.5 pr-3 pl-9 text-sm focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none"
+            className="border border-mist bg-paper peer w-full rounded-xl py-2.5 pr-3 pl-9 text-sm focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none"
           />
+          <DicaAtalho />
         </div>
         <div className="grid grid-cols-[1fr_auto] gap-3 sm:flex">
           <Link
