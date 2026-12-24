@@ -52,6 +52,13 @@ describe('custos da Uber fora do pedido', () => {
     expect(delivery()).not.toHaveProperty('uberCanceledRides');
   });
 
+  it('corrida cancelada: o pedido volta com a transportadora escolhida, não sem nenhuma', async () => {
+    seed(ORDER, { status: 'shipped', items: [], selectedShipping: { carrier: 'uber_direct' }, delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_3' } });
+    expect(await applyUberStatus(ref(), 'del_3', 'canceled')).toBe(true);
+    expect(read(ORDER)?.status).toBe('preparing');
+    expect(delivery()).toMatchObject({ carrier: 'uber_direct', uberDirectDeliveryId: null });
+  });
+
   it('custo final da corrida: conferido uma vez e gravado nos custos', async () => {
     seed(ORDER, { status: 'delivered', items: [], delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1', uberLastStatus: 'delivered' } });
     seed(CUSTOS, { shippingCostCents: 1500 });
