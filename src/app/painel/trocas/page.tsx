@@ -27,8 +27,24 @@ import { BusyLabel } from '@/components/painel/BusyLabel';
 import { avisarEstoque } from '@/lib/avisarEstoque';
 
 const STATUS_LABEL: Record<ReturnStatus, string> = {
-  solicitada: 'Solicitada', aprovada: 'Aprovada', recusada: 'Recusada', concluida: 'Concluída',
+  solicitada: 'Nova, falta responder', aprovada: 'Aprovada', recusada: 'Recusada', concluida: 'Concluída',
 };
+/**
+ * O que fazer agora, em uma frase, para cada situação: antes o cartão
+ * mostrava só o selo e os botões, e quem não conhece o fluxo não sabia se
+ * era a vez da loja ou do cliente.
+ */
+function proximoPasso(r: ReturnRequest & Extras): string {
+  const tipo = r.type === 'troca' ? 'trocar' : 'devolver';
+  if (r.status === 'solicitada') return `O cliente quer ${tipo}. Leia o motivo e toque em Aprovar ou Recusar.`;
+  if (r.status === 'aprovada') {
+    if (r.devolverPor === 'loja' && !r.recebidaEm) return 'Esperando o cliente trazer as peças na loja. Quando chegarem, toque em "Recebi as peças na loja".';
+    if (r.recebidaEm) return 'As peças chegaram. Confira se estão boas e conclua aqui embaixo.';
+    return 'Esperando as peças voltarem. Quando chegarem, confira e conclua aqui embaixo.';
+  }
+  if (r.status === 'recusada') return 'Você recusou. O cliente já foi avisado, não precisa fazer mais nada.';
+  return r.type === 'devolucao' ? 'Concluída. Confira abaixo se o dinheiro já voltou para o cliente.' : 'Concluída. Não precisa fazer mais nada.';
+}
 const STATUS_BADGE: Record<ReturnStatus, string> = {
   solicitada: 'bg-amber-50 text-amber-700 border-amber-200',
   aprovada: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -37,7 +53,7 @@ const STATUS_BADGE: Record<ReturnStatus, string> = {
 };
 const FILTERS: { key: ReturnStatus | 'todas'; label: string }[] = [
   { key: 'todas', label: 'Todas' },
-  { key: 'solicitada', label: 'Solicitadas' },
+  { key: 'solicitada', label: 'Para responder' },
   { key: 'aprovada', label: 'Aprovadas' },
   { key: 'concluida', label: 'Concluídas' },
   { key: 'recusada', label: 'Recusadas' },
@@ -278,8 +294,8 @@ export default function TrocasPage() {
     <div className="mx-auto max-w-6xl">
       <div className="mb-6">
         <h1 className="font-display text-2xl font-normal text-ink">Trocas e devoluções</h1>
-        <p className="mt-1 text-[13px] text-faint">
-          Pedidas pelo cliente no site ou registradas por aqui a partir de um pedido.
+        <p className="mt-1 text-[14px] leading-snug text-mid">
+          Quando um cliente pede para trocar ou devolver, o pedido aparece aqui. Cada cartão diz o que fazer.
         </p>
       </div>
 
@@ -329,33 +345,34 @@ export default function TrocasPage() {
               <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`border rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${STATUS_BADGE[r.status]}`}>
+                    <span className={`border rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${STATUS_BADGE[r.status]}`}>
                       {STATUS_LABEL[r.status]}
                     </span>
-                    <span className="text-[11px] font-semibold text-mid uppercase">{r.type === 'troca' ? 'Troca' : 'Devolução'}</span>
-                    {r.createdBy === 'cliente' && <span className="text-[11px] text-faint">pedida pelo site</span>}
+                    <span className="text-[14px] font-bold text-ink">{r.type === 'troca' ? 'Troca' : 'Devolução'}</span>
+                    {r.createdBy === 'cliente' && <span className="text-[13px] text-mid">pedida pelo site</span>}
                     {/* Enquanto dá para mudar o caminho, os botões abaixo já mostram qual é. */}
-                    {extras(r).devolverPor && !podeMudarCaminho(r) && <span className="text-[11px] text-faint">· {DEVOLVE[extras(r).devolverPor!]}</span>}
+                    {extras(r).devolverPor && !podeMudarCaminho(r) && <span className="text-[13px] text-mid">· {DEVOLVE[extras(r).devolverPor!]}</span>}
                     {r.restocked && (
-                      <span className="flex items-center gap-1 text-[11px] text-emerald-700">
-                        <IconBox size={11} /> repôs estoque
+                      <span className="flex items-center gap-1 text-[13px] text-emerald-700 dark:text-emerald-400">
+                        <IconBox size={13} /> repôs estoque
                       </span>
                     )}
                   </div>
-                  <Link href={`/painel/pedidos/${r.orderId}`} className="relative mt-1 inline-block text-[13px] font-semibold text-clay after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:text-clay-d">
+                  <Link href={`/painel/pedidos/${r.orderId}`} className="relative mt-1 inline-block text-[14px] font-semibold text-clay after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:text-clay-d">
                     Pedido #{r.orderId.slice(-8).toUpperCase()}
                   </Link>
-                  {r.customerName && <span className="text-[13px] text-mid">, {r.customerName}</span>}
+                  {r.customerName && <span className="text-[14px] text-mid">, {r.customerName}</span>}
                 </div>
-                <span className="shrink-0 text-[11px] text-faint">{formatDateTime(r.createdAt)}</span>
+                <span className="shrink-0 text-[13px] text-mid">{formatDateTime(r.createdAt)}</span>
               </div>
 
-              <p className="mb-2 text-[13px] text-ink">{r.reason}</p>
+              <p className="mb-3 text-[15px] leading-snug font-semibold text-ink">{proximoPasso(extras(r))}</p>
+              <p className="mb-2 text-[15px] leading-snug text-ink"><span className="text-mid">O cliente disse:</span> {r.reason}</p>
               {(r as { fotos?: string[] }).fotos?.length ? (
                 <div className="mb-3"><ReturnPhotos paths={(r as { fotos?: string[] }).fotos} size={72} /></div>
               ) : null}
 
-              <ul className="mb-3 text-[12px] text-mid">
+              <ul className="mb-3 text-[14px] text-mid">
                 {r.items.map((it, i) => (
                   <li key={i}>
                     {it.quantity}× {it.productName}, {it.variant.size} · {it.variant.fabric}
@@ -367,12 +384,12 @@ export default function TrocasPage() {
               {r.status === 'solicitada' && (
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => setStatus(r, 'aprovada')} disabled={busyId === r.id} aria-busy={busyId === r.id || undefined}
-                    className="border flex min-h-11 items-center gap-1.5 rounded-full border-ink px-4 py-2 text-[11px] font-bold tracking-wide text-ink uppercase transition-[background-color,color,transform] duration-150 hover:bg-ink hover:text-paper active:scale-[0.97] disabled:opacity-50">
-                    <BusyLabel busy={busyId === r.id && recusando !== r.id} idle={<><IconCheck size={12} /> Aprovar</>} busyText="Aprovando…" />
+                    className="flex min-h-12 items-center gap-2 rounded-full bg-ink px-5 py-2 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.97] disabled:opacity-50">
+                    <BusyLabel busy={busyId === r.id && recusando !== r.id} idle={<><IconCheck size={16} /> Aprovar</>} busyText="Aprovando…" />
                   </button>
                   <button id={`recusar-${r.id}`} onClick={() => setRecusando(r.id)} disabled={busyId === r.id || recusando === r.id}
-                    className="border border-mist flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-bold tracking-wide text-mid uppercase transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50">
-                    <IconX size={12} /> Recusar
+                    className="border flex min-h-12 items-center gap-2 rounded-full border-mist-d px-5 py-2 text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50">
+                    <IconX size={16} /> Recusar
                   </button>
                 </div>
               )}
@@ -385,18 +402,18 @@ export default function TrocasPage() {
                   }} onConfirm={motivo => setStatus(r, 'recusada', motivo)} />
               )}
               {r.status === 'recusada' && (r as { motivoRecusa?: string }).motivoRecusa && (
-                <p className="mt-1 text-[12.5px] text-mid"><span className="font-semibold text-ink">Motivo da recusa:</span> {(r as { motivoRecusa?: string }).motivoRecusa}</p>
+                <p className="mt-1 text-[14px] text-mid"><span className="font-semibold text-ink">Motivo da recusa:</span> {(r as { motivoRecusa?: string }).motivoRecusa}</p>
               )}
 
               {podeMudarCaminho(r) && (
-                <div role="radiogroup" aria-label="Como as peças voltam" className="mb-2 flex flex-wrap items-center gap-1.5">
-                  <span className="mr-1 text-[11.5px] text-faint">Peças voltam:</span>
+                <div role="radiogroup" aria-label="Como as peças voltam" className="mb-3 flex flex-wrap items-center gap-2">
+                  <span className="w-full text-[14px] font-semibold text-ink">Como as peças voltam para a loja:</span>
                   {(['correios', 'uber', 'loja'] as const).map(v => {
                     const atual = (extras(r).devolverPor ?? 'correios') === v;
                     return (
                       <button key={v} type="button" role="radio" aria-checked={atual} disabled={busyId === r.id}
                         onClick={() => { if (!atual) void updateDoc(doc(db, 'returns', r.id), { devolverPor: v, updatedAt: serverTimestamp() }).catch(() => showToast('Não deu pra mudar agora.')); }}
-                        className={`border h-7 rounded-full px-2.5 text-[11.5px] transition-colors ${atual ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist text-mid hover:border-ink'}`}>
+                        className={`border min-h-11 rounded-full px-4 text-[14px] transition-colors ${atual ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist-d text-ink hover:border-ink'}`}>
                         {CAMINHO_LABEL[v]}
                       </button>
                     );
@@ -416,7 +433,7 @@ export default function TrocasPage() {
 
               {extras(r).novos?.length ? (
                 <div className="border border-mist mb-3 flex flex-col gap-1 rounded-xl px-4 py-3 text-[12.5px] text-mid">
-                  <p className="text-[10px] font-bold tracking-[0.12em] text-faint uppercase">Peça nova</p>
+                  <p className="text-[14px] font-bold text-ink">Peça nova</p>
                   {extras(r).novos!.map((n, i) => (
                     <p key={i} className="text-ink">{n.quantity}× {n.productName}, {n.variant.size}{n.variant.colorName ? ` · ${n.variant.colorName}` : ''}</p>
                   ))}
@@ -435,16 +452,16 @@ export default function TrocasPage() {
               )}
 
               {r.status === 'aprovada' && r.type === 'devolucao' && (
-                <p className="mb-2 text-[11.5px] text-faint">Só conclua depois de conferir as peças: ao concluir, o dinheiro volta para o cliente.</p>
+                <p className="mb-2 text-[14px] leading-snug text-mid">Só conclua depois de conferir as peças: ao concluir, o dinheiro volta para o cliente.</p>
               )}
               {r.status === 'aprovada' && (
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => concludeAndRestock(r, true)} disabled={busyId === r.id} aria-busy={busyId === r.id || undefined}
-                    className="flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[11px] font-bold tracking-wide text-paper uppercase transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
-                    <BusyLabel busy={busyId === r.id} idle={<><IconBox size={12} /> Concluir e repor estoque</>} busyText="Concluindo…" />
+                    className="flex min-h-12 items-center gap-2 rounded-full bg-ink px-5 py-2 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.97] disabled:opacity-50">
+                    <BusyLabel busy={busyId === r.id} idle={<><IconBox size={16} /> Concluir e repor estoque</>} busyText="Concluindo…" />
                   </button>
                   <button onClick={() => concludeAndRestock(r, false)} disabled={busyId === r.id}
-                    className="border border-mist min-h-11 rounded-full px-4 py-2 text-[11px] font-bold tracking-wide text-mid uppercase transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50">
+                    className="border min-h-12 rounded-full border-mist-d px-5 py-2 text-left text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50">
                     Concluir sem repor (item com defeito)
                   </button>
                 </div>

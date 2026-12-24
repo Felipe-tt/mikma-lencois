@@ -142,8 +142,8 @@ export default function PainelMensagens() {
     <div className="mx-auto max-w-6xl">
       <div className="mb-6">
         <h1 className="font-display text-2xl font-normal text-ink">Mensagens</h1>
-        <p className="mt-1 text-[13px] text-faint">
-          Responda e-mails de clientes direto pelo painel. As respostas chegam com o visual da loja.
+        <p className="mt-1 text-[14px] leading-snug text-mid">
+          E-mails que os clientes mandam para a loja. Toque numa conversa para ler e responder.
         </p>
       </div>
 
@@ -158,7 +158,7 @@ export default function PainelMensagens() {
         {/* ── Lista de conversas ── */}
         <div className={`border-mist flex w-full shrink-0 flex-col overflow-hidden border-r sm:w-[300px] ${selected ? 'hidden sm:flex' : ''}`}>
           <div className="border-mist shrink-0 border-b bg-warm px-4 py-3">
-            <p className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase">
+            <p className="text-[13px] font-semibold text-mid">
               {hasMore ? 'Conversas mais recentes' : `${conversations.length} conversa${conversations.length !== 1 ? 's' : ''}`}
             </p>
           </div>
@@ -167,8 +167,8 @@ export default function PainelMensagens() {
             {conversations.length === 0 ? (
               <div className="px-6 py-16 text-center">
                 <IconMail size={40} className="mx-auto mb-3 text-mist" />
-                <p className="mb-1 text-[13px] font-semibold text-ink">Nenhuma mensagem ainda</p>
-                <p className="text-[12px] text-faint">
+                <p className="mb-1 text-[15px] font-semibold text-ink">Nenhuma mensagem ainda</p>
+                <p className="text-[14px] leading-snug text-mid">
                   Quando alguém escrever para contato@mikma.com.br, a conversa aparece aqui.
                 </p>
               </div>
@@ -177,7 +177,7 @@ export default function PainelMensagens() {
                 <button
                   onClick={() => openConversation(conv)}
                   aria-current={selectedId === conv.id ? 'true' : undefined}
-                  className={`border-mist w-full border-b px-4 py-3.5 pr-12 text-left transition-colors ${
+                  className={`border-mist w-full border-b px-4 py-3.5 text-left transition-colors sm:pr-12 ${
                     selectedId === conv.id
                       ? 'bg-ink text-paper'
                       : 'hover:bg-warm active:bg-warm'
@@ -185,27 +185,27 @@ export default function PainelMensagens() {
                 >
                   <div className="mb-1 flex items-center gap-2">
                     {/* Avatar inicial */}
-                    <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${
                       selectedId === conv.id ? 'bg-paper/20 text-paper' : 'bg-mist text-mid'
                     }`}>
                       {(conv.customerName || conv.customerEmail)[0].toUpperCase()}
                     </div>
-                    <span className={`flex-1 truncate text-[13px] font-semibold ${
+                    <span className={`flex-1 truncate text-[15px] ${conv.unread ? 'font-bold' : 'font-semibold'} ${
                       selectedId === conv.id ? 'text-paper' : 'text-ink'
                     }`}>
                       {conv.customerName || conv.customerEmail}
                     </span>
                     {conv.unread && (
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-clay-l"><span className="sr-only">Não lida</span></span>
+                      <span className="shrink-0 rounded-full bg-clay px-2 py-0.5 text-[12px] font-semibold text-paper">Nova</span>
                     )}
                   </div>
-                  <p className={`truncate pl-8 text-[11px] ${
-                    selectedId === conv.id ? 'text-paper/60' : 'text-faint'
+                  <p className={`truncate pl-9 text-[14px] ${
+                    selectedId === conv.id ? 'text-paper/75' : 'text-mid'
                   }`}>
                     {conv.lastMessagePreview || '-'}
                   </p>
-                  <p className={`mt-1 pl-8 text-[10px] ${
-                    selectedId === conv.id ? 'text-paper/40' : 'text-faint/60'
+                  <p className={`mt-1 pl-9 text-[12px] ${
+                    selectedId === conv.id ? 'text-paper/60' : 'text-faint'
                   }`}>
                     {formatTsDateTime(conv.lastMessageAt)}
                   </p>
@@ -216,7 +216,7 @@ export default function PainelMensagens() {
                   disabled={deletingId === conv.id}
                   aria-label={`Excluir conversa com ${conv.customerName || conv.customerEmail}`}
                   title="Excluir conversa"
-                  className={`absolute top-1.5 right-1 flex h-11 w-11 items-center justify-center rounded-full opacity-100 transition-opacity focus-visible:opacity-100 disabled:opacity-60 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
+                  className={`absolute top-1.5 right-1 hidden h-11 w-11 items-center justify-center rounded-full opacity-100 transition-opacity focus-visible:opacity-100 disabled:opacity-60 sm:flex sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${
                     selectedId === conv.id
                       ? 'text-paper/50 hover:text-paper'
                       : 'text-faint hover:text-red-500'
@@ -415,11 +415,11 @@ function ConversationThread({
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] leading-tight font-semibold text-ink">
+          <p className="truncate text-[15px] leading-tight font-semibold text-ink">
             {conversation.customerName || conversation.customerEmail}
           </p>
           {conversation.customerName && (
-            <p className="truncate text-[11px] text-faint">{conversation.customerEmail}</p>
+            <p className="truncate text-[13px] text-mid">{conversation.customerEmail}</p>
           )}
         </div>
 
@@ -486,10 +486,10 @@ function ConversationThread({
         {showPreview && reply.trim() && (
           <div className="border-mist max-h-[280px] overflow-y-auto border-b">
             <div className="flex items-center justify-between bg-warm px-4 py-2">
-              <p className="text-[10px] font-bold tracking-[0.15em] text-faint uppercase">
-                Preview, como o cliente vai receber
+              <p className="text-[13px] font-semibold text-mid">
+                Assim o cliente vai receber
               </p>
-              <button onClick={() => setShowPreview(false)} className="text-[11px] text-faint hover:text-ink">
+              <button onClick={() => setShowPreview(false)} className="-my-2 min-h-11 px-2 text-[14px] font-semibold text-mid hover:text-ink">
                 Fechar
               </button>
             </div>
@@ -502,21 +502,21 @@ function ConversationThread({
 
         <div className="flex flex-col gap-2 p-3">
           {error && (
-            <p role="alert" className="flex items-center gap-1 text-[12px] font-medium text-red-700"><IconAlert size={11} />{error}</p>
+            <p role="alert" className="flex items-center gap-1.5 text-[14px] leading-snug font-medium text-red-700"><IconAlert size={14} className="shrink-0" />{error}</p>
           )}
 
           {/* Assunto (opcional, expansível) */}
           {showSubject ? (
             <div className="flex items-center gap-2">
-              <label htmlFor="msg-assunto" className="shrink-0 text-[10px] font-bold tracking-wide text-faint uppercase">Assunto</label>
+              <label htmlFor="msg-assunto" className="shrink-0 text-[14px] font-semibold text-mid">Assunto</label>
               <input
                 id="msg-assunto"
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
                 placeholder="Re: contato Mikma Lençóis"
-                className="border border-mist bg-white flex-1 rounded-xl px-2.5 py-1.5 text-[12px] text-ink focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
+                className="border border-mist bg-white min-w-0 flex-1 rounded-xl px-3 py-2 text-[16px] text-ink focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
               />
-              <button onClick={() => { setShowSubject(false); setSubject(''); }} className="text-[10px] text-faint hover:text-ink">
+              <button onClick={() => { setShowSubject(false); setSubject(''); }} className="min-h-11 shrink-0 px-1 text-[14px] text-mid hover:text-ink">
                 Remover
               </button>
             </div>
@@ -530,10 +530,10 @@ function ConversationThread({
             value={reply}
             onChange={e => setReply(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={finePointer ? `Escreva sua resposta… (${mac ? '⌘' : 'Ctrl'}+Enter para enviar)` : 'Escreva sua resposta…'}
+            placeholder={finePointer ? `Escreva aqui sua resposta… (${mac ? '⌘' : 'Ctrl'}+Enter para enviar)` : 'Escreva aqui sua resposta…'}
             aria-label="Sua resposta"
             rows={3}
-            className="border border-mist bg-white [field-sizing:content] max-h-64 min-h-[5.25rem] w-full resize-none rounded-xl px-3 py-2.5 text-[13px] text-ink placeholder:text-faint focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
+            className="border border-mist bg-white [field-sizing:content] max-h-64 min-h-[5.25rem] w-full resize-none rounded-xl px-3 py-2.5 text-[16px] leading-snug text-ink placeholder:text-faint focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-[14px] dark:bg-warm"
           />
 
           {/* Barra de ações */}
@@ -542,7 +542,7 @@ function ConversationThread({
               {!showSubject && (
                 <button
                   onClick={() => setShowSubject(true)}
-                  className="text-[11px] text-faint transition-colors hover:text-mid"
+                  className="min-h-11 text-[14px] text-mid transition-colors hover:text-ink"
                 >
                   + Assunto
                 </button>
@@ -550,9 +550,9 @@ function ConversationThread({
               {reply.trim() && (
                 <button
                   onClick={() => setShowPreview(v => !v)}
-                  className="text-[11px] text-faint transition-colors hover:text-mid"
+                  className="min-h-11 text-[14px] text-mid transition-colors hover:text-ink"
                 >
-                  {showPreview ? 'Ocultar preview' : 'Ver como vai ficar'}
+                  {showPreview ? 'Esconder' : 'Ver como fica'}
                 </button>
               )}
             </div>
@@ -561,7 +561,7 @@ function ConversationThread({
               onClick={handleSend}
               disabled={!reply.trim() || sending}
               aria-busy={sending || undefined}
-              className="flex min-h-11 items-center gap-2 rounded-full bg-clay px-5 py-2.5 text-[12px] font-bold tracking-wide text-paper uppercase transition-[background-color,opacity,transform] duration-150 hover:bg-clay-d active:scale-[0.97] disabled:opacity-40"
+              className="flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-clay px-6 py-2.5 text-[15px] font-semibold text-paper transition-[background-color,opacity,transform] duration-150 hover:bg-clay-d active:scale-[0.97] disabled:opacity-40"
             >
               <BusyLabel busy={sending} idle="Enviar" busyText="Enviando…" spinner="light" />
             </button>
@@ -647,10 +647,13 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
   return (
     <div className={`flex max-w-[88%] flex-col gap-1.5 ${isOut ? 'items-end self-end' : 'items-start self-start'} ${showHtml ? 'w-full' : ''}`}>
 
+      {/* Quem escreveu, em palavras: só a cor do balão não dizia isso. */}
+      <p className="px-1 text-[12px] font-semibold text-mid">{isOut ? 'Você respondeu' : 'Cliente escreveu'}</p>
+
       {/* Assunto (só inbound) */}
       {!isOut && (msg as { subject?: string }).subject && (
-        <p className="px-1 text-[10px] font-semibold tracking-[0.1em] text-faint uppercase">
-          {(msg as { subject?: string }).subject}
+        <p className="px-1 text-[12px] text-faint">
+          Assunto: {(msg as { subject?: string }).subject}
         </p>
       )}
 
@@ -669,7 +672,7 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
       {showHtml ? (
         <EmailHtmlFrame html={htmlContent!} onResize={onLayout} />
       ) : (
-        <div className={`rounded-2xl text-[13px] leading-relaxed ${
+        <div className={`rounded-2xl text-[15px] leading-relaxed ${
           isOut
             ? 'rounded-tl-2xl rounded-bl-md bg-ink px-4 py-3 text-paper'
             : 'bg-white border border-mist rounded-tr-2xl rounded-br-md px-4 py-3 text-ink dark:bg-warm'
@@ -717,7 +720,7 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
       )}
 
       <span className="flex items-center gap-3">
-        <span className="text-[10px] text-faint">{formatTsDateTime(msg.createdAt)}</span>
+        <span className="text-[12px] text-faint">{formatTsDateTime(msg.createdAt)}</span>
         {!isOut && attachments.length === 0 && <FetchAttachments convId={convId} msgId={msg.id} />}
       </span>
     </div>
