@@ -97,10 +97,10 @@ export function SeloTamanho({ tamanho, claro = false }: { tamanho: string; claro
 }
 
 /** Uma peça na lista: selo do tamanho, produto, resto da variação e o código. */
-export function LinhaPeca({ peca, detalhe, acao }: { peca: Pick<Peca, 'codigo' | 'produto' | 'variacao' | 'productId'>; detalhe?: string; acao?: { rotulo: string; onClick: () => void } }) {
+export function LinhaPeca({ peca, detalhe, acao, className = '' }: { peca: Pick<Peca, 'codigo' | 'produto' | 'variacao' | 'productId'>; detalhe?: string; acao?: { rotulo: string; onClick: () => void }; className?: string }) {
   const { tamanho, resto } = partesVariacao(peca.variacao);
   return (
-    <li className="flex items-center gap-3 py-3">
+    <li className={`flex items-center gap-3 py-3 ${className}`}>
       <FotoProduto productId={peca.productId} nome={peca.produto} detalhe={peca.variacao} />
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-[15.5px] leading-tight font-semibold text-ink">{peca.produto}</p>

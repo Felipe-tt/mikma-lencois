@@ -27,6 +27,9 @@ export function Etiquetar({ inicio }: { inicio?: EtiquetarInicio | null }) {
   const [escolhendo, setEscolhendo] = useState(false);
   const [sku, setSku] = useState(inicio?.sku ?? '');
   const [quantidade, setQuantidade] = useState(inicio?.quantidade ?? 1);
+  // Texto livre enquanto digita: apagar o número para escrever outro fazia
+  // o campo virar 1 na hora (e o 5 digitado em seguida virava 15).
+  const [qtdTexto, setQtdTexto] = useState<string | null>(null);
   const [existente, setExistente] = useState(inicio?.existente ?? false);
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState('');
@@ -138,8 +141,14 @@ export function Etiquetar({ inicio }: { inicio?: EtiquetarInicio | null }) {
           <div className="flex items-center justify-center gap-3">
             <button type="button" aria-label="Uma a menos" onClick={() => setQuantidade(q => Math.max(1, q - 1))}
               className="border-mist flex h-16 w-16 items-center justify-center rounded-full border-2 text-[28px] text-ink active:scale-95">−</button>
-            <input id="qtd-etiquetas" type="number" inputMode="numeric" min={1} max={200} value={quantidade}
-              onChange={e => setQuantidade(Math.max(1, Math.min(200, Math.floor(Number(e.target.value) || 1))))}
+            <input id="qtd-etiquetas" type="number" inputMode="numeric" min={1} max={200} value={qtdTexto ?? quantidade}
+              onFocus={e => e.currentTarget.select()}
+              onChange={e => {
+                setQtdTexto(e.target.value);
+                const n = Math.floor(Number(e.target.value));
+                if (e.target.value !== '' && Number.isFinite(n) && n >= 1) setQuantidade(Math.min(200, n));
+              }}
+              onBlur={() => setQtdTexto(null)}
               className="font-display tabular-nums h-16 w-24 [appearance:textfield] rounded-2xl bg-warm text-center !text-[32px] text-ink focus:outline-none [&::-webkit-inner-spin-button]:appearance-none" />
             <button type="button" aria-label="Uma a mais" onClick={() => setQuantidade(q => Math.min(200, q + 1))}
               className="border-mist flex h-16 w-16 items-center justify-center rounded-full border-2 text-[28px] text-ink active:scale-95">+</button>
