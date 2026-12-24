@@ -400,7 +400,7 @@ export default function EstoquePage() {
             {mode === 'contagem' ? 'Digite quantas peças você tem em mãos de cada item agora.'
               : subview === 'mapa' ? 'Tudo o que tem na loja, separado por tamanho. Toque numa pilha para ver a foto.'
               : subview === 'grade' ? 'Toque nas fotos abaixo pra registrar vendas e chegadas de mercadoria.'
-              : 'Lista completa dos produtos, com correção de número e histórico de cada um.'}
+              : 'Toque em Vendi 1 ou Chegou 1. Para outro número, toque em Corrigir o número.'}
           </p>
         </div>
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
@@ -509,9 +509,8 @@ export default function EstoquePage() {
 
       {mode === 'contagem' && (
         <div className="border mb-5 rounded-xl border-blue-100 bg-blue-50 px-4 py-3 text-[13px] text-blue-900">
-          Percorra a lista e digite quantas peças você tem <strong>fisicamente em mãos agora</strong> de cada item
-          (inclua as separadas pra pedidos já pagos: o sistema desconta essas peças sozinho ao salvar). Só o que
-          você mudar vai ser salvo, e fica registrado no histórico de cada item.
+          Conte as peças <strong>que estão na loja agora</strong> e digite o número de cada uma. Conte também as
+          já separadas para pedidos pagos. No fim, toque em Salvar contagem: só o que você mudou é salvo.
         </div>
       )}
 
