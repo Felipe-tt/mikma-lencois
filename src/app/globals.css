@@ -557,6 +557,17 @@ html.dark * { scrollbar-color: #3C3028 transparent; }
 }
 .painel-scope .chip {
   border-radius: var(--panel-radius-sm);
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* Mesmo motivo para os títulos pequenos (.eyebrow, .page-label): na loja
+   são 10px em caixa alta espaçada; no painel, letra normal e legível. */
+.painel-scope :is(.eyebrow, .page-label) {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 /* Qualquer bloco com borda cheia (cards, inputs, thumbs, tabelas) ganha

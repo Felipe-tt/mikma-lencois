@@ -306,6 +306,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
                       da mesma fileira ficam alinhadas. */}
                   <p title={item.productName} className="line-clamp-2 min-h-[2.5em] px-0.5 text-[13px] leading-tight font-semibold break-words text-ink">{item.productName}</p>
                   <button type="button" onClick={() => tap(item)}
+                    aria-label={`${item.productName}, ${variantLabel(item.variant)}: ${avail.toLocaleString('pt-BR')} em estoque`}
                     className={`relative aspect-square overflow-hidden rounded-2xl border-2 transition-colors ${
                       delta < 0 ? 'border-red-500' : delta > 0 ? 'border-emerald-500' : 'border-mist'
                     }`}>
@@ -318,7 +319,6 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
                     )}
                     {/* span e não div/p: dentro de <button> só cabe conteúdo de frase. */}
                     <span className="absolute inset-x-0 bottom-0 block bg-gradient-to-t from-black/80 to-transparent px-1.5 pt-4 pb-1.5 text-left">
-                      <span className="block truncate text-[11px] leading-tight text-white/85">{variantLabel(item.variant)}</span>
                       <span className="block text-[13px] leading-tight font-bold text-white">
                         {/* Estoque baixo em destaque */}
                         <span className={avail <= item.lowStockThreshold ? 'inline-block rounded-sm bg-amber-700 px-1.5 text-white' : undefined}>{avail.toLocaleString('pt-BR')} em estoque</span>
@@ -335,6 +335,9 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
                       </>
                     )}
                   </button>
+                  {/* Variação embaixo da foto, inteira: em cima dela, cortada
+                      numa linha, "Único · Malha · Az…" não dizia qual era. */}
+                  <p className="px-0.5 text-[13px] leading-snug break-words text-mid">{variantLabel(item.variant)}</p>
                 </div>
               );
             })}

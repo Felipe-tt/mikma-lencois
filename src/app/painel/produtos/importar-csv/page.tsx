@@ -501,7 +501,7 @@ export default function ImportarCsvPage() {
           <input ref={fileInputRef} type="file" accept=".csv,text/csv" onChange={handleCsvUpload} className="hidden" aria-label="Arquivo CSV" />
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="btn-primary self-start px-5 py-2.5 text-[11px] tracking-[0.08em] uppercase"
+            className="btn-primary min-h-12 self-start px-6 text-[15px] font-semibold"
           >
             Enviar CSV
           </button>
@@ -522,7 +522,7 @@ export default function ImportarCsvPage() {
               <button
                 onClick={saveStagingAsDrafts}
                 disabled={savingBatch}
-                className="btn-primary px-4 py-2 text-[11px] tracking-[0.08em] uppercase disabled:opacity-50"
+                className="btn-primary min-h-12 px-5 text-[15px] font-semibold disabled:opacity-50"
               >
                 {savingBatch ? 'Salvando...' : `Salvar ${staging.length} como rascunho`}
               </button>
@@ -530,7 +530,7 @@ export default function ImportarCsvPage() {
             <div className="border border-mist overflow-x-auto rounded-xl">
               <table className="w-full text-[12px]">
                 <thead>
-                  <tr className="bg-warm text-left text-[10px] tracking-wide text-faint uppercase">
+                  <tr className="bg-warm text-left text-[12px] font-semibold text-mid">
                     <th className="min-w-[180px] p-2">Nome</th>
                     <th className="min-w-[130px] p-2">Categoria</th>
                     <th className="min-w-[110px] p-2">Tamanho</th>
@@ -813,7 +813,7 @@ export default function ImportarCsvPage() {
                   <button
                     onClick={() => publishDraft(d.id)}
                     disabled={busy}
-                    className="btn-primary px-4 py-2 text-[11px] tracking-[0.08em] uppercase disabled:opacity-50"
+                    className="btn-primary min-h-12 px-5 text-[15px] font-semibold disabled:opacity-50"
                   >
                     {busy ? 'Aguarde...' : 'Publicar'}
                   </button>
