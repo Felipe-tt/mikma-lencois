@@ -42,6 +42,9 @@ export default async function SobrePage() {
 
   const whatsappLabel = s.aboutWhatsappLabel || 'Falar no WhatsApp';
   const whatsappHref = storeWhatsapp(s);
+  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    [s.storeAddress && [s.storeAddress, s.storeNumber].filter(Boolean).join(', '), s.storeNeighborhood, s.storeCity, s.storeState, s.storeCep].filter(Boolean).join(', '),
+  )}`;
 
   // LocalBusiness com horário de funcionamento — Google pode mostrar
   // isso direto no resultado de busca (e no Google Maps, se o negócio
@@ -135,7 +138,7 @@ export default async function SobrePage() {
                           <span className="bg-paper font-display tabular-nums relative z-10 mt-2 px-1 py-0.5 text-[1.05rem] leading-none font-normal text-clay">{item.year}</span>
                         </div>
                         <div className="flex-1 border-b border-mist/60 pb-7">
-                          <p className="mb-1.5 text-[11px] font-bold tracking-[0.12em] text-ink uppercase">{item.label}</p>
+                          <p className="mb-1 text-[15px] font-medium text-ink">{item.label}</p>
                           <p className="text-[14px] leading-relaxed text-mid">{item.desc}</p>
                         </div>
                       </div>
@@ -151,7 +154,7 @@ export default async function SobrePage() {
             <div className="border border-mist divide-y divide-mist overflow-hidden rounded-2xl">
               {stats.map(({ label, value }) => (
                 <div key={label} className="flex flex-col gap-1.5 px-6 py-5">
-                  <p className="text-[10.5px] font-bold tracking-[0.18em] text-faint uppercase">{label}</p>
+                  <p className="text-[13px] text-faint">{label}</p>
                   <p className="font-display text-[1.65rem] leading-tight font-normal text-ink">{value}</p>
                 </div>
               ))}
@@ -160,20 +163,27 @@ export default async function SobrePage() {
             <BusinessHoursCard businessHours={s.businessHours} timezone={s.businessHoursTimezone} holidayHours={s.holidayHours} />
 
             {s.storeAddress && (
-              <div className="border border-mist rounded-2xl px-6 py-5">
-                <p className="mb-3 text-[10.5px] font-bold tracking-[0.18em] text-faint uppercase">Endereço</p>
+              // O endereço abre no mapa: no celular, cai direto no app de
+              // mapas com a rota. Antes era só texto para copiar.
+              <a href={mapsHref} target="_blank" rel="noopener noreferrer"
+                className="border border-mist group block rounded-2xl px-6 py-5 transition-colors duration-150 hover:border-mist-d">
+                <p className="mb-2 text-[13px] text-faint">Endereço</p>
                 <address className="text-[14px] leading-relaxed text-mid not-italic">
                   {s.storeAddress}{s.storeNumber && `, ${s.storeNumber}`}{s.storeComplement && `, ${s.storeComplement}`}<br />
                   {s.storeNeighborhood && <>{s.storeNeighborhood} · </>}{s.storeCity}<br />
                   {s.storeCep && <>CEP {s.storeCep}</>}
                 </address>
-              </div>
+                <span className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink">
+                  Como chegar
+                  <svg aria-hidden="true" className="h-3.5 w-3.5 transition-transform duration-150 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" /></svg>
+                </span>
+              </a>
             )}
 
             {whatsappHref && <a href={whatsappHref} target="_blank" rel="noopener noreferrer"
               className="group flex items-center justify-between rounded-2xl bg-ink px-6 py-4 text-paper transition-colors duration-200 hover:bg-clay">
               <span className="text-[14px] font-semibold">{whatsappLabel}</span>
-              <svg aria-hidden="true" className="h-4 w-4 opacity-60 transition-opacity group-hover:opacity-100" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="h-4 w-4 opacity-60 transition-[opacity,translate] duration-150 ease-out group-hover:translate-x-0.5 group-hover:opacity-100 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
               </svg>
             </a>}

@@ -77,7 +77,7 @@ export function buildShipped(order: OrderDoc, name: string, now = new Date(), li
     ? addBusinessDays(now, days).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
     : null;
   const trackingBlock = code ? emailCallout(`
-      <p style="margin:0 0 4px;font-size:11px;color:#7A6656;text-transform:uppercase;letter-spacing:.08em;">Código de rastreio · ${escapeHtml(carrierLabel)}</p>
+      <p style="margin:0 0 4px;font-size:13px;color:#7A6656;">Código de rastreio · ${escapeHtml(carrierLabel)}</p>
       <p style="margin:0;font-family:monospace;font-size:18px;font-weight:bold;color:#1E1208;letter-spacing:.12em;">${escapeHtml(code)}</p>
       ${rastreioUrl ? `<p style="margin:8px 0 0;"><a href="${emailHref(rastreioUrl)}" style="font-size:13px;color:#9A4A28;text-decoration:none;font-weight:bold;">Rastrear envio</a></p>` : ''}`) : '';
   const html = emailLayout(`
@@ -214,7 +214,7 @@ export function buildPixPending(
           <tr><td align="center" style="padding-top:8px;font-size:12px;color:#705A48;">Abra o app do banco, escolha Pix, depois Ler QR Code, e aponte a câmera.</td></tr>
         </table>` : ''}
         ${emailCallout(`
-          <p style="margin:0 0 6px;font-size:11px;color:#7A6656;text-transform:uppercase;letter-spacing:.08em;">${qr ? 'Ou use o PIX copia e cola' : 'PIX copia e cola'}</p>
+          <p style="margin:0 0 6px;font-size:13px;color:#7A6656;">${qr ? 'Ou use o PIX copia e cola' : 'PIX copia e cola'}</p>
           <p style="margin:0;font-family:monospace;font-size:12px;color:#1E1208;word-break:break-all;line-height:1.5;">${escapeHtml(pix.copyPaste)}</p>
           ${expLabel ? `<p style="margin:10px 0 0;font-size:12px;color:#705A48;">Válido até ${expLabel}. Depois disso, gere um novo código na página do pedido.</p>` : ''}`)}
         ${emailParagraph(qr
