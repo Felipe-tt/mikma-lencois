@@ -32,6 +32,9 @@ function CookieBannerView({ pathname }: { pathname: string }) {
   const [reopened, setReopened] = useState(false); // aberto pelo link "Preferências de cookies"
   const [shown, setShown] = useState(false); // dispara a animação de entrada
   const [leaving, setLeaving] = useState(false); // mantém montado durante a saída
+  // Escolha de antes do clique: durante a saída o texto fica como estava
+  // (antes aparecia "Escolha atual: aceitar" no meio do sumiço).
+  const [frozen, setFrozen] = useState(status);
 
   useEffect(() => {
     const t = setTimeout(() => setReady(true), SHOW_DELAY_MS);
@@ -56,6 +59,7 @@ function CookieBannerView({ pathname }: { pathname: string }) {
   }, [wantOpen]);
 
   function choose(analytics: boolean) {
+    setFrozen(status);
     setConsent(analytics);
     setReopened(false);
     setShown(false);
@@ -69,6 +73,7 @@ function CookieBannerView({ pathname }: { pathname: string }) {
   // o aviso fica logo acima dela, sem cobrir o botão.
   const onProduct = pathname?.startsWith('/produtos/');
   const visible = shown && wantOpen;
+  const shownStatus = leaving ? frozen : status;
 
   return (
     <div
@@ -122,9 +127,9 @@ function CookieBannerView({ pathname }: { pathname: string }) {
                 Saiba mais
               </Link>
             </p>
-            {status !== 'unset' && (
+            {shownStatus !== 'unset' && (
               <p className="mt-2 text-[11.5px] text-ink/50">
-                Escolha atual: {status === 'granted' ? 'aceitar' : 'recusar'}. Você pode mudar quando
+                Escolha atual: {shownStatus === 'granted' ? 'aceitar' : 'recusar'}. Você pode mudar quando
                 quiser.
               </p>
             )}

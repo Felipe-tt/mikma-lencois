@@ -31,7 +31,7 @@ describe('aviso de fim de ano', () => {
   it('folhinha: dia da volta com o horário', () => {
     const n = holidayNotice(hours, at('2026-12-28T10:00:00-03:00'))!;
     expect(n.days).toEqual([]);
-    expect(n.back).toEqual({ date: '2027-01-04', day: 4, month: 'janeiro', weekday: 'segunda', hours: '8h às 18h' });
+    expect(n.back).toEqual({ date: '2027-01-04', day: 4, month: 'janeiro', weekday: 'segunda', ranges: ['8h às 18h'] });
   });
 
   it('no meio das férias: até quando, a volta e os pedidos', () => {
