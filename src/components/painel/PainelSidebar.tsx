@@ -34,7 +34,7 @@ export const NAV = [
   { href: '/painel/cupons',         label: 'Cupons',         desc: 'Descontos para clientes',                 Icon: IconCoupons },
   { href: '/painel/configuracoes',  label: 'Configurações',  desc: 'Textos e informações',                    Icon: IconSettings },
   { href: '/painel/manutencao',     label: 'Manutenção',     desc: 'Controle de acesso ao site',              Icon: IconMaintenance },
-  { href: '/painel/avaliacoes',     label: 'Avaliações',     desc: 'Moderar avaliações de clientes',          Icon: IconStar },
+  { href: '/painel/avaliacoes',     label: 'Avaliações',     desc: 'Aprovar o que clientes dizem',           Icon: IconStar },
   { href: '/painel/seguranca',      label: 'Segurança',      desc: 'Verificação em duas etapas',              Icon: IconShield },
 ];
 
@@ -42,10 +42,35 @@ export const NAV = [
 // dia) — o resto continua acessível pelo drawer. Ver PainelSidebarWrapper.
 export const TABBAR_NAV = [NAV[0], NAV[1], NAV[3], NAV[4], NAV[5]];
 
-export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
+/**
+ * Conversas não lidas, para o selo de Mensagens. Uma escuta só, no
+ * PainelSidebarWrapper, repassada ao menu do computador, ao menu do celular
+ * e à barra de baixo (antes cada menu abria a sua e a barra de baixo não
+ * mostrava nada: mensagem nova passava despercebida no celular).
+ */
+export function useUnreadConversations(): number {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    // Se falhar, some o selinho e nada mais. Com teto: o menu está em toda
+    // tela do painel, e e-mail que ninguém abre (spam) fazia cada abertura
+    // ler todas as não lidas.
+    return onSnapshot(
+      query(collection(db, 'conversations'), where('unread', '==', true), limit(UNREAD_MAX + 1)),
+      snap => setCount(snap.size),
+      err => console.error('[PainelSidebar] contador de mensagens:', err)
+    );
+  }, []);
+  return count;
+}
+
+/** "3", ou "99+" acima do teto. */
+export function unreadLabel(count: number): string {
+  return count > UNREAD_MAX ? `${UNREAD_MAX}+` : String(count);
+}
+
+export function PainelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => void; unreadCount?: number } = {}) {
   const pathname = usePathname();
   const { logout, user } = useAuth();
-  const [unreadCount, setUnreadCount] = useState(0);
   const uid = user?.uid;
 
   const [order, setOrder] = useState<string[] | null>(null);
@@ -141,17 +166,6 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
     return () => window.removeEventListener('keydown', onKey);
   }, [editing]);
 
-  useEffect(() => {
-    // Contador de não lidas: se falhar, some o selinho e nada mais. Com
-    // teto: o menu está em toda tela do painel, e e-mail que ninguém abre
-    // (spam) fazia cada abertura ler todas as não lidas.
-    return onSnapshot(
-      query(collection(db, 'conversations'), where('unread', '==', true), limit(UNREAD_MAX + 1)),
-      snap => setUnreadCount(snap.size),
-      err => console.error('[PainelSidebar] contador de mensagens:', err)
-    );
-  }, []);
-
   return (
     <aside aria-label="Menu do painel" className="bg-paper flex h-full w-64 shrink-0 flex-col border-r border-mist/70">
       {/* Brand */}
@@ -171,7 +185,7 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
         <a href="/" className="-ml-2 flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-warm">
           <BrandLogo alt="Mikma" className="h-7 w-auto object-contain" />
           <div className="h-4 w-px bg-mist" />
-          <span className="font-mono text-[9px] tracking-[0.22em] text-clay uppercase">Painel</span>
+          <span className="text-[14px] font-semibold text-clay">Painel</span>
         </a>
         <span className="flex items-center">
           <NotificationBell />
@@ -222,21 +236,25 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
                   aria-current={active ? 'page' : undefined}
                   className={`panel-nav-item ${active ? 'is-active' : ''}`}
                 >
-                  <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                  {/* No celular, letra e ícone maiores: quem usa lê sem óculos de
+                      perto. No computador fica como era, senão os 12 itens não
+                      cabem em notebook de tela baixa. */}
+                  <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors lg:h-8 lg:w-8 ${
                     active ? 'bg-clay/15 text-clay' : 'text-mid'
                   }`}>
-                    <Icon size={15} />
+                    <Icon size={18} className="lg:size-[15px]" />
                   </span>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="flex items-center gap-2 text-[13px] leading-tight font-semibold">
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5 lg:gap-0">
+                    <span className="flex items-center gap-2 text-[15px] leading-tight font-semibold lg:text-[13px]">
                       {label}
                       {href === '/painel/mensagens' && unreadCount > 0 && (
-                        <span className="rounded-full bg-clay px-1.5 py-0.5 text-[10px] leading-none font-bold text-paper">
-                          {unreadCount > UNREAD_MAX ? `${UNREAD_MAX}+` : unreadCount}
+                        <span className="rounded-full bg-clay px-1.5 py-0.5 text-[11px] leading-none font-bold text-paper lg:text-[10px]">
+                          {unreadLabel(unreadCount)}
+                          <span className="sr-only"> não lidas</span>
                         </span>
                       )}
                     </span>
-                    <span className="truncate text-[10px] leading-tight text-faint">{desc}</span>
+                    <span className="truncate text-[12.5px] leading-tight text-mid lg:text-[10px] lg:text-faint">{desc}</span>
                   </span>
                   {editing && (
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-faint">
@@ -253,24 +271,24 @@ export function PainelSidebar({ onClose }: { onClose?: () => void } = {}) {
       {/* Footer */}
       <div className="space-y-1 px-3 pt-2 pb-4">
         <div className="mb-2 rounded-xl bg-warm/60 px-3 py-2.5">
-          <p className="mb-0.5 text-[10px] font-semibold tracking-[0.1em] text-faint uppercase">Sessão</p>
-          <p className="truncate text-[11.5px] font-medium text-ink">{user?.email}</p>
+          <p className="mb-0.5 text-[12px] text-faint lg:text-[11px]">Você entrou como</p>
+          <p className="truncate text-[13px] font-medium text-ink lg:text-[11.5px]">{user?.email}</p>
         </div>
         {/* <a> normal, não <Link>, mesmo motivo do logo acima. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
           href="/"
-          className="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-[12px] text-mid transition-colors hover:bg-warm hover:text-ink"
+          className="flex min-h-12 items-center gap-2.5 rounded-xl px-3 py-2 text-[15px] text-mid transition-colors hover:bg-warm hover:text-ink lg:min-h-10 lg:gap-2 lg:text-[12px]"
         >
-          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <svg aria-hidden="true" width="16" height="16" className="lg:size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           Ver loja
         </a>
         <button
           type="button"
           onClick={logout}
-          className="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[12px] text-mid transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
+          className="flex min-h-12 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[15px] text-mid transition-colors hover:bg-red-50 hover:text-red-500 lg:min-h-10 lg:gap-2 lg:text-[12px] dark:hover:bg-red-500/10"
         >
-          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <svg aria-hidden="true" width="16" height="16" className="lg:size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           Sair da conta
         </button>
       </div>

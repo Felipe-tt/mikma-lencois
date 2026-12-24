@@ -2,9 +2,8 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { PainelSidebar, NAV, TABBAR_NAV } from './PainelSidebar';
+import { PainelSidebar, NAV, TABBAR_NAV, useUnreadConversations, unreadLabel } from './PainelSidebar';
 import { NotificationBell } from './NotificationBell';
-import { IconSettings } from '@/components/ui/Icon';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 
 // Gesto de abrir o menu arrastando da esquerda para a direita, de
@@ -35,6 +34,7 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const drawerRef = useRef<HTMLDivElement>(null);
+  const unread = useUnreadConversations();
 
   // Trocou de página: fecha o menu (ajuste no render, sem effect).
   const [lastPath, setLastPath] = useState(pathname);
@@ -119,7 +119,7 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
     <div className="painel-scope flex min-h-screen bg-warm" data-typing={typing ? '' : undefined}>
       {/* Sidebar desktop */}
       <div data-no-print className="sticky top-0 hidden h-screen self-start overflow-hidden lg:block">
-        <PainelSidebar />
+        <PainelSidebar unreadCount={unread} />
       </div>
 
       {/* Overlay mobile */}
@@ -145,26 +145,16 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
         data-state={open ? 'open' : 'closed'}
         className="overlay-panel fixed top-0 left-0 z-50 h-full overflow-hidden rounded-r-3xl shadow-modal lg:hidden"
       >
-        <PainelSidebar onClose={() => setOpen(false)} />
+        <PainelSidebar onClose={() => setOpen(false)} unreadCount={unread} />
       </div>
 
       {/* Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Mobile topbar — vidro fosco, gruda no topo */}
-        <header data-no-print className="panel-topbar flex h-14 items-center gap-3 px-4 lg:hidden">
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="-ml-2.5 flex h-11 w-11 items-center justify-center rounded-xl text-mid transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
-            aria-label="Abrir menu"
-            aria-expanded={open}
-            aria-controls="painel-menu"
-          >
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <path d="M3 6h18M3 12h18M3 18h18"/>
-            </svg>
-          </button>
-          <span className="font-display text-base text-ink">{currentTitle}</span>
+        {/* Topo do celular: só o nome da tela e o sino. O botão de três
+            risquinhos daqui abria o mesmo menu do "Menu" da barra de baixo:
+            dois botões iguais em lugares diferentes confundiam. */}
+        <header data-no-print className="panel-topbar flex h-14 items-center gap-3 px-5 lg:hidden">
+          <span className="font-display text-lg text-ink">{currentTitle}</span>
           <div className="ml-auto">
             <NotificationBell />
           </div>
@@ -187,23 +177,50 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
           inert={open}
           className={`panel-tabbar transition-[opacity,translate] duration-200 lg:hidden ${open ? 'pointer-events-none translate-y-3 opacity-0' : ''}`}
         >
+            {/* Ícone sempre com o nome embaixo, em letra legível. A aba atual
+                ganha um fundo atrás do ícone (antes era só a cor e um ponto de
+                4px, difícil de notar). */}
             {TABBAR_NAV.map(({ href, label, exact, Icon }) => {
               const active = isActive({ href, exact });
+              const badge = href === '/painel/mensagens' && unread > 0 ? unreadLabel(unread) : null;
               return (
-                <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`panel-tabbar-item active:scale-95 ${active ? 'is-active' : ''}`}>
-                  <Icon size={19} />
-                  <span className="text-[10px] leading-none font-semibold">{label}</span>
-                  <span className="panel-tabbar-dot" />
+                <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`panel-tabbar-item gap-0.5! py-1.5! active:scale-95 ${active ? 'is-active' : ''}`}>
+                  <TabIcon active={active} badge={badge}><Icon size={21} /></TabIcon>
+                  <span className={`text-[12px] leading-none ${active ? 'font-bold' : 'font-medium'}`}>
+                    {label}
+                    {badge && <span className="sr-only">, {badge} não lidas</span>}
+                  </span>
                 </Link>
               );
             })}
-            <button type="button" onClick={() => setOpen(true)} className={`panel-tabbar-item active:scale-95 ${moreActive ? 'is-active' : ''}`} aria-label="Mais opções" aria-expanded={open} aria-controls="painel-menu">
-              <IconSettings size={19} />
-              <span className="text-[10px] leading-none font-semibold">Mais</span>
-              <span className="panel-tabbar-dot" />
+            <button type="button" onClick={() => setOpen(true)} className={`panel-tabbar-item gap-0.5! py-1.5! active:scale-95 ${moreActive ? 'is-active' : ''}`} aria-label={moreActive ? `Menu, agora em ${currentTitle}` : "Menu"} aria-expanded={open} aria-controls="painel-menu">
+              <TabIcon active={moreActive} badge={null}>
+                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              </TabIcon>
+              {/* Fora da barra (Trocas, Cupons...) mostra o nome da tela atual:
+                  a pessoa sabe onde está e que veio pelo Menu. */}
+              <span className={`max-w-full truncate px-1 text-[12px] leading-none ${moreActive ? 'font-bold' : 'font-medium'}`}>
+                {moreActive ? currentTitle : 'Menu'}
+              </span>
             </button>
         </nav>
       </div>
     </div>
+  );
+}
+
+/** Ícone da barra de baixo, com fundo na aba atual e selo de contagem. */
+function TabIcon({ active, badge, children }: { active: boolean; badge: string | null; children: React.ReactNode }) {
+  return (
+    <span className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ${active ? 'bg-clay/12' : ''}`}>
+      {children}
+      {badge && (
+        <span aria-hidden="true" className="absolute -top-1 right-1 min-w-5 rounded-full bg-clay px-1 py-0.5 text-center text-[11px] leading-none font-bold text-paper ring-2 ring-paper">
+          {badge}
+        </span>
+      )}
+    </span>
   );
 }
