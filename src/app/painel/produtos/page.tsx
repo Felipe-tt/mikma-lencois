@@ -246,7 +246,7 @@ export default function PainelProdutosPage() {
     <div className="mx-auto max-w-6xl">
       <div className="mb-6">
         <h1 className="font-display sr-only text-2xl font-normal text-ink lg:not-sr-only">Produtos</h1>
-        <p className="mt-1 text-[13px] text-faint">Gerencie os produtos da sua loja. Produtos visíveis aparecem no site para os clientes.</p>
+        <p className="mt-1 text-[14px] text-mid">Todos os seus produtos. Os que estão <strong className="font-semibold text-ink">na loja</strong> aparecem no site; toque em Editar para mudar foto, preço ou nome.</p>
       </div>
 
       {draftName !== null && (
@@ -387,7 +387,7 @@ export default function PainelProdutosPage() {
 
                 {/* Name */}
                 <div className="min-w-0">
-                  <p className="line-clamp-1 text-sm leading-snug font-medium text-ink">{p.name}</p>
+                  <p className="line-clamp-2 text-[15px] leading-snug font-medium text-ink lg:line-clamp-1 lg:text-sm">{p.name}</p>
                   <p className="text-[13px] text-faint lg:hidden">{p.category} · <span className="font-semibold text-ink">{formatCurrency(p.price)}</span></p>
                   {stock && (
                     !(p.id in stock)
@@ -435,14 +435,15 @@ export default function PainelProdutosPage() {
                     >
                       <span className={`bg-white absolute top-0.5 left-0.5 h-5 w-5 rounded-full shadow-sm transition-transform duration-150 dark:bg-warm ${p.active ? 'translate-x-4' : 'translate-x-0'}`} />
                     </button>
-                    <span className={`text-[13px] font-semibold ${p.active ? 'text-ink' : 'text-faint'}`}>{p.active ? 'Na loja' : 'Escondido'}</span>
+                    <span className={`text-[14px] font-semibold ${p.active ? 'text-ink' : 'text-faint'}`}>{p.active ? 'Na loja' : 'Escondido'}</span>
                   </label>
 
                   <div className="flex items-center gap-1">
                     <Link
                       href={`/painel/produtos/${p.id}`}
                       onClick={rememberPlace}
-                      className="inline-flex min-h-11 items-center rounded-xl px-3 text-[12.5px] font-semibold text-clay transition-colors hover:bg-warm hover:text-clay-d active:bg-warm lg:min-h-9"
+                      // Com borda no celular: era só texto e não parecia botão.
+                      className="border inline-flex min-h-11 items-center rounded-xl border-clay-l/50 px-4 text-[14px] font-semibold text-clay-d transition-colors hover:bg-warm active:bg-warm lg:min-h-9 lg:border-transparent lg:px-3 lg:text-[12.5px] dark:text-clay"
                     >
                       Editar
                     </Link>
@@ -450,7 +451,7 @@ export default function PainelProdutosPage() {
                       onClick={() => deleteProduct(p.id, p.name)}
                       disabled={isBusy}
                       aria-label={`Apagar ${p.name}`}
-                      className="inline-flex min-h-11 items-center rounded-xl px-3 text-[12.5px] font-semibold text-faint transition-colors hover:bg-red-50 hover:text-red-700 active:bg-red-50 disabled:opacity-50 lg:min-h-9"
+                      className="inline-flex min-h-11 items-center rounded-xl px-3 text-[14px] font-semibold text-faint transition-colors hover:bg-red-50 hover:text-red-700 active:bg-red-50 disabled:opacity-50 lg:min-h-9 lg:text-[12.5px]"
                     >
                       {isBusy && busy?.action === 'apagar' ? 'Apagando…' : 'Apagar'}
                     </button>
