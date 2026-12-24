@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, where, limit } from 'firebase/firestore';
 import { callApi } from '@/lib/callApi';
@@ -10,6 +10,8 @@ import { diaBr, formatCurrency, formatQuando } from '@/lib/utils/format';
 import type { Order } from '@/types';
 import { PedidosSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { BusyLabel } from '@/components/painel/BusyLabel';
+import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
 import { CorreiosBatchBar } from '@/components/painel/CorreiosBatchBar';
 import Link from 'next/link';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
@@ -108,6 +110,8 @@ export default function PainelPedidos() {
     window.history.replaceState(window.history.state, '', url);
   }
   const [search, setSearch] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  useBuscaAtalho(searchRef);
   // Filtro da última resposta do servidor. Trocou de aba e a lista nova
   // ainda não chegou: a antiga fica apagada (e não parece já ser a nova).
   const [shownFilter, setShownFilter] = useState<string | null>(null);
@@ -361,6 +365,7 @@ export default function PainelPedidos() {
           {/* type=search: o teclado do celular troca o Enter por "Buscar"; o X
               nativo some (o do navegador é minúsculo) e entra um de 44px. */}
           <input
+            ref={searchRef}
             type="search"
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -371,10 +376,11 @@ export default function PainelPedidos() {
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            className="border border-mist bg-white w-full rounded-xl py-2.5 pr-11 pl-9 text-sm focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm [&::-webkit-search-cancel-button]:appearance-none"
+            className="border border-mist bg-white peer w-full rounded-xl py-2.5 pr-11 pl-9 text-sm focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm [&::-webkit-search-cancel-button]:appearance-none"
           />
+          {!search && <DicaAtalho className="right-3.5" />}
           {search && (
-            <button type="button" onClick={() => setSearch('')} aria-label="Limpar busca"
+            <button type="button" onClick={() => { setSearch(''); searchRef.current?.focus(); }} aria-label="Limpar busca"
               className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-faint transition-colors hover:text-ink">
               <IconX size={14} />
             </button>
@@ -462,9 +468,9 @@ export default function PainelPedidos() {
             {order.status === 'paid' && (
               <div className="border mt-3 flex flex-col gap-2.5 rounded-xl border-clay-l/20 bg-clay-l/5 p-3 sm:flex-row sm:items-center">
                 <p className="flex-1 text-[13px] text-ink"><strong>Pago.</strong> Pode separar as peças.</p>
-                <button onClick={() => markPreparing(order.id)} disabled={updating === order.id}
+                <button onClick={() => markPreparing(order.id)} disabled={updating === order.id} aria-busy={updating === order.id || undefined}
                   className="min-h-11 shrink-0 rounded-full bg-clay px-5 text-[13px] font-bold text-paper transition-[background-color,transform] hover:bg-clay-d active:scale-[0.97] disabled:opacity-50">
-                  {updating === order.id ? 'Atualizando…' : 'Comecei a separar'}
+                  <BusyLabel busy={updating === order.id} idle="Comecei a separar" busyText="Atualizando…" />
                 </button>
               </div>
             )}
@@ -487,9 +493,9 @@ export default function PainelPedidos() {
                   </p>
                 </div>
                 {order.delivery?.carrier === 'uber_direct' || order.delivery?.carrier === 'pickup' ? (
-                  <button onClick={() => dispatch(order.id)} disabled={dispatching === order.id}
+                  <button onClick={() => dispatch(order.id)} disabled={dispatching === order.id} aria-busy={dispatching === order.id || undefined}
                     className="min-h-11 shrink-0 rounded-full bg-ink px-5 text-[13px] font-bold text-paper transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
-                    {dispatching === order.id ? 'Enviando…' : order.delivery?.carrier === 'pickup' ? 'Cliente retirou' : 'Chamar motoboy'}
+                    <BusyLabel busy={dispatching === order.id} idle={order.delivery?.carrier === 'pickup' ? 'Cliente retirou' : 'Chamar motoboy'} busyText="Enviando…" />
                   </button>
                 ) : (
                   <Link href={`/painel/pedidos/${order.id}`}

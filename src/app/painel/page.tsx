@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { IconBox, IconMoney, IconCalendar, IconTrend, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { Rolling } from '@/components/ui/Rolling';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { PainelPushOptIn } from '@/components/painel/PainelPushOptIn';
 import { STATUS_PAGOS, vendasHojeEMes } from '@/lib/orders/relatorio';
@@ -226,8 +227,10 @@ export default function PainelDashboard() {
           <div key={k.label} className="panel-stat">
             <span className="panel-stat-icon mb-3"><k.Icon size={17} /></span>
             <p className="mb-1 text-[11px] font-semibold tracking-[0.12em] text-faint uppercase">{k.label}</p>
-            <p className="font-display text-2xl leading-none text-ink">
-              {k.fmt === 'c' ? formatCurrency(k.value) : k.value}
+            {/* Venda nova com o painel aberto: o número sobe rolando no lugar,
+                sem empurrar nada (antes trocava seco e a largura dançava). */}
+            <p className="font-display tabular-nums text-2xl leading-none text-ink">
+              <Rolling value={k.value}>{k.fmt === 'c' ? formatCurrency(k.value) : k.value}</Rolling>
             </p>
             <p className="mt-1 text-[12px] text-faint">{k.desc}</p>
           </div>
