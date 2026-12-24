@@ -74,7 +74,10 @@ export function FimDeAno({ businessHours, holidayHours, timeZone = 'America/Sao_
             <div className="min-w-0">
               <p className="text-[13px] font-medium text-mid">Voltamos</p>
               <p className="mt-0.5 text-[15px] leading-snug text-ink">{notice.back.day} de {notice.back.month}</p>
-              <p className="tabular-nums mt-0.5 text-[13px] leading-snug text-mid">{notice.back.hours}</p>
+              {/* Um turno por linha: numa linha só, "17h" quebrava sozinho. */}
+              <p className="tabular-nums mt-0.5 text-[13px] leading-snug text-mid">
+                {notice.back.ranges.map(r => <span key={r} className="block whitespace-nowrap">{r}</span>)}
+              </p>
             </div>
           </div>
         )}
