@@ -34,7 +34,7 @@ export const NAV = [
   { href: '/painel/cupons',         label: 'Cupons',         desc: 'Descontos para clientes',                 Icon: IconCoupons },
   { href: '/painel/configuracoes',  label: 'Configurações',  desc: 'Textos e informações',                    Icon: IconSettings },
   { href: '/painel/manutencao',     label: 'Manutenção',     desc: 'Controle de acesso ao site',              Icon: IconMaintenance },
-  { href: '/painel/avaliacoes',     label: 'Avaliações',     desc: 'Moderar avaliações de clientes',          Icon: IconStar },
+  { href: '/painel/avaliacoes',     label: 'Avaliações',     desc: 'Aprovar o que clientes dizem',           Icon: IconStar },
   { href: '/painel/seguranca',      label: 'Segurança',      desc: 'Verificação em duas etapas',              Icon: IconShield },
 ];
 
