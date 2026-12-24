@@ -3,9 +3,10 @@ import { IconMail, IconMessages, IconAlert, IconTrash } from '@/components/ui/Ic
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useMediaQuery } from '@/lib/hooks/useClientOnly';
+import { useClientValue, useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, limit } from 'firebase/firestore';
 import { callApi } from '@/lib/callApi';
+import { BusyLabel } from '@/components/painel/BusyLabel';
 import { db } from '@/lib/firebase/db';
 import { formatTsDateTime } from '@/lib/utils/format';
 import type { EmailMessage, EmailAttachment, Conversation } from '@/types';
@@ -281,6 +282,9 @@ function ConversationThread({
   const [reply, setReply] = useState('');
   // Dica do Ctrl+Enter só com mouse/teclado; no celular não faz sentido.
   const finePointer = useMediaQuery('(pointer: fine)');
+  // No Mac o atalho é ⌘+Enter (o Ctrl também funciona, mas ninguém tenta).
+  const mac = useClientValue(() => /Mac|iP(hone|ad|od)/.test(navigator.platform || navigator.userAgent), false);
+  const replyRef = useRef<HTMLTextAreaElement>(null);
   const [subject, setSubject] = useState('');
   const [showSubject, setShowSubject] = useState(false);
   const [sending, setSending] = useState(false);
@@ -345,6 +349,12 @@ function ConversationThread({
       setError(err instanceof Error ? err.message : 'Erro ao enviar. Tente novamente.');
     } finally {
       setSending(false);
+      // O botão desabilitado enquanto envia tira o foco da página: a próxima
+      // resposta começa de novo na caixa, sem precisar clicar nela. No
+      // celular, só se ela já tinha o foco (não abre o teclado sozinho).
+      if (finePointer || document.activeElement === replyRef.current) {
+        requestAnimationFrame(() => replyRef.current?.focus({ preventScroll: true }));
+      }
     }
   }
 
@@ -513,14 +523,17 @@ function ConversationThread({
           ) : null}
 
           {/* Textarea */}
+          {/* field-sizing: a caixa cresce com a resposta até ~10 linhas (onde
+              o navegador não sabe, continua com 3 linhas e rola). */}
           <textarea
+            ref={replyRef}
             value={reply}
             onChange={e => setReply(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={finePointer ? 'Escreva sua resposta… (Ctrl+Enter para enviar)' : 'Escreva sua resposta…'}
+            placeholder={finePointer ? `Escreva sua resposta… (${mac ? '⌘' : 'Ctrl'}+Enter para enviar)` : 'Escreva sua resposta…'}
             aria-label="Sua resposta"
             rows={3}
-            className="border border-mist bg-white w-full resize-none rounded-xl px-3 py-2.5 text-[13px] text-ink placeholder:text-faint focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
+            className="border border-mist bg-white [field-sizing:content] max-h-64 min-h-[5.25rem] w-full resize-none rounded-xl px-3 py-2.5 text-[13px] text-ink placeholder:text-faint focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
           />
 
           {/* Barra de ações */}
@@ -550,12 +563,7 @@ function ConversationThread({
               aria-busy={sending || undefined}
               className="flex min-h-11 items-center gap-2 rounded-full bg-clay px-5 py-2.5 text-[12px] font-bold tracking-wide text-paper uppercase transition-[background-color,opacity,transform] duration-150 hover:bg-clay-d active:scale-[0.97] disabled:opacity-40"
             >
-              {sending ? (
-                <>
-                  <span className="border h-3 w-3 animate-spin rounded-full border-white/40 border-t-white" />
-                  Enviando…
-                </>
-              ) : 'Enviar'}
+              <BusyLabel busy={sending} idle="Enviar" busyText="Enviando…" spinner="light" />
             </button>
           </div>
         </div>

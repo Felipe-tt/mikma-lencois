@@ -24,6 +24,10 @@ import { foldText } from '@/lib/text';
 import { avisarEstoque } from '@/lib/avisarEstoque';
 import { Toast } from '@/components/ui/Toast';
 import { SegmentPill } from '@/components/ui/SegmentPill';
+import { Rolling } from '@/components/ui/Rolling';
+import { SwapText } from '@/components/ui/SwapText';
+import { BusyLabel } from '@/components/painel/BusyLabel';
+import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
 
 type MovementLog = { type: 'in' | 'out' | 'adjust'; quantity: number; reason: string; date: string; by?: string; saleId?: string; source?: OrderStockSource };
 type InventoryItem = {
@@ -56,6 +60,8 @@ export default function EstoquePage() {
   const { user } = useAuth();
   const { items, loading, loadError } = useInventoryItems<InventoryItem>('estoque');
   const [search, setSearch] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  useBuscaAtalho(searchRef);
   const [mode, setMode] = useState<'dia' | 'contagem'>('dia');
   const visaoSalva = useClientValue(lerVisao, 'mapa');
   const [visaoEscolhida, setVisaoEscolhida] = useState<Principal | null>(null);
@@ -233,9 +239,23 @@ export default function EstoquePage() {
     applyMovement(item, 'in', 1, '');
   }
 
+  // "Avisar quando restar" salva ao sair do campo. Antes salvava calado (e
+  // uma falha sumia sem aviso): agora o rótulo vira "Salvo" por um instante,
+  // no mesmo lugar, e um erro aparece no aviso de baixo.
+  const [thresholdSaved, setThresholdSaved] = useState<string | null>(null);
+  const thresholdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   async function saveThreshold(item: InventoryItem, value: number) {
     if (!Number.isFinite(value) || value < 0 || value === item.lowStockThreshold) return;
-    await updateDoc(doc(db, 'inventory', item.id), { lowStockThreshold: value });
+    try {
+      await updateDoc(doc(db, 'inventory', item.id), { lowStockThreshold: value });
+      clearTimeout(thresholdTimer.current);
+      setThresholdSaved(item.id);
+      thresholdTimer.current = setTimeout(() => setThresholdSaved(null), 1600);
+    } catch (err) {
+      console.error('[estoque] aviso de estoque baixo', err);
+      setThresholdDraft(d => { const { [item.id]: _, ...rest } = d; return rest; });
+      showToast('Não deu pra salvar o aviso. Tenta de novo.');
+    }
   }
 
   const changedCount = useMemo(
@@ -497,8 +517,10 @@ export default function EstoquePage() {
         <div className="mb-4 flex items-center gap-3">
           <div className="relative flex-1">
             <svg aria-hidden="true" className="absolute top-1/2 left-3 -translate-y-1/2 text-faint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-            <input type="search" placeholder="Buscar produto..." aria-label="Buscar produto" value={search} onChange={e => setSearch(e.target.value)}
-              className="border border-mist bg-paper w-full rounded-xl py-2.5 pr-3 pl-9 text-sm focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none" />
+            <input ref={searchRef} type="search" placeholder="Buscar produto…" aria-label="Buscar produto" value={search} onChange={e => setSearch(e.target.value)}
+              enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
+              className="border border-mist bg-paper peer w-full rounded-xl py-2.5 pr-3 pl-9 text-sm focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none" />
+            <DicaAtalho />
           </div>
           {mode === 'dia' && lowCount > 0 && (
             <label className="border border-mist bg-paper flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2.5 text-[12px] text-mid select-none">
@@ -535,6 +557,18 @@ export default function EstoquePage() {
                     // em vez de grudar no que estava ("5" virava "57").
                     onFocus={e => e.currentTarget.select()}
                     enterKeyHint="next"
+                    data-contagem
+                    // O teclado do celular mostra "Próximo": agora ele leva ao
+                    // item de baixo, já selecionado (antes não fazia nada). No
+                    // último, vai para o Salvar.
+                    onKeyDown={e => {
+                      if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                      e.preventDefault();
+                      const todos = Array.from(document.querySelectorAll<HTMLInputElement>('input[data-contagem]'));
+                      const prox = todos[todos.indexOf(e.currentTarget) + 1];
+                      if (prox) { prox.focus(); prox.scrollIntoView({ block: 'nearest' }); }
+                      else document.getElementById('salvar-contagem')?.focus();
+                    }}
                     onChange={e => setCountDraft(d => ({ ...d, [item.id]: Number(e.target.value) }))}
                     className="border-mist bg-white tabular-nums h-11 w-14 border-y text-center font-bold text-ink focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm" />
                   <button type="button" onClick={() => setCountDraft(d => ({ ...d, [item.id]: val + 1 }))}
@@ -547,9 +581,10 @@ export default function EstoquePage() {
           {/* above-panel-tabbar: no celular fica acima da barra de baixo
               (antes "sticky bottom-4" nunca grudava, o main rolava junto). */}
           <div className="above-panel-tabbar pointer-events-none sticky z-10 flex justify-end px-4 py-3 [&>*]:pointer-events-auto">
-            <button onClick={saveCount} disabled={savingCount} aria-busy={savingCount}
+            <button id="salvar-contagem" onClick={saveCount} disabled={savingCount} aria-busy={savingCount}
               className="flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[13px] font-semibold text-paper shadow-lg transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
-              {savingCount ? <><span className="spinner" />Salvando…</> : `Salvar contagem${changedCount > 0 ? ` (${changedCount})` : ''}`}
+              <BusyLabel busy={savingCount} spinner="light" busyText="Salvando…"
+                idle={<span>Salvar contagem{changedCount > 0 && <> (<Rolling value={changedCount} className="tabular-nums" />)</>}</span>} />
             </button>
           </div>
         </div>
@@ -557,9 +592,11 @@ export default function EstoquePage() {
         <div className="flex flex-col gap-5">
           {groups.map((group) => (
             <div key={group.productId}>
-              <div className="mb-2 flex items-baseline justify-between px-0.5">
-                <p className="text-[13px] font-bold text-ink">{group.productName}</p>
-                <p className="text-[11px] text-faint">
+              {/* Nome quebra, a contagem não: antes "20" virar "19" mudava a
+                  quebra das duas linhas e a lista inteira pulava ao tocar em Vendi 1. */}
+              <div className="mb-2 flex items-baseline justify-between gap-3 px-0.5">
+                <p className="min-w-0 text-[13px] font-bold text-ink">{group.productName}</p>
+                <p className="tabular-nums shrink-0 text-[11px] whitespace-nowrap text-faint">
                   {group.list.length} {group.list.length === 1 ? 'variação' : 'variações'} · {(() => { const n = group.list.reduce((s, i) => s + available(i), 0); return plural(n, 'unidade disponível', 'unidades disponíveis'); })()}
                 </p>
               </div>
@@ -575,7 +612,7 @@ export default function EstoquePage() {
             return (
               <div key={item.id} className={`border ${low ? 'border-amber-200 bg-amber-50' : 'border-mist bg-paper'}`}>
                 {/* Linha compacta -- sempre visível, pensada pra polegar */}
-                <button onClick={() => setExpandedId(e => e === item.id ? null : item.id)}
+                <button onClick={() => setExpandedId(e => e === item.id ? null : item.id)} aria-expanded={expanded}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13.5px] font-semibold text-ink">{item.productName}</p>
@@ -583,7 +620,8 @@ export default function EstoquePage() {
                   </div>
                   {low && <IconAlert size={16} className="shrink-0 text-amber-600" />}
                   <div className="shrink-0 text-right leading-none">
-                    <p className={`text-xl font-bold ${low ? 'text-amber-600' : 'text-ink'}`}>{avail.toLocaleString('pt-BR')}</p>
+                    {/* "Vendi 1": o 5 desce rolando para 4, no lugar (antes trocava seco). */}
+                    <p className={`tabular-nums text-xl font-bold ${low ? 'text-amber-600' : 'text-ink'}`}><Rolling value={avail}>{avail.toLocaleString('pt-BR')}</Rolling></p>
                     <p className="mt-0.5 text-[9px] text-faint">disponível</p>
                   </div>
                   <svg aria-hidden="true" className={`shrink-0 text-faint transition-transform ${expanded ? 'rotate-180' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
@@ -592,11 +630,11 @@ export default function EstoquePage() {
                 {/* Ações rápidas -- 1 toque cobre o caso mais comum (vender/repor 1 unidade) */}
                 <div className="flex gap-2 px-4 pb-3">
                   <button onClick={() => quickSale(item)} disabled={busy}
-                    className="flex h-11 flex-1 items-center justify-center gap-1.5 bg-ink text-[13px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50">
+                    className="flex h-11 flex-1 items-center justify-center gap-1.5 bg-ink text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
                     <IconMinusCircle size={15} /> Vendi 1
                   </button>
                   <button onClick={() => quickRestock(item)} disabled={busy}
-                    className="border border-mist flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-mid transition-colors hover:bg-warm disabled:opacity-50" aria-label="Chegou 1 unidade">
+                    className="border border-mist flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-mid transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.94] disabled:opacity-50" aria-label="Chegou 1 unidade">
                     <IconPlusCircle size={17} />
                   </button>
                   <button onClick={() => setExpandedId(item.id)} disabled={busy}
@@ -613,8 +651,13 @@ export default function EstoquePage() {
                         <p className="text-lg font-bold text-mid">{item.reserved}</p>
                       </div>
                       <div className="bg-white border border-mist rounded-xl px-3 py-2.5 text-center dark:bg-warm">
-                        <p className="mb-1 text-[9.5px] font-bold tracking-wide text-faint uppercase">Avisar quando restar</p>
+                        <p className={`mb-1 text-[9.5px] font-bold tracking-wide uppercase transition-colors duration-150 ${thresholdSaved === item.id ? 'text-emerald-700 dark:text-emerald-400' : 'text-faint'}`}>
+                          <SwapText show={thresholdSaved === item.id ? 'Salvo' : 'Avisar quando restar'} options={['Avisar quando restar', 'Salvo']} />
+                        </p>
                         <input type="number" min={0} inputMode="numeric" value={threshold}
+                          onFocus={ev => ev.currentTarget.select()}
+                          enterKeyHint="done"
+                          onKeyDown={ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.currentTarget.blur(); } }}
                           aria-label={`Avisar quando restar, ${item.productName}, ${variantLabel(item.variant)}`}
                           onChange={ev => setThresholdDraft(d => ({ ...d, [item.id]: Number(ev.target.value) }))}
                           onBlur={ev => saveThreshold(item, Number(ev.target.value))}
@@ -731,18 +774,25 @@ function InlineActionForm({ item, kind, available, submitting, onCancel, onConfi
     : 'Ex: recontagem de terça-feira (opcional)';
 
   return (
-    <div className="border bg-white flex flex-col gap-2.5 rounded-xl border-clay-l/30 p-3 dark:bg-warm">
+    // Formulário de verdade: Enter no número ou na observação confirma, Esc
+    // cancela (antes só o toque nos botões fazia algo).
+    <form onSubmit={e => { e.preventDefault(); if (!submitting) onConfirm(qty, note); }}
+      onKeyDown={e => { if (e.key === 'Escape' && !submitting) { e.preventDefault(); onCancel(); } }}
+      className="border bg-white flex flex-col gap-2.5 rounded-xl border-clay-l/30 p-3 dark:bg-warm">
       <p className="text-[12px] font-bold text-ink">{title}</p>
       <div className="flex gap-2">
         <div className="w-24 shrink-0">
           <label htmlFor={qtyId} className="mb-1 block text-[10px] font-semibold text-mid">{qtyLabel}</label>
           <input id={qtyId} type="number" min={0} inputMode="numeric" value={qty} autoFocus disabled={submitting}
+            // Abre com o número selecionado: digitar 3 troca o 1 por 3 (antes virava 13).
+            onFocus={e => e.currentTarget.select()}
+            enterKeyHint="done"
             onChange={e => setQty(Number(e.target.value))}
             className="border w-full rounded-xl border-clay-l/40 py-2 text-center font-bold focus:outline-none disabled:opacity-50" />
         </div>
         <div className="flex-1">
           <label htmlFor={noteId} className="mb-1 block text-[10px] font-semibold text-mid">Observação</label>
-          <input id={noteId} type="text" value={note} onChange={e => setNote(e.target.value)} placeholder={placeholder} disabled={submitting}
+          <input id={noteId} type="text" value={note} onChange={e => setNote(e.target.value)} placeholder={placeholder} disabled={submitting} enterKeyHint="done"
             className="border border-mist w-full rounded-xl px-2.5 py-2 text-sm focus:ring-2 focus:ring-clay-l/20 focus:outline-none disabled:opacity-50" />
         </div>
       </div>
@@ -750,14 +800,14 @@ function InlineActionForm({ item, kind, available, submitting, onCancel, onConfi
         <p className="text-[11px] text-faint">Disponível hoje: {available} unidade{available === 1 ? '' : 's'}</p>
       )}
       <div className="mt-0.5 flex gap-2">
-        <button onClick={() => onConfirm(qty, note)} disabled={submitting}
-          className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-ink py-2.5 text-[12px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50">
-          <IconCheck size={12} /> {submitting ? 'Salvando...' : 'Confirmar'}
+        <button type="submit" disabled={submitting} aria-busy={submitting || undefined}
+          className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-ink py-2.5 text-[12px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50">
+          <IconCheck size={12} /> {submitting ? 'Salvando…' : 'Confirmar'}
         </button>
-        <button onClick={onCancel} disabled={submitting} className="border border-mist flex-1 rounded-xl py-2.5 text-[12px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-50">
+        <button type="button" onClick={onCancel} disabled={submitting} className="border border-mist flex-1 rounded-xl py-2.5 text-[12px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-50">
           Cancelar
         </button>
       </div>
-    </div>
+    </form>
   );
 }
