@@ -63,6 +63,22 @@ export function FimDeAno({ businessHours, holidayHours, timeZone = 'America/Sao_
           )}
         </div>
 
+        {/* Sem dias especiais: a folhinha do dia da volta ocupa o lado vazio. */}
+        {notice.days.length === 0 && notice.back && (
+          <div className="mt-5 flex items-center gap-4 border-t border-ink/10 pt-4 lg:mt-0 lg:w-[300px] lg:shrink-0 lg:self-stretch lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+            <time dateTime={notice.back.date} className="border bg-paper flex w-[72px] shrink-0 flex-col overflow-hidden rounded-lg border-ink/15 text-center shadow-[0_1px_0_rgba(0,0,0,0.04)]">
+              <span className="bg-clay py-1 text-[10px] font-semibold tracking-[0.14em] text-paper uppercase">{notice.back.month.slice(0, 3)}</span>
+              <span className="font-display tabular-nums pt-1.5 text-[2rem] leading-none text-ink">{notice.back.day}</span>
+              <span className="pt-1 pb-2 text-[11px] text-mid">{notice.back.weekday}</span>
+            </time>
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-mid">Voltamos</p>
+              <p className="mt-0.5 text-[15px] leading-snug text-ink">{notice.back.day} de {notice.back.month}</p>
+              <p className="tabular-nums mt-0.5 text-[13px] leading-snug text-mid">{notice.back.hours}</p>
+            </div>
+          </div>
+        )}
+
         {notice.days.length > 0 && (
           <div className="mt-5 border-t border-ink/10 pt-4 lg:mt-1 lg:w-[300px] lg:shrink-0 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
             <h3 className="font-sans text-[13px] font-medium text-mid">Dias com horário diferente</h3>

@@ -48,6 +48,8 @@ export interface HolidayNotice {
   orders: string;
   /** Dias marcados fora das férias: horário especial ou fechado. */
   days: { date: string; label: string; hours: string; closed: boolean }[];
+  /** Dia da volta das férias, para a folhinha ao lado do texto. */
+  back: { date: string; day: number; month: string; weekday: string; hours: string } | null;
 }
 
 /** Aviso do fim de ano para o instante `at`, ou null fora da temporada. */
@@ -107,5 +109,9 @@ export function holidayNotice(hours: BusinessHours, at: Date, timeZone = 'Americ
       hours: t.hours.closed ? 'fechado' : t.hours.ranges.map(r => `${shortTime(r.open)} às ${shortTime(r.close)}`).join(', '),
     }));
 
-  return { now: nowText, season: [breakText, backText].filter(Boolean).join(' '), orders, days };
+  const back = pause?.back && backHours && !backHours.closed
+    ? { date: pause.back, day: Number(pause.back.slice(8, 10)), month: MONTH[Number(pause.back.slice(5, 7)) - 1], weekday: weekday(pause.back), hours: backHours.ranges.map(r => `${shortTime(r.open)} às ${shortTime(r.close)}`).join(' e ') }
+    : null;
+
+  return { now: nowText, season: [breakText, backText].filter(Boolean).join(' '), orders, days, back };
 }

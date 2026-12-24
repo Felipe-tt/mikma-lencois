@@ -121,10 +121,11 @@ export default async function HomePage() {
           {trustItems.length > 0 && (
             <div className="py-5 sm:py-6">
               {/* Celular: grade 2x2 alinhada (antes quebrava linha no meio). */}
-              <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-0 sm:gap-y-4">
+              {/* Computador: colunas iguais na largura toda (antes sobrava um terço vazio à direita). */}
+              <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none sm:gap-0">
                 {trustItems.map((t, i) => (
-                  <div key={t} className="flex min-w-0 items-center">
-                    <div className="flex min-w-0 items-center gap-2.5 sm:pr-10">
+                  <div key={t} className="flex min-w-0 items-center sm:justify-center sm:border-l sm:border-faint-l sm:px-4 sm:first:border-l-0">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <span className="shrink-0 text-mid">
                         {i === 0 && (
                           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -149,9 +150,6 @@ export default async function HomePage() {
                       </span>
                       <span className="text-[12px] leading-snug font-medium tracking-[0.02em] text-ink/80">{t}</span>
                     </div>
-                    {i < trustItems.length - 1 && (
-                      <span className="mr-10 hidden h-4 w-px shrink-0 bg-faint-l sm:block" />
-                    )}
                   </div>
                 ))}
               </div>
