@@ -696,14 +696,20 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
         </p>
       )}
 
-      {/* Remetente sem SPF/DKIM/DMARC: o From pode ser falso. */}
+      {/* Remetente sem SPF/DKIM/DMARC: o From pode ser falso. A frase diz o
+          que fazer; a sigla fica só no detalhe, para quem cuida do site. */}
       {!isOut && msg.senderAuth === 'fail' && (
-        <p role="alert" className="border rounded-lg border-red-300 bg-red-50 px-3 py-2 text-[12px] font-semibold text-red-700 dark:bg-red-950 dark:text-red-200">
-          Atenção: o remetente não passou na verificação (SPF/DKIM/DMARC). Pode não ser o cliente. Não altere pedido, dados nem pagamento por esta mensagem.
-        </p>
+        <div role="alert" className="border rounded-lg border-red-300 bg-red-50 px-3 py-2.5 text-[14px] leading-snug text-red-800 dark:bg-red-950 dark:text-red-200">
+          <p className="font-semibold">Cuidado: pode não ter sido o cliente que mandou este e-mail.</p>
+          <p className="mt-1">Não mude pedido, endereço, dados nem pagamento por causa dele. Na dúvida, fale com o cliente pelo telefone do pedido.</p>
+          <details className="mt-1.5 text-[13px]">
+            <summary className="cursor-pointer underline underline-offset-2">Detalhes para quem cuida do site</summary>
+            <p className="mt-1">O e-mail não passou na checagem de remetente (SPF, DKIM ou DMARC). O endereço de quem enviou pode ser falso.</p>
+          </details>
+        </div>
       )}
       {!isOut && msg.senderAuth === 'none' && (
-        <p className="px-1 text-[10px] text-faint">Remetente não verificado</p>
+        <p className="px-1 text-[13px] text-faint">Não deu para confirmar quem mandou este e-mail.</p>
       )}
 
       {/* Corpo. O HTML de quem escreveu fica num quadro sem scripts, com o

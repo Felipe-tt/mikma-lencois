@@ -24,12 +24,12 @@ export function GatewayFeesCard({ settings, set, isAdmin, onReprice }: {
     <Card icon="card" title="Taxas da AbacatePay" desc="O que a AbacatePay desconta de cada venda. Repassando, a loja recebe o valor cheio">
       {settings.abacateFeeNotice && (
         <div role="status" className="border flex items-start justify-between gap-3 rounded-xl border-amber-200 bg-amber-50 px-3.5 py-3 dark:border-amber-900 dark:bg-amber-950/40">
-          <p className="text-[12px] leading-relaxed text-amber-900 dark:text-amber-100">{settings.abacateFeeNotice}</p>
-          <button type="button" onClick={() => set('abacateFeeNotice', '')} className="shrink-0 text-[11.5px] font-semibold text-amber-900 underline underline-offset-2 dark:text-amber-100">Entendi</button>
+          <p className="text-[13.5px] leading-relaxed text-amber-900 dark:text-amber-100">{settings.abacateFeeNotice}</p>
+          <button type="button" onClick={() => set('abacateFeeNotice', '')} className="shrink-0 text-[13px] font-semibold text-amber-900 underline underline-offset-2 dark:text-amber-100">Entendi</button>
         </div>
       )}
 
-      <p className="-mb-1 text-[10px] font-bold tracking-[0.16em] text-faint uppercase">PIX</p>
+      <p className="-mb-1 text-[14px] font-bold text-ink">PIX</p>
       <Row>
         <Num label="Taxa por PIX (R$)" money value={f.abacateFeePixCents / 100}
           onChange={v => isAdmin && set('abacateFeePixCents', Math.round(Math.min(10, Math.max(0, v)) * 100))} min={0} max={10}
@@ -43,15 +43,15 @@ export function GatewayFeesCard({ settings, set, isAdmin, onReprice }: {
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" disabled={repricing}
           onClick={async () => { setRepricing(true); setRepriceMsg(''); try { setRepriceMsg(await onReprice()); } finally { setRepricing(false); } }}
-          className="border border-mist rounded-full px-4 py-2 text-[12.5px] font-semibold text-ink hover:bg-warm disabled:opacity-50">
+          className="border border-mist rounded-full px-4 py-2 text-[13.5px] font-semibold text-ink hover:bg-warm disabled:opacity-50">
           {repricing ? 'Atualizando os preços…' : 'Aplicar nos preços agora'}
         </button>
-        {repriceMsg && <p role="status" className="text-[12px] text-emerald-700 dark:text-emerald-400">{repriceMsg}</p>}
+        {repriceMsg && <p role="status" className="text-[13px] text-emerald-700 dark:text-emerald-400">{repriceMsg}</p>}
       </div>
-      <p className="-mt-2 text-[11px] leading-relaxed text-faint">Refaz o preço de todos os produtos com o acréscimo e a taxa salvos. Mudando a taxa ou o interruptor, isso acontece sozinho ao salvar.</p>
+      <p className="-mt-2 text-[13px] leading-relaxed text-faint">Refaz o preço de todos os produtos com o acréscimo e a taxa salvos. Mudando a taxa ou o interruptor, isso acontece sozinho ao salvar.</p>
 
       <Divider label="Cartão" />
-      <p className="-mb-1 text-[11.5px] leading-relaxed text-mid">
+      <p className="-mb-1 text-[13px] leading-relaxed text-mid">
         Taxa (%) de cada parcelamento, como no painel da AbacatePay (Financeiro, Cartão). Muda com o prazo de recebimento: os valores de fábrica são os do prazo de 30 dias.
       </p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">

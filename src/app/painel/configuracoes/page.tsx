@@ -143,7 +143,7 @@ export default function ConfiguracoesPage() {
       .finally(() => setRecalculando(false));
   };
 
-  // null = ainda não sabemos; só trava o Dev Mode quando o servidor confirma que falta a chave.
+  // null = ainda não sabemos; só trava o teste de pagamento quando o servidor confirma que falta a chave.
   const [abacateTestKey, setAbacateTestKey] = useState<boolean | null>(null);
   useEffect(() => {
     if (!user) return;
@@ -745,14 +745,14 @@ export default function ConfiguracoesPage() {
                         {formatCurrency(shippingLedger.balanceCents)}
                       </p>
                       <button type="button" onClick={recalcularCaixa} disabled={recalculando}
-                        className="text-[11px] font-semibold text-clay underline underline-offset-2 disabled:opacity-50">
+                        className="text-[13px] font-semibold text-clay underline underline-offset-2 disabled:opacity-50">
                         {recalculando ? 'Recalculando...' : 'Recalcular'}
                       </button>
                     </div>
                   </div>
                 )}
                 {shippingLedger && settings.freeShippingThresholdCents > 0 && settings.freeShippingMaxLossCents > 0 && shippingLedger.balanceCents <= -settings.freeShippingMaxLossCents && (
-                  <p role="status" className="border mt-2 rounded-xl border-red-200 bg-red-50 px-3.5 py-2.5 text-[12px] leading-snug text-red-700">
+                  <p role="status" className="border mt-2 rounded-xl border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] leading-snug text-red-700">
                     Frete grátis desligado agora: o prejuízo do caixa chegou no teto. O site já não anuncia frete grátis. Para voltar, aumente o teto ou espere o saldo se recuperar.
                   </p>
                 )}
@@ -792,7 +792,7 @@ export default function ConfiguracoesPage() {
                     <option value="return">Voltar para a loja (padrão da Uber)</option>
                     <option value="leave_at_door">Deixar na porta, com foto</option>
                   </select>
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-faint">
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-faint">
                     Deixar na porta não combina com código nem assinatura: quando um dos dois vale para o pedido, o pacote volta para a loja.
                   </p>
                 </div>
@@ -812,36 +812,40 @@ export default function ConfiguracoesPage() {
                     hint="Diferença em % do frete cobrado, tolerada sem confirmação"
                     min={0} max={100} step={1} />
                 </Row>
-                <p className="mt-2 text-[11px] text-faint">
-                  Usa-se o que for MAIOR entre os dois. Ex: frete cobrado R$13, margem fixa R$5 e margem 20% (R$2,60): tolera até R$18 sem pedir confirmação, porque R$5 é maior que R$2,60.
+                <p className="mt-2 text-[13px] leading-relaxed text-faint">
+                  Vale o maior dos dois. Exemplo: frete cobrado R$ 13, margem fixa R$ 5 e margem de 20% (R$ 2,60). Até R$ 18 o site chama sem perguntar, porque R$ 5 é mais que R$ 2,60.
                 </p>
               </Card>
 
               <Card icon="produto" title="Teste das entregas da Uber" desc="Só para testar o site. Ligado, nenhum motoboy é chamado de verdade">
                 {soAdmin}
                 <Toggle
-                  label="Usar ambiente de teste (sandbox)"
+                  label="Fazer entregas de teste"
                   checked={!!settings.uberDirectSandboxMode}
                   onChange={v => set('uberDirectSandboxMode', v)}
-                  hint="Ligado: usa as credenciais de teste do Uber Direct, cotações funcionam normalmente, mas nenhuma entrega real é criada nem cobrada. Desligado: usa as credenciais de produção (entregas reais, motoboy de verdade)."
-                  warn="Modo de teste ligado: nenhuma entrega sai de verdade (o cliente não vê aviso de teste). Desligue antes de vender."
+                  hint="Ligado: o site mostra o preço do motoboy normalmente, mas nenhum motoboy é chamado e nada é cobrado. Desligado: as entregas são de verdade."
+                  warn="Teste ligado: nenhuma entrega sai de verdade, e o cliente não fica sabendo. Desligue antes de vender."
                 />
               </Card>
 
               <Card icon="produto" title="Teste dos pagamentos" desc="Só para testar o site. Ligado, nenhum PIX ou cartão é cobrado de verdade">
                 {soAdmin}
                 {abacateTestKey === false && (
-                  <p className="border mb-2.5 rounded-md border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                    A chave de Dev Mode ainda não chegou ao servidor, então o teste fica desligado. Rode o workflow &ldquo;Infra · manutenção do Google Cloud&rdquo; com &ldquo;Copiar a chave de teste da AbacatePay&rdquo; marcado.
-                  </p>
+                  <div className="border mb-2.5 rounded-md border-amber-200 bg-amber-50 px-3 py-2 text-[13px] leading-snug text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                    <p>O teste de pagamento ainda não está pronto, por isso o botão fica desligado. Peça para quem cuida do site preparar.</p>
+                    <details className="mt-1">
+                      <summary className="cursor-pointer underline underline-offset-2">Detalhes para quem cuida do site</summary>
+                      <p className="mt-1">A chave de teste (Dev Mode) da AbacatePay não chegou ao servidor. Rode a automação &ldquo;Infra · manutenção do Google Cloud&rdquo; no GitHub com &ldquo;Copiar a chave de teste da AbacatePay&rdquo; marcado.</p>
+                    </details>
+                  </div>
                 )}
                 <Toggle
-                  label="Usar ambiente de teste (Dev Mode)"
+                  label="Fazer pagamentos de teste"
                   disabled={abacateTestKey === false && !settings.abacatePaySandboxMode}
                   checked={!!settings.abacatePaySandboxMode}
                   onChange={v => set('abacatePaySandboxMode', v)}
-                  hint="Ligado: usa a chave de Dev Mode da AbacatePay, o PIX/cartão gerado é de teste, nenhum valor real é cobrado. No pedido, aparece um botão para simular o pagamento (aprova na hora, sem PIX de verdade). Desligado: usa a chave de produção, pagamentos reais."
-                  warn="Modo de teste ligado: os PIX e pagamentos gerados não cobram nada de verdade. Desligue antes de vender."
+                  hint="Ligado: o PIX e o cartão gerados são de mentira e ninguém é cobrado. No pedido aparece um botão para marcar como pago na hora, só para testar. Desligado: pagamentos de verdade."
+                  warn="Teste ligado: os PIX e cartões gerados não cobram nada de verdade. Desligue antes de vender."
                 />
               </Card>
 
