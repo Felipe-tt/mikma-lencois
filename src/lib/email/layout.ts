@@ -27,6 +27,38 @@ export function shortOrderId(orderId: string): string {
 const MUTED = '#705A48';
 const SOFT = '#7A6656';
 const LINK = '#9A4A28';
+// Links do rodapé com área de toque de verdade: o texto de 12 px dava um
+// alvo de 15 px de altura, difícil de acertar com o dedo.
+const FOOT_LINK = `color:${LINK};text-decoration:none;display:inline-block;padding:6px 0;`;
+
+/**
+ * Modo escuro de quem respeita o color-scheme (Apple Mail, iOS, Outlook do
+ * Mac, Thunderbird): fundo escuro de verdade, logo branco e botão claro.
+ * Antes eles escureciam o e-mail por conta própria e o logo (preto, fundo
+ * transparente) sumia no fundo escuro. As cores de texto saem dos estilos
+ * inline (seletor de atributo), então valem também nos blocos montados em
+ * cada e-mail. O fundo branco do QR do PIX fica: o leitor precisa dele.
+ * Quem inverte as cores sem perguntar (app do Gmail) ignora isto; para ele
+ * o logo tem o fundo creme embutido na imagem e continua legível.
+ */
+const DARK_CSS = '@media (prefers-color-scheme: dark){'
+  + '.e-bg{background:#17110C!important}'
+  + '.e-card{background:#221A13!important}'
+  + '.e-callout{background:#2C2219!important}'
+  + '.e-logo{display:none!important}'
+  + '.e-logo-escuro{display:block!important}'
+  + '.e-btn{background:#F1E9E0!important}'
+  + '.e-btn-a{color:#1E1208!important}'
+  + '.e-btn2{border-color:#F1E9E0!important}'
+  + '.e-btn2-a{color:#F1E9E0!important}'
+  + '[style*="color:#1E1208"]{color:#F1E9E0!important}'
+  + '[style*="color:#2C1F14"]{color:#E6DCD1!important}'
+  + '[style*="color:#705A48"]{color:#C9B8A8!important}'
+  + '[style*="color:#7A6656"]{color:#BFAE9E!important}'
+  + '[style*="color:#9A4A28"]{color:#E3A27C!important}'
+  + '[style*="color:#2F6B3F"]{color:#8FD19E!important}'
+  + '[style*="#F0EBE1"]{border-color:#3A2E24!important}'
+  + '}';
 
 /**
  * Endereço para href de e-mail: só http(s) e mailto, já escapado para o
@@ -60,28 +92,28 @@ export function emailLayout(body: string, { footerNote, replyHint = true, prehea
     : '';
   return `<!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${STORE_NAME}</title></head>
-<body style="margin:0;padding:0;background:#F5F0EB;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="color-scheme" content="light dark"/><meta name="supported-color-schemes" content="light dark"/><title>${STORE_NAME}</title><style>${DARK_CSS}</style></head>
+<body class="e-bg" style="margin:0;padding:0;background:#F5F0EB;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
 ${preheaderHtml}
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0EB;padding:32px 12px;">
+<table class="e-bg" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0EB;padding:32px 12px;">
 <tr><td align="center">
 <table width="100%" style="max-width:600px;">
 
   <tr><td style="padding:0 4px 20px;">
     <table width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td><a href="${BASE_URL}" style="text-decoration:none;"><img src="${BASE_URL}/logo-dark.png" width="132" height="40" alt="${STORE_NAME}" style="display:block;border:0;width:132px;height:40px;font-family:Georgia,serif;font-size:22px;color:#1E1208;"/></a></td>
-      <td align="right"><span style="font-size:11px;color:${MUTED};letter-spacing:.12em;text-transform:uppercase;">Blumenau, SC</span></td>
+      <td><a href="${BASE_URL}" style="text-decoration:none;"><img class="e-logo" src="${BASE_URL}/logo-email.png" width="144" height="54" alt="${STORE_NAME}" style="display:block;border:0;border-radius:8px;width:144px;height:54px;margin:-7px 0;font-family:Georgia,serif;font-size:22px;color:#1E1208;"/><!--[if !mso]><!--><img class="e-logo-escuro" src="${BASE_URL}/logo-white.png" width="132" height="40" alt="${STORE_NAME}" style="display:none;border:0;width:132px;height:40px;"/><!--<![endif]--></a></td>
+      <td align="right"><span style="font-size:12px;color:${MUTED};">Blumenau, SC</span></td>
     </tr></table>
   </td></tr>
 
-  <tr><td style="background:#fff;border-top:3px solid #C4714A;border-radius:0 0 16px 16px;">${body}</td></tr>
+  <tr><td class="e-card" style="background:#fff;border-top:3px solid #C4714A;border-radius:0 0 16px 16px;">${body}</td></tr>
 
   <tr><td style="padding:22px 4px 0;">
     <p style="margin:0;font-size:12px;color:${MUTED};text-align:center;line-height:1.7;">
-      ${replyHint ? 'Dúvidas? Responda este e-mail ou escreva para ' : 'Dúvidas? Escreva para '}<a href="mailto:${CONTACT_EMAIL}" style="color:${LINK};text-decoration:none;">${CONTACT_EMAIL}</a>
-      &nbsp;·&nbsp;<a href="${BASE_URL}" style="color:${LINK};text-decoration:none;">mikma.com.br</a>
+      ${replyHint ? 'Dúvidas? Responda este e-mail ou escreva para ' : 'Dúvidas? Escreva para '}<a href="mailto:${CONTACT_EMAIL}" style="${FOOT_LINK}">${CONTACT_EMAIL}</a>
+      &nbsp;·&nbsp;<a href="${BASE_URL}" style="${FOOT_LINK}">mikma.com.br</a>
       ${footerNote ? `<br><span style="color:${MUTED};">${escapeHtml(footerNote)}</span>` : ''}
-      ${unsubscribeUrl ? `<br><a href="${emailHref(unsubscribeUrl)}" style="color:${LINK};">Não quero mais receber estes e-mails</a>` : ''}
+      ${unsubscribeUrl ? `<br><a href="${emailHref(unsubscribeUrl)}" style="${FOOT_LINK}text-decoration:underline;">Não quero mais receber estes e-mails</a>` : ''}
     </p>
   </td></tr>
 
@@ -99,7 +131,7 @@ ${preheaderHtml}
  */
 export function emailSection({ eyebrow, title, html }: { eyebrow?: string; title: string; html: string }): string {
   return `<div style="padding:32px 28px 8px;">
-    ${eyebrow ? `<p style="margin:0 0 4px;font-size:12px;color:${SOFT};letter-spacing:.08em;text-transform:uppercase;">${escapeHtml(eyebrow)}</p>` : ''}
+    ${eyebrow ? `<p style="margin:0 0 6px;font-size:13px;color:${SOFT};">${escapeHtml(eyebrow)}</p>` : ''}
     <h1 style="margin:0 0 18px;font-family:Georgia,serif;font-size:26px;font-weight:normal;color:#1E1208;line-height:1.2;">${escapeHtml(title)}</h1>
     ${html}
   </div>`;
@@ -113,21 +145,21 @@ export function emailParagraph(html: string, { muted = false }: { muted?: boolea
 export function emailCta(label: string, url: string, { secondary = false }: { secondary?: boolean } = {}): string {
   if (secondary) {
     return `<table cellpadding="0" cellspacing="0" style="margin:10px 0 8px;">
-    <tr><td style="border:1px solid #1E1208;border-radius:999px;">
-      <a href="${emailHref(url)}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:bold;color:#1E1208;text-decoration:none;letter-spacing:.02em;">${escapeHtml(label)}</a>
+    <tr><td class="e-btn2" style="border:1px solid #1E1208;border-radius:999px;">
+      <a class="e-btn2-a" href="${emailHref(url)}" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:bold;color:#1E1208;text-decoration:none;letter-spacing:.02em;">${escapeHtml(label)}</a>
     </td></tr>
   </table>`;
   }
   return `<table cellpadding="0" cellspacing="0" style="margin:22px 0 8px;">
-    <tr><td style="background:#1E1208;border-radius:999px;">
-      <a href="${emailHref(url)}" style="display:inline-block;padding:14px 30px;font-size:14px;font-weight:bold;color:#fff;text-decoration:none;letter-spacing:.02em;">${escapeHtml(label)}</a>
+    <tr><td class="e-btn" style="background:#1E1208;border-radius:999px;">
+      <a class="e-btn-a" href="${emailHref(url)}" style="display:inline-block;padding:14px 30px;font-size:14px;font-weight:bold;color:#fff;text-decoration:none;letter-spacing:.02em;">${escapeHtml(label)}</a>
     </td></tr>
   </table>`;
 }
 
 /** Caixa de destaque (código de rastreio, código PIX, aviso). */
 export function emailCallout(html: string): string {
-  return `<div style="background:#F5F0EB;padding:16px 18px;margin:18px 0;border-left:3px solid #C4714A;border-radius:0 12px 12px 0;">${html}</div>`;
+  return `<div class="e-callout" style="background:#F5F0EB;padding:16px 18px;margin:18px 0;border-left:3px solid #C4714A;border-radius:0 12px 12px 0;">${html}</div>`;
 }
 
 export function emailSignature(): string {

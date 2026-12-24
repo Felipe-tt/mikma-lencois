@@ -143,12 +143,16 @@ function FooterView({
                     Compras pausadas no momento
                   </span>
                 </li>
-              ) : status && (
-                <li>
-                  <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12px] ${status.isOpen ? 'bg-green-400/10 text-green-300' : 'bg-paper/[0.06] text-paper/60'}`}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${status.isOpen ? 'bg-green-400' : 'bg-paper/35'}`} aria-hidden="true" />
+              ) : businessHours && (
+                // O lugar do selo existe desde o HTML: a hora só é lida no
+                // navegador e, antes, o selo surgia depois e empurrava o
+                // WhatsApp e o e-mail 36 px para baixo. Agora ele só aparece
+                // no lugar dele, com um fade curto.
+                <li aria-hidden={status ? undefined : true}>
+                  <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12px] transition-opacity duration-200 ease-out ${status?.isOpen ? 'bg-green-400/10 text-green-300' : 'bg-paper/[0.06] text-paper/60'} ${status ? '' : 'opacity-0'}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${status?.isOpen ? 'bg-green-400' : 'bg-paper/35'}`} aria-hidden="true" />
                     {/* Loja online não "fecha": o horário é do atendimento. */}
-                    {status.isOpen ? 'Atendimento aberto agora' : 'Atendimento fechado · pedidos 24h'}
+                    {status?.isOpen ? 'Atendimento aberto agora' : 'Atendimento fechado · pedidos 24h'}
                   </span>
                 </li>
               )}
