@@ -6,6 +6,8 @@ import { bipe } from '@/lib/bipe';
 import { codigoLegivel, MOTIVO_SAIDA_LABEL, type Peca } from '@/lib/pecas';
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
 import { IconCheck } from '@/components/ui/Icon';
+import { Rolling } from '@/components/ui/Rolling';
+import { BusyLabel } from '@/components/painel/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { botaoPrincipal, tituloPasso } from './estilos';
 import { Aviso, LinhaPeca, Pilulas } from './ui';
@@ -136,11 +138,13 @@ export function Bipar() {
       {lidas.length > 0 && (
         <section className="border border-mist bg-paper rounded-2xl">
           <h2 className="border-mist border-b px-4 py-3.5 text-[16px] font-semibold text-ink">
-            {lidas.length === 1 ? '1 peça bipada' : `${lidas.length} peças bipadas`}
+            {/* Cada bipe soma rolando o número, e a peça entra no topo da
+                lista com um fade curto: dá para ver que entrou sem olhar duas vezes. */}
+            <Rolling value={lidas.length} className="tabular-nums" /> {lidas.length === 1 ? 'peça bipada' : 'peças bipadas'}
           </h2>
           <ul className="divide-y divide-mist px-4">
             {lidas.map(p => (
-              <LinhaPeca key={p.codigo} peca={p}
+              <LinhaPeca key={p.codigo} peca={p} className="animate-fade-up"
                 acao={{ rotulo: `Tirar ${codigoLegivel(p.codigo)} da lista`, onClick: () => setLidas(l => l.filter(x => x.codigo !== p.codigo)) }} />
             ))}
           </ul>
@@ -149,8 +153,8 @@ export function Bipar() {
 
       {lidas.length > 0 && (
         <div className="above-panel-tabbar border-mist fixed inset-x-0 z-30 border-t bg-paper/95 px-4 py-3 backdrop-blur-sm lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-          <button type="button" onClick={() => darBaixa()} disabled={enviando} className={`${botaoPrincipal} w-full`}>
-            {enviando ? 'Salvando…' : `Dar baixa em ${plural(lidas.length, 'peça', 'peças')}`}
+          <button type="button" onClick={() => darBaixa()} disabled={enviando} aria-busy={enviando || undefined} className={`${botaoPrincipal} w-full`}>
+            <BusyLabel busy={enviando} spinner="light" busyText="Salvando…" idle={`Dar baixa em ${plural(lidas.length, 'peça', 'peças')}`} />
           </button>
         </div>
       )}

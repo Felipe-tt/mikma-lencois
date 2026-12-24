@@ -23,6 +23,7 @@ import { RecusaForm } from '@/components/painel/RecusaForm';
 import { Toast } from '@/components/ui/Toast';
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { BusyLabel } from '@/components/painel/BusyLabel';
 import { avisarEstoque } from '@/lib/avisarEstoque';
 
 const STATUS_LABEL: Record<ReturnStatus, string> = {
@@ -367,9 +368,9 @@ export default function TrocasPage() {
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => setStatus(r, 'aprovada')} disabled={busyId === r.id} aria-busy={busyId === r.id || undefined}
                     className="border flex min-h-11 items-center gap-1.5 rounded-full border-ink px-4 py-2 text-[11px] font-bold tracking-wide text-ink uppercase transition-[background-color,color,transform] duration-150 hover:bg-ink hover:text-paper active:scale-[0.97] disabled:opacity-50">
-                    <IconCheck size={12} /> {busyId === r.id && recusando !== r.id ? 'Aprovando…' : 'Aprovar'}
+                    <BusyLabel busy={busyId === r.id && recusando !== r.id} idle={<><IconCheck size={12} /> Aprovar</>} busyText="Aprovando…" />
                   </button>
-                  <button onClick={() => setRecusando(r.id)} disabled={busyId === r.id || recusando === r.id}
+                  <button id={`recusar-${r.id}`} onClick={() => setRecusando(r.id)} disabled={busyId === r.id || recusando === r.id}
                     className="border border-mist flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-bold tracking-wide text-mid uppercase transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50">
                     <IconX size={12} /> Recusar
                   </button>
@@ -377,7 +378,11 @@ export default function TrocasPage() {
               )}
               {r.status === 'solicitada' && recusando === r.id && (
                 <RecusaForm defeito={!!(r as { defeito?: boolean }).defeito} busy={busyId === r.id}
-                  onCancel={() => setRecusando(null)} onConfirm={motivo => setStatus(r, 'recusada', motivo)} />
+                  onCancel={() => {
+                    setRecusando(null);
+                    // A caixa some com o foco dentro: volta para o Recusar (antes ia para o topo da página).
+                    requestAnimationFrame(() => document.getElementById(`recusar-${r.id}`)?.focus({ preventScroll: true }));
+                  }} onConfirm={motivo => setStatus(r, 'recusada', motivo)} />
               )}
               {r.status === 'recusada' && (r as { motivoRecusa?: string }).motivoRecusa && (
                 <p className="mt-1 text-[12.5px] text-mid"><span className="font-semibold text-ink">Motivo da recusa:</span> {(r as { motivoRecusa?: string }).motivoRecusa}</p>
@@ -436,7 +441,7 @@ export default function TrocasPage() {
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => concludeAndRestock(r, true)} disabled={busyId === r.id} aria-busy={busyId === r.id || undefined}
                     className="flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[11px] font-bold tracking-wide text-paper uppercase transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
-                    <IconBox size={12} /> {busyId === r.id ? 'Concluindo…' : 'Concluir e repor estoque'}
+                    <BusyLabel busy={busyId === r.id} idle={<><IconBox size={12} /> Concluir e repor estoque</>} busyText="Concluindo…" />
                   </button>
                   <button onClick={() => concludeAndRestock(r, false)} disabled={busyId === r.id}
                     className="border border-mist min-h-11 rounded-full px-4 py-2 text-[11px] font-bold tracking-wide text-mid uppercase transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50">

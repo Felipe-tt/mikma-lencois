@@ -40,6 +40,7 @@ import { CorreiosLabelCard, type PrePostagemView } from '@/components/painel/Cor
 import { Thumb } from '@/components/ui/Thumb';
 import { PecasDoPacote } from '@/components/painel/PecasDoPacote';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { formatKeepingCaret } from '@/components/painel/caret';
 import { PedidoSkeleton } from '@/components/painel/PainelAreaSkeletons';
 
 const STATUS_LABELS: Record<Order['status'], string> = {
@@ -1224,7 +1225,16 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                     <input
                       type="text"
                       value={trackingCode}
-                      onChange={e => setTrackingCode(e.target.value.toUpperCase().replace(/\s+/g, ''))}
+                      // Maiúscula sem o cursor pular para o fim ao corrigir uma letra no meio.
+                      onChange={e => setTrackingCode(formatKeepingCaret(e.currentTarget, v => v.toUpperCase().replace(/\s+/g, ''), ch => !/\s/.test(ch)))}
+                      // Enter confirma o despacho quando o código já está certo
+                      // (o teclado do celular mostra "Concluir").
+                      enterKeyHint="done"
+                      onKeyDown={e => {
+                        if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                        e.preventDefault();
+                        if (codeOk && !updating) advanceStatus();
+                      }}
                       placeholder={isCorreiosCarrier ? 'AA123456789BR' : 'Código de rastreio'}
                       aria-label="Código de rastreio"
                       autoCapitalize="characters"
