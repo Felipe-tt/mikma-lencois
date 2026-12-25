@@ -3,8 +3,8 @@ import 'server-only';
 import type { UserRecord } from 'firebase-admin/auth';
 
 import { deviceLabel, listPasskeys } from '@/lib/auth/passkeys';
-import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
+import { sendEmail } from '@/lib/email/send';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/shared/html';
 import { securityRecipients } from '@/lib/staff/staffDevices';

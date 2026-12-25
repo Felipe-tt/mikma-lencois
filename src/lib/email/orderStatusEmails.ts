@@ -1,4 +1,4 @@
-import type { EmailAttachment } from '@/lib/email';
+import type { EmailAttachment } from '@/lib/email/send';
 import { escapeHtml } from '@/lib/shared/html';
 import { carrierName, trackingUrl as getTrackingUrl } from '@/lib/shipping/carriers';
 import { addBusinessDays } from '@/lib/shipping/deliveryDate';

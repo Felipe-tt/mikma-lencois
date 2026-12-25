@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/nextjs';
 
-import { sendEmail } from '@/lib/email';
 import { accountEmailChangedEmail } from '@/lib/email/accountEmailChangedEmail';
+import { sendEmail } from '@/lib/email/send';
 import { rateLimit } from '@/lib/platform/rateLimit';
 
 /**

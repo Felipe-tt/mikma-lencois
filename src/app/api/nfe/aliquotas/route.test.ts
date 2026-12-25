@@ -29,7 +29,7 @@ vi.mock('@/lib/firebase/admin', () => {
   };
 });
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
-vi.mock('@/lib/email', () => ({
+vi.mock('@/lib/email/send', () => ({
   sendEmail: async ({ subject }: { subject: string }) => {
     db.mails.push(subject);
   },

@@ -16,7 +16,7 @@ vi.mock('svix', () => ({
 }));
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/email', () => ({ getResend: () => ({ emails: { receiving: { get: receivingGet } } }) }));
+vi.mock('@/lib/email/send', () => ({ getResend: () => ({ emails: { receiving: { get: receivingGet } } }) }));
 vi.mock('@/lib/email/inboundAttachments', () => ({ saveInboundAttachments: async () => ({ attachments: [] }) }));
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60 }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller }));

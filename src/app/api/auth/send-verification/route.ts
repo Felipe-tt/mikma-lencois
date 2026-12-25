@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { generateActionToken } from '@/lib/auth/authToken';
-import { sendEmail } from '@/lib/email';
-import { actionButtonEmailHtml } from '@/lib/emailTemplates';
+import { sendEmail } from '@/lib/email/send';
+import { actionButtonEmailHtml } from '@/lib/email/templates';
 import { adminDb, adminAuth } from '@/lib/firebase/admin';
 import { authErrorCode } from '@/lib/firebase/authErrors';
 import { readJson } from '@/lib/platform/body';

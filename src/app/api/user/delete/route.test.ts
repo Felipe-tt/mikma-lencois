@@ -26,7 +26,7 @@ vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: v
 const releaseCouponUse = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/email', () => ({ emailEnabled: () => true, sendEmail }));
+vi.mock('@/lib/email/send', () => ({ emailEnabled: () => true, sendEmail }));
 
 const { DELETE } = await import('./route');
 

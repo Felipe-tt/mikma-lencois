@@ -2,9 +2,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { guestAccessToken } from '@/lib/auth/guestAccess';
-import { sendEmail } from '@/lib/email';
 import { BASE_URL, CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildGuestAccess } from '@/lib/email/orderStatusEmails';
+import { sendEmail } from '@/lib/email/send';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';

@@ -3,8 +3,8 @@ import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminEmails } from '@/lib/auth/adminEmails';
-import { sendEmail } from '@/lib/email';
 import { BASE_URL, emailCta, emailLayout, emailParagraph, emailSignature } from '@/lib/email/layout';
+import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/shared/html';
 

@@ -6,9 +6,9 @@ import { NextResponse } from 'next/server';
 
 import { guestOrderLink } from '@/lib/auth/guestAccess';
 import { isUnverifiedAccount } from '@/lib/auth/guestGuard';
-import { sendEmail, emailEnabled } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPixPending } from '@/lib/email/orderStatusEmails';
+import { sendEmail, emailEnabled } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { watchPixFee } from '@/lib/orders/gatewayFeeWatch';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';

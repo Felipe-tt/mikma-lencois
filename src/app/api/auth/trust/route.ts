@@ -12,7 +12,7 @@ import {
   trustLogin,
 } from '@/lib/auth/loginTicket';
 import { customerLoginVia, isDeviceId, noteCustomerLogin } from '@/lib/auth/userDevices';
-import { emailEnabled, sendEmail } from '@/lib/email';
+import { emailEnabled, sendEmail } from '@/lib/email/send';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { readJson } from '@/lib/platform/body';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';

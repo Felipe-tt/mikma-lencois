@@ -1,5 +1,5 @@
-import { sendEmail } from '@/lib/email';
 import { BASE_URL, emailCta, emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
+import { sendEmail } from '@/lib/email/send';
 import { brandLabel } from '@/lib/payments/savedCards';
 import { escapeHtml } from '@/lib/shared/html';
 

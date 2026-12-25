@@ -2,8 +2,8 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { getResend } from '@/lib/email';
 import { saveInboundAttachments } from '@/lib/email/inboundAttachments';
+import { getResend } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { readJson } from '@/lib/platform/body';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';

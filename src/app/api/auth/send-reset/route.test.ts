@@ -15,7 +15,7 @@ const checkAuthStamp = vi.fn(async (..._a: unknown[]) => ({ status: 'ok', email:
 vi.mock('@/lib/auth/authStamp', () => ({ checkAuthStamp }));
 vi.mock('@/lib/auth/accountAlerts', () => ({ alertEmailChangedOutside: vi.fn(async () => {}) }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
-vi.mock('@/lib/email', () => ({ sendEmail }));
+vi.mock('@/lib/email/send', () => ({ sendEmail }));
 const getUserByEmail = vi.fn(async (email: string) => {
   if (email !== 'maria@example.com') throw Object.assign(new Error('not found'), { code: 'auth/user-not-found' });
   return { uid: 'cliente1', email, displayName: 'Maria Silva', disabled: false };
