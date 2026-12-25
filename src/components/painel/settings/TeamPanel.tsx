@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Card, Info } from '@/components/painel/settings/SettingsFields';
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { callApi } from '@/lib/callApi';
+import { callApi } from '@/lib/platform/callApi';
 
 /* ── Equipe (admin only) ──────────────────────────────────────────────────
  * Promove/revoga acesso ao painel pra contas que já existem (já fizeram

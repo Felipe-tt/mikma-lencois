@@ -5,10 +5,16 @@ import { z } from 'zod';
 
 import { productInternalPath } from '@/lib/catalog/productInternal';
 import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
-import { isDocId } from '@/lib/docId';
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema, productImagePath } from '@/lib/security';
+import { isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import {
+  requireStaff,
+  safeJson,
+  tooManyRequests,
+  productImageUrlSchema,
+  productImagePath,
+} from '@/lib/platform/security';
 import { publicProduct } from '@/lib/utils/serialize';
 
 // ID de documento simples: barra ou ".." viraria outro caminho no Firestore.

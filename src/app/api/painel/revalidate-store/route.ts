@@ -2,10 +2,10 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { readJson } from '@/lib/body';
 import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
+import { readJson } from '@/lib/platform/body';
+import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
-import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { clearSettingsCache } from '@/lib/settings';
 
 /**

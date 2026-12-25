@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { addressSchema } from '@/lib/security';
+import { addressSchema } from '@/lib/platform/security';
 
 export const createPixSchema = z.object({
   address: addressSchema,

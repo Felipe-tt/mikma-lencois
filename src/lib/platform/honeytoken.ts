@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { createHash, createHmac, timingSafeEqual } from 'crypto';
 
 import * as Sentry from '@sentry/nextjs';

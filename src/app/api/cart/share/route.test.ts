@@ -16,7 +16,7 @@ vi.mock('firebase-admin/firestore', async () => ({
   },
 }));
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const { POST, PATCH, DELETE } = await import('./route');
 
 const call = (fn: typeof POST, method: string, token: string | null = 'cliente') =>

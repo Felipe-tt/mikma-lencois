@@ -2,9 +2,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
-import { cronUnauthorized } from '@/lib/cronAuth';
 import { adminDb, getAdminAppCheck } from '@/lib/firebase/admin';
 import { envPrivateKey, signRsaSha256Hex } from '@/lib/firebase/signer';
+import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { checkCorreiosContrato } from '@/lib/shipping/correiosContrato';
 import { remetenteFrom, remetenteProblems } from '@/lib/shipping/correiosPrepostagem';
 import { packageFor } from '@/lib/shipping/shippingPricing';

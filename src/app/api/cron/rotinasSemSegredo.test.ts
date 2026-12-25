@@ -13,8 +13,8 @@ vi.mock('@/lib/firebase/admin', async () => ({
   getAdminAppCheck: () => ({ createToken: async () => ({ token: 't' }) }),
 }));
 const runRetention = vi.fn(async (..._a: unknown[]) => ({ removed: 0 }));
-vi.mock('@/lib/retention', () => ({ runRetention }));
-vi.mock('@/lib/storageFiles', () => ({ storageFiles: () => ({}) }));
+vi.mock('@/lib/platform/retention', () => ({ runRetention }));
+vi.mock('@/lib/platform/storageFiles', () => ({ storageFiles: () => ({}) }));
 const archiveInventoryHistory = vi.fn(async (..._a: unknown[]) => 0);
 vi.mock('@/lib/inventoryHistoryArchive', () => ({ archiveInventoryHistory }));
 vi.mock('@/lib/shipping/uberProof', () => ({ retryPendingUberProofs: vi.fn(async () => 0) }));

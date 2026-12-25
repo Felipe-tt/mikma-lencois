@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { adminAuth } from '@/lib/firebase/admin';
-import { requireAdmin, limitPerMinute } from '@/lib/security';
+import { requireAdmin, limitPerMinute } from '@/lib/platform/security';
 
 // O Admin SDK não busca por texto. E-mail completo vai direto na conta
 // (vale para qualquer tamanho de loja); parte do e-mail ou do nome percorre

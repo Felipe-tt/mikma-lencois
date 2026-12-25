@@ -1,14 +1,14 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { sendEmail } from '@/lib/email';
 import { BASE_URL, CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildGuestAccess } from '@/lib/email/orderStatusEmails';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { guestAccessToken } from '@/lib/guestAccess';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 
 const HOUR = 60 * 60 * 1000;
 

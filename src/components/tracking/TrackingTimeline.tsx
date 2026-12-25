@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 
 import type { TrackingResult } from '@/app/api/tracking/[code]/route';
 import { auth } from '@/lib/firebase/client';
-import { userMessage } from '@/lib/userMessage';
+import { userMessage } from '@/lib/platform/userMessage';
 
 interface Props {
   // Passa trackingCode para Correios (via Link&Track)

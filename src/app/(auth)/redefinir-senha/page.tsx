@@ -11,7 +11,7 @@ import { IconAlert } from '@/components/ui/Icon';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
-import { userMessage } from '@/lib/userMessage';
+import { userMessage } from '@/lib/platform/userMessage';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/validation/password';
 
 function ResetForm() {

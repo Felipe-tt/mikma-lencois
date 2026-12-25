@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { restampAccount } from '@/lib/auth/authStamp';
 import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { verifyAuth } from '@/lib/security';
+import { verifyAuth } from '@/lib/platform/security';
 import { STAFF_SESSION_COOKIE } from '@/lib/staffSession';
 
 /**

@@ -4,9 +4,9 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom';
 
 import { useAuth } from '@/components/providers/AuthContext';
-import { callApi } from '@/lib/callApi';
 import { sitePriceCents, type SitePriceRounding } from '@/lib/catalog/sitePrice';
 import { useMediaQuery } from '@/lib/hooks/useClientOnly';
+import { callApi } from '@/lib/platform/callApi';
 import { formatCurrency } from '@/lib/utils/format';
 
 /**

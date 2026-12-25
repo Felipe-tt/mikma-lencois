@@ -2,13 +2,13 @@ import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
-import { withPii } from '@/lib/piiCrypto';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { withPii } from '@/lib/platform/piiCrypto';
+import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { coletaComCustos, custosDaColeta, custosTrocaRef, type CustosTroca } from '@/lib/returns/custosTroca';
 import type { ColetaUber } from '@/lib/returns/returnSteps';
-import { requireStaff, limitPerMinute } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
 import { productWeights } from '@/lib/shipping/productWeights';
 import { recordShippingSpent } from '@/lib/shipping/shippingLedger';

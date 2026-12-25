@@ -20,9 +20,9 @@ import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
-import { withPii } from '@/lib/piiCrypto';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, requireStaff, tooManyRequests, validateBody } from '@/lib/security';
+import { withPii } from '@/lib/platform/piiCrypto';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, requireStaff, tooManyRequests, validateBody } from '@/lib/platform/security';
 import { productWeights } from '@/lib/shipping/productWeights';
 import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import {

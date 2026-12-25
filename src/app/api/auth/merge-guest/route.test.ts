@@ -14,7 +14,7 @@ const db = vi.hoisted(() => ({
   inventory: {} as Record<string, Record<string, unknown>>,
 }));
 
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
 vi.mock('@/lib/orders/couponUsage', () => ({ ORDER_CPF_FIELD: 'cpfHash', moveCouponUsage: vi.fn(async () => {}) }));
 // Dono do CPF (lib/orders/cpfDono.ts): testado à parte; aqui só a decisão.
 const cpfDeOutraConta = vi.fn(async (_cpf: string, _uid: string) => false);
@@ -79,7 +79,7 @@ vi.mock('@/lib/firebase/admin', () => {
 });
 
 const { POST } = await import('./route');
-const { cpfBlindIndex, readPii } = await import('@/lib/piiCrypto');
+const { cpfBlindIndex, readPii } = await import('@/lib/platform/piiCrypto');
 
 const merge = () =>
   POST(

@@ -2,9 +2,9 @@ import { FieldPath } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { cronUnauthorized } from '@/lib/cronAuth';
 import { adminDb } from '@/lib/firebase/admin';
 import { advanceOrderStatus, StatusError } from '@/lib/orders/advanceStatus';
+import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { avisarCliente } from '@/lib/returns/avisarCliente';

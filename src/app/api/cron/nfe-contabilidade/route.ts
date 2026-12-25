@@ -1,9 +1,9 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { cronUnauthorized } from '@/lib/cronAuth';
 import { nfeConfigFrom } from '@/lib/nfe/config';
 import { runContabil } from '@/lib/nfe/contabilidade';
+import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { getSettings } from '@/lib/settings';
 
 /**

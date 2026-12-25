@@ -8,11 +8,11 @@ import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconMail, IconMessages, IconAlert, IconTrash } from '@/components/ui/Icon';
-import { callApi } from '@/lib/callApi';
 import { attachmentLabel, attachmentPath } from '@/lib/email/attachments';
 import { db } from '@/lib/firebase/db';
 import { useClientValue, useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { escapeHtml, htmlToText } from '@/lib/html';
+import { callApi } from '@/lib/platform/callApi';
 import { formatTsDateTime } from '@/lib/utils/format';
 import type { EmailMessage, EmailAttachment, Conversation } from '@/types';
 

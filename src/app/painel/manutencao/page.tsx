@@ -5,8 +5,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconCheck } from '@/components/ui/Icon';
-import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
+import { callApi } from '@/lib/platform/callApi';
 import { formatDateTime } from '@/lib/utils/format';
 
 interface QueueEntry {

@@ -11,7 +11,7 @@ vi.mock('@/lib/firebase/admin', () => ({
   },
   adminDb: {},
 }));
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
 
 describe('shipping/quote', () => {
   it('token vencido responde 401, não 500', async () => {

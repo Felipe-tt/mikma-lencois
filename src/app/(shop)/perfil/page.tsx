@@ -12,18 +12,18 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Select } from '@/components/ui/Select';
 import { PerfilSkeleton } from '@/components/ui/Skeleton';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { callApi } from '@/lib/callApi';
 import { downloadBlob } from '@/lib/download';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { maskInput } from '@/lib/maskInput';
 import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCep, isValidPhone, BR_STATES } from '@/lib/masks';
-import { fetchMyPii, saveMyPii } from '@/lib/pii.client';
-import { getRecaptchaToken } from '@/lib/recaptcha.client';
+import { callApi } from '@/lib/platform/callApi';
+import { fetchMyPii, saveMyPii } from '@/lib/platform/pii.client';
+import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
+import { userMessage } from '@/lib/platform/userMessage';
 import { EMPTY_ADDRESS, toAddress, streetLine } from '@/lib/shipping/address';
 import { fetchViaCep } from '@/lib/shipping/viaCep';
-import { userMessage } from '@/lib/userMessage';
 import type { Address } from '@/types';
 
 export default function PerfilPage() {
@@ -71,7 +71,7 @@ export default function PerfilPage() {
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    // CPF e telefone vêm da API (criptografados no banco, ver lib/piiCrypto.ts).
+    // CPF e telefone vêm da API (criptografados no banco, ver lib/platform/piiCrypto.ts).
     Promise.all([
       getDoc(doc(db, 'users', user.uid)),
       fetchMyPii(user).catch(() => ({ cpf: '', phone: '', cpfLocked: false })),

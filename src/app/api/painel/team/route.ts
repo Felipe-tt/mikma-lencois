@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 
 import { restampAccount } from '@/lib/auth/authStamp';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { requireAdmin, validateBody, limitPerMinute } from '@/lib/security';
+import { requireAdmin, validateBody, limitPerMinute } from '@/lib/platform/security';
 import { forgetStaffDevices } from '@/lib/staffDevices';
 
 import { addMemberSchema, removeMemberSchema } from './schema';

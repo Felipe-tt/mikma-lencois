@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useAuth } from '@/components/providers/AuthContext';
 import { enablePush, getPushPermissionState, pushOffAfterLogout } from '@/lib/firebase/messaging.client';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
-import { readLocal, writeLocal } from '@/lib/safeStorage';
+import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
 
 const DISMISS_KEY = 'mikma_push_dismissed_at';
 const DISMISS_SNOOZE_MS = 30 * 24 * 60 * 60 * 1000; // some por 30 dias se ignorado

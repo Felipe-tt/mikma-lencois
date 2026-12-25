@@ -7,7 +7,6 @@ import { createPortal } from 'react-dom';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { SwapText } from '@/components/ui/SwapText';
 import { trackPurchase } from '@/lib/analytics';
-import { callApi } from '@/lib/callApi';
 import { copyText } from '@/lib/clipboard';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
@@ -15,7 +14,8 @@ import { vibrate } from '@/lib/haptics';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
-import { userMessage } from '@/lib/userMessage';
+import { callApi } from '@/lib/platform/callApi';
+import { userMessage } from '@/lib/platform/userMessage';
 import { formatCurrency } from '@/lib/utils/format';
 
 interface Props {

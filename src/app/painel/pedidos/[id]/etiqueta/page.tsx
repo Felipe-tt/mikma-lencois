@@ -10,7 +10,7 @@ import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
-import { fetchCustomerPii } from '@/lib/pii.client';
+import { fetchCustomerPii } from '@/lib/platform/pii.client';
 import { carrierNameVendor, isCorreios } from '@/lib/shipping/carriers';
 import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';
@@ -54,7 +54,7 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
         const o = { id: snap.id, ...snap.data() } as Order;
         setOrder(o);
         const uSnap = await getDoc(doc(db, 'users', o.userId));
-        // CPF e telefone vêm da API (criptografados no banco, ver lib/piiCrypto.ts).
+        // CPF e telefone vêm da API (criptografados no banco, ver lib/platform/piiCrypto.ts).
         const pii = auth.currentUser ? await fetchCustomerPii(auth.currentUser, o.userId).catch(() => null) : null;
         if (uSnap.exists()) setCustomer({ ...uSnap.data(), ...(pii ?? {}) } as User);
       } finally {

@@ -12,6 +12,7 @@
  *
  * Ref: relatorio-seguranca.md #2 (alto), plano-de-acao.md #2.
  */
+import 'server-only';
 
 interface SiteVerifyResponse {
   success: boolean;

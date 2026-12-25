@@ -3,11 +3,11 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { readJson } from '@/lib/body';
-import { isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
+import { readJson } from '@/lib/platform/body';
+import { isDocId } from '@/lib/platform/docId';
+import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 import { pushDeviceKey, tokensToReplace } from '@/lib/push/pushTokens';
-import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { DEVICE_COOKIE } from '@/lib/staffDevices';
 import { isDeviceId } from '@/lib/userDevices';
 

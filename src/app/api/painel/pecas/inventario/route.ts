@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { conferirInventario } from '@/lib/pecas.server';
-import { requireStaff, limitPerMinute, validateBody } from '@/lib/security';
+import { requireStaff, limitPerMinute, validateBody } from '@/lib/platform/security';
 
 import { codigoSchema, skuSchema } from '../schema';
 

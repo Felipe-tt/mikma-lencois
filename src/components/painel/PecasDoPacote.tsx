@@ -5,10 +5,10 @@ import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorE
 import { Aviso, FotoProduto } from '@/components/painel/pecas/PecasUi';
 import { IconBox, IconCamera, IconCheck, IconX } from '@/components/ui/Icon';
 import { bipe } from '@/lib/bipe';
-import { callApi } from '@/lib/callApi';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { codigoLegivel, type Peca } from '@/lib/pecas';
+import { callApi } from '@/lib/platform/callApi';
 import type { Order } from '@/types';
 
 const EMBALANDO = new Set(['paid', 'preparing']);

@@ -3,9 +3,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { maintenanceDocId } from '@/lib/maintenanceQueue';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireStaff, tooManyRequests, validateBody } from '@/lib/security';
+import { maintenanceDocId } from '@/lib/platform/maintenanceQueue';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireStaff, tooManyRequests, validateBody } from '@/lib/platform/security';
 import { staffName } from '@/lib/staffName';
 
 import { maintenanceActionSchema } from './schema';

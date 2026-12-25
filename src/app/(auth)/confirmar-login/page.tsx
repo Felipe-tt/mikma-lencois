@@ -5,7 +5,7 @@ import { useState, Suspense } from 'react';
 
 import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import { BrandLogo } from '@/components/BrandLogo';
-import { userMessage } from '@/lib/userMessage';
+import { userMessage } from '@/lib/platform/userMessage';
 
 type Action = 'confirm' | 'deny';
 

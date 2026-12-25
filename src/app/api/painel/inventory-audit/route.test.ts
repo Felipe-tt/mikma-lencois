@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
   betweenReads: null as null | (() => void),
 }));
 
-vi.mock('@/lib/security', () => ({
+vi.mock('@/lib/platform/security', () => ({
   verifyAuth: async () => ({ ok: true, decoded: { uid: 'seller1' } }),
   limitPerMinute: async () => null,
 }));

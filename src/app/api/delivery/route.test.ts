@@ -111,7 +111,7 @@ vi.mock('@/lib/firebase/admin', () => ({
   },
 }));
 
-vi.mock('@/lib/rateLimit', () => ({
+vi.mock('@/lib/platform/rateLimit', () => ({
   rateLimit: vi.fn(async () => true),
   rateLimitRetryAfter: vi.fn(() => 0),
 }));

@@ -11,7 +11,7 @@ const state = vi.hoisted(() => ({
   >,
 }));
 
-vi.mock('@/lib/security', () => ({
+vi.mock('@/lib/platform/security', () => ({
   requireAdmin: async () => ({ uid: 'admin1', email: 'dona@x.com' }),
   limitPerMinute: async () => null,
   validateBody: async (req: Request, schema: import('zod').ZodType) => {

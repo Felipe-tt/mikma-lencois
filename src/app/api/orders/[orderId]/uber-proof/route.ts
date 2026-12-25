@@ -1,11 +1,11 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { pollingViewer } from '@/lib/orders/pollingViewer';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { tooManyRequests } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { tooManyRequests } from '@/lib/platform/security';
 
 /**
  * GET /api/orders/[orderId]/uber-proof

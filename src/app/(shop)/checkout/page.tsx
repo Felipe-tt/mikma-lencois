@@ -34,7 +34,6 @@ import { Rolling } from '@/components/ui/Rolling';
 import { Select } from '@/components/ui/Select';
 import { CheckoutSkeleton } from '@/components/ui/Skeleton';
 import { trackBeginCheckout } from '@/lib/analytics';
-import { callApi } from '@/lib/callApi';
 import { readTypedCep } from '@/lib/cart/cartCep';
 import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cart/cartPrices';
 import { CHECKOUT_LOCK_MS } from '@/lib/cart/constants';
@@ -59,16 +58,17 @@ import {
   annualRate,
 } from '@/lib/orderPricing';
 import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
-import { fetchMyPii, saveMyPii } from '@/lib/pii.client';
+import { callApi } from '@/lib/platform/callApi';
+import { fetchMyPii, saveMyPii } from '@/lib/platform/pii.client';
+import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
+import { isCheckoutPath } from '@/lib/platform/scriptOrigins';
+import { userMessage } from '@/lib/platform/userMessage';
 import { fetchPublicSettings } from '@/lib/publicSettings';
-import { getRecaptchaToken } from '@/lib/recaptcha.client';
 import { fetchSavedCards, type SavedCard } from '@/lib/savedCards.client';
-import { isCheckoutPath } from '@/lib/scriptOrigins';
 import { toAddress, streetLine, cityLine } from '@/lib/shipping/address';
 import { estimatedDate } from '@/lib/shipping/deliveryDate';
 import type { ShippingOption } from '@/lib/shipping/types';
 import { fetchViaCep } from '@/lib/shipping/viaCep';
-import { userMessage } from '@/lib/userMessage';
 import { formatCurrency } from '@/lib/utils/format';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
 import type { Cart, CartItem, Address, Order } from '@/types';
@@ -623,7 +623,7 @@ export default function CheckoutPage() {
         setApiErr('Não conseguimos carregar seu carrinho. Verifique a conexão e recarregue a página.');
       },
     );
-    // CPF e telefone vêm da API (criptografados no banco, ver lib/piiCrypto.ts).
+    // CPF e telefone vêm da API (criptografados no banco, ver lib/platform/piiCrypto.ts).
     Promise.all([
       getDoc(doc(db, 'users', user.uid)),
       fetchMyPii(user).catch(() => ({ cpf: '', phone: '', cpfLocked: false })),

@@ -1,14 +1,16 @@
+import 'server-only';
+
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { z, type ZodType, type ZodError } from 'zod';
 
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
-import { BodyTooLargeError, readBodyText } from '@/lib/body';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { clientIpFromHeaders, isPlausibleIp } from '@/lib/ip';
+import { BodyTooLargeError, readBodyText } from '@/lib/platform/body';
+import { clientIpFromHeaders, isPlausibleIp } from '@/lib/platform/ip';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { plural } from '@/lib/plural';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staffMfa';
 
 export { isPlausibleIp };
@@ -31,7 +33,7 @@ export { isPlausibleIp };
  * próprio cliente.
  */
 export function getClientIp(req: NextRequest): string {
-  // Só fontes que o visitante não forja (ver lib/ip.ts). Mesmo assim, rotas
+  // Só fontes que o visitante não forja (ver lib/platform/ip.ts). Mesmo assim, rotas
   // sensíveis não dependem só do IP: há limite por e-mail/uid e tetos globais.
   return clientIpFromHeaders(req.headers);
 }
@@ -232,7 +234,7 @@ export async function verifyAuth(
 async function reviewTotp(req: NextRequest, decoded: DecodedIdToken): Promise<boolean> {
   const [{ reviewSecondFactor }, { requestPlace }] = await Promise.all([
     import('@/lib/staffTotp'),
-    import('@/lib/requestPlace'),
+    import('@/lib/platform/requestPlace'),
   ]);
   return reviewSecondFactor(decoded, {
     ip: getClientIp(req),

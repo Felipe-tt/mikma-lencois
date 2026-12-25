@@ -1,4 +1,4 @@
-import { cameThroughEdge } from '@/lib/ip';
+import { cameThroughEdge } from '@/lib/platform/ip';
 
 interface Headers {
   get(name: string): string | null;

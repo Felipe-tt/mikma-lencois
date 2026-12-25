@@ -1,12 +1,14 @@
+import 'server-only';
+
 import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { DRAFT_IMAGE_PATH_RE } from '@/lib/catalog/catalogDraft';
 import { deleteConversation } from '@/lib/email/deleteConversation';
-import { piiPatch } from '@/lib/piiCrypto';
+import { piiPatch } from '@/lib/platform/piiCrypto';
+import type { StoredFiles } from '@/lib/platform/storageFiles';
 import { custosTrocaRef } from '@/lib/returns/custosTroca';
-import type { StoredFiles } from '@/lib/storageFiles';
 
 /**
  * Prazos de retenção (LGPD), os mesmos da Política de Privacidade:
@@ -176,7 +178,7 @@ export async function runRetention(
     sellerNotificationsDeleted: 0,
   };
 
-  // Perfis antigos com CPF/telefone em claro: criptografa (ver lib/piiCrypto.ts).
+  // Perfis antigos com CPF/telefone em claro: criptografa (ver lib/platform/piiCrypto.ts).
   if (process.env.PII_ENCRYPTION_KEY) {
     for (const field of ['cpf', 'phone'] as const) {
       const legacy = await db.collection('users').orderBy(field).limit(BATCH).get();

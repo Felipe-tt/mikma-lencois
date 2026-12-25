@@ -1,4 +1,4 @@
-import { callApi } from '@/lib/callApi';
+import { callApi } from '@/lib/platform/callApi';
 
 /** Cartão salvo como o navegador vê (o cardToken fica no servidor). */
 export interface SavedCard {

@@ -5,7 +5,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 
 import { newDeviceEmail } from '@/lib/email/newDeviceEmail';
 import { deviceLabel } from '@/lib/passkeys';
-import { DAY_MS, RETENTION } from '@/lib/retention';
+import { DAY_MS, RETENTION } from '@/lib/platform/retention';
 
 /**
  * Aviso de acesso por aparelho novo, para clientes (a equipe tem o dela, em

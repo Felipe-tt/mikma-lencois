@@ -4,15 +4,15 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { custosRef } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { expandStockLines } from '@/lib/orderStockLines';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { creditoPagoDaTroca, type FreteReenvio } from '@/lib/returns/reenvio';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { requireStaff, limitPerMinute } from '@/lib/security';
 import type { Order, OrderItem, ReturnRequest } from '@/types';
 
 /**

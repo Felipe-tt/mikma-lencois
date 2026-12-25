@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
-import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
+import { callApi } from '@/lib/platform/callApi';
 import {
   MOTIVOS,
   devolucaoPadrao,

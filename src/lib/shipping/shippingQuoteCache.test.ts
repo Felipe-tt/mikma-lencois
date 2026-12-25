@@ -41,7 +41,10 @@ const fake = vi.hoisted(() => {
   return { store, state, client };
 });
 
-vi.mock('@/lib/redis', async orig => ({ ...(await orig<typeof import('@/lib/redis')>()), redis: fake.client }));
+vi.mock('@/lib/platform/redis', async orig => ({
+  ...(await orig<typeof import('@/lib/platform/redis')>()),
+  redis: fake.client,
+}));
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: { collection: () => ({ doc: () => ({ get: async () => ({ exists: false }), set: async () => {} }) }) },
 }));

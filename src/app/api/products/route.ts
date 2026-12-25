@@ -5,8 +5,8 @@ import { z } from 'zod';
 
 import { getCatalog } from '@/lib/catalog/catalog';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema } from '@/lib/platform/security';
 
 const VariantSchema = z.object({
   id: z.string().max(64),

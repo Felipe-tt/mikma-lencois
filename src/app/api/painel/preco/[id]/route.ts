@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { productInternalPath, savedStorePrice } from '@/lib/catalog/productInternal';
 import { siteRuleFrom } from '@/lib/catalog/sitePrice';
 import { adminDb } from '@/lib/firebase/admin';
-import { verifyAuth, limitPerMinute } from '@/lib/security';
+import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 
 /**
  * GET /api/painel/preco/[id]: de onde vem o preço do site, só para a

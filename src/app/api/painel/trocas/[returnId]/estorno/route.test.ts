@@ -70,7 +70,7 @@ vi.mock('@/lib/firebase/admin', () => ({
       }),
   },
 }));
-vi.mock('@/lib/security', () => ({
+vi.mock('@/lib/platform/security', () => ({
   requireStaff: async () => ({ uid: 'staff1' }),
   limitPerMinute: async () => null,
   validateBody: async (req: NextRequest, schema: ZodType) => {
@@ -79,7 +79,7 @@ vi.mock('@/lib/security', () => ({
   },
 }));
 vi.mock('@/lib/staffName', () => ({ staffName: async () => 'Equipe' }));
-vi.mock('@/lib/piiCrypto', () => ({ readPii: () => ({ cpf: cliente.cpf }) }));
+vi.mock('@/lib/platform/piiCrypto', () => ({ readPii: () => ({ cpf: cliente.cpf }) }));
 vi.mock('@/lib/abacatepayApi', () => ({ refundCharge: vi.fn(), sendPixTransfer: vi.fn(), getPixTransfer: vi.fn() }));
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderRefunded: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));

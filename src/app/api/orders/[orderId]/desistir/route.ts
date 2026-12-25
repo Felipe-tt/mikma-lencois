@@ -2,13 +2,13 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { notifyWithdrawalReceived } from '@/lib/email/cancelledEmail';
 import { adminDb } from '@/lib/firebase/admin';
 import { withdrawalBlockReason } from '@/lib/orders/withdrawal';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireTrustedUser, tooManyRequests } from '@/lib/platform/security';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 import { effectiveRole } from '@/lib/staffMfa';
 
 /**

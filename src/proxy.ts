@@ -1,11 +1,11 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { cspReportUrl } from '@/lib/cspReport';
-import { edgeHtmlCache } from '@/lib/edgeCache';
-import { cameThroughEdge, clientIpFromHeaders } from '@/lib/ip';
-import { maintenanceDocId, maintenanceExemptPath, pathOnly } from '@/lib/maintenanceQueue';
-import { SCRIPT_ORIGINS, isCheckoutPath } from '@/lib/scriptOrigins';
+import { cspReportUrl } from '@/lib/platform/cspReport';
+import { edgeHtmlCache } from '@/lib/platform/edgeCache';
+import { cameThroughEdge, clientIpFromHeaders } from '@/lib/platform/ip';
+import { maintenanceDocId, maintenanceExemptPath, pathOnly } from '@/lib/platform/maintenanceQueue';
+import { SCRIPT_ORIGINS, isCheckoutPath } from '@/lib/platform/scriptOrigins';
 import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staffSession';
 
 // Firebase Emulator Suite em desenvolvimento local e nos testes E2E, que
@@ -266,7 +266,7 @@ export async function proxy(req: NextRequest) {
 
   let maintenanceActive = false;
   if (!isExempt) {
-    // Mesma regra do getClientIp (lib/ip.ts): Cloudflare comprovada >
+    // Mesma regra do getClientIp (lib/platform/ip.ts): Cloudflare comprovada >
     // x-fah-client-ip do App Hosting > x-forwarded-for só no ambiente local.
     const ip = clientIpFromHeaders(req.headers);
 
@@ -274,7 +274,7 @@ export async function proxy(req: NextRequest) {
     maintenanceActive = active;
 
     if (active) {
-      // ID do documento = HMAC do IP (ver lib/maintenanceQueue.ts).
+      // ID do documento = HMAC do IP (ver lib/platform/maintenanceQueue.ts).
       const docId = await maintenanceDocId(ip, process.env.STAFF_SESSION_SECRET);
       // Staff logado (seller/admin) sempre vê o site normal, independente
       // de IP liberado, não faz sentido pedir pra quem está trabalhando

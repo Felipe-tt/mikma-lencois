@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { brMonth, contabilDoc, contabilSummary, sendContabilLink, type ContabilState } from '@/lib/nfe/contabilidade';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireAdmin, tooManyRequests, validateBody } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireAdmin, tooManyRequests, validateBody } from '@/lib/platform/security';
 
 /**
  * Contabilidade das alíquotas do IBS e da CBS (só admin).

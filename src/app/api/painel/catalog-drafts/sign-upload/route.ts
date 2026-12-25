@@ -4,11 +4,11 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { readJson } from '@/lib/body';
 import { signerEmail } from '@/lib/firebase/signer';
-import { generateV4SignedUploadUrl } from '@/lib/gcsSignedUrl';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { verifyAuth, tooManyRequests } from '@/lib/security';
+import { readJson } from '@/lib/platform/body';
+import { generateV4SignedUploadUrl } from '@/lib/platform/gcsSignedUrl';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { verifyAuth, tooManyRequests } from '@/lib/platform/security';
 
 // Só webp, as imagens de rascunho já chegam convertidas pelo navegador
 // (ver compressToWebp no client) antes de pedir a URL assinada.

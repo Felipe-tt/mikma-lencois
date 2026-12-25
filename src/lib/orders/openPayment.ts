@@ -6,9 +6,9 @@ import { abacatePayKey } from '@/lib/abacatepayApi';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { guardGuestPayment } from '@/lib/guestGuard';
-import { withPii } from '@/lib/piiCrypto';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { tooManyRequests } from '@/lib/security';
+import { withPii } from '@/lib/platform/piiCrypto';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { tooManyRequests } from '@/lib/platform/security';
 import { getSettingsNow } from '@/lib/settings';
 
 type Settings = Awaited<ReturnType<typeof getSettingsNow>>['settings'];

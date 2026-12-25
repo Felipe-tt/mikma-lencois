@@ -11,8 +11,8 @@ import {
   tokenValid,
   type ContabilState,
 } from '@/lib/nfe/contabilidade';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
 
 /**
  * POST /api/nfe/aliquotas: a tela da contabilidade (sem login, pelo link do

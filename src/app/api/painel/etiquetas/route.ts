@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { generateLabel, loadOrder } from '@/lib/shipping/correiosEtiqueta';
 import { CorreiosError, labelPdf } from '@/lib/shipping/correiosPrepostagem';
 

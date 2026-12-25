@@ -28,11 +28,11 @@ import {
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
+import { validateBody, getClientIp } from '@/lib/platform/security';
+import { providerErrorBody } from '@/lib/platform/sentryPrivacy';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { validateBody, getClientIp } from '@/lib/security';
-import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { carrierName } from '@/lib/shipping/carriers';
 
 import { createPixSchema } from './schema';

@@ -2,13 +2,13 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { orderStockLines } from '@/lib/orderStockLines';
 import { liberarPecasDoPedido } from '@/lib/pecas.server';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { requireStaff, limitPerMinute } from '@/lib/security';
 import { staffName } from '@/lib/staffName';
 import { orderStockLog } from '@/lib/stockHistory';
 

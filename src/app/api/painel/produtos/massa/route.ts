@@ -9,7 +9,7 @@ import { repriceCarts } from '@/lib/catalog/repriceSite';
 import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
 import { siteRuleFrom } from '@/lib/catalog/sitePrice';
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, safeJson, limitPerMinute } from '@/lib/security';
+import { requireStaff, safeJson, limitPerMinute } from '@/lib/platform/security';
 
 const VALID_ID = /^[A-Za-z0-9_-]{1,128}$/;
 

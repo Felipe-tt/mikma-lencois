@@ -4,7 +4,7 @@ import { apiReq, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const notifyOrderRefunded = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderRefunded }));
 const { POST } = await import('./route');

@@ -3,8 +3,8 @@
 import { useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { callApi } from '@/lib/callApi';
 import { useFlash } from '@/lib/hooks/useFlash';
+import { callApi } from '@/lib/platform/callApi';
 
 export interface ReversaView {
   codigoObjeto: string;

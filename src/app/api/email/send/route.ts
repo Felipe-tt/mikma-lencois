@@ -5,8 +5,8 @@ import { z } from 'zod';
 
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { verifyAuth, safeJson, getClientIp, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { verifyAuth, safeJson, getClientIp, tooManyRequests } from '@/lib/platform/security';
 
 const bodySchema = z.object({
   // Sem "/": com barra o ID virava caminho e apontava para outro documento.

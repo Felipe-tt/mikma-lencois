@@ -3,8 +3,8 @@
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
-import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
+import { callApi } from '@/lib/platform/callApi';
 
 interface Nota {
   status: string;

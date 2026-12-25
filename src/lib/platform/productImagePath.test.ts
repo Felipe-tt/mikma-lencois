@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/firebase/admin', () => ({ adminAuth: {}, adminDb: {} }));
 
 const { productImagePath, productImageUrlSchema } = await import('./security');
-const { CatalogDraftSchema } = await import('./catalog/catalogDraft');
+const { CatalogDraftSchema } = await import('@/lib/catalog/catalogDraft');
 
 const BUCKET = 'loja-teste.appspot.com';
 const url = (path: string, bucket = BUCKET) =>
@@ -58,7 +58,7 @@ describe('foto do rascunho do catálogo', () => {
 
 describe('PATCH parcial do rascunho do catálogo', () => {
   it('não preenche com o padrão os campos que não vieram', async () => {
-    const { CatalogDraftPatchSchema } = await import('./catalog/catalogDraft');
+    const { CatalogDraftPatchSchema } = await import('@/lib/catalog/catalogDraft');
     const path = 'products/2026/07/draft_1720000000000_ab12cd.webp';
     const soImagens = CatalogDraftPatchSchema.safeParse({ images: [{ url: url(path), path }] });
     expect(soImagens.success && soImagens.data).toEqual({ images: [{ url: url(path), path }] });

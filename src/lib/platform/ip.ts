@@ -1,6 +1,7 @@
 /**
  * Utilidades de IP sem dependências (seguras para o Edge Runtime do proxy).
  */
+import 'server-only';
 
 /** IPv4 ou IPv6 sintaticamente plausível (sem lixo arbitrário como chave de rate limit). */
 export function isPlausibleIp(value: string): boolean {

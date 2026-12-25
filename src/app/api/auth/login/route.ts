@@ -8,17 +8,17 @@ import { checkAccountByEmail } from '@/lib/auth/authStamp';
 import { hashTicket, issueLoginTicket } from '@/lib/auth/loginTicket';
 import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
 import { generateActionToken } from '@/lib/authToken';
-import { readJson } from '@/lib/body';
 import { sendEmail } from '@/lib/email';
 import { loginChallengeEmail, type LoginChallengeInfo } from '@/lib/email/loginChallengeEmail';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { HONEY_LOGIN_EMAILS, triggerHoneytoken } from '@/lib/honeytoken';
-import { passwordLeaked } from '@/lib/leakedCredentials';
 import { deviceLabel } from '@/lib/passkeys';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { checkRecaptchaScore } from '@/lib/recaptcha';
-import { requestCountry, requestPlace } from '@/lib/requestPlace';
-import { getClientIp, tooManyRequests } from '@/lib/security';
+import { readJson } from '@/lib/platform/body';
+import { HONEY_LOGIN_EMAILS, triggerHoneytoken } from '@/lib/platform/honeytoken';
+import { passwordLeaked } from '@/lib/platform/leakedCredentials';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { checkRecaptchaScore } from '@/lib/platform/recaptcha';
+import { requestCountry, requestPlace } from '@/lib/platform/requestPlace';
+import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 import { DEVICE_COOKIE } from '@/lib/staffDevices';
 import { unusualLoginPlace } from '@/lib/userDevices';
 
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     const { email, password, recaptchaToken } = parsed.data;
     const emailLower = email.toLowerCase();
     // Isca: e-mail de administrador que não existe. Responde como senha
-    // errada e avisa a equipe (ver lib/honeytoken.ts).
+    // errada e avisa a equipe (ver lib/platform/honeytoken.ts).
     if (HONEY_LOGIN_EMAILS.has(emailLower)) {
       await triggerHoneytoken({
         kind: 'login-isca',

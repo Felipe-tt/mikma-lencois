@@ -77,7 +77,7 @@ service cloud.firestore {
       // As chaves 'staffPrefs.x' cobrem o setDoc(merge) com dot-notation.
       function editableKeys() {
         // Sem cpf e phone: ficam criptografados e só o servidor grava
-        // (/api/user/pii, ver src/lib/piiCrypto.ts).
+        // (/api/user/pii, ver src/lib/platform/piiCrypto.ts).
         return ['name', 'address', 'staffPrefs',
                 'staffPrefs.lastYarnCount', 'staffPrefs.lastCategory',
                 'staffPrefs.lastSize', 'staffPrefs.lastFabrics', 'staffPrefs.navOrder'];
@@ -467,7 +467,7 @@ service cloud.firestore {
     match /maintenance_queue/{doc} {
       // O proxy roda sem autenticação (Edge Runtime) e só LÊ um documento
       // pelo ID, para saber se o IP está liberado.
-      // O ID é um HMAC do IP (64 hex, ver lib/maintenanceQueue.ts), então só
+      // O ID é um HMAC do IP (64 hex, ver lib/platform/maintenanceQueue.ts), então só
       // quem tem o segredo calcula o ID de um IP. LISTAR é só da equipe: antes
       // a coleção inteira (IP, user-agent, URL com token de reset...) era
       // legível por qualquer pessoa na internet.

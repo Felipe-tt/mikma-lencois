@@ -14,8 +14,8 @@ vi.mock('@/lib/firebase/admin', async () => {
   const fake = await import('@/test/fakeFirestore');
   return { adminDb: fake.adminDb, adminAuth: { createUser, setCustomUserClaims: vi.fn(async () => undefined) } };
 });
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
-vi.mock('@/lib/recaptcha', () => ({ verifyRecaptcha: async () => true }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
+vi.mock('@/lib/platform/recaptcha', () => ({ verifyRecaptcha: async () => true }));
 vi.mock('@/lib/validation/password', async orig => ({
   ...(await orig<typeof import('@/lib/validation/password')>()),
   checkPassword: async () => ({ ok: true }),
@@ -23,10 +23,10 @@ vi.mock('@/lib/validation/password', async orig => ({
 vi.mock('@/lib/auth/authStamp', () => ({ saveAuthStamp: async () => undefined }));
 vi.mock('@/lib/auth/loginTicket', () => ({ issueLoginTicket: async () => 'ticket-novo' }));
 const esperarRespostaMinima = vi.fn(async (_started: number, _ms: number) => {});
-vi.mock('@/lib/respostaMinima', () => ({ esperarRespostaMinima }));
+vi.mock('@/lib/platform/respostaMinima', () => ({ esperarRespostaMinima }));
 
 const { POST } = await import('./route');
-const { cpfBlindIndex } = await import('@/lib/piiCrypto');
+const { cpfBlindIndex } = await import('@/lib/platform/piiCrypto');
 
 const EMAIL = 'nina@example.com';
 const TOKEN = 'v'.repeat(43);

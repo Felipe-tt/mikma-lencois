@@ -4,9 +4,9 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { callApi } from '@/lib/callApi';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
+import { callApi } from '@/lib/platform/callApi';
 import { cobrancaAbacate, valorDaDevolucao, type PedidoParaEstorno } from '@/lib/returns/estorno';
 import { formatCurrency } from '@/lib/utils/format';
 

@@ -11,7 +11,7 @@
  * nunca para de funcionar.
  */
 
-import { redis, withTimeout } from '@/lib/redis';
+import { redis, withTimeout } from '@/lib/platform/redis';
 
 // Timeout curto pra chamada ao Upstash: se a rede/serviço estiver lento,
 // cai pro fallback em memória em vez de segurar a requisição do usuário.

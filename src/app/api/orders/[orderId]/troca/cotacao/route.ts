@@ -2,12 +2,12 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireTrustedUser, validateBody, tooManyRequests } from '@/lib/platform/security';
 import { devolvidosSchema, novosSchema } from '@/lib/returns/novosSchema';
 import { calcularTroca } from '@/lib/returns/reenvio';
-import { requireTrustedUser, validateBody, tooManyRequests } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
 import type { Order } from '@/types';
 

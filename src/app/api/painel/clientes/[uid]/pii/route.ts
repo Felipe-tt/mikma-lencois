@@ -2,9 +2,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { readPii } from '@/lib/piiCrypto';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, verifyAuth, tooManyRequests } from '@/lib/security';
+import { readPii } from '@/lib/platform/piiCrypto';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, verifyAuth, tooManyRequests } from '@/lib/platform/security';
 import { notifyPiiScan } from '@/lib/staffDevices';
 
 const HOUR = 60 * 60 * 1000;
@@ -13,7 +13,7 @@ const PII_VIEWS_PER_HOUR = 120;
 
 /**
  * CPF e telefone de um cliente, para a equipe (página do pedido e etiqueta).
- * Ficam criptografados no banco (ver lib/piiCrypto.ts). Cada abertura fica
+ * Ficam criptografados no banco (ver lib/platform/piiCrypto.ts). Cada abertura fica
  * registrada (piiAccessLog, só o servidor lê) e há um teto por hora: uma
  * conta da equipe invadida não baixa o CPF de todos os clientes em silêncio.
  */

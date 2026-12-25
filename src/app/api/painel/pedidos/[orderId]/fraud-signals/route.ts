@@ -2,10 +2,10 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { assessOrderRisk, readStoredRisk, releaseOrderRisk, storeOrderRisk } from '@/lib/orders/risk';
-import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 
 /**
  * Detector de golpe do pedido (equipe). GET: avaliação gravada no pagamento

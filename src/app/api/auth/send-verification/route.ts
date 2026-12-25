@@ -3,14 +3,14 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { generateActionToken } from '@/lib/authToken';
-import { readJson } from '@/lib/body';
 import { sendEmail } from '@/lib/email';
 import { actionButtonEmailHtml } from '@/lib/emailTemplates';
 import { adminDb, adminAuth } from '@/lib/firebase/admin';
 import { authErrorCode } from '@/lib/firebase/authErrors';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { verifyRecaptcha } from '@/lib/recaptcha';
-import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
+import { readJson } from '@/lib/platform/body';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { verifyRecaptcha } from '@/lib/platform/recaptcha';
+import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/platform/security';
 import { checkEmailDeliverability } from '@/lib/validation/emailDeliverability';
 import { validateName, validateEmail } from '@/lib/validation/signup';
 

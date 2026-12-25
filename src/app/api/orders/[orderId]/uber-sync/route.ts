@@ -1,10 +1,10 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { pollingViewer } from '@/lib/orders/pollingViewer';
-import { rateLimit } from '@/lib/rateLimit';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit } from '@/lib/platform/rateLimit';
 import { syncUberDelivery } from '@/lib/shipping/uberDeliverySync';
 
 /**

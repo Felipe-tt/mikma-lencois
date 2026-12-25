@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { cronUnauthorized } from '@/lib/cronAuth';
+import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { notifyRestockRequests } from '@/lib/restockRequests';
 import { confirmarTrocasPendentes } from '@/lib/returns/avisarCliente';
 

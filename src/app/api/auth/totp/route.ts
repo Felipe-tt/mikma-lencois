@@ -1,10 +1,10 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { readJson } from '@/lib/body';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requestPlace } from '@/lib/requestPlace';
-import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/security';
+import { readJson } from '@/lib/platform/body';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requestPlace } from '@/lib/platform/requestPlace';
+import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/platform/security';
 import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staffMfa';
 import { approveEnrolledTotp, reviewSecondFactor, startTotpIntent } from '@/lib/staffTotp';
 

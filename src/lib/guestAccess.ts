@@ -3,7 +3,7 @@ import { timingSafeEqual } from 'crypto';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
 import { BASE_URL } from '@/lib/email/layout';
-import { guestAccessMac } from '@/lib/piiCrypto';
+import { guestAccessMac } from '@/lib/platform/piiCrypto';
 
 /**
  * Link de acesso ao pedido de quem comprou sem cadastro. O convidado não tem

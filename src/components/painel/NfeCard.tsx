@@ -4,10 +4,10 @@ import { useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconReceipt } from '@/components/ui/Icon';
-import { callApi } from '@/lib/callApi';
 import type { NfeEnvironment } from '@/lib/nfe/config';
 import { nfeDocUrl } from '@/lib/nfe/links';
 import type { NfeRecord, NfeStatus } from '@/lib/nfe/types';
+import { callApi } from '@/lib/platform/callApi';
 import type { Order } from '@/types';
 
 const STATUS_LABEL: Record<NfeStatus, string> = {

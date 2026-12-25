@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { withSentryConfig } from '@sentry/nextjs/config';
 
 // Identifica este build no navegador e no servidor (ver /api/version e
-// lib/chunkErrorReload.ts): uma aba aberta antes de um deploy que quebra ao
+// lib/platform/chunkErrorReload.ts): uma aba aberta antes de um deploy que quebra ao
 // misturar código antigo e novo descobre que há versão nova e recarrega.
 const BUILD_VERSION = process.env.K_REVISION || process.env.GITHUB_SHA || String(Date.now());
 
@@ -23,8 +23,8 @@ const nextConfig = {
   cacheComponents: true,
   // O revalidateTag do painel vale nas duas instâncias do Cloud Run: o
   // cache continua em memória, só as tags limpas passam pelo Firestore
-  // (ver src/lib/cacheTagSync.mjs).
-  cacheHandlers: { default: fileURLToPath(new URL('./src/lib/cacheTagSync.mjs', import.meta.url)) },
+  // (ver src/lib/platform/cacheTagSync.mjs).
+  cacheHandlers: { default: fileURLToPath(new URL('./src/lib/platform/cacheTagSync.mjs', import.meta.url)) },
   // Mesmo comportamento de antes (sem valor, o Next já usava false), só sem
   // o aviso no build. Ligar exige testar a navegação e a retomada do PPR.
   partialPrefetching: false,

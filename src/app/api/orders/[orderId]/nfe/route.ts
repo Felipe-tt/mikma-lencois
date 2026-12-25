@@ -2,10 +2,10 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { cancelNfe, inutilizeNfe, issueNfe, NfeError, nfeField, syncNfe } from '@/lib/nfe/service';
-import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 
 const bodySchema = z.object({
   action: z.enum(['emit', 'sync', 'cancel', 'inutilizar']),

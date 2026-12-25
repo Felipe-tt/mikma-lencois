@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/security', () => ({
+vi.mock('@/lib/platform/security', () => ({
   verifyAuth: async () => ({ ok: true, decoded: { uid: 'seller1' } }),
   limitPerMinute: async () => null,
 }));

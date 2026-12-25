@@ -3,14 +3,14 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 import { adminDb } from '@/lib/firebase/admin';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireTrustedUser, tooManyRequests } from '@/lib/platform/security';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;

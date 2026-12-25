@@ -10,7 +10,10 @@ vi.mock('@/lib/firebase/admin', () => ({
   adminAuth: {},
 }));
 const allow = vi.fn(async (..._args: unknown[]) => true);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: (...a: unknown[]) => allow(...a), rateLimitRetryAfter: () => 1000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({
+  rateLimit: (...a: unknown[]) => allow(...a),
+  rateLimitRetryAfter: () => 1000,
+}));
 
 const tok = (firebase: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
   ({ uid: 'u1', firebase, ...extra }) as unknown as DecodedIdToken;

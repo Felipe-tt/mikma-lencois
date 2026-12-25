@@ -3,10 +3,10 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { CatalogDraftPatchSchema, removedDraftImagePaths } from '@/lib/catalog/catalogDraft';
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { verifyAuth, tooManyRequests, safeJson } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { verifyAuth, tooManyRequests, safeJson } from '@/lib/platform/security';
 
 async function deleteDraftFiles(paths: string[]) {
   await Promise.all(

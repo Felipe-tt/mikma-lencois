@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { rateLimit } from '@/lib/rateLimit';
+import { rateLimit } from '@/lib/platform/rateLimit';
 import { apiReq } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const recomputeShippingLedger = vi.fn(async () => ({ balanceCents: 0 }));
 const readShippingLedger = vi.fn(async () => ({ balanceCents: 0 }));
 vi.mock('@/lib/shipping/shippingLedger', () => ({ recomputeShippingLedger, readShippingLedger }));

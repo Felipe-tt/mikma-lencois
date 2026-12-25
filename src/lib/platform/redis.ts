@@ -1,9 +1,11 @@
 /**
  * Cliente único do Upstash Redis (plano free), usado pelo rate limit
- * (src/lib/rateLimit.ts) e pelo cache das cotações das transportadoras
+ * (src/lib/platform/rateLimit.ts) e pelo cache das cotações das transportadoras
  * (src/lib/shipping/shippingQuoteCache.ts). Sem credencial, `redis` é null e cada
  * uso segue sem Redis.
  */
+import 'server-only';
+
 import { Redis } from '@upstash/redis';
 
 // UPSTASH_REDIS_CREDS: 1 secret JSON com { url, token } em vez de 2

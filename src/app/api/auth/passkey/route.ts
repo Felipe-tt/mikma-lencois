@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { adminDb } from '@/lib/firebase/admin';
 import { listPasskeys, removePasskey, summarize } from '@/lib/passkeys';
-import { verifyAuth } from '@/lib/security';
+import { verifyAuth } from '@/lib/platform/security';
 import { hasSecondFactor } from '@/lib/staffMfa';
 
 /** Passkeys da conta logada (perfil). */

@@ -4,7 +4,7 @@ import * as Sentry from '@sentry/nextjs';
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { withPii } from '@/lib/piiCrypto';
+import { withPii } from '@/lib/platform/piiCrypto';
 import { getSettings } from '@/lib/settings';
 import { foldText } from '@/lib/text';
 

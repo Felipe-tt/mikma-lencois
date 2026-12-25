@@ -1,7 +1,7 @@
 import { getMessaging, getToken, deleteToken, isSupported } from 'firebase/messaging';
 
 import app from '@/lib/firebase/client';
-import { readLocal, writeLocal } from '@/lib/safeStorage';
+import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
 
 /**
  * Marca deste navegador: alguém da equipe saiu da conta e o aviso foi

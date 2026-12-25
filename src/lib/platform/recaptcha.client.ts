@@ -8,7 +8,7 @@
  * Turnstile, cai no reCAPTCHA v3 (NEXT_PUBLIC_RECAPTCHA_SITE_KEY).
  *
  * Sem chave nenhuma, retorna undefined e o backend decide (ver
- * src/lib/recaptcha.ts): build/dev sem CAPTCHA continuam funcionando.
+ * src/lib/platform/recaptcha.ts): build/dev sem CAPTCHA continuam funcionando.
  */
 
 declare global {

@@ -8,10 +8,10 @@ const notifyPiiScan = vi.fn(async (..._args: unknown[]) => {});
 const logged: unknown[] = [];
 let role = 'seller';
 
-vi.mock('@/lib/rateLimit', () => ({ rateLimit, rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit, rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@/lib/staffDevices', () => ({ notifyPiiScan }));
-vi.mock('@/lib/piiCrypto', () => ({ readPii: () => ({ cpf: '52998224725', phone: '47999990000' }) }));
-vi.mock('@/lib/security', () => ({
+vi.mock('@/lib/platform/piiCrypto', () => ({ readPii: () => ({ cpf: '52998224725', phone: '47999990000' }) }));
+vi.mock('@/lib/platform/security', () => ({
   getClientIp: () => '203.0.113.9',
   tooManyRequests: (_ms: number, error: string) => NextResponse.json({ error }, { status: 429 }),
   verifyAuth: async () =>

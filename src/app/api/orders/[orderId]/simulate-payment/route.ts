@@ -1,10 +1,10 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { logErroPagamento } from '@/lib/erroPagamento';
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, limitPerMinute } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 
 const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 

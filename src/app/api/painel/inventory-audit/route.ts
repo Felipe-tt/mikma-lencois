@@ -4,8 +4,8 @@ import { NextResponse } from 'next/server';
 
 import { adminDb } from '@/lib/firebase/admin';
 import { computeExpectedReserved as sumExpected, findReservedMismatches, type SkuMismatch } from '@/lib/inventoryAudit';
+import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
-import { verifyAuth, limitPerMinute } from '@/lib/security';
 
 export const maxDuration = 30;
 

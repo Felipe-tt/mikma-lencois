@@ -7,9 +7,15 @@ import { isGuestToken } from '@/lib/guestAccess';
 import { isValidCpf } from '@/lib/masks';
 import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
 import { cpfDeOutraConta, moverDonaDoCpf } from '@/lib/orders/cpfDono';
-import { cpfBlindIndex, piiPatch, readPii } from '@/lib/piiCrypto';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { MAX_CART_ITEM_QUANTITY, MAX_CART_LINES, getClientIp, tooManyRequests, validateBody } from '@/lib/security';
+import { cpfBlindIndex, piiPatch, readPii } from '@/lib/platform/piiCrypto';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import {
+  MAX_CART_ITEM_QUANTITY,
+  MAX_CART_LINES,
+  getClientIp,
+  tooManyRequests,
+  validateBody,
+} from '@/lib/platform/security';
 import type { CartItem } from '@/types';
 
 const schema = z.object({ guestToken: z.string().min(20).max(4096) });

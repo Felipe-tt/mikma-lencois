@@ -5,8 +5,8 @@ import { z } from 'zod';
 import { CHAT_MAX, CHAT_TEXT_MAX, LOG_MAX, TOKEN_RE } from '@/lib/cart/constants';
 import { activeViewers, applySharedOp, withMember, type SharedOp } from '@/lib/cart/sharedCart';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, validateBody, verifyAuth, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, validateBody, verifyAuth, tooManyRequests } from '@/lib/platform/security';
 import type { CartItem } from '@/types';
 
 const id = z.string().min(1).max(120);

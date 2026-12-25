@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { extractBearer } from '@/lib/security';
+import { extractBearer } from '@/lib/platform/security';
 import { hasSecondFactor } from '@/lib/staffMfa';
 
 /**

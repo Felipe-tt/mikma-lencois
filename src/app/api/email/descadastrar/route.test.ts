@@ -13,7 +13,7 @@ vi.mock('@/lib/firebase/admin', () => ({
     }),
   },
 }));
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true }));
 process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 9).toString('base64');
 
 const { GET, POST } = await import('./route');

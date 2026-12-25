@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { rateLimit } from '@/lib/rateLimit';
+import { rateLimit } from '@/lib/platform/rateLimit';
 import { apiReq, paths, resetDb } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
@@ -8,9 +8,9 @@ vi.mock('@/lib/firebase/admin', async () => {
   const fake = await import('@/test/fakeFirestore');
   return { ...fake.adminModule, adminAuth: { ...fake.adminAuth, getUserByEmail } };
 });
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const verifyRecaptcha = vi.fn(async (..._a: unknown[]) => true);
-vi.mock('@/lib/recaptcha', () => ({ verifyRecaptcha }));
+vi.mock('@/lib/platform/recaptcha', () => ({ verifyRecaptcha }));
 const checkAuthStamp = vi.fn(async (..._a: unknown[]) => ({ status: 'ok', email: 'maria@example.com' }));
 vi.mock('@/lib/auth/authStamp', () => ({ checkAuthStamp }));
 vi.mock('@/lib/auth/accountAlerts', () => ({ alertEmailChangedOutside: vi.fn(async () => {}) }));

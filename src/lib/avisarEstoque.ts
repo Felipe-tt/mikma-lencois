@@ -1,4 +1,4 @@
-import { callApi } from '@/lib/callApi';
+import { callApi } from '@/lib/platform/callApi';
 
 /**
  * O painel mexeu no estoque direto pelo Firestore: pede ao servidor para

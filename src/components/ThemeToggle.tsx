@@ -2,7 +2,7 @@
 import { useState } from 'react';
 
 import { useHydrated } from '@/lib/hooks/useClientOnly';
-import { writeLocal } from '@/lib/safeStorage';
+import { writeLocal } from '@/lib/platform/safeStorage';
 
 export function ThemeToggle() {
   const mounted = useHydrated();

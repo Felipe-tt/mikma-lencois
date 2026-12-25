@@ -11,12 +11,12 @@ import {
   needsTicket,
   trustLogin,
 } from '@/lib/auth/loginTicket';
-import { readJson } from '@/lib/body';
 import { emailEnabled, sendEmail } from '@/lib/email';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requestCountry, requestPlace } from '@/lib/requestPlace';
-import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/security';
+import { readJson } from '@/lib/platform/body';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requestCountry, requestPlace } from '@/lib/platform/requestPlace';
+import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/platform/security';
 import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, newDeviceId } from '@/lib/staffDevices';
 import { customerLoginVia, isDeviceId, noteCustomerLogin } from '@/lib/userDevices';
 

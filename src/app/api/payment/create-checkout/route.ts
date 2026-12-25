@@ -25,10 +25,12 @@ import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { recordCardDecline } from '@/lib/orders/risk';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
+import { requestPlace } from '@/lib/platform/requestPlace';
+import { validateBody, getClientIp } from '@/lib/platform/security';
+import { providerErrorBody } from '@/lib/platform/sentryPrivacy';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { requestPlace } from '@/lib/requestPlace';
 import { notifyCardSaved } from '@/lib/savedCardAlert';
 import {
   cardAddressKey,
@@ -41,8 +43,6 @@ import {
   unlockSavedCard,
   type CardEnv,
 } from '@/lib/savedCards';
-import { validateBody, getClientIp } from '@/lib/security';
-import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { pagadorDaConta } from './cpfDaConta';

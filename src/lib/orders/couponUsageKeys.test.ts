@@ -63,7 +63,7 @@ vi.mock('@/lib/firebase/admin', () => {
 
 const { customerCouponKeys, couponCustomerUsage, consumeCouponUse, releaseCouponUse } = await import('./couponUsage');
 const { adminDb } = await import('@/lib/firebase/admin');
-const { cpfBlindIndex } = await import('@/lib/piiCrypto');
+const { cpfBlindIndex } = await import('@/lib/platform/piiCrypto');
 
 const KEY = Buffer.alloc(32, 7).toString('base64');
 const use = async (uid: string) => {

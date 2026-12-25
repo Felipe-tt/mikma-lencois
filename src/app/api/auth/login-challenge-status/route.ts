@@ -6,8 +6,8 @@ import { z } from 'zod';
 
 import { hashTicket } from '@/lib/auth/loginTicket';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 
 const schema = z.object({
   email: z.string().email().max(256).toLowerCase(),

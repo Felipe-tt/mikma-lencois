@@ -12,8 +12,8 @@ import 'server-only';
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
+import { privateFileMetadata } from '@/lib/platform/storageFiles';
 import { uberGetDelivery, type UberDropoffVerification } from '@/lib/shipping/uberDirect';
-import { privateFileMetadata } from '@/lib/storageFiles';
 
 type DocRef = FirebaseFirestore.DocumentReference;
 

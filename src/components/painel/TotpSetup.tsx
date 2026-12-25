@@ -3,8 +3,8 @@ import { multiFactor, TotpMultiFactorGenerator, type MultiFactorInfo, type TotpS
 import { useCallback, useEffect, useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { callApi } from '@/lib/callApi';
 import { auth } from '@/lib/firebase/client';
+import { callApi } from '@/lib/platform/callApi';
 import { TOTP_CUTOFF_MS, approvedFactorIds } from '@/lib/staffMfa';
 
 const errCode = (e: unknown) => (e as { code?: string } | null)?.code ?? '';

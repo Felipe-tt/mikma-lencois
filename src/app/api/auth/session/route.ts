@@ -1,8 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { requestPlace } from '@/lib/requestPlace';
-import { getClientIp, verifyAuth } from '@/lib/security';
+import { requestPlace } from '@/lib/platform/requestPlace';
+import { getClientIp, verifyAuth } from '@/lib/platform/security';
 import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, newDeviceId, noteStaffDevice } from '@/lib/staffDevices';
 import type { MfaClaims } from '@/lib/staffMfa';
 import { signStaffSession, STAFF_SESSION_COOKIE, STAFF_SESSION_MAX_AGE_SECONDS } from '@/lib/staffSession';

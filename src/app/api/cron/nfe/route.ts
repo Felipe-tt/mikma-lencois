@@ -2,13 +2,13 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { cronUnauthorized } from '@/lib/cronAuth';
 import { adminDb } from '@/lib/firebase/admin';
 import { certificateInfo } from '@/lib/nfe/certificate';
 import { nfeConfigFrom, type NfeEnvironment } from '@/lib/nfe/config';
 import { retentativaNfe } from '@/lib/nfe/retentativa';
 import { issueNfe, nfeField, retryNfePassageira, syncNfe, warnStaleNfeErrors } from '@/lib/nfe/service';
 import type { NfeRecord } from '@/lib/nfe/types';
+import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { getSettings } from '@/lib/settings';
 
 const PAID = new Set(['paid', 'preparing', 'shipped', 'delivered']);

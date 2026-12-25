@@ -15,7 +15,7 @@ vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidar
 const { cpfDeOutraConta, donaDoCpf, moverDonaDoCpf } = await import('./cpfDono');
 const { couponCustomerUsage } = await import('./couponUsage');
 const { confirmOrderPaid } = await import('./confirmPayment');
-const { cpfBlindIndex } = await import('@/lib/piiCrypto');
+const { cpfBlindIndex } = await import('@/lib/platform/piiCrypto');
 const { validateCoupon } = await import('@/lib/orderPricing');
 
 process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');

@@ -6,7 +6,7 @@ interface NewDeviceInfo {
   email: string;
   when: Date;
   device: string;
-  /** Cidade e país, só de header provado da Cloudflare (lib/requestPlace.ts). */
+  /** Cidade e país, só de header provado da Cloudflare (lib/platform/requestPlace.ts). */
   place: string | null;
   ip: string;
   via: 'password' | 'google';

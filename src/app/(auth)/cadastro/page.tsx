@@ -18,8 +18,8 @@ import { auth } from '@/lib/firebase/client';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { maskInput } from '@/lib/maskInput';
 import { maskPhone, maskCpf } from '@/lib/masks';
-import { getRecaptchaToken } from '@/lib/recaptcha.client';
-import { userMessage } from '@/lib/userMessage';
+import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
+import { userMessage } from '@/lib/platform/userMessage';
 import { checkPassword, PASSWORD_MAX } from '@/lib/validation/password';
 import {
   validateName,

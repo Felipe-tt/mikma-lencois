@@ -2,9 +2,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { maintenanceDocId } from '@/lib/maintenanceQueue';
-import { rateLimit } from '@/lib/rateLimit';
-import { getClientIp } from '@/lib/security';
+import { maintenanceDocId } from '@/lib/platform/maintenanceQueue';
+import { rateLimit } from '@/lib/platform/rateLimit';
+import { getClientIp } from '@/lib/platform/security';
 import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staffSession';
 import { staffSessionRevoked } from '@/lib/staffSessionRevoked';
 

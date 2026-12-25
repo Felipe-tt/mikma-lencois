@@ -16,9 +16,9 @@ import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/catalog/pro
 import { toPublicReview } from '@/lib/catalog/reviews';
 import { summarizeReviews, type ReviewSummary } from '@/lib/catalog/reviewSummary';
 import { type PublicReview } from '@/lib/catalog/types';
-import { isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { publicCardFees } from '@/lib/gatewayFees';
+import { isDocId } from '@/lib/platform/docId';
 import { pauseNotice } from '@/lib/salesPause';
 import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';

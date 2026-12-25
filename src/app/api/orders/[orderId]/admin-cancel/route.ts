@@ -3,7 +3,6 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 import { adminDb } from '@/lib/firebase/admin';
 import { handleNfeOnOrderCancel } from '@/lib/nfe/service';
@@ -11,8 +10,9 @@ import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { anotarTimeline, timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { orderStockLines } from '@/lib/orderStockLines';
 import { liberarPecasDoPedido } from '@/lib/pecas.server';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { requireStaff, validateBody, limitPerMinute } from '@/lib/platform/security';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { requireStaff, validateBody, limitPerMinute } from '@/lib/security';
 import { isManualDispatch, type CarrierKey } from '@/lib/shipping/carriers';
 import { cancelPrePostagem } from '@/lib/shipping/correiosPrepostagem';
 import { recordShippingCollected } from '@/lib/shipping/shippingLedger';

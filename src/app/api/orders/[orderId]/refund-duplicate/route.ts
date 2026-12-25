@@ -4,12 +4,12 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { refundCharge } from '@/lib/abacatepayApi';
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { notifyDuplicateRefunded } from '@/lib/email/cancelledEmail';
 import { logErroPagamento } from '@/lib/erroPagamento';
 import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { staffName } from '@/lib/staffName';
 
 const bodySchema = z.object({ chargeId: z.string().regex(/^[\w-]{1,100}$/) });

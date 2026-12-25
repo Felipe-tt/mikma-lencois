@@ -43,7 +43,7 @@ vi.mock('@/lib/firebase/admin', () => {
 });
 
 const { customerHasPaidOrder } = await import('./couponUsage');
-const { cpfBlindIndex } = await import('@/lib/piiCrypto');
+const { cpfBlindIndex } = await import('@/lib/platform/piiCrypto');
 const TEST_KEY = Buffer.alloc(32, 7).toString('base64');
 
 describe('customerHasPaidOrder (cupom de primeira compra)', () => {

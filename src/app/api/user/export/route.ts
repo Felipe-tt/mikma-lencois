@@ -4,10 +4,10 @@ import { NextResponse } from 'next/server';
 import { conversationIdFor } from '@/lib/email/conversationId';
 import { optedOutAt } from '@/lib/email/unsubscribe';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { withPii } from '@/lib/piiCrypto';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { withPii } from '@/lib/platform/piiCrypto';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireTrustedUser, tooManyRequests } from '@/lib/platform/security';
 import { exportSavedCards } from '@/lib/savedCards';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 
 /**
  * O que a loja pagou à transportadora (custo real, cotação no despacho,

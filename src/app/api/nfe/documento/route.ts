@@ -5,8 +5,8 @@ import { adminDb } from '@/lib/firebase/admin';
 import { danfePdf } from '@/lib/nfe/sefaz';
 import { checkDocToken, nfeField } from '@/lib/nfe/service';
 import type { NfeRecord } from '@/lib/nfe/types';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 
 /**
  * GET /api/nfe/documento?o=<pedido>&e=producao|homologacao&t=<assinatura>&tipo=danfe|xml

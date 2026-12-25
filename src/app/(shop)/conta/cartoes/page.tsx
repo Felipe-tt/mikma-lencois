@@ -8,8 +8,8 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { BackLink } from '@/components/ui/BackLink';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { setReturnTo } from '@/lib/auth/returnTo';
+import { userMessage } from '@/lib/platform/userMessage';
 import { deleteSavedCard, fetchSavedCards, updateSavedCard, type SavedCard } from '@/lib/savedCards.client';
-import { userMessage } from '@/lib/userMessage';
 
 /**
  * Cartões salvos da conta: apelido, cartão padrão e remover. O número do

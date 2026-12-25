@@ -7,8 +7,8 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconCheck } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
 import { bipe } from '@/lib/bipe';
-import { callApi } from '@/lib/callApi';
 import { codigoLegivel, MOTIVO_SAIDA_LABEL, type Peca } from '@/lib/pecas';
+import { callApi } from '@/lib/platform/callApi';
 import { plural } from '@/lib/plural';
 
 import { botaoPrincipal, tituloPasso } from './estilos';

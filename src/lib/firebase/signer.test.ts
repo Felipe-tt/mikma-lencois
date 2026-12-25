@@ -2,8 +2,9 @@ import crypto from 'node:crypto';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { generateV4SignedUploadUrl } from '@/lib/platform/gcsSignedUrl';
+
 import { signRsaSha256Hex, signerEmail } from './signer';
-import { generateV4SignedUploadUrl } from '../gcsSignedUrl';
 
 const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const pem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();

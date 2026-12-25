@@ -6,10 +6,10 @@ import { isDraftReadyToPublish, isSizeless, type CatalogDraftInput } from '@/lib
 import { productInternalPath } from '@/lib/catalog/productInternal';
 import type { SIZES } from '@/lib/catalog/productOptions';
 import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { verifyAuth, tooManyRequests } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { verifyAuth, tooManyRequests } from '@/lib/platform/security';
 import { getSettings } from '@/lib/settings';
 
 // Publica um rascunho como produto de verdade (mesma forma que a criação

@@ -11,9 +11,9 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconBox, IconTruck, IconCheck, IconHourglass, IconX, IconSearch } from '@/components/ui/Icon';
 import { Toast } from '@/components/ui/Toast';
-import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
+import { callApi } from '@/lib/platform/callApi';
 import { diaBr, formatCurrency, formatQuando } from '@/lib/utils/format';
 import type { Order } from '@/types';
 

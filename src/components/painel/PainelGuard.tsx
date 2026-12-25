@@ -7,8 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { StaffMfaGate } from '@/components/painel/StaffMfaGate';
 import { useAuth } from '@/components/providers/AuthContext';
-import { callApi } from '@/lib/callApi';
 import { auth } from '@/lib/firebase/client';
+import { callApi } from '@/lib/platform/callApi';
 import { hasSecondFactor, usedFirebaseSecondFactor, type MfaClaims } from '@/lib/staffMfa';
 
 export function PainelGuard({ children }: { children: React.ReactNode }) {

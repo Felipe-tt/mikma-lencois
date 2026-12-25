@@ -3,11 +3,11 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { staffName } from '@/lib/staffName';
 
 const bodySchema = z.object({

@@ -3,13 +3,13 @@ import { randomInt } from 'node:crypto';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { BodyTooLargeError, readBodyBytes } from '@/lib/body';
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { BodyTooLargeError, readBodyBytes } from '@/lib/platform/body';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireTrustedUser, tooManyRequests } from '@/lib/platform/security';
+import { privateFileMetadata } from '@/lib/platform/storageFiles';
 import { returnWindow } from '@/lib/returnRequest';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
-import { privateFileMetadata } from '@/lib/storageFiles';
 import type { Order } from '@/types';
 
 /** Teto de cada foto (o navegador já reduz para 1600 px em JPEG). */
@@ -19,7 +19,7 @@ const MAX_FOTO_BYTES = 3 * 1024 * 1024;
  * segundo pedido no dia ou uma foto refeita. Antes o navegador gravava
  * direto no Storage, sem limite de quantidade (só o tamanho de cada uma),
  * e qualquer sessão, até anônima, podia encher o bucket por 2 dias até a
- * limpeza das fotos sem troca (lib/retention.ts).
+ * limpeza das fotos sem troca (lib/platform/retention.ts).
  */
 const FOTOS_POR_DIA = 12;
 

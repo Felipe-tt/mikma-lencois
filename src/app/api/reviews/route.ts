@@ -6,8 +6,8 @@ import { z } from 'zod';
 import { publicReviewId, shortReviewerName } from '@/lib/catalog/reviews';
 import { adminDb } from '@/lib/firebase/admin';
 import { sanitizeDisplayName } from '@/lib/html';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireTrustedUser, getClientIp, safeJson, tooManyRequests, verifyAuth } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireTrustedUser, getClientIp, safeJson, tooManyRequests, verifyAuth } from '@/lib/platform/security';
 
 const schema = z.object({
   orderId: z.string().min(1).max(128),

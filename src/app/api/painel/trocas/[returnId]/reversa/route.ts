@@ -2,11 +2,11 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
-import { readPii } from '@/lib/piiCrypto';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { readPii } from '@/lib/platform/piiCrypto';
+import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
-import { requireStaff, limitPerMinute } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
 import { cancelPrePostagem, createPrePostagem, CorreiosError, remetenteFrom } from '@/lib/shipping/correiosPrepostagem';
 import { buildReversa, reversaProblems, type ReversaInfo } from '@/lib/shipping/correiosReversa';

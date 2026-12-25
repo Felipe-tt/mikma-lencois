@@ -19,8 +19,8 @@ import { auth } from '@/lib/firebase/client';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { useLoginChallengePoll } from '@/lib/hooks/useLoginChallengePoll';
 import { useOverlay } from '@/lib/hooks/useOverlay';
-import { getRecaptchaToken } from '@/lib/recaptcha.client';
-import { userMessage } from '@/lib/userMessage';
+import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
+import { userMessage } from '@/lib/platform/userMessage';
 import {
   validateName,
   validateEmail,

@@ -1,5 +1,5 @@
 /**
- * CPF e telefone ficam criptografados no banco (ver lib/piiCrypto.ts): o
+ * CPF e telefone ficam criptografados no banco (ver lib/platform/piiCrypto.ts): o
  * navegador lê e grava pela API, nunca direto no Firestore.
  */
 interface Pii {

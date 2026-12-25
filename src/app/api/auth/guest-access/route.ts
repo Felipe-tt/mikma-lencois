@@ -4,8 +4,8 @@ import { z } from 'zod';
 
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { readGuestAccessToken } from '@/lib/guestAccess';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
 
 const schema = z.object({ token: z.string().min(20).max(600) });
 

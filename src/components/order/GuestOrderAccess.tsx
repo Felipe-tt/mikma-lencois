@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { requestGuestAccess } from '@/lib/auth/guestAccess.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { userMessage } from '@/lib/userMessage';
+import { userMessage } from '@/lib/platform/userMessage';
 
 /**
  * Pedido que não abre neste aparelho: sem sessão, ou com outra sessão. Quem

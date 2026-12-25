@@ -5,11 +5,11 @@ import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorE
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCheck, IconInfo, IconListCheck, IconSearch, IconStore } from '@/components/ui/Icon';
 import { bipe } from '@/lib/bipe';
-import { callApi } from '@/lib/callApi';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { avisoFalhas, enviarEmLotes } from '@/lib/lotesPecas';
 import { codigoLegivel, type Peca } from '@/lib/pecas';
+import { callApi } from '@/lib/platform/callApi';
 import { plural } from '@/lib/plural';
 
 import { STATUS_LABEL } from './Bipar';

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ pages: [] as unknown[][], byEmail: {} as Record<string, unknown>, listCalls: 0 }));
 
-vi.mock('@/lib/security', () => ({
+vi.mock('@/lib/platform/security', () => ({
   requireAdmin: async () => ({ uid: 'admin1' }),
   limitPerMinute: async () => null,
 }));

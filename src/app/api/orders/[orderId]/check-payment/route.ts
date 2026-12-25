@@ -1,11 +1,11 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { pollingViewer } from '@/lib/orders/pollingViewer';
 import { syncOrderPayment } from '@/lib/orders/syncPayment';
-import { rateLimit } from '@/lib/rateLimit';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit } from '@/lib/platform/rateLimit';
 
 /**
  * POST /api/orders/[orderId]/check-payment

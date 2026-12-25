@@ -2,12 +2,12 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { readJson } from '@/lib/body';
 import { adminDb, adminAuth } from '@/lib/firebase/admin';
 import { validateCoupon } from '@/lib/orderPricing';
 import { couponCustomerUsage } from '@/lib/orders/couponUsage';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
+import { readJson } from '@/lib/platform/body';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 import type { Coupon } from '@/types';
 
 const schema = z.object({

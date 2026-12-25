@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server';
 
 import { adminDb } from '@/lib/firebase/admin';
 import { isGuestToken } from '@/lib/guestAccess';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { tooManyRequests } from '@/lib/platform/security';
 
 /**
  * Pagamento de convidado ("comprar sem cadastro", login anônimo). Qualquer

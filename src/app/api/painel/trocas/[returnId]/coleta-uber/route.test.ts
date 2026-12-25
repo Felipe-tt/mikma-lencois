@@ -4,7 +4,7 @@ import { apiReq, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@/lib/settings', () => ({
   getSettings: async () => ({
     uberDirectSandboxMode: false,
@@ -16,7 +16,7 @@ vi.mock('@/lib/settings', () => ({
     storePhone: '47999990000',
   }),
 }));
-vi.mock('@/lib/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
+vi.mock('@/lib/platform/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
 const recordShippingSpent = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/shipping/shippingLedger', () => ({ recordShippingSpent }));
 vi.mock('@/lib/returns/avisarCliente', () => ({ avisarCliente: vi.fn(async () => {}) }));

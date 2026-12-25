@@ -5,9 +5,9 @@ import { NextResponse } from 'next/server';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { adminDb } from '@/lib/firebase/admin';
 import { isGuestToken } from '@/lib/guestAccess';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { tooManyRequests, verifyAuth } from '@/lib/platform/security';
 import { cardEnv, type CardEnv } from '@/lib/savedCards';
-import { tooManyRequests, verifyAuth } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
 
 /**

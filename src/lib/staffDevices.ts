@@ -31,7 +31,7 @@ interface Access {
   deviceId: string;
   ip: string;
   userAgent: string | null;
-  /** Cidade e país, só de header provado da Cloudflare (lib/requestPlace.ts). */
+  /** Cidade e país, só de header provado da Cloudflare (lib/platform/requestPlace.ts). */
   place?: string | null;
 }
 
@@ -128,7 +128,7 @@ interface PasskeyAdded {
   claims: MfaClaims;
   ip: string;
   userAgent: string | null;
-  /** Cidade e país, só de header provado da Cloudflare (lib/requestPlace.ts). */
+  /** Cidade e país, só de header provado da Cloudflare (lib/platform/requestPlace.ts). */
   place?: string | null;
 }
 

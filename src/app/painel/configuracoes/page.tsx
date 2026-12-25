@@ -30,7 +30,6 @@ import { TeamPanel } from '@/components/painel/settings/TeamPanel';
 import { useAuth } from '@/components/providers/AuthContext';
 import { Select } from '@/components/ui/Select';
 import { parseBusinessHours, serializeBusinessHours } from '@/lib/businessHours';
-import { callApi } from '@/lib/callApi';
 import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
 import { db } from '@/lib/firebase/db';
 import { isGoogleUrl } from '@/lib/googleProfile';
@@ -41,6 +40,7 @@ import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep } f
 import { CATIV_SN, NFE_DEFAULTS, percent } from '@/lib/nfe/config';
 import { cardMinCents } from '@/lib/orderPricing';
 import { DEFAULT_MAX_RESERVED_UNITS, MAX_RESERVED_UNITS_CAP, maxReservedUnits } from '@/lib/orders/reservedUnits';
+import { callApi } from '@/lib/platform/callApi';
 import { STORE_LINK_FIELDS, isValidStoreLink, normalizeStoreLink, storeLinksError } from '@/lib/storeLinks';
 import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';

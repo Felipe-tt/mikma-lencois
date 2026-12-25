@@ -3,11 +3,11 @@ import { doc, runTransaction, updateDoc } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
 
 import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/MontarUi';
-import { callApi } from '@/lib/callApi';
 import { CHAT_MAX, VIEWER_TTL_MS } from '@/lib/cart/constants';
 import { copyText } from '@/lib/clipboard';
 import { db } from '@/lib/firebase/db';
 import { useFlash } from '@/lib/hooks/useFlash';
+import { callApi } from '@/lib/platform/callApi';
 import type { Cart } from '@/types';
 
 /**

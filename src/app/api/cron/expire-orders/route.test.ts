@@ -49,7 +49,7 @@ vi.mock('@/lib/firebase/admin', () => ({
 vi.mock('firebase-admin/firestore', () => ({
   FieldValue: { serverTimestamp: () => 'ts', arrayUnion: (...a: unknown[]) => a },
 }));
-vi.mock('@/lib/cronAuth', () => ({ cronUnauthorized: () => null }));
+vi.mock('@/lib/platform/cronAuth', () => ({ cronUnauthorized: () => null }));
 vi.mock('@/lib/orders/syncPayment', () => ({ syncOrderPayment: async () => 'pending' }));
 vi.mock('@/lib/orders/replacedOrder', () => ({ paidReplacement: async () => null }));
 vi.mock('@/lib/orders/releaseReservation', () => ({

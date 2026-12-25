@@ -9,11 +9,11 @@ const update = vi.fn(async () => undefined);
 const receivingGet = vi.fn(async () => ({ data: { html: '<p>nota</p>' } }));
 const saveInbound = vi.fn();
 
-vi.mock('@/lib/security', () => ({
+vi.mock('@/lib/platform/security', () => ({
   requireStaff: async () => (staff ? { uid: 'u1' } : NextResponse.json({ error: 'x' }, { status: 403 })),
   tooManyRequests: () => NextResponse.json({ error: 'x' }, { status: 429 }),
 }));
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 60 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 60 }));
 vi.mock('@/lib/email', () => ({ getResend: () => ({ emails: { receiving: { get: receivingGet } } }) }));
 vi.mock('@/lib/email/inboundAttachments', () => ({ saveInboundAttachments: (...a: unknown[]) => saveInbound(...a) }));
 vi.mock('@/lib/firebase/admin', () => ({

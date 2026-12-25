@@ -19,7 +19,7 @@
  */
 import { createHash } from 'node:crypto';
 
-import { redis, withTimeout } from '@/lib/redis';
+import { redis, withTimeout } from '@/lib/platform/redis';
 import type { PackageDimensions, ShippingOption } from '@/lib/shipping/types';
 
 const PREFIX = 'frete:v1';

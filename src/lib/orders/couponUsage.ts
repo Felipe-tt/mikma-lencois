@@ -3,7 +3,7 @@ import { FieldValue, type Transaction } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import type { CouponCustomerUsage } from '@/lib/orderPricing';
 import { donasDosCpfs } from '@/lib/orders/cpfDono';
-import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
+import { cpfBlindIndex, readPii } from '@/lib/platform/piiCrypto';
 
 /** Status de pedido que contam como compra paga (para "só na primeira compra"). */
 const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'];

@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
   uid: 'u1',
 }));
 
-vi.mock('@/lib/security', () => ({
+vi.mock('@/lib/platform/security', () => ({
   verifyAuth: async () => ({ ok: true, decoded: { uid: state.uid, role: 'seller' } }),
   limitPerMinute: async () => null,
 }));

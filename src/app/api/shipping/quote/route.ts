@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server';
 
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { cartCouponDiscountCents } from '@/lib/orders/cartCoupon';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { tooManyRequests, validateBody, getClientIp, isValidCart } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { tooManyRequests, validateBody, getClientIp, isValidCart } from '@/lib/platform/security';
 import { getSettingsNow } from '@/lib/settings';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
 import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';

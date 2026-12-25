@@ -1,11 +1,11 @@
 import { NextRequest } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/security', () => ({
+vi.mock('@/lib/platform/security', () => ({
   verifyAuth: async () => ({ ok: true, decoded: { uid: 'u1', role: 'seller' } }),
   tooManyRequests: () => new Response(null, { status: 429 }),
 }));
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 1 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 1 }));
 vi.mock('@/lib/firebase/signer', () => ({
   signerEmail: async () => 'assinador@projeto.iam.gserviceaccount.com',
   signRsaSha256Hex: async () => 'ab'.repeat(256),

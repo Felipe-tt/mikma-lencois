@@ -3,14 +3,14 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
-import { readJson } from '@/lib/body';
 import { adminDb } from '@/lib/firebase/admin';
 import { CPF_EM_OUTRA_CONTA, CPF_EM_OUTRA_CONTA_CODE, cpfDeOutraConta } from '@/lib/orders/cpfDono';
 import { CPF_LOCKED_MESSAGE, hasEverPaidOrder } from '@/lib/orders/cpfLock';
-import { piiPatch, readPii } from '@/lib/piiCrypto';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { esperarRespostaMinima } from '@/lib/respostaMinima';
-import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/security';
+import { readJson } from '@/lib/platform/body';
+import { piiPatch, readPii } from '@/lib/platform/piiCrypto';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { esperarRespostaMinima } from '@/lib/platform/respostaMinima';
+import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/platform/security';
 import { validateCpf, validatePhone } from '@/lib/validation/signup';
 
 /** Trocas de CPF por dia: por conta e por IP (convidado é de graça). */
@@ -25,7 +25,7 @@ export const CPF_CHANGE_MIN_MS = 900;
 
 /**
  * CPF e telefone do próprio perfil. Ficam criptografados no banco (ver
- * lib/piiCrypto.ts), então o checkout e o perfil leem e gravam por aqui, e
+ * lib/platform/piiCrypto.ts), então o checkout e o perfil leem e gravam por aqui, e
  * não direto no Firestore.
  */
 export async function GET(req: NextRequest) {

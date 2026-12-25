@@ -13,7 +13,7 @@ vi.mock('@/lib/firebase/admin', () => ({
   adminAuth: { verifyIdToken: (...a: unknown[]) => verifyIdToken(...a) },
   adminDb: {},
 }));
-vi.mock('@/lib/rateLimit', () => ({
+vi.mock('@/lib/platform/rateLimit', () => ({
   rateLimit: (...a: unknown[]) => rateLimit(...(a as [])),
   rateLimitRetryAfter: () => 60_000,
 }));
@@ -23,7 +23,7 @@ vi.mock('@/lib/settings', () => ({
 vi.mock('@/lib/guestGuard', () => ({ guardGuestPayment: async () => null }));
 vi.mock('@/lib/auth/loginTicket', () => ({ requireTrustedLogin: async () => null }));
 vi.mock('@/lib/abacatepayApi', () => ({ abacatePayKey: (s: boolean) => abacatePayKey(s) }));
-vi.mock('@/lib/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
+vi.mock('@/lib/platform/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
 
 const LIMITS = { name: 'pix', perIpPerHour: 20, perUserPerHour: 5 } as const;
 const req = (auth?: string) =>
