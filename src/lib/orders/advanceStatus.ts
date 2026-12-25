@@ -50,7 +50,7 @@ export async function advanceOrderStatus(
       throw new StatusError(409, 'Este pedido já foi atualizado. Atualize a página.');
     }
     const target = ALLOWED[current.status];
-    if (!target) throw new StatusError(400, `Não é possível avançar de "${current.status}"`);
+    if (!target) throw new StatusError(400, 'Este pedido não tem próximo passo. Atualize a página para ver em que pé ele está.');
     if (target === 'shipped') {
       const blocked = shippingBlockReason(current, { nfeProducao });
       if (blocked) throw new StatusError(409, blocked);
