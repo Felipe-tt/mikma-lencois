@@ -212,7 +212,11 @@ export async function totaisDoMesNoBanco(): Promise<{ totalDoMes: number; pedido
     .collection('orders')
     .where('status', 'in', [...STATUS_PAGOS])
     .get();
-  const pedidos = snap.docs.map(d => ({ id: d.id, ...d.data() }) as unknown as PedidoRelatorio);
+  // Como a tela: só pagamento com data gravada pelo servidor (Timestamp). Alguns
+  // testes antigos gravam paidAt como texto, coisa que a loja nunca faz.
+  const pedidos = snap.docs
+    .filter(d => d.get('payment.paidAt') instanceof Timestamp)
+    .map(d => ({ id: d.id, ...d.data() }) as unknown as PedidoRelatorio);
   const resumo = resumoVendas(pedidosDoPeriodo(pedidos, periodoAtual(new Date())));
   return { totalDoMes: resumo.revenue, pedidosDoMes: resumo.orders };
 }

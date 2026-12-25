@@ -86,6 +86,9 @@ test('Início mostra as vendas do mês, anda pelos meses e pelo ano', async ({ p
     await page.evaluate(t => sessionStorage.setItem('e2e-tema', t), tema);
     await page.reload();
     await expect(vendas.getByText(new RegExp(`^${nomeMes} até agora$`, 'i'))).toBeVisible();
+    // O axe mede o contraste na hora: espera os dados chegarem e as entradas terminarem.
+    await expect(vendas.locator('[aria-busy="true"]')).toHaveCount(0);
+    await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'));
     await page.evaluate(AXE);
     const violations = await page.evaluate(async () => {
       // @ts-expect-error axe vem do script acima
