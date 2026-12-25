@@ -41,7 +41,7 @@ export function AboutPreview({ s }: { s: StoreSettings }) {
       <div className="bg-paper relative overflow-hidden border-b border-[#E4DED5]">
         <div className="relative z-10 px-6 py-12 sm:px-10 sm:py-16">
           <div className="flex max-w-xl flex-col gap-4">
-            <p className="text-[9px] font-bold tracking-[0.24em] text-clay-l uppercase">Sobre nós</p>
+            <p className="text-[12px] font-semibold text-clay">Sobre nós</p>
             <h1 className="font-display leading-[1.02] font-normal">
               <em className="block text-[clamp(1.8rem,6vw,3rem)] text-clay-l not-italic">{heroLine1}</em>
               <span className="mt-1 block text-[clamp(1.2rem,4vw,1.9rem)] text-ink/35">{heroLine2}</span>
@@ -67,7 +67,7 @@ export function AboutPreview({ s }: { s: StoreSettings }) {
 
             {timeline.length > 0 && (
               <div>
-                <p className="mb-6 text-[9px] font-bold tracking-[0.24em] text-clay-l uppercase">{timelineTitle}</p>
+                <p className="mb-6 text-[12px] font-semibold text-clay">{timelineTitle}</p>
                 <div className="relative">
                   <div className="absolute top-2 bottom-2 left-[38px] w-px bg-[#E4DED5]" />
                   <div className="flex flex-col gap-7">
@@ -80,7 +80,7 @@ export function AboutPreview({ s }: { s: StoreSettings }) {
                           </span>
                         </div>
                         <div className="flex-1 border-b border-[#E4DED5]/60 pb-1.5">
-                          <p className="mb-1 text-[10px] font-bold tracking-[0.1em] text-ink uppercase">{item.label}</p>
+                          <p className="mb-1 text-[12px] font-semibold text-ink">{item.label}</p>
                           <p className="text-[12px] leading-relaxed text-mid">{item.desc}</p>
                         </div>
                       </div>
@@ -102,7 +102,7 @@ export function AboutPreview({ s }: { s: StoreSettings }) {
             <div className="border divide-y divide-[#E4DED5] border-[#E4DED5]">
               {stats.map(({ label, value }) => (
                 <div key={label} className="flex flex-col gap-1 px-4 py-3.5">
-                  <p className="text-[8px] font-bold tracking-[0.22em] text-faint uppercase">{label}</p>
+                  <p className="text-[11px] font-medium text-faint">{label}</p>
                   <p className="font-display text-[1.2rem] leading-tight font-normal text-ink">{value}</p>
                 </div>
               ))}
@@ -115,11 +115,9 @@ export function AboutPreview({ s }: { s: StoreSettings }) {
               return (
                 <div className="border border-[#E4DED5] px-4 py-3.5">
                   <div className="mb-2.5 flex items-center justify-between">
-                    <p className="text-[8px] font-bold tracking-[0.22em] text-faint uppercase">
-                      Horário de funcionamento
-                    </p>
+                    <p className="text-[11px] font-medium text-faint">Horário de funcionamento</p>
                     <span
-                      className={`flex shrink-0 items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold tracking-wide uppercase ${
+                      className={`flex shrink-0 items-center gap-1 px-1.5 py-0.5 text-[11px] font-semibold ${
                         status.isOpen ? 'bg-green-100 text-green-700' : 'bg-paper text-faint'
                       }`}
                     >
@@ -148,7 +146,7 @@ export function AboutPreview({ s }: { s: StoreSettings }) {
 
             {s.storeAddress && (
               <div className="border border-[#E4DED5] px-4 py-3.5">
-                <p className="mb-2 text-[8px] font-bold tracking-[0.22em] text-faint uppercase">Endereço</p>
+                <p className="mb-2 text-[11px] font-medium text-faint">Endereço</p>
                 <address className="text-[12px] leading-relaxed text-mid not-italic">
                   {s.storeAddress}
                   {s.storeNumber && `, ${s.storeNumber}`}

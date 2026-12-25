@@ -22,7 +22,7 @@ export function FooterPreview({ s }: { s: StoreSettings }) {
             {socialLabels.length > 0 && (
               <div className="mt-1 flex items-center gap-3">
                 {socialLabels.map(label => (
-                  <span key={label} className="text-[10px] font-semibold tracking-[0.12em] text-paper/40 uppercase">
+                  <span key={label} className="text-[11px] font-medium text-paper/55">
                     {label}
                   </span>
                 ))}
@@ -31,7 +31,7 @@ export function FooterPreview({ s }: { s: StoreSettings }) {
           </div>
 
           <div>
-            <p className="mb-4 text-[8px] font-bold tracking-[0.24em] text-paper/30 uppercase">Loja</p>
+            <p className="mb-4 text-[12px] font-semibold text-paper/85">Loja</p>
             <ul className="flex flex-col gap-2.5">
               <li className="text-[12px] text-paper/50">Produtos</li>
               <li className="text-[12px] text-paper/50">Sobre nós</li>
@@ -39,7 +39,7 @@ export function FooterPreview({ s }: { s: StoreSettings }) {
           </div>
 
           <div>
-            <p className="mb-4 text-[8px] font-bold tracking-[0.24em] text-paper/30 uppercase">Conta</p>
+            <p className="mb-4 text-[12px] font-semibold text-paper/85">Conta</p>
             <ul className="flex flex-col gap-2.5">
               <li className="text-[12px] text-paper/50">Meus pedidos</li>
               <li className="text-[12px] text-paper/50">Minha conta</li>
@@ -47,7 +47,7 @@ export function FooterPreview({ s }: { s: StoreSettings }) {
           </div>
 
           <div>
-            <p className="mb-4 text-[8px] font-bold tracking-[0.24em] text-paper/30 uppercase">Contato</p>
+            <p className="mb-4 text-[12px] font-semibold text-paper/85">Contato</p>
             <ul className="flex flex-col gap-2.5">
               {status && (
                 <li className="flex items-center gap-1.5">
@@ -72,11 +72,9 @@ export function FooterPreview({ s }: { s: StoreSettings }) {
           </p>
           <div className="flex items-center gap-3">
             <span className="text-paper/10">·</span>
-            <span className="text-[9px] font-semibold tracking-[0.1em] text-paper/25 uppercase">PIX</span>
+            <span className="text-[10px] font-semibold text-paper/45">PIX</span>
             <span className="text-paper/10">·</span>
-            <span className="text-[9px] tracking-[0.16em] text-paper/25 uppercase">
-              {(s.storeCity || '').toUpperCase().replace(', ', '\u00a0·\u00a0')}
-            </span>
+            <span className="text-[10px] text-paper/45">{(s.storeCity || '').replace(', ', '\u00a0·\u00a0')}</span>
           </div>
         </div>
       </div>

@@ -18,11 +18,7 @@ export function HeroPreview({ s }: { s: StoreSettings }) {
   return (
     <div>
       {/* Topbar */}
-      {s.topbarText && (
-        <div className="bg-ink py-2 text-center text-[10px] font-medium tracking-[0.22em] text-paper/55 uppercase">
-          {s.topbarText}
-        </div>
-      )}
+      {s.topbarText && <div className="bg-ink py-2 text-center text-[11px] text-paper/70">{s.topbarText}</div>}
 
       {/* Mini header fake, só pra dar contexto visual, sem navegação real */}
       <div className="bg-white flex h-[60px] items-center border-b border-[#E4DED5] px-6 dark:bg-warm">
@@ -37,7 +33,7 @@ export function HeroPreview({ s }: { s: StoreSettings }) {
       {/* Hero */}
       <section className="border-mist bg-paper relative overflow-hidden border-b">
         <div className="relative px-6 pt-12 pb-10 sm:px-10 sm:pt-16 sm:pb-14">
-          <p className="mb-8 font-mono text-[10px] tracking-[0.22em] text-faint uppercase sm:mb-10 sm:text-[11px]">
+          <p className="mb-8 text-[12px] font-medium text-faint sm:mb-10 sm:text-[13px]">
             {city}, SC · Fábrica própria · {new Date().getFullYear()}
           </p>
 
@@ -78,9 +74,7 @@ export function FeaturedPreview({ s }: { s: StoreSettings }) {
     <section className="bg-paper">
       <div className="flex items-baseline justify-between gap-6 px-6 pt-10 pb-6 sm:px-10 sm:pt-14">
         <h2 className="font-display text-xl font-normal text-ink sm:text-2xl">{s.featuredTitle || 'Destaques'}</h2>
-        <span className="border-b border-transparent pb-px font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
-          Ver todos
-        </span>
+        <span className="border-b border-faint-l pb-px text-[12px] text-faint">Ver todos</span>
       </div>
       <div className="px-6 pb-14 sm:px-10">
         <div className="border border-mist grid grid-cols-2 gap-px bg-mist sm:grid-cols-4">
@@ -106,8 +100,8 @@ export function CtaPreview({ s }: { s: StoreSettings }) {
   return (
     <section className="bg-ink">
       <div className="px-6 py-12 sm:px-10 sm:py-16">
-        <p className="mb-6 font-mono text-[9px] tracking-[0.28em] text-mid uppercase">
-          {city} · Est. {s.foundedYear || ''}
+        <p className="mb-6 text-[12px] font-medium text-paper/70">
+          {s.foundedYear ? `${city} · Desde ${s.foundedYear}` : city}
         </p>
         <h2 className="font-display mb-7 max-w-2xl text-[clamp(1.6rem,4.5vw,3rem)] leading-[1.04] font-normal tracking-[-0.02em] text-paper">
           {ctaLine1}
