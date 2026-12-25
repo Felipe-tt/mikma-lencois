@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 
-import { IconChevronDown } from '@/components/ui/Icon';
+import { IconChevronDown, IconCheck } from '@/components/ui/Icon';
 
 interface SelectOption {
   value: string;
@@ -222,18 +222,13 @@ export function Select({
               >
                 <span className={fitContentEnd ? 'whitespace-nowrap' : undefined}>{opt.label}</span>
                 {isSelected && (
-                  <svg
-                    aria-hidden="true"
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
+                  <IconCheck
+                    size={13}
+                    strokeWidth={2.5}
+                    strokeLinecap="butt"
+                    strokeLinejoin="miter"
                     className="shrink-0 text-clay"
-                  >
-                    <path d="M20 6L9 17l-5-5" />
-                  </svg>
+                  />
                 )}
               </li>
             );

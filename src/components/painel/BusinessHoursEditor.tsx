@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { IconAlert } from '@/components/ui/Icon';
+import { IconAlert, IconCheck } from '@/components/ui/Icon';
 import {
   WEEKDAYS,
   type WeekdayKey,
@@ -117,17 +117,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
       </div>
       {justCopied && (
         <div className="border flex items-center gap-2 rounded-xl border-green-200 bg-green-50 px-3 py-2 text-[13px] font-medium text-green-700 sm:text-[12px]">
-          <svg
-            aria-hidden="true"
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-          >
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
+          <IconCheck size={13} strokeWidth={2.5} strokeLinecap="butt" strokeLinejoin="miter" />
           Horário copiado
         </div>
       )}

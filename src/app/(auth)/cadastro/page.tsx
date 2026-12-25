@@ -10,7 +10,7 @@ import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useAuth } from '@/components/providers/AuthContext';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
-import { IconAlert } from '@/components/ui/Icon';
+import { IconAlert, IconArrowRight, IconCheck } from '@/components/ui/Icon';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { consumeReturnTo } from '@/lib/auth/returnTo';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
@@ -289,23 +289,7 @@ function RegisterContent() {
                           : 'border border-mist-d text-mid'
                     }`}
                   >
-                    {n < stepNum ? (
-                      <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    ) : (
-                      n
-                    )}
+                    {n < stepNum ? <IconCheck size={12} strokeWidth={3} /> : n}
                   </div>
                   <p
                     className={`text-[11px] whitespace-nowrap sm:text-xs ${n === stepNum ? 'font-medium text-ink' : 'text-faint'}`}
@@ -422,21 +406,7 @@ function RegisterContent() {
                       </>
                     ) : (
                       <>
-                        Continuar{' '}
-                        <svg
-                          aria-hidden="true"
-                          width="13"
-                          height="13"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <line x1="5" y1="12" x2="19" y2="12" />
-                          <polyline points="12 5 19 12 12 19" />
-                        </svg>
+                        Continuar <IconArrowRight size={13} strokeWidth={2.5} />
                       </>
                     )}
                   </button>
@@ -617,19 +587,7 @@ function RegisterContent() {
                     <FieldError id="err-confirm" msg={fieldErrors.confirm} />
                     {confirm && password === confirm && (
                       <p className="mt-1.5 flex animate-fade-in items-center gap-1 text-xs text-green-700">
-                        <svg
-                          aria-hidden="true"
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
+                        <IconCheck size={12} strokeWidth={2.5} />
                         Senhas iguais
                       </p>
                     )}

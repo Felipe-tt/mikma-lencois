@@ -31,7 +31,7 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { Field, FieldError } from '@/components/ui/Field';
-import { IconChevronDown } from '@/components/ui/Icon';
+import { IconChevronDown, IconCard, IconCheck, IconHome, IconLock, IconTruck } from '@/components/ui/Icon';
 import { PixIcon } from '@/components/ui/PixIcon';
 import { Rolling } from '@/components/ui/Rolling';
 import { Select } from '@/components/ui/Select';
@@ -109,20 +109,7 @@ const phoneMask = (v: string) => maskPhone(phoneDigits(v));
 function CarrierIcon({ carrier }: { carrier: string }) {
   const cls = 'w-4 h-4 shrink-0';
   if (carrier === 'pickup') {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        className={cls}
-      >
-        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-        <polyline points="9 22 9 12 15 12 15 22" />
-      </svg>
-    );
+    return <IconHome strokeLinejoin="miter" className={cls} />;
   }
   if (carrier === 'uber_direct') {
     return (
@@ -146,40 +133,10 @@ function CarrierIcon({ carrier }: { carrier: string }) {
     );
   }
   if (carrier.startsWith('jadlog')) {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        className={cls}
-      >
-        <rect x="1" y="3" width="15" height="13" />
-        <path d="M16 8h4l3 3v5h-7V8z" />
-        <circle cx="5.5" cy="18.5" r="2.5" />
-        <circle cx="18.5" cy="18.5" r="2.5" />
-      </svg>
-    );
+    return <IconTruck strokeLinejoin="miter" className={cls} />;
   }
   // correios_pac, correios_sedex, outros
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      className={cls}
-    >
-      <rect x="1" y="3" width="15" height="13" />
-      <path d="M16 8h4l3 3v5h-7V8z" />
-      <circle cx="5.5" cy="18.5" r="2.5" />
-      <circle cx="18.5" cy="18.5" r="2.5" />
-    </svg>
-  );
+  return <IconTruck strokeLinejoin="miter" className={cls} />;
 }
 
 const TAG: Record<string, { label: string; cls: string }> = {
@@ -319,22 +276,7 @@ function Section({
             done && !open ? 'bg-clay text-paper' : open ? 'bg-ink text-paper' : 'border-mist border-2 text-faint'
           }`}
         >
-          {done && !open ? (
-            <svg
-              aria-hidden="true"
-              width="11"
-              height="11"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-            >
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          ) : (
-            num
-          )}
+          {done && !open ? <IconCheck size={11} strokeWidth={3} strokeLinejoin="miter" /> : num}
         </span>
         <div className="min-w-0 flex-1">
           <h2
@@ -2048,19 +1990,7 @@ export default function CheckoutPage() {
                               )}
                             </span>
                             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist">
-                              <svg
-                                aria-hidden="true"
-                                width="16"
-                                height="16"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="#705A48"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                              >
-                                <rect x="1" y="4" width="22" height="16" rx="2" />
-                                <line x1="1" y1="10" x2="23" y2="10" />
-                              </svg>
+                              <IconCard stroke="#705A48" strokeLinejoin="miter" />
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
@@ -2226,20 +2156,7 @@ export default function CheckoutPage() {
                                 </div>
                                 {savedChosen && (
                                   <p className="mt-2 flex items-center gap-1.5 text-[11px] text-faint">
-                                    <svg
-                                      aria-hidden="true"
-                                      width="11"
-                                      height="11"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="2.2"
-                                      strokeLinecap="round"
-                                      className="shrink-0"
-                                    >
-                                      <rect x="3" y="11" width="18" height="11" rx="2" />
-                                      <path d="M7 11V7a5 5 0 0110 0v4" />
-                                    </svg>
+                                    <IconLock size={11} strokeWidth={2.2} strokeLinejoin="miter" className="shrink-0" />
                                     <span>
                                       Cobrado no cartão salvo, sem digitar de novo.{' '}
                                       <Link
@@ -2285,20 +2202,7 @@ export default function CheckoutPage() {
                                   </label>
                                 )}
                                 <p className="mt-2 flex items-center gap-1.5 text-[11px] text-faint">
-                                  <svg
-                                    aria-hidden="true"
-                                    width="11"
-                                    height="11"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2.2"
-                                    strokeLinecap="round"
-                                    className="shrink-0"
-                                  >
-                                    <rect x="3" y="11" width="18" height="11" rx="2" />
-                                    <path d="M7 11V7a5 5 0 0110 0v4" />
-                                  </svg>
+                                  <IconLock size={11} strokeWidth={2.2} strokeLinejoin="miter" className="shrink-0" />
                                   Pagamento seguro e criptografado. Os dados do cartão não passam pela Mikma.
                                 </p>
                               </div>
@@ -2434,38 +2338,12 @@ export default function CheckoutPage() {
                         'Preencha os dados do cartão'
                       ) : payMethod === 'credit' ? (
                         <>
-                          <svg
-                            aria-hidden="true"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            className="opacity-80"
-                          >
-                            <rect x="1" y="4" width="22" height="16" rx="2" />
-                            <line x1="1" y1="10" x2="23" y2="10" />
-                          </svg>
+                          <IconCard strokeWidth={2.5} strokeLinejoin="miter" className="opacity-80" />
                           Pagar {formatCurrency(total)} com cartão
                         </>
                       ) : (
                         <>
-                          <svg
-                            aria-hidden="true"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            className="opacity-80"
-                          >
-                            <rect x="3" y="11" width="18" height="11" rx="2" />
-                            <path d="M7 11V7a5 5 0 0110 0v4" />
-                          </svg>
+                          <IconLock strokeWidth={2.5} strokeLinejoin="miter" className="opacity-80" />
                           Pagar {formatCurrency(total)} com PIX
                         </>
                       )
@@ -2515,35 +2393,11 @@ export default function CheckoutPage() {
               {/* Info objetiva, prazo e política */}
               <div className="border-mist flex flex-col gap-2 border-t px-5 pt-4 pb-5">
                 <div className="flex items-center gap-2 text-[11px] text-faint">
-                  <svg
-                    aria-hidden="true"
-                    width="11"
-                    height="11"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    className="shrink-0"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
+                  <IconCheck size={11} strokeWidth={2} strokeLinejoin="miter" className="shrink-0" />
                   Troca e devolução em até 7 dias
                 </div>
                 <div className="flex items-center gap-2 text-[11px] text-faint">
-                  <svg
-                    aria-hidden="true"
-                    width="11"
-                    height="11"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    className="shrink-0"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
+                  <IconCheck size={11} strokeWidth={2} strokeLinejoin="miter" className="shrink-0" />
                   PIX confirmado em segundos
                 </div>
               </div>
@@ -2563,21 +2417,7 @@ function Crumb({ state, label }: { state: 'done' | 'active' | 'pending'; label: 
       aria-current={state === 'active' ? 'step' : undefined}
       className={`flex shrink-0 items-center gap-1.5 transition-opacity duration-200 ${state === 'pending' ? 'opacity-40' : ''}`}
     >
-      {state === 'done' && (
-        <svg
-          aria-hidden="true"
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          className="text-emerald-700"
-        >
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
-      )}
+      {state === 'done' && <IconCheck size={12} strokeWidth={3} strokeLinejoin="miter" className="text-emerald-700" />}
       <span
         className={`text-xs font-semibold transition-colors duration-200 ${state === 'active' ? 'text-ink' : 'text-faint'}`}
       >

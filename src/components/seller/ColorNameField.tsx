@@ -1,5 +1,6 @@
 'use client';
 
+import { IconCheck } from '@/components/ui/Icon';
 import { colorKey } from '@/lib/catalog/colorNameMatch';
 import { TEXTILE_COLORS } from '@/lib/catalog/colorNames';
 
@@ -62,17 +63,7 @@ export function ColorNameField({
 
       {check.state === 'existing' && (
         <p className="flex items-center gap-1.5 text-[13px] text-emerald-700 sm:text-[12px]">
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            aria-hidden="true"
-          >
-            <path d="M20 6L9 17l-5-5" />
-          </svg>
+          <IconCheck size={13} strokeWidth={2.5} strokeLinecap="butt" strokeLinejoin="miter" />
           Cor já usada na loja: {check.name}
         </p>
       )}

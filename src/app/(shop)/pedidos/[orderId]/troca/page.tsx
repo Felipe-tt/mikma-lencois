@@ -11,6 +11,7 @@ import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { IconCheck } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccess.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
@@ -346,18 +347,7 @@ export default function TrocaPage() {
                   }`}
                 >
                   {e.feita && !isAtual ? (
-                    <svg
-                      aria-hidden="true"
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
+                    <IconCheck size={12} strokeWidth={3} strokeLinejoin="miter" />
                   ) : (
                     <span className={`h-2 w-2 rounded-full ${isAtual ? 'bg-clay' : 'bg-mist-d'}`} />
                   )}
@@ -607,22 +597,7 @@ function CopiarCodigo({ code }: { code: string }) {
         }}
         className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay active:scale-[0.98]"
       >
-        {state === 'copied' && (
-          <svg
-            aria-hidden="true"
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="animate-fade-in"
-          >
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        )}
+        {state === 'copied' && <IconCheck size={13} strokeWidth={3} className="animate-fade-in" />}
         {state === 'copied' ? 'Código copiado' : state === 'failed' ? 'Selecione e copie' : 'Copiar código'}
       </button>
       <CopyStatus message={message} />

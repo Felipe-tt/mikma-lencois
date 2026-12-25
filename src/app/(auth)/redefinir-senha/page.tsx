@@ -7,7 +7,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { BrandLogo } from '@/components/BrandLogo';
-import { IconAlert } from '@/components/ui/Icon';
+import { IconAlert, IconCheck } from '@/components/ui/Icon';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
@@ -232,19 +232,7 @@ function ResetForm() {
           />
           {confirm && password === confirm && (
             <p className="mt-1.5 flex animate-fade-in items-center gap-1 text-xs text-green-700">
-              <svg
-                aria-hidden="true"
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+              <IconCheck size={12} strokeWidth={2.5} />
               Senhas iguais
             </p>
           )}

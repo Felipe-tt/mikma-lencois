@@ -185,20 +185,7 @@ export function NotificationBell() {
         aria-haspopup="true"
         className="relative flex h-10 w-10 items-center justify-center rounded-xl text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
       >
-        <svg
-          aria-hidden="true"
-          width="17"
-          height="17"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.73 21a2 2 0 01-3.46 0" />
-        </svg>
+        <IconBell size={17} />
         {unread.length > 0 && (
           <span
             aria-hidden="true"

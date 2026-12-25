@@ -19,6 +19,7 @@ import {
   IconExchange,
   IconStar,
   IconShield,
+  IconLogOut,
 } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { vibrate } from '@/lib/shared/haptics';
@@ -377,20 +378,7 @@ export function PainelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => vo
             href="/"
             className="flex min-h-12 items-center gap-2.5 rounded-xl px-3 py-2 text-[15px] text-mid transition-colors hover:bg-warm hover:text-ink lg:min-h-10 lg:gap-2 lg:text-[12px]"
           >
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              className="lg:size-3"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            >
-              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-              <polyline points="9 22 9 12 15 12 15 22" />
-            </svg>
+            <IconHome strokeLinejoin="miter" className="lg:size-3" />
             Ver loja
           </a>
           <button
@@ -398,21 +386,7 @@ export function PainelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => vo
             onClick={logout}
             className="flex min-h-12 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[15px] text-mid transition-colors hover:bg-red-50 hover:text-red-500 lg:min-h-10 lg:gap-2 lg:px-2 lg:text-[12px] lg:whitespace-nowrap dark:hover:bg-red-500/10"
           >
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              className="lg:size-3"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            >
-              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
+            <IconLogOut strokeLinejoin="miter" className="lg:size-3" />
             Sair da conta
           </button>
         </div>

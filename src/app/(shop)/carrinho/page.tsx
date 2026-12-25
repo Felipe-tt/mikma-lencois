@@ -13,6 +13,7 @@ import { SugestoesVazio } from '@/components/cart/SugestoesVazio';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
 import { useAuth } from '@/components/providers/AuthContext';
+import { IconCheck, IconProducts } from '@/components/ui/Icon';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { Rolling } from '@/components/ui/Rolling';
 import { CartSkeleton } from '@/components/ui/Skeleton';
@@ -501,21 +502,7 @@ export default function CartPage() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
         <div className="border border-mist mb-6 flex h-16 w-16 items-center justify-center rounded-full">
-          <svg
-            aria-hidden="true"
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            className="text-faint"
-          >
-            <path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
-            <line x1="3" y1="6" x2="21" y2="6" />
-            <path d="M16 10a4 4 0 01-8 0" />
-          </svg>
+          <IconProducts size={22} strokeWidth={1.5} strokeLinejoin="miter" className="text-faint" />
         </div>
         <h1
           id="cart-empty-title"
@@ -581,19 +568,7 @@ export default function CartPage() {
               <span className={`text-xs font-semibold ${freeShip ? 'text-ink' : 'text-mid'}`}>
                 {freeShip ? (
                   <span className="flex items-center gap-1">
-                    <svg
-                      aria-hidden="true"
-                      width="11"
-                      height="11"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      className="text-clay"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
+                    <IconCheck size={11} strokeWidth={3} strokeLinejoin="miter" className="text-clay" />
                     Frete grátis desbloqueado para este pedido
                   </span>
                 ) : (
@@ -896,18 +871,13 @@ export default function CartPage() {
               ) : coupon ? (
                 <div className="border flex animate-fade-in items-center justify-between rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3">
                   <div className="flex items-center gap-2.5">
-                    <svg
-                      aria-hidden="true"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
+                    <IconCheck
+                      size={14}
+                      strokeWidth={2.5}
+                      strokeLinecap="butt"
+                      strokeLinejoin="miter"
                       className="shrink-0 text-emerald-700"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
+                    />
                     <div>
                       <span className="text-xs font-bold tracking-[0.1em] text-emerald-800">{coupon.code}</span>
                       <span className="ml-2 text-xs text-emerald-700">

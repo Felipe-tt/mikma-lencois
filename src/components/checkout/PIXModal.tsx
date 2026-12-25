@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
+import { IconCheck, IconLock } from '@/components/ui/Icon';
 import { SwapText } from '@/components/ui/SwapText';
 import { trackPurchase } from '@/lib/content/analytics';
 import { auth } from '@/lib/firebase/client';
@@ -328,19 +329,7 @@ export function PIXModal({
           </button>
           {!confirmed && !expired && !failed && (
             <p className="flex items-center gap-1.5 text-xs text-faint">
-              <svg
-                aria-hidden="true"
-                width="11"
-                height="11"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              >
-                <rect x="3" y="11" width="18" height="11" rx="2" />
-                <path d="M7 11V7a5 5 0 0110 0v4" />
-              </svg>
+              <IconLock size={11} strokeWidth={2} strokeLinejoin="miter" />
               Conexão segura
             </p>
           )}
@@ -489,18 +478,7 @@ export function PixPayBlock({
   const urgency = secondsLeft !== null && secondsLeft < 120 && secondsLeft > 0;
 
   const copyIcon = copied ? (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="3"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
+    <IconCheck size={14} strokeWidth={3} strokeLinejoin="miter" />
   ) : (
     <svg
       width="14"

@@ -10,6 +10,7 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { BackLink } from '@/components/ui/BackLink';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Card } from '@/components/ui/Card';
+import { IconCheck, IconLock, IconLogOut, IconPin } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { PerfilSkeleton } from '@/components/ui/Skeleton';
 import { setReturnTo } from '@/lib/auth/returnTo';
@@ -290,20 +291,11 @@ export default function PerfilPage() {
                     aria-describedby="perfil-email-dica"
                     className="input cursor-default !bg-warm/60 pr-10 text-mid"
                   />
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    aria-hidden="true"
+                  <IconLock
+                    size={14}
+                    strokeLinejoin="miter"
                     className="absolute top-1/2 right-4 -translate-y-1/2 text-faint"
-                  >
-                    <rect x="3" y="11" width="18" height="11" rx="2" />
-                    <path d="M7 11V7a5 5 0 0110 0v4" />
-                  </svg>
+                  />
                 </div>
                 <p id="perfil-email-dica" className="mt-1.5 text-[11.5px] text-faint">
                   É o e-mail de login, não dá pra trocar por aqui.
@@ -346,20 +338,7 @@ export default function PerfilPage() {
                   <p className="input tabular-nums flex cursor-default items-center justify-between !bg-warm/60 text-mid">
                     {/* Só os dígitos do meio, como em nota fiscal. */}
                     {`***.${cpf.slice(4, 7)}.${cpf.slice(8, 11)}-**`}
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      aria-hidden="true"
-                      className="shrink-0 text-faint"
-                    >
-                      <rect x="3" y="11" width="18" height="11" rx="2" />
-                      <path d="M7 11V7a5 5 0 0110 0v4" />
-                    </svg>
+                    <IconLock size={14} strokeLinejoin="miter" className="shrink-0 text-faint" />
                   </p>
                   {cpfLocked ? (
                     <CpfLockedHint />
@@ -383,18 +362,7 @@ export default function PerfilPage() {
                     role="status"
                     className="flex animate-fade-in items-center gap-1.5 text-[12.5px] font-medium text-emerald-700"
                   >
-                    <svg
-                      aria-hidden="true"
-                      width="13"
-                      height="13"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
+                    <IconCheck size={13} strokeWidth={2.5} strokeLinejoin="miter" />
                     Salvo
                   </span>
                 )}
@@ -438,20 +406,7 @@ export default function PerfilPage() {
                     aria-hidden="true"
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-clay/10 text-clay"
                   >
-                    <svg
-                      aria-hidden="true"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
-                      <circle cx="12" cy="10" r="3" />
-                    </svg>
+                    <IconPin strokeWidth={1.7} />
                   </span>
                   <address className="min-w-0 text-[13.5px] leading-relaxed text-ink not-italic">
                     {streetLine(address)}
@@ -486,18 +441,7 @@ export default function PerfilPage() {
                       role="status"
                       className="flex animate-fade-in items-center gap-1.5 text-[12.5px] font-medium text-emerald-700"
                     >
-                      <svg
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        aria-hidden="true"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
+                      <IconCheck size={13} strokeWidth={2.5} strokeLinejoin="miter" />
                       {addrStatus}
                     </span>
                   )}
@@ -631,20 +575,7 @@ export default function PerfilPage() {
           onClick={logout}
           className="mt-8 -ml-4 inline-flex h-11 items-center gap-2 rounded-full px-4 text-[13px] text-mid transition-colors hover:bg-warm hover:text-ink"
         >
-          <svg
-            aria-hidden="true"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          >
-            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
-            <polyline points="16 17 21 12 16 7" />
-            <line x1="21" y1="12" x2="9" y2="12" />
-          </svg>
+          <IconLogOut size={14} strokeLinejoin="miter" />
           Sair da conta
         </button>
       </div>

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
+import { IconCheck } from '@/components/ui/Icon';
 import { userMessage } from '@/lib/platform/userMessage';
 
 interface RestockOption {
@@ -68,19 +69,11 @@ export function StockAlert({
         role="status"
         className="border flex animate-fade-in items-start gap-3 rounded-2xl border-emerald-200 bg-emerald-50/70 px-4 py-3.5 outline-none dark:border-emerald-500/30 dark:bg-emerald-500/[0.07]"
       >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          aria-hidden="true"
+        <IconCheck
+          strokeWidth={2.5}
+          strokeLinejoin="miter"
           className="mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-400"
-        >
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
+        />
         <p className="text-[13px] leading-snug text-ink">
           Pronto! Avisamos em <strong className="font-semibold break-all">{value.trim()}</strong> assim que
           {options.length > 1 ? (

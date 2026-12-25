@@ -3,6 +3,7 @@ import { doc, runTransaction, updateDoc } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
 
 import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/MontarUi';
+import { IconCheck } from '@/components/ui/Icon';
 import { CHAT_MAX, VIEWER_TTL_MS } from '@/lib/cart/constants';
 import { db } from '@/lib/firebase/db';
 import { useFlash } from '@/lib/hooks/useFlash';
@@ -162,20 +163,7 @@ export function MontarJunto({
               onClick={shareLink}
               className={`border inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${copied ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-mist bg-paper text-ink hover:border-ink'}`}
             >
-              {copied && (
-                <svg
-                  aria-hidden="true"
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              )}
+              {copied && <IconCheck size={13} strokeWidth={3} strokeLinejoin="miter" />}
               {copied ? 'Link copiado' : 'Copiar link'}
             </button>
             <span role="status" className="sr-only">
