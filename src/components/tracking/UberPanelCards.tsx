@@ -2,9 +2,10 @@
 
 import { useId, useState } from 'react';
 
+import { parseBRL } from '@/lib/shared/parseBRL';
 import { uberSpentCents } from '@/lib/shipping/uberCost';
 import { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/shipping/uberRefundReasons';
-import { parseBrlToCents, formatCurrency } from '@/lib/utils/format';
+import { formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 type Delivery = Order['delivery'];
@@ -215,7 +216,8 @@ export function UberRefundRequest({
   const history = delivery.uberRefundRequests ?? [];
   if (!rides.length && !history.length) return null;
 
-  const cents = parseBrlToCents(amount);
+  const reais = parseBRL(amount);
+  const cents = reais > 0 ? Math.round(reais * 100) : null;
   const amountError =
     amount && cents === null
       ? 'Valor inválido'
