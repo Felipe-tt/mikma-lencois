@@ -17,6 +17,7 @@ import { withStorePrice } from '@/lib/productInternal';
 import { loadInternalStorePrices } from '@/lib/productInternalClient';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { Thumb } from '@/components/ui/Thumb';
+import { formatCurrency } from '@/lib/utils/format';
 
 type Props = {
   onPick: (product: Product) => void;
@@ -48,8 +49,8 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
     >
       {close => (<>
         <div className="border-mist shrink-0 border-b p-4">
-          <h2 id="duplicate-title" className="mb-2 text-[14px] font-bold text-ink">Duplicar produto existente</h2>
-          <p className="mb-3 text-[11px] text-faint">
+          <h2 id="duplicate-title" className="mb-2 text-[17px] font-bold text-ink sm:text-[14px]">Duplicar produto existente</h2>
+          <p className="mb-3 text-[13px] text-faint sm:text-[11px]">
             Copia nome, categoria, tamanho, tecidos, peso e especificações. Fotos, cores e estoque ficam em branco pra você preencher.
           </p>
           <input
@@ -63,9 +64,9 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
 
         <div className="flex-1 overflow-y-auto">
           {loading && <div className="p-3"><div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton h-14 !rounded-lg" />)}</div></div>}
-          {loadError && <p role="alert" className="py-8 text-center text-[12px] text-red-600">{loadError}</p>}
+          {loadError && <p role="alert" className="py-8 text-center text-[15px] text-red-600 sm:text-[12px]">{loadError}</p>}
           {!loading && !loadError && filtered.length === 0 && (
-            <p className="py-8 text-center text-[12px] text-faint">Nenhum produto encontrado</p>
+            <p className="py-8 text-center text-[15px] text-faint sm:text-[12px]">Nenhum produto encontrado</p>
           )}
           {!loading && filtered.map(p => (
             <button
@@ -81,11 +82,11 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
                 <div className="h-10 w-10 shrink-0 rounded-xl bg-mist/40" />
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium text-ink">{p.name}</p>
-                <p className="truncate text-[11px] text-faint">
+                <p className="truncate text-[15px] font-medium text-ink sm:text-[13px]">{p.name}</p>
+                <p className="truncate text-[13px] text-faint sm:text-[11px]">
                   {p.category}
                   {p.variants?.[0]?.size && ` · ${SIZE_LABEL[p.variants[0].size] ?? p.variants[0].size}`}
-                  {' · '}R$ {(p.price / 100).toFixed(2)}
+                  {' · '}{formatCurrency(p.price)}
                 </p>
               </div>
             </button>
@@ -93,7 +94,7 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
         </div>
 
         <div className="border-mist shrink-0 border-t p-3">
-          <button type="button" onClick={close} className="border border-mist w-full rounded-xl px-4 py-2.5 text-[13px] font-medium text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.98]">
+          <button type="button" onClick={close} className="border border-mist w-full rounded-xl px-4 py-2.5 text-[15px] font-medium text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.98] sm:text-[13px]">
             Cancelar
           </button>
         </div>

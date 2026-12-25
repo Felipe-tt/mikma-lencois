@@ -199,11 +199,11 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
                   <path d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
               </TabIcon>
-              {/* Fora da barra (Trocas, Cupons...) mostra o nome da tela atual:
-                  a pessoa sabe onde está e que veio pelo Menu. */}
-              <span className="panel-tabbar-label max-w-full truncate px-1">
-                {moreActive ? currentTitle : 'Menu'}
-              </span>
+              {/* Sempre "Menu": o nome da tela atual não cabia aqui
+                  ("Configurações", "Manutenção" saíam cortados no celular de
+                  360px). Fora da barra (Trocas, Cupons...) o Menu fica aceso e
+                  o nome da tela já está grande no topo. */}
+              <span className="panel-tabbar-label">Menu</span>
             </button>
         </nav>
       </div>
