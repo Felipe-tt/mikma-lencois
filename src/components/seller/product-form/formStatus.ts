@@ -63,16 +63,24 @@ export function useFormStatus({
     fronhaCount: category === 'Jogos de cama' ? fronhaCount : undefined,
   });
 
+  // Nome sugerido entra com destaque de 900 ms (mesmo padrão do peso).
+  // Ajuste durante o render (sem effect): quando a sugestão muda, ou o nome
+  // volta a ser automático, aplica na hora; o effect só apaga o destaque.
   const [justAutoUpdated, setJustAutoUpdated] = useState(false);
+  const autoName = nameEditedManually ? null : currentNameSuggestion;
+  const [appliedName, setAppliedName] = useState<{ value: string | null } | null>(null);
+  if (!appliedName || appliedName.value !== autoName) {
+    setAppliedName({ value: autoName });
+    if (autoName !== null) {
+      setName(autoName);
+      setJustAutoUpdated(true);
+    }
+  }
   useEffect(() => {
-    if (nameEditedManually) return;
-    // Nome sugerido entra com destaque de 900 ms (mesmo padrão do peso).
-    setName(currentNameSuggestion);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setJustAutoUpdated(true);
+    if (!justAutoUpdated) return;
     const t = setTimeout(() => setJustAutoUpdated(false), 900);
     return () => clearTimeout(t);
-  }, [currentNameSuggestion, nameEditedManually, setName]);
+  }, [justAutoUpdated, appliedName]);
 
   /* ───────────────────────── Rascunho automático ───────────────────────── */
   // Só pra criação de produto novo (edição sempre parte do doc real, não

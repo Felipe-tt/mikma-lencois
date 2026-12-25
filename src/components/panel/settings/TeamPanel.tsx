@@ -54,7 +54,7 @@ export function TeamPanel() {
 
   // Lista da equipe ao abrir a aba.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega a equipe do servidor
     load();
   }, []);
 

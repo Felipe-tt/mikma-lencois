@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 
-// A página é client component e não pode exportar metadata: sem este
-// layout ela herdava o título da home. Fora do índice dos buscadores.
+// Título próprio (sem ele herdava o da home) e fora do índice dos buscadores.
 export const metadata: Metadata = {
   title: 'Favoritos',
   robots: { index: false, follow: false },

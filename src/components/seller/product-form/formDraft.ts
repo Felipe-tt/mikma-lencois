@@ -69,7 +69,7 @@ export function useFormDraft({
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
       // localStorage só existe no navegador; lido uma vez ao abrir.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage só existe depois de montar
       if (raw) setPendingDraft(JSON.parse(raw));
     } catch {
       /* localStorage indisponível ou JSON corrompido, ignora */

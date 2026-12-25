@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-// A página é client component e não pode exportar metadata. Fora do índice.
+// Título da aba e fora do índice dos buscadores.
 export const metadata: Metadata = {
   title: 'Cartões salvos',
   robots: { index: false, follow: false },

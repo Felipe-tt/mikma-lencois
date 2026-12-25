@@ -61,7 +61,7 @@ export default function MaintenancePage() {
 
   // Carga inicial via API (já autenticada/verificada no backend)
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial do servidor
     load();
   }, [load]);
 
