@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { IconMoney, IconBox, IconReceipt, IconTrophy, IconTruck, IconReports, IconAlert } from '@/components/ui/Icon';
+import { IconReports, IconAlert } from '@/components/ui/Icon';
 import { fetchPaidOrders } from '@/lib/orders/paidOrders';
 import { refundedCents } from '@/lib/orders/refunded';
 import {
@@ -168,7 +168,7 @@ export default function ReportsPage() {
           <button
             onClick={() => exportCsv(stats.rows, fileName)}
             disabled={loading}
-            className="btn-outline h-11 !rounded-full px-4 text-[15px] disabled:opacity-50 sm:text-[12px]"
+            className="btn-outline min-h-12 !rounded-full px-5 text-[15px] disabled:opacity-50 sm:min-h-10 sm:text-[13px]"
           >
             Baixar planilha
           </button>
@@ -185,7 +185,7 @@ export default function ReportsPage() {
             key={p.id}
             onClick={() => setPeriod(p.id)}
             aria-pressed={period === p.id}
-            className={`${p.span} min-h-11 rounded-lg px-4 py-2 text-[15px] font-semibold transition-colors duration-150 sm:min-h-9 sm:text-[12.5px] ${
+            className={`${p.span} min-h-12 rounded-lg px-4 py-2 text-[15px] font-semibold transition-colors duration-150 sm:min-h-9 sm:text-[12.5px] ${
               period === p.id ? 'bg-paper text-ink shadow-card' : 'text-mid hover:text-ink'
             }`}
           >
@@ -211,7 +211,7 @@ export default function ReportsPage() {
             <IconAlert size={20} />
           </span>
           <p className="text-[15px] text-mid sm:text-[13px]">{error}</p>
-          <button onClick={load} className="btn-outline mt-4 min-h-11 !rounded-full px-5 text-[15px] sm:text-[13px]">
+          <button onClick={load} className="btn-outline mt-4 min-h-12 !rounded-full px-5 text-[15px] sm:text-[13px]">
             Tentar de novo
           </button>
         </div>
@@ -224,9 +224,7 @@ export default function ReportsPage() {
             <IconReports size={20} />
           </span>
           <p className="text-[15px] font-medium text-ink sm:text-[13px]">Nenhuma venda {phrase}</p>
-          <p className="mt-1 text-[13px] text-faint sm:text-[12px]">
-            Escolha um período maior para ver mais histórico.
-          </p>
+          <p className="mt-1 text-[15px] text-mid sm:text-[13px]">Escolha um período maior para ver mais histórico.</p>
         </div>
       ) : (
         <div
@@ -240,14 +238,12 @@ export default function ReportsPage() {
               // Palavras do dia a dia: "Ticket médio" e "Faturamento" eram
               // termo de gerente, e o rótulo em caixa alta pesava a leitura.
               {
-                Icon: IconMoney,
                 label: 'Total vendido',
                 value: formatCurrency(stats.revenue),
                 desc: 'pedidos pagos, menos devoluções',
               },
-              { Icon: IconBox, label: 'Pedidos pagos', value: String(stats.orders), desc: 'trocas não entram' },
+              { label: 'Pedidos pagos', value: String(stats.orders), desc: 'trocas não entram' },
               {
-                Icon: IconReceipt,
                 label: 'Média por pedido',
                 value: formatCurrency(stats.avgTicket),
                 desc: 'quanto cada cliente gastou, em média',
@@ -255,7 +251,6 @@ export default function ReportsPage() {
               ...(stats.refundedCents > 0
                 ? [
                     {
-                      Icon: IconMoney,
                       label: 'Devolvido',
                       value: formatCurrency(stats.refundedCents),
                       desc: 'estornos e devoluções aos clientes',
@@ -263,13 +258,13 @@ export default function ReportsPage() {
                   ]
                 : []),
             ].map((k, i) => (
-              <div key={k.label} className={`panel-stat min-w-0 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}>
-                <span className="panel-stat-icon mb-3">
-                  <k.Icon size={17} />
-                </span>
+              <div
+                key={k.label}
+                className={`border border-mist bg-paper min-w-0 rounded-2xl px-4 py-4 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}
+              >
                 <p className="mb-1.5 text-[15px] font-semibold text-mid sm:text-[13px]">{k.label}</p>
                 <p className="font-display text-2xl leading-none text-ink">{k.value}</p>
-                <p className="mt-1.5 text-[13px] leading-snug text-faint sm:text-[12px]">{k.desc}</p>
+                <p className="mt-1.5 text-[14px] leading-snug text-faint sm:text-[12px]">{k.desc}</p>
               </div>
             ))}
           </div>
@@ -298,7 +293,6 @@ export default function ReportsPage() {
 
           <section className="panel-card overflow-hidden">
             <header className="panel-card-header">
-              <IconTrophy size={14} className="shrink-0 text-clay" />
               <div>
                 <p className="text-[15px] leading-tight font-bold text-ink sm:text-[13px]">Produtos mais vendidos</p>
                 <p className="text-[14px] text-faint sm:text-[12px]">Os que mais renderam no período</p>
@@ -355,7 +349,6 @@ export default function ReportsPage() {
           {stats.byCarrier.length > 0 && (
             <section className="panel-card overflow-hidden">
               <header className="panel-card-header">
-                <IconTruck size={14} className="shrink-0 text-clay" />
                 <div>
                   <p className="text-[15px] leading-tight font-bold text-ink sm:text-[13px]">Formas de entrega</p>
                   <p className="text-[14px] text-faint sm:text-[12px]">Como os pedidos foram entregues</p>
