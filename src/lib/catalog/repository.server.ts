@@ -6,10 +6,11 @@ import type { BulkUpdate } from '@/lib/catalog/bulkProducts';
 import type { CatalogDraftInput } from '@/lib/catalog/catalogDraft';
 import { productInternalPath } from '@/lib/catalog/productInternal';
 import { adminDb } from '@/lib/firebase/admin';
+import { RESTOCK_REQUESTS } from '@/lib/inventory/restockRequests';
 import { COLLECTIONS } from '@/lib/platform/collections';
 
 /** Produto em products/{id}. */
-export const productDoc = (productId: string) => adminDb.collection(COLLECTIONS.products).doc(productId);
+const productDoc = (productId: string) => adminDb.collection(COLLECTIONS.products).doc(productId);
 
 export const getProductSnap = (productId: string) => productDoc(productId).get();
 
@@ -150,3 +151,102 @@ export async function applyBulkProductUpdates(plans: Array<{ id: string; update:
   }
   await batch.commit();
 }
+
+// ---------------------------------------------------------------------------
+// produtos (equipe)
+
+/** Produto novo e um estoque zerado por variação. Devolve o id. */
+export async function createProductWithInventory(
+  data: Record<string, unknown> & { variants: Array<{ id: string }> },
+  sellerId: string,
+): Promise<string> {
+  const ref = adminDb.collection(COLLECTIONS.products).doc();
+  await ref.set({
+    ...data,
+    sellerId,
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+
+  const batch = adminDb.batch();
+  for (const variant of data.variants) {
+    const sku = `${ref.id}_${variant.id}`;
+    batch.set(adminDb.collection(COLLECTIONS.inventory).doc(sku), {
+      sku,
+      productId: ref.id,
+      variant,
+      quantity: 0,
+      reserved: 0,
+      lowStockThreshold: 5,
+      history: [],
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  }
+  await batch.commit();
+  return ref.id;
+}
+
+export async function updateProduct(productId: string, data: Record<string, unknown>) {
+  await productDoc(productId).update({
+    ...data,
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+}
+
+/** Estoque de todas as variações do produto. */
+export const listProductInventory = (productId: string) =>
+  adminDb.collection(COLLECTIONS.inventory).where('productId', '==', productId).get();
+
+/** Apaga o produto, o estoque dele e o interno (preço da loja física). */
+export async function deleteProductWithInventory(productId: string, inventory: FirebaseFirestore.QuerySnapshot) {
+  const batch = adminDb.batch();
+  inventory.docs.forEach(d => batch.delete(d.ref));
+  batch.delete(productDoc(productId));
+  // O interno (preço da loja física) é subcoleção: não sai junto sozinho.
+  batch.delete(adminDb.doc(productInternalPath(productId)));
+  await batch.commit();
+}
+
+/** "Avise-me quando chegar" (createdAt novo a cada pedido). */
+export async function saveRestockRequest(id: string, data: Record<string, unknown>) {
+  await adminDb.collection(RESTOCK_REQUESTS).doc(id).set(data);
+}
+
+// ---------------------------------------------------------------------------
+// avaliações
+
+const reviewDoc = (id: string) => adminDb.collection(COLLECTIONS.reviews).doc(id);
+
+/** Avaliação já feita deste produto neste pedido (até 1). */
+export const findReview = (orderId: string, productId: string) =>
+  adminDb
+    .collection(COLLECTIONS.reviews)
+    .where('orderId', '==', orderId)
+    .where('productId', '==', productId)
+    .limit(1)
+    .get();
+
+/**
+ * Cria a avaliação com id fixo por (pedido, produto): create() falha com
+ * código 6 se já existe. Devolve o id.
+ */
+export async function createReview(orderId: string, productId: string, data: Record<string, unknown>) {
+  const ref = reviewDoc(`${orderId}_${productId}`);
+  await ref.create(data);
+  return ref.id;
+}
+
+export const getReviewSnap = (id: string) => reviewDoc(id).get();
+
+export async function deleteReview(id: string) {
+  await reviewDoc(id).delete();
+}
+
+// ---------------------------------------------------------------------------
+// estoque disponível (carrinho)
+
+/** Só quantidade e reservado de cada SKU (o documento tem o histórico). */
+export const getStockLevels = (skus: string[]) =>
+  adminDb.getAll(...skus.map(sku => adminDb.collection(COLLECTIONS.inventory).doc(sku)), {
+    fieldMask: ['quantity', 'reserved'],
+  });

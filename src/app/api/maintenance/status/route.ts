@@ -1,9 +1,9 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
 import { maintenanceDocId } from '@/lib/platform/maintenanceQueue';
 import { rateLimit } from '@/lib/platform/rateLimit';
+import { getMaintenanceQueueSnap, getMaintenanceStatusSnap } from '@/lib/platform/repository.server';
 import { getClientIp } from '@/lib/platform/security';
 import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staff/staffSession';
 import { staffSessionRevoked } from '@/lib/staff/staffSessionRevoked';
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Muitas consultas' }, { status: 429, ...NO_STORE });
   }
 
-  const statusSnap = await adminDb.doc('maintenance/status').get();
+  const statusSnap = await getMaintenanceStatusSnap();
   const active = statusSnap.exists ? (statusSnap.data()?.active ?? false) : false;
 
   if (!active) {
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
   if (session && !(await staffSessionRevoked(session))) return NextResponse.json({ active, released: true }, NO_STORE);
 
   const docId = await maintenanceDocId(ip, process.env.STAFF_SESSION_SECRET);
-  const queueSnap = await adminDb.doc(`maintenance_queue/${docId}`).get();
+  const queueSnap = await getMaintenanceQueueSnap(docId);
   const released = queueSnap.exists ? (queueSnap.data()?.released ?? false) : false;
 
   return NextResponse.json({ active, released }, NO_STORE);

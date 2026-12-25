@@ -76,3 +76,43 @@ describe('catalog/repository.server', () => {
     expect(read(productInternalPath('p1'))).toMatchObject({ storePrice: 100 });
   });
 });
+
+describe('catalog/repository.server: produtos, avaliações e estoque', () => {
+  beforeEach(() => resetDb());
+
+  it('produto novo nasce com estoque zerado por variação; excluir leva tudo', async () => {
+    const m = await import('./repository.server');
+    const id = await m.createProductWithInventory(
+      { name: 'Lençol', variants: [{ id: 'casal' }, { id: 'king' }] },
+      's1',
+    );
+    expect(read(`products/${id}`)).toMatchObject({ name: 'Lençol', sellerId: 's1' });
+    expect(read(`inventory/${id}_casal`)).toMatchObject({ quantity: 0, reserved: 0, lowStockThreshold: 5 });
+    seed(productInternalPath(id), { storePrice: 1 });
+    const inv = await m.listProductInventory(id);
+    expect(inv.size).toBe(2);
+    await m.deleteProductWithInventory(id, inv);
+    expect(paths('products/')).toEqual([]);
+    expect(paths('inventory/')).toEqual([]);
+  });
+
+  it('avaliação: uma por pedido e produto', async () => {
+    const m = await import('./repository.server');
+    const rid = await m.createReview('o1', 'p1', { orderId: 'o1', productId: 'p1', rating: 5 });
+    expect(rid).toBe('o1_p1');
+    await expect(m.createReview('o1', 'p1', { rating: 1 })).rejects.toBeTruthy();
+    expect((await m.findReview('o1', 'p1')).size).toBe(1);
+    await m.deleteReview(rid);
+    expect((await m.getReviewSnap(rid)).exists).toBe(false);
+  });
+
+  it('estoque do carrinho e avise-me', async () => {
+    const m = await import('./repository.server');
+    seed('inventory/a', { quantity: 3, reserved: 1 });
+    const [a, b] = await m.getStockLevels(['a', 'b']);
+    expect(a.data()).toMatchObject({ quantity: 3, reserved: 1 });
+    expect(b.exists).toBe(false);
+    await m.saveRestockRequest('r1', { email: 'a@b.com' });
+    expect(read('restockRequests/r1')).toEqual({ email: 'a@b.com' });
+  });
+});

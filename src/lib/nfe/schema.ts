@@ -28,3 +28,10 @@ export const contabilidadeSchema = z.object({
   email: z.string().trim().toLowerCase().max(200).optional(),
   enviar: z.literal(true).optional(),
 });
+
+/** POST /api/nfe/aliquotas: tela da contabilidade (link do e-mail). */
+export const aliquotasSchema = z.object({
+  t: z.string().min(1).max(100),
+  ibs: z.string().max(10).optional(),
+  cbs: z.string().max(10).optional(),
+});

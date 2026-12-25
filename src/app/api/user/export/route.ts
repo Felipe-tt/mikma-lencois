@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
+import { getUserDevicesSnap, readAccountData } from '@/lib/auth/repository.server';
 import { conversationIdFor } from '@/lib/email/conversationId';
 import { optedOutAt } from '@/lib/email/unsubscribe';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
@@ -65,35 +66,17 @@ export async function GET(req: NextRequest) {
     const authUser = await adminAuth.getUser(uid).catch(() => null);
     const email = authUser?.emailVerified === true ? authUser.email?.toLowerCase() : undefined;
     const [
-      userSnap,
-      ordersSnap,
-      cartSnap,
-      wishSnap,
-      reviewsSnap,
-      returnsSnap,
-      restockSnap,
-      messagesSnap,
-      passkeysSnap,
+      [userSnap, ordersSnap, cartSnap, wishSnap, reviewsSnap, returnsSnap, restockSnap, messagesSnap, passkeysSnap],
       savedCards,
       optOutAt,
       devicesSnap,
     ] = await Promise.all([
-      adminDb.doc(`users/${uid}`).get(),
-      adminDb.collection('orders').where('userId', '==', uid).get(),
-      adminDb.doc(`carts/${uid}`).get(),
-      adminDb.doc(`wishlists/${uid}`).get(),
-      adminDb.collection('reviews').where('userId', '==', uid).get(),
-      adminDb.collection('returns').where('userId', '==', uid).get(),
-      email ? adminDb.collection('restockRequests').where('email', '==', email).get() : null,
       // Mensagens trocadas com o atendimento por e-mail (a política cita
       // "mensagens para o atendimento" entre os dados guardados).
-      email
-        ? adminDb.collection('conversations').doc(conversationIdFor(email)).collection('messages').limit(500).get()
-        : null,
-      adminDb.collection('passkeys').where('uid', '==', uid).get(),
+      readAccountData(uid, email, email ? conversationIdFor(email) : null),
       exportSavedCards(adminDb, uid),
       email ? optedOutAt(email) : null,
-      adminDb.doc(`userDevices/${uid}`).get(),
+      getUserDevicesSnap(uid),
     ]);
 
     // CPF e telefone abertos (no banco ficam criptografados), sem os campos

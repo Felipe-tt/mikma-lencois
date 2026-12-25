@@ -1,10 +1,15 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
 import { readJson } from '@/lib/platform/body';
 import { maintenanceDocId, safeReferer, clip, isBotUserAgent } from '@/lib/platform/maintenanceQueue';
 import { rateLimit } from '@/lib/platform/rateLimit';
+import {
+  getMaintenanceQueueSnap,
+  getMaintenanceStatusSnap,
+  setMaintenanceQueueEntry,
+  updateMaintenanceQueueEntry,
+} from '@/lib/platform/repository.server';
 import { getClientIp } from '@/lib/platform/security';
 
 /**
@@ -45,19 +50,18 @@ export async function POST(req: NextRequest) {
     return new NextResponse(null, { status: 204 });
   }
 
-  const status = await adminDb.doc('maintenance/status').get();
+  const status = await getMaintenanceStatusSnap();
   if (!status.exists || !status.data()?.active) return new NextResponse(null, { status: 204 });
 
   const docId = await maintenanceDocId(ip, process.env.STAFF_SESSION_SECRET);
-  const ref = adminDb.doc(`maintenance_queue/${docId}`);
-  const existing = await ref.get();
+  const existing = await getMaintenanceQueueSnap(docId);
   // Já liberado ou já na fila: só atualiza quando voltou, não duplica.
   if (existing.exists) {
-    await ref.update({ lastSeenAt: new Date().toISOString() });
+    await updateMaintenanceQueueEntry(docId, { lastSeenAt: new Date().toISOString() });
     return new NextResponse(null, { status: 204 });
   }
 
-  await ref.set({
+  await setMaintenanceQueueEntry(docId, {
     ip: clip(ip, 45),
     released: false,
     enteredAt: new Date().toISOString(),

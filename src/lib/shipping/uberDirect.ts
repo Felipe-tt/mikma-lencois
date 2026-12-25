@@ -651,8 +651,6 @@ export function uberReturnId(
 
 // ── Pedido de reembolso ───────────────────────────────────────────────────────
 
-export { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/shipping/uberRefundReasons';
-
 /**
  * POST /direct/{customer_id}/submit_refund
  * Pede à Uber o reembolso de uma corrida. Exige acordo com a Uber: sem ele a

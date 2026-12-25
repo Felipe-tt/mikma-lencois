@@ -9,14 +9,15 @@ import { getResend } from '@/lib/email';
 import { emailFromHeader, nameFromHeader } from '@/lib/email/address';
 import { conversationIdFor } from '@/lib/email/conversationId';
 import { saveInboundAttachments } from '@/lib/email/inboundAttachments';
+import { conversationMessageDoc, saveInboundMessage } from '@/lib/email/repository.server';
 import { sanitizeInboundHtml } from '@/lib/email/sanitize';
 import { senderAuthFrom } from '@/lib/email/senderAuth';
 import { stripQuotedHtml } from '@/lib/email/stripQuoted';
-import { adminDb } from '@/lib/firebase/admin';
 import { readBodyText } from '@/lib/platform/body';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 import { notifySeller } from '@/lib/push/notifySeller';
+import { addSellerNotification } from '@/lib/push/repository.server';
 
 import { resendEventSchema } from './schema';
 
@@ -96,9 +97,8 @@ export async function POST(req: NextRequest) {
   // falha): a mensagem já foi gravada. Sem esta checagem o contador da
   // conversa subia de novo e os anexos eram baixados e salvos outra vez.
   const customerEmail = emailFromHeader(from);
-  const convRef = adminDb.collection('conversations').doc(conversationIdFor(customerEmail));
-  const msgRef = convRef.collection('messages').doc(email_id);
-  if ((await msgRef.get()).exists) {
+  const conversationId = conversationIdFor(customerEmail);
+  if ((await conversationMessageDoc(conversationId, email_id).get()).exists) {
     return NextResponse.json({ ok: true, duplicate: true });
   }
 
@@ -188,26 +188,15 @@ export async function POST(req: NextRequest) {
   // a cada e-mail (um cliente que manda cinco seguidos gera um aviso só).
   let becameUnread = false;
   try {
-    await adminDb.runTransaction(async tx => {
-      const [snap, msgSnap] = await Promise.all([tx.get(convRef), tx.get(msgRef)]);
-      if (msgSnap.exists) return; // gravado por um reenvio que chegou junto
-      becameUnread = snap.data()?.unread !== true;
-      const customerName = senderAuth === 'pass' || !snap.data()?.customerName ? headerName : undefined;
-      tx.set(
-        convRef,
-        {
-          customerEmail,
-          ...(customerName ? { customerName } : {}),
-          lastMessagePreview: preview,
-          lastMessageAt: now,
-          unread: true,
-          messageCount: FieldValue.increment(1),
-          ...(snap.exists ? {} : { createdAt: now }),
-        },
-        { merge: true },
-      );
-
-      tx.set(msgRef, {
+    becameUnread = await saveInboundMessage({
+      conversationId,
+      messageId: email_id,
+      customerEmail,
+      headerName,
+      senderVerified: senderAuth === 'pass',
+      preview,
+      now,
+      message: {
         direction: 'inbound',
         from: customerEmail,
         to: process.env.EMAIL_CONTATO_ADDRESS || 'contato@mikma.com.br',
@@ -217,14 +206,14 @@ export async function POST(req: NextRequest) {
         attachments: savedAttachments,
         senderAuth,
         createdAt: now,
-      });
+      },
     });
   } catch (err) {
     console.error('Erro ao salvar e-mail inbound:', err);
     return NextResponse.json({ error: 'Erro ao processar' }, { status: 500 });
   }
 
-  if (becameUnread) await notifyTeam(convRef.id);
+  if (becameUnread) await notifyTeam(conversationId);
 
   return NextResponse.json({ ok: true });
 }
@@ -239,7 +228,7 @@ async function notifyTeam(convId: string): Promise<void> {
     data: { event: 'new_message' },
   });
   try {
-    await adminDb.collection('notifications').doc('seller').collection('items').add({
+    await addSellerNotification({
       type: 'new_message',
       message: 'Nova mensagem de cliente no atendimento',
       url,

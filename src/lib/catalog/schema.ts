@@ -39,3 +39,18 @@ export const bulkProductsSchema = z
     changes: bulkChangesSchema,
   })
   .strict();
+
+/** POST /api/products/[id]/restock-request: "avise-me quando chegar". */
+export const restockRequestBodySchema = z.object({ email: z.unknown(), variantId: z.unknown() });
+export const restockEmailSchema = z.string().trim().toLowerCase().email().max(200);
+// Letras com acento valem: os produtos antigos têm variação "casal_algodão",
+// e a regra só com \w recusava todas, devolvendo "Confira o e-mail.".
+export const restockVariantSchema = z.string().regex(/^[\p{L}\p{N}_-]{1,64}$/u);
+
+/** POST /api/reviews: avaliação de um produto de pedido entregue. */
+export const reviewSchema = z.object({
+  orderId: z.string().min(1).max(128),
+  productId: z.string().min(1).max(128),
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(1000).optional().default(''),
+});

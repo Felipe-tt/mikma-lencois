@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { getUserSnap, mergeUserProfile } from '@/lib/auth/repository.server';
 import { adminDb } from '@/lib/firebase/admin';
 import { CPF_EM_OUTRA_CONTA, CPF_EM_OUTRA_CONTA_CODE, cpfDeOutraConta } from '@/lib/orders/cpfDono';
 import { CPF_LOCKED_MESSAGE, hasEverPaidOrder } from '@/lib/orders/cpfLock';
@@ -38,7 +39,7 @@ export async function GET(req: NextRequest) {
   // fica pedindo sem parar (cada leitura abre o CPF e custa leitura no banco).
   const key = `user-pii-read:${auth.decoded.uid}`;
   if (!(await rateLimit(key, 60, 10 * 60 * 1000))) return tooManyRequests(rateLimitRetryAfter(key));
-  const snap = await adminDb.collection('users').doc(auth.decoded.uid).get();
+  const snap = await getUserSnap(auth.decoded.uid);
   const pii = readPii(snap.data());
   // cpfLocked: o checkout e o perfil mostram o CPF só para leitura.
   const cpfLocked = !!pii.cpf && (await hasEverPaidOrder(auth.decoded.uid));
@@ -82,12 +83,11 @@ export async function PUT(req: NextRequest) {
   if (!Object.keys(values).length) return NextResponse.json({ ok: true });
 
   const uid = auth.decoded.uid;
-  const ref = adminDb.collection('users').doc(uid);
   let started: number | null = null;
   if (values.cpf !== undefined) {
     // Depois da primeira compra paga o CPF não muda (nem some): ver
     // lib/orders/cpfLock.ts. Primeiro CPF e o mesmo CPF de novo passam.
-    const current = readPii((await ref.get()).data()).cpf.replace(/\D/g, '');
+    const current = readPii((await getUserSnap(uid)).data()).cpf.replace(/\D/g, '');
     if (current && current !== values.cpf && (await hasEverPaidOrder(uid))) {
       return NextResponse.json({ error: CPF_LOCKED_MESSAGE, field: 'cpf', code: 'CPF_LOCKED' }, { status: 409 });
     }
@@ -123,7 +123,7 @@ export async function PUT(req: NextRequest) {
     }
   }
 
-  await ref.set(piiPatch(values), { merge: true });
+  await mergeUserProfile(uid, piiPatch(values));
   if (started !== null) await esperarRespostaMinima(started, CPF_CHANGE_MIN_MS);
   return NextResponse.json({ ok: true });
 }

@@ -511,7 +511,7 @@ const PENDING_STATUSES = new Set(['pending_payment']);
 // Statuses sem reserva nem débito ativo (PIX expirou, reserva já liberada)
 const NO_STOCK_STATUSES = new Set(['payment_expired']);
 
-export interface CancelledByStaff {
+interface CancelledByStaff {
   userId?: string;
   items?: unknown;
   totalCents?: number;

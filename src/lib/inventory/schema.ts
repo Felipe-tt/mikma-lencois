@@ -15,7 +15,7 @@ export const codigoSchema = z
   });
 
 /** Até 200 peças por vez: cabe numa transação (máximo de 500 gravações) com folga. */
-export const codigosSchema = z
+const codigosSchema = z
   .array(codigoSchema)
   .min(1)
   .max(200)

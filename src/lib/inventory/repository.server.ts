@@ -11,7 +11,7 @@ import { COLLECTIONS } from '@/lib/platform/collections';
 import { sellerNotifications } from '@/lib/push/repository.server';
 
 /** Estoque de um SKU: inventory/{sku}. */
-export const inventoryDoc = (sku: string) => adminDb.collection(COLLECTIONS.inventory).doc(sku);
+const inventoryDoc = (sku: string) => adminDb.collection(COLLECTIONS.inventory).doc(sku);
 
 // ---------------------------------------------------------------------------
 // auditoria de reservas (painel)

@@ -1,20 +1,15 @@
 import { revalidateTag } from 'next/cache';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
+import { getUserSnap } from '@/lib/auth/repository.server';
+import { createReview, deleteReview, findReview, getReviewSnap } from '@/lib/catalog/repository.server';
 import { publicReviewId, shortReviewerName } from '@/lib/catalog/reviews';
-import { adminDb } from '@/lib/firebase/admin';
+import { reviewSchema } from '@/lib/catalog/schema';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, getClientIp, safeJson, tooManyRequests, verifyAuth } from '@/lib/platform/security';
 import { sanitizeDisplayName } from '@/lib/shared/html';
-
-const schema = z.object({
-  orderId: z.string().min(1).max(128),
-  productId: z.string().min(1).max(128),
-  rating: z.number().int().min(1).max(5),
-  comment: z.string().trim().max(1000).optional().default(''),
-});
 
 // ── POST /api/reviews, cria avaliação (só compra entregue, 1x por pedido+produto) ──
 export async function POST(req: NextRequest) {
@@ -34,7 +29,7 @@ export async function POST(req: NextRequest) {
   const body = await safeJson(req, 4096);
   if (!body.ok) return body.response;
 
-  const parsed = schema.safeParse(body.data);
+  const parsed = reviewSchema.safeParse(body.data);
   if (!parsed.success) {
     return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
   }
@@ -42,7 +37,7 @@ export async function POST(req: NextRequest) {
 
   try {
     // Confere se o usuário de fato comprou o produto e recebeu o pedido.
-    const orderSnap = await adminDb.collection('orders').doc(orderId).get();
+    const orderSnap = await getOrderSnap(orderId);
     if (!orderSnap.exists) {
       return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
     }
@@ -60,19 +55,14 @@ export async function POST(req: NextRequest) {
 
     // Um review por (pedido, produto), evita duplicar se o comprador levou
     // mais de uma unidade/variante do mesmo produto no mesmo pedido.
-    const existing = await adminDb
-      .collection('reviews')
-      .where('orderId', '==', orderId)
-      .where('productId', '==', productId)
-      .limit(1)
-      .get();
+    const existing = await findReview(orderId, productId);
     if (!existing.empty) {
       return NextResponse.json({ error: 'Você já avaliou este produto neste pedido' }, { status: 409 });
     }
 
     // Nome real do comprador (o token pode não ter 'name' preenchido).
     if (name === 'Cliente') {
-      const userSnap = await adminDb.collection('users').doc(uid).get();
+      const userSnap = await getUserSnap(uid);
       // Convidado: o nome que ele deu na compra.
       const fromOrder =
         typeof order.customerName === 'string' && order.customerName.trim() ? order.customerName : 'Cliente';
@@ -83,9 +73,9 @@ export async function POST(req: NextRequest) {
     // tempo (duplo clique, duas abas) não geram duas avaliações; a
     // checagem acima sozinha deixava passar e inflava a média.
     const now = new Date().toISOString();
-    const ref = adminDb.collection('reviews').doc(`${orderId}_${productId}`);
+    let reviewId: string;
     try {
-      await ref.create({
+      reviewId = await createReview(orderId, productId, {
         productId,
         orderId,
         userId: uid,
@@ -109,7 +99,7 @@ export async function POST(req: NextRequest) {
       /* best-effort */
     }
 
-    return NextResponse.json({ id: publicReviewId(ref.id), userName: shortReviewerName(name) }, { status: 201 });
+    return NextResponse.json({ id: publicReviewId(reviewId), userName: shortReviewerName(name) }, { status: 201 });
   } catch (err) {
     console.error('[reviews] falha ao criar avaliação:', err);
     return NextResponse.json({ error: 'Erro ao salvar avaliação' }, { status: 500 });
@@ -133,11 +123,10 @@ export async function DELETE(req: NextRequest) {
   // antes isso estourava 500 no .doc(). Nenhum id de avaliação tem isso.
   if (!isValidDocId(id)) return NextResponse.json({ error: 'id inválido' }, { status: 400 });
 
-  const ref = adminDb.collection('reviews').doc(id);
-  const snap = await ref.get();
+  const snap = await getReviewSnap(id);
   if (!snap.exists) return NextResponse.json({ error: 'Avaliação não encontrada' }, { status: 404 });
   const productId = snap.data()?.productId as string | undefined;
-  await ref.delete();
+  await deleteReview(id);
   if (productId) {
     try {
       revalidateTag(`avaliacoes-${productId}`, { expire: 0 });

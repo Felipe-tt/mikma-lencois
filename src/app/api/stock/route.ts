@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { adminDb } from '@/lib/firebase/admin';
+import { getStockLevels } from '@/lib/catalog/repository.server';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 
@@ -29,9 +29,7 @@ export async function GET(req: NextRequest) {
   if (!skus.length) return NextResponse.json({});
 
   // Só os dois números: o documento também tem o histórico de movimentações.
-  const snaps = await adminDb.getAll(...skus.map(sku => adminDb.collection('inventory').doc(sku)), {
-    fieldMask: ['quantity', 'reserved'],
-  });
+  const snaps = await getStockLevels(skus);
   const out: Record<string, number> = {};
   snaps.forEach((snap, i) => {
     const inv = snap.data();

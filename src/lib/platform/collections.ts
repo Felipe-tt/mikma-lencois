@@ -41,8 +41,10 @@ export const COLLECTIONS = {
   stockAlerts: 'stockAlerts',
   team: 'team',
   trackingCache: 'trackingCache',
+  userDevices: 'userDevices',
   users: 'users',
   webhookDeliveries: 'webhook_deliveries',
+  wishlists: 'wishlists',
 } as const;
 
 /** Subcoleção comum: `notifications/{seller}/items`, `conversations/{id}/messages`... */
