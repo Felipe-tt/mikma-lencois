@@ -8,10 +8,10 @@ describe('conversationIdFor', () => {
   });
 
   it('"+" e "_" no mesmo lugar não caem na mesma conversa', () => {
-    const mais = conversationIdFor('ana+loja@example.com');
-    expect(mais).not.toBe(conversationIdFor('ana_loja@example.com'));
-    expect(mais).toMatch(/^ana_loja@example\.com\+[0-9a-f]{12}$/);
-    expect(conversationIdFor('ANA+loja@example.com')).toBe(mais);
+    const plusAddress = conversationIdFor('ana+loja@example.com');
+    expect(plusAddress).not.toBe(conversationIdFor('ana_loja@example.com'));
+    expect(plusAddress).toMatch(/^ana_loja@example\.com\+[0-9a-f]{12}$/);
+    expect(conversationIdFor('ANA+loja@example.com')).toBe(plusAddress);
   });
 
   it('sem barra no ID (vira caminho no Firestore)', () => {

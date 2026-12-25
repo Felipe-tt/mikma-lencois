@@ -17,10 +17,10 @@ describe('remetente do e-mail recebido', () => {
   });
 
   it('entrada maliciosa responde rápido', () => {
-    const ruim = '<'.repeat(200_000);
+    const hostile = '<'.repeat(200_000);
     const t = Date.now();
-    emailFromHeader(ruim);
-    nameFromHeader(ruim);
+    emailFromHeader(hostile);
+    nameFromHeader(hostile);
     expect(Date.now() - t).toBeLessThan(100);
   });
 });

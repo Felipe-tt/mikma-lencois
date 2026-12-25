@@ -1,15 +1,15 @@
 import type { Resend } from 'resend';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { ANEXOS_POR_DIA, MAX_ATTACHMENTS_PER_EMAIL, saveInboundAttachments } from './inboundAttachments';
+import { ATTACHMENTS_PER_DAY, MAX_ATTACHMENTS_PER_EMAIL, saveInboundAttachments } from './inboundAttachments';
 
 const save = vi.fn(async (..._a: unknown[]) => undefined);
 vi.mock('@/lib/firebase/admin', () => ({
   adminStorage: { bucket: () => ({ file: (path: string) => ({ save: (...a: unknown[]) => save(path, ...a) }) }) },
 }));
 
-let cota = 0;
-const rateLimit = vi.fn(async (..._a: unknown[]) => cota-- > 0);
+let quota = 0;
+const rateLimit = vi.fn(async (..._a: unknown[]) => quota-- > 0);
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: (...a: unknown[]) => rateLimit(...a) }));
 
 function resendWith(list: ReturnType<typeof vi.fn>) {
@@ -72,7 +72,7 @@ describe('saveInboundAttachments', () => {
     expect(r).toEqual({ ok: false, attachments: [] });
   });
 
-  const muitos = (n: number) =>
+  const many = (n: number) =>
     vi.fn(async () => ({
       data: {
         data: Array.from({ length: n }, (_, i) => ({
@@ -84,7 +84,7 @@ describe('saveInboundAttachments', () => {
     }));
 
   it('guarda no máximo MAX_ATTACHMENTS_PER_EMAIL anexos por e-mail', async () => {
-    const r = await saveInboundAttachments(resendWith(muitos(MAX_ATTACHMENTS_PER_EMAIL + 5)).client, 'em_9', '');
+    const r = await saveInboundAttachments(resendWith(many(MAX_ATTACHMENTS_PER_EMAIL + 5)).client, 'em_9', '');
     expect(r.attachments).toHaveLength(MAX_ATTACHMENTS_PER_EMAIL);
     expect(save).toHaveBeenCalledTimes(MAX_ATTACHMENTS_PER_EMAIL);
     // Sem cotaDiaria (botão "Buscar anexos" da equipe): não conta no teto do dia.
@@ -92,12 +92,12 @@ describe('saveInboundAttachments', () => {
   });
 
   it('com cotaDiaria (webhook), passou do teto do dia: não baixa nem guarda o resto', async () => {
-    cota = 2;
-    const r = await saveInboundAttachments(resendWith(muitos(4)).client, 'em_10', '', { cotaDiaria: true });
+    quota = 2;
+    const r = await saveInboundAttachments(resendWith(many(4)).client, 'em_10', '', { cotaDiaria: true });
     expect(r.ok).toBe(true);
     expect(r.attachments).toHaveLength(2);
     expect(save).toHaveBeenCalledTimes(2);
     expect(fetch).toHaveBeenCalledTimes(2);
-    expect(rateLimit).toHaveBeenCalledWith('email-anexos-dia', ANEXOS_POR_DIA, 86_400_000);
+    expect(rateLimit).toHaveBeenCalledWith('email-anexos-dia', ATTACHMENTS_PER_DAY, 86_400_000);
   });
 });

@@ -145,17 +145,17 @@ describe('addBusinessDays', () => {
 });
 
 describe('em separação', () => {
-  const pedido = {
+  const order = {
     ...base,
     status: 'preparing',
     payment: { method: 'pix' },
     delivery: { carrier: 'correios_pac' },
   } as unknown as Parameters<typeof buildPreparing>[0];
   it('entrega: avisa que vem outro e-mail no despacho', () => {
-    expect(buildPreparing(pedido, 'Ana').text).toContain('assim que ele for despachado');
+    expect(buildPreparing(order, 'Ana').text).toContain('assim que ele for despachado');
   });
   it('retirada: diz onde buscar, sem prometer despacho', () => {
-    const e = buildPreparing(pedido, 'Ana', { address: 'Rua da Fábrica, 100, Itoupava Central, Blumenau/SC' });
+    const e = buildPreparing(order, 'Ana', { address: 'Rua da Fábrica, 100, Itoupava Central, Blumenau/SC' });
     expect(e.text).toContain('pronto para retirada na loja, em Rua da Fábrica, 100');
     expect(e.text).toContain('#12345678');
     expect(e.text).not.toContain('despachado');
@@ -248,15 +248,15 @@ describe('convidado: avaliar e pós-venda pelo link de acesso', () => {
     expect(buildDelivered(two, 'Ana').text).toContain('/conta/pedidos');
   });
   it('retirada na loja: fala em retirado, não em "chegou"', () => {
-    const retirado = { ...one, delivery: { carrier: 'pickup' } } as unknown as Parameters<typeof buildDelivered>[0];
-    const e = buildDelivered(retirado, 'Ana');
+    const pickedUp = { ...one, delivery: { carrier: 'pickup' } } as unknown as Parameters<typeof buildDelivered>[0];
+    const e = buildDelivered(pickedUp, 'Ana');
     expect(e.subject).toContain('retirado');
     expect(e.html).toContain('Pedido retirado');
     expect(e.html).not.toContain('chegou');
     expect(e.text).toContain('retirado na loja');
-    const entregue = buildDelivered(one, 'Ana');
-    expect(entregue.subject).toContain('entregue');
-    expect(entregue.html).toContain('Seu pedido chegou');
+    const delivered = buildDelivered(one, 'Ana');
+    expect(delivered.subject).toContain('entregue');
+    expect(delivered.html).toContain('Seu pedido chegou');
   });
   it('cancelado, desistência, estorno e pagamento em dobro usam o link', () => {
     const emails = [
