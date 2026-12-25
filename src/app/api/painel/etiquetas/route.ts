@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { generateLabel, loadOrder } from '@/lib/shipping/correiosEtiqueta';
 import { CorreiosError, labelPdf } from '@/lib/shipping/correiosPrepostagem';
-import { ETIQUETAS_MAX as MAX, etiquetaOrderIdSchema, etiquetasLoteSchema } from '@/lib/shipping/schema';
+import { MAX_LABELS as MAX, labelOrderIdSchema, labelBatchSchema } from '@/lib/shipping/schema';
 
 /**
  * Etiquetas dos Correios em lote, para a lista de pedidos (equipe).
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'etiquetas-lote', who.uid, 6);
   if (limited) return limited;
-  const parsed = await validateBody(req, etiquetasLoteSchema);
+  const parsed = await validateBody(req, labelBatchSchema);
   if (!parsed.ok) return parsed.response;
 
   const results: Array<{ orderId: string; codigoObjeto?: string; error?: string }> = [];
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
   const limited = await limitPerMinute(req, 'etiquetas-pdf', who.uid, 20);
   if (limited) return limited;
   const ids = [...new Set((req.nextUrl.searchParams.get('pedidos') ?? '').split(',').filter(Boolean))];
-  if (!ids.length || ids.length > MAX || !ids.every(i => etiquetaOrderIdSchema.safeParse(i).success)) {
+  if (!ids.length || ids.length > MAX || !ids.every(i => labelOrderIdSchema.safeParse(i).success)) {
     return NextResponse.json({ error: `Informe de 1 a ${MAX} pedidos.` }, { status: 400 });
   }
   const orders = await Promise.all(ids.map(id => loadOrder(id).then(r => r.order)));
