@@ -1,15 +1,15 @@
 import type { CartModel } from './cartModel';
 
-// Cabeçalho: rótulo, título e contagem.
+// Cabeçalho: título e contagem.
 export function CartHeader({ f }: { f: CartModel }) {
   const { headingRef, totalItems } = f;
   return (
     <>
       {/* Header */}
       <div className="border-mist border-b">
-        {/* Mesmo cabeçalho do catálogo: rótulo, título e contagem embaixo */}
+        {/* Título e contagem. Sem o rótulo "Seu carrinho" em cima: repetia
+            o título logo abaixo. */}
         <div className="container-shop py-6 sm:py-8">
-          <p className="mb-2 text-[10px] font-semibold tracking-[0.24em] text-faint uppercase">Seu carrinho</p>
           <h1
             ref={headingRef}
             tabIndex={-1}

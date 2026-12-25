@@ -201,8 +201,10 @@ export default async function HomePage() {
           </h2>
           <Link
             href="/produtos"
-            className="relative mb-1 shrink-0 border-b border-transparent pb-px text-[11px] font-semibold tracking-[0.14em] whitespace-nowrap text-faint uppercase transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:border-ink hover:text-ink"
+            className="relative mb-1 shrink-0 text-[13px] font-medium whitespace-nowrap text-mid underline decoration-mist-d underline-offset-4 transition-colors duration-150 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink hover:decoration-ink"
           >
+            {/* Link comum, em letra normal: o rótulo cinza em caixa alta
+                espaçada tinha pouco contraste e parecia enfeite. */}
             Ver todos
           </Link>
         </div>
