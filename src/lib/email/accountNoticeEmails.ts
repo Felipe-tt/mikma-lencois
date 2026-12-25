@@ -71,12 +71,12 @@ export function passwordChangedEmail(a: { name: string; when: Date }): Mail {
  */
 export function accountDeletedEmail(a: { name: string; when: Date; cancelledOrders: number }): Mail {
   const when = brasilia(a.when);
-  const cancelledLine =
-    a.cancelledOrders > 0
-      ? a.cancelledOrders === 1
-        ? 'O pedido que ainda não tinha sido pago foi cancelado, sem nenhuma cobrança.'
-        : `Os ${a.cancelledOrders} pedidos que ainda não tinham sido pagos foram cancelados, sem nenhuma cobrança.`
-      : '';
+  let cancelledLine = '';
+  if (a.cancelledOrders === 1) {
+    cancelledLine = 'O pedido que ainda não tinha sido pago foi cancelado, sem nenhuma cobrança.';
+  } else if (a.cancelledOrders > 1) {
+    cancelledLine = `Os ${a.cancelledOrders} pedidos que ainda não tinham sido pagos foram cancelados, sem nenhuma cobrança.`;
+  }
   const retentionNote = 'Os pedidos pagos e as notas fiscais ficam guardados pelo prazo que a lei exige.';
   const html = emailLayout(
     `

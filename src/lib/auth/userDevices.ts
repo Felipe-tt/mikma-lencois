@@ -52,7 +52,8 @@ export function customerLoginVia(decoded: DecodedIdToken): 'password' | 'google'
   const role = (decoded as { role?: unknown }).role;
   if (role === 'seller' || role === 'admin') return null;
   const provider = (decoded.firebase as { sign_in_provider?: string } | undefined)?.sign_in_provider;
-  return provider === 'password' ? 'password' : provider === 'google.com' ? 'google' : null;
+  if (provider === 'password') return 'password';
+  return provider === 'google.com' ? 'google' : null;
 }
 
 interface Device {
@@ -88,7 +89,8 @@ async function rememberDevice(
     const devices = known
       ? recent.map(d => (d.id === hash ? { ...d, lastSeen: iso } : d))
       : [...recent, { id: hash, label, firstSeen: iso, lastSeen: iso }].slice(-MAX_DEVICES);
-    const seen: 'known' | 'new' | 'first' = known ? 'known' : all.length === 0 ? 'first' : 'new';
+    let seen: 'known' | 'new' | 'first' = all.length === 0 ? 'first' : 'new';
+    if (known) seen = 'known';
     const alert = seen !== 'known' && alertFor !== null && snap.get('alertedLogin') !== alertFor;
     // Países de onde a conta entrou com login que valeu, o mais recente por último.
     const before = (snap.get('countries') as string[] | undefined) ?? [];

@@ -122,35 +122,29 @@ export async function listPasskeys(uid: string): Promise<Array<{ id: string } & 
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
+// Na ordem em que são testados: o primeiro que bate dá o nome.
+const DEVICES: Array<[RegExp, string]> = [
+  [/iPhone/, 'iPhone'],
+  [/iPad/, 'iPad'],
+  [/Android/, 'Android'],
+  [/Mac OS X|Macintosh/, 'Mac'],
+  [/Windows/, 'Windows'],
+  [/CrOS/, 'Chromebook'],
+  [/Linux/, 'Linux'],
+];
+const BROWSERS: Array<[RegExp, string]> = [
+  [/Edg\//, 'Edge'],
+  [/SamsungBrowser/, 'Samsung Internet'],
+  [/Firefox\//, 'Firefox'],
+  [/Chrome\//, 'Chrome'],
+  [/Safari\//, 'Safari'],
+];
+
 /** Nome legível do aparelho, a partir do navegador que cadastrou. */
 export function deviceLabel(userAgent: string | null): string {
   const ua = userAgent ?? '';
-  const device = /iPhone/.test(ua)
-    ? 'iPhone'
-    : /iPad/.test(ua)
-      ? 'iPad'
-      : /Android/.test(ua)
-        ? 'Android'
-        : /Mac OS X|Macintosh/.test(ua)
-          ? 'Mac'
-          : /Windows/.test(ua)
-            ? 'Windows'
-            : /CrOS/.test(ua)
-              ? 'Chromebook'
-              : /Linux/.test(ua)
-                ? 'Linux'
-                : 'Aparelho';
-  const browser = /Edg\//.test(ua)
-    ? 'Edge'
-    : /SamsungBrowser/.test(ua)
-      ? 'Samsung Internet'
-      : /Firefox\//.test(ua)
-        ? 'Firefox'
-        : /Chrome\//.test(ua)
-          ? 'Chrome'
-          : /Safari\//.test(ua)
-            ? 'Safari'
-            : '';
+  const device = DEVICES.find(([re]) => re.test(ua))?.[1] ?? 'Aparelho';
+  const browser = BROWSERS.find(([re]) => re.test(ua))?.[1] ?? '';
   return browser ? `${device} · ${browser}` : device;
 }
 

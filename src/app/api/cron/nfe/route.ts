@@ -10,6 +10,7 @@ import { issueNfe, nfeField, retryTransientNfe, syncNfe, warnStaleNfeErrors } fr
 import type { NfeRecord } from '@/lib/nfe/types';
 import { ordersCollection } from '@/lib/orders/repository.server';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
+import { logInfo } from '@/lib/platform/log';
 import { getSettings } from '@/lib/settings/settings';
 
 const PAID = new Set(['paid', 'preparing', 'shipped', 'delivered']);
@@ -150,6 +151,6 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  console.log('[cron nfe]', results);
+  logInfo('[cron nfe]', results);
   return NextResponse.json({ ok: true, ...results });
 }

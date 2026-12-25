@@ -1,5 +1,6 @@
 import { PreviewButton } from '@/components/panel/PreviewModal';
-import { Row, Divider, F, TA, TimelineEditor } from '@/components/panel/settings/SettingsFields';
+import { TimelineEditor } from '@/components/panel/settings/SettingsEditors';
+import { Row, Divider, F, TA } from '@/components/panel/settings/SettingsFields';
 import { Card } from '@/components/ui/Card';
 import { IconBell, IconBolt, IconCheck, IconImage, IconShield, IconTrend } from '@/components/ui/Icon';
 import type { StoreSettings } from '@/lib/settings/storeSettings';

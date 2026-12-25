@@ -37,7 +37,9 @@ export function returnSteps(t: ReturnForSteps): { etapas: Step[]; atual: StepId 
   const r = t.reversa;
   const u = t.coletaUber;
   const completed = t.status === 'concluida';
-  const arrivedAt = method === 'uber' ? u?.entregueEm : method === 'loja' ? t.recebidaEm : r?.entregueEm;
+  let arrivedAt = r?.entregueEm;
+  if (method === 'uber') arrivedAt = u?.entregueEm;
+  else if (method === 'loja') arrivedAt = t.recebidaEm;
   const leftAt = method === 'uber' ? u?.coletadoEm : r?.postadoEm;
   const arrived = completed || !!arrivedAt;
   const posted = arrived || !!leftAt;

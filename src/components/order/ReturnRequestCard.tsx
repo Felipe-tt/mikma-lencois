@@ -1,65 +1,28 @@
 'use client';
 
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
-import { IconPlus } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
 import {
-  REASONS,
   defaultReturnMethod,
   buildFinalReason,
-  reasonNeedsText,
   returnMethodOptions,
   returnWindow,
   type ReturnMethod,
 } from '@/lib/returns/returnRequest';
-import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
-import type { Order, ReturnRequest } from '@/types';
+import { TIME_ZONE } from '@/lib/utils/format';
+import type { Order } from '@/types';
 
 import { NewPieces, type Quote, type NewChoice } from './NewPieces';
+import { METHOD_INFO, ReturnMethodPicker, ReturnPhotos, ReturnReasonFields, type Photo } from './ReturnFormParts';
+import { ReturnStatus, type ReturnWithDetails } from './ReturnStatus';
 
-type ReturnWithDetails = ReturnRequest & {
-  defeito?: boolean;
-  devolverPor?: ReturnMethod;
-  reversa?: { codigoObjeto: string; validade: string; entregueEm?: string };
-  coletaUber?: { coletadoEm?: string; entregueEm?: string };
-  recebidaEm?: string;
-  saldoCents?: number;
-  reenvioOrderId?: string;
-  motivoRecusa?: string;
-};
 type ReturnKind = 'troca' | 'devolucao' | 'defeito';
 // Prazo vai até 23:59 de Brasília: a data é a de lá, em qualquer fuso.
 const ddmm = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: TIME_ZONE });
-
-const METHOD_INFO: Record<ReturnMethod, { titulo: string; texto: string; depois: string }> = {
-  correios: {
-    titulo: 'Pelos Correios',
-    texto: 'Em qualquer agência, sem pagar.',
-    depois: 'Aprovado, você recebe um código para postar nos Correios sem pagar nada.',
-  },
-  uber: {
-    titulo: 'Buscamos na sua casa',
-    texto: 'Um entregador da Uber vai até você, sem custo.',
-    depois: 'Aprovado, a loja combina o horário com você e manda um entregador buscar, sem custo.',
-  },
-  loja: {
-    titulo: 'Entrego na loja',
-    texto: 'No balcão, quando puder.',
-    depois: 'Aprovado, é só levar as peças na loja.',
-  },
-};
-
-const formatDay = (iso: string) =>
-  new Date(`${iso.slice(0, 10)}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    timeZone: TIME_ZONE,
-  });
 
 /**
  * Troca ou devolução pelo próprio pedido: o cliente escolhe as peças e conta
@@ -86,7 +49,7 @@ export function ReturnRequestCard({
   const [error, setError] = useState('');
   const [unused, setUnused] = useState(false);
   // path: já enviada (um novo envio depois de um erro não sobe de novo).
-  const [photos, setPhotos] = useState<Array<{ blob: Blob; url: string; path?: string }>>([]);
+  const [photos, setPhotos] = useState<Photo[]>([]);
   const [readingPhoto, setReadingPhoto] = useState(false);
   const [method, setMethod] = useState<ReturnMethod>(() => defaultReturnMethod(order));
   const [exchange, setExchange] = useState<{ novos: NewChoice[]; cotacao: Quote | null; pronto: boolean }>({
@@ -262,79 +225,14 @@ export function ReturnRequestCard({
   }
 
   if (current && (active || ((current.status === 'concluida' || current.status === 'recusada') && !open))) {
-    const r = current.reversa;
-    const currentMethod = current.devolverPor ?? 'correios';
-    const arrived = !!(r?.entregueEm || current.coletaUber?.entregueEm || current.recebidaEm);
-    const text =
-      current.status === 'solicitada'
-        ? 'Recebemos seu pedido. A loja responde em até 1 dia útil.'
-        : current.status === 'aprovada'
-          ? arrived
-            ? 'As peças chegaram na loja. Estamos conferindo e já te avisamos.'
-            : currentMethod === 'uber'
-              ? current.coletaUber
-                ? current.coletaUber.coletadoEm
-                  ? 'O entregador já pegou o pacote e está levando para a loja.'
-                  : 'Um entregador da Uber está indo buscar as peças. Deixe o pacote pronto.'
-                : 'Aprovado! A loja vai combinar o horário com você e mandar um entregador da Uber buscar as peças, sem custo.'
-              : currentMethod === 'loja'
-                ? 'Aprovado! Leve as peças na loja quando puder, no horário de funcionamento.'
-                : r
-                  ? `Leve o pacote a qualquer agência dos Correios até ${formatDay(r.validade)} e informe o código abaixo. O envio é por nossa conta.`
-                  : 'Aprovado! A loja vai gerar o código para você enviar pelos Correios sem custo.'
-          : current.status === 'concluida'
-            ? 'Concluído. Obrigado pela paciência.'
-            : current.motivoRecusa
-              ? `Não foi aprovado. Motivo: ${current.motivoRecusa}`
-              : 'Não foi aprovado. Se tiver dúvida, fale com a loja.';
     return (
-      <section className="border border-mist rounded-2xl p-5" aria-label="Troca ou devolução">
-        <p className="text-[10.5px] font-bold tracking-[0.14em] text-faint uppercase">
-          {current.defeito ? 'Troca por defeito' : current.type === 'troca' ? 'Troca' : 'Devolução'}
-        </p>
-        <p className="mt-1 text-[14px] leading-relaxed text-ink">{text}</p>
-        {current.status === 'aprovada' && r && !r.entregueEm && (
-          <p className="mt-3 rounded-xl bg-warm px-3 py-2.5">
-            <span className="block text-[11px] text-faint">Código de postagem dos Correios</span>
-            <span className="font-mono text-[16px] font-bold tracking-wide text-ink">{r.codigoObjeto}</span>
-          </p>
-        )}
-        {current.status === 'aprovada' && current.reenvioOrderId && (current.saldoCents ?? 0) > 0 && (
-          <Link
-            href={`/pedidos/${current.reenvioOrderId}`}
-            className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-warm px-3 py-2.5 text-[13px] text-ink hover:bg-warm/70"
-          >
-            <span>Pague {formatCurrency(current.saldoCents!)} (diferença e frete) para receber a peça nova</span>
-            <span className="shrink-0 font-semibold text-clay">Pagar</span>
-          </Link>
-        )}
-        <Link
-          href={`/pedidos/${order.id}/troca`}
-          className="border mt-4 inline-flex h-11 items-center gap-1.5 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-[background-color,color,transform] duration-150 hover:bg-ink hover:text-paper active:scale-[0.98]"
-        >
-          {current.status === 'aprovada' && r && !r.entregueEm ? 'Ver código e como enviar' : 'Acompanhar troca'}
-        </Link>
-        {current.status === 'recusada' && withinWindow && (
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="mt-2 flex min-h-11 items-center text-[13px] font-semibold text-clay underline underline-offset-2 hover:text-clay-d"
-          >
-            Fazer uma nova solicitação
-          </button>
-        )}
-        {/* Concluída e ainda no prazo: outra peça do pedido pode ter problema
-            (antes só pelo WhatsApp). Só as peças que ainda não voltaram. */}
-        {current.status === 'concluida' && withinWindow && remainingItems.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="mt-2 flex min-h-11 items-center text-[13px] font-semibold text-clay underline underline-offset-2 hover:text-clay-d"
-          >
-            Pedir troca de outra peça
-          </button>
-        )}
-      </section>
+      <ReturnStatus
+        current={current}
+        orderId={order.id}
+        withinWindow={withinWindow}
+        hasRemaining={remainingItems.length > 0}
+        onReopen={() => setOpen(true)}
+      />
     );
   }
 
@@ -438,117 +336,22 @@ export function ReturnRequestCard({
           onChange={setExchange}
         />
       )}
-      <div className="flex flex-col gap-2">
-        <span id="motivo-label" className="text-[12px] font-semibold text-mid">
-          {kind === 'defeito' ? 'Qual é o problema?' : 'Qual o motivo?'}
-        </span>
-        <div role="radiogroup" aria-labelledby="motivo-label" data-campo="motivo" className="flex flex-wrap gap-2">
-          {REASONS[kind].map(m => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={reasonCode === m}
-              onClick={() => {
-                setReasonCode(m);
-                setError('');
-              }}
-              className={`border h-11 rounded-full px-3.5 text-[12.5px] transition-colors ${reasonCode === m ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist text-ink hover:border-ink'}`}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
-        {reasonCode === 'Não coube no colchão' && (
-          <p className="text-[12px] leading-relaxed text-mid">
-            Dica: meça a altura do colchão e confira no{' '}
-            <Link href="/guia-de-tamanhos" className="text-clay underline underline-offset-2">
-              guia de tamanhos
-            </Link>{' '}
-            antes de escolher o novo.
-          </p>
-        )}
-      </div>
-      <label className="flex flex-col gap-1.5">
-        <span className="text-[12px] font-semibold text-mid">
-          {reasonCode && reasonNeedsText(reasonCode)
-            ? kind === 'defeito'
-              ? 'Conte qual é o defeito'
-              : 'Conte o que aconteceu'
-            : 'Quer contar mais? (opcional)'}
-        </span>
-        <textarea
-          data-campo="texto"
-          value={reason}
-          onChange={e => setReason(e.target.value)}
-          rows={3}
-          maxLength={600}
-          placeholder={
-            kind === 'defeito'
-              ? 'Ex.: o furo fica perto da barra'
-              : reasonCode === 'Não coube no colchão'
-                ? 'Ex.: o colchão tem 30 cm de altura, quero o de elástico maior'
-                : 'Ex.: quero trocar pelo tamanho queen'
-          }
-          className="border border-mist bg-paper rounded-xl px-3 py-2.5 text-[14px] text-ink focus:border-ink focus:outline-none"
-        />
-      </label>
+      <ReturnReasonFields
+        kind={kind}
+        reasonCode={reasonCode}
+        setReasonCode={setReasonCode}
+        setError={setError}
+        reason={reason}
+        setReason={setReason}
+      />
       {kind !== 'devolucao' && (
-        <div className="flex flex-col gap-2">
-          <span className="text-[12px] font-semibold text-mid">
-            Fotos {kind === 'defeito' ? '(ajudam a resolver mais rápido)' : '(opcional)'}
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {photos.map((f, i) => (
-              <div key={f.url} className="relative h-16 w-16">
-                <img
-                  src={f.url}
-                  alt={`Foto ${i + 1}`}
-                  className="border border-mist h-16 w-16 rounded-lg object-cover"
-                />
-                <button
-                  type="button"
-                  aria-label={`Tirar a foto ${i + 1}`}
-                  onClick={() => {
-                    URL.revokeObjectURL(f.url);
-                    setPhotos(prev => prev.filter(x => x !== f));
-                  }}
-                  className="absolute -top-1.5 -right-1.5 grid h-5 w-5 place-items-center rounded-full bg-ink text-[11px] leading-none text-paper after:absolute after:-inset-3"
-                >
-                  ×
-                </button>
-              </div>
-            ))}
-            {photos.length < 4 && (
-              <label className="border grid h-16 w-16 cursor-pointer place-items-center rounded-lg border-dashed border-mist-d text-faint transition-colors hover:border-ink hover:text-ink">
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="sr-only"
-                  disabled={readingPhoto}
-                  onChange={e => {
-                    const files = [...(e.target.files ?? [])];
-                    e.target.value = '';
-                    void addPhotos(files);
-                  }}
-                  aria-label="Adicionar fotos"
-                />
-                {readingPhoto ? (
-                  <>
-                    <span className="spinner h-4 w-4 text-ink" aria-hidden="true" />
-                    <span className="sr-only" role="status">
-                      Preparando a foto…
-                    </span>
-                  </>
-                ) : (
-                  <IconPlus size={20} strokeLinejoin="miter" />
-                )}
-              </label>
-            )}
-          </div>
-          <span className="text-[11px] text-faint">Até 4 fotos.</span>
-        </div>
+        <ReturnPhotos
+          kind={kind}
+          photos={photos}
+          setPhotos={setPhotos}
+          readingPhoto={readingPhoto}
+          addPhotos={addPhotos}
+        />
       )}
       {kind !== 'defeito' && (
         <label className="-my-3 flex items-start gap-2.5 py-3 text-[13px] leading-snug text-ink">
@@ -563,26 +366,7 @@ export function ReturnRequestCard({
         </label>
       )}
       {returnMethodOptions(order).length > 1 && (
-        <div className="flex flex-col gap-2">
-          <span id="devolver-label" className="text-[12px] font-semibold text-mid">
-            Como devolver as peças?
-          </span>
-          <div role="radiogroup" aria-labelledby="devolver-label" className="grid grid-cols-2 gap-2">
-            {returnMethodOptions(order).map(v => (
-              <button
-                key={v}
-                type="button"
-                role="radio"
-                aria-checked={method === v}
-                onClick={() => setMethod(v)}
-                className={`border rounded-xl px-3 py-2.5 text-left transition-colors ${method === v ? 'border-ink bg-warm/60' : 'border-mist hover:border-ink'}`}
-              >
-                <span className="block text-[13px] font-semibold text-ink">{METHOD_INFO[v].titulo}</span>
-                <span className="mt-0.5 block text-[11.5px] leading-snug text-mid">{METHOD_INFO[v].texto}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        <ReturnMethodPicker options={returnMethodOptions(order)} method={method} setMethod={setMethod} />
       )}
       {error && (
         <p role="alert" className="text-[12.5px] text-red-700">

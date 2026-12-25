@@ -8,7 +8,7 @@ import { revalidateStock } from '@/lib/inventory/revalidateStock';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
 import { completePayer, payerFromProfile } from '@/lib/orders/payer';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
-import { orderCpfHash } from '@/lib/orders/placeOrder';
+import { orderCpfHash } from '@/lib/orders/pendingOrders';
 import {
   countPendingOrdersOf,
   getInventorySnaps,

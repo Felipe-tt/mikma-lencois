@@ -18,14 +18,12 @@ function deliveredDate(order: Pick<Order, 'delivery' | 'createdAt'>): Date | nul
     (order.delivery as { deliveredAt?: unknown; dispatchedAt?: unknown } | undefined)?.deliveredAt ??
     (order.delivery as { dispatchedAt?: unknown } | undefined)?.dispatchedAt ??
     order.createdAt;
-  const d =
-    typeof raw === 'string'
-      ? new Date(raw)
-      : raw && typeof raw === 'object' && 'toDate' in raw
-        ? (raw as { toDate: () => Date }).toDate()
-        : raw && typeof raw === 'object' && '_seconds' in raw
-          ? new Date((raw as { _seconds: number })._seconds * 1000)
-          : null;
+  let d: Date | null = null;
+  if (typeof raw === 'string') d = new Date(raw);
+  else if (raw && typeof raw === 'object' && 'toDate' in raw) d = (raw as { toDate: () => Date }).toDate();
+  else if (raw && typeof raw === 'object' && '_seconds' in raw) {
+    d = new Date((raw as { _seconds: number })._seconds * 1000);
+  }
   return d && !Number.isNaN(d.getTime()) ? d : null;
 }
 
@@ -116,7 +114,8 @@ export function buildFinalReason(
       error: kind === 'defeito' ? 'Conte qual é o defeito.' : 'Conte em poucas palavras o que aconteceu.',
     };
   }
-  return { ok: true, reason: reasonNeedsText(reason) ? t : t ? `${reason}: ${t}` : reason };
+  if (reasonNeedsText(reason)) return { ok: true, reason: t };
+  return { ok: true, reason: t ? `${reason}: ${t}` : reason };
 }
 
 /**
@@ -132,7 +131,8 @@ interface WithDelivery {
 
 export function defaultReturnMethod(order: WithDelivery): ReturnMethod {
   const carrier = order.delivery?.carrier ?? order.selectedShipping?.carrier;
-  return carrier === 'uber_direct' ? 'uber' : carrier === 'pickup' ? 'loja' : 'correios';
+  if (carrier === 'uber_direct') return 'uber';
+  return carrier === 'pickup' ? 'loja' : 'correios';
 }
 
 /** Opções que o cliente vê no pedido: o jeito da entrega e a loja. */

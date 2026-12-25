@@ -372,6 +372,6 @@ export function apiReq(
   return new NextRequest(`https://mikma.com.br${url}`, {
     method,
     headers,
-    body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+    body: typeof body === 'string' || body === undefined ? body : JSON.stringify(body),
   });
 }

@@ -12,11 +12,10 @@ type ChargeVerdict =
  * confirmação do pagamento passa a depender também da fonte.
  */
 export async function verifyChargePaid(chargeId: string, orderId: string, sandbox: boolean): Promise<ChargeVerdict> {
-  const res = chargeId.startsWith('bill_')
-    ? await getCheckoutStatus(chargeId, sandbox)
-    : chargeId.startsWith('card_')
-      ? await getTransparent(chargeId, sandbox)
-      : await checkPixStatus(chargeId, sandbox);
+  let res;
+  if (chargeId.startsWith('bill_')) res = await getCheckoutStatus(chargeId, sandbox);
+  else if (chargeId.startsWith('card_')) res = await getTransparent(chargeId, sandbox);
+  else res = await checkPixStatus(chargeId, sandbox);
   if (!res.ok) {
     // 404 com a chave do ambiente do pedido: a cobrança não é desse ambiente
     // (ex.: cobrança de teste com o id de um pedido real) ou a API ainda não

@@ -105,12 +105,12 @@ export function useOrderData({
         if (!alive || !uSnap.exists()) return;
         setPiiFailed(p === null);
         const ur: Record<string, unknown> = { ...uSnap.data(), cpf: p?.cpf ?? '', phone: p?.phone ?? '' };
-        const toIso = (v: unknown) =>
-          typeof v === 'object' && v !== null && 'seconds' in v
-            ? new Date((v as { seconds: number }).seconds * 1000).toISOString()
-            : typeof v === 'string'
-              ? v
-              : undefined;
+        const toIso = (v: unknown) => {
+          if (typeof v === 'object' && v !== null && 'seconds' in v) {
+            return new Date((v as { seconds: number }).seconds * 1000).toISOString();
+          }
+          return typeof v === 'string' ? v : undefined;
+        };
         setCustomer({
           uid: uSnap.id,
           ...ur,

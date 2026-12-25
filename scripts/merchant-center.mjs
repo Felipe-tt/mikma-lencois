@@ -86,11 +86,9 @@ if (failed) {
   const byIssue = new Map();
   for (const p of products) {
     const dest = p.productStatus?.destinationStatuses ?? [];
-    const state = dest.some(d => d.disapprovedCountries?.length)
-      ? 'reprovado'
-      : dest.some(d => d.approvedCountries?.length)
-        ? 'aprovado'
-        : 'pendente';
+    let state = 'pendente';
+    if (dest.some(d => d.disapprovedCountries?.length)) state = 'reprovado';
+    else if (dest.some(d => d.approvedCountries?.length)) state = 'aprovado';
     count[state]++;
     for (const i of p.productStatus?.itemLevelIssues ?? []) {
       const key = `[${i.severity ?? '?'}] ${i.description ?? i.code}${i.attribute ? ` (campo ${i.attribute})` : ''}`;

@@ -68,7 +68,9 @@ export function createSyncedCacheHandler({
     for (const [tag, at] of Object.entries(remote)) {
       if (typeof at !== 'number') continue;
       const known = seen.get(tag);
-      if (known === undefined ? (firstSync ? at > t - FIRST_SYNC_WINDOW_MS : true) : at > known) {
+      // Tag nunca vista: na primeira leitura só as recentes; depois, todas.
+      const isNew = !firstSync || at > t - FIRST_SYNC_WINDOW_MS;
+      if (known === undefined ? isNew : at > known) {
         expire.push(tag);
       }
       seen.set(tag, Math.max(at, known ?? 0));

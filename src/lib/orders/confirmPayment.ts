@@ -15,6 +15,7 @@ import { costsRef, paidOutside } from '@/lib/orders/internalCosts';
 import { cancelOrdersReplacedBy } from '@/lib/orders/replacedOrder';
 import { storeOrderRisk } from '@/lib/orders/risk';
 import { timelineOnOrder } from '@/lib/orders/writeTimeline';
+import { logInfo } from '@/lib/platform/log';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { recordShippingCollected } from '@/lib/shipping/shippingLedger';
@@ -294,7 +295,7 @@ export async function confirmOrderPaid(
   }
 
   if (!order) {
-    console.log('Order not found or already processed:', orderId);
+    logInfo('Order not found or already processed:', orderId);
     return false;
   }
   revalidateOrderStock(order.items);
@@ -391,7 +392,7 @@ export async function confirmOrderPaid(
     .catch(err =>
       console.warn('[confirm-order-paid] falha ao avisar o vendedor, pedido %s já confirmado:', orderId, err),
     );
-  console.log(`Order ${orderId} confirmed, ${note}`);
+  logInfo(`Order ${orderId} confirmed, ${note}`);
 
   // Pedido velho com o PIX vencido que este substitui (o cliente refez a
   // compra): sai agora, sem e-mail (lib/orders/replacedOrder.ts).
@@ -461,7 +462,7 @@ export async function confirmOrderPaid(
       });
 
       // Sem o e-mail do cliente no log (dado pessoal desnecessário).
-      console.log('[confirm-order-paid] e-mail de confirmação enviado, pedido %s', orderId);
+      logInfo('[confirm-order-paid] e-mail de confirmação enviado, pedido %s', orderId);
     }
   } catch (emailErr) {
     // Falha de email não deve quebrar a confirmação, pedido já foi confirmado

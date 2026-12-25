@@ -26,14 +26,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const { action, environment, justificativa } = parsed.data;
 
   try {
-    const status =
-      action === 'emit'
-        ? await issueNfe(orderId, environment, { by: uid })
-        : action === 'sync'
-          ? await syncNfe(orderId, environment)
-          : action === 'cancel'
-            ? await cancelNfe(orderId, environment, justificativa ?? '')
-            : await voidNfeNumber(orderId, environment);
+    let status;
+    if (action === 'emit') status = await issueNfe(orderId, environment, { by: uid });
+    else if (action === 'sync') status = await syncNfe(orderId, environment);
+    else if (action === 'cancel') status = await cancelNfe(orderId, environment, justificativa ?? '');
+    else status = await voidNfeNumber(orderId, environment);
     const nfe = (await getOrderSnap(orderId)).get(nfeField(environment)) ?? null;
     return NextResponse.json({ status, nfe });
   } catch (err) {

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { PixPayBlock, PaidCheck } from '@/components/checkout/PIXModal';
+import { PixPayBlock, PaidCheck } from '@/components/checkout/PixPayBlock';
 import { GoogleReviewsOptIn } from '@/components/order/GoogleReviewsOptIn';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { setReturnTo } from '@/lib/auth/returnTo';

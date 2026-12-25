@@ -61,6 +61,9 @@ export function mergeTimeline<E extends TimelineEvent>(order: E[] | undefined, i
   out.push(...(internal ?? []));
   return out
     .map((e, i) => [e, i] as const)
-    .sort(([a, i], [b, j]) => (a.at < b.at ? -1 : a.at > b.at ? 1 : i - j))
+    .sort(([a, i], [b, j]) => {
+      if (a.at === b.at) return i - j;
+      return a.at < b.at ? -1 : 1;
+    })
     .map(([e]) => e);
 }

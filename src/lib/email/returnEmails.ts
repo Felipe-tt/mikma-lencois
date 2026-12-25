@@ -73,6 +73,25 @@ export function buildReturnEmail({
       ? 'Se a troca gerou um envio novo, você recebe o rastreio por e-mail.'
       : 'O dinheiro volta assim: o pedido inteiro, pelo mesmo meio de pagamento; só parte dele, por PIX no CPF de quem comprou. Você recebe um e-mail quando ele for enviado.';
 
+  const approvedOther =
+    devolverPor === 'loja'
+      ? {
+          subject: `${What} aprovada, pedido #${id}`,
+          title: `${What} aprovada`,
+          body: `${emailParagraph(`${greeting} Aprovamos a sua ${what}.`)}${emailParagraph(`Leve as peças na loja quando puder, no horário de funcionamento${enderecoLoja ? `: <strong>${escapeHtml(enderecoLoja)}</strong>` : ''}. Não precisa agendar.`)}`,
+          text: `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Leve as peças na loja quando puder${enderecoLoja ? `: ${enderecoLoja}` : ''}.`,
+        }
+      : {
+          subject: `${What} aprovada, pedido #${id}`,
+          title: `${What} aprovada`,
+          body: reversa
+            ? `${emailParagraph(`${greeting} Aprovamos a sua ${what}.`)}${codeBlock}${emailParagraph(postingStep)}`
+            : `${emailParagraph(`${greeting} Aprovamos a sua ${what}.`)}${emailParagraph('Em seguida você recebe o código para enviar as peças pelos Correios, sem custo.', { muted: true })}`,
+          text: reversa
+            ? `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Código dos Correios: ${reversa.codigoObjeto}. Leve o pacote a qualquer agência até ${dayMonth(reversa.validade)}; o envio é por nossa conta.`
+            : `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Em seguida você recebe o código para enviar pelos Correios, sem custo.`,
+        };
+
   const c = {
     // Confirmação imediata de que o pedido chegou (Decreto 7.962/2013, art. 5º, § 4º).
     recebida: {
@@ -94,23 +113,7 @@ export function buildReturnEmail({
             body: `${emailParagraph(`${greeting} Aprovamos a sua ${what}.`)}${emailParagraph('Vamos combinar um horário com você e mandar um entregador da Uber buscar as peças no seu endereço. Deixe tudo embalado. Você não paga nada.')}`,
             text: `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Vamos combinar um horário e mandar um entregador da Uber buscar as peças, sem custo.`,
           }
-        : devolverPor === 'loja'
-          ? {
-              subject: `${What} aprovada, pedido #${id}`,
-              title: `${What} aprovada`,
-              body: `${emailParagraph(`${greeting} Aprovamos a sua ${what}.`)}${emailParagraph(`Leve as peças na loja quando puder, no horário de funcionamento${enderecoLoja ? `: <strong>${escapeHtml(enderecoLoja)}</strong>` : ''}. Não precisa agendar.`)}`,
-              text: `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Leve as peças na loja quando puder${enderecoLoja ? `: ${enderecoLoja}` : ''}.`,
-            }
-          : {
-              subject: `${What} aprovada, pedido #${id}`,
-              title: `${What} aprovada`,
-              body: reversa
-                ? `${emailParagraph(`${greeting} Aprovamos a sua ${what}.`)}${codeBlock}${emailParagraph(postingStep)}`
-                : `${emailParagraph(`${greeting} Aprovamos a sua ${what}.`)}${emailParagraph('Em seguida você recebe o código para enviar as peças pelos Correios, sem custo.', { muted: true })}`,
-              text: reversa
-                ? `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Código dos Correios: ${reversa.codigoObjeto}. Leve o pacote a qualquer agência até ${dayMonth(reversa.validade)}; o envio é por nossa conta.`
-                : `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Em seguida você recebe o código para enviar pelos Correios, sem custo.`,
-            },
+        : approvedOther,
     codigo: {
       subject: `Código para enviar sua ${what}, pedido #${id}`,
       title: 'Seu código dos Correios',

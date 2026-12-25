@@ -8,6 +8,7 @@ import { repriceCarts } from '@/lib/catalog/repriceSite';
 import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
 import { bulkProductsSchema } from '@/lib/catalog/schema';
 import { siteRuleFrom } from '@/lib/catalog/sitePrice';
+import { logInfo } from '@/lib/platform/log';
 import { requireStaff, safeJson, limitPerMinute } from '@/lib/platform/security';
 
 /**
@@ -70,6 +71,6 @@ export async function POST(req: NextRequest) {
     });
   }
   for (const p of plans) revalidateProduct(p.id);
-  console.info('[produtos/massa]', staff.uid, plans.length, Object.keys(changes).join(','));
+  logInfo('[produtos/massa]', staff.uid, plans.length, Object.keys(changes).join(','));
   return NextResponse.json({ ok: true, updated: plans.length });
 }

@@ -15,12 +15,9 @@ export function orderView({ order, pixTimeUp, now }: { order: Order; pixTimeUp: 
   // no pedido e o link de rastreio da transportadora).
   const useCorreiosTracking = !!carrier && isCorreios(carrier) && !!trackCode;
   // Uber Direct: usa a trackingUrl da entrega (link em tempo real do Uber), não código
-  const trackingLink =
-    carrier === 'uber_direct'
-      ? (order.delivery?.trackingUrl ?? null)
-      : carrier && trackCode
-        ? trackingUrl(carrier, trackCode)
-        : null;
+  let trackingLink: string | null = null;
+  if (carrier === 'uber_direct') trackingLink = order.delivery?.trackingUrl ?? null;
+  else if (carrier && trackCode) trackingLink = trackingUrl(carrier, trackCode);
   const timeline = customerTimeline(order.timeline).reverse();
 
   // Quando o pedido já foi despachado, rastrear é a informação que o

@@ -16,7 +16,8 @@ import {
   type NfeOrder,
   type NfeIdentity,
 } from './payload';
-import { buildReturnNfe, ibsCbsFromInvoice, nfeProblems, pctOf, isSimplesRtc, soldAmount } from './payload';
+import { ibsCbsFromInvoice, nfeProblems, pctOf, isSimplesRtc } from './payload';
+import { buildReturnNfe, soldAmount } from './returnPayload';
 
 const cents = (s: unknown) => Math.round(Number(s ?? 0) * 100);
 const customer = { name: 'Maria da Silva', cpf: '529.982.247-25', email: 'maria@ex.com', phone: '(47) 99999-0000' };

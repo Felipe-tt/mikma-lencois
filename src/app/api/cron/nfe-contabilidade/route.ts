@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { runAccounting } from '@/lib/nfe/accounting';
 import { nfeConfigFrom } from '@/lib/nfe/config';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
+import { logInfo } from '@/lib/platform/log';
 import { getSettings } from '@/lib/settings/settings';
 
 /**
@@ -16,6 +17,6 @@ export async function GET(req: NextRequest) {
   if (unauthorized) return unauthorized;
   const config = nfeConfigFrom((await getSettings()) as unknown as Record<string, unknown>);
   const action = await runAccounting(config);
-  console.log('[cron nfe-contabilidade]', action);
+  logInfo('[cron nfe-contabilidade]', action);
   return NextResponse.json({ ok: true, action });
 }

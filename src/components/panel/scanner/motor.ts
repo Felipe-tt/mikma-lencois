@@ -122,43 +122,6 @@ export async function warmUp(Ctor: NativeCtor, n = DETECTORS): Promise<NativeDet
   return ds;
 }
 
-/** Quadros direto do <video>, contados pelo requestVideoFrameCallback. */
-export function videoSource(video: HTMLVideoElement): FrameSource & { parar(): void } {
-  let n = 0;
-  let stopped = false;
-  let wake: Array<() => void> = [];
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const rvfc = (
-    video as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }
-  ).requestVideoFrameCallback?.bind(video);
-  const isNew = () => {
-    if (stopped) return;
-    n++;
-    const a = wake;
-    wake = [];
-    for (const f of a) f();
-    if (rvfc) rvfc(isNew);
-    else timer = setTimeout(isNew, 33);
-  };
-  isNew();
-  return {
-    atual: () =>
-      video.readyState >= 2 && video.videoWidth ? { img: video, w: video.videoWidth, h: video.videoHeight, n } : null,
-    esperar: () =>
-      new Promise<void>(r => {
-        if (stopped) r();
-        else wake.push(r);
-      }),
-    segurar: () => () => undefined,
-    parar() {
-      stopped = true;
-      clearTimeout(timer);
-      for (const f of wake) f();
-      wake = [];
-    },
-  };
-}
-
 interface EngineOptions {
   baixar?: () => void;
   movendo?: () => boolean;
@@ -420,7 +383,8 @@ export function startEngine(
 
     const found: Detection[] = [];
     for (const x of r) {
-      const c = x.cornerPoints?.length === 4 ? x.cornerPoints : x.boundingBox ? boxCorners(x.boundingBox) : null;
+      let c = x.cornerPoints?.length === 4 ? x.cornerPoints : null;
+      if (!c && x.boundingBox) c = boxCorners(x.boundingBox);
       if (!c || !x.rawValue) continue;
       const corners = c.map(p => toVideo(j, p));
       found.push({ texto: x.rawValue, cantos: corners });

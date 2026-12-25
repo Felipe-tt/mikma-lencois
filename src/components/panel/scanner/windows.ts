@@ -49,7 +49,9 @@ const par = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 /** Recorte com a saída ajustada: reduz o que passa de SAIDA_MAX e amplia o que fica abaixo de `min`. */
 export function fit(id: string, c: Box, enhance: boolean, min = OUTPUT_MIN, max = OUTPUT_MAX): ScanWindow {
   const longest = Math.max(c.w, c.h);
-  const s = longest > max ? max / longest : longest < min ? min / longest : 1;
+  let s = 1;
+  if (longest > max) s = max / longest;
+  else if (longest < min) s = min / longest;
   return {
     id,
     x: Math.round(c.x),

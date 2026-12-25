@@ -1,4 +1,5 @@
 import { adminDb, getAdminMessaging } from '@/lib/firebase/admin';
+import { logInfo } from '@/lib/platform/log';
 import { pickLatestPerDevice } from '@/lib/push/pushTokens';
 
 interface SellerPushPayload {
@@ -23,7 +24,7 @@ export async function notifySeller(payload: SellerPushPayload): Promise<void> {
     // O id do documento é o próprio token: só os campos da escolha por aparelho.
     const tokensSnap = await adminDb.collection('pushTokens').select('uid', 'device', 'updatedAt', 'createdAt').get();
     if (tokensSnap.empty) {
-      console.log('[notifySeller] nenhum token cadastrado, pulando envio');
+      logInfo('[notifySeller] nenhum token cadastrado, pulando envio');
       return;
     }
 
@@ -42,15 +43,13 @@ export async function notifySeller(payload: SellerPushPayload): Promise<void> {
       }),
     );
     if (staleTokenIds.length > 0) {
-      console.log(
-        `[notifySeller] ignorando ${staleTokenIds.length} token(s) zumbi (mesmo aparelho) e limpando do banco`,
-      );
+      logInfo(`[notifySeller] ignorando ${staleTokenIds.length} token(s) zumbi (mesmo aparelho) e limpando do banco`);
       const batch = adminDb.batch();
       for (const id of staleTokenIds) batch.delete(adminDb.collection('pushTokens').doc(id));
       await batch.commit();
     }
 
-    console.log(`[notifySeller] enviando para ${tokens.length} token(s), título: "${payload.title}"`);
+    logInfo(`[notifySeller] enviando para ${tokens.length} token(s), título: "${payload.title}"`);
     const messaging = getAdminMessaging();
 
     // IMPORTANTE: não usar o campo `notification` (nem `webpush.notification`) aqui.
@@ -85,7 +84,7 @@ export async function notifySeller(payload: SellerPushPayload): Promise<void> {
       }
     });
 
-    console.log(`[notifySeller] resultado: ${response.successCount} sucesso(s), ${response.failureCount} falha(s)`);
+    logInfo(`[notifySeller] resultado: ${response.successCount} sucesso(s), ${response.failureCount} falha(s)`);
 
     if (deadTokens.length > 0) {
       const batch = adminDb.batch();

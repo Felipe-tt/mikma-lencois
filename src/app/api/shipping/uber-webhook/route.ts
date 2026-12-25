@@ -20,6 +20,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { readBodyBytes } from '@/lib/platform/body';
+import { logInfo } from '@/lib/platform/log';
 import { rateLimitRetryAfter, rateLimit } from '@/lib/platform/rateLimit';
 import { tooManyRequests, getClientIp } from '@/lib/platform/security';
 import { applyPickupStatus } from '@/lib/returns/uberPickup';
@@ -215,7 +216,7 @@ export async function POST(req: NextRequest) {
 
     await orderRef.update(update);
     await saveCourierCall(orderRef, courier, deliveryId);
-    console.log(`[uber-webhook] ${orderRef.id}: courier_update, ${courier.name ?? '?'}`);
+    logInfo(`[uber-webhook] ${orderRef.id}: courier_update, ${courier.name ?? '?'}`);
 
     await ensureRoutePoints(orderRef, orderData, { vehicleType: courier.vehicle_type });
 

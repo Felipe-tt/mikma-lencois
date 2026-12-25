@@ -131,14 +131,10 @@ export async function advanceOrderStatus(
           : undefined;
       // Convidado: o botão já abre o pedido, sem senha (lib/auth/guestAccess.ts).
       const link = guestOrderLink(order.id, order.userId, userData, GUEST_EMAIL_LINK_TTL_MS);
-      const payload =
-        next === 'preparing'
-          ? buildPreparing(updatedOrder, firstName, pickup, link)
-          : next === 'shipped'
-            ? buildShipped(updatedOrder, firstName, new Date(), link)
-            : next === 'delivered'
-              ? buildDelivered(updatedOrder, firstName, link)
-              : null;
+      let payload = null;
+      if (next === 'preparing') payload = buildPreparing(updatedOrder, firstName, pickup, link);
+      else if (next === 'shipped') payload = buildShipped(updatedOrder, firstName, new Date(), link);
+      else if (next === 'delivered') payload = buildDelivered(updatedOrder, firstName, link);
 
       if (payload) {
         await sendEmail({

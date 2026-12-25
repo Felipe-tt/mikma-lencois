@@ -39,6 +39,9 @@ export function correiosContractConfigured(): boolean {
   return !!process.env.CORREIOS_CWS?.includes(':') && !!process.env.CORREIOS_CARTAO;
 }
 
+/** Prazo quando a API não informa: PAC 10 dias, SEDEX 3. */
+const fallbackDays = (carrier: string) => (carrier === 'correios_pac' ? 10 : 3);
+
 async function fetchToken(): Promise<Token | null> {
   const raw = process.env.CORREIOS_CWS ?? '';
   const postingCard = (process.env.CORREIOS_CARTAO ?? '').trim();
@@ -148,7 +151,7 @@ export async function quoteCorreiosContract(
           carrier: s.carrier,
           label: s.label,
           priceCents: cents,
-          estimatedDays: Number.isFinite(days) && days > 0 ? days : s.carrier === 'correios_pac' ? 10 : 3,
+          estimatedDays: Number.isFinite(days) && days > 0 ? days : fallbackDays(s.carrier),
           available: true,
         } satisfies ShippingOption;
       } catch (e) {

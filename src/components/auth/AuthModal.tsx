@@ -4,12 +4,9 @@ import Link from 'next/link';
 import { useState, useEffect, useRef } from 'react';
 
 import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
-import { PasskeySignInButton } from '@/components/auth/PasskeySignInButton';
-import { PasswordInput } from '@/components/auth/PasswordInput';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useAuthModal } from '@/components/providers/AuthModalContext';
-import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
-import { IconAlert, IconLock, IconX, IconEnvelope } from '@/components/ui/Icon';
+import { IconAlert, IconLock, IconX } from '@/components/ui/Icon';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { retypePassword } from '@/lib/auth/retypePassword';
@@ -21,15 +18,10 @@ import { useLoginChallengePoll } from '@/lib/hooks/useLoginChallengePoll';
 import { useOverlay } from '@/lib/hooks/useOverlay';
 import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
 import { userMessage } from '@/lib/platform/userMessage';
-import {
-  validateName,
-  validateEmail,
-  stripNameChars,
-  suggestEmailFix,
-  normalizeEmail,
-  EMAIL_MAX,
-  NAME_MAX,
-} from '@/lib/validation/signup';
+import { validateName, validateEmail, suggestEmailFix, normalizeEmail } from '@/lib/validation/signup';
+
+import { LoginForm } from './AuthModalLogin';
+import { ForgotForm, ForgotSent, SignupAwaiting, SignupForm } from './AuthModalSteps';
 
 type SignupStep = 'form' | 'awaiting';
 type ForgotStep = 'email' | 'sent';
@@ -360,393 +352,78 @@ export function AuthModal() {
                 }}
               />
             ) : (
-              <>
-                <form onSubmit={handleLogin} className="flex flex-col gap-4">
-                  <div>
-                    <label htmlFor="modal-login-email" className="label">
-                      E-mail
-                    </label>
-                    <input
-                      id="modal-login-email"
-                      type="email"
-                      required
-                      value={email}
-                      onChange={e => {
-                        setEmail(e.target.value);
-                        if (loginError) setLoginError('');
-                      }}
-                      className="input"
-                      placeholder="seu@email.com"
-                      autoComplete="email"
-                      spellCheck={false}
-                      enterKeyHint="next"
-                      autoFocus={finePointer}
-                    />
-                  </div>
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <label htmlFor="modal-login-senha" className="label !mb-0">
-                        Senha
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setForgotEmail(email);
-                          setForgotStep('email');
-                          setMode('forgot');
-                        }}
-                        className="-my-3.5 py-3.5 text-xs text-clay transition-colors hover:text-clay-d"
-                      >
-                        Esqueci minha senha
-                      </button>
-                    </div>
-                    <PasswordInput
-                      id="modal-login-senha"
-                      required
-                      value={password}
-                      onChange={e => {
-                        setPassword(e.target.value);
-                        if (loginError) setLoginError('');
-                      }}
-                      placeholder="Sua senha"
-                      autoComplete="current-password"
-                      enterKeyHint="go"
-                      aria-describedby={loginError ? 'modal-login-erro' : undefined}
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={loginLoading}
-                    className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide"
-                  >
-                    {loginLoading ? (
-                      <>
-                        <span className="spinner" />
-                        <span>Entrando…</span>
-                      </>
-                    ) : (
-                      'Entrar na minha conta'
-                    )}
-                  </button>
-                </form>
-                {/* Erro abaixo do botão, sem empurrar os campos (ver /entrar). */}
-                {loginError && (
-                  <div
-                    id="modal-login-erro"
-                    role="alert"
-                    className="border mt-4 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                  >
-                    <IconAlert size={16} className="mt-0.5 shrink-0" />
-                    <span>{loginError}</span>
-                  </div>
-                )}
-
-                <div className="my-5 flex items-center gap-3">
-                  <div className="divider flex-1" />
-                  <span className="text-xs tracking-wider text-faint uppercase">ou</span>
-                  <div className="divider flex-1" />
-                </div>
-                <div className="flex flex-col gap-3">
-                  <PasskeySignInButton onError={setLoginError} />
-                  <GoogleSignInButton onError={setLoginError} />
-                </div>
-              </>
+              <LoginForm
+                setMode={setMode}
+                finePointer={finePointer}
+                email={email}
+                setEmail={setEmail}
+                password={password}
+                setPassword={setPassword}
+                loginError={loginError}
+                setLoginError={setLoginError}
+                loginLoading={loginLoading}
+                setForgotEmail={setForgotEmail}
+                setForgotStep={setForgotStep}
+                handleLogin={handleLogin}
+              />
             )}
           </>
         ) : mode === 'signup' ? (
           <>
             {signupStep === 'form' && (
-              <>
-                <h2 className="font-display mb-1 text-[1.7rem] font-normal text-ink">Criar conta</h2>
-                <p className="mb-6 text-[13px] text-mid">
-                  Já tem conta?{' '}
-                  <button
-                    type="button"
-                    onClick={() => setMode('login')}
-                    className="font-medium text-clay transition-colors hover:text-clay-d"
-                  >
-                    Entrar
-                  </button>
-                </p>
-
-                {signupError && (
-                  <div
-                    role="alert"
-                    className="border mb-5 flex animate-fade-in items-start gap-2 rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                  >
-                    <IconAlert size={16} className="mt-0.5 shrink-0" />
-                    <span>{signupError}</span>
-                  </div>
-                )}
-
-                {/* Google primeiro: entra na hora, sem ir até o e-mail confirmar. */}
-                <GoogleSignInButton onError={setSignupError} />
-                <p className="mt-2 text-center text-[11.5px] text-faint">
-                  Mais rápido: sem senha e sem e-mail de confirmação.
-                </p>
-                <div className="my-5 flex items-center gap-3">
-                  <div className="divider flex-1" />
-                  <span className="text-xs tracking-wider text-faint uppercase">ou com e-mail</span>
-                  <div className="divider flex-1" />
-                </div>
-
-                <form onSubmit={sendVerification} noValidate className="flex flex-col gap-4">
-                  <div>
-                    <label htmlFor="modal-signup-name" className="label">
-                      Seu nome completo
-                    </label>
-                    <input
-                      id="modal-signup-name"
-                      type="text"
-                      value={name}
-                      onChange={e => {
-                        setName(stripNameChars(e.target.value));
-                        setSignupFieldErrors(f => ({ ...f, name: undefined }));
-                      }}
-                      onBlur={() => {
-                        if (!name) return;
-                        const r = validateName(name);
-                        setSignupFieldErrors(f => ({ ...f, name: r.ok ? undefined : r.error }));
-                      }}
-                      className="input"
-                      placeholder="Maria da Silva"
-                      autoComplete="name"
-                      autoCapitalize="words"
-                      maxLength={NAME_MAX}
-                      spellCheck={false}
-                      aria-invalid={!!signupFieldErrors.name}
-                      aria-describedby={signupFieldErrors.name ? 'modal-err-name' : undefined}
-                      autoFocus={finePointer}
-                    />
-                    {signupFieldErrors.name && (
-                      <p id="modal-err-name" role="alert" className="mt-1.5 text-xs text-red-600">
-                        {signupFieldErrors.name}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <label htmlFor="modal-signup-email" className="label">
-                      Seu e-mail
-                    </label>
-                    <input
-                      id="modal-signup-email"
-                      type="email"
-                      value={signupEmail}
-                      onChange={e => {
-                        setSignupEmail(e.target.value.replace(/\s/g, ''));
-                        setSignupFieldErrors(f => ({ ...f, email: undefined }));
-                      }}
-                      onBlur={() => {
-                        if (!signupEmail) return;
-                        const r = validateEmail(signupEmail);
-                        setSignupFieldErrors(f => ({ ...f, email: r.ok ? undefined : r.error }));
-                      }}
-                      className="input"
-                      placeholder="seu@email.com"
-                      autoComplete="email"
-                      inputMode="email"
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      maxLength={EMAIL_MAX}
-                      aria-invalid={!!signupFieldErrors.email}
-                      aria-describedby={signupFieldErrors.email ? 'modal-err-email' : undefined}
-                    />
-                    {signupFieldErrors.email && (
-                      <p id="modal-err-email" role="alert" className="mt-1.5 text-xs text-red-600">
-                        {signupFieldErrors.email}
-                      </p>
-                    )}
-                    {!signupFieldErrors.email && emailSuggestion && (
-                      <p className="mt-1.5 text-xs text-mid">
-                        Você quis dizer{' '}
-                        <button
-                          type="button"
-                          onClick={() => setSignupEmail(emailSuggestion)}
-                          className="font-medium text-clay underline underline-offset-2"
-                        >
-                          {emailSuggestion}
-                        </button>
-                        ?
-                      </p>
-                    )}
-                    <p className="mt-1.5 text-xs text-mid">Vamos te enviar um e-mail com um botão para confirmar.</p>
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={signupLoading}
-                    className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide"
-                  >
-                    {signupLoading ? (
-                      <>
-                        <span className="spinner" /> Enviando…
-                      </>
-                    ) : (
-                      'Continuar'
-                    )}
-                  </button>
-                </form>
-              </>
+              <SignupForm
+                setMode={setMode}
+                finePointer={finePointer}
+                name={name}
+                setName={setName}
+                signupEmail={signupEmail}
+                setSignupEmail={setSignupEmail}
+                signupFieldErrors={signupFieldErrors}
+                setSignupFieldErrors={setSignupFieldErrors}
+                emailSuggestion={emailSuggestion}
+                signupError={signupError}
+                setSignupError={setSignupError}
+                signupLoading={signupLoading}
+                sendVerification={sendVerification}
+              />
             )}
 
             {signupStep === 'awaiting' && (
-              <>
-                <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
-                  <IconEnvelope
-                    size={26}
-                    strokeWidth={1.5}
-                    strokeLinecap="butt"
-                    strokeLinejoin="miter"
-                    className="text-clay"
-                  />
-                </div>
-                <h2 className="font-display mb-2 text-center text-[1.5rem] font-normal text-ink">Veja seu e-mail</h2>
-                <p className="mb-5 text-center text-[13px] leading-relaxed text-mid">
-                  Enviamos um link para <strong className="text-ink">{signupEmail}</strong>. Abra o e-mail e clique no
-                  botão <strong className="text-ink">&ldquo;Confirmar meu e-mail&rdquo;</strong>. Você volta para cá
-                  exatamente de onde saiu.
-                </p>
-                {hasPendingPurchase && (
-                  <p className="mb-5 rounded-2xl bg-clay/10 px-4 py-3 text-center text-[13px] leading-snug font-medium text-clay">
-                    Assim que você confirmar o e-mail, o produto entra no carrinho.
-                  </p>
-                )}
-
-                {signupError && (
-                  <div
-                    role="alert"
-                    className="border mb-5 animate-fade-in rounded-xl border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                  >
-                    {signupError}
-                  </div>
-                )}
-
-                <div className="text-center">
-                  <p className="mb-2 text-sm text-mid">Não recebeu o e-mail?</p>
-                  <button
-                    type="button"
-                    onClick={handleResend}
-                    disabled={resendCooldown > 0 || signupLoading}
-                    className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline"
-                  >
-                    {signupLoading
-                      ? 'Enviando…'
-                      : resendCooldown > 0
-                        ? `Reenviar em ${resendCooldown}s`
-                        : 'Enviar novamente'}
-                  </button>
-                  <p className="mt-2 text-xs text-faint">Verifique também a caixa de spam.</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSignupStep('form');
-                      setSignupError('');
-                    }}
-                    className="mx-auto mt-2 flex min-h-11 items-center px-3 text-xs text-mid underline underline-offset-2 hover:text-ink"
-                  >
-                    Usar outro e-mail
-                  </button>
-                </div>
-              </>
+              <SignupAwaiting
+                signupEmail={signupEmail}
+                setSignupStep={setSignupStep}
+                signupError={signupError}
+                setSignupError={setSignupError}
+                signupLoading={signupLoading}
+                resendCooldown={resendCooldown}
+                hasPendingPurchase={hasPendingPurchase}
+                handleResend={handleResend}
+              />
             )}
           </>
         ) : (
           // ── Esqueci a senha ──
           <>
             {forgotStep === 'email' && (
-              <>
-                <h2 className="font-display mb-1 text-[1.5rem] font-normal text-ink">Esqueceu a senha?</h2>
-                <p className="mb-6 text-[13px] leading-relaxed text-mid">
-                  Informe seu e-mail e enviaremos um link com um botão para criar uma nova senha.
-                </p>
-                <form onSubmit={sendForgotLink} className="flex flex-col gap-4">
-                  <div>
-                    <label htmlFor="modal-forgot-email" className="label">
-                      Seu e-mail
-                    </label>
-                    <input
-                      id="modal-forgot-email"
-                      type="email"
-                      required
-                      value={forgotEmail}
-                      onChange={e => setForgotEmail(e.target.value)}
-                      className="input"
-                      placeholder="seu@email.com"
-                      autoComplete="email"
-                      spellCheck={false}
-                      enterKeyHint="send"
-                      autoFocus={finePointer}
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={forgotLoading}
-                    className="btn-primary mt-1 flex h-12 w-full items-center justify-center gap-2 text-[13px] font-semibold tracking-wide"
-                  >
-                    {forgotLoading ? (
-                      <>
-                        <span className="spinner" /> Enviando…
-                      </>
-                    ) : (
-                      'Enviar link'
-                    )}
-                  </button>
-                </form>
-                <button
-                  type="button"
-                  onClick={() => setMode('login')}
-                  className="mx-auto mt-3 flex min-h-11 items-center px-3 text-xs text-mid underline underline-offset-2 hover:text-ink"
-                >
-                  Voltar para o login
-                </button>
-              </>
+              <ForgotForm
+                setMode={setMode}
+                finePointer={finePointer}
+                forgotEmail={forgotEmail}
+                setForgotEmail={setForgotEmail}
+                forgotLoading={forgotLoading}
+                sendForgotLink={sendForgotLink}
+              />
             )}
 
             {forgotStep === 'sent' && (
-              <>
-                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
-                  <IconEnvelope
-                    size={26}
-                    strokeWidth={1.5}
-                    strokeLinecap="butt"
-                    strokeLinejoin="miter"
-                    className="text-clay"
-                  />
-                </div>
-                <h2 className="font-display mb-2 text-[1.5rem] font-normal text-ink">Veja seu e-mail</h2>
-                <p className="mb-6 text-[13px] leading-relaxed text-mid">
-                  Se este e-mail estiver cadastrado, enviamos um link para{' '}
-                  <strong className="break-all text-ink">{forgotEmail}</strong>. Clique no botão{' '}
-                  <strong className="text-ink">&ldquo;Criar nova senha&rdquo;</strong> no e-mail para continuar.
-                </p>
-                <div className="text-center">
-                  <p className="text-xs text-faint">Não recebeu? Verifique o spam.</p>
-                  <button
-                    type="button"
-                    onClick={handleForgotResend}
-                    disabled={forgotResendCooldown > 0 || forgotLoading}
-                    className="tabular-nums inline-flex min-h-11 items-center px-3 text-sm font-medium text-clay transition-colors hover:underline disabled:text-faint disabled:no-underline"
-                  >
-                    {forgotLoading
-                      ? 'Enviando…'
-                      : forgotResendCooldown > 0
-                        ? `Reenviar em ${forgotResendCooldown}s`
-                        : 'Reenviar link'}
-                  </button>
-                  {forgotResent && (
-                    <p role="status" className="animate-fade-in text-xs text-green-700">
-                      E-mail reenviado.
-                    </p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMode('login')}
-                  className="mx-auto mt-3 flex min-h-11 items-center px-3 text-xs text-mid underline underline-offset-2 hover:text-ink"
-                >
-                  Voltar para o login
-                </button>
-              </>
+              <ForgotSent
+                setMode={setMode}
+                forgotEmail={forgotEmail}
+                forgotLoading={forgotLoading}
+                forgotResendCooldown={forgotResendCooldown}
+                forgotResent={forgotResent}
+                handleForgotResend={handleForgotResend}
+              />
             )}
           </>
         )}
