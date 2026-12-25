@@ -1,3 +1,4 @@
+import { PanelBackLink } from '@/components/panel/PanelBackLink';
 import { formatCurrency, formatWhen as quando } from '@/lib/utils/format';
 
 import { STATUS_LABELS, STATUS_BADGE, STEPS } from './orderLabels';
@@ -10,30 +11,20 @@ export function OrderHeader({ f }: { f: OrderPageModel }) {
   return (
     <>
       {/* Cabeçalho: de quem é, quanto, como vai e em que passo está. */}
-      <div className="mb-5 flex items-start gap-2">
+      <div className="mb-5">
         {/* Aberto pelo aviso do celular (aba nova, sem histórico), voltar
-            saía do painel: aí vai para a lista. */}
-        <button
-          onClick={() => {
-            if (window.history.length > 1) router.back();
-            else router.push('/painel/pedidos');
+            saía do painel: aí o link leva para a lista. */}
+        <PanelBackLink
+          href="/painel/pedidos"
+          onClick={e => {
+            if (window.history.length > 1) {
+              e.preventDefault();
+              router.back();
+            }
           }}
-          aria-label="Voltar para os pedidos"
-          className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-faint transition-[background-color,color,transform] duration-150 hover:bg-paper hover:text-ink active:scale-90"
         >
-          <svg
-            aria-hidden="true"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          >
-            <path d="M19 12H5M12 5l-7 7 7 7" />
-          </svg>
-        </button>
+          Voltar aos pedidos
+        </PanelBackLink>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="font-display text-[22px] leading-tight font-normal text-ink">

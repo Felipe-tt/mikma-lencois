@@ -1,9 +1,9 @@
 'use client';
-import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
+import { PanelBackLink } from '@/components/panel/PanelBackLink';
 import { PanelErrorState } from '@/components/panel/PanelErrorState';
-import { IconArrowRight, IconBox, IconSearch } from '@/components/ui/Icon';
+import { IconBox, IconSearch } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
@@ -92,12 +92,7 @@ export default function StockHistoryPage() {
       {/* Voltar em cima do título: ao lado, espremia o título e o texto em
           quatro linhas no celular. */}
       <div className="mb-6">
-        <Link
-          href="/painel/estoque"
-          className="mb-1 -ml-2 inline-flex min-h-12 items-center gap-2 px-2 text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:min-h-10 sm:text-[13px]"
-        >
-          <IconArrowRight size={15} className="rotate-180" /> Voltar ao estoque
-        </Link>
+        <PanelBackLink href="/painel/estoque">Voltar ao estoque</PanelBackLink>
         <h1 className="font-display text-2xl font-normal text-ink">Histórico de estoque</h1>
         <p className="mt-1 text-[15px] text-mid sm:text-[13px]">
           Tudo o que entrou e saiu do estoque, do mais novo para o mais antigo.
