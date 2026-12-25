@@ -1,7 +1,7 @@
 import { Card } from '@/components/ui/Card';
 import { IconCard } from '@/components/ui/Icon';
 import { InfoRow } from '@/components/ui/InfoRow';
-import { pagoPorFora } from '@/lib/orders/custosInternos';
+import { paidOutside } from '@/lib/orders/custosInternos';
 import { formatCurrency, formatQuando as quando } from '@/lib/utils/format';
 
 import type { OrderPageModel } from './orderModel';
@@ -148,7 +148,7 @@ export function PaymentCard({ f }: { f: OrderPageModel }) {
         </div>
       )}
 
-      {pagoPorFora(order.payment) && (
+      {paidOutside(order.payment) && (
         <div className="border border-mist mt-2.5 rounded-md bg-warm px-2.5 py-1.5">
           <p className="text-[15px] text-mid sm:text-[12px]">
             <span className="font-semibold">Confirmado manualmente</span>

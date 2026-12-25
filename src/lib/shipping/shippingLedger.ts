@@ -17,9 +17,9 @@ import 'server-only';
 import { FieldValue, type DocumentReference, type DocumentSnapshot } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
-import { comCustosInternos } from '@/lib/orders/custosInternos';
-import type { CustosInternos } from '@/lib/orders/types';
+import { COSTS_COLLECTION, COSTS_DOC } from '@/lib/orders/constants';
+import { withInternalCosts } from '@/lib/orders/custosInternos';
+import type { InternalCosts } from '@/lib/orders/types';
 import { coletaComCustos, custosTrocaRef } from '@/lib/returns/custosTroca';
 import type { CustosTroca } from '@/lib/returns/types';
 import { isManualDispatch, type CarrierKey } from '@/lib/shipping/carriers';
@@ -208,7 +208,7 @@ export async function recomputeShippingLedger(): Promise<ShippingLedger> {
       .select(...ORDER_FIELDS)
       .get(),
     adminDb
-      .collectionGroup(CUSTOS_COLLECTION)
+      .collectionGroup(COSTS_COLLECTION)
       .orderBy('shippingCostCents')
       .select(...CUSTOS_FIELDS)
       .get(),
@@ -226,10 +226,10 @@ export async function recomputeShippingLedger(): Promise<ShippingLedger> {
   const byId = new Map<string, LedgerOrder>();
   for (const d of [...collectedSnap.docs, ...legacySnap.docs]) byId.set(d.id, d.data() as LedgerOrder);
 
-  const custos = new Map<string, CustosInternos>();
+  const custos = new Map<string, InternalCosts>();
   for (const c of custosSnap.docs) {
     const order = c.ref.parent.parent;
-    if (c.id === CUSTOS_DOC && order?.parent.id === 'orders') custos.set(order.id, c.data() as CustosInternos);
+    if (c.id === COSTS_DOC && order?.parent.id === 'orders') custos.set(order.id, c.data() as InternalCosts);
   }
   // Pedido não pago com custo só nos custos internos (despachado e cancelado
   // depois). Pedido apagado não volta no getAll e sai da conta.
@@ -239,13 +239,13 @@ export async function recomputeShippingLedger(): Promise<ShippingLedger> {
   // despachado (taxa final da Uber, custo cotado do envio manual antigo).
   const custosRefs = [...byId]
     .filter(([id, o]) => !custos.has(id) && custosMatter(o))
-    .map(([id]) => orders.doc(id).collection(CUSTOS_COLLECTION).doc(CUSTOS_DOC));
+    .map(([id]) => orders.doc(id).collection(COSTS_COLLECTION).doc(COSTS_DOC));
   for (const s of await getAllSelected(custosRefs, CUSTOS_FIELDS)) {
-    custos.set(s.ref.parent.parent!.id, s.data() as CustosInternos);
+    custos.set(s.ref.parent.parent!.id, s.data() as InternalCosts);
   }
 
   const fromOrders = ledgerFromOrders(
-    [...byId].map(([id, o]) => (o.delivery ? { ...o, delivery: comCustosInternos(o.delivery, custos.get(id)) } : o)),
+    [...byId].map(([id, o]) => (o.delivery ? { ...o, delivery: withInternalCosts(o.delivery, custos.get(id)) } : o)),
   );
   const collectedCents = fromOrders.collectedCents;
   const custosTroca = new Map<string, CustosTroca>();

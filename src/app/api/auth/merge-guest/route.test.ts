@@ -17,9 +17,9 @@ const db = vi.hoisted(() => ({
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
 vi.mock('@/lib/orders/couponUsage', () => ({ ORDER_CPF_FIELD: 'cpfHash', moveCouponUsage: vi.fn(async () => {}) }));
 // Dono do CPF (lib/orders/cpfDono.ts): testado à parte; aqui só a decisão.
-const cpfDeOutraConta = vi.fn(async (_cpf: string, _uid: string) => false);
-const moverDonaDoCpf = vi.fn(async (_h: string, _from: string, _to: string) => {});
-vi.mock('@/lib/orders/cpfDono', () => ({ cpfDeOutraConta, moverDonaDoCpf }));
+const cpfInOtherAccount = vi.fn(async (_cpf: string, _uid: string) => false);
+const moveCpfOwner = vi.fn(async (_h: string, _from: string, _to: string) => {});
+vi.mock('@/lib/orders/cpfDono', () => ({ cpfInOtherAccount, moveCpfOwner }));
 vi.mock('@/lib/firebase/admin', () => {
   const tokens: Record<string, unknown> = {
     conta: { uid: 'conta', email: 'ana@exemplo.com', email_verified: true, firebase: { sign_in_provider: 'password' } },
@@ -144,17 +144,17 @@ describe('merge-guest: CPF do convidado na conta', () => {
 
   it('CPF do convidado que já é de outra conta com compra paga: não entra na conta', async () => {
     db.users = { convidado: { email: 'ana@exemplo.com', cpf: '52998224725' }, conta: { email: 'ana@exemplo.com' } };
-    cpfDeOutraConta.mockResolvedValueOnce(true);
+    cpfInOtherAccount.mockResolvedValueOnce(true);
     await merge();
-    expect(cpfDeOutraConta).toHaveBeenCalledWith('52998224725', 'conta');
+    expect(cpfInOtherAccount).toHaveBeenCalledWith('52998224725', 'conta');
     expect(accountSets()).toEqual([]);
   });
 
   it('convidado dono do CPF: a dona passa a ser a conta', async () => {
     db.users = { convidado: { email: 'ana@exemplo.com', cpf: '52998224725' }, conta: { email: 'ana@exemplo.com' } };
-    moverDonaDoCpf.mockClear();
+    moveCpfOwner.mockClear();
     await merge();
-    expect(moverDonaDoCpf).toHaveBeenCalledWith(cpfBlindIndex('52998224725'), 'convidado', 'conta');
+    expect(moveCpfOwner).toHaveBeenCalledWith(cpfBlindIndex('52998224725'), 'convidado', 'conta');
   });
 
   it('conta com outro CPF fica com o dela', async () => {

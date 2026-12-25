@@ -15,11 +15,11 @@ import {
   couponCustomerUsage,
   customerCouponKeys,
 } from '@/lib/orders/couponUsage';
-import { custosRef } from '@/lib/orders/custosInternos';
+import { costsRef } from '@/lib/orders/custosInternos';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { RESERVED_UNITS_CODE, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
-import type { CustosInternos } from '@/lib/orders/types';
+import type { InternalCosts } from '@/lib/orders/types';
 import { computeProductsCents, validateCoupon } from '@/lib/payments/orderPricing';
 import { isValidCart } from '@/lib/platform/security';
 import type { getSettings } from '@/lib/settings/settings';
@@ -356,7 +356,7 @@ export function deliveryFields({ matchedShipping: s, uberSandbox }: ChosenShippi
 }
 
 /** Custo real do frete escolhido (mesmo com frete grátis), só para a equipe. */
-export function custosDoFrete({ matchedShipping: s }: ChosenShipping): CustosInternos {
+export function shippingCosts({ matchedShipping: s }: ChosenShipping): InternalCosts {
   return { realPriceCents: s.realPriceCents ?? s.priceCents };
 }
 
@@ -449,7 +449,7 @@ export async function reserveStockAndCreateOrder(opts: {
   orderRef: DocumentReference;
   order: Record<string, unknown>;
   /** Custos internos do pedido (orders/{id}/interno/custos), gravados junto. */
-  custos?: CustosInternos;
+  custos?: InternalCosts;
   /** Teto de peças em pedidos não pagos por cliente (maxReservedUnits das configurações). */
   maxReservedUnits: number;
 }): Promise<NextResponse | null> {
@@ -531,7 +531,7 @@ export async function reserveStockAndCreateOrder(opts: {
       pending.lock();
       if (couponCode) consumeCouponUse(tx, couponCode, uid, couponKeys);
       tx.set(orderRef, cpfHash ? { ...order, [ORDER_CPF_FIELD]: cpfHash } : order);
-      if (custos) tx.set(custosRef(orderRef), custos);
+      if (custos) tx.set(costsRef(orderRef), custos);
     });
   } catch (err) {
     if (err instanceof StockError) return conflict(err.message);

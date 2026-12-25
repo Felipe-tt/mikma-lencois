@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { comCustosInternos } from '@/lib/orders/custosInternos';
-import type { CustosInternos } from '@/lib/orders/types';
+import { withInternalCosts } from '@/lib/orders/custosInternos';
+import type { InternalCosts } from '@/lib/orders/types';
 import { paths, read, reads, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
@@ -16,8 +16,8 @@ function somaDeTodos() {
     .filter(p => p.split('/').length === 2)
     .map(p => {
       const o = read(p) as Order;
-      const c = read(`${p}/interno/custos`) as CustosInternos | undefined;
-      return o.delivery ? { ...o, delivery: comCustosInternos(o.delivery, c) } : o;
+      const c = read(`${p}/interno/custos`) as InternalCosts | undefined;
+      return o.delivery ? { ...o, delivery: withInternalCosts(o.delivery, c) } : o;
     });
   return ledgerFromOrders(orders);
 }

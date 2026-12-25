@@ -1,15 +1,15 @@
 'use client';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
-import { acumulado, type Fatia } from '@/lib/orders/vendasPeriodo';
+import { cumulativeSum, type Slice } from '@/lib/orders/vendasPeriodo';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { scaleTop, shortReais } from './grafico';
 import { dayInWords, capitalize, ordersAndValue } from './textos';
 
 interface Props {
-  fatias: Fatia[];
-  anterior: Fatia[];
+  fatias: Slice[];
+  anterior: Slice[];
   nomeAtual: string;
   nomeAnterior: string;
   /** Índice do último dia que já aconteceu (hoje, no mês de hoje). */
@@ -45,8 +45,8 @@ export function MonthChart({ fatias, anterior, nomeAtual, nomeAnterior, ultimo, 
   }, []);
 
   const n = fatias.length;
-  const cumulative = acumulado(fatias).slice(0, ultimo + 1);
-  const previousCumulative = acumulado(anterior).slice(0, n);
+  const cumulative = cumulativeSum(fatias).slice(0, ultimo + 1);
+  const previousCumulative = cumulativeSum(anterior).slice(0, n);
   const scaleMax = scaleTop(Math.max(cumulative.at(-1) ?? 0, previousCumulative.at(-1) ?? 0));
   const step = (width - RIGHT) / Math.max(1, n - 1);
   const x = (i: number) => i * step;

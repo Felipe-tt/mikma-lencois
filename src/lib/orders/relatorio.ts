@@ -19,7 +19,7 @@ interface Item {
   unitPrice: number;
   quantity: number;
 }
-export interface PedidoRelatorio {
+export interface ReportOrder {
   items: Item[];
   totalCents: number;
   discountCents?: number;
@@ -27,20 +27,20 @@ export interface PedidoRelatorio {
   troca?: unknown;
 }
 
-export const ehTeste = (o: { payment?: unknown }) =>
+export const isTest = (o: { payment?: unknown }) =>
   !!(o.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
 
-const ehTroca = (o: object) => !!(o as { troca?: unknown }).troca;
+const isExchange = (o: object) => !!(o as { troca?: unknown }).troca;
 
 /** Status de pedido pago (venda). Cancelado e PIX vencido ficam de fora. */
-export const STATUS_PAGOS = ['paid', 'preparing', 'shipped', 'delivered'] as const;
+export const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'] as const;
 
 /**
  * Dinheiro todo devolvido: estorno total feito ou devoluções parciais que
  * somam o pedido inteiro. O pedido pode continuar "pago" ou "entregue"
  * (devolução depois da entrega), mas não é mais venda.
  */
-export function estornadoInteiro(o: { totalCents: number; payment?: unknown }): boolean {
+export function fullyRefunded(o: { totalCents: number; payment?: unknown }): boolean {
   if ((o.payment as { refundStatus?: string } | undefined)?.refundStatus === 'done') return true;
   return o.totalCents > 0 && refundedCents(o) >= o.totalCents;
 }
@@ -49,7 +49,7 @@ export function estornadoInteiro(o: { totalCents: number; payment?: unknown }): 
  * Momento da venda em ms: o pagamento (payment.paidAt, Timestamp do
  * Firestore). Pedido sem paidAt cai no createdAt (string ISO).
  */
-export function msDaVenda(o: { payment?: unknown; createdAt?: unknown }): number {
+export function saleMs(o: { payment?: unknown; createdAt?: unknown }): number {
   const ms = (v: unknown): number => {
     if (!v) return 0;
     if (typeof v === 'object') {
@@ -64,10 +64,10 @@ export function msDaVenda(o: { payment?: unknown; createdAt?: unknown }): number
   return ms((o.payment as { paidAt?: unknown } | undefined)?.paidAt) || ms(o.createdAt);
 }
 
-const produtosDe = (o: PedidoRelatorio) => o.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
+const productsOf = (o: ReportOrder) => o.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
 
 /** Taxa do cartão repassada ao cliente (gravada no pedido desde a criação). */
-const taxaCartaoDe = (o: PedidoRelatorio) => {
+const cardFeeOf = (o: ReportOrder) => {
   const p = o.payment as { method?: string; cardFeeCents?: unknown } | undefined;
   return p?.method === 'card' && typeof p.cardFeeCents === 'number' && p.cardFeeCents > 0
     ? Math.round(p.cardFeeCents)
@@ -81,23 +81,23 @@ const taxaCartaoDe = (o: PedidoRelatorio) => {
  * do cartão entrava como frete ("repassado às transportadoras"). Na troca,
  * só a diferença paga: frete primeiro, o resto como produto, sem desconto.
  */
-export function partesDoPedido(o: PedidoRelatorio): {
+export function orderParts(o: ReportOrder): {
   produtos: number;
   frete: number;
   desconto: number;
   taxaCartao: number;
 } {
-  const desconto = o.discountCents ?? 0;
-  const resto = Math.max(0, o.totalCents - produtosDe(o) + desconto);
-  if (ehTroca(o)) {
-    const freteTroca = Math.min(resto, o.totalCents);
-    return { produtos: o.totalCents - freteTroca, frete: freteTroca, desconto: 0, taxaCartao: 0 };
+  const discount = o.discountCents ?? 0;
+  const rest = Math.max(0, o.totalCents - productsOf(o) + discount);
+  if (isExchange(o)) {
+    const exchangeShipping = Math.min(rest, o.totalCents);
+    return { produtos: o.totalCents - exchangeShipping, frete: exchangeShipping, desconto: 0, taxaCartao: 0 };
   }
-  const taxaCartao = Math.min(taxaCartaoDe(o), resto);
-  return { produtos: produtosDe(o), frete: resto - taxaCartao, desconto, taxaCartao };
+  const cardFee = Math.min(cardFeeOf(o), rest);
+  return { produtos: productsOf(o), frete: rest - cardFee, desconto: discount, taxaCartao: cardFee };
 }
 
-export interface ResumoVendas {
+export interface SalesSummary {
   revenue: number;
   orders: number;
   avgTicket: number;
@@ -110,31 +110,31 @@ export interface ResumoVendas {
 }
 
 /** Venda nova de verdade: sem teste, troca nem dinheiro todo devolvido. */
-export const ehVenda = (o: PedidoRelatorio) => !ehTeste(o) && !ehTroca(o) && !estornadoInteiro(o);
+export const isSale = (o: ReportOrder) => !isTest(o) && !isExchange(o) && !fullyRefunded(o);
 
 /** Recebe só pedidos pagos (STATUS_PAGOS). Tudo em centavos inteiros. */
-export function resumoVendas(pedidos: PedidoRelatorio[]): ResumoVendas {
-  const reais = pedidos.filter(o => !ehTeste(o));
+export function salesSummary(orders: ReportOrder[]): SalesSummary {
+  const real = orders.filter(o => !isTest(o));
   // Pedido com o dinheiro todo devolvido não é venda: sai da contagem, dos
   // mais vendidos e da divisão produtos/frete. Fica só em "Devolvido".
-  const valendo = reais.filter(o => !estornadoInteiro(o));
-  const vendas = pedidos.filter(ehVenda);
+  const valid = real.filter(o => !fullyRefunded(o));
+  const sales = orders.filter(isSale);
   // Devoluções parciais descontam da receita.
-  const revenue = valendo.reduce((s, o) => s + o.totalCents - refundedCents(o), 0);
-  const refunded = reais.reduce((s, o) => s + refundedCents(o), 0);
+  const revenue = valid.reduce((s, o) => s + o.totalCents - refundedCents(o), 0);
+  const refunded = real.reduce((s, o) => s + refundedCents(o), 0);
   let productsCents = 0,
     shippingCents = 0,
     discountCents = 0,
     cardFeeCents = 0;
-  for (const o of valendo) {
-    const p = partesDoPedido(o);
+  for (const o of valid) {
+    const p = orderParts(o);
     productsCents += p.produtos;
     shippingCents += p.frete;
     discountCents += p.desconto;
     cardFeeCents += p.taxaCartao;
   }
   const productMap: Record<string, { name: string; qty: number; revenue: number }> = {};
-  for (const o of vendas) {
+  for (const o of sales) {
     for (const item of o.items) {
       const p = (productMap[item.productId] ??= { name: item.productName, qty: 0, revenue: 0 });
       p.qty += item.quantity;
@@ -144,8 +144,8 @@ export function resumoVendas(pedidos: PedidoRelatorio[]): ResumoVendas {
   return {
     revenue,
     refundedCents: refunded,
-    orders: vendas.length,
-    avgTicket: vendas.length ? Math.round(revenue / vendas.length) : 0,
+    orders: sales.length,
+    avgTicket: sales.length ? Math.round(revenue / sales.length) : 0,
     productsCents,
     shippingCents,
     discountCents,
@@ -172,33 +172,30 @@ export function csvCell(v: string): string {
  * janela corria a partir da hora do aparelho: o primeiro dia entrava pela
  * metade e um celular fora do fuso cortava em outra hora.
  */
-export function inicioDoPeriodoBr(dias: number, agora: Date = new Date()): string {
-  return inicioDoDiaBr(new Date(agora.getTime() - (dias - 1) * 86_400_000));
+export function periodStartBr(days: number, now: Date = new Date()): string {
+  return inicioDoDiaBr(new Date(now.getTime() - (days - 1) * 86_400_000));
 }
 
-export type PeriodoRelatorio = 'mes' | 'mesPassado' | '7d' | '30d' | '90d';
+export type ReportPeriod = 'mes' | 'mesPassado' | '7d' | '30d' | '90d';
 
-const DIAS: Record<string, number> = { '7d': 7, '30d': 30, '90d': 90 };
+const DAYS: Record<string, number> = { '7d': 7, '30d': 30, '90d': 90 };
 
 /**
  * Janela do relatório em ISO UTC, no calendário de Brasília. "Este mês" vai
  * do dia 1 até agora (igual ao "no mês" do Início); "Mês passado" fecha no
  * dia 1 deste mês (`fim` exclusivo). Os outros são os últimos N dias.
  */
-export function intervaloDoPeriodoBr(
-  periodo: PeriodoRelatorio,
-  agora: Date = new Date(),
-): { inicio: string; fim?: string } {
-  if (periodo === 'mes') return { inicio: inicioDoMesBr(agora) };
-  if (periodo === 'mesPassado') {
-    const fim = inicioDoMesBr(agora);
-    return { inicio: inicioDoMesBr(new Date(Date.parse(fim) - 86_400_000)), fim };
+export function periodRangeBr(period: ReportPeriod, now: Date = new Date()): { inicio: string; fim?: string } {
+  if (period === 'mes') return { inicio: inicioDoMesBr(now) };
+  if (period === 'mesPassado') {
+    const end = inicioDoMesBr(now);
+    return { inicio: inicioDoMesBr(new Date(Date.parse(end) - 86_400_000)), fim: end };
   }
-  return { inicio: inicioDoPeriodoBr(DIAS[periodo], agora) };
+  return { inicio: periodStartBr(DAYS[period], now) };
 }
 
 /** Nome do mês do período em Brasília ("dezembro"), para os textos da tela. */
-export function nomeDoMesBr(iso: string): string {
+export function monthNameBr(iso: string): string {
   return new Date(iso).toLocaleDateString('pt-BR', { month: 'long', timeZone: TIME_ZONE });
 }
 
@@ -209,12 +206,12 @@ export function nomeDoMesBr(iso: string): string {
  * painel aberto de um dia para o outro seguia mostrando as vendas de
  * ontem em "hoje" e as do mês passado em "no mês".
  */
-export function vendasHojeEMes<T extends PedidoRelatorio & { createdAt?: unknown }>(
-  pagos: T[],
-  agora: Date = new Date(),
-): { hoje: ResumoVendas; mes: ResumoVendas } {
-  const mesStart = Date.parse(inicioDoMesBr(agora));
-  const diaStart = Date.parse(inicioDoDiaBr(agora));
-  const doMes = pagos.filter(o => msDaVenda(o) >= mesStart);
-  return { mes: resumoVendas(doMes), hoje: resumoVendas(doMes.filter(o => msDaVenda(o) >= diaStart)) };
+export function salesTodayAndMonth<T extends ReportOrder & { createdAt?: unknown }>(
+  paid: T[],
+  now: Date = new Date(),
+): { hoje: SalesSummary; mes: SalesSummary } {
+  const monthStart = Date.parse(inicioDoMesBr(now));
+  const dayStart = Date.parse(inicioDoDiaBr(now));
+  const ofMonth = paid.filter(o => saleMs(o) >= monthStart);
+  return { mes: salesSummary(ofMonth), hoje: salesSummary(ofMonth.filter(o => saleMs(o) >= dayStart)) };
 }

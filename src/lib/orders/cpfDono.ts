@@ -16,17 +16,17 @@ import { onlyDigits } from '@/lib/shared/masks';
  * Só o servidor lê e grava (firestore.rules nega tudo pelo client SDK): o
  * id é o HMAC do CPF, e saber se ele existe já diria que o CPF comprou aqui.
  */
-const CPF_DONO = 'cpfDono';
+const CPF_OWNER = 'cpfDono';
 
-export const CPF_EM_OUTRA_CONTA = 'Este CPF já está em outra conta. Se for seu, fale com a loja pelo WhatsApp.';
-export const CPF_EM_OUTRA_CONTA_CODE = 'CPF_EM_OUTRA_CONTA';
+export const CPF_IN_OTHER_ACCOUNT = 'Este CPF já está em outra conta. Se for seu, fale com a loja pelo WhatsApp.';
+export const CPF_IN_OTHER_ACCOUNT_CODE = 'CPF_EM_OUTRA_CONTA';
 
 const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'];
 
-export const cpfDonoRef = (cpfHash: string) => adminDb.collection(CPF_DONO).doc(cpfHash);
+export const cpfOwnerRef = (cpfHash: string) => adminDb.collection(CPF_OWNER).doc(cpfHash);
 
 /** Uid da dona do CPF lido no índice, ou null. */
-export function donaDoSnap(
+export function ownerFromSnap(
   snap: DocumentSnapshot | { exists: boolean; get: (f: string) => unknown } | null | undefined,
 ): string | null {
   if (!snap?.exists) return null;
@@ -38,15 +38,15 @@ export function donaDoSnap(
  * Na transação do pedido pago: grava a dona do CPF se ainda não tem.
  * `snap` é a leitura de cpfDonoRef(cpfHash) feita antes das escritas.
  */
-export function gravarDonaNaTx(tx: Transaction, cpfHash: string, uid: string, snap: DocumentSnapshot): void {
+export function writeOwnerInTx(tx: Transaction, cpfHash: string, uid: string, snap: DocumentSnapshot): void {
   if (snap.exists) return;
-  tx.set(cpfDonoRef(cpfHash), { uid, at: new Date().toISOString() });
+  tx.set(cpfOwnerRef(cpfHash), { uid, at: new Date().toISOString() });
 }
 
 /** Grava a dona achada pelo caminho antigo. Não sobrescreve quem já está lá. */
-async function gravarDona(cpfHash: string, uid: string): Promise<void> {
+async function writeOwner(cpfHash: string, uid: string): Promise<void> {
   try {
-    await cpfDonoRef(cpfHash).create({ uid, at: new Date().toISOString() });
+    await cpfOwnerRef(cpfHash).create({ uid, at: new Date().toISOString() });
   } catch (err) {
     // ALREADY_EXISTS: outra gravação chegou antes, vale a dela.
     if ((err as { code?: unknown }).code !== 6) console.error('[cpfDono] falha ao gravar o índice', err);
@@ -60,8 +60,8 @@ async function gravarDona(cpfHash: string, uid: string): Promise<void> {
  * poucas contas (as com o mesmo cpfHash no perfil) e só roda quando o CPF
  * vai ser gravado num perfil.
  */
-export async function donaDoCpf(cpfHash: string, uidAtual: string): Promise<string | null> {
-  const indexed = donaDoSnap(await cpfDonoRef(cpfHash).get());
+export async function cpfOwner(cpfHash: string, currentUid: string): Promise<string | null> {
+  const indexed = ownerFromSnap(await cpfOwnerRef(cpfHash).get());
   if (indexed) return indexed;
   const [paidOrder, profiles] = await Promise.all([
     // Convidado juntado a uma conta: o CPF fica no pedido (couponUsage.ts).
@@ -69,40 +69,40 @@ export async function donaDoCpf(cpfHash: string, uidAtual: string): Promise<stri
     adminDb.collection('users').where('cpfHash', '==', cpfHash).limit(10).get(),
   ]);
   const fromOrder = paidOrder.docs[0]?.get('userId');
-  let dona: string | null = typeof fromOrder === 'string' && fromOrder ? fromOrder : null;
+  let owner: string | null = typeof fromOrder === 'string' && fromOrder ? fromOrder : null;
   // Conta excluída (o pedido fica, sem o perfil): não segura o CPF.
-  if (dona && !(await adminDb.collection('users').doc(dona).get()).exists) dona = null;
-  if (!dona) {
+  if (owner && !(await adminDb.collection('users').doc(owner).get()).exists) owner = null;
+  if (!owner) {
     for (const d of profiles.docs) {
-      if (d.id === uidAtual) continue;
+      if (d.id === currentUid) continue;
       if (await hasEverPaidOrder(d.id)) {
-        dona = d.id;
+        owner = d.id;
         break;
       }
     }
   }
-  if (dona) await gravarDona(cpfHash, dona);
-  return dona;
+  if (owner) await writeOwner(cpfHash, owner);
+  return owner;
 }
 
 /**
  * O CPF (só dígitos) já é de outra conta com compra paga? Sem a chave de
  * PII não há cpfHash para comparar: deixa passar, como antes.
  */
-export async function cpfDeOutraConta(cpf: string, uid: string): Promise<boolean> {
+export async function cpfInOtherAccount(cpf: string, uid: string): Promise<boolean> {
   const digits = onlyDigits(cpf);
   if (digits.length !== 11 || !process.env.PII_ENCRYPTION_KEY) return false;
-  const dona = await donaDoCpf(cpfBlindIndex(digits), uid);
-  return !!dona && dona !== uid;
+  const owner = await cpfOwner(cpfBlindIndex(digits), uid);
+  return !!owner && owner !== uid;
 }
 
 /** Donas dos CPFs (cpfHash -> uid), lidas na transação quando `tx` vem. */
-export async function donasDosCpfs(tx: Transaction | null, hashes: string[]): Promise<Map<string, string>> {
-  const snaps = await Promise.all(hashes.map(h => (tx ? tx.get(cpfDonoRef(h)) : cpfDonoRef(h).get())));
+export async function cpfOwners(tx: Transaction | null, hashes: string[]): Promise<Map<string, string>> {
+  const snaps = await Promise.all(hashes.map(h => (tx ? tx.get(cpfOwnerRef(h)) : cpfOwnerRef(h).get())));
   const out = new Map<string, string>();
   snaps.forEach((s, i) => {
-    const dona = donaDoSnap(s);
-    if (dona) out.set(hashes[i], dona);
+    const owner = ownerFromSnap(s);
+    if (owner) out.set(hashes[i], owner);
   });
   return out;
 }
@@ -111,12 +111,12 @@ export async function donasDosCpfs(tx: Transaction | null, hashes: string[]): Pr
  * Convidado juntado a uma conta (merge-guest): se o convidado era o dono do
  * CPF, a conta passa a ser (os pedidos pagos foram para ela). Best-effort.
  */
-export async function moverDonaDoCpf(cpfHash: string, fromUid: string, toUid: string): Promise<void> {
-  const ref = cpfDonoRef(cpfHash);
+export async function moveCpfOwner(cpfHash: string, fromUid: string, toUid: string): Promise<void> {
+  const ref = cpfOwnerRef(cpfHash);
   try {
     await adminDb.runTransaction(async tx => {
       const snap = await tx.get(ref);
-      if (donaDoSnap(snap) === fromUid) tx.set(ref, { uid: toUid, at: new Date().toISOString() });
+      if (ownerFromSnap(snap) === fromUid) tx.set(ref, { uid: toUid, at: new Date().toISOString() });
     });
   } catch (err) {
     console.error('[cpfDono] falha ao passar o CPF do convidado para a conta', err);

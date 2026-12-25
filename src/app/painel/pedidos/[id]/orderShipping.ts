@@ -1,5 +1,5 @@
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { pagoPorFora } from '@/lib/orders/custosInternos';
+import { paidOutside } from '@/lib/orders/custosInternos';
 import { callApi } from '@/lib/platform/callApi';
 import { carrierNameVendor, isManualDispatch } from '@/lib/shipping/carriers';
 import { formatCurrency } from '@/lib/utils/format';
@@ -139,7 +139,7 @@ export function useOrderShipping({
     const willReturnStock = order.status !== 'pending_payment' && order.status !== 'payment_expired' && !inTransit;
     // Pago pela AbacatePay: confirmar o cancelamento já devolve o dinheiro.
     const paid = !!order.payment.paidAt;
-    const refundsHere = paid && !pagoPorFora(order.payment);
+    const refundsHere = paid && !paidOutside(order.payment);
     const total = formatCurrency(order.totalCents);
     const { confirmed, value: reason } = await confirmDialog({
       message: refundsHere ? `Cancelar e estornar ${total}?` : 'Cancelar este pedido?',

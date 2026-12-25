@@ -3,15 +3,15 @@ import 'server-only';
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { custosRef } from '@/lib/orders/custosInternos';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { costsRef } from '@/lib/orders/custosInternos';
+import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { COLLECTIONS } from '@/lib/platform/collections';
 import { limparCorridaUber } from '@/lib/shipping/uberRideReset';
 
 /** Custos internos do pedido (orders/{id}/interno/custos). */
-export const getOrderInternalCostsSnap = (orderId: string) => custosRef(orderDoc(orderId)).get();
+export const getOrderInternalCostsSnap = (orderId: string) => costsRef(orderDoc(orderId)).get();
 
 /**
  * Retirada na loja: o pedido vai direto para 'delivered'. Relê na transação
@@ -95,7 +95,7 @@ export async function saveUberShipped(params: {
 }) {
   const ref = orderDoc(params.orderId);
   const shippedBatch = adminDb.batch();
-  shippedBatch.set(custosRef(ref), { shippingCostCents: params.feeCents }, { merge: true });
+  shippedBatch.set(costsRef(ref), { shippingCostCents: params.feeCents }, { merge: true });
   shippedBatch.update(ref, {
     status: 'shipped',
     'delivery.carrier': 'uber_direct',
@@ -111,7 +111,7 @@ export async function saveUberShipped(params: {
     'delivery.pin': params.pin,
     updatedAt: FieldValue.serverTimestamp(),
     // Custo e status da Uber ficam só no histórico da equipe.
-    ...timelineNoPedido(shippedBatch, ref, {
+    ...timelineOnOrder(shippedBatch, ref, {
       status: 'shipped',
       at: new Date().toISOString(),
       note: params.note,
@@ -145,7 +145,7 @@ export function returnOrderToDispatchQueue(params: {
     if (uberDirectDeliveryId && current?.status === 'preparing' && !current.delivery?.uberDirectDeliveryId) {
       tx.update(cancelRef, {
         updatedAt: FieldValue.serverTimestamp(),
-        ...timelineNoPedido(tx, cancelRef, cancelEvent),
+        ...timelineOnOrder(tx, cancelRef, cancelEvent),
       });
       return true;
     }
@@ -171,7 +171,7 @@ export function returnOrderToDispatchQueue(params: {
       ...limparCorridaUber(),
       updatedAt: FieldValue.serverTimestamp(),
       // Quem cancelou e o motivo ficam só no histórico da equipe.
-      ...timelineNoPedido(tx, cancelRef, cancelEvent),
+      ...timelineOnOrder(tx, cancelRef, cancelEvent),
     });
     return true;
   });

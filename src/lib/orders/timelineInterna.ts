@@ -11,54 +11,54 @@
  *
  * Sem acesso ao banco: serve ao servidor e ao painel.
  */
-import { eventoParaPedido } from '@/lib/orders/customerTimeline';
+import { entryForOrder } from '@/lib/orders/customerTimeline';
 
-export interface EventoTimeline {
+export interface TimelineEvent {
   status: string;
   at: string;
   note?: string;
 }
 
-const mesmo = (a: EventoTimeline | null, b: EventoTimeline) =>
+const same = (a: TimelineEvent | null, b: TimelineEvent) =>
   !!a && a.status === b.status && a.at === b.at && (a.note ?? '') === (b.note ?? '');
 
 /**
  * Para cada evento: o que vai no pedido e o que vai só para a equipe.
  * Evento sem nada a esconder vai inteiro no pedido e não se repete.
  */
-export function separarTimeline<E extends EventoTimeline>(eventos: E[]): { pedido: EventoTimeline[]; interno: E[] } {
-  const pedido: EventoTimeline[] = [];
-  const interno: E[] = [];
-  for (const e of eventos) {
-    const pub = eventoParaPedido(e);
-    if (pub) pedido.push(pub);
-    if (!mesmo(pub, e)) interno.push(e);
+export function splitTimeline<E extends TimelineEvent>(entries: E[]): { pedido: TimelineEvent[]; interno: E[] } {
+  const order: TimelineEvent[] = [];
+  const internal: E[] = [];
+  for (const e of entries) {
+    const pub = entryForOrder(e);
+    if (pub) order.push(pub);
+    if (!same(pub, e)) internal.push(e);
   }
-  return { pedido, interno };
+  return { pedido: order, interno: internal };
 }
 
 /**
  * Histórico completo para o painel: os eventos da equipe tomam o lugar da
  * versão resumida que está no pedido. Ordem pela data do evento.
  */
-export function juntarTimeline<E extends EventoTimeline>(pedido: E[] | undefined, interno: E[] | undefined): E[] {
-  const resumos = new Map<string, number>();
-  const chave = (e: EventoTimeline) => `${e.status}\u0000${e.at}\u0000${e.note ?? ''}`;
-  for (const i of interno ?? []) {
-    const pub = eventoParaPedido(i);
-    if (pub) resumos.set(chave(pub), (resumos.get(chave(pub)) ?? 0) + 1);
+export function mergeTimeline<E extends TimelineEvent>(order: E[] | undefined, internal: E[] | undefined): E[] {
+  const summaries = new Map<string, number>();
+  const key = (e: TimelineEvent) => `${e.status}\u0000${e.at}\u0000${e.note ?? ''}`;
+  for (const i of internal ?? []) {
+    const pub = entryForOrder(i);
+    if (pub) summaries.set(key(pub), (summaries.get(key(pub)) ?? 0) + 1);
   }
   const out: E[] = [];
-  for (const e of pedido ?? []) {
-    const k = chave(e);
-    const n = resumos.get(k) ?? 0;
+  for (const e of order ?? []) {
+    const k = key(e);
+    const n = summaries.get(k) ?? 0;
     if (n > 0) {
-      resumos.set(k, n - 1);
+      summaries.set(k, n - 1);
       continue;
     }
     out.push(e);
   }
-  out.push(...(interno ?? []));
+  out.push(...(internal ?? []));
   return out
     .map((e, i) => [e, i] as const)
     .sort(([a, i], [b, j]) => (a.at < b.at ? -1 : a.at > b.at ? 1 : i - j))

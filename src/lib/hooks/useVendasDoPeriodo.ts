@@ -1,14 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-import { buscarMesDoPrimeiroPagamento, buscarPedidosPagos, buscarUltimosPagos } from '@/lib/orders/pedidosPagos';
-import {
-  deslocarPeriodo,
-  ehAno,
-  intervaloDoPeriodo,
-  mesmoPeriodoAnoPassado,
-  type Periodo,
-} from '@/lib/orders/vendasPeriodo';
+import { fetchFirstPaymentMonth, fetchPaidOrders, fetchLatestPaid } from '@/lib/orders/pedidosPagos';
+import { shiftPeriod, isYearPeriod, periodRange, samePeriodLastYear, type Period } from '@/lib/orders/vendasPeriodo';
 import type { Order } from '@/types';
 
 /**
@@ -57,19 +51,19 @@ const chaveDo = ({ inicio, fim }: Intervalo) => `${inicio}|${fim}`;
  * O que ler no banco para um período: nada para o futuro, só a parte já
  * fechada quando o período inclui o mês de hoje (que vem ao vivo).
  */
-function partesDo(p: Periodo, mesAtual: string): { intervalo?: Intervalo; aoVivo: boolean } {
-  const atual = ehAno(p) ? mesAtual.slice(0, 4) : mesAtual;
+function partesDo(p: Period, mesAtual: string): { intervalo?: Intervalo; aoVivo: boolean } {
+  const atual = isYearPeriod(p) ? mesAtual.slice(0, 4) : mesAtual;
   if (p > atual) return { aoVivo: false };
-  if (p < atual) return { intervalo: intervaloDoPeriodo(p), aoVivo: false };
-  if (!ehAno(p)) return { aoVivo: true };
-  const fechado = { inicio: intervaloDoPeriodo(p).inicio, fim: intervaloDoPeriodo(mesAtual).inicio };
+  if (p < atual) return { intervalo: periodRange(p), aoVivo: false };
+  if (!isYearPeriod(p)) return { aoVivo: true };
+  const fechado = { inicio: periodRange(p).inicio, fim: periodRange(mesAtual).inicio };
   return { intervalo: fechado.inicio < fechado.fim ? fechado : undefined, aoVivo: true };
 }
 
-const periodosDe = (p: Periodo) => [p, deslocarPeriodo(p, -1), ...(ehAno(p) ? [] : [mesmoPeriodoAnoPassado(p)])];
+const periodosDe = (p: Period) => [p, shiftPeriod(p, -1), ...(isYearPeriod(p) ? [] : [samePeriodLastYear(p)])];
 
 /** Pedidos do período, se tudo o que ele precisa já estiver guardado. */
-function montar(p: Periodo, mesAtual: string, aoVivo: Order[], lidos: Lidos): Order[] | undefined {
+function montar(p: Period, mesAtual: string, aoVivo: Order[], lidos: Lidos): Order[] | undefined {
   const { intervalo, aoVivo: usaAoVivo } = partesDo(p, mesAtual);
   const doBanco = intervalo ? (lidos[chaveDo(intervalo)] as Order[] | undefined) : [];
   if (!doBanco) return undefined;
@@ -77,23 +71,23 @@ function montar(p: Periodo, mesAtual: string, aoVivo: Order[], lidos: Lidos): Or
 }
 
 export interface VendasDoPeriodo {
-  periodo: Periodo;
+  periodo: Period;
   atual: Order[];
   anterior: Order[];
   /** Mesmo mês do ano passado; null na visão do ano (é o anterior). */
   anoPassado: Order[] | null;
 }
 
-function montarTudo(p: Periodo, mesAtual: string, aoVivo: Order[], lidos: Lidos): VendasDoPeriodo | null {
+function montarTudo(p: Period, mesAtual: string, aoVivo: Order[], lidos: Lidos): VendasDoPeriodo | null {
   const [atual, anterior, anoPassado] = periodosDe(p).map(x => montar(x, mesAtual, aoVivo, lidos));
-  if (!atual || !anterior || (!ehAno(p) && !anoPassado)) return null;
+  if (!atual || !anterior || (!isYearPeriod(p) && !anoPassado)) return null;
   return { periodo: p, atual, anterior, anoPassado: anoPassado ?? null };
 }
 
 export function useVendasDoPeriodo(aoVivo: Order[], mesAtual: string) {
-  const [pedido, setPedido] = useState<Periodo>(mesAtual);
-  const [mostrado, setMostrado] = useState<Periodo>(mesAtual);
-  const [erro, setErro] = useState<Periodo | null>(null);
+  const [pedido, setPedido] = useState<Period>(mesAtual);
+  const [mostrado, setMostrado] = useState<Period>(mesAtual);
+  const [erro, setErro] = useState<Period | null>(null);
   const [tentativa, setTentativa] = useState(0);
   // Atualiza quando uma leitura termina: a tela volta a montar com o novo.
   const [lidos, setLidos] = useState(copiaDosGuardados);
@@ -117,7 +111,7 @@ export function useVendasDoPeriodo(aoVivo: Order[], mesAtual: string) {
     const leituras = periodosDe(pedido)
       .map(p => partesDo(p, mesAtual).intervalo)
       .filter((i): i is Intervalo => !!i)
-      .map(i => garantir(chaveDo(i), () => buscarPedidosPagos(i.inicio, i.fim)));
+      .map(i => garantir(chaveDo(i), () => fetchPaidOrders(i.inicio, i.fim)));
     Promise.all(leituras).then(
       () => {
         if (vivo) setLidos(copiaDosGuardados());
@@ -137,8 +131,8 @@ export function useVendasDoPeriodo(aoVivo: Order[], mesAtual: string) {
   useEffect(() => {
     let vivo = true;
     Promise.all([
-      garantir('ultimos', () => buscarUltimosPagos()),
-      garantir('primeiro', () => buscarMesDoPrimeiroPagamento()),
+      garantir('ultimos', () => fetchLatestPaid()),
+      garantir('primeiro', () => fetchFirstPaymentMonth()),
     ]).then(
       () => {
         if (vivo) setLidos(copiaDosGuardados());
@@ -155,7 +149,7 @@ export function useVendasDoPeriodo(aoVivo: Order[], mesAtual: string) {
     carregando: pedido !== mostrado && erro !== pedido,
     erro: erro === pedido,
     pedido,
-    irPara: (p: Periodo) => {
+    irPara: (p: Period) => {
       setErro(null);
       setPedido(p);
     },

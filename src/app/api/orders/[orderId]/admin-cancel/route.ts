@@ -6,7 +6,7 @@ import { releaseOrderPieces } from '@/lib/inventory/pieces.server';
 import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { handleNfeOnOrderCancel } from '@/lib/nfe/service';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
-import { anotarTimeline } from '@/lib/orders/gravarTimeline';
+import { addTimeline } from '@/lib/orders/gravarTimeline';
 import { cancelOrderByStaff, orderDoc, type StaffCancelResult } from '@/lib/orders/repository.server';
 import { archiveOrderProduct } from '@/lib/payments/abacatepayApi';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     } catch (err) {
       uberCancelFailed = true;
       console.error('[admin-cancel] uberCancelDelivery falhou:', err);
-      await anotarTimeline(ref, {
+      await addTimeline(ref, {
         status: 'cancelled',
         at: new Date().toISOString(),
         note: 'Não foi possível cancelar a corrida na Uber automaticamente. Cancele pelo app da Uber.',
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     } catch (err) {
       prePostingCancelFailed = true;
       console.error('[admin-cancel] cancelPrePostagem falhou:', err);
-      await anotarTimeline(ref, {
+      await addTimeline(ref, {
         status: 'cancelled',
         at: new Date().toISOString(),
         note: `Não foi possível cancelar a etiqueta ${pre.codigoObjeto} nos Correios. Se a coleta passar, recuse o pacote.`,

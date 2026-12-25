@@ -14,7 +14,7 @@ import { mergeGuestSchema } from '@/lib/auth/schema';
 import { mergeGuestCart } from '@/lib/cart/repository.server';
 import { adminAuth } from '@/lib/firebase/admin';
 import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
-import { cpfDeOutraConta, moverDonaDoCpf } from '@/lib/orders/cpfDono';
+import { cpfInOtherAccount, moveCpfOwner } from '@/lib/orders/cpfDono';
 import { cpfBlindIndex, readPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
   );
   for (const code of codes) await moveCouponUsage(code, guest.uid, account.uid);
   // O convidado era o dono do CPF (lib/orders/cpfDono.ts): passa para a conta.
-  if (guestCpfHash) await moverDonaDoCpf(guestCpfHash, guest.uid, account.uid);
+  if (guestCpfHash) await moveCpfOwner(guestCpfHash, guest.uid, account.uid);
   // Conta sem CPF: fica com o do convidado (o mesmo dos pedidos que acabaram
   // de passar). Sem isso a conta tinha compra paga e nenhum CPF, e o primeiro
   // CPF gravado depois podia ser qualquer um, furando a trava do CPF
@@ -132,6 +132,6 @@ async function adoptGuestCpf(accountUid: string, guestProfile: Record<string, un
   const cpf = onlyDigits(readPii(guestProfile).cpf);
   if (!isValidCpf(cpf)) return;
   // CPF que já é de outra conta com compra paga não entra nesta.
-  if (await cpfDeOutraConta(cpf, accountUid)) return;
+  if (await cpfInOtherAccount(cpf, accountUid)) return;
   await setCpfIfEmpty(accountUid, cpf);
 }

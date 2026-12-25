@@ -1,4 +1,4 @@
-import { pagoPorFora } from '@/lib/orders/custosInternos';
+import { paidOutside } from '@/lib/orders/custosInternos';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { formatDateTime } from './orderLabels';
@@ -88,12 +88,12 @@ export function RefundAlerts({ f }: { f: OrderPageModel }) {
               Devolva {formatCurrency(order.totalCents)} ao cliente
             </p>
             <p className="text-[15px] leading-relaxed text-ink/80 sm:text-[13px]">
-              {pagoPorFora(order.payment)
+              {paidOutside(order.payment)
                 ? 'Este pedido foi pago por fora da AbacatePay e depois cancelado. Devolva pelo mesmo meio e marque aqui quando terminar.'
                 : `Este pedido foi pago (${order.payment.method === 'pix' ? 'PIX' : 'cartão'}) e depois cancelado. O estorno pela AbacatePay devolve o valor inteiro pelo mesmo meio de pagamento.`}
             </p>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-              {!pagoPorFora(order.payment) && (
+              {!paidOutside(order.payment) && (
                 <button
                   onClick={refundViaAbacate}
                   disabled={refunding || order.payment.refundStatus === 'processing'}
@@ -109,9 +109,9 @@ export function RefundAlerts({ f }: { f: OrderPageModel }) {
               <button
                 onClick={markRefunded}
                 disabled={refunding}
-                className={`w-full rounded-full px-5 py-2.5 text-[15px] font-semibold transition-colors disabled:opacity-50 sm:w-auto sm:text-[13px] ${pagoPorFora(order.payment) ? 'bg-ink text-paper hover:bg-ink/80' : 'border bg-paper border-mist-d text-ink hover:bg-warm'}`}
+                className={`w-full rounded-full px-5 py-2.5 text-[15px] font-semibold transition-colors disabled:opacity-50 sm:w-auto sm:text-[13px] ${paidOutside(order.payment) ? 'bg-ink text-paper hover:bg-ink/80' : 'border bg-paper border-mist-d text-ink hover:bg-warm'}`}
               >
-                {pagoPorFora(order.payment) ? 'Marcar estorno como feito' : 'Já devolvi por fora'}
+                {paidOutside(order.payment) ? 'Marcar estorno como feito' : 'Já devolvi por fora'}
               </button>
             </div>
             {refundError && (

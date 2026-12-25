@@ -1,8 +1,8 @@
 import { FieldPath, Timestamp } from 'firebase-admin/firestore';
 
 import { db } from './db';
-import { resumoVendas, STATUS_PAGOS, type PedidoRelatorio } from '../../src/lib/orders/relatorio';
-import { pedidosDoPeriodo, periodoAtual } from '../../src/lib/orders/vendasPeriodo';
+import { salesSummary, PAID_STATUSES, type ReportOrder } from '../../src/lib/orders/relatorio';
+import { ordersInPeriod, currentPeriod } from '../../src/lib/orders/vendasPeriodo';
 
 /**
  * Vendas de mentira para o Início do painel: pedidos pagos espalhados por
@@ -210,13 +210,13 @@ export async function apagarVendas() {
 export async function totaisDoMesNoBanco(): Promise<{ totalDoMes: number; pedidosDoMes: number }> {
   const snap = await db()
     .collection('orders')
-    .where('status', 'in', [...STATUS_PAGOS])
+    .where('status', 'in', [...PAID_STATUSES])
     .get();
   // Como a tela: só pagamento com data gravada pelo servidor (Timestamp). Alguns
   // testes antigos gravam paidAt como texto, coisa que a loja nunca faz.
   const pedidos = snap.docs
     .filter(d => d.get('payment.paidAt') instanceof Timestamp)
-    .map(d => ({ id: d.id, ...d.data() }) as unknown as PedidoRelatorio);
-  const resumo = resumoVendas(pedidosDoPeriodo(pedidos, periodoAtual(new Date())));
+    .map(d => ({ id: d.id, ...d.data() }) as unknown as ReportOrder);
+  const resumo = salesSummary(ordersInPeriod(pedidos, currentPeriod(new Date())));
   return { totalDoMes: resumo.revenue, pedidosDoMes: resumo.orders };
 }

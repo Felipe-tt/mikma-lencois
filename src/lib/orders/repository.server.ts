@@ -7,8 +7,8 @@ import { StockError } from '@/lib/inventory/errors';
 import { orderStockLines } from '@/lib/inventory/orderStockLines';
 import { orderCode, orderStockLog } from '@/lib/inventory/stockHistory';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
-import { custosRef, pagoPorFora } from '@/lib/orders/custosInternos';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { costsRef, paidOutside } from '@/lib/orders/custosInternos';
+import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
 import { orderCpfHash } from '@/lib/orders/placeOrder';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { maxReservedUnits, reservedUnitsMessage } from '@/lib/orders/reservedUnits';
@@ -114,7 +114,7 @@ export async function deleteOrderWithStock(orderId: string): Promise<DeletedOrde
     });
 
     tx.delete(ref);
-    tx.delete(custosRef(ref));
+    tx.delete(costsRef(ref));
   });
   return out;
 }
@@ -179,7 +179,7 @@ export function claimRefund(orderId: string): Promise<RefundClaim> {
     if (!late && !(o.status === 'cancelled' && p.paidAt)) {
       return { error: 'Só dá para estornar um pedido pago que foi cancelado.', status: 400 } as const;
     }
-    if (!late && pagoPorFora(p)) {
+    if (!late && paidOutside(p)) {
       return {
         error: 'Este pedido foi pago por fora da AbacatePay. Devolva pelo mesmo meio e marque como feito.',
         status: 400,
@@ -224,7 +224,7 @@ export function closeRefund(orderId: string, uid: string, refundId: unknown, not
       'payment.refundId': refundId,
       'payment.refundClaimAt': FieldValue.delete(),
       updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, ref, {
+      ...timelineOnOrder(tx, ref, {
         status: 'cancelled',
         at: new Date().toISOString(),
         note,
@@ -290,7 +290,7 @@ export function closeDuplicateRefund(orderId: string, chargeId: string, staff: s
         ? {}
         : {
             'payment.duplicateRefundedTxIds': FieldValue.arrayUnion(chargeId),
-            ...timelineNoPedido(tx, ref, {
+            ...timelineOnOrder(tx, ref, {
               status: snap.data()?.status,
               at: new Date().toISOString(),
               note: `Cobrança em dobro estornada pela AbacatePay por ${staff} (id ${chargeId.slice(-8)}). O pedido continua pago.`,
@@ -327,7 +327,7 @@ export async function markOrderRefunded(
       'payment.refundedAt': FieldValue.serverTimestamp(),
       'payment.refundedBy': uid,
       updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, ref, {
+      ...timelineOnOrder(tx, ref, {
         status: order.status,
         at,
         note: `Estorno feito, registrado por ${staff}${note ? ` · ${note}` : ''}`,
@@ -356,7 +356,7 @@ export function correctTrackingCode(orderId: string, code: string) {
     tx.update(ref, {
       'delivery.trackingCode': code,
       updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, ref, {
+      ...timelineOnOrder(tx, ref, {
         status: 'shipped',
         at: new Date().toISOString(),
         note: `Código de rastreio corrigido${previous ? ` (era ${previous})` : ''}`,
@@ -618,7 +618,7 @@ export async function cancelOrderByStaff(orderId: string, reason: string, now: s
       // confirmar no painel que devolveu o dinheiro.
       ...(paid ? { 'payment.refundStatus': 'pending' } : {}),
       ...(mode === 'await_return' ? { restockPending: true } : {}),
-      ...timelineNoPedido(
+      ...timelineOnOrder(
         tx,
         ref,
         { status: 'cancelled', at: now, note },
@@ -674,7 +674,7 @@ export async function deleteOrdersWithCosts(docs: FirebaseFirestore.QueryDocumen
     const batch = adminDb.batch();
     docs.slice(i, i + BATCH_SIZE).forEach(d => {
       batch.delete(d.ref);
-      batch.delete(custosRef(d.ref));
+      batch.delete(costsRef(d.ref));
     });
     await batch.commit();
     deleted += Math.min(BATCH_SIZE, docs.length - i);
@@ -784,12 +784,12 @@ export async function saveRegeneratedPix(params: {
 /** Pedido e custos internos dele (que o cliente não lê), lidos juntos. */
 export function getOrderWithInternalCosts(orderId: string) {
   const ref = orderDoc(orderId);
-  return Promise.all([ref.get(), custosRef(ref).get()]);
+  return Promise.all([ref.get(), costsRef(ref).get()]);
 }
 
 /** Registra nos custos do pedido um pedido de reembolso feito à Uber. */
 export async function appendUberRefundRequest(orderId: string, entry: Record<string, unknown>) {
-  await custosRef(orderDoc(orderId)).set({ uberRefundRequests: FieldValue.arrayUnion(entry) }, { merge: true });
+  await costsRef(orderDoc(orderId)).set({ uberRefundRequests: FieldValue.arrayUnion(entry) }, { merge: true });
 }
 
 // ---------------------------------------------------------------------------

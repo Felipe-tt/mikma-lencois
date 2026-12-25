@@ -13,9 +13,9 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { notifyCustomerDeliveryStatus } from '@/lib/email/deliveryStatusEmail';
 import { adminDb } from '@/lib/firebase/admin';
-import { comCustosInternos, custosRef } from '@/lib/orders/custosInternos';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import type { CustosInternos } from '@/lib/orders/types';
+import { withInternalCosts, costsRef } from '@/lib/orders/custosInternos';
+import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
+import type { InternalCosts } from '@/lib/orders/types';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
@@ -208,7 +208,7 @@ export async function applyUberStatus(
   extra: { trackingUrl?: string; dropoffEta?: string; courier?: CourierInfo | null; returnId?: string } = {},
 ): Promise<boolean> {
   const before = await adminDb.runTransaction(async tx => {
-    const custos = custosRef(orderRef);
+    const custos = costsRef(orderRef);
     // Custos só para a volta do pacote, que guarda quanto a ida tinha custado.
     const [snap, custosSnap] = await Promise.all([
       tx.get(orderRef),
@@ -246,7 +246,7 @@ export async function applyUberStatus(
 
     const update: Record<string, unknown> = {
       updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, orderRef, {
+      ...timelineOnOrder(tx, orderRef, {
         status: newStatus,
         at: new Date().toISOString(),
         note: STATUS_NOTE[uberStatus] ?? `Uber Direct: ${uberStatus}`,
@@ -297,7 +297,7 @@ export async function applyUberStatus(
         status: 'pending',
         startedAt: new Date().toISOString(),
       };
-      const ida = comCustosInternos(order.delivery, custosSnap?.data() as CustosInternos | undefined).shippingCostCents;
+      const ida = withInternalCosts(order.delivery, custosSnap?.data() as InternalCosts | undefined).shippingCostCents;
       tx.set(
         custos,
         { uberReturnFees: { [extra.returnId]: { fromShippingCostCents: Number(ida) || 0 } } },
@@ -406,7 +406,7 @@ export function courierUpdate(
 function ligacaoEntregador(
   courier: CourierInfo | null | undefined,
   deliveryId: string,
-): NonNullable<CustosInternos['courierCall']> | null {
+): NonNullable<InternalCosts['courierCall']> | null {
   const phone = text(courier?.public_phone_info?.phone_number, 20);
   const pin = text(courier?.public_phone_info?.pin_code, 12);
   if (!phone || !/^\+?\d{8,15}$/.test(phone)) return null;
@@ -422,8 +422,8 @@ export async function gravarLigacaoEntregador(
   const call = ligacaoEntregador(courier, deliveryId);
   if (!call) return;
   try {
-    const ref = custosRef(orderRef);
-    const cur = (await ref.get()).get('courierCall') as CustosInternos['courierCall'] | undefined;
+    const ref = costsRef(orderRef);
+    const cur = (await ref.get()).get('courierCall') as InternalCosts['courierCall'] | undefined;
     if (cur?.deliveryId === call.deliveryId && cur.phone === call.phone && cur.pin === call.pin) return;
     await ref.set({ courierCall: call }, { mergeFields: ['courierCall'] });
   } catch (err) {
@@ -533,15 +533,15 @@ export function parseUberRefund(data: Record<string, unknown> | undefined): Uber
 export async function recordUberRefund(orderRef: DocRef, data: Record<string, unknown> | undefined): Promise<boolean> {
   const refund = parseUberRefund(data);
   if (!refund) return false;
-  const custos = custosRef(orderRef);
+  const custos = costsRef(orderRef);
   const fresh = await adminDb.runTransaction(async tx => {
     const [orderSnap, custosSnap] = await Promise.all([tx.get(orderRef), tx.get(custos)]);
     const order = orderSnap.data();
     if (!order) return false;
-    const saved = custosSnap.data() as CustosInternos | undefined;
+    const saved = custosSnap.data() as InternalCosts | undefined;
     // Pedido antigo pode ter reembolsos no próprio pedido: confere os dois.
     if (
-      (comCustosInternos(order.delivery as Order['delivery'] | undefined, saved).uberRefunds ?? []).some(
+      (withInternalCosts(order.delivery as Order['delivery'] | undefined, saved).uberRefunds ?? []).some(
         r => r.id === refund.id,
       )
     ) {
@@ -631,7 +631,7 @@ export async function applyUberReturnStatus(
       'delivery.uberReturn.status': uberStatus,
       'delivery.uberReturn.updatedAt': new Date().toISOString(),
       updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, orderRef, {
+      ...timelineOnOrder(tx, orderRef, {
         status: cur.status,
         at: new Date().toISOString(),
         note: RETURN_NOTE[uberStatus],
@@ -678,9 +678,9 @@ export async function applyUberReturnStatus(
  */
 export async function reconcileUberFees(orderRef: DocRef): Promise<void> {
   try {
-    const custos = custosRef(orderRef);
+    const custos = costsRef(orderRef);
     const [orderSnap, custosSnap] = await Promise.all([orderRef.get(), custos.get()]);
-    const d = comCustosInternos(orderSnap.data()?.delivery, custosSnap.data() as CustosInternos | undefined);
+    const d = withInternalCosts(orderSnap.data()?.delivery, custosSnap.data() as InternalCosts | undefined);
     const sandbox = !!d.uberSandbox;
     const update: Record<string, unknown> = {};
     let extraSpent = 0;
@@ -718,7 +718,7 @@ export async function reconcileUberFees(orderRef: DocRef): Promise<void> {
     // quem ainda encontra a corrida sem conferência.
     const claimed = await adminDb.runTransaction(async tx => {
       const [o, c] = await Promise.all([tx.get(orderRef), tx.get(custos)]);
-      const cur = comCustosInternos(o.data()?.delivery, c.data() as CustosInternos | undefined);
+      const cur = withInternalCosts(o.data()?.delivery, c.data() as InternalCosts | undefined);
       if ('uberFeeCheckedFor' in update && cur.uberFeeCheckedFor === mainId) return false;
       if (
         'uberReturnFees' in update &&

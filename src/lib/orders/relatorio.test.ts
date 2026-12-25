@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import {
   csvCell,
-  estornadoInteiro,
-  inicioDoPeriodoBr,
-  intervaloDoPeriodoBr,
-  nomeDoMesBr,
-  msDaVenda,
-  partesDoPedido,
-  resumoVendas,
-  vendasHojeEMes,
+  fullyRefunded,
+  periodStartBr,
+  periodRangeBr,
+  monthNameBr,
+  saleMs,
+  orderParts,
+  salesSummary,
+  salesTodayAndMonth,
 } from './relatorio';
 
 const item = (productId: string, unitPrice: number, quantity = 1) => ({
@@ -21,7 +21,7 @@ const item = (productId: string, unitPrice: number, quantity = 1) => ({
 
 describe('resumoVendas', () => {
   it('soma em centavos e desconta devoluções', () => {
-    const r = resumoVendas([
+    const r = salesSummary([
       { items: [item('a', 20000)], totalCents: 22000, payment: { partialRefundCents: 5000 } },
       { items: [item('b', 10000, 2)], totalCents: 19000, discountCents: 2000, payment: {} },
     ]);
@@ -35,12 +35,12 @@ describe('resumoVendas', () => {
   });
 
   it('pedido de teste não entra em nada', () => {
-    const r = resumoVendas([{ items: [item('a', 20000)], totalCents: 20000, payment: { abacateSandbox: true } }]);
+    const r = salesSummary([{ items: [item('a', 20000)], totalCents: 20000, payment: { abacateSandbox: true } }]);
     expect(r).toMatchObject({ revenue: 0, orders: 0, productsCents: 0, topProducts: [] });
   });
 
   it('troca soma só a diferença paga e não vira pedido nem venda de peça', () => {
-    const r = resumoVendas([
+    const r = salesSummary([
       { items: [item('a', 20000)], totalCents: 22000, payment: {} },
       // Peça nova de R$ 250 com R$ 20 de frete; as devolvidas valiam R$ 200.
       { items: [item('b', 25000)], totalCents: 7000, discountCents: 20000, troca: { origemOrderId: 'x' }, payment: {} },
@@ -53,7 +53,7 @@ describe('resumoVendas', () => {
   });
 
   it('ticket médio fica em centavos inteiros', () => {
-    const r = resumoVendas([
+    const r = salesSummary([
       { items: [item('a', 10000)], totalCents: 10000 },
       { items: [item('a', 10000)], totalCents: 10000 },
       { items: [item('a', 10001)], totalCents: 10001 },
@@ -64,7 +64,7 @@ describe('resumoVendas', () => {
 
 describe('devolução total', () => {
   it('pedido estornado inteiro, ainda pago ou entregue, não é venda', () => {
-    const r = resumoVendas([
+    const r = salesSummary([
       { items: [item('a', 20000)], totalCents: 22000, payment: { refundStatus: 'done' } },
       { items: [item('b', 10000)], totalCents: 10000, payment: { partialRefundCents: 4000 } },
       { items: [item('c', 5000)], totalCents: 5000, payment: { partialRefundCents: 5000 } },
@@ -78,25 +78,25 @@ describe('devolução total', () => {
   });
 
   it('estornadoInteiro', () => {
-    expect(estornadoInteiro({ totalCents: 100, payment: { refundStatus: 'done' } })).toBe(true);
-    expect(estornadoInteiro({ totalCents: 100, payment: { partialRefundCents: 100 } })).toBe(true);
-    expect(estornadoInteiro({ totalCents: 100, payment: { partialRefundCents: 99 } })).toBe(false);
-    expect(estornadoInteiro({ totalCents: 100, payment: { refundStatus: 'pending' } })).toBe(false);
+    expect(fullyRefunded({ totalCents: 100, payment: { refundStatus: 'done' } })).toBe(true);
+    expect(fullyRefunded({ totalCents: 100, payment: { partialRefundCents: 100 } })).toBe(true);
+    expect(fullyRefunded({ totalCents: 100, payment: { partialRefundCents: 99 } })).toBe(false);
+    expect(fullyRefunded({ totalCents: 100, payment: { refundStatus: 'pending' } })).toBe(false);
     // Troca sem nada a pagar não é "devolvida".
-    expect(estornadoInteiro({ totalCents: 0, payment: {} })).toBe(false);
+    expect(fullyRefunded({ totalCents: 0, payment: {} })).toBe(false);
   });
 });
 
 describe('msDaVenda', () => {
-  const pago = Date.parse('2026-12-01T03:10:00Z');
+  const paidAt = Date.parse('2026-12-01T03:10:00Z');
   it('usa o pagamento (Timestamp), não a criação', () => {
-    const ts = { seconds: pago / 1000, nanoseconds: 0, toMillis: () => pago };
-    expect(msDaVenda({ createdAt: '2026-11-30T20:00:00Z', payment: { paidAt: ts } })).toBe(pago);
-    expect(msDaVenda({ createdAt: '2026-11-30T20:00:00Z', payment: { paidAt: { seconds: pago / 1000 } } })).toBe(pago);
+    const ts = { seconds: paidAt / 1000, nanoseconds: 0, toMillis: () => paidAt };
+    expect(saleMs({ createdAt: '2026-11-30T20:00:00Z', payment: { paidAt: ts } })).toBe(paidAt);
+    expect(saleMs({ createdAt: '2026-11-30T20:00:00Z', payment: { paidAt: { seconds: paidAt / 1000 } } })).toBe(paidAt);
   });
   it('sem paidAt cai no createdAt', () => {
-    expect(msDaVenda({ createdAt: '2026-11-30T20:00:00.000Z', payment: {} })).toBe(Date.parse('2026-11-30T20:00:00Z'));
-    expect(msDaVenda({})).toBe(0);
+    expect(saleMs({ createdAt: '2026-11-30T20:00:00.000Z', payment: {} })).toBe(Date.parse('2026-11-30T20:00:00Z'));
+    expect(saleMs({})).toBe(0);
   });
 });
 
@@ -104,8 +104,8 @@ describe('partesDoPedido', () => {
   it('taxa do cartão não entra como frete', () => {
     // R$ 200 de produtos, R$ 20 de frete, R$ 9 de taxa do cartão.
     const o = { items: [item('a', 20000)], totalCents: 22900, payment: { method: 'card', cardFeeCents: 900 } };
-    expect(partesDoPedido(o)).toEqual({ produtos: 20000, frete: 2000, desconto: 0, taxaCartao: 900 });
-    const r = resumoVendas([o]);
+    expect(orderParts(o)).toEqual({ produtos: 20000, frete: 2000, desconto: 0, taxaCartao: 900 });
+    const r = salesSummary([o]);
     expect(r.shippingCents).toBe(2000);
     expect(r.cardFeeCents).toBe(900);
     expect(r.productsCents + r.shippingCents + r.cardFeeCents - r.discountCents).toBe(22900);
@@ -113,13 +113,13 @@ describe('partesDoPedido', () => {
 
   it('PIX não tem taxa do cartão', () => {
     expect(
-      partesDoPedido({ items: [item('a', 20000)], totalCents: 22000, payment: { method: 'pix', cardFeeCents: 900 } })
+      orderParts({ items: [item('a', 20000)], totalCents: 22000, payment: { method: 'pix', cardFeeCents: 900 } })
         .taxaCartao,
     ).toBe(0);
   });
 
   it('troca sem nada a pagar fica zerada', () => {
-    expect(partesDoPedido({ items: [item('b', 15000)], totalCents: 0, discountCents: 17000, troca: {} })).toEqual({
+    expect(orderParts({ items: [item('b', 15000)], totalCents: 0, discountCents: 17000, troca: {} })).toEqual({
       produtos: 0,
       frete: 0,
       desconto: 0,
@@ -145,80 +145,80 @@ describe('csvCell', () => {
 describe('inicioDoPeriodoBr', () => {
   it('começa à meia-noite de Brasília, contando hoje como um dos dias', () => {
     // 17/12 às 10h em Brasília.
-    const agora = new Date('2026-12-17T13:00:00Z');
-    expect(inicioDoPeriodoBr(1, agora)).toBe('2026-12-17T03:00:00.000Z');
-    expect(inicioDoPeriodoBr(7, agora)).toBe('2026-12-11T03:00:00.000Z');
-    expect(inicioDoPeriodoBr(30, agora)).toBe('2026-11-18T03:00:00.000Z');
+    const now = new Date('2026-12-17T13:00:00Z');
+    expect(periodStartBr(1, now)).toBe('2026-12-17T03:00:00.000Z');
+    expect(periodStartBr(7, now)).toBe('2026-12-11T03:00:00.000Z');
+    expect(periodStartBr(30, now)).toBe('2026-11-18T03:00:00.000Z');
   });
   it('às 22h de Brasília (já é o dia seguinte em UTC) usa o dia de Brasília', () => {
-    expect(inicioDoPeriodoBr(7, new Date('2026-12-18T01:00:00Z'))).toBe('2026-12-11T03:00:00.000Z');
+    expect(periodStartBr(7, new Date('2026-12-18T01:00:00Z'))).toBe('2026-12-11T03:00:00.000Z');
   });
 });
 
 describe('intervaloDoPeriodoBr', () => {
   it('este mês: do dia 1 à meia-noite de Brasília, sem fim', () => {
-    expect(intervaloDoPeriodoBr('mes', new Date('2026-12-17T13:00:00Z'))).toEqual({
+    expect(periodRangeBr('mes', new Date('2026-12-17T13:00:00Z'))).toEqual({
       inicio: '2026-12-01T03:00:00.000Z',
     });
   });
   it('na última noite do mês em Brasília (já dia 1º em UTC) ainda é o mês de Brasília', () => {
-    expect(intervaloDoPeriodoBr('mes', new Date('2026-12-01T01:00:00Z'))).toEqual({
+    expect(periodRangeBr('mes', new Date('2026-12-01T01:00:00Z'))).toEqual({
       inicio: '2026-11-01T03:00:00.000Z',
     });
   });
   it('mês passado: do dia 1 do mês anterior até o dia 1 deste, virando o ano', () => {
-    expect(intervaloDoPeriodoBr('mesPassado', new Date('2026-12-17T13:00:00Z'))).toEqual({
+    expect(periodRangeBr('mesPassado', new Date('2026-12-17T13:00:00Z'))).toEqual({
       inicio: '2026-11-01T03:00:00.000Z',
       fim: '2026-12-01T03:00:00.000Z',
     });
-    expect(intervaloDoPeriodoBr('mesPassado', new Date('2027-01-01T12:00:00Z'))).toEqual({
+    expect(periodRangeBr('mesPassado', new Date('2027-01-01T12:00:00Z'))).toEqual({
       inicio: '2026-12-01T03:00:00.000Z',
       fim: '2027-01-01T03:00:00.000Z',
     });
-    expect(intervaloDoPeriodoBr('mesPassado', new Date('2026-03-10T12:00:00Z'))).toEqual({
+    expect(periodRangeBr('mesPassado', new Date('2026-03-10T12:00:00Z'))).toEqual({
       inicio: '2026-02-01T03:00:00.000Z',
       fim: '2026-03-01T03:00:00.000Z',
     });
   });
   it('últimos N dias continuam iguais', () => {
-    const agora = new Date('2026-12-17T13:00:00Z');
-    expect(intervaloDoPeriodoBr('7d', agora)).toEqual({ inicio: inicioDoPeriodoBr(7, agora) });
-    expect(intervaloDoPeriodoBr('90d', agora)).toEqual({ inicio: inicioDoPeriodoBr(90, agora) });
+    const now = new Date('2026-12-17T13:00:00Z');
+    expect(periodRangeBr('7d', now)).toEqual({ inicio: periodStartBr(7, now) });
+    expect(periodRangeBr('90d', now)).toEqual({ inicio: periodStartBr(90, now) });
   });
   it('nome do mês no fuso de Brasília', () => {
-    expect(nomeDoMesBr('2026-11-01T03:00:00.000Z')).toBe('novembro');
+    expect(monthNameBr('2026-11-01T03:00:00.000Z')).toBe('novembro');
   });
 });
 
 describe('vendasHojeEMes', () => {
-  const pago = (iso: string, totalCents: number) => ({
+  const paidAt = (iso: string, totalCents: number) => ({
     items: [item('a', totalCents)],
     totalCents,
     payment: { paidAt: { toMillis: () => Date.parse(iso) } },
   });
   // Pedidos que a consulta do mês de novembro trouxe, um pago na última
   // noite do mês (horário de Brasília, já 1º/12 em UTC).
-  const pagos = [
-    pago('2026-11-30T20:00:00-03:00', 10000),
-    pago('2026-11-30T23:30:00-03:00', 5000),
-    pago('2026-12-01T00:10:00-03:00', 3000),
+  const paid = [
+    paidAt('2026-11-30T20:00:00-03:00', 10000),
+    paidAt('2026-11-30T23:30:00-03:00', 5000),
+    paidAt('2026-12-01T00:10:00-03:00', 3000),
   ];
 
   it('corta hoje e o mês na meia-noite de Brasília', () => {
-    const r = vendasHojeEMes(pagos.slice(0, 2), new Date('2026-11-30T23:59:00-03:00'));
+    const r = salesTodayAndMonth(paid.slice(0, 2), new Date('2026-11-30T23:59:00-03:00'));
     expect(r.hoje).toMatchObject({ orders: 2, revenue: 15000 });
     expect(r.mes).toMatchObject({ orders: 2, revenue: 15000 });
   });
 
   it('depois da virada do mês, o mês passado sai de hoje e do mês', () => {
-    const r = vendasHojeEMes(pagos, new Date('2026-12-01T12:00:00-03:00'));
+    const r = salesTodayAndMonth(paid, new Date('2026-12-01T12:00:00-03:00'));
     expect(r.hoje).toMatchObject({ orders: 1, revenue: 3000 });
     expect(r.mes).toMatchObject({ orders: 1, revenue: 3000 });
   });
 
   it('virada do dia no meio do mês: ontem sai de hoje e fica no mês', () => {
-    const r = vendasHojeEMes(
-      [pago('2026-12-14T23:50:00-03:00', 4000), pago('2026-12-15T00:05:00-03:00', 2000)],
+    const r = salesTodayAndMonth(
+      [paidAt('2026-12-14T23:50:00-03:00', 4000), paidAt('2026-12-15T00:05:00-03:00', 2000)],
       new Date('2026-12-15T09:00:00-03:00'),
     );
     expect(r.hoje.revenue).toBe(2000);

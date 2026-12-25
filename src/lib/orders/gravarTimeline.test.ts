@@ -4,7 +4,7 @@ vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirest
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 
 const { adminDb, read, resetDb, seed } = await import('@/test/fakeFirestore');
-const { anotarTimeline, timelineNoPedido } = await import('./gravarTimeline');
+const { addTimeline, timelineOnOrder } = await import('./gravarTimeline');
 
 const ref = () => adminDb.collection('orders').doc('o1') as unknown as FirebaseFirestore.DocumentReference;
 const AT = '2026-12-17T10:00:00.000Z';
@@ -18,7 +18,7 @@ describe('gravarTimeline', () => {
   it('nota de operação: pedido fica com o resumo, a equipe com a nota inteira', async () => {
     await adminDb.runTransaction(async tx => {
       (tx as FirebaseFirestore.Transaction).update(ref(), {
-        ...timelineNoPedido(tx as FirebaseFirestore.Transaction, ref(), {
+        ...timelineOnOrder(tx as FirebaseFirestore.Transaction, ref(), {
           status: 'cancelled',
           at: AT,
           note: 'Estorno de R$ 10,00 feito por Ana',
@@ -34,7 +34,7 @@ describe('gravarTimeline', () => {
   it('nota que o cliente pode ver: só no pedido', async () => {
     await adminDb.runTransaction(async tx => {
       (tx as FirebaseFirestore.Transaction).update(ref(), {
-        ...timelineNoPedido(tx as FirebaseFirestore.Transaction, ref(), {
+        ...timelineOnOrder(tx as FirebaseFirestore.Transaction, ref(), {
           status: 'delivered',
           at: AT,
           note: 'Confirmado pelo cliente',
@@ -46,7 +46,7 @@ describe('gravarTimeline', () => {
   });
 
   it('evento só de operação (fora de transação): nada no histórico do pedido', async () => {
-    await anotarTimeline(ref(), {
+    await addTimeline(ref(), {
       status: 'cancelled',
       at: AT,
       note: 'Não foi possível cancelar a etiqueta AA123BR nos Correios.',

@@ -26,17 +26,17 @@ const { loadVerifiedCart } = await import('./placeOrder');
 
 const settings = { defaultItemWeightKg: 1 } as Parameters<typeof loadVerifiedCart>[2];
 const decoded = { uid: 'u' } as DecodedIdToken;
-const casal = { id: 'v1', size: 'casal', color: '#fff', colorName: 'Branco', fabric: 'percal' };
-const jogo = {
+const queenSize = { id: 'v1', size: 'casal', color: '#fff', colorName: 'Branco', fabric: 'percal' };
+const beddingSet = {
   name: 'Jogo Casal',
   price: 20000,
   active: true,
   category: 'Jogos de cama',
   fronhaCount: 2,
   images: ['https://img/jogo.jpg'],
-  variants: [casal],
+  variants: [queenSize],
 };
-const fronha = {
+const pillowcase = {
   name: 'Par de Fronhas Verde',
   price: 5000,
   active: true,
@@ -51,7 +51,7 @@ const load = () => loadVerifiedCart('u', decoded, settings);
 
 describe('loadVerifiedCart', () => {
   beforeEach(() => {
-    db.docs = { 'products/jogo': structuredClone(jogo), 'products/fronha': structuredClone(fronha) };
+    db.docs = { 'products/jogo': structuredClone(beddingSet), 'products/fronha': structuredClone(pillowcase) };
   });
 
   it('variação removida do produto não é vendida, mesmo com o estoque dela ainda lá', async () => {
@@ -85,7 +85,7 @@ describe('loadVerifiedCart', () => {
         quantity: 2,
         unitPrice: 20000,
         productName: 'Jogo Casal',
-        variant: casal,
+        variant: queenSize,
         image: 'https://img/jogo.jpg',
       },
     ]);

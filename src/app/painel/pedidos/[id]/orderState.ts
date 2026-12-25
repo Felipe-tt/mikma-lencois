@@ -5,9 +5,9 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { useCopyStatus } from '@/components/ui/CopyStatus';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUberSync } from '@/lib/hooks/useUberSync';
-import { comCustosInternos } from '@/lib/orders/custosInternos';
-import { juntarTimeline } from '@/lib/orders/timelineInterna';
-import type { CustosInternos } from '@/lib/orders/types';
+import { withInternalCosts } from '@/lib/orders/custosInternos';
+import { mergeTimeline } from '@/lib/orders/timelineInterna';
+import type { InternalCosts } from '@/lib/orders/types';
 import type { Order, User } from '@/types';
 
 // Pedido, custos internos e o estado dos botões da tela do pedido no painel.
@@ -18,17 +18,17 @@ export function useOrderState(params: Promise<{ id: string }>) {
   const [rawOrder, setOrder] = useState<Order | null>(null);
   // Custos do frete e da Uber ficam fora do pedido (o cliente lê o pedido):
   // orders/{id}/interno/custos, só a equipe lê. Pedido antigo os tem no pedido.
-  const [costs, setCosts] = useState<CustosInternos | null>(null);
+  const [costs, setCosts] = useState<InternalCosts | null>(null);
   // Notas da equipe no histórico e quem marcou o pagamento também ficam lá.
   const order = useMemo((): Order | null => {
     if (!rawOrder) return null;
-    const timeline = juntarTimeline(rawOrder.timeline, costs?.timeline as Order['timeline']);
+    const timeline = mergeTimeline(rawOrder.timeline, costs?.timeline as Order['timeline']);
     const payment = {
       ...rawOrder.payment,
       ...(costs?.confirmedManuallyBy ? { confirmedManuallyBy: costs.confirmedManuallyBy } : {}),
       ...(costs?.confirmedManuallyNote ? { confirmedManuallyNote: costs.confirmedManuallyNote } : {}),
     } as Order['payment'];
-    return { ...rawOrder, payment, timeline, delivery: comCustosInternos(rawOrder.delivery, costs) };
+    return { ...rawOrder, payment, timeline, delivery: withInternalCosts(rawOrder.delivery, costs) };
   }, [rawOrder, costs]);
   // Certificado da nota fiscal importado? (settings guarda só a validade)
   const hasNfeCert = !!useStoreSettings().data?.nfeCertificado;

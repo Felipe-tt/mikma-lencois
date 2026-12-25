@@ -6,10 +6,10 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPreparing, buildShipped, buildDelivered } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
-import { comCustosInternos, custosRef } from '@/lib/orders/custosInternos';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { withInternalCosts, costsRef } from '@/lib/orders/custosInternos';
+import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
-import type { CustosInternos } from '@/lib/orders/types';
+import type { InternalCosts } from '@/lib/orders/types';
 import { getSettings } from '@/lib/settings/settings';
 import { isManualDispatch } from '@/lib/shipping/carriers';
 import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
@@ -40,21 +40,21 @@ export async function advanceOrderStatus(
   opts: { fromStatus?: string; trackingCode?: string; note?: string } = {},
 ): Promise<{ order: Order; next: OrderStatus; emailError: string | null }> {
   const ref = adminDb.collection('orders').doc(orderId);
-  const custos = custosRef(ref);
+  const costsDocRef = costsRef(ref);
   const now = new Date().toISOString();
 
   // Leitura e escrita na mesma transação: antes eram separadas, e dois
   // toques seguidos faziam o pedido pular de "pago" direto pra "enviado"
   // (sem rastreio) com dois e-mails pro cliente.
-  const nfeProducao = (await getSettings()).nfeEnvironment === 'producao';
+  const nfeProduction = (await getSettings()).nfeEnvironment === 'producao';
   const { order, next, realPriceCents } = await adminDb.runTransaction(
     async (tx): Promise<{ order: Order; next: OrderStatus; realPriceCents: number }> => {
-      const [snap, custosSnap] = await Promise.all([tx.get(ref), tx.get(custos)]);
+      const [snap, costsSnap] = await Promise.all([tx.get(ref), tx.get(costsDocRef)]);
       if (!snap.exists) throw new StatusError(404, 'Pedido não encontrado');
       const current = { id: snap.id, ...snap.data() } as Order;
       // Custo do frete: no documento de custos; em pedido antigo, no próprio pedido.
       const cost =
-        comCustosInternos(current.delivery, custosSnap.data() as CustosInternos | undefined).realPriceCents ?? 0;
+        withInternalCosts(current.delivery, costsSnap.data() as InternalCosts | undefined).realPriceCents ?? 0;
       if (opts.fromStatus && opts.fromStatus !== current.status) {
         throw new StatusError(409, 'Este pedido já foi atualizado. Atualize a página.');
       }
@@ -63,14 +63,14 @@ export async function advanceOrderStatus(
         throw new StatusError(400, 'Este pedido não tem próximo passo. Atualize a página para ver em que pé ele está.');
       }
       if (target === 'shipped') {
-        const blocked = shippingBlockReason(current, { nfeProducao });
+        const blocked = shippingBlockReason(current, { nfeProducao: nfeProduction });
         if (blocked) throw new StatusError(409, blocked);
       }
 
       const update: Record<string, unknown> = {
         status: target,
         updatedAt: FieldValue.serverTimestamp(),
-        ...timelineNoPedido(tx, ref, { status: target, at: now, ...(opts.note ? { note: opts.note } : {}) }),
+        ...timelineOnOrder(tx, ref, { status: target, at: now, ...(opts.note ? { note: opts.note } : {}) }),
       };
       if (target === 'shipped') {
         if (opts.trackingCode) update['delivery.trackingCode'] = opts.trackingCode;
@@ -78,7 +78,7 @@ export async function advanceOrderStatus(
         // Custo do frete deste pedido, para o caixa de frete poder ser refeito
         // a partir dos pedidos (ver recomputeShippingLedger).
         if (isManualDispatch(current.delivery?.carrier ?? '') && cost > 0) {
-          tx.set(custos, { shippingCostCents: cost }, { merge: true });
+          tx.set(costsDocRef, { shippingCostCents: cost }, { merge: true });
         }
       }
       if (target === 'delivered') {

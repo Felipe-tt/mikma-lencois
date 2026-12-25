@@ -4,20 +4,20 @@ import type { Order } from '@/types';
 type Delivery = Order['delivery'];
 
 /** Custos da volta do pacote (Uber), por id da corrida de volta. */
-interface CustosVolta {
+interface ReturnCosts {
   fromShippingCostCents?: number;
   fromFeeCents?: number;
   feeCents?: number;
 }
 
-export interface CustosInternos {
+export interface InternalCosts {
   /** Custo real do frete cotado no checkout, mesmo com frete grátis. */
   realPriceCents?: number;
   /** Custo cotado pela transportadora no despacho (caixa de frete). */
   shippingCostCents?: number;
   uberFinalFeeCents?: number;
   uberFeeCheckedFor?: string;
-  uberReturnFees?: Record<string, CustosVolta>;
+  uberReturnFees?: Record<string, ReturnCosts>;
   uberCanceledRides?: NonNullable<Delivery['uberCanceledRides']>;
   uberRefundRequests?: NonNullable<Delivery['uberRefundRequests']>;
   uberRefunds?: NonNullable<Delivery['uberRefunds']>;

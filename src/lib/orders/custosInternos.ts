@@ -14,15 +14,15 @@
  */
 import type { DocumentReference } from 'firebase-admin/firestore';
 
-import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
-import type { CustosInternos } from '@/lib/orders/types';
+import { COSTS_COLLECTION, COSTS_DOC } from '@/lib/orders/constants';
+import type { InternalCosts } from '@/lib/orders/types';
 import type { Order } from '@/types';
 
 type Delivery = Order['delivery'];
 
 /** Documento de custos de um pedido (Admin SDK). */
-export function custosRef(orderRef: DocumentReference): DocumentReference {
-  return orderRef.collection(CUSTOS_COLLECTION).doc(CUSTOS_DOC);
+export function costsRef(orderRef: DocumentReference): DocumentReference {
+  return orderRef.collection(COSTS_COLLECTION).doc(COSTS_DOC);
 }
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
@@ -31,7 +31,7 @@ const list = <T>(a: unknown, b: unknown): T[] | undefined =>
     ? ([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])] as T[])
     : undefined;
 
-type ComCustos<D> = D &
+type WithCosts<D> = D &
   Pick<
     Delivery,
     | 'realPriceCents'
@@ -51,12 +51,12 @@ type ComCustos<D> = D &
  * custos vale mais; sem ele, fica o que o pedido antigo tinha gravado. As
  * listas somam as duas partes (pedido antigo que ganhou item novo depois).
  */
-export function comCustosInternos<D extends object>(
+export function withInternalCosts<D extends object>(
   delivery: D | null | undefined,
-  custos: CustosInternos | null | undefined,
-): ComCustos<D> {
+  costs: InternalCosts | null | undefined,
+): WithCosts<D> {
   const d = (delivery ?? {}) as D & Partial<Delivery>;
-  const c = custos ?? {};
+  const c = costs ?? {};
   const out: Record<string, unknown> = { ...d };
   for (const k of ['realPriceCents', 'shippingCostCents', 'uberFinalFeeCents'] as const) {
     const v = num(c[k]) ?? num(d[k]);
@@ -84,11 +84,11 @@ export function comCustosInternos<D extends object>(
     if (call.phone) out.courierCallPhone = call.phone;
     if (call.pin) out.courierCallPin = call.pin;
   }
-  return out as ComCustos<D>;
+  return out as WithCosts<D>;
 }
 
 /** Pagamento marcado como pago por fora (pedido novo ou antigo). */
-export function pagoPorFora(
+export function paidOutside(
   p: { confirmedManually?: boolean; confirmedManuallyBy?: string } | null | undefined,
 ): boolean {
   return !!(p?.confirmedManually || p?.confirmedManuallyBy);

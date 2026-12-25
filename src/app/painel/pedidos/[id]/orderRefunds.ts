@@ -2,7 +2,7 @@ import { doc, deleteDoc } from 'firebase/firestore';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
-import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
+import { COSTS_COLLECTION, COSTS_DOC } from '@/lib/orders/constants';
 import { callApi } from '@/lib/platform/callApi';
 import { formatCurrency } from '@/lib/utils/format';
 
@@ -188,7 +188,7 @@ export function useOrderRefunds({
         }
       } else {
         await deleteDoc(doc(db, 'orders', id));
-        deleteDoc(doc(db, 'orders', id, CUSTOS_COLLECTION, CUSTOS_DOC)).catch(() => {});
+        deleteDoc(doc(db, 'orders', id, COSTS_COLLECTION, COSTS_DOC)).catch(() => {});
         // Refaz o caixa de frete sem o pedido apagado (o servidor relê os pedidos).
         callApi('/api/painel/shipping-ledger', { method: 'POST' }).catch(() => {});
       }

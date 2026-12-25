@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 
-import type { Fatia } from '@/lib/orders/vendasPeriodo';
+import type { Slice } from '@/lib/orders/vendasPeriodo';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { scaleTop, shortReais } from './grafico';
@@ -9,8 +9,8 @@ import { Legend } from './GraficoDoMes';
 import { capitalize, shortMonth, monthName, ordersAndValue } from './textos';
 
 interface Props {
-  fatias: Fatia[];
-  anterior: Fatia[];
+  fatias: Slice[];
+  anterior: Slice[];
   ano: string;
   /** Índice do mês de hoje, no ano de hoje: os seguintes ainda não chegaram. */
   ultimo: number;

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
-import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
+import { COSTS_COLLECTION, COSTS_DOC } from '@/lib/orders/constants';
 import { callApi } from '@/lib/platform/callApi';
 import { coletaComCustos } from '@/lib/returns/custosTroca';
 import type { CustosTroca } from '@/lib/returns/types';
@@ -61,7 +61,7 @@ export function UberPickupCard({
   useEffect(() => {
     if (!deliveryId) return;
     return onSnapshot(
-      doc(db, 'returns', returnId, CUSTOS_COLLECTION, CUSTOS_DOC),
+      doc(db, 'returns', returnId, COSTS_COLLECTION, COSTS_DOC),
       snap => setCosts((snap.data() as CustosTroca | undefined) ?? null),
       err => console.error('[painel/trocas] custos da coleta:', err),
     );

@@ -144,7 +144,7 @@ export function customerCancelReason(timeline: TimelineEntry[] | undefined): str
  * O cliente vê o mesmo histórico que veria com o evento completo, que fica
  * em orders/{id}/interno/custos (lib/orders/timelineInterna.ts).
  */
-export function eventoParaPedido(e: TimelineEntry): { status: string; at: string; note?: string } | null {
+export function entryForOrder(e: TimelineEntry): { status: string; at: string; note?: string } | null {
   const base = { status: e.status, at: e.at };
   const note = (e.note ?? '').trim();
   if (!note) return base;

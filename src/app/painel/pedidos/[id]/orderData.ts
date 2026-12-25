@@ -2,8 +2,8 @@ import { doc, onSnapshot, getDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
 import { db } from '@/lib/firebase/db';
-import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
-import type { CustosInternos } from '@/lib/orders/types';
+import { COSTS_COLLECTION, COSTS_DOC } from '@/lib/orders/constants';
+import type { InternalCosts } from '@/lib/orders/types';
 import { fetchCustomerPii } from '@/lib/platform/pii.client';
 import type { Order, User } from '@/types';
 
@@ -84,8 +84,8 @@ export function useOrderData({
   useEffect(() => {
     if (!user || (user.role !== 'seller' && user.role !== 'admin')) return;
     return onSnapshot(
-      doc(db, 'orders', id, CUSTOS_COLLECTION, CUSTOS_DOC),
-      snap => setCustos((snap.data() as CustosInternos | undefined) ?? null),
+      doc(db, 'orders', id, COSTS_COLLECTION, COSTS_DOC),
+      snap => setCustos((snap.data() as InternalCosts | undefined) ?? null),
       err => console.error('[painel/pedido] custos:', err),
     );
   }, [id, user, setCustos]);

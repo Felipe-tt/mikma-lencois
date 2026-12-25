@@ -8,12 +8,12 @@ import { isGuestToken } from '@/lib/auth/guestAccess';
 import { adminDb } from '@/lib/firebase/admin';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
-import { pagadorDoCadastro, type Pagador } from '@/lib/orders/pagador';
+import { payerFromProfile, type Payer } from '@/lib/orders/pagador';
 import {
   quoteOrder,
   recentPendingOrder,
   deliveryFields,
-  custosDoFrete,
+  shippingCosts,
   pendingLimitResponse,
   reserveStockAndCreateOrder,
 } from '@/lib/orders/placeOrder';
@@ -221,7 +221,7 @@ export async function POST(req: NextRequest) {
       cart,
       coupon,
       orderRef,
-      custos: custosDoFrete(shippingChoice),
+      custos: shippingCosts(shippingChoice),
       maxReservedUnits: maxReservedUnits(settings.maxReservedUnitsPerCustomer),
       order: {
         userId: uid,
@@ -344,7 +344,7 @@ export async function POST(req: NextRequest) {
 
     // ── Upsert customer on AbacatePay ─────────────────────────────────────────
     let customerId: string | undefined;
-    const profilePayer = pagadorDoCadastro(userData);
+    const profilePayer = payerFromProfile(userData);
     if (profilePayer.email && profilePayer.taxId) {
       try {
         const custRes = await fetch(`${ABACATEPAY_BASE}/customers/create`, {
@@ -476,7 +476,7 @@ async function chargeCardOnSite(input: {
   totalCents: number;
   installments: number;
   /** Do cadastro (accountPayer), já só com dígitos no CPF e no celular. */
-  customer: Pagador;
+  customer: Payer;
   sandbox: boolean;
   rollback: () => Promise<void>;
 }) {

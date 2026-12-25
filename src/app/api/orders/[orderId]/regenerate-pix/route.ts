@@ -6,7 +6,7 @@ import { StockError } from '@/lib/inventory/errors';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
-import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
+import { completePayer, payerFromProfile } from '@/lib/orders/pagador';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { orderCpfHash } from '@/lib/orders/placeOrder';
 import {
@@ -173,7 +173,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const userSnap = await getUserSnap(uid);
   const userData = withPii(userSnap.data());
   // Nome do mesmo jeito que no pedido; CPF e celular só se válidos.
-  const customerData = pagadorCompleto(pagadorDoCadastro(userData));
+  const customerData = completePayer(payerFromProfile(userData));
 
   const abacateSandbox = !!(order.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
   const ABACATEPAY_KEY = abacatePayKey(abacateSandbox);

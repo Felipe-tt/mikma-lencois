@@ -1,4 +1,4 @@
-import { acumulado, deslocarPeriodo, ehAno, type Fatia, type Periodo } from '@/lib/orders/vendasPeriodo';
+import { cumulativeSum, shiftPeriod, isYearPeriod, type Slice, type Period } from '@/lib/orders/vendasPeriodo';
 import { plural } from '@/lib/shared/plural';
 import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 
@@ -27,8 +27,8 @@ export const monthName = (p: string) => MONTHS[Number(p.slice(5, 7)) - 1];
 export const shortMonth = (p: string) => SHORT_MONTHS[Number(p.slice(5, 7)) - 1];
 
 /** "dezembro de 2026", "dezembro" ou "2026". */
-export function periodName(p: Periodo, withYear = true): string {
-  if (ehAno(p)) return p;
+export function periodName(p: Period, withYear = true): string {
+  if (isYearPeriod(p)) return p;
   return withYear ? `${monthName(p)} de ${p.slice(0, 4)}` : monthName(p);
 }
 
@@ -53,19 +53,19 @@ export function howLongAgo(days: number): string {
 }
 
 /** Título curto em cima do número grande: "Dezembro até agora", "Em novembro de 2026". */
-export function periodTitle(p: Periodo, isCurrent: boolean): string {
+export function periodTitle(p: Period, isCurrent: boolean): string {
   return isCurrent ? `${capitalize(periodName(p, false))} até agora` : `Em ${periodName(p)}`;
 }
 
 interface Comparison {
-  periodo: Periodo;
+  periodo: Period;
   ehAtual: boolean;
   /** Dia de hoje em Brasília (AAAA-MM-DD). */
   hoje: string;
   /** Total vendido no período escolhido. */
   total: number;
   /** Fatias do período anterior (dias do mês ou meses do ano). */
-  anterior: Fatia[];
+  anterior: Slice[];
   /** Mesmo mês do ano passado, na visão do mês. */
   anoPassado: { revenue: number; orders: number } | null;
 }
@@ -76,12 +76,12 @@ interface Comparison {
  * do ano passado. Null quando não há com o que comparar.
  */
 export function comparisonPhrase({ periodo, ehAtual, hoje, total, anterior, anoPassado }: Comparison): string | null {
-  const isYear = ehAno(periodo);
-  const previousName = periodName(deslocarPeriodo(periodo, -1), false);
+  const isYear = isYearPeriod(periodo);
+  const previousName = periodName(shiftPeriod(periodo, -1), false);
   const previousTotal = anterior.reduce((s, f) => s + f.revenue, 0);
   const fromLastYear =
     !isYear && anoPassado && anoPassado.revenue > 0
-      ? `Em ${periodName(deslocarPeriodo(periodo, -12))} foram ${formatCurrency(anoPassado.revenue)} em ${plural(anoPassado.orders, 'pedido', 'pedidos')}.`
+      ? `Em ${periodName(shiftPeriod(periodo, -12))} foram ${formatCurrency(anoPassado.revenue)} em ${plural(anoPassado.orders, 'pedido', 'pedidos')}.`
       : null;
   if (previousTotal === 0) return fromLastYear;
 
@@ -97,7 +97,7 @@ export function comparisonPhrase({ periodo, ehAtual, hoje, total, anterior, anoP
 
   // Até onde o período anterior tinha chegado nesta mesma altura.
   const position = isYear ? Number(hoje.slice(5, 7)) : Number(hoje.slice(8, 10));
-  const untilNow = acumulado(anterior)[Math.min(position, anterior.length) - 1] ?? 0;
+  const untilNow = cumulativeSum(anterior)[Math.min(position, anterior.length) - 1] ?? 0;
   const closedText = `${capitalize(previousName)} inteiro fechou em ${formatCurrency(previousTotal)}.`;
   if (untilNow === 0 || untilNow === previousTotal) return closedText;
   const upTo = isYear ? `até ${monthName(hoje)}` : `até o dia ${position}`;

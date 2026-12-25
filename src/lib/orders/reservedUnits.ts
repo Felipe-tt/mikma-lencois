@@ -35,7 +35,7 @@ export function nearReservedLimit(units: number, limit: number): boolean {
   return units > 0 && units >= Math.max(1, limit - NEAR_MARGIN);
 }
 
-const pecas = (n: number) => `${n} ${n === 1 ? 'peça' : 'peças'}`;
+const pieces = (n: number) => `${n} ${n === 1 ? 'peça' : 'peças'}`;
 
 /**
  * Recusa do servidor: diz o teto e o que fazer. otherAccountUnits: peças
@@ -48,18 +48,18 @@ export function reservedUnitsMessage(
   newUnits: number,
   otherAccountUnits = 0,
 ): string {
-  const rule = `Para manter as peças disponíveis para todos, cada cliente pode ter até ${pecas(limit)} reservadas em pedidos aguardando pagamento.`;
+  const rule = `Para manter as peças disponíveis para todos, cada cliente pode ter até ${pieces(limit)} reservadas em pedidos aguardando pagamento.`;
   if (otherAccountUnits > 0) {
     return (
-      `${rule} Já há pedidos aguardando pagamento ligados a este cadastro, e este pedido tem ${pecas(newUnits)}. ` +
+      `${rule} Já há pedidos aguardando pagamento ligados a este cadastro, e este pedido tem ${pieces(newUnits)}. ` +
       'Se algum pedido pendente for seu, pague ou cancele em Meus pedidos. Se não reconhece, fale com a gente pelo WhatsApp.'
     );
   }
   if (pendingUnits <= 0) {
-    return `${rule} Este pedido tem ${pecas(newUnits)}. Diminua as quantidades ou, para uma compra maior, fale com a gente pelo WhatsApp.`;
+    return `${rule} Este pedido tem ${pieces(newUnits)}. Diminua as quantidades ou, para uma compra maior, fale com a gente pelo WhatsApp.`;
   }
   return (
-    `${rule} Você já tem ${pecas(pendingUnits)} em pedidos não pagos, e este pedido tem ${pecas(newUnits)}. ` +
+    `${rule} Você já tem ${pieces(pendingUnits)} em pedidos não pagos, e este pedido tem ${pieces(newUnits)}. ` +
     'Pague ou cancele o pedido pendente em Meus pedidos para continuar. Para uma compra maior, fale com a gente pelo WhatsApp.'
   );
 }

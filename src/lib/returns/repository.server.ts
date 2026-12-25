@@ -4,8 +4,8 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
-import { custosRef } from '@/lib/orders/custosInternos';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { costsRef } from '@/lib/orders/custosInternos';
+import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { COLLECTIONS } from '@/lib/platform/collections';
 import { coletaComCustos, custosTrocaRef } from '@/lib/returns/custosTroca';
@@ -218,7 +218,7 @@ export function finishReturnRefund(params: {
           }
         : { 'payment.partialRefundCents': FieldValue.increment(cents) }),
       updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, orderRef, {
+      ...timelineOnOrder(tx, orderRef, {
         status: o?.status ?? 'delivered',
         at,
         note,
@@ -249,7 +249,7 @@ export function markReturnPixFailed(
     if (order.exists) {
       tx.update(orderRef, {
         'payment.partialRefundCents': FieldValue.increment(-e.cents),
-        ...timelineNoPedido(tx, orderRef, {
+        ...timelineOnOrder(tx, orderRef, {
           status: 'delivered',
           at: new Date().toISOString(),
           note: `PIX da devolução (${formatCurrency(e.cents)}) recusado pelo banco do cliente`,
@@ -340,7 +340,7 @@ export function createReplacementOrder(returnId: string, orderId: string, now: s
       address: original.address,
       status: 'pending_payment',
       productsCents,
-      shippingCents: shippingCents,
+      shippingCents,
       // As peças devolvidas pagam a peça nova: entram como desconto.
       discountCents: productsCents + shippingCents - totalCents,
       totalCents,
@@ -367,7 +367,7 @@ export function createReplacementOrder(returnId: string, orderId: string, now: s
       updatedAt: now,
     });
     // Custo real do frete: fora do pedido, que o cliente lê (lib/orders/custosInternos.ts).
-    tx.set(custosRef(orderRef), { realPriceCents: f.realPriceCents });
+    tx.set(costsRef(orderRef), { realPriceCents: f.realPriceCents });
     tx.update(retRef, { reenvioOrderId: orderId, updatedAt: FieldValue.serverTimestamp() });
     return { criado: orderId, saldo, short, items } as const;
   });
@@ -380,7 +380,7 @@ export async function releaseReplacementShipping(replacementOrderId: string) {
   b.update(ref, {
     'troca.aguardandoPecas': false,
     updatedAt: FieldValue.serverTimestamp(),
-    ...timelineNoPedido(b, ref, {
+    ...timelineOnOrder(b, ref, {
       status: 'paid',
       at: new Date().toISOString(),
       note: 'Peças da troca conferidas: liberado para envio',

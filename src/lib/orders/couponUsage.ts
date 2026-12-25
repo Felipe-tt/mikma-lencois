@@ -1,7 +1,7 @@
 import { FieldValue, type Transaction } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { donasDosCpfs } from '@/lib/orders/cpfDono';
+import { cpfOwners } from '@/lib/orders/cpfDono';
 import type { CouponCustomerUsage } from '@/lib/payments/orderPricing';
 import { cpfBlindIndex, readPii } from '@/lib/platform/piiCrypto';
 import { onlyDigits } from '@/lib/shared/masks';
@@ -116,17 +116,17 @@ export async function couponCustomerUsage(
   const cpfKeys = (keys ?? (await customerCouponKeys(uid))).filter(isCpfKey);
   const ids = [uid, ...cpfKeys];
   const refs = ids.map(id => couponCustomerRef(code, id));
-  const [snaps, paid, donas] = await Promise.all([
+  const [snaps, paid, owners] = await Promise.all([
     Promise.all(refs.map(ref => (tx ? tx.get(ref) : ref.get()))),
     hasPaidOrder ?? customerHasPaidOrder(uid),
-    donasDosCpfs(
+    cpfOwners(
       tx ?? null,
       cpfKeys.map(k => k.slice(CPF_KEY_PREFIX.length)),
     ),
   ]);
-  const usosDe = (i: number) => (snaps[i].get('usos') as number | undefined) ?? 0;
-  const own = usosDe(0);
-  const cpfUses = cpfKeys.map((k, j) => (donas.get(k.slice(CPF_KEY_PREFIX.length)) === uid ? 0 : usosDe(j + 1)));
+  const usesOf = (i: number) => (snaps[i].get('usos') as number | undefined) ?? 0;
+  const own = usesOf(0);
+  const cpfUses = cpfKeys.map((k, j) => (owners.get(k.slice(CPF_KEY_PREFIX.length)) === uid ? 0 : usesOf(j + 1)));
   const uses = Math.max(0, own, ...cpfUses);
   return { uses, hasPaidOrder: paid, ...(uses > own ? { usesFromOtherAccount: true } : {}) };
 }
@@ -209,15 +209,15 @@ export async function moveCouponUsage(code: string, fromUid: string, toUid: stri
   try {
     await adminDb.runTransaction(async tx => {
       const snap = await tx.get(from);
-      const usos = (snap.get('usos') as number | undefined) ?? 0;
+      const uses = (snap.get('usos') as number | undefined) ?? 0;
       if (!snap.exists) return;
       const chaves = ((snap.get('chaves') as unknown[] | undefined) ?? []).filter(isCpfKey);
       // A chave do CPF já conta esses usos: só a conta muda de dono.
-      if (usos > 0) {
+      if (uses > 0) {
         tx.set(
           to,
           {
-            usos: FieldValue.increment(usos),
+            usos: FieldValue.increment(uses),
             ...(chaves.length ? { chaves: FieldValue.arrayUnion(...chaves) } : {}),
             updatedAt: FieldValue.serverTimestamp(),
           },

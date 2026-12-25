@@ -12,7 +12,7 @@ vi.mock('@/lib/nfe/service', () => ({ autoIssueNfe: vi.fn(async () => {}) }));
 vi.mock('@/lib/orders/risk', () => ({ storeOrderRisk: vi.fn(async () => {}) }));
 vi.mock('@/lib/orders/replacedOrder', () => ({ cancelOrdersReplacedBy: vi.fn(async () => {}) }));
 vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
-const { cpfDeOutraConta, donaDoCpf, moverDonaDoCpf } = await import('./cpfDono');
+const { cpfInOtherAccount, cpfOwner, moveCpfOwner } = await import('./cpfDono');
 const { couponCustomerUsage } = await import('./couponUsage');
 const { confirmOrderPaid } = await import('./confirmPayment');
 const { cpfBlindIndex } = await import('@/lib/platform/piiCrypto');
@@ -56,53 +56,53 @@ describe('dono do CPF (cpfDono)', () => {
 
   it('índice: CPF da dona é de outra conta para todo mundo, menos para ela', async () => {
     seed(`cpfDono/${HASH}`, { uid: 'dona' });
-    expect(await cpfDeOutraConta(CPF, 'atacante')).toBe(true);
-    expect(await cpfDeOutraConta('529.982.247-25', 'dona')).toBe(false);
+    expect(await cpfInOtherAccount(CPF, 'atacante')).toBe(true);
+    expect(await cpfInOtherAccount('529.982.247-25', 'dona')).toBe(false);
     // CPF sem compra paga em lugar nenhum: livre.
-    expect(await cpfDeOutraConta('11144477735', 'atacante')).toBe(false);
+    expect(await cpfInOtherAccount('11144477735', 'atacante')).toBe(false);
   });
 
   it('compra paga antes do índice: acha pela conta com o mesmo CPF e grava o índice', async () => {
     seed('users/antiga', { cpfHash: HASH });
     seed('orders/velho', { userId: 'antiga', status: 'delivered', payment: { paidAt: 'ts' } });
     seed('users/atacante', { cpfHash: HASH });
-    expect(await donaDoCpf(HASH, 'atacante')).toBe('antiga');
+    expect(await cpfOwner(HASH, 'atacante')).toBe('antiga');
     expect(read(`cpfDono/${HASH}`)?.uid).toBe('antiga');
   });
 
   it('compra de convidado juntado a uma conta (CPF no pedido): a conta é a dona', async () => {
     seed('users/conta', { name: 'Conta' });
     seed('orders/velho', { userId: 'conta', status: 'shipped', cpfHash: HASH });
-    expect(await cpfDeOutraConta(CPF, 'atacante')).toBe(true);
+    expect(await cpfInOtherAccount(CPF, 'atacante')).toBe(true);
     expect(read(`cpfDono/${HASH}`)?.uid).toBe('conta');
   });
 
   it('compra de conta já excluída (pedido sem perfil): não segura o CPF', async () => {
     seed('orders/velho', { userId: 'excluida', status: 'delivered', cpfHash: HASH });
-    expect(await cpfDeOutraConta(CPF, 'nova')).toBe(false);
+    expect(await cpfInOtherAccount(CPF, 'nova')).toBe(false);
     expect(read(`cpfDono/${HASH}`)).toBeUndefined();
   });
 
   it('contas com o CPF mas sem compra paga: ninguém é dono', async () => {
     seed('users/a', { cpfHash: HASH });
     seed('orders/x', { userId: 'a', status: 'payment_expired' });
-    expect(await donaDoCpf(HASH, 'b')).toBeNull();
+    expect(await cpfOwner(HASH, 'b')).toBeNull();
     expect(read(`cpfDono/${HASH}`)).toBeUndefined();
   });
 
   it('convidado dono do CPF juntado a uma conta: a conta passa a ser a dona', async () => {
     seed(`cpfDono/${HASH}`, { uid: 'convidado' });
-    await moverDonaDoCpf(HASH, 'convidado', 'conta');
+    await moveCpfOwner(HASH, 'convidado', 'conta');
     expect(read(`cpfDono/${HASH}`)?.uid).toBe('conta');
     // Dona que não é o convidado não muda.
-    await moverDonaDoCpf(HASH, 'outro', 'atacante');
+    await moveCpfOwner(HASH, 'outro', 'atacante');
     expect(read(`cpfDono/${HASH}`)?.uid).toBe('conta');
   });
 });
 
 describe('limite do cupom por CPF com dona', () => {
   const KEY = `cpf_${HASH}`;
-  const cupom = { code: 'BEMVINDO', active: true, type: 'percent', value: 10, maxUsesPerCustomer: 1 } as never;
+  const coupon = { code: 'BEMVINDO', active: true, type: 'percent', value: 10, maxUsesPerCustomer: 1 } as never;
 
   beforeEach(() => {
     resetDb();
@@ -115,14 +115,14 @@ describe('limite do cupom por CPF com dona', () => {
     seed(`cpfDono/${HASH}`, { uid: 'dona' });
     const usage = await couponCustomerUsage('BEMVINDO', 'dona', undefined, false, [KEY]);
     expect(usage.uses).toBe(0);
-    expect(validateCoupon(cupom, 10_000, new Date(), usage).valid).toBe(true);
+    expect(validateCoupon(coupon, 10_000, new Date(), usage).valid).toBe(true);
   });
 
   it('a dona que já usou continua sem poder usar de novo', async () => {
     seed(`cpfDono/${HASH}`, { uid: 'dona' });
     seed('coupons/BEMVINDO/clientes/dona', { usos: 1, chaves: [KEY] });
     const usage = await couponCustomerUsage('BEMVINDO', 'dona', undefined, false, [KEY]);
-    expect(validateCoupon(cupom, 10_000, new Date(), usage)).toMatchObject({
+    expect(validateCoupon(coupon, 10_000, new Date(), usage)).toMatchObject({
       valid: false,
       reason: 'Você já usou este cupom',
     });
@@ -132,7 +132,7 @@ describe('limite do cupom por CPF com dona', () => {
     seed(`cpfDono/${HASH}`, { uid: 'dona' });
     const usage = await couponCustomerUsage('BEMVINDO', 'nova', undefined, false, [KEY]);
     expect(usage).toMatchObject({ uses: 1, usesFromOtherAccount: true });
-    const r = validateCoupon(cupom, 10_000, new Date(), usage);
+    const r = validateCoupon(coupon, 10_000, new Date(), usage);
     expect(r.valid).toBe(false);
     expect(r.reason).not.toMatch(/você/i);
   });

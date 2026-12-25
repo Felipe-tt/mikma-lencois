@@ -10,9 +10,9 @@ import { orderStockLines } from '@/lib/inventory/orderStockLines';
 import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { orderStockLog } from '@/lib/inventory/stockHistory';
 import { autoIssueNfe } from '@/lib/nfe/service';
-import { cpfDonoRef, gravarDonaNaTx } from '@/lib/orders/cpfDono';
-import { custosRef, pagoPorFora } from '@/lib/orders/custosInternos';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { cpfOwnerRef, writeOwnerInTx } from '@/lib/orders/cpfDono';
+import { costsRef, paidOutside } from '@/lib/orders/custosInternos';
+import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
 import { cancelOrdersReplacedBy } from '@/lib/orders/replacedOrder';
 import { storeOrderRisk } from '@/lib/orders/risk';
 import { notifySeller } from '@/lib/push/notifySeller';
@@ -127,7 +127,7 @@ export async function confirmOrderPaid(
           // devolver ou marcar o pedido como pago.
           'payment.refundStatus': 'pending',
           updatedAt: FieldValue.serverTimestamp(),
-          ...timelineNoPedido(tx, orderRef, {
+          ...timelineOnOrder(tx, orderRef, {
             status: data.status,
             at: now,
             note: `Pagamento recebido depois do ${wasExpired ? 'vencimento' : 'cancelamento'} (${note}). ${wasExpired ? 'Marque o pedido como pago se ainda tiver os itens, ou estorne o cliente.' : 'Estorne o cliente.'}`,
@@ -142,7 +142,7 @@ export async function confirmOrderPaid(
       // duas vezes. Registra uma vez e avisa o vendedor para estornar.
       if (!manual && data.status !== 'pending_payment' && pay.paidAt && pay.txId && pay.txId !== txId) {
         if ((pay.duplicateTxIds ?? []).includes(txId)) return null;
-        const msg = pagoPorFora(pay)
+        const msg = paidOutside(pay)
           ? `Pagamento pela AbacatePay (${note}) chegou depois de o pedido ser marcado como pago manualmente. Se o cliente também pagou por fora, estorne um dos dois.`
           : `Segunda cobrança paga (${note}). Estorne a cobrança em dobro pelo aviso no topo do pedido (id ${txId.slice(-8)}).`;
         tx.update(orderRef, {
@@ -150,7 +150,7 @@ export async function confirmOrderPaid(
           // Valor da cobrança a mais, para o e-mail da devolução.
           ...(typeof paidCents === 'number' && paidCents > 0 ? { [`payment.duplicateCents.${txId}`]: paidCents } : {}),
           updatedAt: FieldValue.serverTimestamp(),
-          ...timelineNoPedido(tx, orderRef, { status: data.status, at: now, note: msg }),
+          ...timelineOnOrder(tx, orderRef, { status: data.status, at: now, note: msg }),
         });
         duplicate = { message: msg };
         return null;
@@ -192,7 +192,7 @@ export async function confirmOrderPaid(
       // cpfHash: o mesmo campo de ORDER_CPF_FIELD (couponUsage.ts).
       const cpfHash = typeof data.cpfHash === 'string' && data.cpfHash ? data.cpfHash : null;
       const buyer = typeof data.userId === 'string' && data.userId ? data.userId : null;
-      const donoSnap = cpfHash && buyer ? await tx.get(cpfDonoRef(cpfHash)) : null;
+      const ownerSnap = cpfHash && buyer ? await tx.get(cpfOwnerRef(cpfHash)) : null;
 
       if (wasExpired && !manual?.force) {
         const needed = new Map<string, number>();
@@ -220,16 +220,16 @@ export async function confirmOrderPaid(
         // Quem marcou e a observação ficam com a equipe (o cliente lê o pedido).
         ...(manual ? { 'payment.confirmedManually': true } : {}),
         updatedAt: FieldValue.serverTimestamp(),
-        ...timelineNoPedido(tx, orderRef, { status: 'paid', at: now, note: auditNote }),
+        ...timelineOnOrder(tx, orderRef, { status: 'paid', at: now, note: auditNote }),
       });
       if (manual) {
         tx.set(
-          custosRef(orderRef),
+          costsRef(orderRef),
           { confirmedManuallyBy: manual.uid, confirmedManuallyNote: manual.note },
           { merge: true },
         );
       }
-      if (donoSnap && cpfHash && buyer) gravarDonaNaTx(tx, cpfHash, buyer, donoSnap);
+      if (ownerSnap && cpfHash && buyer) writeOwnerInTx(tx, cpfHash, buyer, ownerSnap);
 
       // Decrementa quantity (estoque real, debitado de fato) e reserved
       // (libera a reserva feita em create-checkout/create-pix na criação

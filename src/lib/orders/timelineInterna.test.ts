@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { customerTimeline } from './customerTimeline';
-import { juntarTimeline, separarTimeline } from './timelineInterna';
+import { mergeTimeline, splitTimeline } from './timelineInterna';
 
 const at = (m: number) => `2026-12-17T10:${String(m).padStart(2, '0')}:00.000Z`;
 
 // Notas reais gravadas pelas rotas (as de operação têm nome, custo, txId).
-const EVENTOS = [
+const ENTRIES = [
   { status: 'created', at: at(0), note: 'Pedido criado' },
   { status: 'payment_initiated', at: at(0), note: 'Cartão no site (3x)' },
   { status: 'payment_initiated', at: at(1), note: 'Cartão salvo VISA final 1234 (1x)' },
@@ -37,42 +37,42 @@ const EVENTOS = [
 ];
 
 describe('separarTimeline', () => {
-  const { pedido, interno } = separarTimeline(EVENTOS);
+  const { pedido, interno } = splitTimeline(ENTRIES);
 
   it('o cliente vê exatamente o mesmo histórico com a parte do pedido', () => {
-    expect(customerTimeline(pedido)).toEqual(customerTimeline(EVENTOS));
-    for (const e of EVENTOS) expect(customerTimeline(separarTimeline([e]).pedido)).toEqual(customerTimeline([e]));
+    expect(customerTimeline(pedido)).toEqual(customerTimeline(ENTRIES));
+    for (const e of ENTRIES) expect(customerTimeline(splitTimeline([e]).pedido)).toEqual(customerTimeline([e]));
   });
 
   it('nada de nome da equipe, custo, txId ou AbacatePay no pedido', () => {
-    const texto = JSON.stringify(pedido);
+    const json = JSON.stringify(pedido);
     for (const s of ['Maria', 'R$', 'txId', 'AbacatePay', 'ATENÇÃO', 'VISA', 'endereço errado', 'conferido']) {
-      expect(texto).not.toContain(s);
+      expect(json).not.toContain(s);
     }
     expect(pedido).toContainEqual({ status: 'cancelled', at: at(9), note: 'Estorno' });
     expect(pedido).toContainEqual({ status: 'cancelled', at: at(8), note: 'Produto em falta, pedimos desculpas' });
   });
 
   it('evento sem nada a esconder não se repete na parte da equipe', () => {
-    expect(interno).not.toContainEqual(EVENTOS[0]);
-    expect(interno).not.toContainEqual(EVENTOS[13]);
-    expect(interno).toContainEqual(EVENTOS[5]);
+    expect(interno).not.toContainEqual(ENTRIES[0]);
+    expect(interno).not.toContainEqual(ENTRIES[13]);
+    expect(interno).toContainEqual(ENTRIES[5]);
   });
 });
 
 describe('juntarTimeline', () => {
   it('painel vê todos os eventos completos, na ordem, uma vez cada', () => {
-    const { pedido, interno } = separarTimeline(EVENTOS);
-    expect(juntarTimeline(pedido, interno)).toEqual(EVENTOS);
+    const { pedido, interno } = splitTimeline(ENTRIES);
+    expect(mergeTimeline(pedido, interno)).toEqual(ENTRIES);
   });
 
   it('pedido antigo (tudo no pedido, nada na equipe) continua igual', () => {
-    expect(juntarTimeline(EVENTOS, undefined)).toEqual(EVENTOS);
+    expect(mergeTimeline(ENTRIES, undefined)).toEqual(ENTRIES);
   });
 
   it('antigo e novo misturados: eventos de antes ficam, os novos trocam o resumo pelo completo', () => {
-    const antigos = EVENTOS.slice(0, 4);
-    const novos = separarTimeline(EVENTOS.slice(4));
-    expect(juntarTimeline([...antigos, ...novos.pedido], novos.interno)).toEqual(EVENTOS);
+    const legacy = ENTRIES.slice(0, 4);
+    const fresh = splitTimeline(ENTRIES.slice(4));
+    expect(mergeTimeline([...legacy, ...fresh.pedido], fresh.interno)).toEqual(ENTRIES);
   });
 });

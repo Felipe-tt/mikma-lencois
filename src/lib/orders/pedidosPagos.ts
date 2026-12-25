@@ -1,12 +1,12 @@
 import { collection, getDocs, limit, orderBy, query, Timestamp, where } from 'firebase/firestore';
 
 import { db } from '@/lib/firebase/db';
-import { ehTeste, msDaVenda, STATUS_PAGOS } from '@/lib/orders/relatorio';
+import { isTest, saleMs, PAID_STATUSES } from '@/lib/orders/relatorio';
 import { diaBr } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
-const pagos = [...STATUS_PAGOS];
-const comId = (d: { id: string; data: () => object }) => ({ id: d.id, ...d.data() }) as Order;
+const paid = [...PAID_STATUSES];
+const withId = (d: { id: string; data: () => object }) => ({ id: d.id, ...d.data() }) as Order;
 
 /**
  * Pedidos pagos entre `inicio` e `fim` (ISO UTC, `fim` exclusivo), do mais
@@ -15,14 +15,14 @@ const comId = (d: { id: string; data: () => object }) => ({ id: d.id, ...d.data(
  * Venda conta pelo dia do PAGAMENTO (payment.paidAt, Timestamp). Os dois
  * limites no mesmo campo da ordenação usam o índice que já existe.
  */
-export async function buscarPedidosPagos(inicio: string, fim?: string): Promise<Order[]> {
-  const [porPagamento, antigos] = await Promise.all([
+export async function fetchPaidOrders(start: string, end?: string): Promise<Order[]> {
+  const [byPayment, legacy] = await Promise.all([
     getDocs(
       query(
         collection(db, 'orders'),
-        where('status', 'in', pagos),
-        where('payment.paidAt', '>=', Timestamp.fromDate(new Date(inicio))),
-        ...(fim ? [where('payment.paidAt', '<', Timestamp.fromDate(new Date(fim)))] : []),
+        where('status', 'in', paid),
+        where('payment.paidAt', '>=', Timestamp.fromDate(new Date(start))),
+        ...(end ? [where('payment.paidAt', '<', Timestamp.fromDate(new Date(end)))] : []),
         orderBy('payment.paidAt', 'desc'),
       ),
     ),
@@ -31,29 +31,29 @@ export async function buscarPedidosPagos(inicio: string, fim?: string): Promise<
     getDocs(
       query(
         collection(db, 'orders'),
-        where('status', 'in', pagos),
-        where('createdAt', '>=', inicio),
-        ...(fim ? [where('createdAt', '<', fim)] : []),
+        where('status', 'in', paid),
+        where('createdAt', '>=', start),
+        ...(end ? [where('createdAt', '<', end)] : []),
         orderBy('createdAt', 'desc'),
       ),
     ),
   ]);
-  const semPagamento = antigos.docs.filter(d => !(d.get('payment') as { paidAt?: unknown } | undefined)?.paidAt);
-  return [...porPagamento.docs, ...semPagamento]
-    .map(comId)
-    .filter(o => !ehTeste(o))
-    .sort((a, b) => msDaVenda(b) - msDaVenda(a));
+  const noPayment = legacy.docs.filter(d => !(d.get('payment') as { paidAt?: unknown } | undefined)?.paidAt);
+  return [...byPayment.docs, ...noPayment]
+    .map(withId)
+    .filter(o => !isTest(o))
+    .sort((a, b) => saleMs(b) - saleMs(a));
 }
 
 /**
  * Últimos pedidos pagos (poucos documentos), para achar a venda mais
  * recente fora do período na tela. Mesmo índice da consulta acima.
  */
-export async function buscarUltimosPagos(quantos = 5): Promise<Order[]> {
+export async function fetchLatestPaid(count = 5): Promise<Order[]> {
   const snap = await getDocs(
-    query(collection(db, 'orders'), where('status', 'in', pagos), orderBy('payment.paidAt', 'desc'), limit(quantos)),
+    query(collection(db, 'orders'), where('status', 'in', paid), orderBy('payment.paidAt', 'desc'), limit(count)),
   );
-  return snap.docs.map(comId).filter(o => !ehTeste(o));
+  return snap.docs.map(withId).filter(o => !isTest(o));
 }
 
 /**
@@ -62,7 +62,7 @@ export async function buscarUltimosPagos(quantos = 5): Promise<Order[]> {
  * do campo basta (status junto pediria um índice novo, no sentido
  * crescente). Um pedido pago e depois cancelado também marca o começo.
  */
-export async function buscarMesDoPrimeiroPagamento(): Promise<string | null> {
+export async function fetchFirstPaymentMonth(): Promise<string | null> {
   const snap = await getDocs(query(collection(db, 'orders'), orderBy('payment.paidAt', 'asc'), limit(1)));
-  return snap.docs[0] ? diaBr(new Date(msDaVenda(comId(snap.docs[0])))).slice(0, 7) : null;
+  return snap.docs[0] ? diaBr(new Date(saleMs(withId(snap.docs[0])))).slice(0, 7) : null;
 }

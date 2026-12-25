@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { pagadorCompleto, pagadorDoCadastro } from './pagador';
+import { completePayer, payerFromProfile } from './pagador';
 
 describe('pagadorDoCadastro', () => {
   it('usa o name do checkout antes do displayName, como o pedido', () => {
-    const p = pagadorDoCadastro({
+    const p = payerFromProfile({
       name: 'Ana Souza',
       displayName: 'Ana',
       email: 'ana@exemplo.com',
@@ -15,19 +15,19 @@ describe('pagadorDoCadastro', () => {
   });
 
   it('sem name cai no displayName; sem e-mail no perfil usa o reserva', () => {
-    expect(pagadorDoCadastro({ displayName: 'Ana' }, 'ana@exemplo.com')).toMatchObject({
+    expect(payerFromProfile({ displayName: 'Ana' }, 'ana@exemplo.com')).toMatchObject({
       name: 'Ana',
       email: 'ana@exemplo.com',
     });
   });
 
   it('CPF ou celular inválido vem vazio', () => {
-    expect(pagadorDoCadastro({ cpf: '11111111111', phone: '123' })).toMatchObject({ taxId: '', cellphone: '' });
+    expect(payerFromProfile({ cpf: '11111111111', phone: '123' })).toMatchObject({ taxId: '', cellphone: '' });
   });
 
   it('PIX só leva o cliente completo', () => {
-    const completo = pagadorDoCadastro({ name: 'Ana', email: 'a@b.co', cpf: '52998224725', phone: '11987654321' });
-    expect(pagadorCompleto(completo)).toBe(completo);
-    expect(pagadorCompleto({ ...completo, cellphone: '' })).toBeUndefined();
+    const complete = payerFromProfile({ name: 'Ana', email: 'a@b.co', cpf: '52998224725', phone: '11987654321' });
+    expect(completePayer(complete)).toBe(complete);
+    expect(completePayer({ ...complete, cellphone: '' })).toBeUndefined();
   });
 });

@@ -72,7 +72,7 @@ const use = async (uid: string) => {
     consumeCouponUse(tx, 'BEMVINDO', uid, keys);
   });
 };
-const usos = async (uid: string) => (await couponCustomerUsage('BEMVINDO', uid, undefined, false)).uses;
+const uses = async (uid: string) => (await couponCustomerUsage('BEMVINDO', uid, undefined, false)).uses;
 
 describe('limite do cupom por cliente, cruzando contas', () => {
   beforeEach(() => {
@@ -99,8 +99,8 @@ describe('limite do cupom por cliente, cruzando contas', () => {
     db.docs.set('users/a', { cpf: '52998224725' });
     db.docs.set('users/b', { cpf: '529.982.247-25' });
     await use('a');
-    expect(await usos('b')).toBe(1);
-    expect(await usos('c')).toBe(0);
+    expect(await uses('b')).toBe(1);
+    expect(await uses('c')).toBe(0);
     expect(db.docs.get('coupons/BEMVINDO')?.usedCount).toBe(1);
   });
 
@@ -108,7 +108,7 @@ describe('limite do cupom por cliente, cruzando contas', () => {
     db.auth.a = { email: 'ana@mail.com', emailVerified: true };
     db.auth.b = { email: 'ana@mail.com', emailVerified: true };
     await use('a');
-    expect(await usos('b')).toBe(0);
+    expect(await uses('b')).toBe(0);
     // Gravar só aceita chave de CPF.
     await adminDb.runTransaction(async tx => {
       consumeCouponUse(tx, 'BEMVINDO', 'c', ['email_x']);
@@ -140,11 +140,11 @@ describe('limite do cupom por cliente, cruzando contas', () => {
     db.docs.set('users/b', { cpf: '52998224725' });
     await use('a');
     await releaseCouponUse('BEMVINDO', 'a');
-    expect(await usos('b')).toBe(0);
-    expect(await usos('a')).toBe(0);
+    expect(await uses('b')).toBe(0);
+    expect(await uses('a')).toBe(0);
     expect(db.docs.get('coupons/BEMVINDO')?.usedCount).toBe(0);
     await releaseCouponUse('BEMVINDO', 'a');
-    expect(await usos('b')).toBe(0);
+    expect(await uses('b')).toBe(0);
     expect(db.docs.get('coupons/BEMVINDO')?.usedCount).toBe(0);
   });
 });

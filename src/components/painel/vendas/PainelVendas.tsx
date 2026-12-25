@@ -7,18 +7,18 @@ import { IconArrowRight, IconCalendar, IconCard, IconProducts, IconReceipt } fro
 import { Rolling } from '@/components/ui/Rolling';
 import { Thumb } from '@/components/ui/Thumb';
 import { useVendasDoPeriodo } from '@/lib/hooks/useVendasDoPeriodo';
-import { msDaVenda, resumoVendas, type ResumoVendas } from '@/lib/orders/relatorio';
+import { saleMs, salesSummary, type SalesSummary } from '@/lib/orders/relatorio';
 import {
-  deslocarPeriodo,
-  diasEntre,
-  ehAno,
-  formasDePagamento,
-  melhorFatia,
-  pecaMaisVendida,
-  pedidosDoPeriodo,
-  ultimaVenda,
-  vendasPorFatia,
-  type Periodo,
+  shiftPeriod,
+  daysBetween,
+  isYearPeriod,
+  paymentMethods,
+  bestSlice,
+  findTopPiece,
+  ordersInPeriod,
+  latestSale,
+  salesBySlice,
+  type Period,
 } from '@/lib/orders/vendasPeriodo';
 import { plural } from '@/lib/shared/plural';
 import { diaBr, formatCurrency } from '@/lib/utils/format';
@@ -46,7 +46,7 @@ interface Props {
   /** Dia de hoje em Brasília (AAAA-MM-DD). */
   dia: string;
   /** Vendas de hoje, já contadas pela página. */
-  hoje: ResumoVendas;
+  hoje: SalesSummary;
 }
 
 /**
@@ -87,15 +87,14 @@ export function SalesPanel({ aoVivo, dia, hoje }: Props) {
   if (!v.dados) return <SalesSkeleton />;
 
   const { periodo } = v.dados;
-  const isYear = ehAno(periodo);
+  const isYear = isYearPeriod(periodo);
   const isCurrent = periodo === (isYear ? currentYear : currentMonth);
-  const currentOrders = pedidosDoPeriodo(v.dados.atual, periodo);
-  const summary = resumoVendas(currentOrders);
-  const slices = vendasPorFatia(currentOrders, periodo);
-  const previous = deslocarPeriodo(periodo, -1);
-  const previousSlices = vendasPorFatia(pedidosDoPeriodo(v.dados.anterior, previous), previous);
-  const lastYear =
-    v.dados.anoPassado && resumoVendas(pedidosDoPeriodo(v.dados.anoPassado, deslocarPeriodo(periodo, -12)));
+  const currentOrders = ordersInPeriod(v.dados.atual, periodo);
+  const summary = salesSummary(currentOrders);
+  const slices = salesBySlice(currentOrders, periodo);
+  const previous = shiftPeriod(periodo, -1);
+  const previousSlices = salesBySlice(ordersInPeriod(v.dados.anterior, previous), previous);
+  const lastYear = v.dados.anoPassado && salesSummary(ordersInPeriod(v.dados.anoPassado, shiftPeriod(periodo, -12)));
   const comparison = comparisonPhrase({
     periodo,
     ehAtual: isCurrent,
@@ -112,7 +111,7 @@ export function SalesPanel({ aoVivo, dia, hoje }: Props) {
   const canGoBack = !!first && v.pedido > (isYear ? first.slice(0, 4) : first);
   const canGoForward = v.pedido < currentPeriod;
 
-  const lastSale = ultimaVenda([...aoVivo, ...v.ultimosPagos]);
+  const lastSale = latestSale([...aoVivo, ...v.ultimosPagos]);
   const todayIndex = isYear ? Number(dia.slice(5, 7)) - 1 : Number(dia.slice(8, 10)) - 1;
   const lastIndex = isCurrent ? todayIndex : slices.length - 1;
 
@@ -137,7 +136,7 @@ export function SalesPanel({ aoVivo, dia, hoje }: Props) {
               <button
                 key={label}
                 type="button"
-                aria-pressed={ehAno(v.pedido) === byYear}
+                aria-pressed={isYearPeriod(v.pedido) === byYear}
                 onClick={() =>
                   v.irPara(
                     byYear
@@ -163,19 +162,14 @@ export function SalesPanel({ aoVivo, dia, hoje }: Props) {
         <div className="panel-card min-w-0 p-5 sm:p-6">
           {!noSalesYet && (
             <div className="-mx-2 -mt-2 mb-3 flex flex-wrap items-center gap-x-1">
-              <PeriodArrow lado="antes" destino={deslocarPeriodo(v.pedido, -1)} ativo={canGoBack} irPara={v.irPara} />
+              <PeriodArrow lado="antes" destino={shiftPeriod(v.pedido, -1)} ativo={canGoBack} irPara={v.irPara} />
               <p
                 aria-live="polite"
                 className="min-w-0 flex-1 truncate text-center text-[16px] font-semibold text-ink sm:flex-none sm:px-2"
               >
                 {capitalize(periodName(v.pedido))}
               </p>
-              <PeriodArrow
-                lado="depois"
-                destino={deslocarPeriodo(v.pedido, 1)}
-                ativo={canGoForward}
-                irPara={v.irPara}
-              />
+              <PeriodArrow lado="depois" destino={shiftPeriod(v.pedido, 1)} ativo={canGoForward} irPara={v.irPara} />
               {v.pedido !== currentPeriod && (
                 <button
                   type="button"
@@ -314,9 +308,9 @@ function PeriodArrow({
   irPara,
 }: {
   lado: 'antes' | 'depois';
-  destino: Periodo;
+  destino: Period;
   ativo: boolean;
-  irPara: (p: Periodo) => void;
+  irPara: (p: Period) => void;
 }) {
   return (
     <button
@@ -345,13 +339,13 @@ function PeriodArrow({
 
 interface HighlightsProps {
   pedidos: Order[];
-  fatias: ReturnType<typeof vendasPorFatia>;
-  resumo: ResumoVendas;
-  periodo: Periodo;
+  fatias: ReturnType<typeof salesBySlice>;
+  resumo: SalesSummary;
+  periodo: Period;
   ehAtual: boolean;
   ultima: Order | null;
   dia: string;
-  anoPassado: ResumoVendas | null;
+  anoPassado: SalesSummary | null;
 }
 
 /**
@@ -360,13 +354,13 @@ interface HighlightsProps {
  * ainda ajudam: a última venda, o mesmo mês do ano passado e uma dica.
  */
 function Highlights({ pedidos, fatias, resumo, periodo, ehAtual, ultima, dia, anoPassado }: HighlightsProps) {
-  const isYear = ehAno(periodo);
-  const topPiece = pecaMaisVendida(pedidos);
+  const isYear = isYearPeriod(periodo);
+  const topPiece = findTopPiece(pedidos);
   const daysWithSales = fatias.filter(f => f.orders > 0).length;
-  const best = daysWithSales >= 2 ? melhorFatia(fatias) : null;
-  const payment = resumo.orders >= 2 ? formasDePagamento(pedidos) : null;
+  const best = daysWithSales >= 2 ? bestSlice(fatias) : null;
+  const payment = resumo.orders >= 2 ? paymentMethods(pedidos) : null;
   const few = resumo.orders < 3;
-  const daysSinceLast = ultima ? diasEntre(new Date(msDaVenda(ultima)), new Date(`${dia}T12:00:00-03:00`)) : null;
+  const daysSinceLast = ultima ? daysBetween(new Date(saleMs(ultima)), new Date(`${dia}T12:00:00-03:00`)) : null;
   const periodLabel = periodName(periodo, !ehAtual);
 
   return (
@@ -459,7 +453,7 @@ function Highlights({ pedidos, fatias, resumo, periodo, ehAtual, ultima, dia, an
                 <span className="block text-[14px] text-mid">A última venda</span>
                 <span className="block text-[16px] font-semibold text-ink">
                   {capitalize(howLongAgo(daysSinceLast))}
-                  {daysSinceLast > 1 ? `, em ${dayInWords(diaBr(new Date(msDaVenda(ultima))), false)}` : ''}
+                  {daysSinceLast > 1 ? `, em ${dayInWords(diaBr(new Date(saleMs(ultima))), false)}` : ''}
                 </span>
                 <span className="block truncate text-[15px] text-mid">
                   {ultima.items[0]?.productName}
@@ -482,7 +476,7 @@ function Highlights({ pedidos, fatias, resumo, periodo, ehAtual, ultima, dia, an
               </RoundIcon>
             }
             rotulo="Um ano atrás"
-            titulo={`${capitalize(periodName(deslocarPeriodo(periodo, -12)))}: ${formatCurrency(anoPassado.revenue)}`}
+            titulo={`${capitalize(periodName(shiftPeriod(periodo, -12)))}: ${formatCurrency(anoPassado.revenue)}`}
             frase={`${anoPassado.orders === 1 ? 'Foi 1 pedido' : `Foram ${anoPassado.orders} pedidos`} nesse mês.`}
           />
         )}

@@ -8,7 +8,7 @@
  *  - devolveu só parte: o valor das peças (com o desconto do pedido
  *    distribuído) volta por fora, por PIX, e a equipe registra no painel.
  */
-import { pagoPorFora } from '@/lib/orders/custosInternos';
+import { paidOutside } from '@/lib/orders/custosInternos';
 
 interface ItemPedido {
   sku: string;
@@ -55,7 +55,7 @@ export function cobrancaAbacate(
   p: Pagamento | undefined,
 ): { ok: true; kind: 'transparent' | 'checkout'; chargeId: string; sandbox: boolean } | { ok: false; motivo: string } {
   if (!p?.paidAt) return { ok: false, motivo: 'O pedido não consta como pago.' };
-  if (pagoPorFora(p)) return { ok: false, motivo: 'O pedido foi pago por fora da AbacatePay.' };
+  if (paidOutside(p)) return { ok: false, motivo: 'O pedido foi pago por fora da AbacatePay.' };
   // Cartão no próprio site (card_) e PIX são cobranças transparentes;
   // cartão pela página da AbacatePay é um checkout (bill_).
   const transparentCard = p.method === 'card' && !!p.txId?.startsWith('card_');

@@ -46,7 +46,7 @@ vi.mock('@/lib/orders/couponUsage', () => ({
 }));
 vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
 
-const { orderCpfHash, reserveStockAndCreateOrder, deliveryFields, custosDoFrete } = await import('./placeOrder');
+const { orderCpfHash, reserveStockAndCreateOrder, deliveryFields, shippingCosts } = await import('./placeOrder');
 const { customerCouponKeys } = await import('@/lib/orders/couponUsage');
 
 const cart = {
@@ -93,9 +93,9 @@ describe('cpfHash no pedido novo', () => {
   });
 
   it('custo real do frete vai para os custos internos, na mesma transação', async () => {
-    const custosDoc = { custos: true };
+    const costsDoc = { custos: true };
     const orderRef = {
-      collection: (c: string) => ({ doc: (d: string) => (c === 'interno' && d === 'custos' ? custosDoc : null) }),
+      collection: (c: string) => ({ doc: (d: string) => (c === 'interno' && d === 'custos' ? costsDoc : null) }),
     };
     await reserveStockAndCreateOrder({
       uid: 'u',
@@ -107,7 +107,7 @@ describe('cpfHash no pedido novo', () => {
       maxReservedUnits: 30,
     });
     expect(state.written).toEqual({ userId: 'u' });
-    expect(state.sets).toContainEqual([custosDoc, { realPriceCents: 2500 }]);
+    expect(state.sets).toContainEqual([costsDoc, { realPriceCents: 2500 }]);
   });
 
   it('campos de entrega do pedido não levam o custo real nem o quoteId', () => {
@@ -131,7 +131,7 @@ describe('cpfHash no pedido novo', () => {
       uberSandbox: false,
     });
     expect(f.selectedShipping).not.toHaveProperty('quoteId');
-    expect(custosDoFrete(choice)).toEqual({ realPriceCents: 1800 });
+    expect(shippingCosts(choice)).toEqual({ realPriceCents: 1800 });
   });
 
   it('reusa a chave do cupom sem ler o perfil de novo', async () => {

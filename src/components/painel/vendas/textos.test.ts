@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Fatia } from '@/lib/orders/vendasPeriodo';
+import type { Slice } from '@/lib/orders/vendasPeriodo';
 
 import { dayInWords, comparisonPhrase, howLongAgo, periodName, ordersAndValue, periodTitle } from './textos';
 
@@ -8,7 +8,7 @@ import { dayInWords, comparisonPhrase, howLongAgo, periodName, ordersAndValue, p
 const clean = (s: string | null) => s?.replace(/\s/g, ' ') ?? null;
 
 /** Novembro com vendas nos dias 10 (R$ 300) e 28 (R$ 500). */
-const november: Fatia[] = Array.from({ length: 30 }, (_, i) => ({
+const november: Slice[] = Array.from({ length: 30 }, (_, i) => ({
   chave: `2026-11-${String(i + 1).padStart(2, '0')}`,
   revenue: i === 9 ? 30000 : i === 27 ? 50000 : 0,
   orders: i === 9 || i === 27 ? 1 : 0,
@@ -50,7 +50,7 @@ describe('fraseDeComparacao', () => {
   });
 
   it('ano de hoje compara com o ano anterior até o mesmo mês', () => {
-    const lastYear: Fatia[] = Array.from({ length: 12 }, (_, i) => ({
+    const lastYear: Slice[] = Array.from({ length: 12 }, (_, i) => ({
       chave: `2025-${String(i + 1).padStart(2, '0')}`,
       revenue: 10000,
       orders: 1,

@@ -11,12 +11,12 @@
  */
 import type { DocumentReference } from 'firebase-admin/firestore';
 
-import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
+import { COSTS_COLLECTION, COSTS_DOC } from '@/lib/orders/constants';
 import type { CustosTroca } from '@/lib/returns/types';
 
 /** Documento de custos de uma troca (Admin SDK). */
 export function custosTrocaRef(returnRef: DocumentReference): DocumentReference {
-  return returnRef.collection(CUSTOS_COLLECTION).doc(CUSTOS_DOC);
+  return returnRef.collection(COSTS_COLLECTION).doc(COSTS_DOC);
 }
 
 /** O que vai para os custos internos quando o entregador é chamado. */

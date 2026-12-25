@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { RefundedMoney } from '@/components/painel/DinheiroDevolvido';
 import { ReturnInvoices } from '@/components/painel/NotasDevolucao';
 import { RiskCard } from '@/components/painel/RiskCard';
-import { pagoPorFora } from '@/lib/orders/custosInternos';
+import { paidOutside } from '@/lib/orders/custosInternos';
 
 import { formatDateTime } from './orderLabels';
 import type { OrderPageModel } from './orderModel';
@@ -74,7 +74,7 @@ export function OrderAlerts({ f }: { f: OrderPageModel }) {
             >
               {cancellingOrder
                 ? 'Cancelando…'
-                : order.payment.paidAt && !pagoPorFora(order.payment)
+                : order.payment.paidAt && !paidOutside(order.payment)
                   ? 'Cancelar e estornar'
                   : 'Cancelar pedido'}
             </button>

@@ -10,7 +10,7 @@ import { SalesPanel } from '@/components/painel/vendas/PainelVendas';
 import { useAuth } from '@/components/providers/AuthContext';
 import { IconBox, IconMoney, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
-import { STATUS_PAGOS, vendasHojeEMes } from '@/lib/orders/relatorio';
+import { PAID_STATUSES, salesTodayAndMonth } from '@/lib/orders/relatorio';
 import { diaBr, formatCurrency, formatQuando, inicioDoMesBr } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
@@ -112,7 +112,7 @@ export default function PanelDashboard() {
     const unsubMonthly = onSnapshot(
       query(
         collection(db, 'orders'),
-        where('status', 'in', [...STATUS_PAGOS]),
+        where('status', 'in', [...PAID_STATUSES]),
         where(
           'payment.paidAt',
           '>=',
@@ -187,7 +187,7 @@ export default function PanelDashboard() {
   // e devolução parcial desconta da receita. "Hoje" é pelo dia do pagamento.
   // A consulta do mês novo pode chegar depois da virada: o filtro pelo dia
   // guardado tira o mês passado da conta enquanto isso.
-  const { hoje } = vendasHojeEMes(monthly, new Date(`${day}T12:00:00-03:00`));
+  const { hoje } = salesTodayAndMonth(monthly, new Date(`${day}T12:00:00-03:00`));
 
   const waiting = pending.filter(o => o.status === 'pending_payment').length;
   const needAction = pending.filter(o => o.status === 'paid').length;

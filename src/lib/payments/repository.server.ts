@@ -4,7 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
 import { isExtraCharge } from '@/lib/orders/extraCharge';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { COLLECTIONS } from '@/lib/platform/collections';
 
@@ -59,7 +59,7 @@ export async function recordChargeRefunded(
         tx.update(ref, {
           'payment.duplicateRefundedTxIds': FieldValue.arrayUnion(chargeId),
           updatedAt: FieldValue.serverTimestamp(),
-          ...timelineNoPedido(tx, ref, {
+          ...timelineOnOrder(tx, ref, {
             status: o.status,
             at: new Date().toISOString(),
             note: `Cobrança em dobro estornada (id ${chargeId.slice(-8)}). O pedido continua pago.`,
@@ -76,7 +76,7 @@ export async function recordChargeRefunded(
       'payment.refundedBy': 'abacatepay',
       'payment.refundChargeId': chargeId,
       updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, ref, {
+      ...timelineOnOrder(tx, ref, {
         status: o.status,
         at: new Date().toISOString(),
         note: `Estorno confirmado pela AbacatePay${reason && reason !== 'Refund completed' ? ` · ${reason.slice(0, 200)}` : ''}`,
@@ -127,7 +127,7 @@ export function recordDisputeState(
           }
         : {}),
       updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, ref, {
+      ...timelineOnOrder(tx, ref, {
         status: o.status,
         at: new Date().toISOString(),
         note: `${label}${extra ? ` (cobrança em dobro, id ${chargeId.slice(-8)})` : ''}${reason && reason !== 'Dispute created' ? ` · ${reason.slice(0, 200)}` : ''}`,
@@ -143,7 +143,7 @@ export async function noteCardProcessing(orderId: string, at: string) {
   const b = adminDb.batch();
   b.update(orderRef, {
     updatedAt: at,
-    ...timelineNoPedido(b, orderRef, {
+    ...timelineOnOrder(b, orderRef, {
       status: 'payment_processing',
       at,
       note: 'Cartão em análise: sem resposta imediata da AbacatePay',

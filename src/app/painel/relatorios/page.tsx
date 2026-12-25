@@ -3,17 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { IconMoney, IconBox, IconReceipt, IconTrophy, IconTruck, IconReports, IconAlert } from '@/components/ui/Icon';
-import { buscarPedidosPagos } from '@/lib/orders/pedidosPagos';
+import { fetchPaidOrders } from '@/lib/orders/pedidosPagos';
 import { refundedCents } from '@/lib/orders/refunded';
 import {
   csvCell,
-  intervaloDoPeriodoBr,
-  msDaVenda,
-  nomeDoMesBr,
-  partesDoPedido,
-  resumoVendas,
-  type PeriodoRelatorio,
-  type ResumoVendas,
+  periodRangeBr,
+  saleMs,
+  monthNameBr,
+  orderParts,
+  salesSummary,
+  type ReportPeriod,
+  type SalesSummary,
 } from '@/lib/orders/relatorio';
 import { downloadBlob } from '@/lib/shared/download';
 import { centsToInput } from '@/lib/shared/parseBRL';
@@ -22,11 +22,11 @@ import { carrierNameVendor, type CarrierKey } from '@/lib/shipping/carriers';
 import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
-type Period = PeriodoRelatorio;
+type Period = ReportPeriod;
 // Faturamento separado (produtos, frete, descontos): frete é repassado à
 // transportadora, então "Faturamento" sozinho fazia a loja parecer vender
 // mais do que vende.
-type Stats = ResumoVendas & {
+type Stats = SalesSummary & {
   rows: Order[];
   byCarrier: Array<{ name: string; count: number }>;
 };
@@ -43,9 +43,9 @@ const PERIODS: Array<{ id: Period; label: string; arquivo: string; span: string 
 
 /** "em dezembro, até hoje", "em novembro", "nos últimos 7 dias". */
 function periodPhrase(p: Period): string {
-  const { inicio } = intervaloDoPeriodoBr(p);
-  if (p === 'mes') return `em ${nomeDoMesBr(inicio)}, até hoje`;
-  if (p === 'mesPassado') return `em ${nomeDoMesBr(inicio)}`;
+  const { inicio } = periodRangeBr(p);
+  if (p === 'mes') return `em ${monthNameBr(inicio)}, até hoje`;
+  if (p === 'mesPassado') return `em ${monthNameBr(inicio)}`;
   return `nos últimos ${PERIODS.find(x => x.id === p)!.label}`;
 }
 
@@ -77,10 +77,10 @@ function exportCsv(rows: Order[], fileName: string) {
     'Devolvido (R$)',
   ];
   const lines = rows.map(o => {
-    const parts = partesDoPedido(o);
+    const parts = orderParts(o);
     return [
       o.id.slice(-8).toUpperCase(),
-      formatTsDateTime(new Date(msDaVenda(o))),
+      formatTsDateTime(new Date(saleMs(o))),
       STATUS_PT[o.status] ?? o.status,
       o.payment?.method === 'card' ? 'Cartão' : 'PIX',
       o.items.map(i => `${i.quantity}x ${i.productName}`).join(' + '),
@@ -117,8 +117,8 @@ export default function ReportsPage() {
       // Venda conta pelo dia do PAGAMENTO, como no Início. Antes o período
       // era pelo createdAt: um PIX gerado no dia 31 e pago no dia 1º caía
       // em meses diferentes nas duas telas.
-      const { inicio, fim } = intervaloDoPeriodoBr(period);
-      const orders = await buscarPedidosPagos(inicio, fim);
+      const { inicio, fim } = periodRangeBr(period);
+      const orders = await fetchPaidOrders(inicio, fim);
 
       const carrierMap: Record<string, number> = {};
       for (const order of orders) {
@@ -132,7 +132,7 @@ export default function ReportsPage() {
 
       if (requestId !== requestRef.current) return;
       setStats({
-        ...resumoVendas(orders),
+        ...salesSummary(orders),
         rows: orders,
         byCarrier: Object.entries(carrierMap)
           .map(([name, count]) => ({ name, count }))

@@ -9,10 +9,10 @@
 import { FieldValue, type DocumentReference, type SetOptions } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { custosRef } from '@/lib/orders/custosInternos';
-import { separarTimeline, type EventoTimeline } from '@/lib/orders/timelineInterna';
+import { costsRef } from '@/lib/orders/custosInternos';
+import { splitTimeline, type TimelineEvent } from '@/lib/orders/timelineInterna';
 
-interface Gravador {
+interface Writer {
   set(ref: DocumentReference, data: Record<string, unknown>, opts: SetOptions): unknown;
 }
 
@@ -20,19 +20,19 @@ interface Gravador {
  * Grava a parte da equipe com `w` e devolve o campo timeline do pedido
  * (vazio quando o evento é só de operação).
  */
-export function timelineNoPedido(
-  w: Gravador,
+export function timelineOnOrder(
+  w: Writer,
   orderRef: DocumentReference,
-  ...eventos: EventoTimeline[]
+  ...entries: TimelineEvent[]
 ): { timeline?: FieldValue } {
-  const { pedido, interno } = separarTimeline(eventos);
-  if (interno.length) w.set(custosRef(orderRef), { timeline: FieldValue.arrayUnion(...interno) }, { merge: true });
+  const { pedido, interno } = splitTimeline(entries);
+  if (interno.length) w.set(costsRef(orderRef), { timeline: FieldValue.arrayUnion(...interno) }, { merge: true });
   return pedido.length ? { timeline: FieldValue.arrayUnion(...pedido) } : {};
 }
 
 /** Evento avulso (fora de transação): pedido e parte da equipe num batch. */
-export async function anotarTimeline(orderRef: DocumentReference, ...eventos: EventoTimeline[]): Promise<void> {
+export async function addTimeline(orderRef: DocumentReference, ...entries: TimelineEvent[]): Promise<void> {
   const b = adminDb.batch();
-  b.update(orderRef, { updatedAt: FieldValue.serverTimestamp(), ...timelineNoPedido(b, orderRef, ...eventos) });
+  b.update(orderRef, { updatedAt: FieldValue.serverTimestamp(), ...timelineOnOrder(b, orderRef, ...entries) });
   await b.commit();
 }
