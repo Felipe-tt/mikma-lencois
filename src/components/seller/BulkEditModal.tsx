@@ -235,7 +235,7 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
               </p>
               {preview.length > 0 && (
                 <div className="border border-mist overflow-hidden rounded-xl">
-                  <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 bg-warm px-3 py-2 text-[10px] font-bold tracking-[0.12em] text-faint uppercase">
+                  <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 bg-warm px-3 py-2 text-[13px] font-semibold text-faint">
                     <span>Produto</span>
                     <span className="text-right">Loja</span>
                     <span className="text-right">Site</span>

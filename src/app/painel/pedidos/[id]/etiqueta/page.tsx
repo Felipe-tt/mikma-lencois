@@ -120,6 +120,9 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
       </div>
 
       {/* ── Conteúdo impresso ── */}
+      {/* Nota de separação: rótulos em letra normal, como o resto do painel.
+          A etiqueta de recortar e a declaração, mais abaixo, seguem em caixa
+          alta: são papéis do pacote, lidos de relance no balcão dos Correios. */}
       <div className="border border-mist bg-white p-8 text-black print:border-0 print:p-0">
         <div className="mb-4 flex items-start justify-between border-b-2 border-black pb-4">
           <div>
@@ -127,7 +130,7 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
             {STORE_ADDRESS && <p className="mt-0.5 max-w-[280px] text-[11px] text-neutral-600">{STORE_ADDRESS}</p>}
           </div>
           <div className="text-right">
-            <p className="text-[11px] tracking-wide text-neutral-500 uppercase">Pedido</p>
+            <p className="text-[12px] text-neutral-500">Pedido</p>
             <p className="text-lg leading-tight font-bold">#{order.id.slice(-8).toUpperCase()}</p>
             <p className="mt-1 text-[11px] text-neutral-500">{fmtDate(order.createdAt)}</p>
           </div>
@@ -135,7 +138,7 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
 
         <div className="mb-6 grid grid-cols-2 gap-6">
           <div>
-            <p className="mb-1.5 text-[10px] font-bold tracking-wide text-neutral-500 uppercase">Destinatário</p>
+            <p className="mb-1.5 text-[12px] font-semibold text-neutral-500">Destinatário</p>
             <p className="text-[14px] font-bold">{customer?.name || 'Cliente'}</p>
             <p className="mt-0.5 text-[13px]">
               {order.address.street}, {order.address.number}
@@ -148,7 +151,7 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
             <p className="mt-0.5 text-[13px] font-semibold">CEP {order.address.cep}</p>
           </div>
           <div>
-            <p className="mb-1.5 text-[10px] font-bold tracking-wide text-neutral-500 uppercase">Envio</p>
+            <p className="mb-1.5 text-[12px] font-semibold text-neutral-500">Envio</p>
             <p className="text-[13px]">
               {order.delivery.carrier ? carrierNameVendor(order.delivery.carrier) : 'A definir'}
             </p>
@@ -161,12 +164,12 @@ export default function LabelPage({ params }: { params: Promise<{ id: string }> 
           </div>
         </div>
 
-        <p className="mb-2 text-[10px] font-bold tracking-wide text-neutral-500 uppercase">
+        <p className="mb-2 text-[12px] font-semibold text-neutral-500">
           O que embalar, {totalItems} {totalItems === 1 ? 'peça' : 'peças'}
         </p>
         <table className="w-full border-t border-b border-neutral-300 text-[13px]">
           <thead>
-            <tr className="text-left text-[10px] tracking-wide text-neutral-500 uppercase">
+            <tr className="text-left text-[12px] text-neutral-500">
               <th className="py-1.5 font-semibold">Produto</th>
               <th className="py-1.5 font-semibold">Variação</th>
               <th className="py-1.5 text-right font-semibold">Qtd.</th>
