@@ -29,12 +29,12 @@ export function CsvUploadStep({ f }: { f: CsvImportModel }) {
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-paper sm:text-[12px]">
             1
           </span>
-          <h2 className="text-[15px] font-bold tracking-[0.02em] text-ink sm:text-[13px]">Suba o CSV</h2>
+          <h2 className="text-[15px] font-bold tracking-[0.02em] text-ink sm:text-[13px]">Escolha a planilha</h2>
         </div>
 
         <p className="ml-[30px] max-w-lg text-[15px] text-ink sm:text-[13px]">
-          Aceita qualquer cabeçalho comum (nome, categoria, tamanho, cor, preço, observação, tecido, peso) - não precisa
-          ser um formato específico.
+          Salve a planilha como CSV (no Excel ou no Google Planilhas: Arquivo, Salvar como, CSV). As colunas podem ter
+          qualquer nome comum, como nome, categoria, tamanho, cor, preço, tecido e peso.
         </p>
 
         <div className="mt-4 ml-[30px] flex max-w-sm flex-col gap-3">
@@ -50,7 +50,7 @@ export function CsvUploadStep({ f }: { f: CsvImportModel }) {
             onClick={() => fileInputRef.current?.click()}
             className="btn-primary min-h-12 self-start px-6 text-[15px] font-semibold"
           >
-            Enviar CSV
+            Escolher planilha
           </button>
           {csvFileName && !csvError && (
             <p className="text-[13px] text-faint sm:text-[12px]">
@@ -59,16 +59,17 @@ export function CsvUploadStep({ f }: { f: CsvImportModel }) {
           )}
           {csvError && (
             <div className="border flex items-start gap-2 rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-700 sm:text-[12px]">
-              <IconAlert size={12} className="mt-0.5 shrink-0" /> {csvError}
+              <IconAlert size={15} className="mt-0.5 shrink-0" /> {csvError}
             </div>
           )}
         </div>
 
         {staging.length > 0 && (
           <div className="mt-5">
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <p className="text-[15px] font-semibold text-ink sm:text-[12px]">
-                {staging.length} linha{staging.length !== 1 ? 's' : ''} pra revisar antes de salvar
+                {staging.length === 1 ? '1 produto para conferir' : `${staging.length} produtos para conferir`} antes de
+                salvar
               </p>
               <button
                 onClick={saveStagingAsDrafts}
@@ -177,10 +178,10 @@ export function CsvUploadStep({ f }: { f: CsvImportModel }) {
                       <td className="p-1.5 text-center">
                         <button
                           onClick={() => removeStaging(idx)}
-                          aria-label="Remover linha"
-                          className="text-faint hover:text-red-600"
+                          aria-label={`Tirar ${it.name || 'esta linha'} da lista`}
+                          className="inline-flex size-11 items-center justify-center rounded-lg text-faint transition-colors hover:bg-red-50 hover:text-red-600"
                         >
-                          <IconX size={13} />
+                          <IconX size={16} />
                         </button>
                       </td>
                     </tr>

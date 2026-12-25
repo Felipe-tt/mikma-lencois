@@ -17,6 +17,9 @@ export const BADGES: Record<string, string> = {
   delivered: 'badge-delivered',
   cancelled: 'badge-cancelled',
 };
+// A situação escrita normal ("Aguardando pagamento"), sem caixa alta
+// espaçada do selo padrão: lê-se como frase, não como etiqueta de sistema.
+export const BADGE_TEXT = '!text-[12px] !font-medium !tracking-normal !normal-case';
 export const LABELS: Record<string, string> = {
   pending_payment: 'Aguardando pagamento',
   payment_expired: 'PIX expirado',
@@ -32,7 +35,7 @@ function pendingMessage(order: Order): string {
   if (hasValidPix(order)) {
     return 'Este pedido está aguardando pagamento. O PIX ainda vale: abra para pagar ou cancele se não quiser mais.';
   }
-  return 'Este pedido está aguardando pagamento. Gere o PIX para pagar ou cancele se não quiser mais.';
+  return 'Este pedido está aguardando pagamento. Toque em Pagar agora para gerar o PIX, ou cancele se não quiser mais.';
 }
 
 /** Um link de avaliação por produto do pedido entregue. */

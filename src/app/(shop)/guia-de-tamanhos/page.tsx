@@ -33,9 +33,7 @@ export default async function SizeGuidePage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
-      <p className="mb-4 text-center text-[11px] font-semibold tracking-[0.25em] text-faint uppercase">
-        Guia de tamanhos
-      </p>
+      <p className="mb-3 text-center text-[13px] text-faint">Guia de tamanhos</p>
       <h1 className="font-display mb-4 text-center text-[clamp(2rem,6vw,3.2rem)] leading-[1.05] font-normal tracking-[-0.02em] text-ink">
         Qual lençol é o certo pro seu colchão?
       </h1>

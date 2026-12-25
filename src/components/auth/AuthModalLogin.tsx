@@ -119,7 +119,7 @@ export function LoginForm({
 
       <div className="my-5 flex items-center gap-3">
         <div className="divider flex-1" />
-        <span className="text-xs tracking-wider text-faint uppercase">ou</span>
+        <span className="text-[12.5px] text-faint">ou</span>
         <div className="divider flex-1" />
       </div>
       <div className="flex flex-col gap-3">

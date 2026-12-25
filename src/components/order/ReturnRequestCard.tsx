@@ -4,6 +4,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
+import { IconArrowRightShort } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
 import {
@@ -252,18 +253,7 @@ export function ReturnRequestCard({
         </button>
       );
     }
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="border border-mist w-full rounded-2xl p-4 text-left transition-[border-color,transform] duration-150 hover:border-ink active:scale-[0.99]"
-      >
-        <span className="block text-[14px] font-semibold text-ink">Pedir troca ou devolução</span>
-        <span className="mt-0.5 block text-[12.5px] text-mid">
-          Até {ddmm(windowInfo.trocaAte)}, com as peças sem lavar e sem usar.
-        </span>
-      </button>
-    );
+    return <OpenRequestButton until={ddmm(windowInfo.trocaAte)} onOpen={() => setOpen(true)} />;
   }
 
   return (
@@ -408,5 +398,26 @@ export function ReturnRequestCard({
         </button>
       )}
     </section>
+  );
+}
+
+/** Cartão fechado: a seta diz que ele abre algo (sem ela parecia só um aviso). */
+function OpenRequestButton({ until, onOpen }: { until: string; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="border border-mist group flex w-full items-center gap-3 rounded-2xl p-4 text-left transition-[border-color,transform] duration-150 hover:border-ink active:scale-[0.99] motion-reduce:active:scale-100"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-semibold text-ink">Pedir troca ou devolução</span>
+        <span className="mt-0.5 block text-[12.5px] text-mid">Até {until}, com as peças sem lavar e sem usar.</span>
+      </span>
+      <IconArrowRightShort
+        size={14}
+        strokeLinejoin="miter"
+        className="shrink-0 text-faint transition-[transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-ink"
+      />
+    </button>
   );
 }

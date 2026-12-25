@@ -25,7 +25,7 @@ import { carrierName } from '@/lib/shipping/carriers';
 import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
-import { BADGES, LABELS, OrdersHelp, PendingActions, ReviewLinks } from './OrdersListParts';
+import { BADGES, BADGE_TEXT, LABELS, OrdersHelp, PendingActions, ReviewLinks } from './OrdersListParts';
 
 /** Pedidos por vez: antes vinham todos os da conta, a cada abertura. */
 const PAGE = 20;
@@ -242,13 +242,15 @@ export default function OrdersPage() {
                         </p>
                         {/* No celular o selo vai embaixo: do lado ele quebrava
                           em duas linhas e espremia a data. */}
-                        <span className={`${BADGES[order.status] ?? 'badge'} mt-2.5 whitespace-nowrap sm:!hidden`}>
+                        <span
+                          className={`${BADGES[order.status] ?? 'badge'} ${BADGE_TEXT} mt-2.5 whitespace-nowrap sm:!hidden`}
+                        >
                           {LABELS[order.status] ?? 'Em andamento'}
                         </span>
                       </div>
                     </div>
                     <span
-                      className={`${BADGES[order.status] ?? 'badge'} !hidden shrink-0 whitespace-nowrap sm:!inline-flex`}
+                      className={`${BADGES[order.status] ?? 'badge'} ${BADGE_TEXT} !hidden shrink-0 whitespace-nowrap sm:!inline-flex`}
                     >
                       {LABELS[order.status] ?? 'Em andamento'}
                     </span>

@@ -205,12 +205,13 @@ export function TypedCodeForm({
         enterKeyHint="done"
         className="border border-mist bg-paper h-14 min-w-0 flex-1 rounded-2xl px-4 font-mono !text-[18px] tracking-wider text-ink uppercase placeholder:font-sans placeholder:text-[15.5px] placeholder:tracking-normal placeholder:text-faint placeholder:normal-case focus:border-ink focus:outline-none"
       />
+      {/* Com texto, não só a seta: sozinha, a seta não dizia o que fazia. */}
       <button
         type="submit"
-        aria-label="Conferir o código"
-        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-ink text-paper transition-colors hover:bg-ink/80"
+        className="flex h-14 shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-ink px-4 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97]"
       >
-        <IconArrowRight size={22} />
+        Confirmar
+        <IconArrowRight size={18} />
       </button>
     </form>
   );

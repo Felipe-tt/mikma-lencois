@@ -237,7 +237,7 @@ export function PanelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => voi
               type="button"
               onClick={onClose}
               aria-label="Fechar menu"
-              className="-mr-1.5 flex h-10 w-10 items-center justify-center rounded-xl text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
+              className="-mr-1.5 flex h-12 w-12 items-center justify-center rounded-xl text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
             >
               <IconClose strokeLinejoin="miter" />
             </button>

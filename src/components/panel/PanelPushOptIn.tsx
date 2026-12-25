@@ -75,7 +75,7 @@ export function PanelPushOptIn() {
       <button
         onClick={handleEnable}
         disabled={status === 'loading' || status === 'done'}
-        className="min-h-9 shrink-0 rounded-full bg-clay px-3.5 text-[15px] font-semibold text-paper disabled:opacity-60 sm:text-[12px]"
+        className="min-h-12 shrink-0 rounded-full bg-clay px-4 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay-d active:scale-[0.97] disabled:opacity-60 sm:min-h-9 sm:px-3.5 sm:text-[12px]"
       >
         {status === 'done' ? 'Ativado ✓' : status === 'loading' ? 'Ativando…' : 'Ativar'}
       </button>
@@ -84,7 +84,7 @@ export function PanelPushOptIn() {
         onClick={handleDismiss}
         aria-label="Agora não"
         title="Agora não"
-        className="-mr-2 flex size-9 shrink-0 items-center justify-center rounded-full text-faint hover:bg-warm hover:text-mid"
+        className="-mr-3 flex size-12 shrink-0 items-center justify-center rounded-full text-faint hover:bg-warm hover:text-mid sm:-mr-2 sm:size-9"
       >
         <svg
           aria-hidden="true"

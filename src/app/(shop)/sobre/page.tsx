@@ -130,10 +130,7 @@ export default async function AboutPage() {
         </div>
         <div className="container-shop relative z-10 pt-24 pb-16 sm:pt-36 sm:pb-24 lg:pt-44 lg:pb-28">
           <div className="flex max-w-2xl animate-fade-up flex-col gap-6">
-            <p className="flex items-center gap-3 text-[10px] font-semibold tracking-[0.26em] text-paper/70 uppercase">
-              <span className="h-px w-8 bg-clay-l" aria-hidden="true" />
-              Sobre nós
-            </p>
+            <p className="text-[14px] text-paper/75">Sobre nós</p>
             <h1 className="font-display leading-[1.02] font-normal tracking-[-0.02em]">
               <span className="block text-[2.8rem] text-paper sm:text-6xl lg:text-[5.5rem]">{heroLine1}</span>
               <em className="mt-1 block text-[1.9rem] text-clay-l sm:text-4xl lg:text-[3.4rem]">{heroLine2}</em>
