@@ -6,7 +6,7 @@ import { useState, useEffect, useRef } from 'react';
 import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useAuthModal } from '@/components/providers/AuthModalContext';
-import { IconAlert, IconLock, IconX } from '@/components/ui/Icon';
+import { IconAlert, IconX } from '@/components/ui/Icon';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { retypePassword } from '@/lib/auth/retypePassword';
@@ -281,10 +281,9 @@ export function AuthModal() {
             favoritar...): sem isso a pessoa via só "Entrar" e não ligava
             o pedido de login ao botão que tinha tocado. */}
         {reason && mode !== 'forgot' && (
-          <p className="-mt-1 mb-5 inline-flex items-center gap-2 rounded-full bg-clay/10 px-3.5 py-1.5 text-[12.5px] leading-snug font-medium text-clay">
-            <IconLock size={13} strokeWidth={2} className="shrink-0" />
-            {reason}
-          </p>
+          // Frase simples acima do título, sem pílula nem cadeado: é um
+          // recado ("Entre para salvar nos favoritos."), não um selo.
+          <p className="-mt-1 mb-4 text-[13.5px] leading-snug text-mid">{reason}</p>
         )}
 
         {/* Carrinho e compra: dá para seguir sem criar conta (convidado). */}
@@ -312,7 +311,7 @@ export function AuthModal() {
                 {guestError}
               </p>
             )}
-            <div className="mt-6 flex items-center gap-3 text-[11px] tracking-[0.14em] text-faint uppercase">
+            <div className="mt-6 flex items-center gap-3 text-[12.5px] text-faint">
               <span className="h-px flex-1 bg-mist" />
               ou entre na sua conta
               <span className="h-px flex-1 bg-mist" />
