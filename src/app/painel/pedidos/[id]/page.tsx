@@ -39,6 +39,7 @@ import {
   IconX,
   IconPrint,
   IconExchange,
+  IconChevronDown,
 } from '@/components/ui/Icon';
 import { InfoRow } from '@/components/ui/InfoRow';
 import { SwapText } from '@/components/ui/SwapText';
@@ -199,24 +200,8 @@ function formatDateTime(value: unknown): string {
 
 /** Seta dos blocos que abrem e fecham. O "⌄" de texto ficava alto, fora do
  *  centro da linha, e cada fonte desenhava de um jeito. */
-function Chevron({ className = '' }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={`text-faint transition-transform duration-200 ease-out group-open:rotate-180 motion-reduce:transition-none ${className}`}
-    >
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  );
-}
+const SETA =
+  'text-faint transition-transform duration-200 ease-out group-open:rotate-180 motion-reduce:transition-none';
 
 // Caminho normal de um pedido, do pagamento à entrega.
 const PASSOS: Array<{ status: Order['status']; label: string }> = [
@@ -1913,7 +1898,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           <details className="group border-t border-warm">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[15px] font-medium text-mid sm:text-[13px]">
               Mais dados do cliente
-              <Chevron />
+              <IconChevronDown size={14} strokeWidth={2} className={SETA} />
             </summary>
             {customer ? (
               <>
@@ -2043,7 +2028,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                 {timelineLabel(timeline[0].status, order)}, {quando(timeline[0].at)}
               </span>
             )}
-            <Chevron className="shrink-0" />
+            <IconChevronDown size={14} strokeWidth={2} className={`${SETA} shrink-0`} />
           </summary>
           <div className="px-5 pt-1 pb-4">
             {timeline.length === 0 ? (
@@ -2093,7 +2078,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-5 py-3 select-none">
             <IconMaintenance size={15} className="shrink-0 text-faint" />
             <span className="text-[15px] font-medium text-mid sm:text-[13px]">Informações técnicas</span>
-            <Chevron className="ml-auto" />
+            <IconChevronDown size={14} strokeWidth={2} className={`${SETA} ml-auto`} />
           </summary>
           <div className="px-5 py-1">
             <InfoRow label="ID do pedido" value={order.id} mono />

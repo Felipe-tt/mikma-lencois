@@ -45,6 +45,7 @@ import {
   IconShield,
   IconTrend,
   IconTruck,
+  IconChevronDown,
 } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
@@ -126,18 +127,11 @@ function MaisOpcoes({ desc, children }: { desc: string; children: React.ReactNod
           <span className="block text-[15px] font-bold text-ink">Mais opções</span>
           <span className="mt-0.5 block text-[15px] leading-snug text-mid sm:text-[13px]">{desc}</span>
         </span>
-        <svg
-          aria-hidden="true"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
+        <IconChevronDown
+          size={18}
+          strokeWidth={2}
           className="shrink-0 text-mid transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
-        </svg>
+        />
       </summary>
       <div className="flex flex-col gap-5 pt-5">{children}</div>
     </details>

@@ -338,6 +338,7 @@ export const IconLock = base(
     <path d="M7 11V7a5 5 0 0110 0v4" />
   </>,
 );
+export const IconChevronDown = base(<path d="M6 9l6 6 6-6" />);
 export const IconArrowLeft = base(
   <>
     <line x1="19" y1="12" x2="5" y2="12" />

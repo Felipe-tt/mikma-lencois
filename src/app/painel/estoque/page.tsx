@@ -35,6 +35,7 @@ import {
   IconX,
   IconCamera,
   IconPrint,
+  IconChevronDown,
 } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
 import { SegmentPill } from '@/components/ui/SegmentPill';
@@ -883,20 +884,11 @@ export default function EstoquePage() {
                               </p>
                               <p className="mt-1 text-[13px] text-faint sm:text-[12px]">para vender</p>
                             </div>
-                            <svg
-                              aria-hidden="true"
+                            <IconChevronDown
+                              size={14}
+                              strokeWidth={2}
                               className={`shrink-0 text-faint transition-transform ${expanded ? 'rotate-180' : ''}`}
-                              width="14"
-                              height="14"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <polyline points="6 9 12 15 18 9" />
-                            </svg>
+                            />
                           </button>
 
                           {/* Ações rápidas -- 1 toque cobre o caso mais comum (vender/repor 1 unidade) */}

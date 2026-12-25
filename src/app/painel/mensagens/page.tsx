@@ -7,7 +7,7 @@ import { MensagensSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { IconMail, IconMessages, IconAlert, IconTrash } from '@/components/ui/Icon';
+import { IconMail, IconMessages, IconAlert, IconTrash, IconChevronDown } from '@/components/ui/Icon';
 import { attachmentLabel, attachmentPath } from '@/lib/email/attachments';
 import { db } from '@/lib/firebase/db';
 import { useClientValue, useMediaQuery } from '@/lib/hooks/useClientOnly';
@@ -515,18 +515,11 @@ function ConversationThread({
           }`}
         >
           Mais opções
-          <svg
-            aria-hidden="true"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+          <IconChevronDown
+            size={14}
+            strokeWidth={2}
             className={`transition-transform duration-200 motion-reduce:transition-none ${showOptions ? 'rotate-180' : ''}`}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
-          </svg>
+          />
         </button>
       </div>
 

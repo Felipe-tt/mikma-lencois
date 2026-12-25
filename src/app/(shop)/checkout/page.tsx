@@ -30,6 +30,7 @@ import { useAuthModal } from '@/components/providers/AuthModalContext';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconChevronDown } from '@/components/ui/Icon';
 import { PixIcon } from '@/components/ui/PixIcon';
 import { Rolling } from '@/components/ui/Rolling';
 import { Select } from '@/components/ui/Select';
@@ -1345,19 +1346,12 @@ export default function CheckoutPage() {
       >
         <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
           {summaryOpen ? 'Ocultar resumo' : 'Ver resumo'}
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            aria-hidden="true"
+          <IconChevronDown
+            size={12}
+            strokeWidth={2.5}
+            strokeLinejoin="miter"
             className={`text-faint transition-transform duration-300 motion-reduce:transition-none ${summaryOpen ? 'rotate-180' : ''}`}
-          >
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
+          />
         </span>
         <span className="tabular-nums text-[13px] text-mid">
           {totalItems} {totalItems === 1 ? 'item' : 'itens'} ·{' '}

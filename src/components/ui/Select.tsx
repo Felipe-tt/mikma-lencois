@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { IconChevronDown } from '@/components/ui/Icon';
+
 interface SelectOption {
   value: string;
   label: string;
@@ -174,18 +176,13 @@ export function Select({
         className={triggerClassName ?? defaultTrigger}
       >
         <span className={selected ? '' : 'text-faint'}>{selected ? selected.label : placeholder}</span>
-        <svg
-          aria-hidden="true"
+        <IconChevronDown
+          size={11}
+          strokeWidth={2}
+          strokeLinecap="butt"
+          strokeLinejoin="miter"
           className={`shrink-0 text-faint transition-transform duration-micro ease-standard ${open ? 'rotate-180' : ''}`}
-          width="11"
-          height="11"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path d="M6 9l6 6 6-6" />
-        </svg>
+        />
       </button>
 
       {open && (
