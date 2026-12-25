@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const produtos: Record<string, Record<string, unknown>> = {};
+const products: Record<string, Record<string, unknown>> = {};
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {
     collection: () => ({
-      doc: (id: string) => ({ get: async () => ({ id, exists: id in produtos, data: () => produtos[id] }) }),
+      doc: (id: string) => ({ get: async () => ({ id, exists: id in products, data: () => products[id] }) }),
     }),
   },
 }));
@@ -25,29 +25,29 @@ vi.mock('@/lib/shipping/shippingPricing', async importOriginal => ({
   unitWeightKg: (await importOriginal<typeof import('@/lib/shipping/shippingPricing')>()).unitWeightKg,
 }));
 
-const { saldoDaTroca, calcularTroca } = await import('./reenvio');
+const { exchangeBalance, calculateExchange } = await import('./reenvio');
 const { computeShippingOptions } = await import('@/lib/shipping/shippingPricing');
 
 describe('saldoDaTroca', () => {
   it('mesmo preço: o cliente paga só o frete do novo envio', () => {
-    expect(saldoDaTroca(39990, 39990, 2190)).toBe(2190);
+    expect(exchangeBalance(39990, 39990, 2190)).toBe(2190);
   });
   it('peça mais cara: diferença mais frete', () => {
-    expect(saldoDaTroca(29990, 39990, 2190)).toBe(12190);
+    expect(exchangeBalance(29990, 39990, 2190)).toBe(12190);
   });
   it('peça mais barata: a diferença abate o frete e o resto volta', () => {
-    expect(saldoDaTroca(39990, 29990, 2190)).toBe(-7810);
+    expect(exchangeBalance(39990, 29990, 2190)).toBe(-7810);
   });
   it('defeito (frete por conta da loja): nada a pagar', () => {
-    expect(saldoDaTroca(39990, 39990, 0)).toBe(0);
+    expect(exchangeBalance(39990, 39990, 0)).toBe(0);
   });
 });
 
 describe('calcularTroca: peso do novo envio', () => {
   it('produto sem peso usa o padrão das Configurações, igual ao checkout', async () => {
-    produtos.p1 = { name: 'Lençol', price: 39990, variants: [{ id: 'v1', size: 'Casal' }] };
-    produtos.p2 = { name: 'Fronha', price: 9990, weightKg: 0.4, variants: [{ id: 'v1', size: 'Padrão' }] };
-    const r = await calcularTroca(
+    products.p1 = { name: 'Lençol', price: 39990, variants: [{ id: 'v1', size: 'Casal' }] };
+    products.p2 = { name: 'Fronha', price: 9990, weightKg: 0.4, variants: [{ id: 'v1', size: 'Padrão' }] };
+    const r = await calculateExchange(
       { address: { cep: '89010000' }, delivery: { carrier: 'correios_pac' } },
       [{ unitPrice: 39990, quantity: 1 }],
       [
@@ -55,7 +55,7 @@ describe('calcularTroca: peso do novo envio', () => {
         { productId: 'p2', variantId: 'v1', quantity: 1 },
       ],
       false,
-      { defaultItemWeightKg: 1.5 } as Parameters<typeof calcularTroca>[4],
+      { defaultItemWeightKg: 1.5 } as Parameters<typeof calculateExchange>[4],
     );
     expect(r.ok).toBe(true);
     expect(vi.mocked(computeShippingOptions).mock.calls[0][3]).toBeCloseTo(3.4);

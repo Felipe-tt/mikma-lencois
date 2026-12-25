@@ -7,7 +7,7 @@ import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { readPii } from '@/lib/platform/piiCrypto';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
-import { avisarCliente } from '@/lib/returns/avisarCliente';
+import { notifyCustomer } from '@/lib/returns/avisarCliente';
 import {
   clearReverseShipment,
   getReturnSnap,
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     await saveReverseShipment(returnId, reversa);
     // Os Correios também mandam o código, mas sem dizer de qual loja nem
     // até quando; o nosso e-mail explica o passo a passo.
-    await avisarCliente(returnId, 'codigo');
+    await notifyCustomer(returnId, 'codigo');
     return NextResponse.json({ reversa });
   } catch (err) {
     await releaseReverseShipmentLock(returnId).catch(() => {});

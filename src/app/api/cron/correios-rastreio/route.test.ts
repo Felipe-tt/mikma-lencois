@@ -50,7 +50,7 @@ vi.mock('@/lib/orders/advanceStatus', () => ({
 }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: async () => {} }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: async () => {} }));
-vi.mock('@/lib/returns/avisarCliente', () => ({ avisarCliente: async () => 'enviado' }));
+vi.mock('@/lib/returns/avisarCliente', () => ({ notifyCustomer: async () => 'enviado' }));
 
 const { GET } = await import('./route');
 const req = () => new NextRequest('https://mikma.com.br/api/cron/correios-rastreio');

@@ -7,8 +7,8 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
 import { COSTS_COLLECTION, COSTS_DOC } from '@/lib/orders/constants';
 import { callApi } from '@/lib/platform/callApi';
-import { coletaComCustos } from '@/lib/returns/custosTroca';
-import type { CustosTroca } from '@/lib/returns/types';
+import { pickupWithCosts } from '@/lib/returns/custosTroca';
+import type { ReturnCosts } from '@/lib/returns/types';
 import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 
 export interface UberPickupView {
@@ -56,17 +56,17 @@ export function UberPickupCard({
 }) {
   // Valor da corrida: nos custos internos da troca (só a equipe lê); troca
   // antiga ainda tem em coletaUber.
-  const [costs, setCosts] = useState<CustosTroca | null>(null);
+  const [costs, setCosts] = useState<ReturnCosts | null>(null);
   const deliveryId = returnPickup?.deliveryId;
   useEffect(() => {
     if (!deliveryId) return;
     return onSnapshot(
       doc(db, 'returns', returnId, COSTS_COLLECTION, COSTS_DOC),
-      snap => setCosts((snap.data() as CustosTroca | undefined) ?? null),
+      snap => setCosts((snap.data() as ReturnCosts | undefined) ?? null),
       err => console.error('[painel/trocas] custos da coleta:', err),
     );
   }, [returnId, deliveryId]);
-  const pickup = coletaComCustos(returnPickup, costs);
+  const pickup = pickupWithCosts(returnPickup, costs);
   const [busy, setBusy] = useState<'' | 'chamar' | 'cancelar'>('');
   const [error, setError] = useState('');
   const url = `/api/painel/trocas/${returnId}/coleta-uber`;

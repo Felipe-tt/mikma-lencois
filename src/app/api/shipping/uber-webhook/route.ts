@@ -22,7 +22,7 @@ import { NextResponse } from 'next/server';
 import { readBodyBytes } from '@/lib/platform/body';
 import { rateLimitRetryAfter, rateLimit } from '@/lib/platform/rateLimit';
 import { tooManyRequests, getClientIp } from '@/lib/platform/security';
-import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
+import { applyPickupStatus } from '@/lib/returns/coletaUber';
 import { findOrderByUberDelivery, findOrderByUberReturn } from '@/lib/shipping/repository.server';
 import {
   applyUberStatus,
@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
     if (
       eventType === 'event.delivery_status' &&
       uberStatus &&
-      (await aplicarStatusColeta(deliveryId, uberStatus, data?.tracking_url as string | undefined))
+      (await applyPickupStatus(deliveryId, uberStatus, data?.tracking_url as string | undefined))
     ) {
       return NextResponse.json({ ok: true });
     }

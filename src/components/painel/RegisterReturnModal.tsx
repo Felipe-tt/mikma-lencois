@@ -7,18 +7,18 @@ import { IconX } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
-import { devolucaoPadrao, opcoesDevolucao, type DevolverPor } from '@/lib/returns/returnRequest';
+import { defaultReturnMethod, returnMethodOptions, type ReturnMethod } from '@/lib/returns/returnRequest';
 import { staffActor } from '@/lib/staff/staffActor';
 import type { Order, ReturnItem, ReturnType } from '@/types';
 
-export const METHOD_NAME: Record<DevolverPor, string> = {
+export const METHOD_NAME: Record<ReturnMethod, string> = {
   correios: 'Correios',
   uber: 'Uber busca no cliente',
   loja: 'Cliente entrega na loja',
 };
 /** Caminhos que a equipe pode escolher: os do pedido e sempre Correios. */
-const teamMethods = (order: Parameters<typeof opcoesDevolucao>[0]): DevolverPor[] => [
-  ...new Set<DevolverPor>([...opcoesDevolucao(order), 'correios']),
+const teamMethods = (order: Parameters<typeof returnMethodOptions>[0]): ReturnMethod[] => [
+  ...new Set<ReturnMethod>([...returnMethodOptions(order), 'correios']),
 ];
 
 interface Props {
@@ -35,7 +35,7 @@ export function RegisterReturnModal({ order, customerName, onClose, onDone }: Pr
   const [reason, setReason] = useState('');
   // Por onde as peças voltam: o mesmo jeito da entrega por padrão (antes
   // ficava sempre Correios, mesmo em pedido entregue pela Uber).
-  const [method, setMethod] = useState<DevolverPor>(() => devolucaoPadrao(order));
+  const [method, setMethod] = useState<ReturnMethod>(() => defaultReturnMethod(order));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 

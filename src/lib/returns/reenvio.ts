@@ -14,26 +14,26 @@ import type { StoreSettings } from '@/lib/settings/storeSettings';
 import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';
 import type { OrderItem, ProductVariant } from '@/types';
 
-interface NovoEscolhido {
+interface ChosenItem {
   productId: string;
   variantId: string;
   quantity: number;
 }
 
 /** Saldo da troca: positivo, o cliente paga; negativo, a loja devolve. */
-export function saldoDaTroca(devolvidosCents: number, novosCents: number, freteCents: number): number {
-  return novosCents - devolvidosCents + freteCents;
+export function exchangeBalance(returnedCents: number, newCents: number, shippingCents: number): number {
+  return newCents - returnedCents + shippingCents;
 }
 
-const somaItens = (items: Array<{ unitPrice: number; quantity: number }>) =>
+const sumItems = (items: Array<{ unitPrice: number; quantity: number }>) =>
   items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
 
 /** Confere as peças novas no catálogo (ativas, variante existe) e monta os itens do pedido. */
-async function resolverNovos(
-  novos: NovoEscolhido[],
+async function resolveNewItems(
+  newItems: ChosenItem[],
   defaultWeightKg?: number,
 ): Promise<{ ok: true; items: OrderItem[]; pesoKg: number } | { ok: false; error: string }> {
-  const ids = [...new Set(novos.map(n => n.productId))];
+  const ids = [...new Set(newItems.map(n => n.productId))];
   const snaps = await Promise.all(ids.map(id => adminDb.collection('products').doc(id).get()));
   const prods = new Map(
     snaps
@@ -51,8 +51,8 @@ async function resolverNovos(
       ]),
   );
   const items: OrderItem[] = [];
-  let pesoKg = 0;
-  for (const n of novos) {
+  let weightKg = 0;
+  for (const n of newItems) {
     const p = prods.get(n.productId);
     if (!p || p.active === false) return { ok: false, error: 'Uma das peças escolhidas não está mais à venda.' };
     const variant = p.variants?.find(v => v.id === n.variantId);
@@ -67,12 +67,12 @@ async function resolverNovos(
       ...(p.images?.[0] ? { image: p.images[0] } : {}),
     });
     // Mesmo peso do checkout: o do cadastro, senão o padrão das Configurações.
-    pesoKg += unitWeightKg(p.weightKg, defaultWeightKg) * n.quantity;
+    weightKg += unitWeightKg(p.weightKg, defaultWeightKg) * n.quantity;
   }
-  return { ok: true, items, pesoKg };
+  return { ok: true, items, pesoKg: weightKg };
 }
 
-export interface FreteReenvio {
+export interface ReshipShipping {
   carrier: string;
   label: string;
   priceCents: number;
@@ -86,38 +86,37 @@ export interface FreteReenvio {
  * pedido chegou (se ainda estiver disponível), senão o mais barato. Sem
  * frete grátis: troca não conta para o mínimo do frete grátis.
  */
-async function cotarReenvio(
+async function quoteReship(
   cep: string,
   carrierOriginal: string | undefined,
-  novosCents: number,
-  pesoKg: number,
+  newCents: number,
+  weightKg: number,
   settings: StoreSettings,
-): Promise<FreteReenvio | null> {
-  const r = await computeShippingOptions(cep, settings, novosCents, pesoKg, undefined, 0);
+): Promise<ReshipShipping | null> {
+  const r = await computeShippingOptions(cep, settings, newCents, weightKg, undefined, 0);
   const ok = r.options.filter(o => o.available && o.carrier !== 'pickup');
-  const escolhida =
-    ok.find(o => o.carrier === carrierOriginal) ?? [...ok].sort((a, b) => a.priceCents - b.priceCents)[0];
-  if (!escolhida) return null;
+  const chosen = ok.find(o => o.carrier === carrierOriginal) ?? [...ok].sort((a, b) => a.priceCents - b.priceCents)[0];
+  if (!chosen) return null;
   return {
-    carrier: escolhida.carrier,
-    label: escolhida.label,
-    priceCents: escolhida.priceCents,
-    realPriceCents: escolhida.realPriceCents ?? escolhida.priceCents,
-    estimatedDays: escolhida.estimatedDays,
+    carrier: chosen.carrier,
+    label: chosen.label,
+    priceCents: chosen.priceCents,
+    realPriceCents: chosen.realPriceCents ?? chosen.priceCents,
+    estimatedDays: chosen.estimatedDays,
     uberSandbox: r.uberSandbox,
   };
 }
 
-interface CalculoTroca {
+interface ExchangeCalc {
   novos: OrderItem[];
-  frete: FreteReenvio;
+  frete: ReshipShipping;
   /** O que o cliente paga de frete (0 em defeito). */
   freteCents: number;
   diferencaCents: number;
   saldoCents: number;
 }
 
-interface PedidoDaTroca {
+interface ExchangeOrder {
   address?: { cep?: string } | null;
   delivery?: { carrier?: string | null; priceCents?: number | null } | null;
   items?: Array<{ unitPrice: number; quantity: number }>;
@@ -140,19 +139,19 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
  * (troca.creditoPagoCents) volta a contar como pago. Nunca passa do preço
  * cheio das peças nem do que o cliente pagou no total (teto do #903).
  */
-function pagoPelasPecas(order: PedidoDaTroca, devolvidosCents: number): number {
-  const subtotal = num(order.productsCents) ? order.productsCents : somaItens(order.items ?? []);
-  if (subtotal <= 0 || devolvidosCents <= 0) return 0;
-  const credito = num(order.troca?.creditoPagoCents) ? Math.max(0, order.troca.creditoPagoCents) : 0;
-  const pago =
-    credito +
+function paidForPieces(order: ExchangeOrder, returnedCents: number): number {
+  const subtotal = num(order.productsCents) ? order.productsCents : sumItems(order.items ?? []);
+  if (subtotal <= 0 || returnedCents <= 0) return 0;
+  const credit = num(order.troca?.creditoPagoCents) ? Math.max(0, order.troca.creditoPagoCents) : 0;
+  const paid =
+    credit +
     (num(order.discountCents)
       ? subtotal - order.discountCents
       : (order.totalCents ?? 0) -
         (order.delivery?.priceCents ?? order.shippingCents ?? 0) -
         ((order.payment as { cardFeeCents?: number } | null | undefined)?.cardFeeCents ?? 0));
-  const fator = Math.min(1, Math.max(0, pago) / subtotal);
-  return Math.min(devolvidosCents, Math.round(devolvidosCents * fator));
+  const factor = Math.min(1, Math.max(0, paid) / subtotal);
+  return Math.min(returnedCents, Math.round(returnedCents * factor));
 }
 
 /**
@@ -161,67 +160,76 @@ function pagoPelasPecas(order: PedidoDaTroca, devolvidosCents: number): number {
  * Vai para o pedido da peça nova (troca.creditoPagoCents), para uma troca
  * dessa peça depois contar o que foi pago, e não só o PIX da diferença.
  */
-export function creditoPagoDaTroca(original: PedidoDaTroca, devolvidosCents: number, saldoCents: number): number {
-  return Math.max(0, pagoPelasPecas(original, devolvidosCents) - Math.max(0, -saldoCents));
+export function exchangePaidCredit(original: ExchangeOrder, returnedCents: number, balanceCents: number): number {
+  return Math.max(0, paidForPieces(original, returnedCents) - Math.max(0, -balanceCents));
 }
 
 /**
  * Pedido de troca criado antes de troca.creditoPagoCents existir: calcula
  * pela troca e pelo pedido de origem. Fora isso, o pedido como está.
  */
-async function comCreditoDaTroca(order: PedidoDaTroca): Promise<PedidoDaTroca> {
+async function withExchangeCredit(order: ExchangeOrder): Promise<ExchangeOrder> {
   const t = order.troca;
   if (!t || num(t.creditoPagoCents) || !t.returnId || !t.origemOrderId) return order;
-  const [ret, origem] = await Promise.all([
+  const [ret, originSnap] = await Promise.all([
     adminDb.collection('returns').doc(t.returnId).get(),
     adminDb.collection('orders').doc(t.origemOrderId).get(),
   ]);
-  const o = origem.data() as PedidoDaTroca | undefined;
+  const o = originSnap.data() as ExchangeOrder | undefined;
   const r = ret.data() as { items?: Array<{ sku: string; quantity: number }>; saldoCents?: number } | undefined;
   if (!o || !r?.items) return order;
-  const precos = (o.items ?? []) as Array<{ sku?: string; unitPrice: number }>;
-  const devolvidosCents = r.items.reduce(
-    (s, i) => s + (precos.find(b => b.sku === i.sku)?.unitPrice ?? 0) * i.quantity,
+  const prices = (o.items ?? []) as Array<{ sku?: string; unitPrice: number }>;
+  const returnedCents = r.items.reduce(
+    (s, i) => s + (prices.find(b => b.sku === i.sku)?.unitPrice ?? 0) * i.quantity,
     0,
   );
-  return { ...order, troca: { ...t, creditoPagoCents: creditoPagoDaTroca(o, devolvidosCents, r.saldoCents ?? 0) } };
+  return { ...order, troca: { ...t, creditoPagoCents: exchangePaidCredit(o, returnedCents, r.saldoCents ?? 0) } };
 }
 
 /** Tudo da peça nova de uma vez: itens, frete e saldo. */
-export async function calcularTroca(
-  order: PedidoDaTroca,
-  devolvidos: Array<{ unitPrice: number; quantity: number }>,
-  escolhidos: NovoEscolhido[],
-  defeito: boolean,
+export async function calculateExchange(
+  order: ExchangeOrder,
+  returned: Array<{ unitPrice: number; quantity: number }>,
+  chosenItems: ChosenItem[],
+  defect: boolean,
   settings: StoreSettings,
-): Promise<{ ok: true; calculo: CalculoTroca } | { ok: false; error: string }> {
-  const r = await resolverNovos(escolhidos, settings.defaultItemWeightKg);
+): Promise<{ ok: true; calculo: ExchangeCalc } | { ok: false; error: string }> {
+  const r = await resolveNewItems(chosenItems, settings.defaultItemWeightKg);
   if (!r.ok) return r;
-  const novosCents = somaItens(r.items);
-  const frete = await cotarReenvio(
+  const newCents = sumItems(r.items);
+  const shipping = await quoteReship(
     order.address?.cep ?? '',
     order.delivery?.carrier ?? undefined,
-    novosCents,
+    newCents,
     r.pesoKg,
     settings,
   );
-  if (!frete) {
+  if (!shipping) {
     return { ok: false, error: 'Não conseguimos calcular o frete do novo envio agora. Tente de novo em instantes.' };
   }
-  const freteCents = defeito ? 0 : frete.priceCents;
-  const devolvidosCents = somaItens(devolvidos);
-  let saldoCents = saldoDaTroca(devolvidosCents, novosCents, freteCents);
+  const shippingCents = defect ? 0 : shipping.priceCents;
+  const returnedCents = sumItems(returned);
+  let balanceCents = exchangeBalance(returnedCents, newCents, shippingCents);
   // O que volta em dinheiro não passa do que o cliente pagou pelas peças
   // devolvidas. Pelo preço cheio, quem comprou com cupom de 50% e trocou
   // por uma peça barata recebia de volta mais do que pagou por elas.
-  if (saldoCents < 0) {
-    const maxDevolver = Math.max(
+  if (balanceCents < 0) {
+    const maxRefund = Math.max(
       0,
-      pagoPelasPecas(await comCreditoDaTroca(order), devolvidosCents) - novosCents - freteCents,
+      paidForPieces(await withExchangeCredit(order), returnedCents) - newCents - shippingCents,
     );
-    saldoCents = -Math.min(-saldoCents, maxDevolver);
+    balanceCents = -Math.min(-balanceCents, maxRefund);
   }
   // Diferença coerente com o saldo (diferença + frete = saldo).
-  const diferencaCents = saldoCents - freteCents;
-  return { ok: true, calculo: { novos: r.items, frete, freteCents, diferencaCents, saldoCents } };
+  const differenceCents = balanceCents - shippingCents;
+  return {
+    ok: true,
+    calculo: {
+      novos: r.items,
+      frete: shipping,
+      freteCents: shippingCents,
+      diferencaCents: differenceCents,
+      saldoCents: balanceCents,
+    },
+  };
 }

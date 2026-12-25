@@ -10,7 +10,7 @@ import { readPii } from '@/lib/platform/piiCrypto';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { taxaPixSaida } from '@/lib/returns/estorno';
+import { pixOutFee } from '@/lib/returns/estorno';
 import {
   claimReturnRefund,
   finishReturnRefund,
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     }
     // A taxa do PIX sai do valor enviado: soma a taxa para o cliente receber o valor cheio.
     // Tabela da AbacatePay: PIX de saída R$ 0,80 (corrigida sozinha se a cobrança vier diferente).
-    const fee = taxaPixSaida((await getStoreSettingsSnap()).get('abacatePixFeeCents'));
+    const fee = pixOutFee((await getStoreSettingsSnap()).get('abacatePixFeeCents'));
     const sandbox = !!(order.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
     const result = await sendPixTransfer(
       {
@@ -147,7 +147,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       );
     }
     // Aprende a taxa cobrada para as próximas devoluções.
-    if (result.data.platformFee !== fee && taxaPixSaida(result.data.platformFee) === result.data.platformFee) {
+    if (result.data.platformFee !== fee && pixOutFee(result.data.platformFee) === result.data.platformFee) {
       await mergeStoreSettings({ abacatePixFeeCents: result.data.platformFee }).catch(() => {});
     }
     extra = {

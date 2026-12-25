@@ -20,8 +20,8 @@ import { adminDb } from '@/lib/firebase/admin';
 import { COSTS_COLLECTION, COSTS_DOC } from '@/lib/orders/constants';
 import { withInternalCosts } from '@/lib/orders/custosInternos';
 import type { InternalCosts } from '@/lib/orders/types';
-import { coletaComCustos, custosTrocaRef } from '@/lib/returns/custosTroca';
-import type { CustosTroca } from '@/lib/returns/types';
+import { pickupWithCosts, returnCostsRef } from '@/lib/returns/custosTroca';
+import type { ReturnCosts } from '@/lib/returns/types';
 import { isManualDispatch, type CarrierKey } from '@/lib/shipping/carriers';
 import { uberSpentCents, type UberCostFields } from '@/lib/shipping/uberCost';
 
@@ -248,16 +248,16 @@ export async function recomputeShippingLedger(): Promise<ShippingLedger> {
     [...byId].map(([id, o]) => (o.delivery ? { ...o, delivery: withInternalCosts(o.delivery, custos.get(id)) } : o)),
   );
   const collectedCents = fromOrders.collectedCents;
-  const custosTroca = new Map<string, CustosTroca>();
+  const custosTroca = new Map<string, ReturnCosts>();
   for (const s of await getAllSelected(
-    coletasSnap.docs.map(d => custosTrocaRef(d.ref)),
+    coletasSnap.docs.map(d => returnCostsRef(d.ref)),
     TROCA_CUSTOS_FIELDS,
   )) {
-    custosTroca.set(s.ref.parent.parent!.id, s.data() as CustosTroca);
+    custosTroca.set(s.ref.parent.parent!.id, s.data() as ReturnCosts);
   }
   const coletasCents = coletasSnap.docs.reduce(
     (t, d) =>
-      t + coletaSpentCents(coletaComCustos(d.get('coletaUber') as { deliveryId?: string }, custosTroca.get(d.id))),
+      t + coletaSpentCents(pickupWithCosts(d.get('coletaUber') as { deliveryId?: string }, custosTroca.get(d.id))),
     0,
   );
   const spentCents = fromOrders.spentCents + coletasCents;

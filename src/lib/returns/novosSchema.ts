@@ -7,7 +7,7 @@ const unique = (keys: string[]) => new Set(keys).size === keys.length;
  * limitada sozinha à quantidade comprada: quem comprou 1 pedia a devolução
  * (e o estorno) de 2.
  */
-export const devolvidosSchema = z
+export const returnedSchema = z
   .array(
     z.object({
       sku: z.string().min(1).max(120),
@@ -19,7 +19,7 @@ export const devolvidosSchema = z
   .refine(list => unique(list.map(i => i.sku)), 'Peça repetida na lista.');
 
 /** Peças novas da troca, uma por peça devolvida. */
-export const novosSchema = z
+export const newItemsSchema = z
   .array(
     z.object({
       /** SKU da peça devolvida que esta substitui. */

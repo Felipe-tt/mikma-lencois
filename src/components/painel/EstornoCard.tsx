@@ -7,7 +7,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
-import { cobrancaAbacate, valorDaDevolucao, type PedidoParaEstorno } from '@/lib/returns/estorno';
+import { abacateCharge, refundAmount, type RefundOrder } from '@/lib/returns/estorno';
 import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 
 export interface RefundView {
@@ -63,7 +63,7 @@ export function RefundCard({
   /** Troca por peça mais barata: valor que sobra para devolver. */
   diferencaCents?: number;
 }) {
-  const [order, setOrder] = useState<PedidoParaEstorno | null>(null);
+  const [order, setOrder] = useState<RefundOrder | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [checked, setChecked] = useState<RefundView | null>(null);
@@ -71,7 +71,7 @@ export function RefundCard({
   useEffect(() => {
     if (estorno?.status === 'feito') return;
     getDoc(doc(db, 'orders', orderId))
-      .then(s => setOrder((s.data() as PedidoParaEstorno | undefined) ?? null))
+      .then(s => setOrder((s.data() as RefundOrder | undefined) ?? null))
       .catch(() => {});
   }, [orderId, estorno?.status]);
 
@@ -121,8 +121,8 @@ export function RefundCard({
   }
   if (!order) return null;
 
-  const amount = diferencaCents ? { cents: diferencaCents, inteira: false } : valorDaDevolucao(order, items);
-  const fullRefund = !diferencaCents && amount.inteira && cobrancaAbacate(order.payment).ok;
+  const amount = diferencaCents ? { cents: diferencaCents, inteira: false } : refundAmount(order, items);
+  const fullRefund = !diferencaCents && amount.inteira && abacateCharge(order.payment).ok;
 
   async function refund(mode: 'abacatepay' | 'fora') {
     if (mode === 'fora') {

@@ -2,10 +2,10 @@
  * Etapas da troca ou devolução que o cliente vê na página da troca. Pura,
  * sem Firestore: recebe a troca como está no banco.
  */
-export type EtapaId = 'solicitada' | 'aprovada' | 'postada' | 'chegou' | 'concluida';
-export type DevolverPor = 'correios' | 'uber' | 'loja';
+export type StepId = 'solicitada' | 'aprovada' | 'postada' | 'chegou' | 'concluida';
+export type ReturnMethod = 'correios' | 'uber' | 'loja';
 
-export interface ColetaUber {
+export interface UberPickup {
   deliveryId: string;
   trackingUrl?: string;
   createdAt: string;
@@ -13,58 +13,63 @@ export interface ColetaUber {
   entregueEm?: string;
 }
 
-interface TrocaParaEtapas {
+interface ReturnForSteps {
   status: 'solicitada' | 'aprovada' | 'recusada' | 'concluida';
   createdAt: string;
   updatedAt?: string;
   /** Sem o campo (trocas antigas): Correios. */
-  devolverPor?: DevolverPor;
+  devolverPor?: ReturnMethod;
   reversa?: { codigoObjeto: string; validade: string; createdAt?: string; postadoEm?: string; entregueEm?: string };
-  coletaUber?: ColetaUber;
+  coletaUber?: UberPickup;
   /** Loja: quando a equipe marcou que recebeu as peças no balcão. */
   recebidaEm?: string;
 }
 
-interface Etapa {
-  id: EtapaId;
+interface Step {
+  id: StepId;
   label: string;
   feita: boolean;
   quando?: string;
 }
 
-export function etapasDaTroca(t: TrocaParaEtapas): { etapas: Etapa[]; atual: EtapaId | 'recusada' } {
-  const por = t.devolverPor ?? 'correios';
+export function returnSteps(t: ReturnForSteps): { etapas: Step[]; atual: StepId | 'recusada' } {
+  const method = t.devolverPor ?? 'correios';
   const r = t.reversa;
   const u = t.coletaUber;
-  const concluida = t.status === 'concluida';
-  const chegouEm = por === 'uber' ? u?.entregueEm : por === 'loja' ? t.recebidaEm : r?.entregueEm;
-  const saiuEm = por === 'uber' ? u?.coletadoEm : r?.postadoEm;
-  const chegou = concluida || !!chegouEm;
-  const postada = chegou || !!saiuEm;
-  const aprovada = postada || t.status === 'aprovada';
-  const etapas: Etapa[] = [
+  const completed = t.status === 'concluida';
+  const arrivedAt = method === 'uber' ? u?.entregueEm : method === 'loja' ? t.recebidaEm : r?.entregueEm;
+  const leftAt = method === 'uber' ? u?.coletadoEm : r?.postadoEm;
+  const arrived = completed || !!arrivedAt;
+  const posted = arrived || !!leftAt;
+  const approved = posted || t.status === 'aprovada';
+  const steps: Step[] = [
     { id: 'solicitada', label: 'Pedido enviado', feita: true, quando: t.createdAt },
-    { id: 'aprovada', label: 'Aprovada', feita: aprovada, quando: por === 'uber' ? undefined : r?.createdAt },
-    ...(por === 'loja'
+    { id: 'aprovada', label: 'Aprovada', feita: approved, quando: method === 'uber' ? undefined : r?.createdAt },
+    ...(method === 'loja'
       ? []
       : [
           {
             id: 'postada' as const,
-            label: por === 'uber' ? 'Coletada' : 'Postada nos Correios',
-            feita: postada,
-            quando: saiuEm,
+            label: method === 'uber' ? 'Coletada' : 'Postada nos Correios',
+            feita: posted,
+            quando: leftAt,
           },
         ]),
-    { id: 'chegou', label: por === 'loja' ? 'Entregue na loja' : 'Chegou na loja', feita: chegou, quando: chegouEm },
-    { id: 'concluida', label: 'Concluída', feita: concluida, quando: concluida ? t.updatedAt : undefined },
+    {
+      id: 'chegou',
+      label: method === 'loja' ? 'Entregue na loja' : 'Chegou na loja',
+      feita: arrived,
+      quando: arrivedAt,
+    },
+    { id: 'concluida', label: 'Concluída', feita: completed, quando: completed ? t.updatedAt : undefined },
   ];
-  if (t.status === 'recusada') return { etapas: etapas.slice(0, 1), atual: 'recusada' };
-  const atual = [...etapas].reverse().find(e => e.feita)!.id;
-  return { etapas, atual };
+  if (t.status === 'recusada') return { etapas: steps.slice(0, 1), atual: 'recusada' };
+  const current = [...steps].reverse().find(e => e.feita)!.id;
+  return { etapas: steps, atual: current };
 }
 
 /** Dias inteiros até o fim do prazo de postagem (0 = hoje é o último dia). */
-export function diasParaPostar(validade: string, agora = new Date()): number {
-  const fim = new Date(`${validade.slice(0, 10)}T23:59:59-03:00`).getTime();
-  return Math.max(0, Math.floor((fim - agora.getTime()) / 86_400_000));
+export function daysToPost(expiresAt: string, now = new Date()): number {
+  const end = new Date(`${expiresAt.slice(0, 10)}T23:59:59-03:00`).getTime();
+  return Math.max(0, Math.floor((end - now.getTime()) / 86_400_000));
 }

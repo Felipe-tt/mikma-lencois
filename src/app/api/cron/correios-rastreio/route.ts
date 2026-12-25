@@ -8,7 +8,7 @@ import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { saveOpsRun } from '@/lib/platform/repository.server';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { avisarCliente } from '@/lib/returns/avisarCliente';
+import { notifyCustomer } from '@/lib/returns/avisarCliente';
 import { listApprovedReturns, updateReturn } from '@/lib/returns/repository.server';
 import { deliveredAt, postedAt, trackObjects } from '@/lib/shipping/correiosRastro';
 import type { ReversaInfo } from '@/lib/shipping/correiosReversa';
@@ -154,7 +154,7 @@ export async function GET(req: NextRequest) {
         url: '/painel/trocas',
         data: { orderId: r.orderId, event: 'correios_return' },
       });
-      await avisarCliente(r.id, 'chegou');
+      await notifyCustomer(r.id, 'chegou');
     } catch (err) {
       result.errors++;
       console.error('[correios-rastreio] devolução %s:', r.id, err);

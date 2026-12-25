@@ -6,19 +6,19 @@ import type { ReturnStatus } from '@/types';
  * gravava sem reler, e outro aparelho podia concluir uma troca recusada
  * (estoque reposto sem as peças) ou recusar uma já concluída.
  */
-const ORIGEM: Partial<Record<ReturnStatus, ReturnStatus>> = {
+const FROM_STATUS: Partial<Record<ReturnStatus, ReturnStatus>> = {
   aprovada: 'solicitada',
   recusada: 'solicitada',
   concluida: 'aprovada',
 };
 
 /** Mensagem para a equipe quando a mudança não vale, ou null. */
-export function bloqueioStatusTroca(atual: ReturnStatus | undefined, nova: ReturnStatus): string | null {
-  if (atual === nova) {
-    return nova === 'concluida' ? 'Essa troca já tinha sido concluída.' : 'Essa troca já estava com esse status.';
+export function returnStatusBlock(current: ReturnStatus | undefined, next: ReturnStatus): string | null {
+  if (current === next) {
+    return next === 'concluida' ? 'Essa troca já tinha sido concluída.' : 'Essa troca já estava com esse status.';
   }
-  const origem = ORIGEM[nova];
-  if (!origem || atual === origem) return null;
-  if (nova === 'concluida') return 'Aprove a troca antes de concluir.';
+  const requiredFrom = FROM_STATUS[next];
+  if (!requiredFrom || current === requiredFrom) return null;
+  if (next === 'concluida') return 'Aprove a troca antes de concluir.';
   return 'Essa troca já foi respondida em outro aparelho. Atualize a página.';
 }

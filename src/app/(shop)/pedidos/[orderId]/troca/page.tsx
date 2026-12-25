@@ -20,8 +20,8 @@ import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { db } from '@/lib/firebase/db';
 import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
 import { returnWindow } from '@/lib/returns/returnRequest';
-import type { ColetaUber, DevolverPor, EtapaId } from '@/lib/returns/returnSteps';
-import { diasParaPostar, etapasDaTroca } from '@/lib/returns/returnSteps';
+import type { UberPickup, ReturnMethod, StepId } from '@/lib/returns/returnSteps';
+import { daysToPost, returnSteps } from '@/lib/returns/returnSteps';
 import { fetchPublicSettings } from '@/lib/settings/publicSettings';
 import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 import type { Order, ReturnRequest } from '@/types';
@@ -30,8 +30,8 @@ type ReturnWithDetails = ReturnRequest & {
   defeito?: boolean;
   fotos?: string[];
   reversa?: { codigoObjeto: string; validade: string; createdAt?: string; postadoEm?: string; entregueEm?: string };
-  devolverPor?: DevolverPor;
-  coletaUber?: ColetaUber;
+  devolverPor?: ReturnMethod;
+  coletaUber?: UberPickup;
   recebidaEm?: string;
   novos?: Array<{
     sku: string;
@@ -244,16 +244,16 @@ export default function ReturnPage() {
     );
   }
 
-  const { etapas, atual } = etapasDaTroca(t);
+  const { etapas, atual } = returnSteps(t);
   const r = t.reversa;
   const method = t.devolverPor ?? 'correios';
   const u = t.coletaUber;
   const kindLabel = t.defeito ? 'Troca por defeito' : t.type === 'troca' ? 'Troca' : 'Devolução';
-  const daysLeft = r ? diasParaPostar(r.validade) : 0;
+  const daysLeft = r ? daysToPost(r.validade) : 0;
   const canRequestAgain = t.status === 'recusada' && !!order && returnWindow(order).ok;
   const photos = new Map((order?.items ?? []).map(i => [i.sku, i.image]));
 
-  const titles: Record<EtapaId | 'recusada', [string, string]> = {
+  const titles: Record<StepId | 'recusada', [string, string]> = {
     solicitada: [
       'Recebemos seu pedido',
       'A loja responde em até 1 dia útil. Você recebe a resposta por e-mail e aqui.',

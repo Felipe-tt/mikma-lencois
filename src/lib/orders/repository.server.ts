@@ -15,7 +15,7 @@ import { maxReservedUnits, reservedUnitsMessage } from '@/lib/orders/reservedUni
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
 import { withdrawalBlockReason } from '@/lib/orders/withdrawal';
 import { COLLECTIONS } from '@/lib/platform/collections';
-import { custosTrocaRef } from '@/lib/returns/custosTroca';
+import { returnCostsRef } from '@/lib/returns/custosTroca';
 import { getSettings } from '@/lib/settings/settings';
 import { isManualDispatch, isValidTrackingCodeFor, type CarrierKey } from '@/lib/shipping/carriers';
 import type { Order } from '@/types';
@@ -137,7 +137,7 @@ export async function deleteOrderTrail(orderId: string) {
   notifs.docs.slice(0, 400).forEach(d => batch.delete(d.ref));
   returns.docs.slice(0, 40).forEach(d => {
     batch.delete(d.ref);
-    batch.delete(custosTrocaRef(d.ref));
+    batch.delete(returnCostsRef(d.ref));
   });
   await batch.commit();
 }

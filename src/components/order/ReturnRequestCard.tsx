@@ -9,13 +9,13 @@ import { IconPlus } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
 import {
-  MOTIVOS,
-  devolucaoPadrao,
-  motivoFinal,
-  motivoPedeTexto,
-  opcoesDevolucao,
+  REASONS,
+  defaultReturnMethod,
+  buildFinalReason,
+  reasonNeedsText,
+  returnMethodOptions,
   returnWindow,
-  type DevolverPor,
+  type ReturnMethod,
 } from '@/lib/returns/returnRequest';
 import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 import type { Order, ReturnRequest } from '@/types';
@@ -24,7 +24,7 @@ import { NewPieces, type Quote, type NewChoice } from './NovasPecas';
 
 type ReturnWithDetails = ReturnRequest & {
   defeito?: boolean;
-  devolverPor?: DevolverPor;
+  devolverPor?: ReturnMethod;
   reversa?: { codigoObjeto: string; validade: string; entregueEm?: string };
   coletaUber?: { coletadoEm?: string; entregueEm?: string };
   recebidaEm?: string;
@@ -36,7 +36,7 @@ type ReturnKind = 'troca' | 'devolucao' | 'defeito';
 // Prazo vai até 23:59 de Brasília: a data é a de lá, em qualquer fuso.
 const ddmm = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: TIME_ZONE });
 
-const METHOD_INFO: Record<DevolverPor, { titulo: string; texto: string; depois: string }> = {
+const METHOD_INFO: Record<ReturnMethod, { titulo: string; texto: string; depois: string }> = {
   correios: {
     titulo: 'Pelos Correios',
     texto: 'Em qualquer agência, sem pagar.',
@@ -88,7 +88,7 @@ export function ReturnRequestCard({
   // path: já enviada (um novo envio depois de um erro não sobe de novo).
   const [photos, setPhotos] = useState<Array<{ blob: Blob; url: string; path?: string }>>([]);
   const [readingPhoto, setReadingPhoto] = useState(false);
-  const [method, setMethod] = useState<DevolverPor>(() => devolucaoPadrao(order));
+  const [method, setMethod] = useState<ReturnMethod>(() => defaultReturnMethod(order));
   const [exchange, setExchange] = useState<{ novos: NewChoice[]; cotacao: Quote | null; pronto: boolean }>({
     novos: [],
     cotacao: null,
@@ -209,7 +209,7 @@ export function ReturnRequestCard({
       focusField('pecas');
       return;
     }
-    const finalReason = motivoFinal(kind, reasonCode || undefined, reason);
+    const finalReason = buildFinalReason(kind, reasonCode || undefined, reason);
     if (!finalReason.ok) {
       setError(finalReason.error);
       focusField(reasonCode ? 'texto' : 'motivo');
@@ -443,7 +443,7 @@ export function ReturnRequestCard({
           {kind === 'defeito' ? 'Qual é o problema?' : 'Qual o motivo?'}
         </span>
         <div role="radiogroup" aria-labelledby="motivo-label" data-campo="motivo" className="flex flex-wrap gap-2">
-          {MOTIVOS[kind].map(m => (
+          {REASONS[kind].map(m => (
             <button
               key={m}
               type="button"
@@ -471,7 +471,7 @@ export function ReturnRequestCard({
       </div>
       <label className="flex flex-col gap-1.5">
         <span className="text-[12px] font-semibold text-mid">
-          {reasonCode && motivoPedeTexto(reasonCode)
+          {reasonCode && reasonNeedsText(reasonCode)
             ? kind === 'defeito'
               ? 'Conte qual é o defeito'
               : 'Conte o que aconteceu'
@@ -562,13 +562,13 @@ export function ReturnRequestCard({
           <span>As peças não foram lavadas nem usadas.</span>
         </label>
       )}
-      {opcoesDevolucao(order).length > 1 && (
+      {returnMethodOptions(order).length > 1 && (
         <div className="flex flex-col gap-2">
           <span id="devolver-label" className="text-[12px] font-semibold text-mid">
             Como devolver as peças?
           </span>
           <div role="radiogroup" aria-labelledby="devolver-label" className="grid grid-cols-2 gap-2">
-            {opcoesDevolucao(order).map(v => (
+            {returnMethodOptions(order).map(v => (
               <button
                 key={v}
                 type="button"

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { loadCatalog } from '@/lib/catalog/catalog.client';
 import { variantLabel } from '@/lib/catalog/variantLabel';
-import { escolhaInicial, variacaoAoTrocarProduto, variacaoEfetiva, type Escolha } from '@/lib/returns/trocaEscolha';
+import { initialChoice, variantOnProductChange, effectiveVariant, type Choice } from '@/lib/returns/trocaEscolha';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order, Product } from '@/types';
 
@@ -41,7 +41,7 @@ export function NewPieces({
 }) {
   const [products, setProducts] = useState<Product[] | null>(null);
   // Começa sem tamanho e cor: o cliente escolhe (ver lib/returns/trocaEscolha).
-  const [choices, setChoices] = useState<Record<string, Escolha>>(() => escolhaInicial(order.items));
+  const [choices, setChoices] = useState<Record<string, Choice>>(() => initialChoice(order.items));
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoting, setQuoting] = useState(false);
   const [error, setError] = useState('');
@@ -59,7 +59,7 @@ export function NewPieces({
       rows.map(i => {
         const e = choices[i.sku] ?? { productId: i.productId, variantId: '' };
         const variants = products?.find(p => p.id === e.productId)?.variants;
-        return { no: i.sku, productId: e.productId, variantId: variacaoEfetiva(e, variants), quantity: qty[i.sku] };
+        return { no: i.sku, productId: e.productId, variantId: effectiveVariant(e, variants), quantity: qty[i.sku] };
       }),
     [rows, choices, qty, products],
   );
@@ -160,7 +160,7 @@ export function NewPieces({
                 const p = products?.find(x => x.id === e.target.value);
                 setChoices(s => ({
                   ...s,
-                  [i.sku]: { productId: e.target.value, variantId: variacaoAoTrocarProduto(p?.variants) },
+                  [i.sku]: { productId: e.target.value, variantId: variantOnProductChange(p?.variants) },
                 }));
               }}
               className="border border-mist bg-paper h-11 w-full min-w-0 truncate rounded-lg px-3 text-[14px] text-ink"
@@ -181,7 +181,7 @@ export function NewPieces({
             {prod && prod.variants.length > 1 && (
               <select
                 aria-label={`Tamanho e cor da peça nova no lugar de ${i.productName}`}
-                value={variacaoEfetiva(choice, prod.variants)}
+                value={effectiveVariant(choice, prod.variants)}
                 onChange={e => setChoices(s => ({ ...s, [i.sku]: { ...s[i.sku], variantId: e.target.value } }))}
                 className="border border-mist bg-paper h-11 w-full min-w-0 truncate rounded-lg px-3 text-[14px] text-ink"
               >

@@ -5,7 +5,7 @@ import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, validateBody, tooManyRequests } from '@/lib/platform/security';
-import { calcularTroca } from '@/lib/returns/reenvio';
+import { calculateExchange } from '@/lib/returns/reenvio';
 import { returnQuoteSchema } from '@/lib/returns/schema';
 import { getSettings } from '@/lib/settings/settings';
 import type { Order } from '@/types';
@@ -33,7 +33,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     const b = order.items.find(i => i.sku === it.sku);
     return { unitPrice: b?.unitPrice ?? 0, quantity: Math.min(it.quantity, b?.quantity ?? 0) };
   });
-  const r = await calcularTroca(order, returned, parsed.data.novos, parsed.data.defeito === true, await getSettings());
+  const r = await calculateExchange(
+    order,
+    returned,
+    parsed.data.novos,
+    parsed.data.defeito === true,
+    await getSettings(),
+  );
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
   const c = r.calculo;
   return NextResponse.json({

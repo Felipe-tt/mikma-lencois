@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 
 import { notifyRestockRequests } from '@/lib/inventory/restockRequests';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
-import { confirmarTrocasPendentes } from '@/lib/returns/avisarCliente';
+import { confirmPendingReturns } from '@/lib/returns/avisarCliente';
 
 // Avisa quem pediu "avise-me quando chegar" das variações que voltaram ao
 // estoque, e manda a confirmação de troca que falhou. De hora em hora.
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     return null;
   });
   // Aproveita a rodada: confirmação de troca que não saiu na hora.
-  const trocas = await confirmarTrocasPendentes().catch(err => {
+  const trocas = await confirmPendingReturns().catch(err => {
     console.error('[cron] confirmação de trocas', err);
     return { enviados: 0, erros: 1 };
   });

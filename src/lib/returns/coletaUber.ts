@@ -3,35 +3,35 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { notifySeller } from '@/lib/push/notifySeller';
 
-import { avisarCliente } from './avisarCliente';
-import { custosTrocaRef } from './custosTroca';
+import { notifyCustomer } from './avisarCliente';
+import { returnCostsRef } from './custosTroca';
 
 /**
  * Status da Uber na coleta de uma troca (o entregador busca na casa do
  * cliente e traz para a loja). Pura: diz o que gravar e quem avisar.
  */
-export function efeitoDaColeta(
+export function pickupEffect(
   uberStatus: string,
-  coleta: { coletadoEm?: string; entregueEm?: string; status?: string },
-  agora: string,
+  pickup: { coletadoEm?: string; entregueEm?: string; status?: string },
+  now: string,
 ):
   | { tipo: 'nada' }
   | { tipo: 'atualiza'; campos: Record<string, string>; aviso?: 'chegou'; push?: string }
   | { tipo: 'cancelada'; push: string } {
-  if (coleta.status === uberStatus || coleta.entregueEm) return { tipo: 'nada' };
+  if (pickup.status === uberStatus || pickup.entregueEm) return { tipo: 'nada' };
   if (uberStatus === 'pickup_complete' || uberStatus === 'dropoff') {
-    return coleta.coletadoEm
+    return pickup.coletadoEm
       ? { tipo: 'atualiza', campos: { status: uberStatus } }
       : {
           tipo: 'atualiza',
-          campos: { status: uberStatus, coletadoEm: agora },
+          campos: { status: uberStatus, coletadoEm: now },
           push: 'O entregador pegou o pacote da troca e está vindo para a loja.',
         };
   }
   if (uberStatus === 'delivered') {
     return {
       tipo: 'atualiza',
-      campos: { status: uberStatus, entregueEm: agora, ...(coleta.coletadoEm ? {} : { coletadoEm: agora }) },
+      campos: { status: uberStatus, entregueEm: now, ...(pickup.coletadoEm ? {} : { coletadoEm: now }) },
       aviso: 'chegou',
       push: 'O pacote da troca chegou na loja. Confira as peças e conclua.',
     };
@@ -49,7 +49,7 @@ export function efeitoDaColeta(
  * Aplica o status numa troca, se a corrida for de coleta. Devolve false
  * quando a corrida não é de nenhuma troca (o webhook segue para pedidos).
  */
-export async function aplicarStatusColeta(
+export async function applyPickupStatus(
   deliveryId: string,
   uberStatus: string,
   trackingUrl?: string,
@@ -57,12 +57,12 @@ export async function aplicarStatusColeta(
   const snap = await adminDb.collection('returns').where('coletaUber.deliveryId', '==', deliveryId).limit(1).get();
   if (snap.empty) return false;
   const ref = snap.docs[0].ref;
-  const efeito = await adminDb.runTransaction(async tx => {
+  const effect = await adminDb.runTransaction(async tx => {
     const cur = (await tx.get(ref)).data();
-    const coleta = cur?.coletaUber as
+    const pickup = cur?.coletaUber as
       { deliveryId?: string; coletadoEm?: string; entregueEm?: string; status?: string } | undefined;
-    if (!coleta || coleta.deliveryId !== deliveryId) return { tipo: 'nada' as const };
-    const e = efeitoDaColeta(uberStatus, coleta, new Date().toISOString());
+    if (!pickup || pickup.deliveryId !== deliveryId) return { tipo: 'nada' as const };
+    const e = pickupEffect(uberStatus, pickup, new Date().toISOString());
     if (e.tipo === 'atualiza') {
       const update: Record<string, unknown> = { updatedAt: FieldValue.serverTimestamp() };
       for (const [k, v] of Object.entries(e.campos)) update[`coletaUber.${k}`] = v;
@@ -77,17 +77,17 @@ export async function aplicarStatusColeta(
         updatedAt: FieldValue.serverTimestamp(),
       });
       // O custo da corrida cancelada sai junto (lib/returns/custosTroca.ts).
-      tx.delete(custosTrocaRef(ref));
+      tx.delete(returnCostsRef(ref));
     }
     return e;
   });
-  if (efeito.tipo !== 'nada') {
-    if (efeito.tipo === 'atualiza' && efeito.aviso) await avisarCliente(ref.id, efeito.aviso);
-    if (efeito.push) {
+  if (effect.tipo !== 'nada') {
+    if (effect.tipo === 'atualiza' && effect.aviso) await notifyCustomer(ref.id, effect.aviso);
+    if (effect.push) {
       const orderId = String(snap.docs[0].get('orderId') ?? '');
       await notifySeller({
         title: `Troca #${orderId.slice(-8).toUpperCase()}`,
-        body: efeito.push,
+        body: effect.push,
         url: '/painel/trocas',
         data: { orderId, event: 'return_pickup' },
       });

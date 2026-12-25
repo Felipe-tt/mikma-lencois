@@ -34,7 +34,7 @@ import { db } from '@/lib/firebase/db';
 import { avisarEstoque } from '@/lib/inventory/avisarEstoque';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 import { callApi } from '@/lib/platform/callApi';
-import { bloqueioStatusTroca } from '@/lib/returns/statusTroca';
+import { returnStatusBlock } from '@/lib/returns/statusTroca';
 import { plural } from '@/lib/shared/plural';
 import { staffActor } from '@/lib/staff/staffActor';
 import { formatCurrency, formatDateTime } from '@/lib/utils/format';
@@ -206,7 +206,7 @@ export default function ReturnsPage() {
       const blockReason = await runTransaction(db, async tx => {
         const ref = doc(db, 'returns', r.id);
         const currentSnap = await tx.get(ref);
-        const reason = bloqueioStatusTroca(currentSnap.data()?.status as ReturnStatus | undefined, status);
+        const reason = returnStatusBlock(currentSnap.data()?.status as ReturnStatus | undefined, status);
         if (reason) return reason;
         tx.update(ref, {
           status,
@@ -299,7 +299,7 @@ export default function ReturnsPage() {
         const current = await tx.get(returnRef);
         if (!current.exists()) throw new Error('NOT_FOUND');
         // Só a aprovada: recusada ou ainda não aprovada não repõe estoque.
-        const blockReason = bloqueioStatusTroca(current.data().status as ReturnStatus, 'concluida');
+        const blockReason = returnStatusBlock(current.data().status as ReturnStatus, 'concluida');
         if (blockReason) throw new Error(`BLOQUEIO:${blockReason}`);
         let notFound = 0;
         const lines = restock ? expandStockLines(r.items) : [];
