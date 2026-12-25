@@ -188,7 +188,7 @@ export default function CouponsPage() {
             setNotice('');
           }}
           aria-expanded={showForm}
-          className={`border inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 px-5 text-[15px] font-semibold whitespace-nowrap transition-colors sm:w-auto sm:text-[13px] ${showForm ? 'border-mist text-mid hover:bg-warm' : 'border-ink bg-ink text-paper hover:bg-ink/80'} rounded-full`}
+          className={`border inline-flex h-12 w-full shrink-0 items-center justify-center gap-1.5 px-5 text-[15px] font-semibold whitespace-nowrap transition-colors sm:w-auto sm:text-[13px] ${showForm ? 'border-mist text-mid hover:bg-warm' : 'border-ink bg-ink text-paper hover:bg-ink/80'} rounded-full`}
         >
           {showForm ? (
             'Cancelar'
@@ -212,7 +212,7 @@ export default function CouponsPage() {
           <button
             type="button"
             onClick={() => setNotice('')}
-            className="min-h-11 shrink-0 rounded-lg px-3 text-[15px] font-medium opacity-75 hover:opacity-100 sm:text-[12px]"
+            className="min-h-12 shrink-0 rounded-lg px-3 text-[15px] font-medium opacity-75 hover:opacity-100 sm:text-[12px]"
           >
             Fechar
           </button>
@@ -236,17 +236,21 @@ export default function CouponsPage() {
       ) : loadError ? (
         <PanelErrorState message="Não foi possível carregar os cupons." />
       ) : coupons.length === 0 ? (
-        <div className="panel-card panel-empty">
-          <span className="panel-empty-icon">
-            <IconCoupons size={20} />
-          </span>
-          <p className="text-[15px] font-medium text-ink sm:text-[13px]">Nenhum cupom ainda</p>
-          {/* Um botão só: "Criar o primeiro cupom" repetia o "Criar cupom"
+        // Com o formulário aberto, o "Toque em Criar cupom" abaixo dele
+        // confundia: a pessoa já está criando.
+        !showForm && (
+          <div className="panel-card panel-empty">
+            <span className="panel-empty-icon">
+              <IconCoupons size={20} />
+            </span>
+            <p className="text-[15px] font-medium text-ink sm:text-[13px]">Nenhum cupom ainda</p>
+            {/* Um botão só: "Criar o primeiro cupom" repetia o "Criar cupom"
               logo acima e a pessoa não sabia qual tocar. */}
-          <p className="mx-auto mt-1 max-w-xs text-[15px] text-mid sm:text-[12px]">
-            O cliente digita o código na hora de pagar e ganha o desconto. Toque em Criar cupom para fazer o primeiro.
-          </p>
-        </div>
+            <p className="mx-auto mt-1 max-w-xs text-[15px] text-mid sm:text-[12px]">
+              O cliente digita o código na hora de pagar e ganha o desconto. Toque em Criar cupom para fazer o primeiro.
+            </p>
+          </div>
+        )
       ) : (
         <div className="flex flex-col gap-3">
           {coupons.map(c => (
