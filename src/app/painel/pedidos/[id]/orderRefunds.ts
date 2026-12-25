@@ -24,7 +24,7 @@ export function useOrderRefunds({
   setRestockError,
   setCancelDeliveryError,
 }: OrderState) {
-  async function reporEstoque() {
+  async function restock() {
     if (!order) return;
     const { confirmed } = await confirmDialog({
       message: 'O pacote voltou para a loja?',
@@ -56,10 +56,10 @@ export function useOrderRefunds({
       variant: 'danger',
     });
     if (!confirmed) return;
-    await estornar();
+    await refund();
   }
 
-  async function estornar() {
+  async function refund() {
     if (!order) return;
     setRefunding(true);
     setRefundError(null);
@@ -203,9 +203,9 @@ export function useOrderRefunds({
   }
 
   return {
-    reporEstoque,
+    reporEstoque: restock,
     refundViaAbacate,
-    estornar,
+    estornar: refund,
     refundDuplicate,
     markRefunded,
     fixTrackingCode,

@@ -1,7 +1,7 @@
 import { IconClock, IconChevronDown } from '@/components/ui/Icon';
 import { formatQuando as quando } from '@/lib/utils/format';
 
-import { TIMELINE_ICON_COMP, TIMELINE_TONE, TIMELINE_TONE_MUTED, timelineLabel, SETA } from './orderLabels';
+import { TIMELINE_ICON_COMP, TIMELINE_TONE, TIMELINE_TONE_MUTED, timelineLabel, ARROW } from './orderLabels';
 import type { OrderPageModel } from './orderModel';
 
 // Histórico do pedido.
@@ -17,7 +17,7 @@ export function OrderHistory({ f }: { f: OrderPageModel }) {
             {timelineLabel(timeline[0].status, order)}, {quando(timeline[0].at)}
           </span>
         )}
-        <IconChevronDown size={14} strokeWidth={2} className={`${SETA} shrink-0`} />
+        <IconChevronDown size={14} strokeWidth={2} className={`${ARROW} shrink-0`} />
       </summary>
       <div className="px-5 pt-1 pb-4">
         {timeline.length === 0 ? (

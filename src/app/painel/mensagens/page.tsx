@@ -7,7 +7,7 @@ import { ConversationList } from './ConversationList';
 import { ConversationThread } from './ConversationThread';
 import { useMailbox } from './mailbox';
 
-export default function PainelMensagens() {
+export default function PanelMessages() {
   const f = useMailbox();
   const { loadError, loading, readError, selected, closeConversation, deleteConversation, deletingId } = f;
 

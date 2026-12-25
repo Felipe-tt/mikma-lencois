@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function MontarLayout({ children }: { children: React.ReactNode }) {
+export default function BuildLayout({ children }: { children: React.ReactNode }) {
   return (
     <main id="conteudo" className="bg-paper min-h-screen">
       {children}

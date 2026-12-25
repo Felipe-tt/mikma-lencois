@@ -1,5 +1,5 @@
-import { ContaSkeleton } from './ContaSkeleton';
+import { AccountSkeleton } from './ContaSkeleton';
 
 export default function Loading() {
-  return <ContaSkeleton />;
+  return <AccountSkeleton />;
 }

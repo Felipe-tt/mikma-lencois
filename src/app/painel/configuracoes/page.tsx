@@ -5,16 +5,16 @@ import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { CARD_ICON_MAP } from '@/components/painel/settings/SettingsFields';
 import { TeamPanel } from '@/components/painel/settings/TeamPanel';
 
-import { EntregaTab } from './EntregaTab';
+import { DeliveryTab } from './EntregaTab';
 import { FiscalTab } from './FiscalTab';
-import { LojaTab } from './LojaTab';
-import { ProdutoTab } from './ProdutoTab';
+import { StoreTab } from './LojaTab';
+import { ProductTab } from './ProdutoTab';
 import { SaveBar } from './SaveBar';
 import { useSettingsForm } from './settingsForm';
 import { SettingsPreviews } from './SettingsPreviews';
-import { VitrineTab } from './VitrineTab';
+import { StorefrontTab } from './VitrineTab';
 
-export default function ConfiguracoesPage() {
+export default function SettingsPage() {
   const {
     user,
     isAdmin,
@@ -109,16 +109,16 @@ export default function ConfiguracoesPage() {
       </div>
 
       {/* ── MINHA LOJA ── */}
-      {tab === 'loja' && <LojaTab settings={settings} set={set} setPreview={setPreview} />}
+      {tab === 'loja' && <StoreTab settings={settings} set={set} setPreview={setPreview} />}
 
       {/* ── VITRINE ── */}
       {/* Dia a dia: a faixa de aviso e o banner. Textos que se escrevem uma
           vez (selos, chamada final, Sobre nós) ficam em "Mais opções". */}
-      {tab === 'vitrine' && <VitrineTab settings={settings} set={set} setPreview={setPreview} />}
+      {tab === 'vitrine' && <StorefrontTab settings={settings} set={set} setPreview={setPreview} />}
 
       {/* ── PRODUTOS ── */}
       {tab === 'produto' && (
-        <ProdutoTab
+        <ProductTab
           settings={settings}
           set={set}
           setPreview={setPreview}
@@ -130,7 +130,7 @@ export default function ConfiguracoesPage() {
 
       {/* ── ENTREGA ── */}
       {tab === 'entrega' && (
-        <EntregaTab
+        <DeliveryTab
           settings={settings}
           set={set}
           isAdmin={isAdmin}

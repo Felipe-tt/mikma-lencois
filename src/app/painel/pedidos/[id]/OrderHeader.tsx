@@ -1,8 +1,8 @@
 import { formatCurrency, formatQuando as quando } from '@/lib/utils/format';
 
-import { STATUS_LABELS, STATUS_BADGE, PASSOS } from './orderLabels';
+import { STATUS_LABELS, STATUS_BADGE, STEPS } from './orderLabels';
 import type { OrderPageModel } from './orderModel';
-import { Passos } from './Passos';
+import { Steps } from './Passos';
 
 // Cabeçalho: de quem é, quanto, como vai e em que passo está.
 export function OrderHeader({ f }: { f: OrderPageModel }) {
@@ -63,9 +63,9 @@ export function OrderHeader({ f }: { f: OrderPageModel }) {
             <p className="truncate text-[15px] font-semibold text-ink">{envioCurto}</p>
           </div>
         </div>
-        {PASSOS.some(p => p.status === order.status) && (
+        {STEPS.some(p => p.status === order.status) && (
           <div className="border-mist mt-4 border-t pt-4">
-            <Passos status={order.status} />
+            <Steps status={order.status} />
           </div>
         )}
       </div>

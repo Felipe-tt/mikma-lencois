@@ -8,11 +8,11 @@ import { callApi } from '@/lib/platform/callApi';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';
 
-import { MaisOpcoes } from './MaisOpcoes';
+import { MoreOptions } from './MaisOpcoes';
 import type { PreviewId, SetSetting } from './settingsForm';
 
 // Aba Produtos: preço no site, medidas da embalagem e taxas.
-export function ProdutoTab({
+export function ProductTab({
   settings,
   set,
   setPreview,
@@ -149,7 +149,7 @@ export function ProdutoTab({
         </details>
       </Card>
 
-      <MaisOpcoes desc="Frases de garantia no produto e taxas do pagamento. Quase nunca precisa mexer.">
+      <MoreOptions desc="Frases de garantia no produto e taxas do pagamento. Quase nunca precisa mexer.">
         <Card
           variant="painel"
           icon={IconShield}
@@ -191,7 +191,7 @@ export function ProdutoTab({
               : (out.error ?? 'Não deu para atualizar os preços agora. Tente de novo.');
           }}
         />
-      </MaisOpcoes>
+      </MoreOptions>
     </div>
   );
 }

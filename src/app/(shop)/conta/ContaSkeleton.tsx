@@ -4,7 +4,7 @@
  * cabeçalho mais alto e uma fileira de cartões que a página não tem mais:
  * tudo pulava quando os dados chegavam.
  */
-export function ContaSkeleton() {
+export function AccountSkeleton() {
   return (
     <div aria-busy="true" aria-label="Carregando sua conta">
       <div className="border-mist border-b bg-warm/60">

@@ -87,7 +87,7 @@ function ConfirmContent() {
   );
 }
 
-export default function ConfirmarEmailPage() {
+export default function ConfirmEmailPage() {
   return (
     <div className="bg-paper flex min-h-screen items-center justify-center p-6">
       <Suspense fallback={<div className="spinner-dark mx-auto" />}>

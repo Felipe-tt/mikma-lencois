@@ -187,7 +187,7 @@ export function PaymentOptions({ f }: { f: CheckoutModel }) {
                           >
                             {Array.from({ length: maxInstall }, (_, i) => i + 1).map(n => {
                               const totalN = cardTotalFor(n);
-                              const juros = jurosFor(n) > 0;
+                              const hasInterest = jurosFor(n) > 0;
                               const selected = installments === n;
                               return (
                                 <button
@@ -203,9 +203,13 @@ export function PaymentOptions({ f }: { f: CheckoutModel }) {
                                     {formatCurrency(Math.round(totalN / n))}
                                   </span>
                                   <span
-                                    className={`tabular-nums mt-0.5 text-[11.5px] leading-tight ${juros ? 'text-faint' : 'font-medium text-emerald-700 dark:text-emerald-400'}`}
+                                    className={`tabular-nums mt-0.5 text-[11.5px] leading-tight ${hasInterest ? 'text-faint' : 'font-medium text-emerald-700 dark:text-emerald-400'}`}
                                   >
-                                    {n === 1 ? 'à vista' : juros ? `total ${formatCurrency(totalN)}` : 'sem juros'}
+                                    {n === 1
+                                      ? 'à vista'
+                                      : hasInterest
+                                        ? `total ${formatCurrency(totalN)}`
+                                        : 'sem juros'}
                                   </span>
                                 </button>
                               );

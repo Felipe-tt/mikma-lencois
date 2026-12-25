@@ -20,7 +20,7 @@ export const metadata = {
   robots: { index: false, follow: true },
 };
 
-export default async function PoliticaDeCookiesPage() {
+export default async function CookiePolicyPage() {
   const s = await getStoreSettings();
   const id = storeIdentity(s);
 

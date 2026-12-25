@@ -23,8 +23,8 @@ export function nfeSettingsError(s: StoreSettings): string {
     [s.nfePCBSSN, 'Alíquota da CBS'],
     [s.nfeTributosAprox, 'Percentual de tributos aproximados'],
   ];
-  for (const [v, nome] of pct) {
-    if (t(v) && percent(v) === null) return `${nome} inválida: use um número de 0 a 99,9999, com até 4 casas.`;
+  for (const [v, fieldLabel] of pct) {
+    if (t(v) && percent(v) === null) return `${fieldLabel} inválida: use um número de 0 a 99,9999, com até 4 casas.`;
   }
   return '';
 }

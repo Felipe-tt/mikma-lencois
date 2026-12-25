@@ -18,7 +18,7 @@ export const metadata = {
   robots: { index: false, follow: true },
 };
 
-export default async function TermosPage() {
+export default async function TermsPage() {
   const s = await getStoreSettings();
   const id = storeIdentity(s);
   const unitLimit = maxReservedUnits(s.maxReservedUnitsPerCustomer);

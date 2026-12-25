@@ -6,6 +6,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function CartoesLayout({ children }: { children: React.ReactNode }) {
+export default function CardsLayout({ children }: { children: React.ReactNode }) {
   return children;
 }

@@ -26,7 +26,7 @@ export const metadata = {
  * garante o art. 18, VII), os direitos e o contato. Os prazos batem com a
  * rotina de retenção (lib/platform/retention.ts).
  */
-export default async function PrivacidadePage() {
+export default async function PrivacyPage() {
   const s = await getStoreSettings();
   const id = storeIdentity(s);
 

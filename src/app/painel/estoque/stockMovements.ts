@@ -67,9 +67,9 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
       avisarEstoque([item.productId]);
       setActionFor(null);
       // Diz o que foi salvo e como ficou, em vez de só "Venda registrada".
-      const ficou = available(item) + (type === 'out' ? -qty : qty);
+      const remaining = available(item) + (type === 'out' ? -qty : qty);
       showToast(
-        `${type === 'out' ? 'Venda' : 'Chegada'} de ${qty} salva. Agora: ${plural(ficou, 'peça', 'peças')} para vender.`,
+        `${type === 'out' ? 'Venda' : 'Chegada'} de ${qty} salva. Agora: ${plural(remaining, 'peça', 'peças')} para vender.`,
         () => reverseMovement(item, log),
       );
     } catch (err) {

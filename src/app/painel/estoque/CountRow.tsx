@@ -7,10 +7,10 @@ import type { InventoryItem } from './stockShared';
 export function CountRow({ f, item, idx }: { f: StockModel; item: InventoryItem; idx: number }) {
   const { countDraft, setCountDraft } = f;
   const val = countDraft[item.id] ?? item.quantity;
-  const mudou = val !== item.quantity;
+  const changed = val !== item.quantity;
   return (
     <div
-      className={`flex items-center gap-2 px-4 py-3 transition-colors duration-200 ${mudou ? 'bg-clay/[0.06]' : ''} ${idx !== 0 ? 'border-mist border-t' : ''}`}
+      className={`flex items-center gap-2 px-4 py-3 transition-colors duration-200 ${changed ? 'bg-clay/[0.06]' : ''} ${idx !== 0 ? 'border-mist border-t' : ''}`}
     >
       {/* Nome inteiro (cortado em "Lençol Casal Malha Bra…" não dava
                     para saber qual peça contar) e o número de antes quando muda:
@@ -18,7 +18,7 @@ export function CountRow({ f, item, idx }: { f: StockModel; item: InventoryItem;
       <div className="min-w-0 flex-1">
         <p className="text-[15px] leading-snug font-semibold text-ink sm:text-[14px]">{item.productName}</p>
         <p className="text-[15px] text-faint sm:text-[12px]">{variantLabel(item.variant)}</p>
-        {mudou && (
+        {changed && (
           <p className="mt-0.5 text-[13px] font-semibold text-clay-d sm:text-[12px] dark:text-clay">
             Antes: {item.quantity.toLocaleString('pt-BR')}
           </p>
@@ -50,11 +50,11 @@ export function CountRow({ f, item, idx }: { f: StockModel; item: InventoryItem;
           onKeyDown={e => {
             if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
             e.preventDefault();
-            const todos = Array.from(document.querySelectorAll<HTMLInputElement>('input[data-contagem]'));
-            const prox = todos[todos.indexOf(e.currentTarget) + 1];
-            if (prox) {
-              prox.focus();
-              prox.scrollIntoView({ block: 'nearest' });
+            const allInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[data-contagem]'));
+            const nextInput = allInputs[allInputs.indexOf(e.currentTarget) + 1];
+            if (nextInput) {
+              nextInput.focus();
+              nextInput.scrollIntoView({ block: 'nearest' });
             } else document.getElementById('salvar-contagem')?.focus();
           }}
           onChange={e => setCountDraft(d => ({ ...d, [item.id]: Number(e.target.value) }))}

@@ -16,7 +16,7 @@ import { StockToast } from './StockToast';
 import { StockViews } from './StockViews';
 import { ViewSwitch } from './ViewSwitch';
 
-export default function EstoquePage() {
+export default function StockPage() {
   const state = useStockState();
   const movements = useStockMovements(state);
   const count = useStockCount({ ...state, ...movements });

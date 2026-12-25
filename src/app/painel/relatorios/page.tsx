@@ -42,7 +42,7 @@ const PERIODS: Array<{ id: Period; label: string; arquivo: string; span: string 
 ];
 
 /** "em dezembro, até hoje", "em novembro", "nos últimos 7 dias". */
-function fraseDoPeriodo(p: Period): string {
+function periodPhrase(p: Period): string {
   const { inicio } = intervaloDoPeriodoBr(p);
   if (p === 'mes') return `em ${nomeDoMesBr(inicio)}, até hoje`;
   if (p === 'mesPassado') return `em ${nomeDoMesBr(inicio)}`;
@@ -61,7 +61,7 @@ const STATUS_PT: Record<string, string> = {
 
 // CSV no formato que o Excel brasileiro abre direto: ";" como separador,
 // vírgula decimal e BOM pra acentuação.
-function exportCsv(rows: Order[], arquivo: string) {
+function exportCsv(rows: Order[], fileName: string) {
   const cell = csvCell;
   const header = [
     'Pedido',
@@ -77,17 +77,17 @@ function exportCsv(rows: Order[], arquivo: string) {
     'Devolvido (R$)',
   ];
   const lines = rows.map(o => {
-    const partes = partesDoPedido(o);
+    const parts = partesDoPedido(o);
     return [
       o.id.slice(-8).toUpperCase(),
       formatTsDateTime(new Date(msDaVenda(o))),
       STATUS_PT[o.status] ?? o.status,
       o.payment?.method === 'card' ? 'Cartão' : 'PIX',
       o.items.map(i => `${i.quantity}x ${i.productName}`).join(' + '),
-      centsToInput(partes.produtos),
-      centsToInput(partes.frete),
-      centsToInput(partes.taxaCartao),
-      centsToInput(partes.desconto),
+      centsToInput(parts.produtos),
+      centsToInput(parts.frete),
+      centsToInput(parts.taxaCartao),
+      centsToInput(parts.desconto),
       centsToInput(o.totalCents),
       centsToInput(refundedCents(o)),
     ]
@@ -95,10 +95,10 @@ function exportCsv(rows: Order[], arquivo: string) {
       .join(';');
   });
   const blob = new Blob(['\uFEFF' + [header.join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  downloadBlob(blob, `vendas-mikma-${arquivo}-${diaBr(new Date())}.csv`);
+  downloadBlob(blob, `vendas-mikma-${fileName}-${diaBr(new Date())}.csv`);
 }
 
-export default function RelatoriosPage() {
+export default function ReportsPage() {
   const [period, setPeriod] = useState<Period>('mes');
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -154,19 +154,19 @@ export default function RelatoriosPage() {
     load();
   }, [load]);
 
-  const frase = fraseDoPeriodo(period);
-  const arquivo = PERIODS.find(p => p.id === period)!.arquivo;
+  const phrase = periodPhrase(period);
+  const fileName = PERIODS.find(p => p.id === period)!.arquivo;
 
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-normal text-ink">Relatórios</h1>
-          <p className="mt-1 text-[15px] text-faint sm:text-[13px]">Como a loja se saiu {frase}.</p>
+          <p className="mt-1 text-[15px] text-faint sm:text-[13px]">Como a loja se saiu {phrase}.</p>
         </div>
         {stats && stats.orders > 0 && (
           <button
-            onClick={() => exportCsv(stats.rows, arquivo)}
+            onClick={() => exportCsv(stats.rows, fileName)}
             disabled={loading}
             className="btn-outline h-11 !rounded-full px-4 text-[15px] disabled:opacity-50 sm:text-[12px]"
           >
@@ -223,7 +223,7 @@ export default function RelatoriosPage() {
           <span className="panel-empty-icon">
             <IconReports size={20} />
           </span>
-          <p className="text-[15px] font-medium text-ink sm:text-[13px]">Nenhuma venda {frase}</p>
+          <p className="text-[15px] font-medium text-ink sm:text-[13px]">Nenhuma venda {phrase}</p>
           <p className="mt-1 text-[13px] text-faint sm:text-[12px]">
             Escolha um período maior para ver mais histórico.
           </p>

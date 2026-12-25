@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function SobrePage() {
+export default async function AboutPage() {
   const s = await getStoreSettings();
 
   const heroLine1 = s.aboutHeroLine1 || s.storeName || 'Mikma Lençóis';
@@ -149,9 +149,9 @@ export default async function SobrePage() {
           <div className="flex flex-col gap-12">
             {[s.aboutPara1, s.aboutPara2, s.aboutPara3].filter(Boolean).length > 0 && (
               <div className="flex flex-col gap-5">
-                {[s.aboutPara1, s.aboutPara2, s.aboutPara3].filter(Boolean).map((para, i) => (
+                {[s.aboutPara1, s.aboutPara2, s.aboutPara3].filter(Boolean).map((paragraph, i) => (
                   <p key={i} className={`leading-relaxed text-mid ${i === 0 ? 'text-[1.15rem]' : 'text-[15px]'}`}>
-                    {para}
+                    {paragraph}
                   </p>
                 ))}
               </div>

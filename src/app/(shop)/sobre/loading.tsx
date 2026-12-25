@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/ui/Skeleton';
 
-export default function SobreLoading() {
+export default function AboutLoading() {
   return (
     <div>
       <div className="border-mist border-b">

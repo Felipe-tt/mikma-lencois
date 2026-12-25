@@ -79,8 +79,8 @@ export function useThreadState(conversation: Conversation) {
     } catch (err) {
       // Falha de rede chega como "Failed to fetch": a frase em inglês não
       // dizia nada. Só a sessão expirada (do callApi) passa como veio.
-      const sessao = err instanceof Error && err.message.startsWith('Sua sessão expirou');
-      setError(sessao ? (err as Error).message : 'A mensagem não saiu. Confira a internet e tente de novo.');
+      const sessionExpired = err instanceof Error && err.message.startsWith('Sua sessão expirou');
+      setError(sessionExpired ? (err as Error).message : 'A mensagem não saiu. Confira a internet e tente de novo.');
     } finally {
       setSending(false);
       // O botão desabilitado enquanto envia tira o foco da página: a próxima

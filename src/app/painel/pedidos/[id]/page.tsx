@@ -29,7 +29,7 @@ import { RefundAlerts } from './RefundAlerts';
 import { ShippedActions } from './ShippedActions';
 import { TechnicalInfo } from './TechnicalInfo';
 
-export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: string }> }) {
+export default function PanelOrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const state = useOrderState(params);
   const data = useOrderData(state);
   const payments = useOrderPayments(state);

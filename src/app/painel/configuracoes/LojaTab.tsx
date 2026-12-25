@@ -15,7 +15,7 @@ import { TIME_ZONE } from '@/lib/utils/format';
 import type { PreviewId, SetSetting } from './settingsForm';
 
 // Aba Minha loja: férias, horário, Natal, dados, endereço e contato.
-export function LojaTab({
+export function StoreTab({
   settings,
   set,
   setPreview,

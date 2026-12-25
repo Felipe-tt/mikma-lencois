@@ -7,6 +7,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function ConfirmarLoginLayout({ children }: { children: React.ReactNode }) {
+export default function ConfirmLoginLayout({ children }: { children: React.ReactNode }) {
   return children;
 }

@@ -56,7 +56,7 @@ const EMPTY: FormState = {
 /** Hoje em Brasília, no formato do campo de data (AAAA-MM-DD). */
 const todayInBrasilia = () => new Date().toLocaleDateString('en-CA', { timeZone: TIME_ZONE });
 
-export default function CuponsPage() {
+export default function CouponsPage() {
   const [coupons, setCoupons] = useState<Coupon[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -96,7 +96,7 @@ export default function CuponsPage() {
     // Vazio conta como 0 (pedido mínimo vazio = sem mínimo).
     // Vírgula ou ponto: "10,5" vale 10,5 (no campo numérico virava 105).
     const value = parseCouponAmount(form.value);
-    const minOrderReais = form.minOrderReais.trim() ? parseCouponAmount(form.minOrderReais) : 0;
+    const minOrderValue = form.minOrderReais.trim() ? parseCouponAmount(form.minOrderReais) : 0;
     const maxUses = Number(form.maxUses);
     if (Number.isNaN(value) && form.value.trim()) {
       setError('Não deu para entender o desconto. Escreva só o número, como 10 ou 10,5.');
@@ -110,7 +110,7 @@ export default function CuponsPage() {
       setError('A porcentagem vai até 100%.');
       return;
     }
-    if (!(minOrderReais >= 0) || !Number.isInteger(maxUses) || maxUses < 1) {
+    if (!(minOrderValue >= 0) || !Number.isInteger(maxUses) || maxUses < 1) {
       setError('Confira o pedido mínimo e o limite de usos.');
       return;
     }
@@ -119,7 +119,7 @@ export default function CuponsPage() {
       setError('A data de validade já passou.');
       return;
     }
-    if (form.type === 'fixed' && minOrderReais > 0 && value > minOrderReais) {
+    if (form.type === 'fixed' && minOrderValue > 0 && value > minOrderValue) {
       setError('O desconto não pode ser maior que o pedido mínimo.');
       return;
     }
@@ -144,7 +144,7 @@ export default function CuponsPage() {
         code,
         type: form.type,
         value: couponValueToSave(value, form.type),
-        minOrderCents: Math.round(minOrderReais * 100),
+        minOrderCents: Math.round(minOrderValue * 100),
         maxUses,
         usedCount: 0,
         active: true,
@@ -195,7 +195,7 @@ export default function CuponsPage() {
       .catch(() => setError('Não foi possível apagar o cupom. Tente de novo.'));
   };
 
-  const desconto = (c: Coupon) =>
+  const discountLabel = (c: Coupon) =>
     c.type === 'percent' ? `${c.value.toLocaleString('pt-BR')}% de desconto` : `${formatCurrency(c.value)} de desconto`;
 
   return (
@@ -532,7 +532,7 @@ export default function CuponsPage() {
                   <div className={`transition-opacity ${!c.active ? 'opacity-50' : ''}`}>
                     <span className="font-mono text-lg font-bold tracking-wider text-ink">{c.code}</span>
                     <p className="mt-0.5 text-[15px] text-mid sm:text-[13px]">
-                      {desconto(c)}
+                      {discountLabel(c)}
                       {c.minOrderCents > 0 && ` em pedidos acima de ${formatCurrency(c.minOrderCents)}`}
                     </p>
                   </div>

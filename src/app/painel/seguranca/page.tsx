@@ -7,7 +7,7 @@ import { auth } from '@/lib/firebase/client';
 import { hasSecondFactor, type MfaClaims } from '@/lib/staff/staffMfa';
 
 /** Segurança da conta da equipe: app autenticador (TOTP) e passkeys. */
-export default function SegurancaPage() {
+export default function SecurityPage() {
   const [sessionOk, setSessionOk] = useState<boolean | null>(null);
 
   useEffect(() => {

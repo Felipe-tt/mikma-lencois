@@ -14,7 +14,7 @@ export const metadata = {
   alternates: { canonical: '/trocas-e-devolucoes' },
 };
 
-export default async function TrocasEDevolucoesPage() {
+export default async function ReturnsPolicyPage() {
   const s = await getStoreSettings();
   const id = storeIdentity(s);
 

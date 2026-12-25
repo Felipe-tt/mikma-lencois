@@ -7,10 +7,10 @@ import { DEFAULT_MAX_RESERVED_UNITS, MAX_RESERVED_UNITS_CAP, maxReservedUnits } 
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';
 
-import { MaisOpcoes } from './MaisOpcoes';
+import { MoreOptions } from './MaisOpcoes';
 import type { SetSetting, ShippingLedger } from './settingsForm';
 
-export interface EntregaMaisOpcoesProps {
+export interface DeliveryMoreOptionsProps {
   settings: StoreSettings;
   set: SetSetting;
   isAdmin: boolean;
@@ -23,7 +23,7 @@ export interface EntregaMaisOpcoesProps {
 
 // "Mais opções" da aba Entrega: teto do frete grátis, Uber, modos de teste
 // e peças reservadas.
-export function EntregaMaisOpcoes({
+export function DeliveryMoreOptions({
   settings,
   set,
   isAdmin,
@@ -32,9 +32,9 @@ export function EntregaMaisOpcoes({
   recalculando,
   recalcularCaixa,
   abacateTestKey,
-}: EntregaMaisOpcoesProps) {
+}: DeliveryMoreOptionsProps) {
   return (
-    <MaisOpcoes desc="Teste de pagamento, Uber, limite do frete grátis. Quase nunca precisa mexer.">
+    <MoreOptions desc="Teste de pagamento, Uber, limite do frete grátis. Quase nunca precisa mexer.">
       <Card
         variant="painel"
         icon={IconShield}
@@ -256,6 +256,6 @@ export function EntregaMaisOpcoes({
           />
         </Card>
       )}
-    </MaisOpcoes>
+    </MoreOptions>
   );
 }

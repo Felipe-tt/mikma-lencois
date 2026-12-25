@@ -76,7 +76,7 @@ function getSizes(all: Product[]): Array<{ key: string; label: string; count: nu
 function getProducts(
   all: Product[],
   cat?: string,
-  ordem?: string,
+  sortOrder?: string,
   search?: string,
   page = 1,
   lines: PackageLine[] = [],
@@ -85,7 +85,7 @@ function getProducts(
   // Tamanho: tocar em "Casal" mostra só os produtos casal.
   const inCat = all.filter(p => (!cat || p.category === cat) && (!size || hasSize(p, size)));
   // Busca e ordem por preço usam o catálogo inteiro; o resto pagina de 48 em 48.
-  const wantsAll = !!search || ordem === 'preco_asc' || ordem === 'preco_desc';
+  const wantsAll = !!search || sortOrder === 'preco_asc' || sortOrder === 'preco_desc';
   const max = wantsAll ? inCat.length : PAGE_SIZE * page;
   const hasMore = !wantsAll && inCat.length > max;
   const list = inCat.slice(0, max);
@@ -96,17 +96,17 @@ function getProducts(
   const products = found.products;
   const approximate = found.approximate;
   const total = inCat.length;
-  if (ordem === 'preco_asc') {
+  if (sortOrder === 'preco_asc') {
     return { products: [...products].sort((a, b) => a.price - b.price), hasMore, approximate, total };
   }
-  if (ordem === 'preco_desc') {
+  if (sortOrder === 'preco_desc') {
     return { products: [...products].sort((a, b) => b.price - a.price), hasMore, approximate, total };
   }
   return { products, hasMore, approximate, total };
 }
 
-export default async function ProdutosPage({ searchParams }: Props) {
-  const { categoria, tamanho: tamanhoParam, q, ordem, pagina } = await searchParams;
+export default async function ProductsPage({ searchParams }: Props) {
+  const { categoria, tamanho: sizeParam, q, ordem, pagina } = await searchParams;
   const search = q?.trim() || undefined;
 
   const page = Math.min(10, Math.max(1, Number(pagina) || 1));
@@ -118,8 +118,8 @@ export default async function ProdutosPage({ searchParams }: Props) {
   // Tamanhos com produto na categoria escolhida. Trocar para uma categoria
   // sem aquele tamanho (ex.: Fronhas) volta a mostrar tudo, sem lista vazia.
   const sizes = getSizes(categoria ? all.filter(p => p.category === categoria) : all);
-  const tamanho = tamanhoParam && sizes.some(sz => sz.key === tamanhoParam) ? tamanhoParam : undefined;
-  const { products, hasMore, approximate, total } = getProducts(all, categoria, ordem, search, page, lines, tamanho);
+  const size = sizeParam && sizes.some(sz => sz.key === sizeParam) ? sizeParam : undefined;
+  const { products, hasMore, approximate, total } = getProducts(all, categoria, ordem, search, page, lines, size);
   const categories = getCategories(all);
   // Total real da categoria (a lista pode estar paginada), não só o que veio.
   const catalogTotal = total;
@@ -127,12 +127,12 @@ export default async function ProdutosPage({ searchParams }: Props) {
   // Links mantêm busca e ordem (antes a lateral do desktop perdia os dois).
   const hrefWith = (changes: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
-    const merged = { categoria, tamanho, q: search, ordem, ...changes };
+    const merged = { categoria, tamanho: size, q: search, ordem, ...changes };
     for (const [k, v] of Object.entries(merged)) if (v) params.set(k, v);
     const qs = params.toString();
     return qs ? `/produtos?${qs}` : '/produtos';
   };
-  const sizeLabel = tamanho ? (SIZE_LABEL[tamanho] ?? tamanho) : undefined;
+  const sizeLabel = size ? (SIZE_LABEL[size] ?? size) : undefined;
   const heading = search
     ? `“${search}”`
     : [categoria ?? (sizeLabel ? 'Produtos' : 'Todos os produtos'), sizeLabel].filter(Boolean).join(' ');
@@ -145,7 +145,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.name.localeCompare(b.name);
   });
   const allCount = categories.reduce((n, c) => n + c.count, 0);
-  const hasFilter = !!(categoria || tamanho);
+  const hasFilter = !!(categoria || size);
   // "Todos" do tamanho conta a categoria inteira, não o que o filtro deixou.
   // Na busca não mostra conta: dizia "4 itens" ao lado de "0 resultados".
   const catCount = categoria ? (categories.find(c => c.name === categoria)?.count ?? total) : allCount;
@@ -218,7 +218,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
                   return {
                     label: sz.label,
                     href: hrefWith({ tamanho: sz.key, pagina: undefined }),
-                    on: tamanho === sz.key,
+                    on: size === sz.key,
                     widthCm: dims?.[0],
                     pillows: sz.key === 'solteiro' || sz.key === 'berco' ? (1 as const) : (2 as const),
                     caption: dims

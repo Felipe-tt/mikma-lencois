@@ -31,20 +31,23 @@ export function OrderAlerts({ f }: { f: OrderPageModel }) {
 
       {/* ── Peça nova de troca: só envia depois de conferir as peças antigas ── */}
       {(() => {
-        const troca = (order as { troca?: { origemOrderId: string; aguardandoPecas?: boolean } }).troca;
-        if (!troca) return null;
+        const exchange = (order as { troca?: { origemOrderId: string; aguardandoPecas?: boolean } }).troca;
+        if (!exchange) return null;
         return (
           <div
-            className={`rounded-2xl px-5 py-4 ${troca.aguardandoPecas ? 'border-2 border-amber-300 bg-amber-50' : 'border border-mist bg-warm'}`}
+            className={`rounded-2xl px-5 py-4 ${exchange.aguardandoPecas ? 'border-2 border-amber-300 bg-amber-50' : 'border border-mist bg-warm'}`}
           >
             <p className="text-[15px] font-semibold text-ink sm:text-[13px]">Peça nova de troca</p>
             <p className="mt-0.5 text-[15px] text-mid sm:text-[12.5px]">
               Troca do{' '}
-              <Link href={`/painel/pedidos/${troca.origemOrderId}`} className="text-clay underline underline-offset-2">
-                pedido #{troca.origemOrderId.slice(-8).toUpperCase()}
+              <Link
+                href={`/painel/pedidos/${exchange.origemOrderId}`}
+                className="text-clay underline underline-offset-2"
+              >
+                pedido #{exchange.origemOrderId.slice(-8).toUpperCase()}
               </Link>
               .{' '}
-              {troca.aguardandoPecas
+              {exchange.aguardandoPecas
                 ? 'Não envie ainda: espere as peças antigas chegarem e conclua a troca em Trocas.'
                 : 'Peças antigas conferidas: pode enviar.'}
             </p>

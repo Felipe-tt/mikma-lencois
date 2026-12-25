@@ -9,25 +9,25 @@ import { IconArrowLeft, IconListCheck, IconPrint, IconCamera } from '@/component
 import { SegmentPill } from '@/components/ui/SegmentPill';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 
-type Aba = 'bipar' | 'etiquetar' | 'inventario';
-const ABAS: Array<{ id: Aba; nome: string; icone: typeof IconCamera; ajuda: string }> = [
+type Tab = 'bipar' | 'etiquetar' | 'inventario';
+const TABS: Array<{ id: Tab; nome: string; icone: typeof IconCamera; ajuda: string }> = [
   { id: 'bipar', nome: 'Saída', icone: IconCamera, ajuda: 'Bipe a peça que está saindo da loja.' },
   { id: 'etiquetar', nome: 'Etiquetar', icone: IconPrint, ajuda: 'Faça a etiqueta de cada peça.' },
   { id: 'inventario', nome: 'Conferir', icone: IconListCheck, ajuda: 'Bipe tudo da prateleira e veja o que falta.' },
 ];
 
 // Vem do botão "Gerar etiqueta" do estoque (?etiquetar=<variação>).
-function readEtiquetar() {
+function readLabelTab() {
   return new URLSearchParams(window.location.search).get('etiquetar');
 }
 
-export default function PecasPage() {
-  const urlSku = useClientValue(readEtiquetar, null);
-  const [abaEscolhida, setAba] = useState<Aba | null>(null);
-  const [inicioEscolhido, setInicio] = useState<EtiquetarInicio | null | undefined>(undefined);
-  const aba = abaEscolhida ?? (urlSku ? 'etiquetar' : 'bipar');
-  const inicio =
-    inicioEscolhido !== undefined ? inicioEscolhido : urlSku ? { sku: urlSku, quantidade: 1, existente: true } : null;
+export default function PiecesPage() {
+  const urlSku = useClientValue(readLabelTab, null);
+  const [chosenTab, setTab] = useState<Tab | null>(null);
+  const [chosenStart, setStart] = useState<EtiquetarInicio | null | undefined>(undefined);
+  const tab = chosenTab ?? (urlSku ? 'etiquetar' : 'bipar');
+  const initialTab =
+    chosenStart !== undefined ? chosenStart : urlSku ? { sku: urlSku, quantidade: 1, existente: true } : null;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -40,42 +40,42 @@ export default function PecasPage() {
           Estoque
         </Link>
         <h1 className="font-display mt-1 text-[28px] leading-tight font-normal text-ink">Etiquetas</h1>
-        <p className="mt-1 text-[15.5px] text-mid">{ABAS.find(a => a.id === aba)?.ajuda}</p>
+        <p className="mt-1 text-[15.5px] text-mid">{TABS.find(a => a.id === tab)?.ajuda}</p>
       </div>
       <div role="tablist" className="relative mb-5 grid grid-cols-3 gap-1.5 rounded-3xl bg-warm p-1.5">
         <SegmentPill
-          index={ABAS.findIndex(a => a.id === aba)}
-          count={ABAS.length}
+          index={TABS.findIndex(a => a.id === tab)}
+          count={TABS.length}
           inset={6}
           gap={6}
           className="rounded-[1.1rem] bg-ink shadow-sm"
         />
-        {ABAS.map(a => {
-          const Icone = a.icone;
+        {TABS.map(a => {
+          const TabIcon = a.icone;
           return (
             <button
               key={a.id}
               role="tab"
-              aria-selected={aba === a.id}
+              aria-selected={tab === a.id}
               onClick={() => {
-                setInicio(null);
-                setAba(a.id);
+                setStart(null);
+                setTab(a.id);
               }}
-              className={`relative flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-[1.1rem] text-[15px] font-semibold transition-colors ${aba === a.id ? 'text-paper' : 'text-mid hover:text-ink'}`}
+              className={`relative flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-[1.1rem] text-[15px] font-semibold transition-colors ${tab === a.id ? 'text-paper' : 'text-mid hover:text-ink'}`}
             >
-              <Icone size={22} />
+              <TabIcon size={22} />
               {a.nome}
             </button>
           );
         })}
       </div>
-      {aba === 'bipar' && <Bipar />}
-      {aba === 'etiquetar' && <Etiquetar key={inicio?.sku ?? ''} inicio={inicio} />}
-      {aba === 'inventario' && (
+      {tab === 'bipar' && <Bipar />}
+      {tab === 'etiquetar' && <Etiquetar key={initialTab?.sku ?? ''} inicio={initialTab} />}
+      {tab === 'inventario' && (
         <Inventario
-          onEtiquetar={(sku, quantidade) => {
-            setInicio({ sku, quantidade: Math.min(200, quantidade), existente: true });
-            setAba('etiquetar');
+          onEtiquetar={(sku, quantity) => {
+            setStart({ sku, quantidade: Math.min(200, quantity), existente: true });
+            setTab('etiquetar');
           }}
         />
       )}

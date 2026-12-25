@@ -51,9 +51,9 @@ const STATUS_LABEL: Record<ReturnStatus, string> = {
  * mostrava só o selo e os botões, e quem não conhece o fluxo não sabia se
  * era a vez da loja ou do cliente.
  */
-function proximoPasso(r: ReturnRequest & Extras): string {
-  const tipo = r.type === 'troca' ? 'trocar' : 'devolver';
-  if (r.status === 'solicitada') return `O cliente quer ${tipo}. Leia o motivo e toque em Aprovar ou Recusar.`;
+function nextStep(r: ReturnRequest & Extras): string {
+  const action = r.type === 'troca' ? 'trocar' : 'devolver';
+  if (r.status === 'solicitada') return `O cliente quer ${action}. Leia o motivo e toque em Aprovar ou Recusar.`;
   if (r.status === 'aprovada') {
     if (r.devolverPor === 'loja' && !r.recebidaEm) {
       return 'Esperando o cliente trazer as peças na loja. Quando chegarem, toque em "Recebi as peças na loja".';
@@ -96,14 +96,14 @@ interface Extras {
   reenvioOrderId?: string;
 }
 const extras = (r: ReturnRequest) => r as ReturnRequest & Extras;
-const DEVOLVE: Record<string, string> = {
+const RETURN_METHOD: Record<string, string> = {
   correios: 'volta pelos Correios',
   uber: 'Uber busca no cliente',
   loja: 'cliente entrega na loja',
 };
 
 /** Antes de a devolução começar (sem código, sem corrida, sem recebimento), o caminho ainda pode mudar. */
-const podeMudarCaminho = (r: ReturnRequest) =>
+const canChangeMethod = (r: ReturnRequest) =>
   (r.status === 'solicitada' || r.status === 'aprovada') &&
   !extras(r).reversa &&
   !extras(r).coletaUber &&
@@ -112,12 +112,12 @@ const podeMudarCaminho = (r: ReturnRequest) =>
 const PAGE = 30;
 const OPEN_STATUSES: ReturnStatus[] = ['solicitada', 'aprovada'];
 
-export default function TrocasPage() {
+export default function ReturnsPage() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<ReturnStatus | 'todas'>('todas');
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [recusando, setRecusando] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<string | null>(null);
   const [toast, setToast] = useState('');
   const [loadError, setLoadError] = useState(false);
 
@@ -187,7 +187,7 @@ export default function TrocasPage() {
   }
 
   /** E-mail do novo status para o cliente (aprovada, recusada, concluída). */
-  async function avisar(r: ReturnRequest) {
+  async function notify(r: ReturnRequest) {
     try {
       if (!auth.currentUser) return;
       const { res, data } = await callApi(`/api/painel/trocas/${r.id}/avisar`, { method: 'POST' });
@@ -199,27 +199,29 @@ export default function TrocasPage() {
     }
   }
 
-  async function setStatus(r: ReturnRequest, status: ReturnStatus, motivoRecusa?: string) {
+  async function setStatus(r: ReturnRequest, status: ReturnStatus, rejectionReason?: string) {
     setBusyId(r.id);
     try {
       // Relê na transação: outro aparelho pode ter respondido antes.
-      const bloqueio = await runTransaction(db, async tx => {
+      const blockReason = await runTransaction(db, async tx => {
         const ref = doc(db, 'returns', r.id);
-        const atual = await tx.get(ref);
-        const motivo = bloqueioStatusTroca(atual.data()?.status as ReturnStatus | undefined, status);
-        if (motivo) return motivo;
+        const currentSnap = await tx.get(ref);
+        const reason = bloqueioStatusTroca(currentSnap.data()?.status as ReturnStatus | undefined, status);
+        if (reason) return reason;
         tx.update(ref, {
           status,
           updatedAt: serverTimestamp(),
-          ...(status === 'recusada' && motivoRecusa ? { motivoRecusa, recusadaEm: new Date().toISOString() } : {}),
+          ...(status === 'recusada' && rejectionReason
+            ? { motivoRecusa: rejectionReason, recusadaEm: new Date().toISOString() }
+            : {}),
         });
         return null;
       });
-      if (bloqueio) {
-        showToast(bloqueio);
+      if (blockReason) {
+        showToast(blockReason);
         return;
       }
-      if (status === 'recusada') setRecusando(null);
+      if (status === 'recusada') setRejecting(null);
       showToast(
         status === 'aprovada'
           ? 'Aprovada. O cliente recebe um e-mail.'
@@ -229,10 +231,10 @@ export default function TrocasPage() {
       );
       // Troca com peça nova: cria o pedido dela (com o PIX da diferença, se houver).
       if (status === 'aprovada' && extras(r).novos?.length) {
-        const err = await reenvio(r.id, 'POST');
+        const err = await reship(r.id, 'POST');
         if (err) showToast(`Aprovada, mas o pedido da peça nova não foi criado: ${err}`);
       }
-      void avisar(r);
+      void notify(r);
     } catch (err) {
       console.error('[trocas] falha ao atualizar status', err);
       showToast('Não deu pra atualizar agora.');
@@ -241,7 +243,7 @@ export default function TrocasPage() {
     }
   }
 
-  async function reenvio(id: string, method: 'POST' | 'PATCH'): Promise<string | null> {
+  async function reship(id: string, method: 'POST' | 'PATCH'): Promise<string | null> {
     try {
       if (!auth.currentUser) return 'Sua sessão expirou.';
       const { res, data } = await callApi(`/api/painel/trocas/${id}/reenvio`, { method });
@@ -252,12 +254,12 @@ export default function TrocasPage() {
     }
   }
 
-  async function receberNaLoja(r: ReturnRequest) {
+  async function receiveInStore(r: ReturnRequest) {
     setBusyId(r.id);
     try {
       await updateDoc(doc(db, 'returns', r.id), { recebidaEm: new Date().toISOString(), updatedAt: serverTimestamp() });
       showToast('Recebida. O cliente recebe um e-mail.');
-      void avisar(r);
+      void notify(r);
     } catch (err) {
       console.error('[trocas] falha ao marcar recebida', err);
       showToast('Não deu pra atualizar agora.');
@@ -277,8 +279,8 @@ export default function TrocasPage() {
     // Concluir já manda o dinheiro de volta (devolução, ou sobra de uma
     // troca por peça mais barata), e isso não tem como desfazer: pede
     // confirmação. Antes um toque sem querer já estornava.
-    const devolveDinheiro = r.type === 'devolucao' || (!!extras(r).reenvioOrderId && (extras(r).saldoCents ?? 0) < 0);
-    if (devolveDinheiro) {
+    const refundsMoney = r.type === 'devolucao' || (!!extras(r).reenvioOrderId && (extras(r).saldoCents ?? 0) < 0);
+    if (refundsMoney) {
       const { confirmed } = await confirmDialog({
         message: 'Conferiu as peças?',
         detail: `Ao concluir, o dinheiro volta para o cliente na hora${restock ? ' e as peças voltam ao estoque' : ''}. Não tem como desfazer.`,
@@ -297,8 +299,8 @@ export default function TrocasPage() {
         const current = await tx.get(returnRef);
         if (!current.exists()) throw new Error('NOT_FOUND');
         // Só a aprovada: recusada ou ainda não aprovada não repõe estoque.
-        const bloqueio = bloqueioStatusTroca(current.data().status as ReturnStatus, 'concluida');
-        if (bloqueio) throw new Error(`BLOQUEIO:${bloqueio}`);
+        const blockReason = bloqueioStatusTroca(current.data().status as ReturnStatus, 'concluida');
+        if (blockReason) throw new Error(`BLOQUEIO:${blockReason}`);
         let notFound = 0;
         const lines = restock ? expandStockLines(r.items) : [];
         const invRefs = lines.map(line => doc(db, 'inventory', line.sku));
@@ -324,17 +326,17 @@ export default function TrocasPage() {
         return notFound;
       });
       if (restock) avisarEstoque(expandStockLines(r.items).map(l => l.productId));
-      void avisar(r);
+      void notify(r);
       // Troca conferida: libera o envio da peça nova.
       if (extras(r).reenvioOrderId) {
-        const err = await reenvio(r.id, 'PATCH');
+        const err = await reship(r.id, 'PATCH');
         // Peça nova mais barata: a sobra volta por PIX na hora.
-        const sobra = (extras(r).saldoCents ?? 0) < 0 ? await pedirEstorno(r.id, 'abacatepay') : null;
+        const leftover = (extras(r).saldoCents ?? 0) < 0 ? await pedirEstorno(r.id, 'abacatepay') : null;
         showToast(
           err
             ? `Concluída, mas o envio da peça nova não foi liberado: ${err}`
-            : sobra
-              ? `Peça nova liberada, mas a diferença não voltou: ${sobra}`
+            : leftover
+              ? `Peça nova liberada, mas a diferença não voltou: ${leftover}`
               : 'Concluída. A peça nova já pode ser enviada.',
         );
         return;
@@ -445,8 +447,10 @@ export default function TrocasPage() {
                       <span className="text-[15px] text-mid sm:text-[13px]">pedida pelo site</span>
                     )}
                     {/* Enquanto dá para mudar o caminho, os botões abaixo já mostram qual é. */}
-                    {extras(r).devolverPor && !podeMudarCaminho(r) && r.status !== 'recusada' && (
-                      <span className="text-[15px] text-mid sm:text-[13px]">· {DEVOLVE[extras(r).devolverPor!]}</span>
+                    {extras(r).devolverPor && !canChangeMethod(r) && r.status !== 'recusada' && (
+                      <span className="text-[15px] text-mid sm:text-[13px]">
+                        · {RETURN_METHOD[extras(r).devolverPor!]}
+                      </span>
                     )}
                     {r.restocked && (
                       <span className="flex items-center gap-1 text-[15px] text-emerald-700 sm:text-[13px] dark:text-emerald-400">
@@ -465,7 +469,7 @@ export default function TrocasPage() {
                 <span className="shrink-0 text-[15px] text-mid sm:text-[13px]">{formatDateTime(r.createdAt)}</span>
               </div>
 
-              <p className="mb-3 text-[15px] leading-snug font-semibold text-ink">{proximoPasso(extras(r))}</p>
+              <p className="mb-3 text-[15px] leading-snug font-semibold text-ink">{nextStep(extras(r))}</p>
               <p className="mb-2 text-[15px] leading-snug text-ink">
                 <span className="text-mid">O cliente disse:</span> {r.reason}
               </p>
@@ -493,7 +497,7 @@ export default function TrocasPage() {
                     className="flex min-h-12 items-center gap-2 rounded-full bg-ink px-5 py-2 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/85 active:scale-[0.97] disabled:opacity-50"
                   >
                     <BusyLabel
-                      busy={busyId === r.id && recusando !== r.id}
+                      busy={busyId === r.id && rejecting !== r.id}
                       idle={
                         <>
                           <IconCheck size={16} /> Aprovar
@@ -505,26 +509,26 @@ export default function TrocasPage() {
                   </button>
                   <button
                     id={`recusar-${r.id}`}
-                    onClick={() => setRecusando(r.id)}
-                    disabled={busyId === r.id || recusando === r.id}
+                    onClick={() => setRejecting(r.id)}
+                    disabled={busyId === r.id || rejecting === r.id}
                     className="border flex min-h-12 items-center gap-2 rounded-full border-mist-d px-5 py-2 text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50"
                   >
                     <IconX size={16} /> Recusar
                   </button>
                 </div>
               )}
-              {r.status === 'solicitada' && recusando === r.id && (
+              {r.status === 'solicitada' && rejecting === r.id && (
                 <RecusaForm
                   defeito={!!(r as { defeito?: boolean }).defeito}
                   busy={busyId === r.id}
                   onCancel={() => {
-                    setRecusando(null);
+                    setRejecting(null);
                     // A caixa some com o foco dentro: volta para o Recusar (antes ia para o topo da página).
                     requestAnimationFrame(() =>
                       document.getElementById(`recusar-${r.id}`)?.focus({ preventScroll: true }),
                     );
                   }}
-                  onConfirm={motivo => setStatus(r, 'recusada', motivo)}
+                  onConfirm={reason => setStatus(r, 'recusada', reason)}
                 />
               )}
               {r.status === 'recusada' && (r as { motivoRecusa?: string }).motivoRecusa && (
@@ -534,7 +538,7 @@ export default function TrocasPage() {
                 </p>
               )}
 
-              {podeMudarCaminho(r) && (
+              {canChangeMethod(r) && (
                 <div
                   role="radiogroup"
                   aria-label="Como as peças voltam"
@@ -544,23 +548,23 @@ export default function TrocasPage() {
                     Como as peças voltam para a loja:
                   </span>
                   {(['correios', 'uber', 'loja'] as const).map(v => {
-                    const atual = (extras(r).devolverPor ?? 'correios') === v;
+                    const currentSnap = (extras(r).devolverPor ?? 'correios') === v;
                     return (
                       <button
                         key={v}
                         type="button"
                         role="radio"
-                        aria-checked={atual}
+                        aria-checked={currentSnap}
                         disabled={busyId === r.id}
                         onClick={() => {
-                          if (!atual) {
+                          if (!currentSnap) {
                             void updateDoc(doc(db, 'returns', r.id), {
                               devolverPor: v,
                               updatedAt: serverTimestamp(),
                             }).catch(() => showToast('Não deu pra mudar agora.'));
                           }
                         }}
-                        className={`border min-h-11 rounded-full px-4 text-[15px] transition-colors sm:text-[14px] ${atual ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist-d text-ink hover:border-ink'}`}
+                        className={`border min-h-11 rounded-full px-4 text-[15px] transition-colors sm:text-[14px] ${currentSnap ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist-d text-ink hover:border-ink'}`}
                       >
                         {CAMINHO_LABEL[v]}
                       </button>
@@ -577,7 +581,7 @@ export default function TrocasPage() {
                     (r.status === 'aprovada' || extras(r).recebidaEm) && (
                       <LojaCard
                         recebidaEm={extras(r).recebidaEm}
-                        onReceber={() => receberNaLoja(r)}
+                        onReceber={() => receiveInStore(r)}
                         busy={busyId === r.id}
                       />
                     )

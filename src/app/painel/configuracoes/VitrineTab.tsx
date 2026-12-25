@@ -4,11 +4,11 @@ import { Card } from '@/components/ui/Card';
 import { IconBell, IconBolt, IconCheck, IconImage, IconShield, IconTrend } from '@/components/ui/Icon';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 
-import { MaisOpcoes } from './MaisOpcoes';
+import { MoreOptions } from './MaisOpcoes';
 import type { PreviewId, SetSetting } from './settingsForm';
 
 // Aba Vitrine: textos do site.
-export function VitrineTab({
+export function StorefrontTab({
   settings,
   set,
   setPreview,
@@ -64,7 +64,7 @@ export function VitrineTab({
         />
       </Card>
 
-      <MaisOpcoes desc="Frases embaixo do banner, título dos destaques, fim da página inicial e página Sobre nós. Quase nunca precisa mexer.">
+      <MoreOptions desc="Frases embaixo do banner, título dos destaques, fim da página inicial e página Sobre nós. Quase nunca precisa mexer.">
         <Card
           variant="painel"
           icon={IconCheck}
@@ -229,7 +229,7 @@ export function VitrineTab({
           />
           <TimelineEditor value={settings.aboutTimeline} onChange={v => set('aboutTimeline', v)} />
         </Card>
-      </MaisOpcoes>
+      </MoreOptions>
     </div>
   );
 }

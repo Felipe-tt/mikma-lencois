@@ -62,11 +62,11 @@ const FILTERS: Array<{
 
 // "Para enviar" junta os pagos e os que estão sendo separados: o pedido
 // não muda de aba no meio do caminho, separa e despacha no mesmo lugar.
-const PARA_ENVIAR = ['paid', 'preparing'];
+const TO_SHIP = ['paid', 'preparing'];
 
 function readStatusFilter() {
   const s = new URLSearchParams(window.location.search).get('status');
-  if (s && PARA_ENVIAR.includes(s)) return 'enviar';
+  if (s && TO_SHIP.includes(s)) return 'enviar';
   return s && FILTERS.some(f => f.id === s) ? s : 'todos';
 }
 
@@ -93,7 +93,7 @@ function carrierLabel(carrier?: string | null) {
 const PAGE = 50;
 const ACTIVE_STATUSES = ['paid', 'preparing', 'pending_payment'];
 
-export default function PainelPedidos() {
+export default function PanelOrders() {
   // Antes um listener em tempo real sobre TODOS os pedidos da loja: no 4G
   // o painel ia ficando mais lento (e caro) a cada venda. Agora:
   // - pedidos que pedem ação (pagos, separando, aguardando) sempre todos;
@@ -131,7 +131,7 @@ export default function PainelPedidos() {
   const [updating, setUpdating] = useState<string | null>(null);
   // Aviso depois de despachar daqui: o pedido sai da aba e a pessoa vê
   // para onde ele foi (antes só sumia da lista).
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     return onSnapshot(
@@ -154,7 +154,7 @@ export default function PainelPedidos() {
       filter === 'todos'
         ? query(base, orderBy('createdAt', 'desc'), limit(pageSize))
         : filter === 'enviar'
-          ? query(base, where('status', 'in', PARA_ENVIAR), orderBy('createdAt', 'desc'), limit(pageSize))
+          ? query(base, where('status', 'in', TO_SHIP), orderBy('createdAt', 'desc'), limit(pageSize))
           : query(base, where('status', '==', filter), orderBy('createdAt', 'desc'), limit(pageSize));
     return onSnapshot(
       q,
@@ -181,7 +181,7 @@ export default function PainelPedidos() {
     for (const o of page) byId.set(o.id, o);
     if (filter === 'todos' || filter === 'enviar' || ACTIVE_STATUSES.includes(filter)) {
       for (const o of active) {
-        if (filter === 'todos' || o.status === filter || (filter === 'enviar' && PARA_ENVIAR.includes(o.status))) {
+        if (filter === 'todos' || o.status === filter || (filter === 'enviar' && TO_SHIP.includes(o.status))) {
           byId.set(o.id, o);
         }
       }
@@ -191,14 +191,14 @@ export default function PainelPedidos() {
       if (d && typeof d === 'object' && 'seconds' in (d as object)) return (d as { seconds: number }).seconds * 1000;
       return Date.parse(String(d ?? '')) || 0;
     };
-    const lista = Array.from(byId.values());
+    const list = Array.from(byId.values());
     // Para enviar: o que já está sendo separado primeiro, depois os pagos;
     // dentro de cada um, o mais antigo primeiro (quem pagou antes sai antes).
     if (filter === 'enviar') {
-      const ordem = (o: Order) => (o.status === 'preparing' ? 0 : 1);
-      return lista.sort((a, b) => ordem(a) - ordem(b) || ts(a) - ts(b));
+      const rank = (o: Order) => (o.status === 'preparing' ? 0 : 1);
+      return list.sort((a, b) => rank(a) - rank(b) || ts(a) - ts(b));
     }
-    return lista.sort((a, b) => ts(b) - ts(a));
+    return list.sort((a, b) => ts(b) - ts(a));
   }, [page, active, filter]);
 
   // Busca os dados de cliente (nome/e-mail) dos pedidos atuais, Order só
@@ -288,7 +288,7 @@ export default function PainelPedidos() {
           alertOnly: true,
         });
       } else {
-        setAviso(
+        setNotice(
           `Pedido #${orderId.slice(-8).toUpperCase()} foi para "${STATUS_LABEL[err.status ?? 'shipped'] ?? 'A caminho'}".`,
         );
       }
@@ -356,44 +356,44 @@ export default function PainelPedidos() {
   // aparelho) não some de estalo: fica no lugar enquanto esmaece e encolhe
   // um pouco, e só então sai. Troca de aba, busca ou lista nova chegando do
   // servidor não animam nada.
-  const [saindo, setSaindo] = useState<Array<{ order: Order; index: number }>>([]);
-  const anterior = useRef<{ chave: string; lista: Order[] }>({ chave: '', lista: [] });
+  const [leaving, setLeaving] = useState<Array<{ order: Order; index: number }>>([]);
+  const previous = useRef<{ chave: string; lista: Order[] }>({ chave: '', lista: [] });
   useLayoutEffect(() => {
-    const chave = `${shownFilter}|${filter}|${search}`;
-    const prev = anterior.current;
-    anterior.current = { chave, lista: filtered };
-    if (prev.chave !== chave) return;
+    const key = `${shownFilter}|${filter}|${search}`;
+    const prev = previous.current;
+    previous.current = { chave: key, lista: filtered };
+    if (prev.chave !== key) return;
     const ids = new Set(filtered.map(o => o.id));
-    const sumiram = prev.lista.flatMap((order, index) => (ids.has(order.id) ? [] : [{ order, index }]));
-    if (sumiram.length === 0 || sumiram.length > 5) return;
-    setSaindo(s => [...s.filter(g => !sumiram.some(n => n.order.id === g.order.id)), ...sumiram]);
+    const removedRows = prev.lista.flatMap((order, index) => (ids.has(order.id) ? [] : [{ order, index }]));
+    if (removedRows.length === 0 || removedRows.length > 5) return;
+    setLeaving(s => [...s.filter(g => !removedRows.some(n => n.order.id === g.order.id)), ...removedRows]);
   }, [filtered, shownFilter, filter, search]);
-  const linhas = useMemo(() => {
+  const rows = useMemo(() => {
     const ids = new Set(filtered.map(o => o.id));
     const out = filtered.map(order => ({ order, sai: false }));
-    for (const g of [...saindo].sort((a, b) => a.index - b.index)) {
+    for (const g of [...leaving].sort((a, b) => a.index - b.index)) {
       if (!ids.has(g.order.id)) out.splice(Math.min(g.index, out.length), 0, { order: g.order, sai: true });
     }
     return out;
-  }, [filtered, saindo]);
-  function animarSaida(el: HTMLDivElement | null, id: string) {
+  }, [filtered, leaving]);
+  function animateExit(el: HTMLDivElement | null, id: string) {
     if (!el || el.dataset.saindo) return;
     el.dataset.saindo = '1';
-    const fim = () => setSaindo(s => s.filter(g => g.order.id !== id));
+    const finished = () => setLeaving(s => s.filter(g => g.order.id !== id));
     if (typeof el.animate !== 'function') {
-      fim();
+      finished();
       return;
     }
-    const menos = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.animate(
-      menos
+      reducedMotion
         ? [{ opacity: 1 }, { opacity: 0 }]
         : [
             { opacity: 1, transform: 'none' },
             { opacity: 0, transform: 'scale(0.97)' },
           ],
-      { duration: menos ? 120 : 180, easing: 'ease-in', fill: 'forwards' },
-    ).finished.then(fim, fim);
+      { duration: reducedMotion ? 120 : 180, easing: 'ease-in', fill: 'forwards' },
+    ).finished.then(finished, finished);
   }
 
   const needActionCount = active.filter(o => o.status === 'paid').length;
@@ -455,7 +455,7 @@ export default function PainelPedidos() {
             // o histórico é paginado, então ali não mostra número.
             const count =
               f.id === 'enviar'
-                ? active.filter(o => PARA_ENVIAR.includes(o.status)).length
+                ? active.filter(o => TO_SHIP.includes(o.status)).length
                 : ACTIVE_STATUSES.includes(f.id)
                   ? active.filter(o => o.status === f.id).length
                   : null;
@@ -534,7 +534,7 @@ export default function PainelPedidos() {
         aria-busy={stale || undefined}
         className={`border border-mist divide-y divide-mist overflow-hidden rounded-xl transition-opacity duration-150 ${stale ? 'opacity-55' : ''}`}
       >
-        {linhas.length === 0 ? (
+        {rows.length === 0 ? (
           <div className="px-6 py-16 text-center">
             <IconSearch size={32} className="mx-auto mb-3 text-mist" />
             <p className="text-[15px] text-faint sm:text-sm">
@@ -561,14 +561,14 @@ export default function PainelPedidos() {
             )}
           </div>
         ) : (
-          linhas.map(({ order, sai }) => (
+          rows.map(({ order, sai }) => (
             // Linha inteira clicável (link "esticado" por cima); botões de ação
             // ficam acima dele com z-index. Saindo: fora do toque e do leitor.
             <div
               key={order.id}
               inert={sai || undefined}
               aria-hidden={sai || undefined}
-              ref={sai ? el => animarSaida(el, order.id) : undefined}
+              ref={sai ? el => animateExit(el, order.id) : undefined}
               className="bg-white relative px-5 py-4 transition-colors hover:bg-paper active:bg-warm dark:bg-warm [&_button]:relative [&_button]:z-[1]"
             >
               {/* Linha principal */}
@@ -655,7 +655,7 @@ export default function PainelPedidos() {
                 (() => {
                   const correios =
                     order.delivery?.carrier === 'correios_pac' || order.delivery?.carrier === 'correios_sedex';
-                  const etiqueta = (
+                  const label = (
                     order.delivery as { prePostagem?: { codigoObjeto: string; coleta: boolean } } | undefined
                   )?.prePostagem;
                   return (
@@ -663,10 +663,10 @@ export default function PainelPedidos() {
                       <div className="flex-1">
                         <p className="text-[15px] font-semibold text-ink sm:text-[14px]">Próximo passo</p>
                         <p className="text-[15px] text-mid sm:text-[14px]">
-                          {etiqueta ? (
+                          {label ? (
                             <>
-                              Etiqueta <span className="font-mono">{etiqueta.codigoObjeto}</span>.{' '}
-                              {etiqueta.coleta
+                              Etiqueta <span className="font-mono">{label.codigoObjeto}</span>.{' '}
+                              {label.coleta
                                 ? 'Quando os Correios coletarem, o pedido muda sozinho.'
                                 : 'Quando postar na agência, o pedido muda sozinho.'}
                             </>
@@ -700,7 +700,7 @@ export default function PainelPedidos() {
                           href={`/painel/pedidos/${order.id}`}
                           className="flex min-h-12 shrink-0 items-center justify-center rounded-full bg-ink px-5 text-[15px] font-bold text-paper transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97]"
                         >
-                          {etiqueta ? 'Ver pedido' : correios ? 'Gerar etiqueta' : 'Informar rastreio'}
+                          {label ? 'Ver pedido' : correios ? 'Gerar etiqueta' : 'Informar rastreio'}
                         </Link>
                       )}
                     </div>
@@ -763,16 +763,16 @@ export default function PainelPedidos() {
       )}
 
       <Toast
-        open={!!aviso}
+        open={!!notice}
         duration={4000}
-        onTimeout={() => setAviso(null)}
-        resetKey={aviso}
+        onTimeout={() => setNotice(null)}
+        resetKey={notice}
         className="above-panel-tabbar-toast fixed right-4 left-4 z-50 sm:right-6 sm:left-auto sm:w-auto"
       >
-        {aviso && (
+        {notice && (
           <div className="flex items-center gap-3 rounded-lg bg-ink px-5 py-3.5 text-[15px] font-semibold text-paper shadow-lg">
             <IconCheck size={16} className="shrink-0" />
-            <span className="flex-1">{aviso}</span>
+            <span className="flex-1">{notice}</span>
           </div>
         )}
       </Toast>

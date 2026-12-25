@@ -29,7 +29,7 @@ interface InventoryItem {
 
 type FlatMovement = MovementLog & { itemId: string; productName: string; variantLabel: string };
 
-export default function HistoricoEstoquePage() {
+export default function StockHistoryPage() {
   const { items, loading, loadError } = useInventoryItems<InventoryItem>('estoque/historico');
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'todos' | 'in' | 'out'>('todos');

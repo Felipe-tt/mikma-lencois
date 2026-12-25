@@ -56,7 +56,7 @@ interface PixModalData {
   expiresAt?: string;
 }
 
-export default function PedidosPage() {
+export default function OrdersPage() {
   // Quem comprou sem cadastro também vê os pedidos deste aparelho (antes
   // "Meus pedidos" mandava o convidado para um login que ele não tem).
   const { buyer: user, isGuest, loading } = useAuth();

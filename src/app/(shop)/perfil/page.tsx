@@ -28,7 +28,7 @@ import { EMPTY_ADDRESS, toAddress, streetLine } from '@/lib/shipping/address';
 import { fetchViaCep } from '@/lib/shipping/viaCep';
 import type { Address } from '@/types';
 
-export default function PerfilPage() {
+export default function ProfilePage() {
   const { user, userData, loading, logout } = useAuth();
   const router = useRouter();
   const [typedName, setName] = useState('');

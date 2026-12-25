@@ -15,7 +15,7 @@ import type { Review } from '@/types';
 
 const PAGE = 50;
 
-export default function AvaliacoesPage() {
+export default function ReviewsPage() {
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [pageSize, setPageSize] = useState(PAGE);

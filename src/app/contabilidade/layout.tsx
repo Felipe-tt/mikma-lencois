@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
 };
 
-export default function ContabilidadeLayout({ children }: { children: React.ReactNode }) {
+export default function AccountingLayout({ children }: { children: React.ReactNode }) {
   return (
     <main id="conteudo" className="bg-paper min-h-screen">
       {children}

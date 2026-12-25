@@ -8,7 +8,7 @@ import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { writeLocal } from '@/lib/platform/safeStorage';
 import { foldText } from '@/lib/shared/text';
 
-import { type InventoryItem, VISAO_KEY, type Principal, lerVisao } from './stockShared';
+import { type InventoryItem, VIEW_KEY, type MainView, readView } from './stockShared';
 
 // Itens, busca, visão escolhida, filtros, aviso de baixo e grupos por produto.
 export function useStockState() {
@@ -18,19 +18,19 @@ export function useStockState() {
   const searchRef = useRef<HTMLInputElement>(null);
   useBuscaAtalho(searchRef);
   const [mode, setMode] = useState<'dia' | 'contagem'>('dia');
-  const visaoSalva = useClientValue(lerVisao, 'mapa');
-  const [visaoEscolhida, setVisaoEscolhida] = useState<Principal | null>(null);
-  const principal = visaoEscolhida ?? visaoSalva;
-  const [emLista, setEmLista] = useState(false);
-  const subview: Principal | 'lista' = emLista ? 'lista' : principal;
-  function setSubview(v: Principal | 'lista') {
+  const savedView = useClientValue(readView, 'mapa');
+  const [chosenView, setChosenView] = useState<MainView | null>(null);
+  const mainView = chosenView ?? savedView;
+  const [asList, setAsList] = useState(false);
+  const subview: MainView | 'lista' = asList ? 'lista' : mainView;
+  function setSubview(v: MainView | 'lista') {
     if (v === 'lista') {
-      setEmLista(true);
+      setAsList(true);
       return;
     }
-    setEmLista(false);
-    setVisaoEscolhida(v);
-    writeLocal(VISAO_KEY, v);
+    setAsList(false);
+    setChosenView(v);
+    writeLocal(VIEW_KEY, v);
   }
 
   // Modo dia-a-dia: qual item tem um formulário de ação aberto
@@ -95,12 +95,12 @@ export function useStockState() {
     searchRef,
     mode,
     setMode,
-    visaoSalva,
-    visaoEscolhida,
-    setVisaoEscolhida,
-    principal,
-    emLista,
-    setEmLista,
+    visaoSalva: savedView,
+    visaoEscolhida: chosenView,
+    setVisaoEscolhida: setChosenView,
+    principal: mainView,
+    emLista: asList,
+    setEmLista: setAsList,
     subview,
     setSubview,
     actionFor,

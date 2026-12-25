@@ -15,7 +15,7 @@ export function orderView({ order, pixTimeUp, now }: { order: Order; pixTimeUp: 
   // no pedido e o link de rastreio da transportadora).
   const useCorreiosTracking = !!carrier && isCorreios(carrier) && !!trackCode;
   // Uber Direct: usa a trackingUrl da entrega (link em tempo real do Uber), não código
-  const rastreioUrl =
+  const trackingLink =
     carrier === 'uber_direct'
       ? (order.delivery?.trackingUrl ?? null)
       : carrier && trackCode
@@ -47,7 +47,7 @@ export function orderView({ order, pixTimeUp, now }: { order: Order; pixTimeUp: 
     carrier,
     trackCode,
     useCorreiosTracking,
-    rastreioUrl,
+    rastreioUrl: trackingLink,
     timeline,
     pixExpiresIso,
     pixExpired,

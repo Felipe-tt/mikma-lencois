@@ -4,10 +4,10 @@ import { IconBell, IconCard, IconClock, IconGift, IconReceipt, IconTruck } from 
 import { cardMinCents } from '@/lib/payments/orderPricing';
 import { formatCurrency } from '@/lib/utils/format';
 
-import { EntregaMaisOpcoes, type EntregaMaisOpcoesProps } from './EntregaMaisOpcoes';
+import { DeliveryMoreOptions, type DeliveryMoreOptionsProps } from './EntregaMaisOpcoes';
 
 // Aba Entrega: frete, horário de corte, PIX, cartão e origem dos pacotes.
-export function EntregaTab(props: EntregaMaisOpcoesProps) {
+export function DeliveryTab(props: DeliveryMoreOptionsProps) {
   const { settings, set, soAdmin } = props;
   return (
     <div className="flex flex-col gap-5">
@@ -177,7 +177,7 @@ export function EntregaTab(props: EntregaMaisOpcoesProps) {
         </p>
       )}
 
-      <EntregaMaisOpcoes {...props} />
+      <DeliveryMoreOptions {...props} />
     </div>
   );
 }

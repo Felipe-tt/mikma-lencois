@@ -25,7 +25,7 @@ export function ItemsCard({ f }: { f: OrderPageModel }) {
       >
         <ul className="divide-y divide-mist">
           {order.items.map((item, i) => {
-            const detalhes = [
+            const details = [
               SIZE_LABEL[item.variant.size] ?? item.variant.size,
               item.variant.colorName || item.variant.color,
               item.variant.fabric,
@@ -37,9 +37,9 @@ export function ItemsCard({ f }: { f: OrderPageModel }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] leading-snug font-semibold text-ink sm:text-[14px]">{item.productName}</p>
-                  {detalhes.length > 0 && (
+                  {details.length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {detalhes.map(d => (
+                      {details.map(d => (
                         <span
                           key={d}
                           className="rounded-full bg-warm px-2.5 py-0.5 text-[15px] font-medium text-ink sm:text-[12px]"

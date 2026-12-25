@@ -15,21 +15,21 @@ export function useOrderState(params: Promise<{ id: string }>) {
   const { id } = use(params);
   const { user } = useAuth();
   const router = useRouter();
-  const [pedido, setOrder] = useState<Order | null>(null);
+  const [rawOrder, setOrder] = useState<Order | null>(null);
   // Custos do frete e da Uber ficam fora do pedido (o cliente lê o pedido):
   // orders/{id}/interno/custos, só a equipe lê. Pedido antigo os tem no pedido.
-  const [custos, setCustos] = useState<CustosInternos | null>(null);
+  const [costs, setCosts] = useState<CustosInternos | null>(null);
   // Notas da equipe no histórico e quem marcou o pagamento também ficam lá.
   const order = useMemo((): Order | null => {
-    if (!pedido) return null;
-    const timeline = juntarTimeline(pedido.timeline, custos?.timeline as Order['timeline']);
+    if (!rawOrder) return null;
+    const timeline = juntarTimeline(rawOrder.timeline, costs?.timeline as Order['timeline']);
     const payment = {
-      ...pedido.payment,
-      ...(custos?.confirmedManuallyBy ? { confirmedManuallyBy: custos.confirmedManuallyBy } : {}),
-      ...(custos?.confirmedManuallyNote ? { confirmedManuallyNote: custos.confirmedManuallyNote } : {}),
+      ...rawOrder.payment,
+      ...(costs?.confirmedManuallyBy ? { confirmedManuallyBy: costs.confirmedManuallyBy } : {}),
+      ...(costs?.confirmedManuallyNote ? { confirmedManuallyNote: costs.confirmedManuallyNote } : {}),
     } as Order['payment'];
-    return { ...pedido, payment, timeline, delivery: comCustosInternos(pedido.delivery, custos) };
-  }, [pedido, custos]);
+    return { ...rawOrder, payment, timeline, delivery: comCustosInternos(rawOrder.delivery, costs) };
+  }, [rawOrder, costs]);
   // Certificado da nota fiscal importado? (settings guarda só a validade)
   const hasNfeCert = !!useStoreSettings().data?.nfeCertificado;
   useUberSync(
@@ -80,10 +80,10 @@ export function useOrderState(params: Promise<{ id: string }>) {
     id,
     user,
     router,
-    pedido,
+    pedido: rawOrder,
     setOrder,
-    custos,
-    setCustos,
+    custos: costs,
+    setCustos: setCosts,
     order,
     hasNfeCert,
     customer,

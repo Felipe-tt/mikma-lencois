@@ -106,12 +106,14 @@ export function useCartActions({
     }
   }
 
-  async function swapFronha(item: CartItem, swapSku: string | null) {
+  async function swapPillowcase(item: CartItem, swapSku: string | null) {
     if (!user) return;
     const main = productMap[item.productId];
-    const fronha = swapSku ? fronhas.find(f => (f.variants ?? []).some(v => `${f.id}_${v.id}` === swapSku)) : undefined;
-    if (!main || (swapSku && !fronha)) return;
-    const swap = swapSku && fronha ? swapFieldsFrom(main, fronha, swapSku) : null;
+    const pillowcase = swapSku
+      ? fronhas.find(f => (f.variants ?? []).some(v => `${f.id}_${v.id}` === swapSku))
+      : undefined;
+    if (!main || (swapSku && !pillowcase)) return;
+    const swap = swapSku && pillowcase ? swapFieldsFrom(main, pillowcase, swapSku) : null;
     const key = cartLineKey(item);
     setSwapping(key);
     setItemError('');
@@ -167,7 +169,7 @@ export function useCartActions({
       setCouponError('Não foi possível remover o cupom. Verifique sua conexão e tente de novo.'),
     );
   }
-  return { removeItem, undoRemove, stepQty, swapFronha, applyCoupon, removeCoupon };
+  return { removeItem, undoRemove, stepQty, swapFronha: swapPillowcase, applyCoupon, removeCoupon };
 }
 
 export type CartActions = ReturnType<typeof useCartActions>;

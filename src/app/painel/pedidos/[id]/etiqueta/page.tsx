@@ -34,7 +34,7 @@ function fmtDate(value: string | { toDate?: () => Date; seconds?: number } | nul
   return formatDate(d);
 }
 
-export default function EtiquetaPage({ params }: { params: Promise<{ id: string }> }) {
+export default function LabelPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [order, setOrder] = useState<Order | null>(null);
   const [customer, setCustomer] = useState<User | null>(null);
@@ -96,7 +96,7 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
 
   const totalItems = order.items.reduce((s, it) => s + it.quantity, 0);
   // Etiqueta oficial dos Correios gerada no pedido (contrato), se houver.
-  const prePostagem = (order.delivery as { prePostagem?: { codigoObjeto: string; coleta: boolean } } | undefined)
+  const prePosting = (order.delivery as { prePostagem?: { codigoObjeto: string; coleta: boolean } } | undefined)
     ?.prePostagem;
 
   return (
@@ -200,7 +200,7 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
           {/* ── Etiqueta de remetente/destinatário, pra recortar e colar no pacote ──
               Só sem a etiqueta oficial do contrato (gerada no pedido): com ela,
               esta seria uma segunda etiqueta no mesmo pacote. */}
-          {!prePostagem && (
+          {!prePosting && (
             <div className="border border-mist bg-white mt-8 p-8 text-black print:break-before-page print:border-0 print:p-0">
               <p data-no-print className="mb-3 text-[11px] font-semibold text-mid">
                 Etiqueta — recorte a caixa abaixo e cole na embalagem
@@ -313,15 +313,15 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
           <div data-no-print className="border mt-6 rounded-xl border-clay-l/30 bg-clay-l/10 p-5">
             <p className="mb-2 text-[12px] font-bold text-ink">Antes de despachar</p>
             <ul className="list-inside list-disc space-y-1 text-[12px] text-mid">
-              {prePostagem ? (
+              {prePosting ? (
                 <>
                   <li>
-                    Cole no pacote a etiqueta dos Correios ({prePostagem.codigoObjeto}), do botão &quot;Imprimir
+                    Cole no pacote a etiqueta dos Correios ({prePosting.codigoObjeto}), do botão &quot;Imprimir
                     etiqueta&quot; no pedido.
                   </li>
                   <li>A declaração de conteúdo desta folha vai dentro do pacote.</li>
                   <li>
-                    {prePostagem.coleta
+                    {prePosting.coleta
                       ? 'Os Correios passam na loja para buscar.'
                       : 'Leve o pacote a uma agência dos Correios.'}{' '}
                     Quando pegarem o pacote, o pedido muda para Enviado sozinho e o cliente recebe o rastreio.

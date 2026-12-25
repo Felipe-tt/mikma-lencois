@@ -26,7 +26,7 @@ import { fetchPublicSettings } from '@/lib/settings/publicSettings';
 import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 import type { Order, ReturnRequest } from '@/types';
 
-type Troca = ReturnRequest & {
+type ReturnWithDetails = ReturnRequest & {
   defeito?: boolean;
   fotos?: string[];
   reversa?: { codigoObjeto: string; validade: string; createdAt?: string; postadoEm?: string; entregueEm?: string };
@@ -46,7 +46,7 @@ type Troca = ReturnRequest & {
   motivoRecusa?: string;
 };
 
-interface Loja {
+interface StoreInfo {
   endereco: string;
   mapa: string;
   horario?: string;
@@ -54,14 +54,14 @@ interface Loja {
   fimDeAno?: string;
 }
 
-const dataLonga = (iso: string) =>
+const longDate = (iso: string) =>
   new Date(`${iso.slice(0, 10)}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
     weekday: 'long',
     day: '2-digit',
     month: 'long',
     timeZone: TIME_ZONE,
   });
-const dataCurta = (iso?: string) =>
+const shortDate = (iso?: string) =>
   iso
     ? new Date(`${iso.slice(0, 10)}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
         day: '2-digit',
@@ -76,15 +76,15 @@ const dataCurta = (iso?: string) =>
  * e o rastreio. Uber: o entregador que vai buscar. Loja: endereço e horário. O pedido mostra um resumo com o link para cá, e os
  * e-mails da troca trazem o cliente direto para esta página.
  */
-export default function TrocaPage() {
+export default function ReturnPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const { buyer: user, loading } = useAuth();
   const router = useRouter();
   const [order, setOrder] = useState<Order | null>(null);
-  const [trocas, setTrocas] = useState<Troca[] | null>(null);
-  const [erro, setErro] = useState(false);
+  const [returns, setReturns] = useState<ReturnWithDetails[] | null>(null);
+  const [error, setError] = useState(false);
   const [whats, setWhats] = useState<string | null>(null);
-  const [loja, setLoja] = useState<Loja | null>(null);
+  const [store, setStore] = useState<StoreInfo | null>(null);
 
   // Link do e-mail de quem comprou sem cadastro (?acesso=, lib/auth/guestAccess.ts):
   // entra como o convidado aqui mesmo. Se não der (link vencido, outra conta
@@ -106,10 +106,10 @@ export default function TrocaPage() {
     accessTried.current = true;
     const token = new URLSearchParams(window.location.search).get('acesso') ?? '';
     const uid = guestAccessUid(token);
-    const viaPedido = () => router.replace(`/pedidos/${orderId}?acesso=${encodeURIComponent(token)}`);
+    const backToOrder = () => router.replace(`/pedidos/${orderId}?acesso=${encodeURIComponent(token)}`);
     if (user) {
       if (uid !== user.uid) {
-        viaPedido();
+        backToOrder();
         return;
       }
       window.history.replaceState(null, '', window.location.pathname);
@@ -120,9 +120,9 @@ export default function TrocaPage() {
       .then(() => {
         setOpenedUid(uid);
         // Sessão não chegou (rede caiu): a página do pedido tenta de novo.
-        accessTimer.current = setTimeout(viaPedido, 10_000);
+        accessTimer.current = setTimeout(backToOrder, 10_000);
       })
-      .catch(viaPedido);
+      .catch(backToOrder);
   }, [loading, opening, user, orderId, router]);
   useEffect(() => {
     if (!opening || !openedUid || user?.uid !== openedUid) return;
@@ -145,7 +145,7 @@ export default function TrocaPage() {
       s => setOrder(s.exists() ? ({ id: s.id, ...s.data() } as Order) : null),
       () => setOrder(null),
     );
-    const offTrocas = onSnapshot(
+    const offReturns = onSnapshot(
       query(collection(db, 'returns'), where('orderId', '==', orderId), where('userId', '==', user.uid)),
       // Sem as mudanças de metadados, o vazio que a página do pedido já deixou
       // no cache, confirmado pelo servidor, não gerava evento: esqueleto eterno.
@@ -153,16 +153,18 @@ export default function TrocaPage() {
       s => {
         // Troca recém-pedida vem pela API: o cache local ainda não a tem.
         if (aguardaServidor(s.empty, s)) return;
-        setErro(false);
-        setTrocas(
-          s.docs.map(d => ({ id: d.id, ...d.data() }) as Troca).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
+        setError(false);
+        setReturns(
+          s.docs
+            .map(d => ({ id: d.id, ...d.data() }) as ReturnWithDetails)
+            .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
         );
       },
-      () => setErro(true),
+      () => setError(true),
     );
     return () => {
       offOrder();
-      offTrocas();
+      offReturns();
     };
   }, [user, orderId]);
 
@@ -170,7 +172,7 @@ export default function TrocaPage() {
     fetchPublicSettings()
       .then(d => {
         const url = storeWhatsapp(d);
-        const rua = [
+        const street = [
           `${d.storeAddress ?? ''}${d.storeNumber ? `, ${d.storeNumber}` : ''}`,
           d.storeNeighborhood,
           d.storeCity,
@@ -178,9 +180,9 @@ export default function TrocaPage() {
           .filter(Boolean)
           .join(', ');
         if (d.storeAddress) {
-          setLoja({
-            endereco: rua,
-            mapa: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${rua} ${d.storeState ?? ''}`)}`,
+          setStore({
+            endereco: street,
+            mapa: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${street} ${d.storeState ?? ''}`)}`,
             horario: d.businessHours,
             fuso: d.businessHoursTimezone,
             fimDeAno: d.holidayHours,
@@ -196,7 +198,7 @@ export default function TrocaPage() {
   }, [orderId]);
 
   const short = orderId.slice(-8).toUpperCase();
-  const voltar = (
+  const goBack = (
     <Link
       href={`/pedidos/${orderId}`}
       className="group -my-3 inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] text-mid transition-colors hover:text-ink"
@@ -211,10 +213,10 @@ export default function TrocaPage() {
     </Link>
   );
 
-  if (erro && trocas === null) {
+  if (error && returns === null) {
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
-        {voltar}
+        {goBack}
         <EmptyState
           title="Não conseguimos carregar a troca"
           description="Verifique a conexão e tente de novo."
@@ -226,13 +228,13 @@ export default function TrocaPage() {
       </div>
     );
   }
-  if (loading || trocas === null) return <TrocaSkeleton />;
-  const t = trocas[0];
+  if (loading || returns === null) return <ReturnSkeleton />;
+  const t = returns[0];
 
   if (!t) {
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10 sm:px-6">
-        {voltar}
+        {goBack}
         <EmptyState
           title="Nenhuma troca neste pedido"
           description="Para pedir troca ou devolução, use o botão na página do pedido."
@@ -244,20 +246,20 @@ export default function TrocaPage() {
 
   const { etapas, atual } = etapasDaTroca(t);
   const r = t.reversa;
-  const por = t.devolverPor ?? 'correios';
+  const method = t.devolverPor ?? 'correios';
   const u = t.coletaUber;
-  const tipo = t.defeito ? 'Troca por defeito' : t.type === 'troca' ? 'Troca' : 'Devolução';
-  const dias = r ? diasParaPostar(r.validade) : 0;
-  const podeNovo = t.status === 'recusada' && !!order && returnWindow(order).ok;
-  const fotos = new Map((order?.items ?? []).map(i => [i.sku, i.image]));
+  const kindLabel = t.defeito ? 'Troca por defeito' : t.type === 'troca' ? 'Troca' : 'Devolução';
+  const daysLeft = r ? diasParaPostar(r.validade) : 0;
+  const canRequestAgain = t.status === 'recusada' && !!order && returnWindow(order).ok;
+  const photos = new Map((order?.items ?? []).map(i => [i.sku, i.image]));
 
-  const titulo: Record<EtapaId | 'recusada', [string, string]> = {
+  const titles: Record<EtapaId | 'recusada', [string, string]> = {
     solicitada: [
       'Recebemos seu pedido',
       'A loja responde em até 1 dia útil. Você recebe a resposta por e-mail e aqui.',
     ],
     aprovada:
-      por === 'uber'
+      method === 'uber'
         ? u
           ? [
               'O entregador está indo buscar',
@@ -267,16 +269,16 @@ export default function TrocaPage() {
               'Vamos buscar na sua casa',
               'A loja vai combinar o horário com você e mandar um entregador da Uber. Deixe as peças embaladas.',
             ]
-        : por === 'loja'
+        : method === 'loja'
           ? ['Leve as peças na loja', 'Quando puder, no horário de funcionamento. Não precisa agendar.']
           : r
             ? [
                 'Leve o pacote aos Correios',
-                `Até ${dataLonga(r.validade)}${dias > 0 ? ` (faltam ${dias} ${dias === 1 ? 'dia' : 'dias'})` : ', hoje é o último dia'}. O envio é por nossa conta.`,
+                `Até ${longDate(r.validade)}${daysLeft > 0 ? ` (faltam ${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'})` : ', hoje é o último dia'}. O envio é por nossa conta.`,
               ]
             : ['Aprovada', 'A loja está gerando o seu código dos Correios. Ele aparece aqui e no seu e-mail.'],
     postada:
-      por === 'uber'
+      method === 'uber'
         ? ['A caminho da loja', 'O entregador já pegou o pacote e está levando para a loja.']
         : ['A caminho da loja', 'Os Correios já estão com o seu pacote. Acompanhe o trajeto aqui embaixo.'],
     chegou: ['Chegou na loja', 'Estamos conferindo as peças e já te avisamos.'],
@@ -293,22 +295,22 @@ export default function TrocaPage() {
         : 'Se tiver dúvida sobre o motivo, fale com a gente pelo WhatsApp.',
     ],
   };
-  const [h1, sub] = titulo[atual];
-  const mostraCodigo = por === 'correios' && !!r && t.status === 'aprovada' && !r.postadoEm && !r.entregueEm;
-  const mostraEntregador = por === 'uber' && !!u?.trackingUrl && !u.entregueEm && t.status === 'aprovada';
-  const mostraLoja = por === 'loja' && t.status === 'aprovada' && !t.recebidaEm && !!loja;
+  const [h1, sub] = titles[atual];
+  const showCode = method === 'correios' && !!r && t.status === 'aprovada' && !r.postadoEm && !r.entregueEm;
+  const showCourier = method === 'uber' && !!u?.trackingUrl && !u.entregueEm && t.status === 'aprovada';
+  const showStore = method === 'loja' && t.status === 'aprovada' && !t.recebidaEm && !!store;
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
-      {voltar}
+      {goBack}
 
       <header className="flex flex-col gap-2">
         <p className="text-[10.5px] font-bold tracking-[0.14em] text-clay uppercase">
-          {tipo} · pedido #{short}
+          {kindLabel} · pedido #{short}
         </p>
         <h1 className="font-display text-[2rem] leading-tight text-balance text-ink sm:text-[2.4rem]">{h1}</h1>
         <p className="max-w-[56ch] text-[15px] leading-relaxed text-mid">{sub}</p>
-        {podeNovo && (
+        {canRequestAgain && (
           <Link href={`/pedidos/${orderId}`} className="btn-outline mt-2 self-start">
             Fazer uma nova solicitação
           </Link>
@@ -321,7 +323,7 @@ export default function TrocaPage() {
           className={`grid gap-1 ${etapas.length === 4 ? 'grid-cols-4' : 'grid-cols-5'}`}
         >
           {etapas.map((e, i) => {
-            const isAtual = e.id === atual;
+            const isCurrent = e.id === atual;
             return (
               <li key={e.id} className="relative flex flex-col items-center gap-2 text-center">
                 {i > 0 && (
@@ -332,33 +334,33 @@ export default function TrocaPage() {
                 )}
                 <span
                   className={`relative z-10 grid h-7 w-7 place-items-center rounded-full border-2 ${
-                    e.feita && !isAtual
+                    e.feita && !isCurrent
                       ? 'border-clay bg-clay text-paper'
-                      : isAtual
+                      : isCurrent
                         ? 'bg-paper border-clay text-clay'
                         : 'bg-paper border-mist text-faint'
                   }`}
                 >
-                  {e.feita && !isAtual ? (
+                  {e.feita && !isCurrent ? (
                     <IconCheck size={12} strokeWidth={3} strokeLinejoin="miter" />
                   ) : (
-                    <span className={`h-2 w-2 rounded-full ${isAtual ? 'bg-clay' : 'bg-mist-d'}`} />
+                    <span className={`h-2 w-2 rounded-full ${isCurrent ? 'bg-clay' : 'bg-mist-d'}`} />
                   )}
                 </span>
                 <span className={`text-[11px] leading-tight ${e.feita ? 'font-medium text-ink' : 'text-faint'}`}>
                   {e.label}
                   {e.feita && e.quando && (
-                    <span className="tabular-nums block font-normal text-faint">{dataCurta(e.quando)}</span>
+                    <span className="tabular-nums block font-normal text-faint">{shortDate(e.quando)}</span>
                   )}
                 </span>
-                <span className="sr-only">{isAtual ? '(etapa atual)' : e.feita ? '(concluída)' : '(pendente)'}</span>
+                <span className="sr-only">{isCurrent ? '(etapa atual)' : e.feita ? '(concluída)' : '(pendente)'}</span>
               </li>
             );
           })}
         </ol>
       )}
 
-      {mostraEntregador && u && (
+      {showCourier && u && (
         <section
           aria-label="Entregador da Uber"
           className="border border-mist flex flex-col gap-4 rounded-3xl bg-warm/60 p-5 sm:flex-row sm:items-center sm:p-6"
@@ -381,15 +383,15 @@ export default function TrocaPage() {
         </section>
       )}
 
-      {mostraLoja && loja && (
+      {showStore && store && (
         <section aria-labelledby="onde-entregar" className="flex flex-col gap-3">
           <h2 id="onde-entregar" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">
             Onde entregar
           </h2>
           <div className="border border-mist flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-center">
-            <p className="flex-1 text-[15px] leading-snug text-ink">{loja.endereco}</p>
+            <p className="flex-1 text-[15px] leading-snug text-ink">{store.endereco}</p>
             <a
-              href={loja.mapa}
+              href={store.mapa}
               target="_blank"
               rel="noopener noreferrer"
               className="btn-outline self-start sm:self-auto"
@@ -397,8 +399,8 @@ export default function TrocaPage() {
               Ver no mapa
             </a>
           </div>
-          {loja.horario && (
-            <BusinessHoursCard businessHours={loja.horario} timezone={loja.fuso} holidayHours={loja.fimDeAno} />
+          {store.horario && (
+            <BusinessHoursCard businessHours={store.horario} timezone={store.fuso} holidayHours={store.fimDeAno} />
           )}
           <p className="text-[12.5px] leading-relaxed text-faint">
             Leve as peças embaladas e diga o número do pedido (#{short}) no balcão.
@@ -406,7 +408,7 @@ export default function TrocaPage() {
         </section>
       )}
 
-      {mostraCodigo && r && (
+      {showCode && r && (
         <section
           aria-label="Código de postagem"
           className="flex flex-col gap-4 rounded-3xl border-2 border-dashed border-clay-l/60 bg-warm/60 p-5 sm:p-7"
@@ -420,9 +422,9 @@ export default function TrocaPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <CopiarCodigo code={r.codigoObjeto} />
+            <CopyCode code={r.codigoObjeto} />
             <p className="text-[13px] text-mid">
-              Válido até <strong className="font-semibold text-ink">{dataCurta(r.validade)}</strong>
+              Válido até <strong className="font-semibold text-ink">{shortDate(r.validade)}</strong>
             </p>
           </div>
           <p className="text-[12.5px] leading-relaxed text-faint">
@@ -431,7 +433,7 @@ export default function TrocaPage() {
         </section>
       )}
 
-      {mostraCodigo && (
+      {showCode && (
         <section aria-labelledby="como-enviar" className="flex flex-col gap-4">
           <h2 id="como-enviar" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">
             Como enviar
@@ -442,19 +444,19 @@ export default function TrocaPage() {
                 'Embale as peças',
                 'Em qualquer caixa ou saco bem fechado. Se ainda tiver a etiqueta e a embalagem original, melhor.',
               ],
-              ['Leve a uma agência dos Correios', `Qualquer agência do Brasil, até ${dataCurta(r?.validade)}.`],
+              ['Leve a uma agência dos Correios', `Qualquer agência do Brasil, até ${shortDate(r?.validade)}.`],
               [
                 'Informe o código no balcão',
                 'O atendente imprime a etiqueta. Você não paga nada e recebe o comprovante.',
               ],
-            ].map(([titulo, texto], i) => (
-              <li key={titulo} className="grid grid-cols-[28px_1fr] gap-3">
+            ].map(([title, body], i) => (
+              <li key={title} className="grid grid-cols-[28px_1fr] gap-3">
                 <span className="tabular-nums grid h-7 w-7 place-items-center rounded-full bg-ink text-[12px] font-bold text-paper">
                   {i + 1}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[14px] font-semibold text-ink">{titulo}</p>
-                  <p className="text-[13.5px] leading-relaxed text-mid">{texto}</p>
+                  <p className="text-[14px] font-semibold text-ink">{title}</p>
+                  <p className="text-[13.5px] leading-relaxed text-mid">{body}</p>
                 </div>
               </li>
             ))}
@@ -462,7 +464,7 @@ export default function TrocaPage() {
         </section>
       )}
 
-      {por === 'correios' && r && (r.postadoEm || r.entregueEm || atual === 'concluida') && (
+      {method === 'correios' && r && (r.postadoEm || r.entregueEm || atual === 'concluida') && (
         <section aria-labelledby="rastreio-volta" className="flex flex-col gap-3">
           <h2 id="rastreio-volta" className="text-xs font-bold tracking-[0.15em] text-faint uppercase">
             Rastreio da devolução
@@ -533,13 +535,13 @@ export default function TrocaPage() {
         </h2>
         <ul className="border border-mist divide-y divide-mist rounded-2xl">
           {t.items.map(i => {
-            const foto = fotos.get(i.sku);
+            const photo = photos.get(i.sku);
             const v = variantLabel(i.variant);
             return (
               <li key={i.sku} className="flex items-center gap-3 p-4">
-                {foto ? (
+                {photo ? (
                   <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-warm">
-                    <Thumb src={foto} sizes="48px" />
+                    <Thumb src={photo} sizes="48px" />
                   </span>
                 ) : (
                   <span aria-hidden="true" className="h-12 w-12 shrink-0 rounded-lg bg-warm" />
@@ -577,7 +579,7 @@ export default function TrocaPage() {
   );
 }
 
-function CopiarCodigo({ code }: { code: string }) {
+function CopyCode({ code }: { code: string }) {
   // Clicar de novo reinicia o tempo; o aviso vai na região viva abaixo.
   const { copied, failed, message, copy } = useCopyStatus(1800);
   const state = copied ? 'copied' : failed ? 'failed' : 'idle';
@@ -599,7 +601,7 @@ function CopiarCodigo({ code }: { code: string }) {
 }
 
 /** Esqueleto na mesma coluna estreita da página da troca (o do pedido era largo e com outra forma). */
-function TrocaSkeleton() {
+function ReturnSkeleton() {
   return (
     <div
       aria-busy="true"
