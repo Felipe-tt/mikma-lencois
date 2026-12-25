@@ -228,7 +228,7 @@ export function HeaderDrawer({
                     {label}
                     <IconArrowRightShort
                       strokeWidth={1.6}
-                      className={`shrink-0 transition-[transform,color] duration-200 group-hover:translate-x-0.5 ${active ? 'text-clay' : 'text-faint'}`}
+                      className={`shrink-0 transition-[translate,color] duration-200 group-hover:translate-x-0.5 ${active ? 'text-clay' : 'text-faint'}`}
                     />
                   </NavLink>
                 </li>

@@ -299,7 +299,7 @@ export default function AccountPage() {
                     </span>
                   )}
                 </span>
-                <IconArrowRightShort className="shrink-0 text-faint transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-ink" />
+                <IconArrowRightShort className="shrink-0 text-faint transition-[translate,color] duration-200 group-hover:translate-x-0.5 group-hover:text-ink" />
               </Link>
             );
           })}

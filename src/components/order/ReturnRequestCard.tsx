@@ -416,7 +416,7 @@ function OpenRequestButton({ until, onOpen }: { until: string; onOpen: () => voi
       <IconArrowRightShort
         size={14}
         strokeLinejoin="miter"
-        className="shrink-0 text-faint transition-[transform,color] duration-150 group-hover:translate-x-0.5 group-hover:text-ink"
+        className="shrink-0 text-faint transition-[translate,color] duration-150 group-hover:translate-x-0.5 group-hover:text-ink"
       />
     </button>
   );
