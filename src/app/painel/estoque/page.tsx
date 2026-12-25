@@ -40,17 +40,17 @@ import { Rolling } from '@/components/ui/Rolling';
 import { SegmentPill } from '@/components/ui/SegmentPill';
 import { SwapText } from '@/components/ui/SwapText';
 import { Toast } from '@/components/ui/Toast';
-import { avisarEstoque } from '@/lib/avisarEstoque';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { avisarEstoque } from '@/lib/inventory/avisarEstoque';
+import { expandStockLines } from '@/lib/inventory/orderStockLines';
+import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/inventory/stockHistory';
 import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
 import { plural } from '@/lib/plural';
 import { staffActor } from '@/lib/staff/staffActor';
-import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
 import { foldText } from '@/lib/text';
 
 interface MovementLog {

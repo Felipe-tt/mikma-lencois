@@ -14,14 +14,14 @@ import {
   IconPlusCircle,
 } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
-import { avisarEstoque } from '@/lib/avisarEstoque';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
 import { vibrate } from '@/lib/haptics';
 import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/inventoryTap';
+import { avisarEstoque } from '@/lib/inventory/avisarEstoque';
+import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/inventory/inventoryTap';
 import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
 import { plural } from '@/lib/plural';
 import { staffActor } from '@/lib/staff/staffActor';

@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCheck, IconInfo, IconListCheck, IconSearch, IconStore } from '@/components/ui/Icon';
-import { bipe } from '@/lib/bipe';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
-import { avisoFalhas, enviarEmLotes } from '@/lib/lotesPecas';
-import { codigoLegivel, type Peca } from '@/lib/pecas';
+import { bipe } from '@/lib/inventory/bipe';
+import { avisoFalhas, enviarEmLotes } from '@/lib/inventory/lotesPecas';
+import { codigoLegivel, type Peca } from '@/lib/inventory/pecas';
 import { callApi } from '@/lib/platform/callApi';
 import { plural } from '@/lib/plural';
 

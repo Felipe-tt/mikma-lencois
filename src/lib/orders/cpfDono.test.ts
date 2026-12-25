@@ -11,7 +11,7 @@ vi.mock('@/lib/shipping/shippingLedger', () => ({ recordShippingCollected: vi.fn
 vi.mock('@/lib/nfe/service', () => ({ autoIssueNfe: vi.fn(async () => {}) }));
 vi.mock('@/lib/orders/risk', () => ({ storeOrderRisk: vi.fn(async () => {}) }));
 vi.mock('@/lib/orders/replacedOrder', () => ({ cancelOrdersReplacedBy: vi.fn(async () => {}) }));
-vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
 const { cpfDeOutraConta, donaDoCpf, moverDonaDoCpf } = await import('./cpfDono');
 const { couponCustomerUsage } = await import('./couponUsage');
 const { confirmOrderPaid } = await import('./confirmPayment');

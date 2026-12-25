@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { PecaErro } from '@/lib/pecas.server';
+import { PecaErro } from '@/lib/inventory/pecas.server';
 
 /** PecaErro vira a resposta com a mensagem; o resto sobe para o Sentry. */
 export function respostaErro(err: unknown): NextResponse {

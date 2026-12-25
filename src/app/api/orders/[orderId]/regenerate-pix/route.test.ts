@@ -9,7 +9,7 @@ vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true),
 const getPauseNoticeNow = vi.fn(async (): Promise<string | null> => null);
 const settings = { maxReservedUnitsPerCustomer: 30 };
 vi.mock('@/lib/settings', () => ({ getPauseNoticeNow, getSettings: async () => settings }));
-vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
 const { POST } = await import('./route');
 
 const regen = (token: string | null = 'cliente', orderId = 'pedido1') =>

@@ -1,14 +1,16 @@
+import 'server-only';
+
 import { FieldValue, type DocumentReference, type Transaction } from 'firebase-admin/firestore';
 
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { adminDb } from '@/lib/firebase/admin';
-import { orderStockLines } from '@/lib/orderStockLines';
-import { baixaDasPerdidas, MOTIVO_SAIDA_LABEL, novoCodigo, type MotivoSaida, type Peca } from '@/lib/pecas';
+import { orderStockLines } from '@/lib/inventory/orderStockLines';
+import { baixaDasPerdidas, MOTIVO_SAIDA_LABEL, novoCodigo, type MotivoSaida, type Peca } from '@/lib/inventory/pecas';
+import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
 import { plural } from '@/lib/plural';
-import { revalidarEstoque } from '@/lib/revalidarEstoque';
 
 /**
- * Operações das peças etiquetadas (ver lib/pecas.ts). Cada uma roda numa
+ * Operações das peças etiquetadas (ver lib/inventory/pecas.ts). Cada uma roda numa
  * transação junto com o `inventory`: a peça muda de status e o número do
  * estoque anda junto, com a linha no histórico.
  */

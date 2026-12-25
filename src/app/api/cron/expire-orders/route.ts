@@ -8,12 +8,12 @@ import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout';
 import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { paidReplacement } from '@/lib/orders/replacedOrder';
 import { syncOrderPayment } from '@/lib/orders/syncPayment';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 // ── Timings ────────────────────────────────────────────────────────────────────
 // Pedido sem pagamento por WARN_AFTER_MS → envia aviso "vai cancelar em 24h"

@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { IconCheck, IconPrint, IconSearch } from '@/components/ui/Icon';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
-import { bluetoothDisponivel, impressoraConectada, imprimirEtiquetas } from '@/lib/niimbot';
-import { codigoLegivel, type Peca } from '@/lib/pecas';
+import { bluetoothDisponivel, impressoraConectada, imprimirEtiquetas } from '@/lib/inventory/niimbot';
+import { codigoLegivel, type Peca } from '@/lib/inventory/pecas';
 import { callApi } from '@/lib/platform/callApi';
 import { plural } from '@/lib/plural';
 
@@ -282,7 +282,7 @@ function Impressao({ pecas, titulo, onVoltar }: { pecas: Peca[]; titulo: string;
   // O desenho (e o gerador de QR) só baixa quando há etiquetas para mostrar.
   useEffect(() => {
     let vivo = true;
-    void import('@/lib/etiquetaPeca').then(({ desenharEtiqueta }) => {
+    void import('@/lib/inventory/etiquetaPeca').then(({ desenharEtiqueta }) => {
       if (!vivo) return;
       canvases.current = pecas.map(p => desenharEtiqueta(document.createElement('canvas'), p));
       setImagens(canvases.current.map(c => c.toDataURL('image/png')));

@@ -6,7 +6,7 @@ vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirest
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/pecas.server', () => ({ liberarPecasDoPedido }));
+vi.mock('@/lib/inventory/pecas.server', () => ({ liberarPecasDoPedido }));
 const { POST } = await import('./route');
 
 const restock = (token: string | null = 'vendedor') =>

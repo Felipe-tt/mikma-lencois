@@ -1,6 +1,6 @@
 import QRCode from 'qrcode';
 
-import { codigoLegivel, conteudoQr, type Peca } from '@/lib/pecas';
+import { codigoLegivel, conteudoQr, type Peca } from '@/lib/inventory/pecas';
 
 /**
  * Desenho da etiqueta 50 x 30 mm da peça, no tamanho exato da cabeça da

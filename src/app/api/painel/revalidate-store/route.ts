@@ -3,9 +3,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
+import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
 import { readJson } from '@/lib/platform/body';
 import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
-import { revalidarEstoque } from '@/lib/revalidarEstoque';
 import { clearSettingsCache } from '@/lib/settings';
 
 /**

@@ -29,10 +29,10 @@ import { readShopProducts } from '@/lib/catalog/shopProducts.client';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
 import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
+import { getStockUrgency } from '@/lib/inventory/stockUrgency';
 import { cardMinCents, computePixDiscountCents, interestFreeHint } from '@/lib/orderPricing';
 import { callApi } from '@/lib/platform/callApi';
 import { fetchPublicSettings } from '@/lib/publicSettings';
-import { getStockUrgency } from '@/lib/stockUrgency';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Cart, CartItem, Product } from '@/types';
 

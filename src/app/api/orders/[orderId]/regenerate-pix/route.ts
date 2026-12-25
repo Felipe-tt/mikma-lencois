@@ -4,20 +4,20 @@ import { NextResponse } from 'next/server';
 
 import { sanitizePixDescription } from '@/lib/abacatepay';
 import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
-import { StockError } from '@/lib/errors';
 import { adminDb } from '@/lib/firebase/admin';
+import { StockError } from '@/lib/inventory/errors';
+import { expandStockLines } from '@/lib/inventory/orderStockLines';
+import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
 import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { orderCpfHash } from '@/lib/orders/placeOrder';
 import { RESERVED_UNITS_CODE, maxReservedUnits, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
-import { expandStockLines } from '@/lib/orderStockLines';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, getClientIp, tooManyRequests } from '@/lib/platform/security';
-import { revalidarEstoque } from '@/lib/revalidarEstoque';
 import { getPauseNoticeNow, getSettings } from '@/lib/settings';
 
 /** Mesmo prazo do cron expire-orders: depois disso o pedido é cancelado. */

@@ -23,7 +23,7 @@ vi.mock('@/lib/shipping/shippingPricing', async () => ({
 vi.mock('@/lib/shipping/shippingLedger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
-vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
 const confirmOrderPaid = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/confirmPayment', () => ({ confirmOrderPaid }));
 const recordCardDecline = vi.fn(async (..._a: unknown[]) => {});

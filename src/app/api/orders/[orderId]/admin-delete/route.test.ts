@@ -12,8 +12,8 @@ vi.mock('@/lib/shipping/uberDirect', () => ({ uberCancelDelivery }));
 const recomputeShippingLedger = vi.fn(async () => {});
 vi.mock('@/lib/shipping/shippingLedger', () => ({ recomputeShippingLedger }));
 const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/pecas.server', () => ({ liberarPecasDoPedido }));
-vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
+vi.mock('@/lib/inventory/pecas.server', () => ({ liberarPecasDoPedido }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
 const { POST } = await import('./route');
 
 const ID = 'ord_00000000abcd1234';

@@ -7,7 +7,7 @@ import { IconBox } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
-import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
+import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/inventory/stockHistory';
 
 interface MovementLog {
   type: 'in' | 'out' | 'adjust';

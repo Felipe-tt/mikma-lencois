@@ -2,7 +2,7 @@ import { callApi } from '@/lib/platform/callApi';
 
 /**
  * O painel mexeu no estoque direto pelo Firestore: pede ao servidor para
- * limpar o cache da página desses produtos (ver lib/revalidarEstoque.ts).
+ * limpar o cache da página desses produtos (ver lib/inventory/revalidarEstoque.ts).
  * Melhor esforço e sem esperar: uma falha só deixa a página com o número
  * antigo até o cache vencer sozinho.
  */

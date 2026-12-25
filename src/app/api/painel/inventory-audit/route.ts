@@ -3,9 +3,13 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { computeExpectedReserved as sumExpected, findReservedMismatches, type SkuMismatch } from '@/lib/inventoryAudit';
+import {
+  computeExpectedReserved as sumExpected,
+  findReservedMismatches,
+  type SkuMismatch,
+} from '@/lib/inventory/inventoryAudit';
+import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
 import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
-import { revalidarEstoque } from '@/lib/revalidarEstoque';
 
 export const maxDuration = 30;
 

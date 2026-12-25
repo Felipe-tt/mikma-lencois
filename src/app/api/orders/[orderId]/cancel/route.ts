@@ -5,12 +5,12 @@ import { NextResponse } from 'next/server';
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 import { adminDb } from '@/lib/firebase/admin';
+import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, tooManyRequests } from '@/lib/platform/security';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;

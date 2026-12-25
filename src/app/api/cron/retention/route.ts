@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { archiveInventoryHistory } from '@/lib/inventoryHistoryArchive';
+import { archiveInventoryHistory } from '@/lib/inventory/inventoryHistoryArchive';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { runRetention } from '@/lib/platform/retention';
 import { storageFiles } from '@/lib/platform/storageFiles';

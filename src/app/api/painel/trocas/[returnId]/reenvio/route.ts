@@ -5,14 +5,14 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { adminDb } from '@/lib/firebase/admin';
+import { expandStockLines } from '@/lib/inventory/orderStockLines';
+import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { custosRef } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { expandStockLines } from '@/lib/orderStockLines';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { creditoPagoDaTroca, type FreteReenvio } from '@/lib/returns/reenvio';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import type { Order, OrderItem, ReturnRequest } from '@/types';
 
 /**

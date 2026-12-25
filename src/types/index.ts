@@ -111,7 +111,7 @@ export interface OrderItem {
   image?: string;
   note?: string; // ex: "Fronha trocada: Floral Rosa" — visível pro vendedor no painel
   swapSku?: string; // SKU da Fronha escolhida no lugar da padrão, teve estoque reservado junto
-  swapQtyPerUnit?: number; // fronhas por UNIDADE deste item (multiplica por quantity na hora de reservar/liberar, ver src/lib/orderStockLines.ts). Validado server-side em src/lib/catalog/fronhaSwap.ts, nunca confia no valor do carrinho.
+  swapQtyPerUnit?: number; // fronhas por UNIDADE deste item (multiplica por quantity na hora de reservar/liberar, ver src/lib/inventory/orderStockLines.ts). Validado server-side em src/lib/catalog/fronhaSwap.ts, nunca confia no valor do carrinho.
 }
 
 interface OrderTimelineEvent {

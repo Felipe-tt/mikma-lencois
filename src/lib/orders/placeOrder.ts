@@ -4,8 +4,10 @@ import { NextResponse } from 'next/server';
 
 import { guestUnitsBlock } from '@/lib/auth/guestGuard';
 import { sanitizeSwaps, type ProductLookup } from '@/lib/catalog/fronhaSwap';
-import { StockError } from '@/lib/errors';
 import { adminDb } from '@/lib/firebase/admin';
+import { StockError } from '@/lib/inventory/errors';
+import { expandStockLines } from '@/lib/inventory/orderStockLines';
+import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
 import { computeProductsCents, validateCoupon } from '@/lib/orderPricing';
 import {
   CPF_KEY_PREFIX,
@@ -18,9 +20,7 @@ import { custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { RESERVED_UNITS_CODE, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
-import { expandStockLines } from '@/lib/orderStockLines';
 import { isValidCart } from '@/lib/platform/security';
-import { revalidarEstoque } from '@/lib/revalidarEstoque';
 import type { getSettings } from '@/lib/settings';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
 import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';

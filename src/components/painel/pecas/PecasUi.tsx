@@ -8,7 +8,7 @@ import { SegmentPill } from '@/components/ui/SegmentPill';
 import { Thumb } from '@/components/ui/Thumb';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
-import { codigoLegivel, type Peca } from '@/lib/pecas';
+import { codigoLegivel, type Peca } from '@/lib/inventory/pecas';
 import { plural } from '@/lib/plural';
 import { foldText } from '@/lib/text';
 

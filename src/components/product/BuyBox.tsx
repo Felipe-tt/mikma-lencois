@@ -26,13 +26,13 @@ import { loadFirestore } from '@/lib/firebase/lazyDb';
 import type { PublicCardFees } from '@/lib/gatewayFees';
 import { useCartCount } from '@/lib/hooks/useCartCount';
 import { useOverlay } from '@/lib/hooks/useOverlay';
+import { getStockUrgency } from '@/lib/inventory/stockUrgency';
+import { defaultVariantId, restockVariants, variantStock } from '@/lib/inventory/variantStock';
 import { maskCep, onlyDigits } from '@/lib/masks';
 import { interestFreeHint } from '@/lib/orderPricing';
 import { estimatedDate } from '@/lib/shipping/deliveryDate';
 import type { PackageLine } from '@/lib/shipping/packageContents';
-import { getStockUrgency } from '@/lib/stockUrgency';
 import { formatCurrency } from '@/lib/utils/format';
-import { defaultVariantId, restockVariants, variantStock } from '@/lib/variantStock';
 import type { Product, InventoryItem, ProductVariant, CartItem } from '@/types';
 
 import { StaffPriceInsight } from './StaffPriceInsight';

@@ -1,4 +1,4 @@
-import { codigoLegivel } from '@/lib/pecas';
+import { codigoLegivel } from '@/lib/inventory/pecas';
 import { plural } from '@/lib/plural';
 
 /** Até 200 por chamada: o limite da rota (uma transação por lote). */
