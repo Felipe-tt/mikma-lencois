@@ -8,7 +8,7 @@ import { SegmentPill } from '@/components/ui/SegmentPill';
 import { Thumb } from '@/components/ui/Thumb';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
-import { codigoLegivel, type Peca } from '@/lib/inventory/pecas';
+import { readableCode, type Piece } from '@/lib/inventory/pecas';
 import { plural } from '@/lib/shared/plural';
 import { foldText } from '@/lib/shared/text';
 
@@ -127,7 +127,7 @@ export function PieceRow({
   acao,
   className = '',
 }: {
-  peca: Pick<Peca, 'codigo' | 'produto' | 'variacao' | 'productId'>;
+  peca: Pick<Piece, 'codigo' | 'produto' | 'variacao' | 'productId'>;
   detalhe?: string;
   acao?: { rotulo: string; onClick: () => void };
   className?: string;
@@ -143,7 +143,7 @@ export function PieceRow({
           {resto}
         </p>
         <p className="mt-1 text-[15px] text-faint sm:text-[13px]">
-          <span className="font-mono tracking-wide">{codigoLegivel(peca.codigo)}</span>
+          <span className="font-mono tracking-wide">{readableCode(peca.codigo)}</span>
           {detalhe ? ` · ${detalhe}` : ''}
         </p>
       </div>

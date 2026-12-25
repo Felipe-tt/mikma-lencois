@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
-import { avisarEstoque } from '@/lib/inventory/avisarEstoque';
+import { notifyStock } from '@/lib/inventory/avisarEstoque';
 import { plural } from '@/lib/shared/plural';
 import { staffActor } from '@/lib/staff/staffActor';
 
@@ -34,7 +34,7 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
         history: arrayUnion(baseLog(reversedType, log.quantity, `Desfeito: ${log.reason}`)),
         updatedAt: serverTimestamp(),
       });
-      avisarEstoque([item.productId]);
+      notifyStock([item.productId]);
       showToast('Desfeito.');
     } catch (err) {
       console.error('[estoque] falha ao desfazer', err);
@@ -64,7 +64,7 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
         history: arrayUnion(log),
         updatedAt: serverTimestamp(),
       });
-      avisarEstoque([item.productId]);
+      notifyStock([item.productId]);
       setActionFor(null);
       // Diz o que foi salvo e como ficou, em vez de só "Venda registrada".
       const remaining = available(item) + (type === 'out' ? -qty : qty);
@@ -98,7 +98,7 @@ export function useStockMovements({ user, setActionFor, setSubmittingId, showToa
         history: arrayUnion(log),
         updatedAt: serverTimestamp(),
       });
-      avisarEstoque([item.productId]);
+      notifyStock([item.productId]);
       setActionFor(null);
       showToast(`Número corrigido. Agora: ${plural(newQty, 'peça', 'peças')} na loja.`, () =>
         reverseMovement(item, log),

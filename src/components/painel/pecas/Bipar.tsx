@@ -6,8 +6,8 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconCheck } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
-import { bipe } from '@/lib/inventory/bipe';
-import { codigoLegivel, MOTIVO_SAIDA_LABEL, type Peca } from '@/lib/inventory/pecas';
+import { beep } from '@/lib/inventory/bipe';
+import { readableCode, EXIT_REASON_LABEL, type Piece } from '@/lib/inventory/pecas';
 import { callApi } from '@/lib/platform/callApi';
 import { plural } from '@/lib/shared/plural';
 
@@ -21,7 +21,7 @@ const REASONS = [
   { valor: 'brinde', nome: 'Brinde' },
 ] as const;
 
-export const STATUS_LABEL: Record<Peca['status'], string> = {
+export const STATUS_LABEL: Record<Piece['status'], string> = {
   estoque: 'no estoque',
   pedido: 'separada para um pedido',
   saida: 'já saiu do estoque',
@@ -30,7 +30,7 @@ export const STATUS_LABEL: Record<Peca['status'], string> = {
 /** Saída pelo leitor: bipa as peças, confere a lista e dá baixa de uma vez. */
 export function ScanOut() {
   const [reason, setReason] = useState<ReasonId>('balcao');
-  const [scannedPieces, setScannedPieces] = useState<Peca[]>([]);
+  const [scannedPieces, setScannedPieces] = useState<Piece[]>([]);
   const [notice, setNotice] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [sending, setSending] = useState(false);
@@ -42,7 +42,7 @@ export function ScanOut() {
 
   /** `curto`: o que aparece em cima do código, na câmera; `codigo`: de qual etiqueta é. */
   const signal = useCallback((kind: 'ok' | 'erro' | 'aviso', text: string, short = text, code?: string) => {
-    bipe(kind === 'ok' ? 'ok' : 'erro');
+    beep(kind === 'ok' ? 'ok' : 'erro');
     setResult(r => ({ tipo: kind, n: (r?.n ?? 0) + 1, texto: short, codigo: code }));
     setNotice({ tipo: kind === 'ok' ? 'ok' : 'erro', texto: text });
   }, []);
@@ -54,7 +54,7 @@ export function ScanOut() {
         return;
       }
       try {
-        const { res, data } = await callApi<{ peca: Peca }>(`/api/painel/pecas?codigo=${code}`);
+        const { res, data } = await callApi<{ peca: Piece }>(`/api/painel/pecas?codigo=${code}`);
         if (!res.ok || !data.peca) {
           signal('erro', data.error ?? 'Não foi possível ler a etiqueta.', data.error ?? 'Não deu para ler', code);
           return;
@@ -64,7 +64,7 @@ export function ScanOut() {
           const st = STATUS_LABEL[piece.status];
           signal(
             'erro',
-            `${piece.produto} (${codigoLegivel(piece.codigo)}) ${st}.`,
+            `${piece.produto} (${readableCode(piece.codigo)}) ${st}.`,
             st.charAt(0).toUpperCase() + st.slice(1),
             code,
           );
@@ -107,7 +107,7 @@ export function ScanOut() {
       setDoneInfo({
         codigos: codes,
         texto: `${plural(codes.length, 'peça saiu', 'peças saíram')} do estoque.`,
-        motivo: MOTIVO_SAIDA_LABEL[reason],
+        motivo: EXIT_REASON_LABEL[reason],
       });
       setScannedPieces([]);
       setNotice(null);
@@ -191,7 +191,7 @@ export function ScanOut() {
                 peca={p}
                 className="animate-fade-up"
                 acao={{
-                  rotulo: `Tirar ${codigoLegivel(p.codigo)} da lista`,
+                  rotulo: `Tirar ${readableCode(p.codigo)} da lista`,
                   onClick: () => setScannedPieces(l => l.filter(x => x.codigo !== p.codigo)),
                 }}
               />

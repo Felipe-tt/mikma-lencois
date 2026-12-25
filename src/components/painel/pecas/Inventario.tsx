@@ -6,9 +6,9 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCheck, IconInfo, IconListCheck, IconSearch, IconStore } from '@/components/ui/Icon';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
-import { bipe } from '@/lib/inventory/bipe';
-import { avisoFalhas, enviarEmLotes } from '@/lib/inventory/lotesPecas';
-import { codigoLegivel, type Peca } from '@/lib/inventory/pecas';
+import { beep } from '@/lib/inventory/bipe';
+import { failureNotice, sendInBatches } from '@/lib/inventory/lotesPecas';
+import { readableCode, type Piece } from '@/lib/inventory/pecas';
 import { callApi } from '@/lib/platform/callApi';
 import { plural } from '@/lib/shared/plural';
 
@@ -27,8 +27,8 @@ import {
 
 type Item = VariantItem & { quantity: number };
 interface Summary {
-  faltando: Peca[];
-  foraDoLugar: Peca[];
+  faltando: Piece[];
+  foraDoLugar: Piece[];
   desconhecidos: string[];
   semEtiqueta: Array<{ sku: string; produto: string; variacao: string; quantidade: number }>;
   lidas: number;
@@ -59,7 +59,7 @@ function saveDraft(r: Draft) {
 }
 
 function inBatches(url: string, codes: string[]) {
-  return enviarEmLotes(codes, async chunk => {
+  return sendInBatches(codes, async chunk => {
     const { res, data } = await callApi<{ baixa: number }>(url, { method: 'POST', body: { codigos: chunk } });
     return { ok: res.ok, erro: data.error, baixa: data.baixa };
   });
@@ -115,7 +115,7 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
     setCodes(updated);
     saveDraft({ escopo: scopeRef.current, codigos: updated });
     setResult(r => ({ tipo: 'ok', n: (r?.n ?? 0) + 1, texto: `${updated.length}ª peça contada`, codigo: code }));
-    bipe('ok');
+    beep('ok');
   }, []);
 
   function changeScope(e: string) {
@@ -185,7 +185,7 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
       const doneCount = r.feitos.length;
       const ok = `${plural(doneCount, 'peça saiu', 'peças saíram')} como ${doneCount === 1 ? 'perdida' : 'perdidas'}.`;
       // Confere de novo: as que falharam continuam em "Não apareceram".
-      await check(r.falharam.length ? { tipo: 'erro', texto: `${ok} ${avisoFalhas(r)}` } : { tipo: 'ok', texto: ok });
+      await check(r.falharam.length ? { tipo: 'erro', texto: `${ok} ${failureNotice(r)}` } : { tipo: 'ok', texto: ok });
     } catch {
       setNotice({ tipo: 'erro', texto: 'Sem conexão. Confira de novo antes de repetir.' });
     } finally {
@@ -193,7 +193,7 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
     }
   }
 
-  async function returnToStock(pieces: Peca[]) {
+  async function returnToStock(pieces: Piece[]) {
     setBusy(true);
     try {
       const r = await inBatches(
@@ -205,7 +205,7 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
         return;
       }
       const ok = `${plural(r.feitos.length, 'peça voltou', 'peças voltaram')} ao estoque.`;
-      await check(r.falharam.length ? { tipo: 'erro', texto: `${ok} ${avisoFalhas(r)}` } : { tipo: 'ok', texto: ok });
+      await check(r.falharam.length ? { tipo: 'erro', texto: `${ok} ${failureNotice(r)}` } : { tipo: 'ok', texto: ok });
     } catch {
       setNotice({ tipo: 'erro', texto: 'Sem conexão. Tente de novo.' });
     } finally {
@@ -288,7 +288,7 @@ export function StockTake({ onEtiquetar }: { onEtiquetar: (sku: string, quantity
             <div className="flex flex-wrap gap-1.5">
               {summary.desconhecidos.map(c => (
                 <span key={c} className="rounded-md bg-warm px-2 py-1 font-mono text-[15px] tracking-wide text-ink">
-                  {codigoLegivel(c)}
+                  {readableCode(c)}
                 </span>
               ))}
             </div>
@@ -473,7 +473,7 @@ function Block({
   );
 }
 
-function PieceList({ pecas, detalhe }: { pecas: Peca[]; detalhe?: (p: Peca) => string }) {
+function PieceList({ pecas, detalhe }: { pecas: Piece[]; detalhe?: (p: Piece) => string }) {
   return (
     <ul className="max-h-80 divide-y divide-mist overflow-y-auto">
       {pecas.map(p => (

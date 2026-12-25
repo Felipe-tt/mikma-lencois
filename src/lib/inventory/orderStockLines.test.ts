@@ -24,8 +24,8 @@ describe('expandStockLines', () => {
     const lines = expandStockLines([
       { productId: 'jogo1', sku: 'jogo1_v1', quantity: 2, swapSku: 'fronha2_v1', swapQtyPerUnit: 2 },
     ]);
-    const fronhaLine = lines.find(l => l.sku === 'fronha2_v1');
-    expect(fronhaLine?.quantity).toBe(4);
+    const pillowcaseLine = lines.find(l => l.sku === 'fronha2_v1');
+    expect(pillowcaseLine?.quantity).toBe(4);
   });
 
   it('swapSku sem swapQtyPerUnit não gera linha extra (dado incompleto, ignora)', () => {
@@ -47,8 +47,8 @@ describe('expandStockLines', () => {
       { productId: 'jogo1', sku: 'jogo1_v1', quantity: 1, swapSku: 'fronhaX_v1', swapQtyPerUnit: 2 },
       { productId: 'jogo2', sku: 'jogo2_v1', quantity: 1, swapSku: 'fronhaX_v1', swapQtyPerUnit: 2 },
     ]);
-    const fronhaLine = lines.find(l => l.sku === 'fronhaX_v1');
-    expect(fronhaLine?.quantity).toBe(4);
+    const pillowcaseLine = lines.find(l => l.sku === 'fronhaX_v1');
+    expect(pillowcaseLine?.quantity).toBe(4);
     // uma linha só por sku, nunca duas — evita escrever duas vezes no
     // mesmo documento dentro de uma transação do Firestore
     expect(lines.filter(l => l.sku === 'fronhaX_v1')).toHaveLength(1);

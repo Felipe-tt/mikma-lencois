@@ -13,7 +13,7 @@ import {
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidateStock: () => {} }));
 
 const { reserveStockAndCreateOrder } = await import('./placeOrder');
 

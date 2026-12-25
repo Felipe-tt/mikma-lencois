@@ -5,8 +5,8 @@ import { FieldValue, type DocumentReference, type Transaction } from 'firebase-a
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { adminDb } from '@/lib/firebase/admin';
 import { orderStockLines } from '@/lib/inventory/orderStockLines';
-import { baixaDasPerdidas, MOTIVO_SAIDA_LABEL, novoCodigo, type MotivoSaida, type Peca } from '@/lib/inventory/pecas';
-import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
+import { lostPiecesDeduction, EXIT_REASON_LABEL, newCode, type ExitReason, type Piece } from '@/lib/inventory/pecas';
+import { revalidateStock } from '@/lib/inventory/revalidarEstoque';
 import { plural } from '@/lib/shared/plural';
 
 /**
@@ -48,12 +48,12 @@ interface ProductInfo {
 /** Nome do produto e o nome de cada cor como foi cadastrado (o estoque só guarda o código da cor). */
 async function loadProductInfo(productId: string): Promise<ProductInfo> {
   const data = productId ? (await adminDb.collection('products').doc(productId).get()).data() : undefined;
-  const nome = typeof data?.name === 'string' && data.name.trim() ? data.name.trim() : 'Produto';
-  const cores = new Map<string, string>();
+  const productName = typeof data?.name === 'string' && data.name.trim() ? data.name.trim() : 'Produto';
+  const colorNames = new Map<string, string>();
   for (const v of (data?.variants ?? []) as Array<{ id?: string; colorName?: string }>) {
-    if (v.id && v.colorName) cores.set(v.id, v.colorName);
+    if (v.id && v.colorName) colorNames.set(v.id, v.colorName);
   }
-  return { nome, cores };
+  return { nome: productName, cores: colorNames };
 }
 
 function pieceVariantLabel(
@@ -71,24 +71,24 @@ function pieceVariantLabel(
  * - `existente: true`: etiqueta o que já está na loja. Não mexe no número,
  *   só limita a quantidade ao que ainda está sem etiqueta.
  */
-export async function receivePieces(sku: string, quantity: number, existente: boolean, por: string): Promise<Peca[]> {
+export async function receivePieces(sku: string, quantity: number, existing: boolean, by: string): Promise<Piece[]> {
   const invRef = inventory(sku);
   const inv = await invRef.get();
   if (!inv.exists) throw new PieceError('Variação não encontrada no estoque.', 404);
   const data = inv.data()!;
   const productId = String(data.productId ?? '');
   const info = await loadProductInfo(productId);
-  const produto = info.nome;
-  const variacao = pieceVariantLabel(data.variant, info);
-  const em = new Date().toISOString();
-  const lote = novoCodigo();
+  const productLabel = info.nome;
+  const variantText = pieceVariantLabel(data.variant, info);
+  const at = new Date().toISOString();
+  const batch = newCode();
   // Peças de pedidos pagos ainda na prateleira também levam etiqueta.
-  const paid = existente ? ((await paidOnShelf([sku])).get(sku) ?? 0) : 0;
+  const paid = existing ? ((await paidOnShelf([sku])).get(sku) ?? 0) : 0;
 
   const created = await adminDb.runTransaction(async tx => {
     const current = await tx.get(invRef);
     if (!current.exists) throw new PieceError('Variação não encontrada no estoque.', 404);
-    if (existente) {
+    if (existing) {
       const inStore = Math.max(0, Number(current.data()!.quantity) || 0) + paid;
       const labeled = (
         await tx.get(piecesCollection().where('sku', '==', sku).where('status', '==', 'estoque').select())
@@ -101,52 +101,52 @@ export async function receivePieces(sku: string, quantity: number, existente: bo
         );
       }
     }
-    const newPieces: Peca[] = Array.from({ length: quantity }, () => ({
-      codigo: novoCodigo(),
+    const newPieces: Piece[] = Array.from({ length: quantity }, () => ({
+      codigo: newCode(),
       sku,
       productId,
-      produto,
-      variacao,
+      produto: productLabel,
+      variacao: variantText,
       status: 'estoque',
-      entrada: { em, por, lote, existente },
+      entrada: { em: at, por: by, lote: batch, existente: existing },
     }));
     // tx.create falha se o código já existir (chance desprezível): a
     // transação inteira volta e nada fica pela metade.
     for (const p of newPieces) tx.create(piecesCollection().doc(p.codigo), p);
-    if (!existente) {
+    if (!existing) {
       tx.update(invRef, {
         quantity: FieldValue.increment(quantity),
-        history: FieldValue.arrayUnion(log('in', quantity, 'Entrada com etiqueta', por, em, `lote-${lote}`)),
+        history: FieldValue.arrayUnion(log('in', quantity, 'Entrada com etiqueta', by, at, `lote-${batch}`)),
         updatedAt: FieldValue.serverTimestamp(),
       });
     }
     return newPieces;
   });
-  if (!existente) revalidarEstoque([productId]);
+  if (!existing) revalidateStock([productId]);
   return created;
 }
 
-export async function findPiece(code: string): Promise<Peca | null> {
+export async function findPiece(code: string): Promise<Piece | null> {
   const snap = await piecesCollection().doc(code).get();
-  return snap.exists ? (snap.data() as Peca) : null;
+  return snap.exists ? (snap.data() as Piece) : null;
 }
 
 /** Peças na loja de uma variação, para reimprimir etiquetas. */
-export async function piecesForVariant(sku: string, limit = 300): Promise<Peca[]> {
+export async function piecesForVariant(sku: string, limit = 300): Promise<Piece[]> {
   const snap = await piecesCollection().where('sku', '==', sku).where('status', '==', 'estoque').limit(limit).get();
-  return snap.docs.map(d => d.data() as Peca).sort((a, b) => a.entrada.em.localeCompare(b.entrada.em));
+  return snap.docs.map(d => d.data() as Piece).sort((a, b) => a.entrada.em.localeCompare(b.entrada.em));
 }
 
-async function readPieces(tx: Transaction, codes: string[]): Promise<Array<{ ref: DocumentReference; peca: Peca }>> {
+async function readPieces(tx: Transaction, codes: string[]): Promise<Array<{ ref: DocumentReference; peca: Piece }>> {
   const refs = codes.map(c => piecesCollection().doc(c));
   const snaps = await tx.getAll(...refs);
   return snaps.map((s, i) => {
     if (!s.exists) throw new PieceError(`Etiqueta ${codes[i]} não é desta loja.`, 404);
-    return { ref: refs[i], peca: s.data() as Peca };
+    return { ref: refs[i], peca: s.data() as Piece };
   });
 }
 
-function countBySku(list: Array<{ peca: Peca }>): Map<string, number> {
+function countBySku(list: Array<{ peca: Piece }>): Map<string, number> {
   const m = new Map<string, number>();
   for (const { peca } of list) m.set(peca.sku, (m.get(peca.sku) ?? 0) + 1);
   return m;
@@ -181,7 +181,7 @@ async function paidOnShelf(skus: string[]): Promise<Map<string, number>> {
       .select('sku', 'status')
       .get();
     for (const d of scanned.docs) {
-      const p = d.data() as Pick<Peca, 'sku' | 'status'>;
+      const p = d.data() as Pick<Piece, 'sku' | 'status'>;
       if (p.status === 'pedido' && wanted.has(p.sku)) m.set(p.sku, Math.max(0, (m.get(p.sku) ?? 0) - 1));
     }
   }
@@ -199,13 +199,13 @@ async function paidOnShelf(skus: string[]): Promise<Map<string, number>> {
  */
 export async function dispatchPieces(
   codes: string[],
-  motivo: MotivoSaida,
-  por: string,
+  reasonId: ExitReason,
+  by: string,
   confirmed = false,
 ): Promise<{ saleId: string }> {
-  const em = new Date().toISOString();
-  const saleId = `pecas-${novoCodigo()}`;
-  const reason = MOTIVO_SAIDA_LABEL[motivo];
+  const at = new Date().toISOString();
+  const saleId = `pecas-${newCode()}`;
+  const reason = EXIT_REASON_LABEL[reasonId];
   const moved = await adminDb.runTransaction(async tx => {
     const list = await readPieces(tx, codes);
     const notInStock = list.find(l => l.peca.status !== 'estoque');
@@ -219,7 +219,7 @@ export async function dispatchPieces(
       const n = skus.get(sku)!;
       const current = snap.exists ? Math.max(0, Number(snap.data()!.quantity) || 0) : 0;
       const reserved = snap.exists ? Math.max(0, Number(snap.data()!.reserved) || 0) : 0;
-      if (snap.exists && motivo !== 'defeito' && !confirmed && n > current - reserved) {
+      if (snap.exists && reasonId !== 'defeito' && !confirmed && n > current - reserved) {
         const piece = list.find(l => l.peca.sku === sku)!.peca;
         const available = Math.max(0, current - reserved);
         throw new PieceError(
@@ -235,20 +235,23 @@ export async function dispatchPieces(
       const u = used.get(peca.sku) ?? 0;
       used.set(peca.sku, u + 1);
       const noDeduction = u >= (toDeduct.get(peca.sku) ?? 0);
-      tx.update(ref, { status: 'saida', saida: { motivo, em, por, ...(noDeduction ? { semBaixa: true } : {}) } });
+      tx.update(ref, {
+        status: 'saida',
+        saida: { motivo: reasonId, em: at, por: by, ...(noDeduction ? { semBaixa: true } : {}) },
+      });
     }
     invSnaps.forEach((snap, i) => {
       const d = toDeduct.get(invRefs[i].id) ?? 0;
       if (!snap.exists || d === 0) return;
       tx.update(invRefs[i], {
         quantity: FieldValue.increment(-d),
-        history: FieldValue.arrayUnion(log('out', d, reason, por, em, saleId)),
+        history: FieldValue.arrayUnion(log('out', d, reason, by, at, saleId)),
         updatedAt: FieldValue.serverTimestamp(),
       });
     });
     return list;
   });
-  revalidarEstoque(moved.map(l => l.peca.productId));
+  revalidateStock(moved.map(l => l.peca.productId));
   return { saleId };
 }
 
@@ -259,15 +262,15 @@ export async function dispatchPieces(
  * de novo deixaria o estoque abaixo do real. As que não baixam o número
  * ficam marcadas (`semBaixa`) para, se aparecerem, também não somarem.
  */
-export async function markPiecesLost(codes: string[], por: string): Promise<{ baixa: number }> {
-  const em = new Date().toISOString();
-  const saleId = `inventario-${novoCodigo()}`;
+export async function markPiecesLost(codes: string[], by: string): Promise<{ baixa: number }> {
+  const at = new Date().toISOString();
+  const saleId = `inventario-${newCode()}`;
   const preview = await adminDb.getAll(...codes.map(c => piecesCollection().doc(c)));
-  const previewSkus = [...new Set(preview.filter(s => s.exists).map(s => (s.data() as Peca).sku))];
+  const previewSkus = [...new Set(preview.filter(s => s.exists).map(s => (s.data() as Piece).sku))];
   const paid = await paidOnShelf(previewSkus);
-  let baixa = 0;
+  let deducted = 0;
   const moved = await adminDb.runTransaction(async tx => {
-    baixa = 0;
+    deducted = 0;
     const list = await readPieces(tx, codes);
     const notInStock = list.find(l => l.peca.status !== 'estoque');
     if (notInStock) throw new PieceError(`A peça ${notInStock.peca.codigo} não está mais no estoque. Confira de novo.`);
@@ -284,14 +287,19 @@ export async function markPiecesLost(codes: string[], por: string): Promise<{ ba
     invSnaps.forEach((snap, i) => {
       const sku = invRefs[i].id;
       const n = skus.get(sku)!;
-      const quantidade = snap.exists ? Math.max(0, Number(snap.data()!.quantity) || 0) : 0;
-      const d = baixaDasPerdidas({ perdidas: n, quantidade, etiquetadas: labeled[i], pagas: paid.get(sku) ?? 0 });
+      const quantity = snap.exists ? Math.max(0, Number(snap.data()!.quantity) || 0) : 0;
+      const d = lostPiecesDeduction({
+        perdidas: n,
+        quantidade: quantity,
+        etiquetadas: labeled[i],
+        pagas: paid.get(sku) ?? 0,
+      });
       toDeduct.set(sku, d);
       if (!snap.exists || d === 0) return;
-      baixa += d;
+      deducted += d;
       tx.update(invRefs[i], {
         quantity: FieldValue.increment(-d),
-        history: FieldValue.arrayUnion(log('out', d, MOTIVO_SAIDA_LABEL.perdida, por, em, saleId)),
+        history: FieldValue.arrayUnion(log('out', d, EXIT_REASON_LABEL.perdida, by, at, saleId)),
         updatedAt: FieldValue.serverTimestamp(),
       });
     });
@@ -302,13 +310,13 @@ export async function markPiecesLost(codes: string[], por: string): Promise<{ ba
       const noDeduction = u >= (toDeduct.get(peca.sku) ?? 0);
       tx.update(ref, {
         status: 'saida',
-        saida: { motivo: 'perdida', em, por, ...(noDeduction ? { semBaixa: true } : {}) },
+        saida: { motivo: 'perdida', em: at, por: by, ...(noDeduction ? { semBaixa: true } : {}) },
       });
     }
     return list;
   });
-  if (baixa > 0) revalidarEstoque(moved.map(l => l.peca.productId));
-  return { baixa };
+  if (deducted > 0) revalidateStock(moved.map(l => l.peca.productId));
+  return { baixa: deducted };
 }
 
 /** Prazo para desfazer uma saída bipada por engano. */
@@ -343,20 +351,20 @@ export async function undoDispatch(codes: string[], by: string, now = Date.now()
       const reason = found ? 'Peça encontrada no inventário' : 'Desfeito: saída bipada por engano';
       tx.update(invRefs[i], {
         quantity: FieldValue.increment(n),
-        history: FieldValue.arrayUnion(log('in', n, reason, by, timestamp, `desfeito-${novoCodigo()}`)),
+        history: FieldValue.arrayUnion(log('in', n, reason, by, timestamp, `desfeito-${newCode()}`)),
         updatedAt: FieldValue.serverTimestamp(),
       });
     });
     return list;
   });
-  revalidarEstoque(moved.map(l => l.peca.productId));
+  revalidateStock(moved.map(l => l.peca.productId));
 }
 
 /* ── Peças do pedido ──────────────────────────────────────────────────── */
 
-export async function piecesForOrder(orderId: string): Promise<Peca[]> {
+export async function piecesForOrder(orderId: string): Promise<Piece[]> {
   const snap = await piecesCollection().where('pedido.orderId', '==', orderId).where('status', '==', 'pedido').get();
-  return snap.docs.map(d => d.data() as Peca).sort((a, b) => (a.pedido?.em ?? '').localeCompare(b.pedido?.em ?? ''));
+  return snap.docs.map(d => d.data() as Piece).sort((a, b) => (a.pedido?.em ?? '').localeCompare(b.pedido?.em ?? ''));
 }
 
 /**
@@ -364,8 +372,8 @@ export async function piecesForOrder(orderId: string): Promise<Peca[]> {
  * quantidade comprada: é o que impede mandar o tamanho ou a cor errada. O
  * número do estoque não muda (já saiu quando o pagamento entrou).
  */
-export async function linkPieceToOrder(orderId: string, code: string, por: string): Promise<Peca> {
-  const em = new Date().toISOString();
+export async function linkPieceToOrder(orderId: string, code: string, by: string): Promise<Piece> {
+  const at = new Date().toISOString();
   const orderRef = adminDb.collection('orders').doc(orderId);
   return adminDb.runTransaction(async tx => {
     const order = await tx.get(orderRef);
@@ -396,7 +404,7 @@ export async function linkPieceToOrder(orderId: string, code: string, por: strin
         `Este pedido só tem ${plural(line.quantity, 'peça', 'peças')} de ${peca.produto} (${peca.variacao}), e já foram bipadas.`,
       );
     }
-    const updated: Peca = { ...peca, status: 'pedido', pedido: { orderId, em, por } };
+    const updated: Piece = { ...peca, status: 'pedido', pedido: { orderId, em: at, por: by } };
     tx.update(ref, { status: 'pedido', pedido: updated.pedido });
     return updated;
   });
@@ -441,9 +449,9 @@ export async function releaseOrderPieces(orderId: string): Promise<void> {
 
 interface InventoryCheckSummary {
   /** No sistema como "no estoque", mas não foram bipadas. */
-  faltando: Peca[];
+  faltando: Piece[];
   /** Bipadas, mas o sistema diz que saíram (ou estão num pedido). */
-  foraDoLugar: Peca[];
+  foraDoLugar: Piece[];
   /** Etiquetas lidas que não existem no sistema. */
   desconhecidos: string[];
   /** Por variação conferida: peças no estoque sem etiqueta (o número diz mais do que as etiquetas). */
@@ -459,19 +467,19 @@ interface InventoryCheckSummary {
  */
 export async function checkInventory(codes: string[], skus: string[] | null): Promise<InventoryCheckSummary> {
   const scannedCodes = new Set(codes);
-  const inStock = (await piecesCollection().where('status', '==', 'estoque').get()).docs.map(d => d.data() as Peca);
+  const inStock = (await piecesCollection().where('status', '==', 'estoque').get()).docs.map(d => d.data() as Piece);
   const scope = skus ? new Set(skus) : null;
   const inScope = (sku: string) => !scope || scope.has(sku);
 
-  const faltando = inStock.filter(p => inScope(p.sku) && !scannedCodes.has(p.codigo));
+  const missing = inStock.filter(p => inScope(p.sku) && !scannedCodes.has(p.codigo));
   const known = new Set(inStock.map(p => p.codigo));
   const otherCodes = [...scannedCodes].filter(c => !known.has(c));
   const otherSnaps = otherCodes.length ? await adminDb.getAll(...otherCodes.map(c => piecesCollection().doc(c))) : [];
-  const foraDoLugar: Peca[] = [];
-  const desconhecidos: string[] = [];
+  const misplaced: Piece[] = [];
+  const unknown: string[] = [];
   otherSnaps.forEach((s, i) => {
-    if (s.exists) foraDoLugar.push(s.data() as Peca);
-    else desconhecidos.push(otherCodes[i]);
+    if (s.exists) misplaced.push(s.data() as Piece);
+    else unknown.push(otherCodes[i]);
   });
 
   // Sem etiqueta = o que a loja tem dessa variação (o número do estoque mais
@@ -488,7 +496,7 @@ export async function checkInventory(codes: string[], skus: string[] | null): Pr
       ).docs;
   const paid = await paidOnShelf(invs.map(d => d.id));
   const infos = new Map<string, ProductInfo>();
-  const semEtiqueta: InventoryCheckSummary['semEtiqueta'] = [];
+  const unlabeled: InventoryCheckSummary['semEtiqueta'] = [];
   for (const inv of invs) {
     const data = inv.data()!;
     const n = Math.max(0, Number(data.quantity) || 0) + (paid.get(inv.id) ?? 0) - (labeled.get(inv.id) ?? 0);
@@ -496,13 +504,19 @@ export async function checkInventory(codes: string[], skus: string[] | null): Pr
     const productId = String(data.productId ?? '');
     if (!infos.has(productId)) infos.set(productId, await loadProductInfo(productId));
     const info = infos.get(productId)!;
-    semEtiqueta.push({
+    unlabeled.push({
       sku: inv.id,
       produto: info.nome,
       variacao: pieceVariantLabel(data.variant, info),
       quantidade: n,
     });
   }
-  semEtiqueta.sort((a, b) => a.produto.localeCompare(b.produto) || a.variacao.localeCompare(b.variacao));
-  return { faltando, foraDoLugar, desconhecidos, semEtiqueta, lidas: scannedCodes.size };
+  unlabeled.sort((a, b) => a.produto.localeCompare(b.produto) || a.variacao.localeCompare(b.variacao));
+  return {
+    faltando: missing,
+    foraDoLugar: misplaced,
+    desconhecidos: unknown,
+    semEtiqueta: unlabeled,
+    lidas: scannedCodes.size,
+  };
 }

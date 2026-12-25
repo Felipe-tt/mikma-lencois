@@ -10,43 +10,43 @@
  */
 
 /** Alfabeto de Crockford: sem I, L, O e U, que se confundem lendo a etiqueta. */
-const ALFABETO = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-const CODIGO_TAMANHO = 8;
+const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const CODE_LENGTH = 8;
 /** Prefixo dentro do QR: separa as etiquetas da loja de qualquer outro QR. */
-const QR_PREFIXO = 'MKP:';
+const QR_PREFIX = 'MKP:';
 
-type StatusPeca = 'estoque' | 'pedido' | 'saida';
-export type MotivoSaida = 'balcao' | 'defeito' | 'brinde' | 'perdida';
+type PieceStatus = 'estoque' | 'pedido' | 'saida';
+export type ExitReason = 'balcao' | 'defeito' | 'brinde' | 'perdida';
 
-export const MOTIVO_SAIDA_LABEL: Record<MotivoSaida, string> = {
+export const EXIT_REASON_LABEL: Record<ExitReason, string> = {
   balcao: 'Venda presencial (loja física)',
   defeito: 'Peça com defeito',
   brinde: 'Brinde',
   perdida: 'Não encontrada no inventário',
 };
 
-export interface Peca {
+export interface Piece {
   codigo: string;
   sku: string;
   productId: string;
   /** Nome e variação na hora da entrada, para a etiqueta e o leitor. */
   produto: string;
   variacao: string;
-  status: StatusPeca;
+  status: PieceStatus;
   entrada: { em: string; por: string; lote: string; existente: boolean };
   /** semBaixa: perdida que não desceu o número do estoque (ver marcarPerdidas). */
-  saida?: { motivo: MotivoSaida; em: string; por: string; semBaixa?: boolean };
+  saida?: { motivo: ExitReason; em: string; por: string; semBaixa?: boolean };
   pedido?: { orderId: string; em: string; por: string };
 }
 
-export function novoCodigo(random: (n: number) => Uint8Array = n => crypto.getRandomValues(new Uint8Array(n))): string {
-  const bytes = random(CODIGO_TAMANHO);
+export function newCode(random: (n: number) => Uint8Array = n => crypto.getRandomValues(new Uint8Array(n))): string {
+  const bytes = random(CODE_LENGTH);
   let out = '';
-  for (const b of bytes) out += ALFABETO[b & 31];
+  for (const b of bytes) out += ALPHABET[b & 31];
   return out;
 }
 
-const CODIGO_RE = new RegExp(`^[${ALFABETO}]{${CODIGO_TAMANHO}}$`);
+const CODE_RE = new RegExp(`^[${ALPHABET}]{${CODE_LENGTH}}$`);
 
 /**
  * Código a partir do que o leitor ou a pessoa digitou: aceita o conteúdo do
@@ -54,20 +54,20 @@ const CODIGO_RE = new RegExp(`^[${ALFABETO}]{${CODIGO_TAMANHO}}$`);
  * letras que o alfabeto não usa (O vira 0, I e L viram 1). Nulo se não for
  * uma etiqueta da loja.
  */
-export function lerCodigo(texto: string): string | null {
-  let s = texto.trim().toUpperCase();
-  if (s.startsWith(QR_PREFIXO)) s = s.slice(QR_PREFIXO.length);
+export function readCode(text: string): string | null {
+  let s = text.trim().toUpperCase();
+  if (s.startsWith(QR_PREFIX)) s = s.slice(QR_PREFIX.length);
   s = s.replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
-  return CODIGO_RE.test(s) ? s : null;
+  return CODE_RE.test(s) ? s : null;
 }
 
 /** "7H3K9QXA" para "7H3K-9QXA", mais fácil de ler e falar. */
-export function codigoLegivel(codigo: string): string {
-  return `${codigo.slice(0, 4)}-${codigo.slice(4)}`;
+export function readableCode(code: string): string {
+  return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
 
-export function conteudoQr(codigo: string): string {
-  return QR_PREFIXO + codigo;
+export function qrContent(code: string): string {
+  return QR_PREFIX + code;
 }
 
 /**
@@ -77,12 +77,12 @@ export function conteudoQr(codigo: string): string {
  * peças que já saíram sem bipar, num pedido enviado sem conferir: o número
  * já as descontou, então elas não descontam de novo.
  */
-export function baixaDasPerdidas(v: {
+export function lostPiecesDeduction(v: {
   perdidas: number;
   quantidade: number;
   etiquetadas: number;
   pagas: number;
 }): number {
-  const sobra = Math.max(0, v.etiquetadas - v.quantidade - v.pagas);
-  return Math.min(v.quantidade, Math.max(0, v.perdidas - sobra));
+  const excess = Math.max(0, v.etiquetadas - v.quantidade - v.pagas);
+  return Math.min(v.quantidade, Math.max(0, v.perdidas - excess));
 }

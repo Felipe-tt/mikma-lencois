@@ -23,7 +23,7 @@ const ID = /^[A-Za-z0-9_-]{1,80}$/;
  * fora de uma rota (teste, script, render) o Next lança e o erro é
  * ignorado; a página atualiza sozinha no fim do cache.
  */
-export function revalidarEstoque(productIds: Iterable<string | null | undefined>): void {
+export function revalidateStock(productIds: Iterable<string | null | undefined>): void {
   const ids: string[] = [];
   for (const id of new Set(productIds)) {
     if (typeof id !== 'string' || !ID.test(id)) continue;
@@ -37,7 +37,7 @@ export function revalidarEstoque(productIds: Iterable<string | null | undefined>
   if (ids.length === 0) return;
   try {
     after(() =>
-      conferirVitrine(ids).catch(err => console.error('[revalidarEstoque] falha ao conferir a vitrine', err)),
+      checkStorefront(ids).catch(err => console.error('[revalidarEstoque] falha ao conferir a vitrine', err)),
     );
   } catch {
     /* fora de uma rota: o catálogo vence sozinho em 10 min */
@@ -50,25 +50,25 @@ export function revalidarEstoque(productIds: Iterable<string | null | undefined>
  * limpa a tag da vitrine e devolve true. Venda que não zera não muda nada
  * no feed, então não limpa (o feed relê o estoque inteiro ao refazer).
  */
-export async function conferirVitrine(productIds: string[]): Promise<boolean> {
+export async function checkStorefront(productIds: string[]): Promise<boolean> {
   const { getAgentCatalog, availableFromDoc, isInStock, VITRINE_ESTOQUE_TAG } =
     await import('@/lib/catalog/agentCatalog');
   const { adminDb } = await import('@/lib/firebase/admin');
-  const alvo = new Set(productIds);
-  const variantes = (await getAgentCatalog()).filter(p => alvo.has(p.id)).flatMap(p => p.variants);
-  if (variantes.length === 0) return false;
-  const refs = variantes.map(v => adminDb.collection('inventory').doc(v.sku));
+  const targets = new Set(productIds);
+  const variants = (await getAgentCatalog()).filter(p => targets.has(p.id)).flatMap(p => p.variants);
+  if (variants.length === 0) return false;
+  const refs = variants.map(v => adminDb.collection('inventory').doc(v.sku));
   const snaps = await adminDb.getAll(...refs, { fieldMask: ['quantity', 'reserved'] });
-  const agora = new Map(snaps.map(s => [s.id, isInStock(s.exists ? availableFromDoc(s) : 0)]));
-  if (variantes.every(v => agora.get(v.sku) === v.inStock)) return false;
+  const inStockNow = new Map(snaps.map(s => [s.id, isInStock(s.exists ? availableFromDoc(s) : 0)]));
+  if (variants.every(v => inStockNow.get(v.sku) === v.inStock)) return false;
   revalidateTag(VITRINE_ESTOQUE_TAG, { expire: 0 });
   return true;
 }
 
 /** revalidarEstoque dos produtos de um pedido (inclui a fronha trocada). */
-export function revalidarEstoqueDoPedido(items: unknown): void {
+export function revalidateOrderStock(items: unknown): void {
   try {
-    revalidarEstoque(orderStockLines(items).map(l => l.productId));
+    revalidateStock(orderStockLines(items).map(l => l.productId));
   } catch {
     /* best-effort */
   }

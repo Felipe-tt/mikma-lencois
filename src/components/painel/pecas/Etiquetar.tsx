@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { IconCheck, IconPrint, IconSearch } from '@/components/ui/Icon';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
-import { bluetoothDisponivel, impressoraConectada, imprimirEtiquetas } from '@/lib/inventory/niimbot';
-import { codigoLegivel, type Peca } from '@/lib/inventory/pecas';
+import { bluetoothAvailable, connectedPrinter, printLabels } from '@/lib/inventory/niimbot';
+import { readableCode, type Piece } from '@/lib/inventory/pecas';
 import { callApi } from '@/lib/platform/callApi';
 import { plural } from '@/lib/shared/plural';
 
@@ -42,7 +42,7 @@ export function LabelPieces({ inicio }: { inicio?: LabelStart | null }) {
   const [existing, setExisting] = useState(inicio?.existente ?? false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
-  const [pieces, setPieces] = useState<Peca[]>([]);
+  const [pieces, setPieces] = useState<Piece[]>([]);
   const [title, setTitle] = useState('');
 
   const chosen = items.find(i => i.id === sku);
@@ -52,7 +52,7 @@ export function LabelPieces({ inicio }: { inicio?: LabelStart | null }) {
     setGenerating(true);
     setError('');
     try {
-      const { res, data } = await callApi<{ pecas: Peca[] }>('/api/painel/pecas/entrada', {
+      const { res, data } = await callApi<{ pecas: Piece[] }>('/api/painel/pecas/entrada', {
         method: 'POST',
         body: { sku: chosen.id, quantidade: quantity, existente: existing },
       });
@@ -78,7 +78,7 @@ export function LabelPieces({ inicio }: { inicio?: LabelStart | null }) {
     setGenerating(true);
     setError('');
     try {
-      const { res, data } = await callApi<{ pecas: Peca[] }>(`/api/painel/pecas?sku=${encodeURIComponent(chosen.id)}`);
+      const { res, data } = await callApi<{ pecas: Piece[] }>(`/api/painel/pecas?sku=${encodeURIComponent(chosen.id)}`);
       if (!res.ok || !data.pecas) {
         setError(data.error ?? 'Não foi possível buscar as etiquetas.');
         return;
@@ -264,7 +264,7 @@ function readTone(): number {
   }
 }
 
-function PrintView({ pecas, titulo, onVoltar }: { pecas: Peca[]; titulo: string; onVoltar: () => void }) {
+function PrintView({ pecas, titulo, onVoltar }: { pecas: Piece[]; titulo: string; onVoltar: () => void }) {
   const [images, setImages] = useState<string[]>([]);
   const [status, setStatus] = useState('');
   const [printing, setPrinting] = useState(false);
@@ -272,17 +272,17 @@ function PrintView({ pecas, titulo, onVoltar }: { pecas: Peca[]; titulo: string;
   // Este bloco só aparece depois de gerar as etiquetas, já no navegador:
   // dá para ler o tom salvo e o Bluetooth direto na primeira renderização.
   const [tone, setTone] = useState(readTone);
-  const [bluetooth] = useState(bluetoothDisponivel);
-  const [connected, setConnected] = useState(impressoraConectada);
+  const [bluetooth] = useState(bluetoothAvailable);
+  const [connected, setConnected] = useState(connectedPrinter);
   const [showTone, setShowTone] = useState(false);
   const canvases = useRef<HTMLCanvasElement[]>([]);
 
   // O desenho (e o gerador de QR) só baixa quando há etiquetas para mostrar.
   useEffect(() => {
     let vivo = true;
-    void import('@/lib/inventory/etiquetaPeca').then(({ desenharEtiqueta }) => {
+    void import('@/lib/inventory/etiquetaPeca').then(({ drawLabel }) => {
       if (!vivo) return;
-      canvases.current = pecas.map(p => desenharEtiqueta(document.createElement('canvas'), p));
+      canvases.current = pecas.map(p => drawLabel(document.createElement('canvas'), p));
       setImages(canvases.current.map(c => c.toDataURL('image/png')));
     });
     return () => {
@@ -304,12 +304,12 @@ function PrintView({ pecas, titulo, onVoltar }: { pecas: Peca[]; titulo: string;
     setStatus('Conectando à impressora…');
     try {
       const list = indices.map(i => canvases.current[i]);
-      await imprimirEtiquetas(list, n => setStatus(`Imprimindo ${n} de ${list.length}…`), tone);
-      setConnected(impressoraConectada());
+      await printLabels(list, n => setStatus(`Imprimindo ${n} de ${list.length}…`), tone);
+      setConnected(connectedPrinter());
       setStatus(`Pronto: ${plural(list.length, 'etiqueta impressa', 'etiquetas impressas')}.`);
     } catch (err) {
       const errName = err instanceof Error ? err.name : '';
-      setConnected(impressoraConectada());
+      setConnected(connectedPrinter());
       setStatus(
         errName === 'NotFoundError'
           ? 'Nenhuma impressora escolhida. Ligue a B1 e tente de novo.'
@@ -423,7 +423,7 @@ function PrintView({ pecas, titulo, onVoltar }: { pecas: Peca[]; titulo: string;
           <div key={pecas[i].codigo} className="flex flex-col gap-1.5">
             <img
               src={src}
-              alt={`Etiqueta ${codigoLegivel(pecas[i].codigo)}`}
+              alt={`Etiqueta ${readableCode(pecas[i].codigo)}`}
               className="border border-mist bg-white w-full rounded-xl p-1.5 shadow-sm"
             />
             {pecas.length > 1 && (

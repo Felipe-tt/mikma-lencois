@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { getUserSnap } from '@/lib/auth/repository.server';
 import { StockError } from '@/lib/inventory/errors';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
-import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
+import { revalidateStock } from '@/lib/inventory/revalidarEstoque';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
 import { completePayer, payerFromProfile } from '@/lib/orders/pagador';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
@@ -247,7 +247,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     if (err instanceof ReservedUnitsError) return reservedUnitsRefusal(err.message);
     throw err;
   }
-  revalidarEstoque(stockLines.map(l => l.productId));
+  revalidateStock(stockLines.map(l => l.productId));
 
   return NextResponse.json({
     orderId,

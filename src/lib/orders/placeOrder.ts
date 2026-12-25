@@ -7,7 +7,7 @@ import { sanitizeSwaps, type ProductLookup } from '@/lib/catalog/fronhaSwap';
 import { adminDb } from '@/lib/firebase/admin';
 import { StockError } from '@/lib/inventory/errors';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
-import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
+import { revalidateStock } from '@/lib/inventory/revalidarEstoque';
 import {
   CPF_KEY_PREFIX,
   ORDER_CPF_FIELD,
@@ -540,6 +540,6 @@ export async function reserveStockAndCreateOrder(opts: {
     }
     throw err;
   }
-  revalidarEstoque(stockLines.map(l => l.productId));
+  revalidateStock(stockLines.map(l => l.productId));
   return null;
 }

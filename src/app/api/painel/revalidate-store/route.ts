@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
-import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
+import { revalidateStock } from '@/lib/inventory/revalidarEstoque';
 import { readJson } from '@/lib/platform/body';
 import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 import { clearSettingsCache } from '@/lib/settings/settings';
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   if (Array.isArray(body?.estoque)) {
     const limited = await limitPerMinute(req, 'revalidar-estoque', auth.decoded.uid, 60);
     if (limited) return limited;
-    revalidarEstoque(body.estoque.slice(0, 100).filter((id): id is string => typeof id === 'string'));
+    revalidateStock(body.estoque.slice(0, 100).filter((id): id is string => typeof id === 'string'));
     return NextResponse.json({ ok: true });
   }
 

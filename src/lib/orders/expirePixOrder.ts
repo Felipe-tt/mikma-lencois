@@ -6,7 +6,7 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPixExpired } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
-import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
 import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
 import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { cancelReplaced, paidReplacement } from '@/lib/orders/replacedOrder';
@@ -43,7 +43,7 @@ export async function expirePixOrder(orderId: string, txId: string | undefined, 
     return data;
   });
   if (!order) return false;
-  revalidarEstoqueDoPedido(order.items);
+  revalidateOrderStock(order.items);
 
   // O cliente já refez a compra e pagou o pedido novo: este sai sem o
   // "PIX expirou" (lib/orders/replacedOrder.ts).

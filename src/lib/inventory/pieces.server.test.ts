@@ -57,9 +57,9 @@ vi.mock('@/lib/firebase/admin', () => {
 
 const { dispatchPieces, undoDispatch, PieceError } = await import('./pieces.server');
 
-function piece(codigo: string, sku = 'p1_v1') {
-  db.docs.set(`pecas/${codigo}`, {
-    codigo,
+function piece(code: string, sku = 'p1_v1') {
+  db.docs.set(`pecas/${code}`, {
+    codigo: code,
     sku,
     productId: 'p1',
     produto: 'Jogo de lençol',

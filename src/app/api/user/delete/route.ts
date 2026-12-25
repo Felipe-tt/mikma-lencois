@@ -17,7 +17,7 @@ import { accountDeletedEmail } from '@/lib/email/accountNoticeEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { emailEnabled, sendEmail } from '@/lib/email/send';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { deleteAllSavedCards } from '@/lib/payments/savedCards';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
@@ -64,7 +64,7 @@ export async function DELETE(req: NextRequest) {
     for (const orderDoc of pendingOrders.docs) {
       try {
         const cancelled = await cancelOrderForAccountDeletion(orderDoc.ref);
-        if (cancelled?.status === 'pending_payment') revalidarEstoqueDoPedido(cancelled.items);
+        if (cancelled?.status === 'pending_payment') revalidateOrderStock(cancelled.items);
         if (cancelled) cancelledOrders++;
         if (cancelled) {
           await releaseCouponUse(cancelled.couponCode as string | undefined, cancelled.userId as string | undefined);

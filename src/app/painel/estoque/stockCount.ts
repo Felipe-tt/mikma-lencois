@@ -15,7 +15,7 @@ import { useMemo, useRef } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import { avisarEstoque } from '@/lib/inventory/avisarEstoque';
+import { notifyStock } from '@/lib/inventory/avisarEstoque';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 
 import type { StockMovements } from './stockMovements';
@@ -168,7 +168,7 @@ export function useStockCount({
       }
       if (changed > 0) {
         await batch.commit();
-        avisarEstoque(products);
+        notifyStock(products);
       }
       showToast(
         changed > 0

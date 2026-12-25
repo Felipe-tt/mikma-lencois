@@ -1,5 +1,5 @@
 import { adminDb } from '@/lib/firebase/admin';
-import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { costsRef } from '@/lib/orders/custosInternos';
 import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
@@ -34,7 +34,7 @@ export async function rollbackUnpaidOrder(orderId: string): Promise<boolean> {
     },
   );
   if (result === false) return false;
-  revalidarEstoqueDoPedido(result.items);
+  revalidateOrderStock(result.items);
   await releaseCouponUse(result.code, result.uid);
   return true;
 }

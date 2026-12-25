@@ -19,7 +19,7 @@ import { db } from '@/lib/firebase/db';
 import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import { avisarEstoque } from '@/lib/inventory/avisarEstoque';
+import { notifyStock } from '@/lib/inventory/avisarEstoque';
 import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/inventory/inventoryTap';
 import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
 import { vibrate } from '@/lib/shared/haptics';
@@ -244,7 +244,7 @@ export function NewSaleSheet({
           });
         }
         await undoBatch.commit();
-        avisarEstoque(withItems.map(e => e.item.productId));
+        notifyStock(withItems.map(e => e.item.productId));
       } catch (err) {
         console.error('[nova-venda] falha ao desfazer', err);
         // Sem o aviso o vendedor achava que tinha desfeito e o estoque ficava baixado.
@@ -258,7 +258,7 @@ export function NewSaleSheet({
     // erro de verdade, não simplesmente "ainda sem sincronizar", que avisa,
     // porque isso não se resolve sozinho quando a internet voltar.
     commitPromise.then(
-      () => avisarEstoque(withItems.map(e => e.item.productId)),
+      () => notifyStock(withItems.map(e => e.item.productId)),
       err => {
         console.error('[nova-venda] falha ao sincronizar', err);
         onDone('Atenção: uma venda não terminou de salvar (erro, não só rede fraca), confira o estoque desse produto.');

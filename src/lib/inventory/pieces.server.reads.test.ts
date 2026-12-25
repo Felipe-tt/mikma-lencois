@@ -2,14 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: vi.fn() }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidateStock: vi.fn() }));
 
 const { reads, resetDb, seed } = await import('@/test/fakeFirestore');
 const { checkInventory } = await import('./pieces.server');
 
-const peca = (codigo: string, status: string, orderId?: string) =>
-  seed(`pecas/${codigo}`, {
-    codigo,
+const piece = (code: string, status: string, orderId?: string) =>
+  seed(`pecas/${code}`, {
+    codigo: code,
     sku: 'p1_v1',
     productId: 'p1',
     produto: 'Jogo',
@@ -26,14 +26,14 @@ describe('conferirInventario: peças de pedidos pagos na prateleira', () => {
     seed('inventory/p1_v1', { productId: 'p1', quantity: 1, variant: { size: 'casal' } });
     // Pedido pago ainda na loja com 2 peças, uma já bipada no pacote.
     seed('orders/aberto', { status: 'paid', items: [{ productId: 'p1', sku: 'p1_v1', quantity: 2 }] });
-    peca('BIPADA01', 'pedido', 'aberto');
+    piece('BIPADA01', 'pedido', 'aberto');
   });
 
   it('conta só as peças dos pedidos abertos, sem ler as de pedidos já enviados', async () => {
     // Vendas antigas: as peças ficam com status 'pedido' depois do envio.
     for (let i = 0; i < 40; i++) {
       seed(`orders/velho${i}`, { status: 'delivered', items: [{ productId: 'p1', sku: 'p1_v1', quantity: 1 }] });
-      peca(`VELHA${String(i).padStart(3, '0')}`, 'pedido', `velho${i}`);
+      piece(`VELHA${String(i).padStart(3, '0')}`, 'pedido', `velho${i}`);
     }
     const r = await checkInventory([], null);
     // 1 no estoque + 1 paga ainda sem bipar.

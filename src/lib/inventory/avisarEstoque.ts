@@ -6,8 +6,8 @@ import { callApi } from '@/lib/platform/callApi';
  * Melhor esforço e sem esperar: uma falha só deixa a página com o número
  * antigo até o cache vencer sozinho.
  */
-export function avisarEstoque(productIds: Iterable<string | null | undefined>): void {
-  const estoque = [...new Set(productIds)].filter((id): id is string => typeof id === 'string' && id.length > 0);
-  if (estoque.length === 0) return;
-  callApi('/api/painel/revalidate-store', { method: 'POST', body: { estoque } }).catch(() => {});
+export function notifyStock(productIds: Iterable<string | null | undefined>): void {
+  const productIdList = [...new Set(productIds)].filter((id): id is string => typeof id === 'string' && id.length > 0);
+  if (productIdList.length === 0) return;
+  callApi('/api/painel/revalidate-store', { method: 'POST', body: { estoque: productIdList } }).catch(() => {});
 }

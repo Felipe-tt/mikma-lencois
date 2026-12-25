@@ -7,7 +7,7 @@ import { buildConfirmed } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { orderStockLines } from '@/lib/inventory/orderStockLines';
-import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
 import { orderStockLog } from '@/lib/inventory/stockHistory';
 import { autoIssueNfe } from '@/lib/nfe/service';
 import { cpfOwnerRef, writeOwnerInTx } from '@/lib/orders/cpfDono';
@@ -297,7 +297,7 @@ export async function confirmOrderPaid(
     console.log('Order not found or already processed:', orderId);
     return false;
   }
-  revalidarEstoqueDoPedido(order.items);
+  revalidateOrderStock(order.items);
 
   if (underpaidOrder) {
     const { paidCents: got, totalCents: due } = underpaidOrder;

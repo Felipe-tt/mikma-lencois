@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 import { releaseOrderPieces } from '@/lib/inventory/pieces.server';
-import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
 import { handleNfeOnOrderCancel } from '@/lib/nfe/service';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { addTimeline } from '@/lib/orders/gravarTimeline';
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     pecasDeVolta,
   } = result;
 
-  revalidarEstoqueDoPedido(cancelled?.items);
+  revalidateOrderStock(cancelled?.items);
   if (pecasDeVolta) await releaseOrderPieces(orderId);
   await releaseCouponUse(unpaidCouponCode, cancelled?.userId);
   await archiveOrderProduct(unpaidPayment);

@@ -32,7 +32,7 @@ vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) })
 vi.mock('@/lib/orders/gatewayFeeWatch', () => ({ watchPixFee: vi.fn(async () => {}) }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock('@/lib/email/send', () => ({ sendEmail, emailEnabled: () => true }));
-vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidateStock: () => {}, revalidateOrderStock: () => {} }));
 const { POST } = await import('./route');
 
 const ADDRESS = {

@@ -12,7 +12,7 @@ import {
   listInventoryReserved,
   listPendingOrderItems,
 } from '@/lib/inventory/repository.server';
-import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
+import { revalidateStock } from '@/lib/inventory/revalidarEstoque';
 import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 
 export const maxDuration = 30;
@@ -210,6 +210,6 @@ export async function POST(req: NextRequest) {
   }
 
   // A reserva corrigida muda o "disponível" da página do produto.
-  revalidarEstoque(products.filter((id): id is string => typeof id === 'string'));
+  revalidateStock(products.filter((id): id is string => typeof id === 'string'));
   return NextResponse.json({ ok: true, corrected, skipped, details });
 }

@@ -3,7 +3,7 @@ import { randomBytes } from 'crypto';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
   // Uma transação só: confere a troca, reserva o estoque e cria o pedido.
   const r = await createReplacementOrder(returnId, orderId, now);
-  if ('criado' in r) revalidarEstoqueDoPedido(r.items);
+  if ('criado' in r) revalidateOrderStock(r.items);
 
   if ('error' in r) return NextResponse.json({ error: r.error }, { status: r.status });
   const id = 'existe' in r ? String(r.existe) : r.criado;

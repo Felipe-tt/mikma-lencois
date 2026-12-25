@@ -5,9 +5,9 @@ import { LabelScanner, type ScanResult } from '@/components/painel/LeitorEtiquet
 import { Notice, ProductPhoto } from '@/components/painel/pecas/PecasUi';
 import { IconBox, IconCamera, IconCheck, IconX } from '@/components/ui/Icon';
 import { variantLabel } from '@/lib/catalog/variantLabel';
-import { bipe } from '@/lib/inventory/bipe';
+import { beep } from '@/lib/inventory/bipe';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
-import { codigoLegivel, type Peca } from '@/lib/inventory/pecas';
+import { readableCode, type Piece } from '@/lib/inventory/pecas';
 import { callApi } from '@/lib/platform/callApi';
 import type { Order } from '@/types';
 
@@ -19,7 +19,7 @@ const PACKING = new Set(['paid', 'preparing']);
  * peças sem etiqueta seguem sem conferência.
  */
 export function PackagePieces({ order }: { order: Pick<Order, 'id' | 'status' | 'items'> }) {
-  const [pieces, setPieces] = useState<Peca[] | null>(null);
+  const [pieces, setPieces] = useState<Piece[] | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [notice, setNotice] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -32,7 +32,7 @@ export function PackagePieces({ order }: { order: Pick<Order, 'id' | 'status' | 
 
   useEffect(() => {
     let vivo = true;
-    callApi<{ pecas: Peca[] }>(`/api/painel/pecas?pedido=${encodeURIComponent(order.id)}`)
+    callApi<{ pecas: Piece[] }>(`/api/painel/pecas?pedido=${encodeURIComponent(order.id)}`)
       .then(({ res, data }) => {
         if (!vivo) return;
         if (res.ok) {
@@ -67,7 +67,7 @@ export function PackagePieces({ order }: { order: Pick<Order, 'id' | 'status' | 
 
   /** `curto`: o que aparece em cima do código, na câmera; `codigo`: de qual etiqueta é. */
   const signal = useCallback((kind: 'ok' | 'erro', text: string, short = text, code?: string) => {
-    bipe(kind);
+    beep(kind);
     setResult(r => ({ tipo: kind, n: (r?.n ?? 0) + 1, texto: short, codigo: code }));
     setNotice({ tipo: kind, texto: text });
   }, []);
@@ -75,7 +75,7 @@ export function PackagePieces({ order }: { order: Pick<Order, 'id' | 'status' | 
   const onRead = useCallback(
     async (code: string) => {
       try {
-        const { res, data } = await callApi<{ peca: Peca }>('/api/painel/pecas/pedido', {
+        const { res, data } = await callApi<{ peca: Piece }>('/api/painel/pecas/pedido', {
           method: 'POST',
           body: { orderId: order.id, codigo: code, acao: 'ligar' },
         });
@@ -190,12 +190,12 @@ export function PackagePieces({ order }: { order: Pick<Order, 'id' | 'status' | 
                 key={p.codigo}
                 className="inline-flex items-center gap-1 rounded-full bg-warm py-1 pr-1 pl-2.5 font-mono text-[13px] tracking-wide text-ink sm:text-[12px]"
               >
-                {codigoLegivel(p.codigo)}
+                {readableCode(p.codigo)}
                 {packing && (
                   <button
                     type="button"
                     onClick={() => release(p.codigo)}
-                    aria-label={`Tirar ${codigoLegivel(p.codigo)} do pacote`}
+                    aria-label={`Tirar ${readableCode(p.codigo)} do pacote`}
                     className="flex h-6 w-6 items-center justify-center rounded-full text-faint hover:bg-paper hover:text-ink"
                   >
                     <IconX size={12} />

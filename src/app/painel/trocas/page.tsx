@@ -31,7 +31,7 @@ import { IconExchange, IconCheck, IconX, IconBox } from '@/components/ui/Icon';
 import { Toast } from '@/components/ui/Toast';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
-import { avisarEstoque } from '@/lib/inventory/avisarEstoque';
+import { notifyStock } from '@/lib/inventory/avisarEstoque';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 import { callApi } from '@/lib/platform/callApi';
 import { returnStatusBlock } from '@/lib/returns/statusTroca';
@@ -325,7 +325,7 @@ export default function ReturnsPage() {
         tx.update(returnRef, { status: 'concluida', restocked: restock, updatedAt: serverTimestamp() });
         return notFound;
       });
-      if (restock) avisarEstoque(expandStockLines(r.items).map(l => l.productId));
+      if (restock) notifyStock(expandStockLines(r.items).map(l => l.productId));
       void notify(r);
       // Troca conferida: libera o envio da peça nova.
       if (extras(r).reenvioOrderId) {

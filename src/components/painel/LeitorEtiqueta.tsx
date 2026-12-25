@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { IconArrowRight, IconCamera } from '@/components/ui/Icon';
-import { lerCodigo } from '@/lib/inventory/pecas';
+import { readCode } from '@/lib/inventory/pecas';
 
 import { stepBelow, deviceTier, profileFor } from './leitor/aparelho';
 import { Scene, type FeedbackKind } from './leitor/cena';
@@ -128,7 +128,7 @@ export function LabelScanner({
 
   /** `digitado`: veio do campo, não da câmera, então não passa pelo filtro de repetição. */
   function deliver(text: string, manual = false): 'novo' | 'repetido' | null {
-    const code = lerCodigo(text);
+    const code = readCode(text);
     if (!code) return null;
     const now = Date.now();
     if (!manual) {
@@ -277,7 +277,7 @@ export function LabelScanner({
         v,
         found => {
           if (!found.length) return;
-          const read = found.map(a => ({ ...a, codigo: lerCodigo(a.texto) }));
+          const read = found.map(a => ({ ...a, codigo: readCode(a.texto) }));
           scene.current?.detectou(
             read.map(a => ({ chave: a.codigo ?? a.texto, cantos: a.cantos, valido: !!a.codigo })),
           );
