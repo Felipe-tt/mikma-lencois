@@ -37,12 +37,11 @@ import {
   getDocs,
   type DocumentReference,
 } from 'firebase/firestore';
-import { getDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 
 import { BrandLogo } from '@/components/BrandLogo';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -56,6 +55,7 @@ import { hexToColorName, sampleDominantColor, TEXTILE_COLORS } from '@/lib/color
 import { db } from '@/lib/firebase/db';
 import { storage } from '@/lib/firebase/storage';
 import { vibrate } from '@/lib/haptics';
+import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { parseBRL, centsToInput, maskBRL } from '@/lib/parseBRL';
 import { PRODUCT_DRAFT_KEY } from '@/lib/productDraft';
@@ -125,6 +125,8 @@ interface FabricRow {
 }
 
 const DRAFT_KEY = PRODUCT_DRAFT_KEY;
+// Até as Configurações chegarem, o campo vale como preço do site.
+const NO_SITE_MARKUP: SitePriceRule = { pct: 0, rounding: 'exato', feeCents: 0 };
 
 interface DraftShape {
   name: string;
@@ -199,15 +201,8 @@ export default function ProductForm({ initial }: Props) {
   const [description, setDescription] = useState(initial?.description ?? '');
   const [price, setPrice] = useState(initial?.price ? centsToInput(initial.storePrice ?? initial.price) : '');
   // Acréscimo do site (Configurações): o campo é o preço da loja física.
-  const [priceRule, setPriceRule] = useState<SitePriceRule>({ pct: 0, rounding: 'exato', feeCents: 0 });
-  useEffect(() => {
-    getDoc(doc(db, 'settings', 'store'))
-      .then(snap => {
-        const d = snap.data();
-        if (d) setPriceRule(siteRuleFrom(d));
-      })
-      .catch(() => {});
-  }, []);
+  const { data: storeSettings } = useStoreSettings();
+  const priceRule: SitePriceRule = storeSettings ? siteRuleFrom(storeSettings) : NO_SITE_MARKUP;
   const [category, setCategory] = useState(initial?.category ?? CATEGORIES[0]);
   const [tags, setTags] = useState(initial?.tags?.join(', ') ?? '');
   const [active, setActive] = useState(initial?.active ?? true);
@@ -321,20 +316,13 @@ export default function ProductForm({ initial }: Props) {
   const [weightEditedManually, setWeightEditedManually] = useState(isEdit || !!initial?.weightKg);
   const [weightTypedByHand, setWeightTypedByHand] = useState(false);
   const [justAutoUpdatedWeight, setJustAutoUpdatedWeight] = useState(false);
-  const [defaultWeightsBySize, setDefaultWeightsBySize] = useState<StoreSettings['defaultWeightsBySize']>(
-    STORE_DEFAULTS.defaultWeightsBySize,
+  // Memo explícito: o efeito do peso automático depende deste objeto.
+  const savedWeights = storeSettings?.defaultWeightsBySize;
+  const defaultWeightsBySize = useMemo<StoreSettings['defaultWeightsBySize']>(
+    () => ({ ...STORE_DEFAULTS.defaultWeightsBySize, ...savedWeights }),
+    [savedWeights],
   );
   const [weightsModalOpen, setWeightsModalOpen] = useState(false);
-  useEffect(() => {
-    getDoc(doc(db, 'settings', 'store'))
-      .then(snap => {
-        const data = snap.exists() ? snap.data() : {};
-        if (data.defaultWeightsBySize) {
-          setDefaultWeightsBySize({ ...STORE_DEFAULTS.defaultWeightsBySize, ...data.defaultWeightsBySize });
-        }
-      })
-      .catch(() => {});
-  }, []);
   // Trocar o tamanho de propósito, com um peso que veio de origem (não
   // digitado), destrava o auto-preenchimento pro tamanho novo — sem isso,
   // duplicar um produto ou editar um já existente e depois mudar o
@@ -1785,7 +1773,6 @@ export default function ProductForm({ initial }: Props) {
           current={defaultWeightsBySize}
           onClose={() => setWeightsModalOpen(false)}
           onSaved={next => {
-            setDefaultWeightsBySize(next);
             if (!weightEditedManually) {
               const updated = next[size as keyof typeof next];
               if (updated) setWeightKg(String(updated));

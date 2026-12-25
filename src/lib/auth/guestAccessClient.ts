@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Acesso ao pedido de quem comprou sem cadastro (lib/guestAccess.ts): pedir o
  * link para o e-mail da compra e entrar com ele neste aparelho.

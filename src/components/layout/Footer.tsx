@@ -1,19 +1,16 @@
-'use client';
 import Image from 'next/image';
 import Link from 'next/link';
 
 import { NeveAcumulada, PontoCruz } from '@/components/christmas/NatalDecor';
 import { CookiePreferencesButton } from '@/components/layout/CookiePreferencesButton';
+import { CurrentYear } from '@/components/layout/CurrentYear';
+import { FooterByRoute } from '@/components/layout/FooterByRoute';
 import { FooterTrust } from '@/components/layout/FooterTrust';
-import { WithPathname } from '@/components/ui/Pathname';
-import { parseBusinessHours, getOpenStatus } from '@/lib/business-hours';
+import { OpenNowStatus } from '@/components/layout/OpenNowStatus';
 import type { GoogleRating } from '@/lib/googleRating';
-import { useNow } from '@/lib/hooks/useClientOnly';
 import { MARCA_AVISO } from '@/lib/legal';
 import { displayPhone } from '@/lib/masks';
 import { storeWhatsapp } from '@/lib/whatsapp';
-
-const BUILD_YEAR = Number(process.env.NEXT_PUBLIC_BUILD_YEAR) || 2026;
 
 interface Props {
   storeName?: string;
@@ -68,12 +65,11 @@ function FooterColumn({
   );
 }
 
-export function Footer(props: Props) {
-  return <WithPathname>{pathname => <FooterView {...props} pathname={pathname} />}</WithPathname>;
-}
-
-function FooterView({
-  pathname,
+/**
+ * Rodapé da loja, renderizado no servidor. Só o que depende da hora (ano e
+ * "aberto agora") e da rota roda no navegador.
+ */
+export function Footer({
   storeName: storeNameRaw,
   storeCity = 'Blumenau, SC',
   storePhone,
@@ -91,61 +87,48 @@ function FooterView({
   salesPaused = false,
   christmas = false,
   googleRating = null,
-}: Props & { pathname: string }) {
-  // Ano e "aberto agora" dependem da hora: calculados só no navegador.
-  // Ler a hora durante o prerender abre um trecho dinâmico no HTML estático
-  // e, dentro do fallback do WithPathname, quebrava a retomada da página
-  // ("Couldn't find all resumable slots" no Sentry). Até montar, o ano é o
-  // do build.
-  const now = useNow();
-  const year = now !== null ? new Date(now).getFullYear() : BUILD_YEAR;
+}: Props) {
   // Nome vazio nas configurações virava "© 2026 · Todos os direitos...".
   const storeName = storeNameRaw?.trim() || 'Mikma Lençóis';
   // Nome empresarial e CNPJ juntos, como pede o Decreto 7.962/2013.
   const legal = `${legalName ? ` · ${legalName}` : ''}${cnpj ? ` · CNPJ ${cnpj}` : ''}`;
   // Número sem o 55 virava outro país no WhatsApp (47... é a Noruega).
   const wa = storeWhatsapp({ whatsappUrl, storePhone });
-  const status =
-    businessHours && now !== null
-      ? getOpenStatus(parseBusinessHours(businessHours, holidayHours), businessHoursTimezone)
-      : null;
 
   // No checkout, só uma linha discreta: o rodapé completo (categorias,
   // links institucionais) tira a atenção de quem está pagando.
-  if (pathname.startsWith('/checkout')) {
-    return (
-      <footer className="border-mist border-t">
-        <div className="container-shop flex flex-col items-center justify-between gap-2 py-6 text-[12px] text-faint sm:flex-row">
-          <p>
-            © {year} {storeName}
-            {legal}
-          </p>
-          <nav aria-label="Ajuda" className="flex gap-4">
-            <Link
-              href="/trocas-e-devolucoes"
-              className="relative transition-colors before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink"
-            >
-              Trocas e devoluções
-            </Link>
-            <Link
-              href="/privacidade"
-              className="relative transition-colors before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink"
-            >
-              Privacidade
-            </Link>
-            <Link
-              href="/termos"
-              className="relative transition-colors before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink"
-            >
-              Termos
-            </Link>
-          </nav>
-        </div>
-      </footer>
-    );
-  }
+  const checkout = (
+    <footer className="border-mist border-t">
+      <div className="container-shop flex flex-col items-center justify-between gap-2 py-6 text-[12px] text-faint sm:flex-row">
+        <p>
+          © <CurrentYear /> {storeName}
+          {legal}
+        </p>
+        <nav aria-label="Ajuda" className="flex gap-4">
+          <Link
+            href="/trocas-e-devolucoes"
+            className="relative transition-colors before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink"
+          >
+            Trocas e devoluções
+          </Link>
+          <Link
+            href="/privacidade"
+            className="relative transition-colors before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink"
+          >
+            Privacidade
+          </Link>
+          <Link
+            href="/termos"
+            className="relative transition-colors before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-ink"
+          >
+            Termos
+          </Link>
+        </nav>
+      </div>
+    </footer>
+  );
 
-  return (
+  const full = (
     <footer className="theme-locked relative mt-auto overflow-hidden bg-ink text-paper">
       {christmas && <NeveAcumulada />}
 
@@ -180,22 +163,11 @@ function FooterView({
                 </li>
               ) : (
                 businessHours && (
-                  // O lugar do selo existe desde o HTML: a hora só é lida no
-                  // navegador e, antes, o selo surgia depois e empurrava o
-                  // WhatsApp e o e-mail 36 px para baixo. Agora ele só aparece
-                  // no lugar dele, com um fade curto.
-                  <li aria-hidden={status ? undefined : true}>
-                    <span
-                      className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12px] transition-opacity duration-200 ease-out ${status?.isOpen ? 'bg-green-400/10 text-green-300' : 'bg-paper/[0.06] text-paper/60'} ${status ? '' : 'opacity-0'}`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${status?.isOpen ? 'bg-green-400' : 'bg-paper/35'}`}
-                        aria-hidden="true"
-                      />
-                      {/* Loja online não "fecha": o horário é do atendimento. */}
-                      {status?.isOpen ? 'Atendimento aberto agora' : 'Atendimento fechado · pedidos 24h'}
-                    </span>
-                  </li>
+                  <OpenNowStatus
+                    businessHours={businessHours}
+                    holidayHours={holidayHours}
+                    timeZone={businessHoursTimezone}
+                  />
                 )
               )}
               {wa && (
@@ -332,7 +304,7 @@ function FooterView({
               </p>
             )}
             <p>
-              © {year} {storeName}
+              © <CurrentYear /> {storeName}
               {legal} · Todos os direitos reservados
             </p>
             <p>{MARCA_AVISO}</p>
@@ -349,4 +321,6 @@ function FooterView({
       </div>
     </footer>
   );
+
+  return <FooterByRoute checkout={checkout} full={full} />;
 }
