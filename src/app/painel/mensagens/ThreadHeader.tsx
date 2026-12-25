@@ -75,11 +75,14 @@ export function ThreadHeader({ f }: { f: ThreadModel }) {
           onClick={() => setShowOptions(v => !v)}
           aria-expanded={showOptions}
           aria-controls="conversa-opcoes"
-          className={`border -mr-1 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-[15px] font-semibold transition-colors sm:text-[13px] lg:hidden ${
+          className={`border -mr-1 inline-flex min-h-12 shrink-0 items-center gap-1 rounded-full px-3 text-[15px] font-semibold transition-colors sm:text-[13px] lg:hidden ${
             showOptions ? 'border-ink bg-warm text-ink' : 'border-mist text-mid hover:bg-warm hover:text-ink'
           }`}
         >
-          Mais opções
+          {/* "Opções" no celular: com "Mais opções" o nome e o e-mail do
+              cliente viravam "Maria So…" e "cliente@…". */}
+          <span className="sm:hidden">Opções</span>
+          <span className="hidden sm:inline">Mais opções</span>
           <IconChevronDown
             size={14}
             strokeWidth={2}
