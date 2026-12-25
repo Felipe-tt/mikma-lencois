@@ -71,6 +71,9 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
+      - name: Formatação (Prettier)
+        run: npm run format:check
+
       - name: Instalar JDK (exigido pelo emulador do Firestore)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

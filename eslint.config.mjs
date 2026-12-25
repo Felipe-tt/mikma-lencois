@@ -1,10 +1,11 @@
 import nextCoreWebVitals from 'eslint-config-next/core-web-vitals';
+import prettier from 'eslint-config-prettier';
 import tailwind from 'eslint-plugin-better-tailwindcss';
 
 const eslintConfig = [
   ...nextCoreWebVitals,
   {
-    ignores: ['.next/**', 'node_modules/**', 'public/**', 'coverage/**'],
+    ignores: ['.next/**', 'node_modules/**', 'public/**', 'coverage/**', 'vendor/**'],
   },
   {
     files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
@@ -45,6 +46,8 @@ const eslintConfig = [
       }],
     },
   },
+  // Por último: desliga as regras de estilo que o Prettier já decide.
+  prettier,
 ];
 
 export default eslintConfig;

@@ -32,7 +32,7 @@ describe('modo escuro das faixas de status', () => {
         for (const m of attr.matchAll(CLASS)) {
           const [token, prop, , shade] = m;
           if (!LIGHT[prop].includes(shade) || attr.includes(`dark:${prop}-`)) continue;
-          if (!css.includes(`.${token.replace('/', '\\/')},`) && !css.includes(`.${token.replace('/', '\\/')})`)) missing.add(`${token} (${file.slice(ROOT.length + 1)})`);
+          if (!new RegExp(`\\.${token.replace('/', '\\\\/')}\\s*[,)]`).test(css)) missing.add(`${token} (${file.slice(ROOT.length + 1)})`);
         }
       }
     }
