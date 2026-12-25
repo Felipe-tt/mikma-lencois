@@ -127,7 +127,9 @@ export async function parseGenericCsv(csvText: string): Promise<{ items: Staging
   const piecesCol = findColumn(headers, HEADER_ALIASES.pieces);
 
   if (!nameCol) {
-    throw new Error('Não encontrei uma coluna de nome/categoria/produto no CSV. Confira o cabeçalho do arquivo.');
+    throw new Error(
+      'Não achamos a coluna com o nome do produto. Confira se a primeira linha da planilha tem os títulos das colunas.',
+    );
   }
 
   let skipped = 0;

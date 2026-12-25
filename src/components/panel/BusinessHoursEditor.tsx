@@ -155,20 +155,32 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
                 disabled={day.closed}
                 onClick={() => setOpenDay(editing ? null : key)}
                 aria-expanded={day.closed ? undefined : editing}
-                className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
+                className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left disabled:cursor-default sm:gap-3"
               >
                 <span
-                  className={`w-[4.5rem] shrink-0 text-[15px] font-semibold sm:w-24 sm:text-[13.5px] ${day.closed ? 'text-faint' : 'text-ink'}`}
+                  className={`w-[4.25rem] shrink-0 text-[15px] font-semibold sm:w-24 sm:text-[13.5px] ${day.closed ? 'text-faint' : 'text-ink'}`}
                 >
                   {label.replace('-feira', '')}
                 </span>
                 <span
                   className={`tabular-nums min-w-0 flex-1 text-[15px] sm:text-[13px] ${day.closed ? 'text-faint italic' : 'text-mid'}`}
                 >
-                  {daySummary(day)}
+                  {/* Cada faixa inteira numa linha: antes "08:00 às" ficava em
+                      cima e "18:00" embaixo. Com duas faixas, quebra entre elas. */}
+                  {daySummary(day)
+                    .split(/(, | e )/)
+                    .map((part, i) =>
+                      i % 2 ? (
+                        part
+                      ) : (
+                        <span key={i} className="whitespace-nowrap">
+                          {part}
+                        </span>
+                      ),
+                    )}
                 </span>
                 {!day.closed && (
-                  <span className="shrink-0 text-[13px] font-semibold text-clay sm:text-[12px]">
+                  <span className="shrink-0 text-[14px] font-semibold text-clay sm:text-[12px]">
                     {editing ? 'Pronto' : 'Mudar'}
                   </span>
                 )}
@@ -252,11 +264,20 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
   );
 }
 
-/** "08:00 às 18:00" ou "08:00 às 12:00 e 13:00 às 18:00", em ordem. */
+/** "08:00" vira "8h" e "07:15" vira "7h15", como se fala. */
+function shortHour(hhmm: string): string {
+  const [h, m] = hhmm.split(':');
+  return `${Number(h)}h${m && m !== '00' ? m : ''}`;
+}
+
+/** "8h às 18h" ou "8h às 12h e 13h às 18h", em ordem. Curto para caber ao
+ * lado do dia e do "Mudar" no celular ("08:00 às 18:00" passava por cima). */
 function daySummary(day: DayHours): string {
   if (day.closed) return 'Fechado';
   if (day.ranges.length === 0) return 'Sem horário';
-  const parts = [...day.ranges].sort((a, b) => a.open.localeCompare(b.open)).map(r => `${r.open} às ${r.close}`);
+  const parts = [...day.ranges]
+    .sort((a, b) => a.open.localeCompare(b.open))
+    .map(r => `${shortHour(r.open)} às ${shortHour(r.close)}`);
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} e ${parts[parts.length - 1]}` : parts[0];
 }
 

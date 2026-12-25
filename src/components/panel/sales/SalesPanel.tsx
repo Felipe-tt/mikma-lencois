@@ -128,7 +128,7 @@ export function SalesPanel({ aoVivo, dia, hoje }: Props) {
                         : `${v.pedido.slice(0, 4)}-12`,
                   )
                 }
-                className="min-h-10 rounded-lg px-4 text-[15px] font-semibold transition-colors duration-150 aria-pressed:bg-paper aria-pressed:text-ink aria-pressed:shadow-card aria-[pressed=false]:text-mid aria-[pressed=false]:hover:text-ink sm:min-h-8 sm:text-[13px]"
+                className="min-h-12 rounded-lg px-4 text-[15px] font-semibold transition-colors duration-150 aria-pressed:bg-paper aria-pressed:text-ink aria-pressed:shadow-card aria-[pressed=false]:text-mid aria-[pressed=false]:hover:text-ink sm:min-h-8 sm:text-[13px]"
               >
                 {label}
               </button>

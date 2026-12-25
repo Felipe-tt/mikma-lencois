@@ -6,8 +6,10 @@ import { STEPS } from './orderLabels';
 export function Steps({ status }: { status: Order['status'] }) {
   const current = STEPS.findIndex(p => p.status === status);
   if (current < 0) return null;
+  // -mx-3 no celular: usa a margem do cartão para os rótulos "Separando"
+  // e "A caminho" não ficarem colados um no outro.
   return (
-    <ol aria-label="Andamento do pedido" className="flex items-start">
+    <ol aria-label="Andamento do pedido" className="-mx-3 flex items-start sm:mx-0">
       {STEPS.map((p, i) => {
         // Entregue é o fim: o último passo já aparece como feito.
         const finished = status === 'delivered';
@@ -36,8 +38,10 @@ export function Steps({ status }: { status: Order['status'] }) {
             >
               {done ? <IconCheck size={13} /> : i + 1}
             </span>
+            {/* 14px no celular: com 15px, "Separando" e "A caminho" em negrito
+                não cabiam em 1/4 da tela e encostavam um no outro. */}
             <span
-              className={`text-center text-[15px] leading-tight sm:text-[12px] ${isNow ? 'font-bold text-ink' : done ? 'font-medium text-mid' : 'text-faint'}`}
+              className={`px-0.5 text-center text-[14px] leading-tight sm:text-[12px] ${isNow ? 'font-bold text-ink' : done ? 'font-medium text-mid' : 'text-faint'}`}
             >
               {p.label}
             </span>

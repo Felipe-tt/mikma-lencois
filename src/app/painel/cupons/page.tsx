@@ -241,21 +241,11 @@ export default function CouponsPage() {
             <IconCoupons size={20} />
           </span>
           <p className="text-[15px] font-medium text-ink sm:text-[13px]">Nenhum cupom ainda</p>
-          <p className="mt-1 text-[13px] text-faint sm:text-[12px]">
-            O cliente digita o código na hora de pagar e ganha o desconto.
+          {/* Um botão só: "Criar o primeiro cupom" repetia o "Criar cupom"
+              logo acima e a pessoa não sabia qual tocar. */}
+          <p className="mx-auto mt-1 max-w-xs text-[15px] text-mid sm:text-[12px]">
+            O cliente digita o código na hora de pagar e ganha o desconto. Toque em Criar cupom para fazer o primeiro.
           </p>
-          {!showForm && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowForm(true);
-                setError('');
-              }}
-              className="btn-outline mt-4 min-h-11 !rounded-full px-5 text-[15px] sm:text-[12.5px]"
-            >
-              Criar o primeiro cupom
-            </button>
-          )}
         </div>
       ) : (
         <div className="flex flex-col gap-3">

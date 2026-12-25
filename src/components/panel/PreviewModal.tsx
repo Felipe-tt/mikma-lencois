@@ -151,13 +151,13 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
   );
 }
 
-/** Botão padrão "Visualizar" usado dentro de cada Section do painel */
+/** Botão padrão "Ver como fica" usado dentro de cada Section do painel */
 export function PreviewButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-clay transition-colors hover:text-ink sm:text-[12px]"
+      className="-my-2 flex min-h-11 shrink-0 items-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-clay transition-colors hover:text-ink sm:text-[12px]"
     >
       <svg
         aria-hidden="true"
@@ -171,7 +171,7 @@ export function PreviewButton({ onClick }: { onClick: () => void }) {
         <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
         <circle cx="12" cy="12" r="3" />
       </svg>
-      Visualizar
+      Ver como fica
     </button>
   );
 }

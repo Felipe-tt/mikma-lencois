@@ -75,13 +75,19 @@ export function useCsvStaging() {
         const text = String(reader.result ?? '');
         const { items, skipped } = await parseGenericCsv(text);
         if (items.length === 0) {
-          setCsvError('Nenhuma linha com nome/produto encontrada nesse CSV.');
+          setCsvError(
+            'Não achamos nenhum produto nessa planilha. Confira se ela tem uma coluna com o nome do produto.',
+          );
           return;
         }
         setStaging(prev => [...prev, ...items]);
         if (skipped > 0) setCsvError(`${plural(skipped, 'linha ignorada', 'linhas ignoradas')} por não ter nome.`);
       } catch (err) {
-        setCsvError(err instanceof Error ? err.message : 'Não foi possível ler esse CSV.');
+        setCsvError(
+          err instanceof Error
+            ? err.message
+            : 'Não deu para ler esse arquivo. Salve a planilha como CSV e tente de novo.',
+        );
       }
     };
     reader.onerror = () => setCsvError('Não foi possível ler esse arquivo.');
@@ -123,7 +129,9 @@ export function useCsvStaging() {
       setCsvFileName('');
       await fetchDrafts();
     } catch (err) {
-      setCsvError(err instanceof Error ? err.message : 'Não deu pra salvar como rascunho.');
+      setCsvError(
+        err instanceof Error ? err.message : 'Não deu para salvar. Confira a internet e toque em Salvar de novo.',
+      );
     } finally {
       setSavingBatch(false);
     }

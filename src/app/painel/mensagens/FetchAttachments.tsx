@@ -33,10 +33,10 @@ export function FetchAttachments({ convId, msgId }: { convId: string; msgId: str
     }
   }
   if (state === 'none') {
-    return <span className="text-[13px] text-faint sm:text-[12px]">Este e-mail não tem anexos.</span>;
+    return <span className="text-[14px] text-faint sm:text-[12px]">Este e-mail não tem anexos.</span>;
   }
   return (
-    <span className="flex flex-wrap items-center gap-x-2 text-[13px] sm:text-[12px]">
+    <span className="flex flex-wrap items-center gap-x-2 text-[14px] sm:text-[12px]">
       <button
         type="button"
         onClick={run}

@@ -74,7 +74,7 @@ export function DraftsStep({ f }: { f: CsvImportModel }) {
         )}
         {!loadingDrafts && pendingDrafts.length === 0 && (
           <p className="ml-[30px] text-[15px] text-faint sm:text-[13px]">
-            Nenhum rascunho pendente. Suba um CSV acima pra começar.
+            Nenhum rascunho por enquanto. Escolha uma planilha no passo 1 para começar.
           </p>
         )}
 
@@ -326,7 +326,7 @@ export function DraftsStep({ f }: { f: CsvImportModel }) {
                   </button>
                   {d.sourceRaw && (
                     <details className="text-[15px] text-faint sm:text-[12px]">
-                      <summary className="cursor-pointer py-2.5 select-none">Ver linha original do CSV</summary>
+                      <summary className="cursor-pointer py-2.5 select-none">Ver a linha como veio da planilha</summary>
                       <pre className="border border-mist mt-1 rounded-xl bg-warm p-2 text-[13px] break-all whitespace-pre-wrap sm:text-[12px]">
                         {d.sourceRaw}
                       </pre>

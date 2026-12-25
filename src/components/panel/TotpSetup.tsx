@@ -143,9 +143,9 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
   return (
     <section className={bare ? '' : 'border border-mist bg-paper rounded-2xl p-5 sm:p-6'}>
       <p className="text-[15px] font-semibold text-ink sm:text-[14px]">App autenticador</p>
-      <p className="mt-1 text-[13px] leading-relaxed text-mid sm:text-[12.5px]">
-        Google Authenticator, Microsoft Authenticator, Authy ou o app de senhas do iPhone. A cada login com senha ou
-        Google, o site pede o código de 6 dígitos que aparece no app.
+      <p className="mt-1 text-[15px] leading-relaxed text-mid sm:text-[12.5px]">
+        Um app de códigos no celular, como o Google Authenticator ou o app Senhas do iPhone. Toda vez que você entrar
+        com senha, o site pede o número de 6 dígitos que aparece nele.
       </p>
 
       {totp.length > 0 && (
@@ -166,7 +166,7 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
               <button
                 onClick={() => remove(f)}
                 disabled={busy}
-                className="-my-3 py-3 text-[15px] font-medium text-mid hover:text-red-600 disabled:opacity-50 sm:text-[13px]"
+                className="-my-2 inline-flex min-h-12 shrink-0 items-center px-1 text-[15px] font-medium text-mid hover:text-red-600 disabled:opacity-50 sm:text-[13px]"
               >
                 Desligar
               </button>
