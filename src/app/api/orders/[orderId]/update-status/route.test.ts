@@ -12,7 +12,7 @@ import { POST } from './route';
 const orders: Record<string, Record<string, unknown>> = {};
 const users: Record<string, Record<string, unknown>> = {};
 // Custos internos do pedido (orders/{id}/interno/custos), por id do pedido.
-const custos: Record<string, Record<string, unknown>> = {};
+const costs: Record<string, Record<string, unknown>> = {};
 
 function makeDocRef(
   store: Record<string, Record<string, unknown>>,
@@ -35,7 +35,7 @@ function makeDocRef(
     set: async (data: Record<string, unknown>) => {
       store[id] = { ...store[id], ...data };
     },
-    collection: () => ({ doc: () => makeDocRef(custos, id) }),
+    collection: () => ({ doc: () => makeDocRef(costs, id) }),
   };
 }
 
@@ -117,7 +117,7 @@ describe('POST /api/orders/[orderId]/update-status', () => {
     vi.clearAllMocks();
     for (const k of Object.keys(orders)) delete orders[k];
     for (const k of Object.keys(users)) delete users[k];
-    for (const k of Object.keys(custos)) delete custos[k];
+    for (const k of Object.keys(costs)) delete costs[k];
     (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({
       uid: 'seller-1',
       role: 'seller',
@@ -179,13 +179,13 @@ describe('POST /api/orders/[orderId]/update-status', () => {
       items: [],
       delivery: { carrier: 'correios_sedex', priceCents: 0 },
     };
-    custos['order-1'] = { realPriceCents: 3127 };
+    costs['order-1'] = { realPriceCents: 3127 };
     expect((await POST(req({ trackingCode: 'AA123456789BR' }), { params })).status).toBe(200);
-    expect(custos['order-1']).toEqual({ realPriceCents: 3127, shippingCostCents: 3127 });
+    expect(costs['order-1']).toEqual({ realPriceCents: 3127, shippingCostCents: 3127 });
     expect((orders['order-1'].delivery as Record<string, unknown>).shippingCostCents).toBeUndefined();
 
     // Pedido antigo: custo ainda no pedido, lido de lá.
-    delete custos['order-1'];
+    delete costs['order-1'];
     orders['order-1'] = {
       status: 'preparing',
       userId: 'user-1',
@@ -193,7 +193,7 @@ describe('POST /api/orders/[orderId]/update-status', () => {
       delivery: { carrier: 'correios_pac', realPriceCents: 2500 },
     };
     expect((await POST(req({ trackingCode: 'AA123456789BR' }), { params })).status).toBe(200);
-    expect(custos['order-1']).toEqual({ shippingCostCents: 2500 });
+    expect(costs['order-1']).toEqual({ shippingCostCents: 2500 });
   });
 
   it('toque duplo: com fromStatus desatualizado não avança de novo', async () => {

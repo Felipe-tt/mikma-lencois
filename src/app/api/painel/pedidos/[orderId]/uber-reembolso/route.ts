@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { comCustosInternos } from '@/lib/orders/custosInternos';
-import { appendUberRefundRequest, getOrderWithCustos } from '@/lib/orders/repository.server';
+import { appendUberRefundRequest, getOrderWithInternalCosts } from '@/lib/orders/repository.server';
 import type { CustosInternos } from '@/lib/orders/types';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
 
-  const [orderSnap, custosSnap] = await getOrderWithCustos(orderId);
+  const [orderSnap, custosSnap] = await getOrderWithInternalCosts(orderId);
   const order = orderSnap.data();
   if (!order) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   // Corridas canceladas e pedidos de reembolso ficam no documento de custos

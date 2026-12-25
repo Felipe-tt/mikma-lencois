@@ -83,10 +83,10 @@ describe('buildTrocaEmail', () => {
     const troca = buildTrocaEmail({ ...base, kind: 'recebida' });
     expect(troca.subject).toMatch(/^Recebemos seu pedido de troca, pedido #XYZ98765/);
     expect(troca.text).toContain('Recebemos o seu pedido de troca');
-    const devolucao = buildTrocaEmail({ ...base, type: 'devolucao', kind: 'recebida' });
-    expect(devolucao.subject).toMatch(/^Recebemos seu pedido de devolução/);
+    const refundEmail = buildTrocaEmail({ ...base, type: 'devolucao', kind: 'recebida' });
+    expect(refundEmail.subject).toMatch(/^Recebemos seu pedido de devolução/);
     // Devolução parcial volta por PIX no CPF: o e-mail não promete o mesmo meio de pagamento sempre.
-    expect(devolucao.html).toContain('por PIX no CPF');
+    expect(refundEmail.html).toContain('por PIX no CPF');
   });
 
   it('cliente com conta: botão e texto levam à página da troca', () => {

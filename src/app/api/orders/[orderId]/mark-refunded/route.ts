@@ -23,7 +23,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
-  const quem = await staffName(decoded);
+  const staff = await staffName(decoded);
   const limited = await limitPerMinute(req, 'mark-refunded', uid, 20);
   if (limited) return limited;
 
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!parsed.ok) return parsed.response;
   const note = parsed.data.note?.trim();
 
-  const { result, refunded } = await markOrderRefunded(orderId, uid, quem, note);
+  const { result, refunded } = await markOrderRefunded(orderId, uid, staff, note);
 
   if (result === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   if (result === 'ALREADY') return NextResponse.json({ error: 'O estorno já foi registrado.' }, { status: 409 });

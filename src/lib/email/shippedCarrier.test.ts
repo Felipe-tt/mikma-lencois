@@ -25,7 +25,7 @@ it.each([
   ['jadlog_package', 'Jadlog Package', 'Jadlog Package', '12345678901234', `${JADLOG}12345678901234`],
   ['jadlog_expresso', 'Jadlog Expresso', 'Jadlog Expresso', '12345678901234', `${JADLOG}12345678901234`],
   ['uber_direct', 'Entrega expressa', 'Entrega expressa', UBER, UBER],
-])('despacho por %s: e-mail com o nome e o link da transportadora', (carrier, label, nome, code, link) => {
+])('despacho por %s: e-mail com o nome e o link da transportadora', (carrier, label, carrierName, code, link) => {
   const { delivery } = deliveryFields({
     matchedShipping: { carrier, label, priceCents: 2190, estimatedDays: 5, available: true },
     uberSandbox: false,
@@ -40,7 +40,7 @@ it.each([
     delivery: { ...delivery, trackingCode: code },
   } as unknown as Order;
   const { html, text } = buildShipped(order, 'Ana', new Date('2026-10-16T12:00:00'));
-  expect(html).toContain(`Código de rastreio · ${nome}`);
+  expect(html).toContain(`Código de rastreio · ${carrierName}`);
   expect(html).not.toContain('Transportadora');
   expect(text).toContain(`(${link})`);
 });

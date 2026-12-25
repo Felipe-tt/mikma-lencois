@@ -193,7 +193,7 @@ describe('POST /api/orders/[orderId]/regenerate-pix', () => {
     );
   });
   describe('teto de peças em pedidos não pagos', () => {
-    const pendente = (userId: string, quantity: number, extra: Record<string, unknown> = {}) => ({
+    const pendingOrder = (userId: string, quantity: number, extra: Record<string, unknown> = {}) => ({
       userId,
       status: 'pending_payment',
       items: [{ productId: 'prod2', sku: 'prod2_casal', quantity }],
@@ -203,7 +203,7 @@ describe('POST /api/orders/[orderId]/regenerate-pix', () => {
     it('reativar pedido vencido que passaria do teto: 409 sem cobrar nem reservar', async () => {
       seed('orders/pedido1', order({ status: 'payment_expired' }));
       seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
-      seed('orders/outro', pendente('cliente1', 29));
+      seed('orders/outro', pendingOrder('cliente1', 29));
       const res = await regen();
       expect(res.status).toBe(409);
       const body = await res.json();
@@ -218,7 +218,7 @@ describe('POST /api/orders/[orderId]/regenerate-pix', () => {
     it('conta outra conta com o mesmo CPF (cpfHash do pedido)', async () => {
       seed('orders/pedido1', order({ status: 'payment_expired', cpfHash: 'h1' }));
       seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
-      seed('orders/daOutraConta', pendente('cliente9', 29, { cpfHash: 'h1' }));
+      seed('orders/daOutraConta', pendingOrder('cliente9', 29, { cpfHash: 'h1' }));
       expect((await regen()).status).toBe(409);
       expect(fetchMock).not.toHaveBeenCalled();
     });
@@ -226,8 +226,8 @@ describe('POST /api/orders/[orderId]/regenerate-pix', () => {
     it('teto maior no painel deixa reativar; pedido cancelado não conta', async () => {
       seed('orders/pedido1', order({ status: 'payment_expired' }));
       seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
-      seed('orders/outro', pendente('cliente1', 29));
-      seed('orders/velho', pendente('cliente1', 40, { status: 'cancelled' }));
+      seed('orders/outro', pendingOrder('cliente1', 29));
+      seed('orders/velho', pendingOrder('cliente1', 40, { status: 'cancelled' }));
       settings.maxReservedUnitsPerCustomer = 31;
       expect((await regen()).status).toBe(200);
       expect(read('inventory/prod1_casal')?.reserved).toBe(2);
@@ -237,7 +237,7 @@ describe('POST /api/orders/[orderId]/regenerate-pix', () => {
       seed('orders/pedido1', order({ status: 'payment_expired' }));
       seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
       fetchMock.mockImplementationOnce(async () => {
-        seed('orders/novo', pendente('cliente1', 29));
+        seed('orders/novo', pendingOrder('cliente1', 29));
         return Response.json({ data: { id: 'pix_novo', brCode: '000201-novo' } });
       });
       const res = await regen();
@@ -248,7 +248,7 @@ describe('POST /api/orders/[orderId]/regenerate-pix', () => {
     });
 
     it('PIX vencido de pedido ainda pendente não reserva de novo: não passa pelo teto', async () => {
-      seed('orders/outro', pendente('cliente1', 29));
+      seed('orders/outro', pendingOrder('cliente1', 29));
       expect((await regen()).status).toBe(200);
     });
   });

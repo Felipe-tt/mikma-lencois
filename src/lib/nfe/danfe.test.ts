@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { gerarDanfe } from './danfe';
+import { generateDanfe } from './danfe';
 
-const CHAVE = '42261212345678000190550010000000011000000019';
+const ACCESS_KEY = '42261212345678000190550010000000011000000019';
 
 function item(n: number, xProd = 'Jogo de Lençol Casal Malha') {
   return {
@@ -21,11 +21,11 @@ function item(n: number, xProd = 'Jogo de Lençol Casal Malha') {
   };
 }
 
-function nota(itens: number, tpAmb = '2') {
+function invoice(itemCount: number, tpAmb = '2') {
   return {
     NFe: {
       infNFe: {
-        Id: `NFe${CHAVE}`,
+        Id: `NFe${ACCESS_KEY}`,
         ide: {
           natOp: 'Venda de mercadoria',
           serie: '1',
@@ -63,21 +63,26 @@ function nota(itens: number, tpAmb = '2') {
             fone: '47999990000',
           },
         },
-        det: Array.from({ length: itens }, (_, i) => item(i + 1)),
+        det: Array.from({ length: itemCount }, (_, i) => item(i + 1)),
         total: {
-          ICMSTot: { vBC: '0.00', vICMS: '0.00', vProd: (99.9 * itens).toFixed(2), vNF: (99.9 * itens).toFixed(2) },
+          ICMSTot: {
+            vBC: '0.00',
+            vICMS: '0.00',
+            vProd: (99.9 * itemCount).toFixed(2),
+            vNF: (99.9 * itemCount).toFixed(2),
+          },
         },
         transp: { modFrete: '9' },
         infAdic: { infCpl: 'Documento emitido por ME ou EPP optante pelo Simples Nacional.' },
       },
     },
     protNFe: {
-      infProt: { chNFe: CHAVE, nProt: '342260000000001', dhRecbto: '2026-12-10T15:18:15-03:00', cStat: '100' },
+      infProt: { chNFe: ACCESS_KEY, nProt: '342260000000001', dhRecbto: '2026-12-10T15:18:15-03:00', cStat: '100' },
     },
   };
 }
 
-function xmlDe(n: ReturnType<typeof nota>): string {
+function toXml(n: ReturnType<typeof invoice>): string {
   const tag = (k: string, v: unknown): string => {
     if (Array.isArray(v)) return v.map(x => tag(k, x)).join('');
     if (v && typeof v === 'object') {
@@ -90,37 +95,37 @@ function xmlDe(n: ReturnType<typeof nota>): string {
     return `<${k}>${String(v)}</${k}>`;
   };
   const { Id, ...inf } = n.NFe.infNFe;
-  const corpo = Object.entries(inf)
+  const body = Object.entries(inf)
     .map(([k, v]) => tag(k, v))
     .join('');
-  return `<?xml version="1.0" encoding="UTF-8"?><nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><NFe><infNFe versao="4.00" Id="${Id}">${corpo}</infNFe></NFe>${tag('protNFe', n.protNFe)}</nfeProc>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><NFe><infNFe versao="4.00" Id="${Id}">${body}</infNFe></NFe>${tag('protNFe', n.protNFe)}</nfeProc>`;
 }
 
-const paginas = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length;
+const pageCount = (pdf: Buffer) => (pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length;
 
 describe('gerarDanfe', () => {
   it('gera um PDF de uma folha a partir do objeto da nota', async () => {
-    const pdf = await gerarDanfe(nota(1));
+    const pdf = await generateDanfe(invoice(1));
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.subarray(-1024).toString('latin1')).toContain('%%EOF');
-    expect(paginas(pdf)).toBe(1);
+    expect(pageCount(pdf)).toBe(1);
   });
 
   it('lê o XML autorizado (nfeProc) do mesmo jeito', async () => {
-    const pdf = await gerarDanfe(xmlDe(nota(1)));
-    expect(paginas(pdf)).toBe(1);
+    const pdf = await generateDanfe(toXml(invoice(1)));
+    expect(pageCount(pdf)).toBe(1);
   });
 
   it('muitos itens viram mais folhas', async () => {
-    const pdf = await gerarDanfe(nota(60, '1'), { cancelada: true });
-    expect(paginas(pdf)).toBeGreaterThan(1);
+    const pdf = await generateDanfe(invoice(60, '1'), { cancelada: true });
+    expect(pageCount(pdf)).toBeGreaterThan(1);
   });
 
   it('não quebra com campos faltando', async () => {
-    const n = nota(1);
+    const n = invoice(1);
     delete (n.NFe.infNFe as Record<string, unknown>).transp;
     delete (n.NFe.infNFe as Record<string, unknown>).infAdic;
-    const pdf = await gerarDanfe({ NFe: n.NFe });
-    expect(paginas(pdf)).toBe(1);
+    const pdf = await generateDanfe({ NFe: n.NFe });
+    expect(pageCount(pdf)).toBe(1);
   });
 });

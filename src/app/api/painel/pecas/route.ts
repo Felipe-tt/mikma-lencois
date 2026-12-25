@@ -1,8 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { buscarPeca, pecasDaVariacao, pecasDoPedido } from '@/lib/inventory/pecas.server';
-import { codigoSchema, orderIdSchema, skuSchema } from '@/lib/inventory/schema';
+import { findPiece, piecesForVariant, piecesForOrder } from '@/lib/inventory/pieces.server';
+import { pieceCodeSchema, orderIdSchema, skuSchema } from '@/lib/inventory/schema';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 
 /**
@@ -19,18 +19,18 @@ export async function GET(req: NextRequest) {
 
   const params = req.nextUrl.searchParams;
   if (params.has('codigo')) {
-    const codigo = codigoSchema.safeParse(params.get('codigo'));
-    if (!codigo.success) return NextResponse.json({ error: 'Essa etiqueta não é da loja.' }, { status: 400 });
-    const peca = await buscarPeca(codigo.data);
+    const code = pieceCodeSchema.safeParse(params.get('codigo'));
+    if (!code.success) return NextResponse.json({ error: 'Essa etiqueta não é da loja.' }, { status: 400 });
+    const peca = await findPiece(code.data);
     if (!peca) return NextResponse.json({ error: 'Etiqueta não encontrada.' }, { status: 404 });
     return NextResponse.json({ peca });
   }
   if (params.has('pedido')) {
     const orderId = orderIdSchema.safeParse(params.get('pedido'));
     if (!orderId.success) return NextResponse.json({ error: 'Pedido inválido.' }, { status: 400 });
-    return NextResponse.json({ pecas: await pecasDoPedido(orderId.data) });
+    return NextResponse.json({ pecas: await piecesForOrder(orderId.data) });
   }
   const sku = skuSchema.safeParse(params.get('sku'));
   if (!sku.success) return NextResponse.json({ error: 'Informe o código ou a variação.' }, { status: 400 });
-  return NextResponse.json({ pecas: await pecasDaVariacao(sku.data) });
+  return NextResponse.json({ pecas: await piecesForVariant(sku.data) });
 }

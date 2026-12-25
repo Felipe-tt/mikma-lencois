@@ -31,7 +31,7 @@ vi.mock('@/lib/nfe/service', () => ({
     o.nfe = { status: 'autorizada' };
     delete o.nfePendente;
   },
-  retryNfePassageira: async (id: string) => {
+  retryTransientNfe: async (id: string) => {
     state.retried.push(id);
   },
   warnStaleNfeErrors: async () => 0,
@@ -154,9 +154,9 @@ describe('cron da NF-e: emissão automática', () => {
   });
 
   it('liberado depois dos 3 dias: ignora quem já saiu da fila ou foi pago antes da emissão ligada', async () => {
-    const liberado = { risk: { hold: false, releasedAt: new Date().toISOString() } };
-    add('semFila', { ...liberado, nfePendente: undefined }, 5 * 24);
-    add('antesDeLigar', liberado, 24 * 365 * 40);
+    const released = { risk: { hold: false, releasedAt: new Date().toISOString() } };
+    add('semFila', { ...released, nfePendente: undefined }, 5 * 24);
+    add('antesDeLigar', released, 24 * 365 * 40);
     add(
       'liberadoHaTempo',
       { risk: { hold: false, releasedAt: new Date(Date.now() - 4 * 24 * HOUR).toISOString() } },
@@ -206,7 +206,7 @@ describe('cron da NF-e: emissão automática', () => {
 
   it('rejeitada por falha passageira: fica na fila e tenta de novo depois da espera, até o teto', async () => {
     const MIN = 60_000;
-    const passageira = (min: number, retentativas = 0) => ({
+    const transient = (min: number, retentativas = 0) => ({
       nfe: {
         status: 'erro',
         passageira: true,
@@ -216,9 +216,9 @@ describe('cron da NF-e: emissão automática', () => {
         updatedAt: new Date(Date.now() - min * MIN).toISOString(),
       },
     });
-    add('espera', passageira(2));
-    add('pronta', passageira(15));
-    add('teto', passageira(999, 5));
+    add('espera', transient(2));
+    add('pronta', transient(15));
+    add('teto', transient(999, 5));
     await runCron();
     expect(state.issued).toEqual([]);
     expect(state.retried).toEqual(['pronta']);
@@ -229,7 +229,7 @@ describe('cron da NF-e: emissão automática', () => {
 
   it('consulta do município fora do ar (sem número): fica na fila e tenta de novo depois da espera', async () => {
     const MIN = 60_000;
-    const semMunicipio = (min: number) => ({
+    const noMunicipality = (min: number) => ({
       nfe: {
         status: 'pendente_dados',
         passageira: true,
@@ -237,8 +237,8 @@ describe('cron da NF-e: emissão automática', () => {
         updatedAt: new Date(Date.now() - min * MIN).toISOString(),
       },
     });
-    add('cepEspera', semMunicipio(2));
-    add('cepPronta', semMunicipio(15));
+    add('cepEspera', noMunicipality(2));
+    add('cepPronta', noMunicipality(15));
     add('cepInvalido', { nfe: { status: 'pendente_dados', updatedAt: new Date(0).toISOString() } });
     await runCron();
     expect(state.issued).toEqual([]);

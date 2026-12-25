@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
-import { liberarPecasDoPedido } from '@/lib/inventory/pecas.server';
+import { releaseOrderPieces } from '@/lib/inventory/pieces.server';
 import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { handleNfeOnOrderCancel } from '@/lib/nfe/service';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   } = result;
 
   revalidarEstoqueDoPedido(cancelled?.items);
-  if (pecasDeVolta) await liberarPecasDoPedido(orderId);
+  if (pecasDeVolta) await releaseOrderPieces(orderId);
   await releaseCouponUse(unpaidCouponCode, cancelled?.userId);
   await archiveOrderProduct(unpaidPayment);
 
@@ -105,12 +105,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   // Melhor esforço, como a Uber: se os Correios recusarem, fica na timeline.
   const pre = prePostagemToCancel;
-  let prePostagemCancelFailed = false;
+  let prePostingCancelFailed = false;
   if (pre) {
     try {
       await cancelPrePostagem(pre.id);
     } catch (err) {
-      prePostagemCancelFailed = true;
+      prePostingCancelFailed = true;
       console.error('[admin-cancel] cancelPrePostagem falhou:', err);
       await anotarTimeline(ref, {
         status: 'cancelled',
@@ -136,6 +136,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   return NextResponse.json({
     ok: true,
     ...(uberCancelFailed ? { uberCancelFailed: true } : {}),
-    ...(prePostagemCancelFailed ? { prePostagemCancelFailed: true } : {}),
+    ...(prePostingCancelFailed ? { prePostagemCancelFailed: true } : {}),
   });
 }

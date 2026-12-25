@@ -15,7 +15,7 @@ export function getResend(): Resend {
 
 const STORE_NAME = 'Mikma Lençóis';
 const NOREPLY_ADDRESS = process.env.RESEND_FROM_EMAIL || 'noreply@mikma.com.br';
-const CONTATO_ADDRESS = process.env.EMAIL_CONTATO_ADDRESS || 'contato@mikma.com.br';
+const CONTACT_ADDRESS = process.env.EMAIL_CONTATO_ADDRESS || 'contato@mikma.com.br';
 
 interface SendEmailInput {
   to: string;
@@ -64,7 +64,7 @@ function buildReplyHtml(text: string): string {
   // Escapa antes: "<", "&" ou "<nome do cupom>" no texto quebravam o e-mail.
   const bodyHtml = text
     .split(/\n\n+/)
-    .map(para => emailParagraph(escapeHtml(para).replace(/\n/g, '<br>')))
+    .map(paragraph => emailParagraph(escapeHtml(paragraph).replace(/\n/g, '<br>')))
     .join('');
   const preview = text.replace(/\s+/g, ' ').trim().slice(0, 110);
   return emailLayout(
@@ -92,14 +92,14 @@ export async function sendEmail({
   const finalHtml = html ?? buildReplyHtml(text);
 
   const { data, error } = await resend.emails.send({
-    from: from === 'contato' ? `${STORE_NAME} <${CONTATO_ADDRESS}>` : `${STORE_NAME} <${NOREPLY_ADDRESS}>`,
+    from: from === 'contato' ? `${STORE_NAME} <${CONTACT_ADDRESS}>` : `${STORE_NAME} <${NOREPLY_ADDRESS}>`,
     to,
     subject: cleanSubject(subject),
     text,
     html: finalHtml,
     // Resposta ao noreply se perdia: o rodapé convida a responder. Sem
     // replyTo explícito, vai para o contato da loja.
-    replyTo: replyTo || CONTATO_ADDRESS,
+    replyTo: replyTo || CONTACT_ADDRESS,
     ...(attachments?.length ? { attachments } : {}),
     ...(headers ? { headers } : {}),
   });

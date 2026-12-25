@@ -17,8 +17,8 @@ describe('descadastro: token', () => {
 
   it('recusa token adulterado ou de outro e-mail', () => {
     const [id, mac] = unsubscribeToken('ana@x.com').split('.');
-    const outro = unsubscribeToken('bia@x.com').split('.')[1];
-    expect(readUnsubscribeToken(`${id}.${outro}`)).toBeNull();
+    const other = unsubscribeToken('bia@x.com').split('.')[1];
+    expect(readUnsubscribeToken(`${id}.${other}`)).toBeNull();
     expect(readUnsubscribeToken(`${id}.${mac}x`)).toBeNull();
     expect(readUnsubscribeToken(id)).toBeNull();
     expect(readUnsubscribeToken('')).toBeNull();

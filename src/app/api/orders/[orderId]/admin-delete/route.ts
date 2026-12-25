@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { liberarPecasDoPedido } from '@/lib/inventory/pecas.server';
+import { releaseOrderPieces } from '@/lib/inventory/pieces.server';
 import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { deleteOrderTrail, deleteOrderWithStock, type DeletedOrder } from '@/lib/orders/repository.server';
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   // Pedido apagado antes de entregar: as peças bipadas no pacote voltam ao estoque.
   const { couponCode, couponUid, uberToCancel: uber, pecasDeVolta, items } = deleted;
   revalidarEstoqueDoPedido(items);
-  if (pecasDeVolta) await liberarPecasDoPedido(orderId);
+  if (pecasDeVolta) await releaseOrderPieces(orderId);
   await releaseCouponUse(couponCode, couponUid);
 
   // Rastro fora do pedido: notificações do painel e trocas/devoluções.

@@ -17,7 +17,7 @@ import {
   markReturnPixFailed,
   releaseReturnRefund,
   returnDoc,
-  type EstornoDevolucao as Estorno,
+  type ReturnRefund as Estorno,
 } from '@/lib/returns/repository.server';
 import { returnRefundSchema } from '@/lib/returns/schema';
 import { getStoreSettingsSnap, mergeStoreSettings } from '@/lib/settings/repository.server';
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   if ('error' in claim) return NextResponse.json({ error: claim.error }, { status: claim.status });
   const { d, order, valor, via, tentativa } = claim;
   const short = d.orderId.slice(-8).toUpperCase();
-  const liberar = () => releaseReturnRefund(returnId, d.orderId, via);
+  const release = () => releaseReturnRefund(returnId, d.orderId, via);
 
   let extra: Partial<Estorno> = {};
   if (via === 'abacatepay' && claim.cobranca?.ok) {
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
           { status: 504 },
         );
       }
-      await liberar();
+      await release();
       if (result.status === 401) {
         return NextResponse.json(
           { error: 'A chave da AbacatePay não tem permissão de estorno. Ative a permissão de reembolso na chave.' },
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   if (via === 'pix') {
     const cpf = onlyDigits(readPii(order.userId ? (await getUserSnap(order.userId)).data() : undefined).cpf);
     if (cpf.length !== 11) {
-      await liberar();
+      await release();
       return NextResponse.json(
         { error: 'O cliente não tem CPF cadastrado para receber o PIX. Devolva por fora e registre.' },
         { status: 400 },
@@ -102,11 +102,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     }
     // A taxa do PIX sai do valor enviado: soma a taxa para o cliente receber o valor cheio.
     // Tabela da AbacatePay: PIX de saída R$ 0,80 (corrigida sozinha se a cobrança vier diferente).
-    const taxa = taxaPixSaida((await getStoreSettingsSnap()).get('abacatePixFeeCents'));
+    const fee = taxaPixSaida((await getStoreSettingsSnap()).get('abacatePixFeeCents'));
     const sandbox = !!(order.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
     const result = await sendPixTransfer(
       {
-        amount: Math.max(100, valor.cents + taxa),
+        amount: Math.max(100, valor.cents + fee),
         externalId: `devolucao-${returnId}-${tentativa}`,
         description: `Devolucao pedido ${short}`,
         cpf,
@@ -123,7 +123,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
           { status: 504 },
         );
       }
-      await liberar();
+      await release();
       if (result.status === 429) {
         return NextResponse.json(
           { error: 'A AbacatePay envia um PIX a cada 30 segundos. Tente de novo em instantes.' },
@@ -140,14 +140,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       );
     }
     if (result.data.status === 'FAILED') {
-      await liberar();
+      await release();
       return NextResponse.json(
         { error: 'O banco recusou o PIX para o CPF do cliente (sem chave PIX?). Devolva por fora e registre.' },
         { status: 502 },
       );
     }
     // Aprende a taxa cobrada para as próximas devoluções.
-    if (result.data.platformFee !== taxa && taxaPixSaida(result.data.platformFee) === result.data.platformFee) {
+    if (result.data.platformFee !== fee && taxaPixSaida(result.data.platformFee) === result.data.platformFee) {
       await mergeStoreSettings({ abacatePixFeeCents: result.data.platformFee }).catch(() => {});
     }
     extra = {
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
   const at = new Date().toISOString();
   // O webhook do estorno pode ter fechado o pedido antes (e avisado o cliente).
-  const avisar = await finishReturnRefund({
+  const notify = await finishReturnRefund({
     returnId,
     orderId: d.orderId,
     uid,
@@ -174,15 +174,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
           ? `Devolução: ${formatCurrency(valor.cents)} enviados por PIX ao CPF do cliente pela AbacatePay (${quem})`
           : `Devolução: ${formatCurrency(valor.cents)} devolvidos por fora, registrado por ${quem}`,
   });
-  if (avisar) await notifyOrderRefunded(d.orderId, { ...order, totalCents: valor.cents }, via !== 'fora');
+  if (notify) await notifyOrderRefunded(d.orderId, { ...order, totalCents: valor.cents }, via !== 'fora');
   // A equipe vê no sino e no celular quanto voltou para o cliente.
-  const como =
+  const method =
     via === 'abacatepay'
       ? 'estorno pela AbacatePay'
       : via === 'pix'
         ? 'PIX no CPF do cliente'
         : 'registrado como devolvido por fora';
-  const msg = `${formatCurrency(valor.cents)} devolvidos ao cliente do pedido #${short} (${como})`;
+  const msg = `${formatCurrency(valor.cents)} devolvidos ao cliente do pedido #${short} (${method})`;
   await notifyInApp({
     type: 'refund_done',
     message: msg,
@@ -191,7 +191,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   }).catch(() => {});
   await notifySeller({
     title: `${formatCurrency(valor.cents)} devolvidos`,
-    body: `Pedido #${short} · ${como}`,
+    body: `Pedido #${short} · ${method}`,
     url: `/painel/pedidos/${d.orderId}`,
     data: { orderId: d.orderId, event: 'refund_done' },
   });
@@ -209,15 +209,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ retu
   if (!e || e.via !== 'pix' || e.status !== 'feito' || !e.transferId) return NextResponse.json({ estorno: e ?? null });
   const r = await getPixTransfer(e.transferId, !!e.sandbox);
   if (r.ok && r.data.status === 'FAILED') {
-    const falhou: Estorno = {
+    const failed: Estorno = {
       ...e,
       status: 'falhou',
       motivo: 'O banco recusou o PIX para o CPF do cliente. Devolva por fora e registre.',
     };
     // Transação: duas abas conferindo juntas descontavam o valor duas vezes
     // do pedido. Só quem ainda vê esta transferência como feita desconta.
-    const atual = await markReturnPixFailed(returnId, String(snap.get('orderId')), e, falhou);
-    return NextResponse.json({ estorno: atual });
+    const current = await markReturnPixFailed(returnId, String(snap.get('orderId')), e, failed);
+    return NextResponse.json({ estorno: current });
   }
   return NextResponse.json({ estorno: e });
 }

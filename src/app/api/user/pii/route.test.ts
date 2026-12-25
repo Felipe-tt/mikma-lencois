@@ -150,14 +150,14 @@ describe('/api/user/pii', () => {
   });
 
   describe('CPF com dona (outra conta com compra paga)', () => {
-    const EM_OUTRA = 'Este CPF já está em outra conta. Se for seu, fale com a loja pelo WhatsApp.';
+    const IN_OTHER_ACCOUNT = 'Este CPF já está em outra conta. Se for seu, fale com a loja pelo WhatsApp.';
 
     it('CPF de quem já comprou: 409 educado, sem dados da outra conta, e não grava', async () => {
       seed('cpfDono/h:11144477735', { uid: 'cliente2' });
       const res = await put({ cpf: '111.444.777-35' });
       expect(res.status).toBe(409);
       const body = await res.json();
-      expect(body).toEqual({ error: EM_OUTRA, field: 'cpf', code: 'CPF_EM_OUTRA_CONTA' });
+      expect(body).toEqual({ error: IN_OTHER_ACCOUNT, field: 'cpf', code: 'CPF_EM_OUTRA_CONTA' });
       expect(JSON.stringify(body)).not.toMatch(/cliente2|example\.com|João/);
       expect(read('users/cliente1')?.cpfEnc).toBe('enc:52998224725');
     });

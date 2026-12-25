@@ -84,9 +84,9 @@ export async function POST(req: NextRequest) {
   // não entra numa conta nova. Sem dizer de quem é.
   if (cpf) {
     const started = Date.now();
-    const deOutra = await cpfDeOutraConta(cpf, '');
+    const takenByOther = await cpfDeOutraConta(cpf, '');
     await esperarRespostaMinima(started, CPF_CHECK_MIN_MS);
-    if (deOutra) {
+    if (takenByOther) {
       return NextResponse.json(
         { error: CPF_EM_OUTRA_CONTA, field: 'cpf', code: CPF_EM_OUTRA_CONTA_CODE },
         { status: 409 },

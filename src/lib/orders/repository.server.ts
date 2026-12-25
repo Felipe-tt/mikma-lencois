@@ -274,7 +274,7 @@ export async function releaseDuplicateRefundClaim(orderId: string, chargeId: str
 }
 
 /** Registra a cobrança em dobro estornada; devolve o pedido só para quem registrou agora. */
-export function closeDuplicateRefund(orderId: string, chargeId: string, quem: string) {
+export function closeDuplicateRefund(orderId: string, chargeId: string, staff: string) {
   const ref = orderDoc(orderId);
   const claimKey = duplicateClaimKey(chargeId);
   return adminDb.runTransaction(async tx => {
@@ -293,7 +293,7 @@ export function closeDuplicateRefund(orderId: string, chargeId: string, quem: st
             ...timelineNoPedido(tx, ref, {
               status: snap.data()?.status,
               at: new Date().toISOString(),
-              note: `Cobrança em dobro estornada pela AbacatePay por ${quem} (id ${chargeId.slice(-8)}). O pedido continua pago.`,
+              note: `Cobrança em dobro estornada pela AbacatePay por ${staff} (id ${chargeId.slice(-8)}). O pedido continua pago.`,
             }),
           }),
     });
@@ -307,7 +307,7 @@ export function closeDuplicateRefund(orderId: string, chargeId: string, quem: st
 export async function markOrderRefunded(
   orderId: string,
   uid: string,
-  quem: string,
+  staff: string,
   note: string | undefined,
 ): Promise<{ result: 'NOT_FOUND' | 'ALREADY' | 'NOTHING' | 'OK'; refunded: FirebaseFirestore.DocumentData | null }> {
   const ref = orderDoc(orderId);
@@ -330,7 +330,7 @@ export async function markOrderRefunded(
       ...timelineNoPedido(tx, ref, {
         status: order.status,
         at,
-        note: `Estorno feito, registrado por ${quem}${note ? ` · ${note}` : ''}`,
+        note: `Estorno feito, registrado por ${staff}${note ? ` · ${note}` : ''}`,
       }),
     });
     return 'OK' as const;
@@ -568,12 +568,12 @@ export async function cancelOrderByStaff(orderId: string, reason: string, now: s
     // shipped pelos Correios/Jadlog: o pacote está na estrada, as peças não
     //   estão na loja. Devolver agora deixava vender o que ainda não voltou;
     //   o estoque volta quando a equipe marca a chegada (repor-estoque).
-    const emTransito = order.status === 'shipped' && isManualDispatch((order.delivery?.carrier ?? '') as CarrierKey);
+    const inTransit = order.status === 'shipped' && isManualDispatch((order.delivery?.carrier ?? '') as CarrierKey);
     const mode = PENDING_STATUSES.has(order.status)
       ? 'release'
       : NO_STOCK_STATUSES.has(order.status)
         ? 'none'
-        : emTransito
+        : inTransit
           ? 'await_return'
           : 'restock';
     const paid = mode === 'restock' || mode === 'await_return';
@@ -782,7 +782,7 @@ export async function saveRegeneratedPix(params: {
 // reembolso de corrida da Uber (painel)
 
 /** Pedido e custos internos dele (que o cliente não lê), lidos juntos. */
-export function getOrderWithCustos(orderId: string) {
+export function getOrderWithInternalCosts(orderId: string) {
   const ref = orderDoc(orderId);
   return Promise.all([ref.get(), custosRef(ref).get()]);
 }

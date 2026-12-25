@@ -11,8 +11,8 @@ const uberCancelDelivery = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/shipping/uberDirect', () => ({ uberCancelDelivery }));
 const recomputeShippingLedger = vi.fn(async () => {});
 vi.mock('@/lib/shipping/shippingLedger', () => ({ recomputeShippingLedger }));
-const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/inventory/pecas.server', () => ({ liberarPecasDoPedido }));
+const releaseOrderPieces = vi.fn(async (..._a: unknown[]) => {});
+vi.mock('@/lib/inventory/pieces.server', () => ({ releaseOrderPieces }));
 vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
 const { POST } = await import('./route');
 
@@ -70,7 +70,7 @@ describe('POST /api/orders/[orderId]/admin-delete', () => {
     expect(inv().quantity).toBe(10);
     expect(inv().history).toEqual([manual]);
     expect(releaseCouponUse).toHaveBeenCalledWith('BEMVINDO', 'cliente1');
-    expect(liberarPecasDoPedido).toHaveBeenCalledWith(ID);
+    expect(releaseOrderPieces).toHaveBeenCalledWith(ID);
     expect(paths('notifications/seller/items/')).toEqual(['notifications/seller/items/n2']);
     expect(read('returns/r1')).toBeUndefined();
     expect(read('returns/r1/interno/custos')).toBeUndefined();
@@ -81,7 +81,7 @@ describe('POST /api/orders/[orderId]/admin-delete', () => {
     seed(`orders/${ID}`, { userId: 'cliente1', status: 'delivered', items, payment: { paidAt: 'p' } });
     expect((await del()).status).toBe(200);
     expect(inv()).toMatchObject({ quantity: 8, history: [manual, sale] });
-    expect(liberarPecasDoPedido).not.toHaveBeenCalled();
+    expect(releaseOrderPieces).not.toHaveBeenCalled();
   });
 
   it('PIX em aberto: libera a reserva', async () => {

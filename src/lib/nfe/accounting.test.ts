@@ -4,8 +4,8 @@ vi.mock('@/lib/firebase/admin', () => ({ adminDb: {}, adminAuth: {} }));
 vi.mock('@/lib/email/send', () => ({ sendEmail: async () => ({}) }));
 vi.mock('@/lib/auth/adminEmails', () => ({ adminEmails: async () => [] }));
 
-const { brMonth, contabilAction, hashToken, monthLabel, newLink, normalizeRate, tokenValid } =
-  await import('./contabilidade');
+const { brMonth, accountingAction, hashToken, monthLabel, newLink, normalizeRate, tokenValid } =
+  await import('./accounting');
 
 // Meio-dia em Brasília (15h UTC) do dia pedido.
 const br = (iso: string) => Date.parse(`${iso}T15:00:00Z`);
@@ -20,33 +20,35 @@ describe('alíquotas pela contabilidade: quando o site manda o e-mail', () => {
   });
 
   it('não manda antes do início, sem e-mail ou para MEI', () => {
-    expect(contabilAction({ email }, config, br('2027-02-01'))).toBeNull();
-    expect(contabilAction({}, config, br('2027-03-01'))).toBeNull();
-    expect(contabilAction({ email }, { ...config, crt: 4 }, br('2027-03-01'))).toBeNull();
-    expect(contabilAction({ email }, config, br('2027-03-01'))).toBe('enviar');
+    expect(accountingAction({ email }, config, br('2027-02-01'))).toBeNull();
+    expect(accountingAction({}, config, br('2027-03-01'))).toBeNull();
+    expect(accountingAction({ email }, { ...config, crt: 4 }, br('2027-03-01'))).toBeNull();
+    expect(accountingAction({ email }, config, br('2027-03-01'))).toBe('enviar');
   });
 
   it('lembra nos dias 5 e 10 só se não respondeu, e para no terceiro e-mail', () => {
     const sent = { email, tokenMonth: '2027-03', sends: 1, lastSentAt: br('2027-03-01') };
-    expect(contabilAction(sent, config, br('2027-03-04'))).toBeNull();
-    expect(contabilAction(sent, config, br('2027-03-05'))).toBe('lembrar');
-    expect(contabilAction({ ...sent, filledMonth: '2027-03' }, config, br('2027-03-05'))).toBeNull();
+    expect(accountingAction(sent, config, br('2027-03-04'))).toBeNull();
+    expect(accountingAction(sent, config, br('2027-03-05'))).toBe('lembrar');
+    expect(accountingAction({ ...sent, filledMonth: '2027-03' }, config, br('2027-03-05'))).toBeNull();
     const second = { ...sent, sends: 2, lastSentAt: br('2027-03-05') };
-    expect(contabilAction(second, config, br('2027-03-09'))).toBeNull();
-    expect(contabilAction(second, config, br('2027-03-10'))).toBe('lembrar');
-    expect(contabilAction({ ...second, sends: 3, lastSentAt: br('2027-03-10') }, config, br('2027-03-25'))).toBeNull();
+    expect(accountingAction(second, config, br('2027-03-09'))).toBeNull();
+    expect(accountingAction(second, config, br('2027-03-10'))).toBe('lembrar');
+    expect(
+      accountingAction({ ...second, sends: 3, lastSentAt: br('2027-03-10') }, config, br('2027-03-25')),
+    ).toBeNull();
   });
 
   it('e-mail cadastrado no meio do mês: manda na hora e o lembrete só no dia 10', () => {
-    expect(contabilAction({ email }, config, br('2027-03-07'))).toBe('enviar');
+    expect(accountingAction({ email }, config, br('2027-03-07'))).toBe('enviar');
     const sent = { email, tokenMonth: '2027-03', sends: 1, lastSentAt: br('2027-03-07') };
-    expect(contabilAction(sent, config, br('2027-03-07'))).toBeNull();
-    expect(contabilAction(sent, config, br('2027-03-10'))).toBe('lembrar');
+    expect(accountingAction(sent, config, br('2027-03-07'))).toBeNull();
+    expect(accountingAction(sent, config, br('2027-03-10'))).toBe('lembrar');
   });
 
   it('mês novo: manda de novo, mesmo com o anterior respondido', () => {
     expect(
-      contabilAction(
+      accountingAction(
         { email, tokenMonth: '2027-03', sends: 1, filledMonth: '2027-03', lastSentAt: br('2027-03-01') },
         config,
         br('2027-04-01'),

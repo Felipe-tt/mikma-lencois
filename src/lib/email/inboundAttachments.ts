@@ -18,7 +18,7 @@ export const MAX_ATTACHMENTS_PER_EMAIL = 10;
  * entra sem anexo e a equipe busca pelo botão "Buscar anexos", que não
  * conta aqui.
  */
-export const ANEXOS_POR_DIA = 60;
+export const ATTACHMENTS_PER_DAY = 60;
 
 /**
  * Baixa um anexo pelo download_url do Resend e salva no Firebase Storage.
@@ -88,7 +88,7 @@ export async function saveInboundAttachments(
   await Promise.all(
     files.map(async att => {
       if (!att.download_url) return;
-      if (cotaDiaria && !(await rateLimit('email-anexos-dia', ANEXOS_POR_DIA, 24 * 60 * 60_000))) return;
+      if (cotaDiaria && !(await rateLimit('email-anexos-dia', ATTACHMENTS_PER_DAY, 24 * 60 * 60_000))) return;
       // Anexo sem nome (alguns clientes mandam assim) antes quebrava no upload e sumia.
       const filename = att.filename || 'anexo';
       try {

@@ -29,7 +29,7 @@ function flattenPatch(current: Record<string, unknown> | undefined, patch: Recor
 }
 
 // Custos internos do pedido (orders/{id}/interno/custos), por id do pedido.
-const custos: Record<string, Record<string, unknown>> = {};
+const costs: Record<string, Record<string, unknown>> = {};
 
 function makeDocRef(
   store: Record<string, Record<string, unknown>>,
@@ -48,7 +48,7 @@ function makeDocRef(
     set: async (data: Record<string, unknown>) => {
       store[id] = { ...store[id], ...data };
     },
-    collection: () => ({ doc: () => makeDocRef(custos, id) }),
+    collection: () => ({ doc: () => makeDocRef(costs, id) }),
   };
 }
 
@@ -197,13 +197,13 @@ describe('POST /api/delivery (despacho)', () => {
 
   it('retirada na loja: desistência que chega depois da primeira leitura trava na transação', async () => {
     // Primeira leitura sem a desistência; a releitura (na transação) já com ela.
-    let leituras = 0;
+    let reads = 0;
     orders['order-1'] = {
       status: 'paid',
       items: [],
       delivery: { carrier: 'pickup' },
       get cancelRequest() {
-        return leituras++ === 0 ? undefined : { at: '2026-12-17T10:00:00Z' };
+        return reads++ === 0 ? undefined : { at: '2026-12-17T10:00:00Z' };
       },
     };
     const res = await POST(req('POST', { orderId: 'order-1' }));
@@ -233,7 +233,7 @@ describe('POST /api/delivery (Uber Direct, custo recotado)', () => {
     vi.clearAllMocks();
     for (const k of Object.keys(orders)) delete orders[k];
     for (const k of Object.keys(users)) delete users[k];
-    for (const k of Object.keys(custos)) delete custos[k];
+    for (const k of Object.keys(costs)) delete costs[k];
     (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({
       uid: 'seller-1',
       role: 'seller',
@@ -267,24 +267,24 @@ describe('POST /api/delivery (Uber Direct, custo recotado)', () => {
 
   it('pedido novo: custo cotado vem dos custos internos, e o custo do despacho vai para lá', async () => {
     orders['order-1'] = uberOrder({ priceCents: 0 });
-    custos['order-1'] = { realPriceCents: 1500 };
+    costs['order-1'] = { realPriceCents: 1500 };
     vi.mocked(uberQuote).mockResolvedValue({ quoteId: 'q1', feeCents: 1500 } as Awaited<ReturnType<typeof uberQuote>>);
     const res = await POST(req('POST', { orderId: 'order-1' }));
     expect(res.status).toBe(200);
     expect(orders['order-1'].status).toBe('shipped');
-    expect(custos['order-1']).toMatchObject({ realPriceCents: 1500, shippingCostCents: 1500 });
+    expect(costs['order-1']).toMatchObject({ realPriceCents: 1500, shippingCostCents: 1500 });
     // O pedido, que o cliente lê, não leva custo.
     expect((orders['order-1'].delivery as Record<string, unknown>).shippingCostCents).toBeUndefined();
     // Nem a nota do despacho com o status da Uber: essa fica com a equipe.
     expect(orders['order-1'].timeline).toEqual([{ status: 'shipped', at: expect.any(String) }]);
-    expect(custos['order-1'].timeline).toEqual(
+    expect(costs['order-1'].timeline).toEqual(
       expect.objectContaining({ note: expect.stringContaining('Despachado via Uber Direct') }),
     );
   });
 
   it('pedido novo: custo subiu desde o checkout pede confirmação', async () => {
     orders['order-1'] = uberOrder({ priceCents: 0 });
-    custos['order-1'] = { realPriceCents: 1500 };
+    costs['order-1'] = { realPriceCents: 1500 };
     vi.mocked(uberQuote).mockResolvedValue({ quoteId: 'q1', feeCents: 2600 } as Awaited<ReturnType<typeof uberQuote>>);
     const res = await POST(req('POST', { orderId: 'order-1' }));
     expect(res.status).toBe(409);
@@ -310,7 +310,7 @@ describe('DELETE /api/delivery (cancelamento)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     for (const k of Object.keys(orders)) delete orders[k];
-    for (const k of Object.keys(custos)) delete custos[k];
+    for (const k of Object.keys(costs)) delete costs[k];
     (adminAuth.verifyIdToken as ReturnType<typeof vi.fn>).mockResolvedValue({
       uid: 'seller-1',
       role: 'seller',
@@ -340,7 +340,7 @@ describe('DELETE /api/delivery (cancelamento)', () => {
     expect(delivery.trackingCode).toBeNull();
     // Quem cancelou e o motivo não vão para o pedido, que o cliente lê.
     expect(orders['order-1'].timeline).toEqual([{ status: 'delivery_cancelled', at: expect.any(String) }]);
-    expect(custos['order-1'].timeline).toEqual(
+    expect(costs['order-1'].timeline).toEqual(
       expect.objectContaining({ note: expect.stringContaining('endereço errado') }),
     );
   });
@@ -409,6 +409,6 @@ describe('DELETE /api/delivery (cancelamento)', () => {
     const res = await DELETE(req('DELETE', { orderId: 'order-1', reason: 'teste' }));
     expect(res.status).toBe(200);
     expect((orders['order-1'].delivery as Record<string, unknown>).uberAttempts).toBe(2);
-    expect(custos['order-1'].timeline).toEqual(expect.objectContaining({ note: expect.stringContaining('teste') }));
+    expect(costs['order-1'].timeline).toEqual(expect.objectContaining({ note: expect.stringContaining('teste') }));
   });
 });

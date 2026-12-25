@@ -5,9 +5,9 @@ import type { ZodType } from 'zod';
 import { POST } from './route';
 
 // Trocas já gravadas no banco e as que outra requisição grava "no meio".
-let gravadas: Array<Record<string, unknown>> = [];
-let gravadasNoMeio: Array<Record<string, unknown>> = [];
-const criadas: Array<Record<string, unknown>> = [];
+let written: Array<Record<string, unknown>> = [];
+let writtenMidway: Array<Record<string, unknown>> = [];
+const created: Array<Record<string, unknown>> = [];
 
 const order = {
   userId: 'u1',
@@ -30,15 +30,15 @@ vi.mock('@/lib/firebase/admin', () => ({
       name === 'orders'
         ? { doc: (id: string) => ({ get: async () => ({ exists: true, id, data: () => order }) }) }
         : {
-            where: () => query(() => gravadas),
+            where: () => query(() => written),
             doc: () => ({ id: 'ret1' }),
           },
     runTransaction: async <T>(fn: (tx: unknown) => Promise<T>) => {
-      gravadas = [...gravadas, ...gravadasNoMeio];
+      written = [...written, ...writtenMidway];
       return fn({
         get: (q: { get: () => Promise<unknown> }) => q.get(),
         create: (_ref: unknown, data: Record<string, unknown>) => {
-          criadas.push(data);
+          created.push(data);
         },
       });
     },
@@ -61,7 +61,7 @@ vi.mock('@/lib/returns/avisarCliente', () => ({ avisarCliente: vi.fn(async () =>
 vi.mock('@/lib/settings/settings', () => ({ getSettings: async () => ({}) }));
 vi.mock('@/lib/returns/reenvio', () => ({ calcularTroca: vi.fn() }));
 
-const pedir = () =>
+const submit = () =>
   POST(
     new NextRequest('http://x/api/orders/o1/troca', {
       method: 'POST',
@@ -78,21 +78,21 @@ const pedir = () =>
 
 describe('POST /api/orders/[orderId]/troca', () => {
   beforeEach(() => {
-    gravadas = [];
-    gravadasNoMeio = [];
-    criadas.length = 0;
+    written = [];
+    writtenMidway = [];
+    created.length = 0;
   });
 
   it('cria a devolução', async () => {
-    const res = await pedir();
+    const res = await submit();
     expect(res.status).toBe(200);
-    expect(criadas).toHaveLength(1);
+    expect(created).toHaveLength(1);
   });
 
   it('outra devolução gravada no meio: não abre a segunda', async () => {
-    gravadasNoMeio = [{ status: 'solicitada', items: [{ sku: 'p_v', quantity: 1 }] }];
-    const res = await pedir();
+    writtenMidway = [{ status: 'solicitada', items: [{ sku: 'p_v', quantity: 1 }] }];
+    const res = await submit();
     expect(res.status).toBe(409);
-    expect(criadas).toHaveLength(0);
+    expect(created).toHaveLength(0);
   });
 });

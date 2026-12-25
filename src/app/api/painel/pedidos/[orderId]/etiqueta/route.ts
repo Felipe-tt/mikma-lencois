@@ -6,7 +6,7 @@ import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { generateLabel, loadOrder } from '@/lib/shipping/correiosEtiqueta';
 import { cancelPrePostagem, CorreiosError, labelPdf } from '@/lib/shipping/correiosPrepostagem';
-import { etiquetaSchema } from '@/lib/shipping/schema';
+import { labelSchema } from '@/lib/shipping/schema';
 
 /**
  * Etiqueta dos Correios pelo contrato, direto do painel (equipe).
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'etiqueta', who.uid, 20);
   if (limited) return limited;
-  const parsed = await validateBody(req, etiquetaSchema);
+  const parsed = await validateBody(req, labelSchema);
   if (!parsed.ok) return parsed.response;
   try {
     return NextResponse.json({ prePostagem: await generateLabel(orderId, parsed.data.coleta) });

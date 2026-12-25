@@ -1,7 +1,7 @@
 import { pagadorDoCadastro, type Pagador } from '@/lib/orders/pagador';
 import { isValidCpf, onlyDigits } from '@/lib/shared/masks';
 
-type CpfDaConta =
+type AccountCpf =
   { ok: true; taxId: string } | { ok: false; status: 400 | 409; code: 'CPF_REQUIRED' | 'CPF_MISMATCH'; error: string };
 
 /**
@@ -11,8 +11,8 @@ type CpfDaConta =
  * CPF depois da primeira compra (lib/orders/cpfLock.ts). O do corpo só
  * serve para conferir: a página gerou o token do cartão com ele.
  */
-export function cpfDaConta(salvo: unknown, informado: string): CpfDaConta {
-  const cpf = typeof salvo === 'string' ? onlyDigits(salvo) : '';
+export function accountCpf(saved: unknown, entered: string): AccountCpf {
+  const cpf = typeof saved === 'string' ? onlyDigits(saved) : '';
   if (!cpf || !isValidCpf(cpf)) {
     return {
       ok: false,
@@ -21,7 +21,7 @@ export function cpfDaConta(salvo: unknown, informado: string): CpfDaConta {
       error: 'Informe o seu CPF nos dados pessoais e tente de novo.',
     };
   }
-  if (onlyDigits(informado) !== cpf) {
+  if (onlyDigits(entered) !== cpf) {
     return {
       ok: false,
       status: 409,
@@ -32,25 +32,25 @@ export function cpfDaConta(salvo: unknown, informado: string): CpfDaConta {
   return { ok: true, taxId: cpf };
 }
 
-type PagadorDaConta =
+type AccountPayer =
   | { ok: true; pagador: Pagador }
   | { ok: false; status: 400 | 409; code: 'CPF_REQUIRED' | 'CPF_MISMATCH' | 'PROFILE_INCOMPLETE'; error: string };
 
 /**
  * Nome, CPF e celular da cobrança no cartão vêm todos do cadastro, como o
- * CPF (cpfDaConta). Antes o nome e o celular vinham do corpo da chamada:
+ * CPF (accountCpf). Antes o nome e o celular vinham do corpo da chamada:
  * a cobrança podia sair com dados diferentes dos do pedido. O checkout
  * grava o cadastro antes de pagar, então ele já tem o que a tela mostrou.
  */
-export function pagadorDaConta(
-  perfil: Record<string, unknown>,
-  cpfInformado: string,
-  emailReserva?: string,
-): PagadorDaConta {
-  const cpf = cpfDaConta(perfil.cpf, cpfInformado);
+export function accountPayer(
+  profile: Record<string, unknown>,
+  enteredCpf: string,
+  fallbackEmail?: string,
+): AccountPayer {
+  const cpf = accountCpf(profile.cpf, enteredCpf);
   if (!cpf.ok) return cpf;
-  const pagador = pagadorDoCadastro(perfil, emailReserva);
-  if (!pagador.name || !pagador.cellphone) {
+  const payer = pagadorDoCadastro(profile, fallbackEmail);
+  if (!payer.name || !payer.cellphone) {
     return {
       ok: false,
       status: 400,
@@ -58,5 +58,5 @@ export function pagadorDaConta(
       error: 'Confira o nome e o celular nos dados pessoais e tente de novo.',
     };
   }
-  return { ok: true, pagador: { ...pagador, taxId: cpf.taxId } };
+  return { ok: true, pagador: { ...payer, taxId: cpf.taxId } };
 }

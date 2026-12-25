@@ -12,7 +12,12 @@
  * primeiro `fecha` seguinte, como /abre[\s\S]*?fecha/gi. Tag sem fechamento
  * fica como está.
  */
-function cortarBlocos(html: string, abre: string, fecha: string, casa: (tag: string) => boolean = () => true): string {
+function cutBlocks(
+  html: string,
+  openTag: string,
+  closeTag: string,
+  matches: (tag: string) => boolean = () => true,
+): string {
   // Só A-Z: toLowerCase() muda o tamanho de alguns caracteres (İ), e os
   // índices deixariam de bater com o HTML original.
   const lower = html.replace(/[A-Z]/g, c => c.toLowerCase());
@@ -20,29 +25,29 @@ function cortarBlocos(html: string, abre: string, fecha: string, casa: (tag: str
   let pos = 0;
   let from = 0;
   for (;;) {
-    const start = lower.indexOf(abre, from);
+    const start = lower.indexOf(openTag, from);
     if (start < 0) break;
     const tagEnd = lower.indexOf('>', start);
     if (tagEnd < 0) break;
     from = tagEnd + 1;
-    if (!casa(lower.slice(start, tagEnd + 1))) continue;
-    const end = lower.indexOf(fecha, from);
+    if (!matches(lower.slice(start, tagEnd + 1))) continue;
+    const end = lower.indexOf(closeTag, from);
     if (end < 0) break;
     out += html.slice(pos, start);
-    pos = from = end + fecha.length;
+    pos = from = end + closeTag.length;
   }
   return out + html.slice(pos);
 }
 
 /** Valor do atributo (`class`, `id`) dentro de uma tag já em minúsculas. */
-function atributo(tag: string, nome: string): string | null {
-  const alvo = `${nome}="`;
-  for (let i = tag.indexOf(alvo); i >= 0; i = tag.indexOf(alvo, i + 1)) {
+function attribute(tag: string, attrName: string): string | null {
+  const needle = `${attrName}="`;
+  for (let i = tag.indexOf(needle); i >= 0; i = tag.indexOf(needle, i + 1)) {
     // Atributo de verdade: começa depois de um espaço (não "data-class=").
     if (!/\s/.test(tag[i - 1] ?? '')) continue;
-    const inicio = i + alvo.length;
-    const fim = tag.indexOf('"', inicio);
-    return fim < 0 ? null : tag.slice(inicio, fim);
+    const start = i + needle.length;
+    const end = tag.indexOf('"', start);
+    return end < 0 ? null : tag.slice(start, end);
   }
   return null;
 }
@@ -51,20 +56,20 @@ const tagDiv = (tag: string) => /^<div[\s>]/.test(tag.slice(0, 5));
 
 export function stripQuotedHtml(h: string): string {
   // Gmail e Apple Mail citam em <blockquote>.
-  let s = cortarBlocos(h, '<blockquote', '</blockquote>');
+  let s = cutBlocks(h, '<blockquote', '</blockquote>');
   // Gmail: <div class="gmail_quote">; Outlook: <div id="divRplyFwdMsg"> e <div id="appendonsend">.
-  s = cortarBlocos(
+  s = cutBlocks(
     s,
     '<div',
     '</div>',
     tag =>
       tagDiv(tag) &&
-      ((atributo(tag, 'class') ?? '').includes('gmail_quote') ||
-        atributo(tag, 'id') === 'divrplyfwdmsg' ||
-        atributo(tag, 'id') === 'appendonsend'),
+      ((attribute(tag, 'class') ?? '').includes('gmail_quote') ||
+        attribute(tag, 'id') === 'divrplyfwdmsg' ||
+        attribute(tag, 'id') === 'appendonsend'),
   );
   // <hr> isolado que costuma separar o histórico.
-  s = cortarBlocos(s, '<hr', '', tag => /^<hr[\s/>]/.test(tag.slice(0, 4)));
+  s = cutBlocks(s, '<hr', '', tag => /^<hr[\s/>]/.test(tag.slice(0, 4)));
   // Espaço que sobra das tags removidas: no máximo duas quebras seguidas.
   s = s.replace(/(<br\s*\/?>\s*){3,}/gi, '<br><br>');
   return s.trim();

@@ -76,8 +76,8 @@ describe('/api/cart/share', () => {
     expect(read('sharedCarts/tokDela')).toEqual({ uid: 'cliente2', expiresAt: old });
 
     const res2 = await call(POST, 'POST');
-    const { token: novo } = await res2.json();
+    const { token: fresh } = await res2.json();
     expect(read(`sharedCarts/${token}`)).toBeUndefined();
-    expect(read(`sharedCarts/${novo}`)?.uid).toBe('cliente1');
+    expect(read(`sharedCarts/${fresh}`)?.uid).toBe('cliente1');
   });
 });

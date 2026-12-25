@@ -14,7 +14,7 @@ import { returnWindow } from '@/lib/returns/returnRequest';
 import type { Order } from '@/types';
 
 /** Teto de cada foto (o navegador já reduz para 1600 px em JPEG). */
-const MAX_FOTO_BYTES = 3 * 1024 * 1024;
+const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 /**
  * Fotos por cliente a cada 24 h. A troca aceita até 4; o resto cobre um
  * segundo pedido no dia ou uma foto refeita. Antes o navegador gravava
@@ -22,7 +22,7 @@ const MAX_FOTO_BYTES = 3 * 1024 * 1024;
  * e qualquer sessão, até anônima, podia encher o bucket por 2 dias até a
  * limpeza das fotos sem troca (lib/platform/retention.ts).
  */
-const FOTOS_POR_DIA = 12;
+const PHOTOS_PER_DAY = 12;
 
 /**
  * POST /api/orders/[orderId]/troca/fotos?n=0..3, corpo: a foto em JPEG.
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!window.ok) return NextResponse.json({ error: window.reason }, { status: 409 });
 
   const key = `troca-fotos:${uid}`;
-  if (!(await rateLimit(key, FOTOS_POR_DIA, 24 * 60 * 60_000))) {
+  if (!(await rateLimit(key, PHOTOS_PER_DAY, 24 * 60 * 60_000))) {
     return tooManyRequests(
       rateLimitRetryAfter(key),
       'Muitas fotos enviadas hoje. Envie o pedido sem fotos ou tente amanhã.',
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   let bytes: Uint8Array;
   try {
-    bytes = await readBodyBytes(req, MAX_FOTO_BYTES);
+    bytes = await readBodyBytes(req, MAX_PHOTO_BYTES);
   } catch (err) {
     if (err instanceof BodyTooLargeError) return NextResponse.json({ error: 'Foto grande demais.' }, { status: 413 });
     throw err;

@@ -41,23 +41,23 @@ export async function createReturnIfUnchanged(
   data: Record<string, unknown>,
 ): Promise<string | null> {
   const ref = adminDb.collection(COLLECTIONS.returns).doc();
-  const criada = await adminDb.runTransaction(async tx => {
-    const agora = await tx.get(adminDb.collection(COLLECTIONS.returns).where('orderId', '==', orderId));
-    if (agora.size !== previousSize) return false;
+  const created = await adminDb.runTransaction(async tx => {
+    const existing = await tx.get(adminDb.collection(COLLECTIONS.returns).where('orderId', '==', orderId));
+    if (existing.size !== previousSize) return false;
     tx.create(ref, data);
     return true;
   });
-  return criada ? ref.id : null;
+  return created ? ref.id : null;
 }
 
 // ---------------------------------------------------------------------------
 // estorno de devolução (painel)
 
-export type ViaEstorno = 'abacatepay' | 'pix' | 'fora';
-export interface EstornoDevolucao {
+export type RefundVia = 'abacatepay' | 'pix' | 'fora';
+export interface ReturnRefund {
   status: 'processando' | 'feito' | 'falhou';
   cents: number;
-  via?: ViaEstorno;
+  via?: RefundVia;
   at?: string;
   claimAt?: number;
   by?: string;
@@ -66,21 +66,21 @@ export interface EstornoDevolucao {
   sandbox?: boolean;
   motivo?: string;
 }
-type Devolucao = ReturnRequest & { estorno?: EstornoDevolucao; saldoCents?: number; pixTentativas?: number };
-type PedidoDaDevolucao = PedidoParaEstorno & { userId?: string; status?: string };
+type ReturnDoc = ReturnRequest & { estorno?: ReturnRefund; saldoCents?: number; pixTentativas?: number };
+type ReturnOrder = PedidoParaEstorno & { userId?: string; status?: string };
 
 /**
  * Trava na própria devolução: dois cliques não mandam dois estornos. Lê o
  * pedido e as outras trocas dele na mesma transação (teto por pedido).
  */
-export function claimReturnRefund(returnId: string, uid: string, modo: 'abacatepay' | 'fora') {
+export function claimReturnRefund(returnId: string, uid: string, mode: 'abacatepay' | 'fora') {
   const retRef = returnDoc(returnId);
   return adminDb.runTransaction(async tx => {
     const snap = await tx.get(retRef);
     if (!snap.exists) return { error: 'Devolução não encontrada', status: 404 } as const;
-    const d = { id: snap.id, ...snap.data() } as Devolucao;
-    const trocaComSobra = d.type === 'troca' && (d.saldoCents ?? 0) < 0;
-    if (d.type !== 'devolucao' && !trocaComSobra) {
+    const d = { id: snap.id, ...snap.data() } as ReturnDoc;
+    const exchangeWithCredit = d.type === 'troca' && (d.saldoCents ?? 0) < 0;
+    if (d.type !== 'devolucao' && !exchangeWithCredit) {
       return { error: 'Esta troca não tem dinheiro a devolver.', status: 400 } as const;
     }
     if (d.status !== 'concluida') {
@@ -93,14 +93,16 @@ export function claimReturnRefund(returnId: string, uid: string, modo: 'abacatep
       return { error: 'Já existe uma devolução de dinheiro em andamento.', status: 409 } as const;
     }
     const orderRef = orderDoc(d.orderId);
-    const order = (await tx.get(orderRef)).data() as PedidoDaDevolucao | undefined;
+    const order = (await tx.get(orderRef)).data() as ReturnOrder | undefined;
     if (!order) return { error: 'Pedido não encontrado', status: 404 } as const;
-    const valor = trocaComSobra ? { cents: -(d.saldoCents ?? 0), inteira: false } : valorDaDevolucao(order, d.items);
+    const valor = exchangeWithCredit
+      ? { cents: -(d.saldoCents ?? 0), inteira: false }
+      : valorDaDevolucao(order, d.items);
     // Estorno do total já feito: o desta devolução (tentativa sem resposta
     // que o aviso da AbacatePay fechou depois) só é registrado; outro qualquer
     // impede mandar mais dinheiro pela AbacatePay (o cliente já recebeu tudo).
-    const anterior = estornoTotalAnterior(order.payment, returnId);
-    if (anterior === 'desta') {
+    const previousRefunded = estornoTotalAnterior(order.payment, returnId);
+    if (previousRefunded === 'desta') {
       tx.update(retRef, {
         estorno: { status: 'feito', cents: valor.cents, via: 'abacatepay', at: new Date().toISOString(), by: uid },
         refundCents: valor.cents,
@@ -111,7 +113,7 @@ export function claimReturnRefund(returnId: string, uid: string, modo: 'abacatep
         status: 409,
       } as const;
     }
-    if (anterior === 'outro' && modo !== 'fora') {
+    if (previousRefunded === 'outro' && mode !== 'fora') {
       return {
         error:
           'O pagamento deste pedido já foi estornado por inteiro. Confira antes de devolver mais; se ainda faltar algo, devolva por fora e registre.',
@@ -120,42 +122,42 @@ export function claimReturnRefund(returnId: string, uid: string, modo: 'abacatep
     }
     // Teto por pedido, lido na mesma transação: as outras trocas do pedido
     // com dinheiro devolvido ou a caminho mais esta não passam do total pago.
-    const outras = (await tx.get(adminDb.collection(COLLECTIONS.returns).where('orderId', '==', d.orderId))).docs
+    const otherReturns = (await tx.get(adminDb.collection(COLLECTIONS.returns).where('orderId', '==', d.orderId))).docs
       .filter(o => o.id !== returnId)
-      .map(o => o.data() as Devolucao);
-    const teto = tetoDoPedido(order.totalCents, outras, valor.cents);
-    if (!teto.ok) {
+      .map(o => o.data() as ReturnDoc);
+    const cap = tetoDoPedido(order.totalCents, otherReturns, valor.cents);
+    if (!cap.ok) {
       return {
         error:
-          teto.restanteCents > 0
-            ? `As outras devoluções deste pedido já somam quase o total pago: só faltam ${formatCurrency(teto.restanteCents)}, menos que os ${formatCurrency(valor.cents)} desta. Confira antes de devolver.`
+          cap.restanteCents > 0
+            ? `As outras devoluções deste pedido já somam quase o total pago: só faltam ${formatCurrency(cap.restanteCents)}, menos que os ${formatCurrency(valor.cents)} desta. Confira antes de devolver.`
             : 'O total pago neste pedido já foi devolvido em outras trocas ou devoluções. Confira antes de devolver de novo.',
         status: 409,
       } as const;
     }
-    if (modo === 'fora') {
-      return { d, order, valor, via: 'fora' as ViaEstorno, cobranca: null, tentativa: 0 } as const;
+    if (mode === 'fora') {
+      return { d, order, valor, via: 'fora' as RefundVia, cobranca: null, tentativa: 0 } as const;
     }
 
     const cobranca = cobrancaAbacate(order.payment);
-    const estornoTotal = valor.inteira && !trocaComSobra && cobranca.ok && order.payment?.refundStatus !== 'done';
+    const fullRefund = valor.inteira && !exchangeWithCredit && cobranca.ok && order.payment?.refundStatus !== 'done';
     // Tentativa anterior sem resposta (ainda "processando", trava vencida):
     // o PIX pode ter saído, então repete o mesmo externalId, que a AbacatePay
     // trata como a mesma transferência. Só uma falha confirmada (trava
     // liberada) abre um externalId novo; antes cada nova tentativa abria um,
     // e um PIX que tinha saído no timeout era pago de novo.
-    const semResposta = d.estorno?.status === 'processando' && (d.pixTentativas ?? 0) > 0;
-    const tentativa = (d.pixTentativas ?? 0) + (estornoTotal || semResposta ? 0 : 1);
+    const noResponse = d.estorno?.status === 'processando' && (d.pixTentativas ?? 0) > 0;
+    const tentativa = (d.pixTentativas ?? 0) + (fullRefund || noResponse ? 0 : 1);
     tx.update(retRef, {
       estorno: { status: 'processando', cents: valor.cents, claimAt: Date.now() },
-      ...(estornoTotal ? {} : { pixTentativas: tentativa }),
+      ...(fullRefund ? {} : { pixTentativas: tentativa }),
     });
-    if (estornoTotal) {
+    if (fullRefund) {
       // Marca no pedido: o aviso do webhook não trata como estorno inesperado.
       tx.update(orderRef, { 'payment.refundStatus': 'processing', 'payment.refundForReturn': returnId });
-      return { d, order, valor, via: 'abacatepay' as ViaEstorno, cobranca, tentativa } as const;
+      return { d, order, valor, via: 'abacatepay' as RefundVia, cobranca, tentativa } as const;
     }
-    return { d, order, valor, via: 'pix' as ViaEstorno, cobranca: null, tentativa } as const;
+    return { d, order, valor, via: 'pix' as RefundVia, cobranca: null, tentativa } as const;
   });
 }
 
@@ -164,7 +166,7 @@ export function claimReturnRefund(returnId: string, uid: string, modo: 'abacatep
  * tentativa pôs: se o aviso da AbacatePay já fechou o estorno (de uma
  * tentativa anterior), o "done" fica.
  */
-export async function releaseReturnRefund(returnId: string, orderId: string, via: ViaEstorno) {
+export async function releaseReturnRefund(returnId: string, orderId: string, via: RefundVia) {
   await returnDoc(returnId).update({ estorno: FieldValue.delete() });
   if (via === 'abacatepay') {
     const orderRef = orderDoc(orderId);
@@ -190,8 +192,8 @@ export function finishReturnRefund(params: {
   orderId: string;
   uid: string;
   cents: number;
-  via: ViaEstorno;
-  extra: Partial<EstornoDevolucao>;
+  via: RefundVia;
+  extra: Partial<ReturnRefund>;
   at: string;
   note: string;
 }): Promise<boolean> {
@@ -200,7 +202,7 @@ export function finishReturnRefund(params: {
   const orderRef = orderDoc(orderId);
   return adminDb.runTransaction(async tx => {
     const o = (await tx.get(orderRef)).data();
-    const jaFeito = (o?.payment as { refundStatus?: string } | undefined)?.refundStatus === 'done';
+    const alreadyDone = (o?.payment as { refundStatus?: string } | undefined)?.refundStatus === 'done';
     tx.update(retRef, {
       estorno: { status: 'feito', cents, via, at, by: uid, ...extra },
       refundCents: cents,
@@ -211,7 +213,7 @@ export function finishReturnRefund(params: {
       ...(total
         ? {
             'payment.refundStatus': 'done',
-            ...(jaFeito ? {} : { 'payment.refundedAt': FieldValue.serverTimestamp(), 'payment.refundedBy': uid }),
+            ...(alreadyDone ? {} : { 'payment.refundedAt': FieldValue.serverTimestamp(), 'payment.refundedBy': uid }),
             ...(extra.transferId ? { 'payment.refundId': extra.transferId } : {}),
           }
         : { 'payment.partialRefundCents': FieldValue.increment(cents) }),
@@ -222,7 +224,7 @@ export function finishReturnRefund(params: {
         note,
       }),
     });
-    return !(total && jaFeito);
+    return !(total && alreadyDone);
   });
 }
 
@@ -234,16 +236,16 @@ export function finishReturnRefund(params: {
 export function markReturnPixFailed(
   returnId: string,
   orderId: string,
-  e: EstornoDevolucao,
-  falhou: EstornoDevolucao,
-): Promise<EstornoDevolucao | null> {
+  e: ReturnRefund,
+  failed: ReturnRefund,
+): Promise<ReturnRefund | null> {
   const ref = returnDoc(returnId);
   const orderRef = orderDoc(orderId);
   return adminDb.runTransaction(async tx => {
-    const agora = (await tx.get(ref)).get('estorno') as EstornoDevolucao | undefined;
-    if (agora?.status !== 'feito' || agora.transferId !== e.transferId) return agora ?? null;
+    const existing = (await tx.get(ref)).get('estorno') as ReturnRefund | undefined;
+    if (existing?.status !== 'feito' || existing.transferId !== e.transferId) return existing ?? null;
     const order = await tx.get(orderRef);
-    tx.update(ref, { estorno: falhou, refundCents: FieldValue.delete() });
+    tx.update(ref, { estorno: failed, refundCents: FieldValue.delete() });
     if (order.exists) {
       tx.update(orderRef, {
         'payment.partialRefundCents': FieldValue.increment(-e.cents),
@@ -254,7 +256,7 @@ export function markReturnPixFailed(
         }),
       });
     }
-    return falhou;
+    return failed;
   });
 }
 
@@ -263,7 +265,7 @@ export const getReturnSnap = (returnId: string) => returnDoc(returnId).get();
 // ---------------------------------------------------------------------------
 // reenvio da peça nova (painel)
 
-export type TrocaComReenvio = ReturnRequest & {
+export type ReturnWithReplacement = ReturnRequest & {
   defeito?: boolean;
   novos?: Array<OrderItem & { no: string }>;
   freteNovo?: FreteReenvio;
@@ -282,10 +284,10 @@ export function createReplacementOrder(returnId: string, orderId: string, now: s
   return adminDb.runTransaction(async tx => {
     const snap = await tx.get(retRef);
     if (!snap.exists) return { error: 'Troca não encontrada', status: 404 } as const;
-    const t = { id: snap.id, ...snap.data() } as TrocaComReenvio;
-    const jaCriado = t.reenvioOrderId;
-    if (jaCriado) {
-      return { existe: jaCriado, saldo: t.saldoCents ?? 0, short: t.orderId.slice(-8).toUpperCase() } as const;
+    const t = { id: snap.id, ...snap.data() } as ReturnWithReplacement;
+    const alreadyCreated = t.reenvioOrderId;
+    if (alreadyCreated) {
+      return { existe: alreadyCreated, saldo: t.saldoCents ?? 0, short: t.orderId.slice(-8).toUpperCase() } as const;
     }
     if (t.type !== 'troca' || !t.novos?.length || !t.freteNovo) {
       return { error: 'Esta troca não tem peça nova escolhida.', status: 400 } as const;
@@ -314,20 +316,20 @@ export function createReplacementOrder(returnId: string, orderId: string, now: s
     });
 
     const productsCents = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
-    const freteCents = t.freteCents ?? 0;
+    const shippingCents = t.freteCents ?? 0;
     const saldo = t.saldoCents ?? 0;
     const totalCents = Math.max(0, saldo);
     const f = t.freteNovo;
     const short = t.orderId.slice(-8).toUpperCase();
     // Quanto das peças devolvidas o cliente pagou de verdade: numa troca
     // desta peça depois, conta como pago (lib/returns/reenvio.ts).
-    const devolvidosCents = (t.items ?? []).reduce(
+    const returnedCents = (t.items ?? []).reduce(
       (s, i) => s + (original.items?.find(b => b.sku === i.sku)?.unitPrice ?? 0) * i.quantity,
       0,
     );
     const creditoPagoCents = creditoPagoDaTroca(
       original as Parameters<typeof creditoPagoDaTroca>[0],
-      devolvidosCents,
+      returnedCents,
       saldo,
     );
     tx.set(orderRef, {
@@ -338,9 +340,9 @@ export function createReplacementOrder(returnId: string, orderId: string, now: s
       address: original.address,
       status: 'pending_payment',
       productsCents,
-      shippingCents: freteCents,
+      shippingCents: shippingCents,
       // As peças devolvidas pagam a peça nova: entram como desconto.
-      discountCents: productsCents + freteCents - totalCents,
+      discountCents: productsCents + shippingCents - totalCents,
       totalCents,
       payment: {
         method: 'pix',
@@ -349,11 +351,16 @@ export function createReplacementOrder(returnId: string, orderId: string, now: s
       delivery: {
         carrier: f.carrier,
         label: f.label,
-        priceCents: freteCents,
+        priceCents: shippingCents,
         estimatedDays: f.estimatedDays,
         uberSandbox: f.uberSandbox,
       },
-      selectedShipping: { carrier: f.carrier, label: f.label, priceCents: freteCents, estimatedDays: f.estimatedDays },
+      selectedShipping: {
+        carrier: f.carrier,
+        label: f.label,
+        priceCents: shippingCents,
+        estimatedDays: f.estimatedDays,
+      },
       troca: { returnId, origemOrderId: t.orderId, aguardandoPecas: true, creditoPagoCents },
       timeline: [{ status: 'created', at: now, note: `Peça nova da troca do pedido #${short}` }],
       createdAt: now,
@@ -367,8 +374,8 @@ export function createReplacementOrder(returnId: string, orderId: string, now: s
 }
 
 /** Peças da troca conferidas: libera o envio do pedido da peça nova. */
-export async function releaseReplacementShipping(reenvioOrderId: string) {
-  const ref = orderDoc(reenvioOrderId);
+export async function releaseReplacementShipping(replacementOrderId: string) {
+  const ref = orderDoc(replacementOrderId);
   const b = adminDb.batch();
   b.update(ref, {
     'troca.aguardandoPecas': false,
@@ -385,16 +392,16 @@ export async function releaseReplacementShipping(reenvioOrderId: string) {
 // ---------------------------------------------------------------------------
 // coleta pela Uber (painel)
 
-type ColetaDaTroca = ColetaUber & { sandbox?: boolean; feeCents?: number; status?: string };
+type ReturnPickup = ColetaUber & { sandbox?: boolean; feeCents?: number; status?: string };
 
 /** Coleta com o valor e o modo de teste dos custos internos (troca nova) ou dela mesma (antiga). */
-export async function coletaComCustosDaTroca(
+export async function pickupWithReturnCosts(
   returnId: string,
-  coleta: ColetaDaTroca | undefined,
-): Promise<ColetaDaTroca | undefined> {
+  coleta: ReturnPickup | undefined,
+): Promise<ReturnPickup | undefined> {
   if (!coleta) return undefined;
-  const custos = (await custosTrocaRef(returnDoc(returnId)).get()).data() as CustosTroca | undefined;
-  return coletaComCustos(coleta, custos);
+  const costs = (await custosTrocaRef(returnDoc(returnId)).get()).data() as CustosTroca | undefined;
+  return coletaComCustos(coleta, costs);
 }
 
 /**
@@ -419,19 +426,19 @@ export function lockColetaUber(returnId: string) {
 }
 
 /** Solta a trava; `avancar` passa a próxima chamada para uma referência nova. */
-export async function releaseColetaLock(returnId: string, avancar: boolean) {
+export async function releaseColetaLock(returnId: string, advance: boolean) {
   await returnDoc(returnId).update({
     coletaLock: FieldValue.delete(),
-    ...(avancar ? { coletaTentativas: FieldValue.increment(1) } : {}),
+    ...(advance ? { coletaTentativas: FieldValue.increment(1) } : {}),
   });
 }
 
 /** Grava a corrida chamada e, à parte, o custo dela (que o cliente não lê). */
-export async function saveColetaUber(returnId: string, coletaUber: ColetaDaTroca, custos: CustosTroca) {
+export async function saveColetaUber(returnId: string, coletaUber: ReturnPickup, costs: CustosTroca) {
   const ref = returnDoc(returnId);
   const batch = adminDb.batch();
   batch.update(ref, { coletaUber, coletaLock: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() });
-  batch.set(custosTrocaRef(ref), custos);
+  batch.set(custosTrocaRef(ref), costs);
   await batch.commit();
 }
 
@@ -456,7 +463,7 @@ export async function clearColetaUber(returnId: string) {
 // código de devolução dos Correios (painel)
 
 /** Trava: dois cliques não geram dois códigos. Vence em 1 minuto. */
-export function lockReversa(returnId: string) {
+export function lockReverseShipment(returnId: string) {
   const ref = returnDoc(returnId);
   return adminDb.runTransaction(async tx => {
     const cur = (await tx.get(ref)).data() as { reversa?: unknown; reversaLock?: number };
@@ -467,7 +474,7 @@ export function lockReversa(returnId: string) {
   });
 }
 
-export async function saveReversa(returnId: string, reversa: ReversaInfo) {
+export async function saveReverseShipment(returnId: string, reversa: ReversaInfo) {
   await returnDoc(returnId).update({
     reversa,
     reversaLock: FieldValue.delete(),
@@ -475,12 +482,12 @@ export async function saveReversa(returnId: string, reversa: ReversaInfo) {
   });
 }
 
-export async function releaseReversaLock(returnId: string) {
+export async function releaseReverseShipmentLock(returnId: string) {
   await returnDoc(returnId).update({ reversaLock: FieldValue.delete() });
 }
 
 /** Código cancelado: um código novo depois manda o e-mail de novo ao cliente. */
-export async function clearReversa(returnId: string) {
+export async function clearReverseShipment(returnId: string) {
   await returnDoc(returnId).update({
     reversa: FieldValue.delete(),
     'avisos.codigo': FieldValue.delete(),

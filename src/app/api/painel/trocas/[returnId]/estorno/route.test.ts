@@ -9,9 +9,9 @@ import { POST } from './route';
 type Doc = Record<string, unknown>;
 const returns: Record<string, Doc> = {};
 const orders: Record<string, Doc> = {};
-const gravados: Array<{ col: string; id: string; patch: Doc }> = [];
-const loja: Doc = {};
-const cliente = { cpf: '' };
+const written: Array<{ col: string; id: string; patch: Doc }> = [];
+const storeSettings: Doc = {};
+const customer = { cpf: '' };
 
 const ref = (
   col: string,
@@ -37,13 +37,13 @@ vi.mock('@/lib/firebase/admin', () => ({
       doc: (id: string) => ({
         ...ref(col, id),
         update: async (patch: Doc) => {
-          gravados.push({ col, id, patch });
+          written.push({ col, id, patch });
         },
         set: async (patch: Doc) => {
-          gravados.push({ col, id, patch });
+          written.push({ col, id, patch });
         },
         get: async () => {
-          const d = col === 'settings' ? loja : {};
+          const d = col === 'settings' ? storeSettings : {};
           return { get: (k: string) => d[k], data: () => d };
         },
       }),
@@ -62,10 +62,10 @@ vi.mock('@/lib/firebase/admin', () => ({
           return { exists: !!d, id: r.id, data: () => d, get: (k: string) => d?.[k] };
         },
         update: (r: { col: string; id: string }, patch: Doc) => {
-          gravados.push({ col: r.col, id: r.id, patch });
+          written.push({ col: r.col, id: r.id, patch });
         },
         set: (r: { col: string; id: string }, patch: Doc) => {
-          gravados.push({ col: r.col, id: r.id, patch });
+          written.push({ col: r.col, id: r.id, patch });
         },
       }),
   },
@@ -79,7 +79,7 @@ vi.mock('@/lib/platform/security', () => ({
   },
 }));
 vi.mock('@/lib/staff/staffName', () => ({ staffName: async () => 'Equipe' }));
-vi.mock('@/lib/platform/piiCrypto', () => ({ readPii: () => ({ cpf: cliente.cpf }) }));
+vi.mock('@/lib/platform/piiCrypto', () => ({ readPii: () => ({ cpf: customer.cpf }) }));
 vi.mock('@/lib/payments/abacatepayApi', () => ({
   refundCharge: vi.fn(),
   sendPixTransfer: vi.fn(),
@@ -89,14 +89,14 @@ vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderRefunded: vi.fn(async 
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 
-const devolucao = (extra: Doc = {}) => ({
+const returnDoc = (extra: Doc = {}) => ({
   orderId: 'o1',
   type: 'devolucao',
   status: 'concluida',
   items: [{ sku: 'a', quantity: 1 }],
   ...extra,
 });
-const pedir = (id: string) =>
+const requestRefund = (id: string) =>
   POST(
     new NextRequest(`http://x/api/painel/trocas/${id}/estorno`, {
       method: 'POST',
@@ -109,7 +109,7 @@ describe('POST /api/painel/trocas/[returnId]/estorno: teto por pedido', () => {
   beforeEach(() => {
     for (const k of Object.keys(returns)) delete returns[k];
     for (const k of Object.keys(orders)) delete orders[k];
-    gravados.length = 0;
+    written.length = 0;
     orders.o1 = {
       totalCents: 10000,
       status: 'delivered',
@@ -119,31 +119,29 @@ describe('POST /api/painel/trocas/[returnId]/estorno: teto por pedido', () => {
   });
 
   it('primeira devolução do pedido: devolve', async () => {
-    returns.r1 = devolucao();
-    const res = await pedir('r1');
+    returns.r1 = returnDoc();
+    const res = await requestRefund('r1');
     expect(res.status).toBe(200);
-    expect(gravados.some(g => g.id === 'r1' && (g.patch.estorno as { status?: string })?.status === 'feito')).toBe(
-      true,
-    );
+    expect(written.some(g => g.id === 'r1' && (g.patch.estorno as { status?: string })?.status === 'feito')).toBe(true);
   });
 
   it('outra devolução do pedido inteiro já devolvida: barra no servidor', async () => {
-    returns.r1 = devolucao({ estorno: { status: 'feito', cents: 10000 } });
-    returns.r2 = devolucao();
-    const res = await pedir('r2');
+    returns.r1 = returnDoc({ estorno: { status: 'feito', cents: 10000 } });
+    returns.r2 = returnDoc();
+    const res = await requestRefund('r2');
     expect(res.status).toBe(409);
-    expect(gravados).toHaveLength(0);
+    expect(written).toHaveLength(0);
   });
 
   it('outra em andamento também conta', async () => {
-    returns.r1 = devolucao({ estorno: { status: 'processando', cents: 10000, claimAt: Date.now() } });
-    returns.r2 = devolucao();
-    expect((await pedir('r2')).status).toBe(409);
+    returns.r1 = returnDoc({ estorno: { status: 'processando', cents: 10000, claimAt: Date.now() } });
+    returns.r2 = returnDoc();
+    expect((await requestRefund('r2')).status).toBe(409);
   });
 });
 
 describe('POST /api/painel/trocas/[returnId]/estorno: taxa do PIX gravada pela equipe', () => {
-  const pedirPix = (id: string) =>
+  const requestPixRefund = (id: string) =>
     POST(
       new NextRequest(`http://x/api/painel/trocas/${id}/estorno`, {
         method: 'POST',
@@ -153,9 +151,9 @@ describe('POST /api/painel/trocas/[returnId]/estorno: taxa do PIX gravada pela e
     );
   beforeEach(() => {
     for (const k of Object.keys(returns)) delete returns[k];
-    for (const k of Object.keys(loja)) delete loja[k];
-    gravados.length = 0;
-    cliente.cpf = '12345678909';
+    for (const k of Object.keys(storeSettings)) delete storeSettings[k];
+    written.length = 0;
+    customer.cpf = '12345678909';
     vi.mocked(sendPixTransfer).mockReset();
     vi.mocked(sendPixTransfer).mockResolvedValue({
       ok: true,
@@ -171,16 +169,16 @@ describe('POST /api/painel/trocas/[returnId]/estorno: taxa do PIX gravada pela e
   });
 
   it('valor absurdo nas settings não engorda o PIX: vale a taxa da tabela', async () => {
-    loja.abacatePixFeeCents = 9_999_999;
-    returns.r1 = devolucao();
-    expect((await pedirPix('r1')).status).toBe(200);
+    storeSettings.abacatePixFeeCents = 9_999_999;
+    returns.r1 = returnDoc();
+    expect((await requestPixRefund('r1')).status).toBe(200);
     expect(vi.mocked(sendPixTransfer).mock.calls[0][0].amount).toBe(5000 + 80);
   });
 
   it('taxa razoável salva continua valendo', async () => {
-    loja.abacatePixFeeCents = 95;
-    returns.r1 = devolucao();
-    expect((await pedirPix('r1')).status).toBe(200);
+    storeSettings.abacatePixFeeCents = 95;
+    returns.r1 = returnDoc();
+    expect((await requestPixRefund('r1')).status).toBe(200);
     expect(vi.mocked(sendPixTransfer).mock.calls[0][0].amount).toBe(5000 + 95);
   });
 
@@ -191,17 +189,17 @@ describe('POST /api/painel/trocas/[returnId]/estorno: taxa do PIX gravada pela e
       status: 400,
       error: 'Pix key 12345678909 not found',
     } as never);
-    returns.r1 = devolucao();
-    const res = await pedirPix('r1');
+    returns.r1 = returnDoc();
+    const res = await requestPixRefund('r1');
     expect(res.status).toBe(502);
     const { error } = await res.json();
     expect(error).toBe(
       'O PIX para o cliente não foi enviado. Se o CPF do cliente não tiver chave PIX, devolva por fora e registre.',
     );
     expect(error).not.toMatch(/abacate|not found/i);
-    const linha = String(log.mock.calls[0]);
-    expect(linha).toContain('not found');
-    expect(linha).not.toContain('12345678909');
+    const line = String(log.mock.calls[0]);
+    expect(line).toContain('not found');
+    expect(line).not.toContain('12345678909');
     log.mockRestore();
   });
 
@@ -214,8 +212,8 @@ describe('POST /api/painel/trocas/[returnId]/estorno: taxa do PIX gravada pela e
       items: [{ sku: 'a', quantity: 1, unitPrice: 10000 }],
       payment: { method: 'pix', txId: 'pix_1', paidAt: 'x' },
     };
-    returns.r1 = devolucao();
-    const res = await pedirPix('r1');
+    returns.r1 = returnDoc();
+    const res = await requestPixRefund('r1');
     expect(res.status).toBe(502);
     const { error } = await res.json();
     expect(error).toBe('O estorno não foi aceito agora. Tente de novo daqui a pouco ou devolva por fora e registre.');

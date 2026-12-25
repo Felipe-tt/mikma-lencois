@@ -5,7 +5,7 @@ import { lerCodigo } from '@/lib/inventory/pecas';
 export const skuSchema = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/);
 
 /** Código lido do QR ou digitado, já normalizado (ver lerCodigo). */
-export const codigoSchema = z
+export const pieceCodeSchema = z
   .string()
   .max(40)
   .transform((s, ctx) => {
@@ -15,16 +15,16 @@ export const codigoSchema = z
   });
 
 /** Até 200 peças por vez: cabe numa transação (máximo de 500 gravações) com folga. */
-const codigosSchema = z
-  .array(codigoSchema)
+const pieceCodesSchema = z
+  .array(pieceCodeSchema)
   .min(1)
   .max(200)
-  .transform(lista => [...new Set(lista)]);
+  .transform(list => [...new Set(list)]);
 
 export const orderIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,80}$/);
 
 /** POST /api/painel/pecas/entrada */
-export const pecasEntradaSchema = z.object({
+export const pieceInboundSchema = z.object({
   sku: skuSchema,
   quantidade: z.number().int().min(1).max(200),
   /** true: etiquetar peças que já estão na loja (não soma no estoque). */
@@ -32,29 +32,29 @@ export const pecasEntradaSchema = z.object({
 });
 
 /** POST /api/painel/pecas/desfazer e /api/painel/pecas/perdidas */
-export const pecasCodigosSchema = z.object({ codigos: codigosSchema });
+export const pieceCodesBodySchema = z.object({ codigos: pieceCodesSchema });
 
 /** POST /api/painel/pecas/inventario */
-export const pecasInventarioSchema = z.object({
+export const pieceInventorySchema = z.object({
   /** Tudo o que foi bipado na prateleira (a loja inteira cabe com folga). */
   codigos: z
-    .array(codigoSchema)
+    .array(pieceCodeSchema)
     .max(5000)
-    .transform(lista => [...new Set(lista)]),
+    .transform(list => [...new Set(list)]),
   /** Só essas variações; vazio ou ausente confere a loja toda. */
   skus: z.array(skuSchema).max(300).optional(),
 });
 
 /** POST /api/painel/pecas/pedido */
-export const pecasPedidoSchema = z.object({
+export const pieceOrderSchema = z.object({
   orderId: orderIdSchema,
-  codigo: codigoSchema,
+  codigo: pieceCodeSchema,
   acao: z.enum(['ligar', 'soltar']),
 });
 
 /** POST /api/painel/pecas/saida */
-export const pecasSaidaSchema = z.object({
-  codigos: codigosSchema,
+export const pieceDispatchSchema = z.object({
+  codigos: pieceCodesSchema,
   motivo: z.enum(['balcao', 'defeito', 'brinde']),
   /** true: a pessoa confirmou dar baixa em peça reservada para pedido. */
   confirmado: z.boolean().optional(),

@@ -28,7 +28,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const decoded = await requireStaff(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
-  const quem = await staffName(decoded);
+  const staff = await staffName(decoded);
   const limited = await limitPerMinute(req, 'refund', uid, 10);
   if (limited) return limited;
   const parsed = await validateBody(req, refundSchema);
@@ -84,7 +84,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     orderId,
     uid,
     result.data.id,
-    `Estorno de ${brl} feito pela AbacatePay por ${quem}`,
+    `Estorno de ${brl} feito pela AbacatePay por ${staff}`,
   );
   if (closedHere) await notifyOrderRefunded(orderId, closedHere, true);
   const short = orderId.slice(-8).toUpperCase();

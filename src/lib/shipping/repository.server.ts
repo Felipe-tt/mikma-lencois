@@ -11,7 +11,7 @@ import { COLLECTIONS } from '@/lib/platform/collections';
 import { limparCorridaUber } from '@/lib/shipping/uberRideReset';
 
 /** Custos internos do pedido (orders/{id}/interno/custos). */
-export const getOrderCustosSnap = (orderId: string) => custosRef(orderDoc(orderId)).get();
+export const getOrderInternalCostsSnap = (orderId: string) => custosRef(orderDoc(orderId)).get();
 
 /**
  * Retirada na loja: o pedido vai direto para 'delivered'. Relê na transação
@@ -22,10 +22,10 @@ export function markPickedUp(orderId: string, nfeProducao: boolean): Promise<tru
   const orderRef = orderDoc(orderId);
   return adminDb.runTransaction(async (tx): Promise<true | 'despachado' | string> => {
     const fresh = await tx.get(orderRef);
-    const atual = fresh.data();
-    if (!atual || !['paid', 'preparing'].includes(atual.status)) return 'despachado';
-    const travado = shippingBlockReason(atual, { nfeProducao });
-    if (travado) return travado;
+    const current = fresh.data();
+    if (!current || !['paid', 'preparing'].includes(current.status)) return 'despachado';
+    const blockReason = shippingBlockReason(current, { nfeProducao });
+    if (blockReason) return blockReason;
     const at = new Date().toISOString();
     tx.update(orderRef, {
       status: 'delivered',
@@ -134,22 +134,25 @@ export function returnOrderToDispatchQueue(params: {
   const { uberDirectDeliveryId } = params;
   const cancelRef = orderDoc(params.orderId);
   return adminDb.runTransaction(async tx => {
-    const atual = (await tx.get(cancelRef)).data();
-    const evento = {
+    const current = (await tx.get(cancelRef)).data();
+    const cancelEvent = {
       status: 'delivery_cancelled',
       at: new Date().toISOString(),
       note: params.note,
     };
     // O aviso de cancelamento da Uber chegou primeiro e já devolveu o
     // pedido para a fila: só registra quem cancelou.
-    if (uberDirectDeliveryId && atual?.status === 'preparing' && !atual.delivery?.uberDirectDeliveryId) {
-      tx.update(cancelRef, { updatedAt: FieldValue.serverTimestamp(), ...timelineNoPedido(tx, cancelRef, evento) });
+    if (uberDirectDeliveryId && current?.status === 'preparing' && !current.delivery?.uberDirectDeliveryId) {
+      tx.update(cancelRef, {
+        updatedAt: FieldValue.serverTimestamp(),
+        ...timelineNoPedido(tx, cancelRef, cancelEvent),
+      });
       return true;
     }
-    if (atual?.status !== 'shipped') return false;
+    if (current?.status !== 'shipped') return false;
     // Mesma corrida ainda no pedido: o webhook do cancelamento não chegou
     // antes e a chave do próximo despacho ainda não avançou.
-    const mesmaCorrida = !!uberDirectDeliveryId && atual.delivery?.uberDirectDeliveryId === uberDirectDeliveryId;
+    const sameRide = !!uberDirectDeliveryId && current.delivery?.uberDirectDeliveryId === uberDirectDeliveryId;
     tx.update(cancelRef, {
       status: 'preparing',
       // Volta pra transportadora que o cliente escolheu. Antes ficava null e
@@ -160,7 +163,7 @@ export function returnOrderToDispatchQueue(params: {
       'delivery.melhorEnvioOrderId': null,
       'delivery.uberDirectDeliveryId': null,
       // Próximo despacho pela Uber usa uma chave nova (a mesma devolveria a corrida cancelada).
-      ...(mesmaCorrida ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}),
+      ...(sameRide ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}),
       'delivery.labelUrl': null,
       // Entregador, mapa, código e último status da corrida cancelada: se
       // ficassem, o "a caminho da loja" da próxima corrida era descartado
@@ -168,7 +171,7 @@ export function returnOrderToDispatchQueue(params: {
       ...limparCorridaUber(),
       updatedAt: FieldValue.serverTimestamp(),
       // Quem cancelou e o motivo ficam só no histórico da equipe.
-      ...timelineNoPedido(tx, cancelRef, evento),
+      ...timelineNoPedido(tx, cancelRef, cancelEvent),
     });
     return true;
   });

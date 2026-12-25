@@ -11,7 +11,7 @@ import {
   createReplacementOrder,
   getReturnSnap,
   releaseReplacementShipping,
-  type TrocaComReenvio as Troca,
+  type ReturnWithReplacement as Troca,
 } from '@/lib/returns/repository.server';
 
 /**

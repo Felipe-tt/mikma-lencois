@@ -2,7 +2,7 @@
  * Code 128 conjunto C (só dígitos, em pares), o que a DANFE usa para a chave
  * de acesso. Devolve os módulos como texto: '1' barra, '0' espaço.
  */
-const PADROES = [
+const PATTERNS = [
   '212222',
   '222122',
   '222221',
@@ -114,21 +114,21 @@ const PADROES = [
 const START_C = 105;
 const STOP = 106;
 
-function modulos(padrao: string): string {
+function modules(pattern: string): string {
   let out = '';
-  for (let i = 0; i < padrao.length; i++) out += (i % 2 === 0 ? '1' : '0').repeat(Number(padrao[i]));
+  for (let i = 0; i < pattern.length; i++) out += (i % 2 === 0 ? '1' : '0').repeat(Number(pattern[i]));
   return out;
 }
 
-export function code128c(digitos: string): string {
-  if (!/^\d+$/.test(digitos) || digitos.length % 2 !== 0) {
+export function code128c(digitString: string): string {
+  if (!/^\d+$/.test(digitString) || digitString.length % 2 !== 0) {
     throw new Error('Code 128C precisa de um número par de dígitos');
   }
-  const valores = [START_C];
-  for (let i = 0; i < digitos.length; i += 2) valores.push(Number(digitos.slice(i, i + 2)));
-  const soma = valores.reduce((acc, v, i) => acc + v * (i === 0 ? 1 : i), 0);
-  valores.push(soma % 103, STOP);
-  return valores.map(v => modulos(PADROES[v])).join('');
+  const values = [START_C];
+  for (let i = 0; i < digitString.length; i += 2) values.push(Number(digitString.slice(i, i + 2)));
+  const sum = values.reduce((acc, v, i) => acc + v * (i === 0 ? 1 : i), 0);
+  values.push(sum % 103, STOP);
+  return values.map(v => modules(PATTERNS[v])).join('');
 }
 
-export const _padroes = PADROES;
+export const _patterns = PATTERNS;

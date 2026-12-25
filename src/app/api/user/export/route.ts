@@ -16,7 +16,7 @@ import { requireTrustedUser, tooManyRequests } from '@/lib/platform/security';
  * cliente: o que ele pagou de frete é `delivery.priceCents`. Antes só o
  * `realPriceCents` saía; os outros custos iam no arquivo.
  */
-const CUSTOS_INTERNOS_ENTREGA = [
+const INTERNAL_DELIVERY_COSTS = [
   'realPriceCents',
   'shippingCostCents',
   'uberFinalFeeCents',
@@ -26,19 +26,19 @@ const CUSTOS_INTERNOS_ENTREGA = [
   'uberCanceledRides',
   'uberQuoteId',
 ] as const;
-const CUSTOS_INTERNOS_VOLTA = ['feeCents', 'fromFeeCents', 'fromShippingCostCents'] as const;
+const INTERNAL_RETURN_COSTS = ['feeCents', 'fromFeeCents', 'fromShippingCostCents'] as const;
 
-function semCamposInternos(pedido: Record<string, unknown>): Record<string, unknown> {
+function withoutInternalFields(order: Record<string, unknown>): Record<string, unknown> {
   // cpfHash: HMAC interno do CPF (anti-fraude de cupom); addressKey: hash do
   // endereço para cruzar pedidos no antifraude.
-  const { cpfHash: _cpf, addressKey: _addr, ...o } = pedido;
+  const { cpfHash: _cpf, addressKey: _addr, ...o } = order;
   if (o.delivery && typeof o.delivery === 'object') {
     const delivery = { ...(o.delivery as Record<string, unknown>) };
-    for (const k of CUSTOS_INTERNOS_ENTREGA) delete delivery[k];
+    for (const k of INTERNAL_DELIVERY_COSTS) delete delivery[k];
     if (delivery.uberReturn && typeof delivery.uberReturn === 'object') {
-      const volta = { ...(delivery.uberReturn as Record<string, unknown>) };
-      for (const k of CUSTOS_INTERNOS_VOLTA) delete volta[k];
-      delivery.uberReturn = volta;
+      const uberReturn = { ...(delivery.uberReturn as Record<string, unknown>) };
+      for (const k of INTERNAL_RETURN_COSTS) delete uberReturn[k];
+      delivery.uberReturn = uberReturn;
     }
     o.delivery = delivery;
   }
@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
     const userData: Record<string, unknown> = withPii(userSnap.data());
     for (const k of ['passwordHash', 'cpfEnc', 'phoneEnc', 'cpfHash']) delete userData[k];
 
-    const orders = ordersSnap.docs.map(d => ({ id: d.id, ...semCamposInternos(d.data()) }));
+    const orders = ordersSnap.docs.map(d => ({ id: d.id, ...withoutInternalFields(d.data()) }));
 
     const exportData = {
       exportedAt: new Date().toISOString(),

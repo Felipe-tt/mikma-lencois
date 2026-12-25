@@ -71,13 +71,13 @@ export function passwordChangedEmail(a: { name: string; when: Date }): Mail {
  */
 export function accountDeletedEmail(a: { name: string; when: Date; cancelledOrders: number }): Mail {
   const when = brasilia(a.when);
-  const cancelados =
+  const cancelledLine =
     a.cancelledOrders > 0
       ? a.cancelledOrders === 1
         ? 'O pedido que ainda não tinha sido pago foi cancelado, sem nenhuma cobrança.'
         : `Os ${a.cancelledOrders} pedidos que ainda não tinham sido pagos foram cancelados, sem nenhuma cobrança.`
       : '';
-  const fica = 'Os pedidos pagos e as notas fiscais ficam guardados pelo prazo que a lei exige.';
+  const retentionNote = 'Os pedidos pagos e as notas fiscais ficam guardados pelo prazo que a lei exige.';
   const html = emailLayout(
     `
     ${emailSection({
@@ -87,8 +87,8 @@ export function accountDeletedEmail(a: { name: string; when: Date; cancelledOrde
         emailParagraph(
           `Olá, <strong>${escapeHtml(a.name)}</strong>. Como você pediu, excluímos a sua conta na <strong>Mikma Lençóis</strong> em ${escapeHtml(when)}: dados de cadastro, endereço, cartões salvos, carrinho, favoritos e avaliações.`,
         ),
-        cancelados ? emailParagraph(escapeHtml(cancelados)) : '',
-        emailParagraph(escapeHtml(fica), { muted: true }),
+        cancelledLine ? emailParagraph(escapeHtml(cancelledLine)) : '',
+        emailParagraph(escapeHtml(retentionNote), { muted: true }),
         emailCallout(
           `<p style="margin:0;font-size:14px;color:#2C1F14;line-height:1.6;"><strong>Não foi você?</strong> Responda este e-mail ou escreva para ${escapeHtml(CONTACT_EMAIL)} o quanto antes.</p>`,
         ),
@@ -103,8 +103,8 @@ export function accountDeletedEmail(a: { name: string; when: Date; cancelledOrde
     `Olá, ${a.name}.`,
     '',
     `Como você pediu, excluímos a sua conta na Mikma Lençóis em ${when}: dados de cadastro, endereço, cartões salvos, carrinho, favoritos e avaliações.`,
-    ...(cancelados ? [cancelados] : []),
-    fica,
+    ...(cancelledLine ? [cancelledLine] : []),
+    retentionNote,
     '',
     `Não foi você? Responda este e-mail ou escreva para ${CONTACT_EMAIL} o quanto antes.`,
     '',

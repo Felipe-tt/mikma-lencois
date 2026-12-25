@@ -124,7 +124,7 @@ describe('merge-guest: CPF do convidado nos pedidos', () => {
 });
 
 describe('merge-guest: CPF do convidado na conta', () => {
-  const contaSets = () => db.sets.filter(x => x.col === 'users' && x.id === 'conta');
+  const accountSets = () => db.sets.filter(x => x.col === 'users' && x.id === 'conta');
 
   beforeEach(() => {
     vi.stubEnv('PII_ENCRYPTION_KEY', Buffer.alloc(32, 7).toString('base64'));
@@ -136,7 +136,7 @@ describe('merge-guest: CPF do convidado na conta', () => {
   it('conta sem CPF fica com o do convidado, criptografado e com cpfHash', async () => {
     db.users = { convidado: { email: 'ana@exemplo.com', cpf: '52998224725' }, conta: { email: 'ana@exemplo.com' } };
     await merge();
-    const [set] = contaSets();
+    const [set] = accountSets();
     expect(set.data.cpfHash).toBe(cpfBlindIndex('52998224725'));
     expect(readPii(set.data).cpf).toBe('52998224725');
     expect(JSON.stringify(set.data)).not.toContain('52998224725');
@@ -147,7 +147,7 @@ describe('merge-guest: CPF do convidado na conta', () => {
     cpfDeOutraConta.mockResolvedValueOnce(true);
     await merge();
     expect(cpfDeOutraConta).toHaveBeenCalledWith('52998224725', 'conta');
-    expect(contaSets()).toEqual([]);
+    expect(accountSets()).toEqual([]);
   });
 
   it('convidado dono do CPF: a dona passa a ser a conta', async () => {
@@ -163,19 +163,19 @@ describe('merge-guest: CPF do convidado na conta', () => {
       conta: { email: 'ana@exemplo.com', cpf: '11144477735' },
     };
     await merge();
-    expect(contaSets()).toEqual([]);
+    expect(accountSets()).toEqual([]);
   });
 
   it('CPF inválido do convidado não passa', async () => {
     db.users = { convidado: { email: 'ana@exemplo.com', cpf: '11111111111' }, conta: { email: 'ana@exemplo.com' } };
     await merge();
-    expect(contaSets()).toEqual([]);
+    expect(accountSets()).toEqual([]);
   });
 
   it('e-mail diferente (computador compartilhado): não passa o CPF', async () => {
     db.users = { convidado: { email: 'outra@exemplo.com', cpf: '52998224725' }, conta: { email: 'ana@exemplo.com' } };
     await merge();
-    expect(contaSets()).toEqual([]);
+    expect(accountSets()).toEqual([]);
   });
 });
 
@@ -188,7 +188,7 @@ describe('merge-guest: carrinho do convidado somado ao da conta', () => {
     unitPrice: 100,
     image: '',
   });
-  const contaCart = () =>
+  const accountCart = () =>
     db.sets.find(x => x.col === 'carts' && x.id === 'conta')?.data.items as Array<{ sku: string; quantity: number }>;
 
   beforeEach(() => {
@@ -203,27 +203,27 @@ describe('merge-guest: carrinho do convidado somado ao da conta', () => {
     db.inventory = { p_a: { quantity: 5, reserved: 1 } };
     db.carts = { conta: { items: [item('p_a', 3)] }, convidado: { items: [item('p_a', 3)] } };
     await merge();
-    expect(contaCart()).toEqual([expect.objectContaining({ sku: 'p_a', quantity: 4 })]);
+    expect(accountCart()).toEqual([expect.objectContaining({ sku: 'p_a', quantity: 4 })]);
   });
 
   it('com estoque de sobra, soma normalmente', async () => {
     db.inventory = { p_a: { quantity: 20, reserved: 0 } };
     db.carts = { conta: { items: [item('p_a', 2)] }, convidado: { items: [item('p_a', 3)] } };
     await merge();
-    expect(contaCart()[0].quantity).toBe(5);
+    expect(accountCart()[0].quantity).toBe(5);
   });
 
   it('nunca passa do teto do carrinho (senão o checkout recusa o carrinho inteiro)', async () => {
     db.inventory = { p_a: { quantity: 500, reserved: 0 } };
     db.carts = { conta: { items: [item('p_a', 40)] }, convidado: { items: [item('p_a', 40)] } };
     await merge();
-    expect(contaCart()[0].quantity).toBe(50);
+    expect(accountCart()[0].quantity).toBe(50);
   });
 
   it('sem estoque, fica a maior das duas linhas (o carrinho avisa)', async () => {
     db.carts = { conta: { items: [item('p_a', 2)] }, convidado: { items: [item('p_a', 3)] } };
     await merge();
-    expect(contaCart()[0].quantity).toBe(3);
+    expect(accountCart()[0].quantity).toBe(3);
   });
 
   it('linhas além do teto do carrinho ficam de fora', async () => {
@@ -232,6 +232,6 @@ describe('merge-guest: carrinho do convidado somado ao da conta', () => {
       convidado: { items: Array.from({ length: 30 }, (_, i) => item(`p_g${i}`, 1)) },
     };
     await merge();
-    expect(contaCart()).toHaveLength(40);
+    expect(accountCart()).toHaveLength(40);
   });
 });

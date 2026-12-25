@@ -3,7 +3,7 @@ import { tmpdir } from 'os';
 import path from 'path';
 
 import type { NfeEnvironment } from './config';
-import { gerarDanfe, type DanfeOpcoes } from './danfe';
+import { generateDanfe, type DanfeOptions } from './danfe';
 
 /**
  * Conversa com a SEFAZ pela nfewizard-io (gratuita, código aberto): assina a
@@ -33,28 +33,28 @@ type ConsultResult =
   | { kind: 'inexistente' }
   | { kind: 'erro'; motivo: string };
 
-const DENEGADA = new Set(['110', '205', '301', '302', '303']);
+const DENIED = new Set(['110', '205', '301', '302', '303']);
 
 /**
  * Rejeições que não dependem da nota: serviço paralisado (108/109), erro não
  * catalogado (999) e consumo indevido (656, bloqueio temporário por excesso
  * de envios). A mesma nota pode ir de novo mais tarde.
  */
-const PASSAGEIRA = new Set(['108', '109', '656', '999']);
-export function rejeicaoPassageira(cStat: string, motivo: string): boolean {
-  return PASSAGEIRA.has(cStat) || /servi[çc]o paralisado|erro n[ãa]o catalogado|consumo indevido/i.test(motivo);
+const TRANSIENT = new Set(['108', '109', '656', '999']);
+export function isTransientRejection(cStat: string, reason: string): boolean {
+  return TRANSIENT.has(cStat) || /servi[çc]o paralisado|erro n[ãa]o catalogado|consumo indevido/i.test(reason);
 }
-const rejeitada = (cStat: string, motivo: string): AuthorizeResult => ({
+const rejected = (cStat: string, motivo: string): AuthorizeResult => ({
   kind: 'rejeitada',
   cStat,
   motivo,
-  ...(rejeicaoPassageira(cStat, motivo) ? { passageira: true } : {}),
+  ...(isTransientRejection(cStat, motivo) ? { passageira: true } : {}),
 });
 
 interface Wizard {
   NFE_LoadEnvironment(args: { config: unknown }): Promise<void>;
   NFE_Autorizacao(data: unknown): Promise<unknown>;
-  NFE_ConsultaProtocolo(chave: string): Promise<Record<string, unknown>>;
+  NFE_ConsultaProtocolo(accessKey: string): Promise<Record<string, unknown>>;
   NFE_Cancelamento(data: unknown): Promise<unknown>;
   NFE_Inutilizacao(data: unknown): Promise<unknown>;
 }
@@ -147,8 +147,8 @@ function rejectionCode(message: string): string | null {
   return message.match(/(?:c[óo]digo|cStat)\D{0,5}(\d{3,4})\b/i)?.[1] ?? null;
 }
 
-const chaveNoMotivo = (motivo: string) => motivo.match(/chNFe\s*:?\s*(\d{44})/i)?.[1];
-const NUMERO_USADO = /duplicidade de nf-?e,? com diferen/i;
+const accessKeyInReason = (reason: string) => reason.match(/chNFe\s*:?\s*(\d{44})/i)?.[1];
+const NUMBER_ALREADY_USED = /duplicidade de nf-?e,? com diferen/i;
 
 export async function authorize(
   env: NfeEnvironment,
@@ -156,7 +156,7 @@ export async function authorize(
   uf: string,
   cnpj: string,
   nfe: unknown,
-  chave: string,
+  accessKey: string,
 ): Promise<AuthorizeResult> {
   try {
     return await withWizard(env, cert, uf, cnpj, async w => {
@@ -170,7 +170,7 @@ export async function authorize(
       const cStat = text(infProt?.cStat) ?? '';
       const motivo = text(infProt?.xMotivo) ?? '';
       if (cStat === '100' || cStat === '150') {
-        if (text(infProt?.chNFe) && text(infProt?.chNFe) !== chave) {
+        if (text(infProt?.chNFe) && text(infProt?.chNFe) !== accessKey) {
           return { kind: 'incerta', motivo: 'protocolo de outra chave' };
         }
         const xml = typeof item?.xml === 'string' ? item.xml : undefined;
@@ -182,11 +182,11 @@ export async function authorize(
           proc: item,
         };
       }
-      if (DENEGADA.has(cStat)) return { kind: 'denegada', cStat, motivo };
-      if (cStat === '539') return { kind: 'numero_usado', chaveExistente: chaveNoMotivo(motivo), motivo };
+      if (DENIED.has(cStat)) return { kind: 'denegada', cStat, motivo };
+      if (cStat === '539') return { kind: 'numero_usado', chaveExistente: accessKeyInReason(motivo), motivo };
       if (cStat === '204') return { kind: 'duplicada' };
       if (!cStat) return { kind: 'incerta', motivo: 'resposta da SEFAZ sem protocolo' };
-      return rejeitada(cStat, motivo || 'sem motivo informado');
+      return rejected(cStat, motivo || 'sem motivo informado');
     });
   } catch (err) {
     if (isNetworkError(err)) return { kind: 'incerta', motivo: (err as Error).message };
@@ -195,14 +195,14 @@ export async function authorize(
     const code = rejectionCode(message);
     // A 539 ("Duplicidade de NF-e, com diferença na Chave de Acesso") vem antes
     // da 204: as duas começam com "Duplicidade de NF-e".
-    if (code === '539' || NUMERO_USADO.test(message)) {
-      return { kind: 'numero_usado', chaveExistente: chaveNoMotivo(message), motivo };
+    if (code === '539' || NUMBER_ALREADY_USED.test(message)) {
+      return { kind: 'numero_usado', chaveExistente: accessKeyInReason(message), motivo };
     }
     if (code === '204' || /duplicidade de nf-?e/i.test(message)) return { kind: 'duplicada' };
-    if ((code && DENEGADA.has(code)) || /uso denegado|denegad/i.test(message)) {
-      return { kind: 'denegada', cStat: code && DENEGADA.has(code) ? code : '110', motivo };
+    if ((code && DENIED.has(code)) || /uso denegado|denegad/i.test(message)) {
+      return { kind: 'denegada', cStat: code && DENIED.has(code) ? code : '110', motivo };
     }
-    return rejeitada(code ?? '?', motivo);
+    return rejected(code ?? '?', motivo);
   }
 }
 
@@ -211,11 +211,11 @@ export async function consult(
   cert: SefazCert,
   uf: string,
   cnpj: string,
-  chave: string,
+  accessKey: string,
 ): Promise<ConsultResult> {
   try {
     return await withWizard(env, cert, uf, cnpj, async w => {
-      const res = await w.NFE_ConsultaProtocolo(chave);
+      const res = await w.NFE_ConsultaProtocolo(accessKey);
       const cStat = text(res.cStat) ?? '';
       if (cStat === '217') return { kind: 'inexistente' };
       if (cStat === '101' || cStat === '151' || cStat === '155') return { kind: 'cancelada' };
@@ -225,7 +225,7 @@ export async function consult(
       if (protStat === '100' || protStat === '150') {
         return { kind: 'autorizada', nProt: text(infProt?.nProt) ?? '', dhRecbto: text(infProt?.dhRecbto), protNFe };
       }
-      if (DENEGADA.has(protStat)) {
+      if (DENIED.has(protStat)) {
         return { kind: 'denegada', motivo: text(infProt?.xMotivo) ?? text(res.xMotivo) ?? '' };
       }
       return { kind: 'erro', motivo: `${cStat} ${text(res.xMotivo) ?? ''}`.trim() };
@@ -242,24 +242,24 @@ export async function consult(
  * só lança quando o motivo diz "Rejeição": o lote vem com 128 e o evento pode
  * ter sido recusado com outro texto. Sem retEvento no retorno: null.
  */
-function eventoRetorno(res: unknown): { cStat: string; motivo: string } | null {
-  const visit = (v: unknown, dentroRet: boolean): { cStat: string; motivo: string } | null => {
+function eventResult(res: unknown): { cStat: string; motivo: string } | null {
+  const visit = (v: unknown, insideRet: boolean): { cStat: string; motivo: string } | null => {
     if (Array.isArray(v)) {
       for (const x of v) {
-        const r = visit(x, dentroRet);
+        const r = visit(x, insideRet);
         if (r) return r;
       }
       return null;
     }
     if (!v || typeof v !== 'object') return null;
     const o = v as Record<string, unknown>;
-    if (dentroRet && o.infEvento && typeof o.infEvento === 'object') {
+    if (insideRet && o.infEvento && typeof o.infEvento === 'object') {
       const inf = first(o.infEvento as unknown[]) as Record<string, unknown>;
       const cStat = text(inf?.cStat);
       if (cStat) return { cStat, motivo: text(inf?.xMotivo) ?? '' };
     }
     for (const [k, x] of Object.entries(o)) {
-      const r = visit(x, dentroRet || k === 'retEvento');
+      const r = visit(x, insideRet || k === 'retEvento');
       if (r) return r;
     }
     return null;
@@ -268,7 +268,7 @@ function eventoRetorno(res: unknown): { cStat: string; motivo: string } | null {
 }
 
 // 135: evento registrado e vinculado; 155: cancelamento homologado fora de prazo.
-const CANCELAMENTO_OK = new Set(['135', '155']);
+const CANCELLATION_OK = new Set(['135', '155']);
 
 export async function cancel(
   env: NfeEnvironment,
@@ -297,8 +297,8 @@ export async function cancel(
         ],
       }),
     );
-    const ret = eventoRetorno(res);
-    if (ret && !CANCELAMENTO_OK.has(ret.cStat)) {
+    const ret = eventResult(res);
+    if (ret && !CANCELLATION_OK.has(ret.cStat)) {
       return { ok: false, motivo: `${ret.cStat} ${ret.motivo}`.trim().slice(0, 500) };
     }
     return { ok: true };
@@ -308,7 +308,7 @@ export async function cancel(
 }
 
 /** Inutiliza um número que ficou sem nota (rejeitada e o pedido cancelado). */
-export async function inutilizar(
+export async function voidNumberRange(
   env: NfeEnvironment,
   cert: SefazCert,
   uf: string,
@@ -335,6 +335,6 @@ export async function inutilizar(
 }
 
 /** PDF da DANFE a partir do XML autorizado (nfeProc) ou do objeto NFe + protocolo. */
-export async function danfePdf(proc: unknown, _chave: string, opcoes: DanfeOpcoes = {}): Promise<Buffer> {
-  return gerarDanfe(proc, opcoes);
+export async function danfePdf(proc: unknown, _chave: string, opcoes: DanfeOptions = {}): Promise<Buffer> {
+  return generateDanfe(proc, opcoes);
 }

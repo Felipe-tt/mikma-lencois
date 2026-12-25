@@ -10,7 +10,7 @@ import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { custosDaColeta } from '@/lib/returns/custosTroca';
 import {
   clearColetaUber,
-  coletaComCustosDaTroca,
+  pickupWithReturnCosts,
   getReturnSnap,
   lockColetaUber,
   releaseColetaLock,
@@ -43,7 +43,7 @@ import type { Order, ReturnRequest } from '@/types';
  * (lib/returns/custosTroca.ts), que o cliente não lê.
  */
 type Coleta = ColetaUber & { sandbox?: boolean; feeCents?: number; status?: string };
-type Devolucao = ReturnRequest & {
+type ReturnDoc = ReturnRequest & {
   devolverPor?: string;
   coletaUber?: Coleta;
   coletaLock?: number;
@@ -68,14 +68,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
 
   const snap = await getReturnSnap(returnId);
   if (!snap.exists) return NextResponse.json({ error: 'Troca não encontrada' }, { status: 404 });
-  const devolucao = { id: snap.id, ...snap.data() } as Devolucao;
-  if (devolucao.devolverPor !== 'uber') {
+  const returnDoc = { id: snap.id, ...snap.data() } as ReturnDoc;
+  if (returnDoc.devolverPor !== 'uber') {
     return NextResponse.json({ error: 'Esta troca não volta pela Uber.' }, { status: 409 });
   }
-  if (devolucao.coletaUber) {
-    return NextResponse.json({ coletaUber: await coletaComCustosDaTroca(returnId, devolucao.coletaUber) });
+  if (returnDoc.coletaUber) {
+    return NextResponse.json({ coletaUber: await pickupWithReturnCosts(returnId, returnDoc.coletaUber) });
   }
-  if (devolucao.status !== 'aprovada') {
+  if (returnDoc.status !== 'aprovada') {
     return NextResponse.json({ error: 'Aprove a troca antes de chamar o entregador.' }, { status: 409 });
   }
 
@@ -86,8 +86,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   }
 
   const order = {
-    id: devolucao.orderId,
-    ...(await getOrderSnap(devolucao.orderId)).data(),
+    id: returnDoc.orderId,
+    ...(await getOrderSnap(returnDoc.orderId)).data(),
   } as Order;
   const addr = order.address;
   if (!addr?.street || !addr?.number) {
@@ -106,13 +106,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   }
 
   // Trava: dois cliques não chamam dois entregadores. Vence em 1 minuto.
-  const tentativa = await lockColetaUber(returnId);
-  if (tentativa === 'existe') {
+  const attempt = await lockColetaUber(returnId);
+  if (attempt === 'existe') {
     return NextResponse.json({
-      coletaUber: await coletaComCustosDaTroca(returnId, (await getReturnSnap(returnId)).get('coletaUber') as Coleta),
+      coletaUber: await pickupWithReturnCosts(returnId, (await getReturnSnap(returnId)).get('coletaUber') as Coleta),
     });
   }
-  if (tentativa === 'chamando') {
+  if (attempt === 'chamando') {
     return NextResponse.json(
       { error: 'O entregador já está sendo chamado. Aguarde alguns segundos.' },
       { status: 409 },
@@ -139,13 +139,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       zipCode: settings.originCep ?? '',
     });
     const quote = await uberQuote(pickupAddress, dropoffAddress, sandbox);
-    const weights = await productWeights(devolucao.items.map(i => i.productId));
-    const short = devolucao.orderId.slice(-8).toUpperCase();
+    const weights = await productWeights(returnDoc.items.map(i => i.productId));
+    const short = returnDoc.orderId.slice(-8).toUpperCase();
     const created = await uberCreateDelivery(
       {
         // Referência única por tentativa: depois de um cancelamento, a
         // mesma chave devolveria a corrida cancelada.
-        orderId: `troca-${returnId}-${tentativa}`,
+        orderId: `troca-${returnId}-${attempt}`,
         quoteId: quote.quoteId,
         pickupName: order.customerName || (user.name as string | undefined) || 'Cliente',
         pickupAddress,
@@ -155,7 +155,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
         dropoffAddress,
         dropoffPhoneNumber: toE164Phone(settings.storePhone || ''),
         dropoffNotes: `Troca do pedido ${short}.`,
-        manifestItems: devolucao.items.map(i => ({
+        manifestItems: returnDoc.items.map(i => ({
           name: i.productName.slice(0, 80),
           quantity: i.quantity,
           ...uberItemSize(weights.get(i.productId)),
@@ -189,9 +189,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   } catch (err) {
     // Recusa clara da Uber (4xx): nada foi criado, a próxima chamada usa
     // referência nova. Sem resposta ou 5xx: pode ter sido criada, repete a mesma.
-    const recusa = uberCreateRejectedStatus(err);
-    await releaseColetaLock(returnId, !!recusa).catch(() => {});
-    if (recusa === 409) {
+    const rejection = uberCreateRejectedStatus(err);
+    await releaseColetaLock(returnId, !!rejection).catch(() => {});
+    if (rejection === 409) {
       return NextResponse.json(
         {
           error:
@@ -211,7 +211,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'coleta-uber', who.uid, 10);
   if (limited) return limited;
-  const coleta = await coletaComCustosDaTroca(
+  const coleta = await pickupWithReturnCosts(
     returnId,
     (await getReturnSnap(returnId)).get('coletaUber') as Coleta | undefined,
   );

@@ -10,14 +10,14 @@ export const listOrdersByNfeStatus = (field: string, status: string, limit: numb
 
 /**
  * Desde quando os pagamentos marcam nfePendente (stats/nfe-cron): gravado
- * na primeira rodada, com `desdeSeNovo`.
+ * na primeira rodada, com `sinceIfNew`.
  */
-export async function nfeMarkerSince(desdeSeNovo: () => number): Promise<number> {
+export async function nfeMarkerSince(sinceIfNew: () => number): Promise<number> {
   const ref = adminDb.collection(COLLECTIONS.stats).doc('nfe-cron');
   const snap = await ref.get();
-  const salvo = snap.get('marcadorDesde') as number | undefined;
-  if (typeof salvo === 'number') return salvo;
-  const desde = desdeSeNovo();
-  await ref.set({ marcadorDesde: desde }, { merge: true });
-  return desde;
+  const saved = snap.get('marcadorDesde') as number | undefined;
+  if (typeof saved === 'number') return saved;
+  const since = sinceIfNew();
+  await ref.set({ marcadorDesde: since }, { merge: true });
+  return since;
 }

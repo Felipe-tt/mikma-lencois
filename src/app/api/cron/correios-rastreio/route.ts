@@ -68,10 +68,10 @@ export async function GET(req: NextRequest) {
   const tracked = orders.filter(o => codeOf(o));
   // Devoluções com código dos Correios ainda a caminho da loja.
   const retSnap = await listApprovedReturns(200);
-  const devolucoes = retSnap.docs
+  const returns = retSnap.docs
     .map(d => ({ id: d.id, ...d.data() }) as ReturnRequest & { reversa?: ReversaInfo })
     .filter(r => r.reversa?.codigoObjeto && !r.reversa.entregueEm);
-  const result = { checked: tracked.length + devolucoes.length, shipped: 0, delivered: 0, returned: 0, errors: 0 };
+  const result = { checked: tracked.length + returns.length, shipped: 0, delivered: 0, returned: 0, errors: 0 };
   // Registro da última rodada: a checagem diária (correios-cws.yml) avisa
   // se a rotina parar de rodar (Worker fora do ar, segredo trocado...).
   const done = async (body: typeof result & { error?: string }, status = 200) => {
@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
 
   let objects;
   try {
-    objects = await trackObjects([...tracked.map(codeOf), ...devolucoes.map(r => r.reversa!.codigoObjeto)]);
+    objects = await trackObjects([...tracked.map(codeOf), ...returns.map(r => r.reversa!.codigoObjeto)]);
   } catch (err) {
     console.error('[correios-rastreio]', err);
     return done({ ...result, error: 'rastreio dos Correios indisponível' }, 502);
@@ -124,21 +124,21 @@ export async function GET(req: NextRequest) {
       }
     }
   }
-  for (const r of devolucoes) {
+  for (const r of returns) {
     const sro = objects.get(r.reversa!.codigoObjeto.toUpperCase());
     // Postou na agência: a página da troca mostra a etapa "Postada".
-    const postou = !r.reversa!.postadoEm && postedAt(sro);
-    if (postou) {
-      await updateReturn(r.id, { 'reversa.postadoEm': postou }).catch(err =>
+    const posted = !r.reversa!.postadoEm && postedAt(sro);
+    if (posted) {
+      await updateReturn(r.id, { 'reversa.postadoEm': posted }).catch(err =>
         console.error('[correios-rastreio] devolução %s:', r.id, err),
       );
     }
-    const chegou = deliveredAt(sro);
-    if (!chegou) continue;
+    const arrived = deliveredAt(sro);
+    if (!arrived) continue;
     try {
       await updateReturn(r.id, {
-        'reversa.entregueEm': chegou,
-        ...(r.reversa!.postadoEm || postou ? {} : { 'reversa.postadoEm': chegou }),
+        'reversa.entregueEm': arrived,
+        ...(r.reversa!.postadoEm || posted ? {} : { 'reversa.postadoEm': arrived }),
         updatedAt: new Date().toISOString(),
       });
       result.returned++;

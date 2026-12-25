@@ -18,8 +18,8 @@ vi.mock('@/lib/shipping/correiosPrepostagem', () => ({ cancelPrePostagem }));
 const notifyOrderCancelled = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderCancelled }));
 vi.mock('@/lib/payments/abacatepayApi', () => ({ archiveOrderProduct: vi.fn(async () => {}) }));
-const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/inventory/pecas.server', () => ({ liberarPecasDoPedido }));
+const releaseOrderPieces = vi.fn(async (..._a: unknown[]) => {});
+vi.mock('@/lib/inventory/pieces.server', () => ({ releaseOrderPieces }));
 vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
 const { POST } = await import('./route');
 
@@ -78,7 +78,7 @@ describe('POST /api/orders/[orderId]/admin-cancel', () => {
     expect(recordShippingCollected).toHaveBeenCalledWith(-1500);
     // Pago: o cupom fica usado (o estorno é integral, mas o uso não volta).
     expect(releaseCouponUse).toHaveBeenCalledWith(undefined, 'cliente1');
-    expect(liberarPecasDoPedido).toHaveBeenCalledWith('pedido1');
+    expect(releaseOrderPieces).toHaveBeenCalledWith('pedido1');
     expect(notifyOrderCancelled.mock.calls[0][2]).toMatchObject({ refund: true, reason: 'Sem tecido' });
     expect(handleNfeOnOrderCancel).toHaveBeenCalledTimes(1);
   });
@@ -122,7 +122,7 @@ describe('POST /api/orders/[orderId]/admin-cancel', () => {
     expect((await cancel()).status).toBe(200);
     expect(inv().quantity).toBe(10);
     expect(order()).toMatchObject({ status: 'cancelled', restockPending: true, payment: { refundStatus: 'pending' } });
-    expect(liberarPecasDoPedido).not.toHaveBeenCalled();
+    expect(releaseOrderPieces).not.toHaveBeenCalled();
   });
 
   it('corrida da Uber em andamento: cancela a corrida; se a Uber recusar, avisa', async () => {

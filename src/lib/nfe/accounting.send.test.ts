@@ -7,8 +7,8 @@ vi.mock('@/lib/email/send', () => ({ sendEmail: (...a: unknown[]) => sendEmail(.
 vi.mock('@/lib/auth/adminEmails', () => ({ adminEmails: async () => ['dona@mikma.com.br'] }));
 
 const { read, resetDb, seed } = await import('@/test/fakeFirestore');
-const { runContabil } = await import('./contabilidade');
-type Config = Parameters<typeof runContabil>[0];
+const { runAccounting } = await import('./accounting');
+type Config = Parameters<typeof runAccounting>[0];
 
 const br = (iso: string) => Date.parse(`${iso}T15:00:00Z`);
 const config = { crt: 1, rtcInicio: '2027-03-01' } as unknown as Config;
@@ -24,28 +24,28 @@ beforeEach(() => {
 describe('alíquotas pela contabilidade: envio do cron', () => {
   it('registra o envio antes de mandar: a rodada seguinte não repete', async () => {
     seed(DOC, { email, tokenMonth: '2027-02', sends: 3, lastSentAt: br('2027-02-10') });
-    expect(await runContabil(config, br('2027-03-01'))).toBe('enviar');
+    expect(await runAccounting(config, br('2027-03-01'))).toBe('enviar');
     expect(read(DOC)).toMatchObject({ tokenMonth: '2027-03', sends: 1, lastSentAt: br('2027-03-01') });
     // Mesmo que algo falhe depois do envio, nada fica para gravar: não repete.
-    expect(await runContabil(config, br('2027-03-01') + 3_600_000)).toBe('nada');
+    expect(await runAccounting(config, br('2027-03-01') + 3_600_000)).toBe('nada');
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
   it('envio que falha desfaz o registro e o cron tenta de novo', async () => {
     seed(DOC, { email, tokenMonth: '2027-02', sends: 3, lastSentAt: br('2027-02-10') });
     sendEmail.mockRejectedValueOnce(new Error('rate_limit'));
-    await expect(runContabil(config, br('2027-03-01'))).rejects.toThrow('rate_limit');
+    await expect(runAccounting(config, br('2027-03-01'))).rejects.toThrow('rate_limit');
     expect(read(DOC)).toMatchObject({ tokenMonth: '2027-02', sends: 3, lastSentAt: br('2027-02-10') });
-    expect(await runContabil(config, br('2027-03-02'))).toBe('enviar');
+    expect(await runAccounting(config, br('2027-03-02'))).toBe('enviar');
     expect(read(DOC)).toMatchObject({ tokenMonth: '2027-03', sends: 1 });
   });
 
   it('o terceiro e-mail do mês avisa os admins, uma vez', async () => {
     seed(DOC, { email, tokenMonth: '2027-03', sends: 2, lastSentAt: br('2027-03-05') });
-    expect(await runContabil(config, br('2027-03-10'))).toBe('lembrar');
+    expect(await runAccounting(config, br('2027-03-10'))).toBe('lembrar');
     expect(read(DOC)?.sends).toBe(3);
     const to = sendEmail.mock.calls.map(c => (c[0] as { to: string }).to);
     expect(to).toEqual([email, 'dona@mikma.com.br']);
-    expect(await runContabil(config, br('2027-03-11'))).toBe('nada');
+    expect(await runAccounting(config, br('2027-03-11'))).toBe('nada');
   });
 });

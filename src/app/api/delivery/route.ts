@@ -28,7 +28,7 @@ import { STORE_DEFAULTS, type StoreSettings } from '@/lib/settings/storeSettings
 import { toE164Phone } from '@/lib/shared/masks';
 import { productWeights } from '@/lib/shipping/productWeights';
 import {
-  getOrderCustosSnap,
+  getOrderInternalCostsSnap,
   lockUberDispatch,
   markPickedUp,
   releaseUberDispatchLock,
@@ -224,8 +224,8 @@ export async function POST(req: NextRequest) {
       // subido o preço. O frete grátis já é limitado pelo caixa de frete.
       // Custo fica no documento de custos (lib/orders/custosInternos.ts);
       // pedido antigo ainda o tem no próprio pedido.
-      const custos = (await getOrderCustosSnap(orderId)).data() as CustosInternos | undefined;
-      const chargedCents = comCustosInternos(order.delivery, custos).realPriceCents ?? order.delivery?.priceCents ?? 0;
+      const costs = (await getOrderInternalCostsSnap(orderId)).data() as CustosInternos | undefined;
+      const chargedCents = comCustosInternos(order.delivery, costs).realPriceCents ?? order.delivery?.priceCents ?? 0;
       const marginCents = Math.max(
         settings.uberOverspendMarginCents ?? 0,
         Math.round(chargedCents * ((settings.uberOverspendMarginPct ?? 0) / 100)),
@@ -295,10 +295,10 @@ export async function POST(req: NextRequest) {
       } catch (err) {
         // Recusa clara (4xx): nada foi criado, o próximo despacho usa chave
         // nova. Sem resposta ou 5xx: pode ter sido criada, repete a mesma.
-        const recusa = uberCreateRejectedStatus(err);
-        await releaseUberDispatchLock(orderId, !!recusa).catch(() => {});
+        const rejection = uberCreateRejectedStatus(err);
+        await releaseUberDispatchLock(orderId, !!rejection).catch(() => {});
         console.error('[delivery] Uber recusou a corrida:', err);
-        if (recusa === 409) {
+        if (rejection === 409) {
           return NextResponse.json(
             {
               error:
@@ -451,18 +451,18 @@ export async function DELETE(req: NextRequest) {
     // Correios/Jadlog (despacho manual) e retirada não têm nada a cancelar
     // fora daqui: só volta o pedido pra fila de despacho.
 
-    const quem = await staffName(decoded);
+    const staff = await staffName(decoded);
     // Relê na transação: a Uber pode ter marcado "entregue" (ou o cliente
     // confirmado) enquanto a corrida era cancelada, e o pedido entregue
     // voltava para "preparando".
-    const voltou = await returnOrderToDispatchQueue({
+    const requeued = await returnOrderToDispatchQueue({
       orderId,
       uberDirectDeliveryId,
       selectedCarrier:
         (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier ?? null,
-      note: `Entrega cancelada por ${quem} · Motivo: ${reason}`,
+      note: `Entrega cancelada por ${staff} · Motivo: ${reason}`,
     });
-    if (!voltou) {
+    if (!requeued) {
       return NextResponse.json(
         { error: 'O pedido mudou enquanto a entrega era cancelada. Atualize a página.' },
         { status: 409 },

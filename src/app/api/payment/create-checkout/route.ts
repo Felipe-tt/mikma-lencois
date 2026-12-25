@@ -51,7 +51,7 @@ import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { formatCurrency } from '@/lib/utils/format';
 
-import { pagadorDaConta } from './cpfDaConta';
+import { accountPayer } from './accountCpf';
 import { returnOrigin } from './returnOrigin';
 import { createCheckoutSchema } from './schema';
 
@@ -192,8 +192,8 @@ export async function POST(req: NextRequest) {
 
     const { userData, customerName, customerEmail } = await orderCustomer(uid);
     // Cartão no site: nome, CPF e celular da cobrança são os do cadastro
-    // (ver pagadorDaConta); o corpo só confere o CPF do token.
-    const payer = onSite && customer ? pagadorDaConta(userData, customer.taxId, decoded.email) : null;
+    // (ver accountPayer); o corpo só confere o CPF do token.
+    const payer = onSite && customer ? accountPayer(userData, customer.taxId, decoded.email) : null;
     if (payer && !payer.ok) {
       return NextResponse.json({ error: payer.error, code: payer.code }, { status: payer.status });
     }
@@ -344,8 +344,8 @@ export async function POST(req: NextRequest) {
 
     // ── Upsert customer on AbacatePay ─────────────────────────────────────────
     let customerId: string | undefined;
-    const cadastro = pagadorDoCadastro(userData);
-    if (cadastro.email && cadastro.taxId) {
+    const profilePayer = pagadorDoCadastro(userData);
+    if (profilePayer.email && profilePayer.taxId) {
       try {
         const custRes = await fetch(`${ABACATEPAY_BASE}/customers/create`, {
           method: 'POST',
@@ -353,7 +353,7 @@ export async function POST(req: NextRequest) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${ABACATEPAY_KEY}`,
           },
-          body: JSON.stringify(cadastro),
+          body: JSON.stringify(profilePayer),
           signal: AbortSignal.timeout(8_000),
         });
         if (custRes.ok) {
@@ -475,7 +475,7 @@ async function chargeCardOnSite(input: {
   alert: { email: string; ip: string; place: string };
   totalCents: number;
   installments: number;
-  /** Do cadastro (pagadorDaConta), já só com dígitos no CPF e no celular. */
+  /** Do cadastro (accountPayer), já só com dígitos no CPF e no celular. */
   customer: Pagador;
   sandbox: boolean;
   rollback: () => Promise<void>;

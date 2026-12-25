@@ -64,7 +64,7 @@ export function buildPreparing(
 ): EmailPayload {
   const id = shortOrderId(order.id);
   const url = link ?? orderUrl(order);
-  const proximo = pickup
+  const nextStep = pickup
     ? `Ele fica pronto para retirada na loja${pickup.address ? `, em ${pickup.address}` : ''}, no horário de funcionamento. Leve o número do pedido (#${id}).`
     : 'Você recebe outro e-mail assim que ele for despachado.';
   const html = emailLayout(
@@ -74,7 +74,7 @@ export function buildPreparing(
       title: 'Pedido em separação',
       html: `
         ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>! Nossa equipe já começou a separar e embalar o seu pedido com todo cuidado.`)}
-        ${emailParagraph(escapeHtml(proximo), { muted: true })}
+        ${emailParagraph(escapeHtml(nextStep), { muted: true })}
         ${emailItemsTable(order)}
         ${emailCta('Acompanhar pedido', url)}`,
     })}
@@ -84,7 +84,7 @@ export function buildPreparing(
   return {
     subject: orderSubject(id, 'em separação'),
     html,
-    text: `Olá, ${name}! Seu pedido #${id} está sendo separado. ${proximo} Acompanhe em: ${url}`,
+    text: `Olá, ${name}! Seu pedido #${id} está sendo separado. ${nextStep} Acompanhe em: ${url}`,
   };
 }
 
@@ -93,7 +93,7 @@ export function buildShipped(order: OrderDoc, name: string, now = new Date(), li
   const url = link ?? orderUrl(order);
   const code = order.delivery?.trackingCode;
   const carrier = order.delivery?.carrier ?? null;
-  const rastreioUrl = carrier && code ? getTrackingUrl(carrier, code) : null;
+  const trackingUrl = carrier && code ? getTrackingUrl(carrier, code) : null;
   const carrierLabel = carrier ? carrierName(carrier) : 'transportadora';
   // Prazo do transporte (dias úteis), contado a partir do despacho: sem os
   // dias para postar, que já passaram. Pedido antigo só tem o prazo cheio.
@@ -112,7 +112,7 @@ export function buildShipped(order: OrderDoc, name: string, now = new Date(), li
     ? emailCallout(`
       <p style="margin:0 0 4px;font-size:13px;color:#7A6656;">Código de rastreio · ${escapeHtml(carrierLabel)}</p>
       <p style="margin:0;font-family:monospace;font-size:18px;font-weight:bold;color:#1E1208;letter-spacing:.12em;">${escapeHtml(code)}</p>
-      ${rastreioUrl ? `<p style="margin:8px 0 0;"><a href="${emailHref(rastreioUrl)}" style="font-size:13px;color:#9A4A28;text-decoration:none;font-weight:bold;">Rastrear envio</a></p>` : ''}`)
+      ${trackingUrl ? `<p style="margin:8px 0 0;"><a href="${emailHref(trackingUrl)}" style="font-size:13px;color:#9A4A28;text-decoration:none;font-weight:bold;">Rastrear envio</a></p>` : ''}`)
     : '';
   const html = emailLayout(
     `
@@ -132,7 +132,7 @@ export function buildShipped(order: OrderDoc, name: string, now = new Date(), li
   return {
     subject: orderSubject(id, 'despachado'),
     html,
-    text: `Olá, ${name}! Pedido #${id} despachado.${eta ? ` Previsão de entrega: até ${eta}.` : ''}${code ? ` Rastreio: ${code}${rastreioUrl ? ` (${rastreioUrl})` : ''}.` : ''} Acompanhe em: ${url}`,
+    text: `Olá, ${name}! Pedido #${id} despachado.${eta ? ` Previsão de entrega: até ${eta}.` : ''}${code ? ` Rastreio: ${code}${trackingUrl ? ` (${trackingUrl})` : ''}.` : ''} Acompanhe em: ${url}`,
   };
 }
 
@@ -151,14 +151,14 @@ export function buildDelivered(order: OrderDoc, name: string, link?: string): Em
       : `${BASE_URL}/conta/pedidos`;
   // Retirada na loja: o cliente buscou, nada "chegou".
   const pickup = order.delivery?.carrier === 'pickup';
-  const chegou = pickup ? 'Você retirou seu pedido na loja.' : 'Seu pedido chegou.';
+  const arrivedLine = pickup ? 'Você retirou seu pedido na loja.' : 'Seu pedido chegou.';
   const html = emailLayout(
     `
     ${emailSection({
       eyebrow: `Pedido #${id}`,
       title: pickup ? 'Pedido retirado' : 'Pedido entregue',
       html: `
-        ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>! ${chegou} Esperamos que você ame seus novos lençóis.`)}
+        ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>! ${arrivedLine} Esperamos que você ame seus novos lençóis.`)}
         ${emailParagraph('Se algo não estiver certo, é só responder este e-mail que a gente resolve.', { muted: true })}
         ${emailItemsTable(order)}
         <div style="padding-top:20px;">${emailParagraph('Sua avaliação ajuda outras pessoas a escolher e leva menos de um minuto.', { muted: true })}</div>
@@ -166,7 +166,7 @@ export function buildDelivered(order: OrderDoc, name: string, link?: string): Em
         ${emailCta('Ver detalhes do pedido', url, { secondary: true })}`,
     })}
     ${emailSignature()}`,
-    { preheader: `${chegou} Conta pra gente o que achou?` },
+    { preheader: `${arrivedLine} Conta pra gente o que achou?` },
   );
   return {
     subject: orderSubject(id, pickup ? 'retirado' : 'entregue'),
@@ -205,10 +205,10 @@ export function buildConfirmed(
           timeZone: TIME_ZONE,
         })
       : null;
-  const entrega = order.delivery?.label
+  const deliveryLine = order.delivery?.label
     ? `${pickup ? 'Retirada na loja' : order.delivery.label}${eta ? `, previsão até ${eta}` : ''}.`
     : '';
-  const desistir =
+  const withdrawLine =
     'Você pode desistir da compra em até 7 dias depois de receber, sem custo. Veja como em Trocas e Devoluções.';
   const html = emailLayout(
     `
@@ -217,10 +217,10 @@ export function buildConfirmed(
       title: 'Pedido confirmado',
       html: `
         ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>! Recebemos seu pagamento via ${payMethod} e já estamos preparando seu pedido. Obrigado pela compra!`)}
-        ${entrega ? emailParagraph(`<strong>Entrega:</strong> ${escapeHtml(entrega)}`, { muted: true }) : ''}
+        ${deliveryLine ? emailParagraph(`<strong>Entrega:</strong> ${escapeHtml(deliveryLine)}`, { muted: true }) : ''}
         ${emailItemsTable(order)}
         ${emailCta('Acompanhar pedido', url)}
-        ${emailParagraph(`${desistir.replace('Trocas e Devoluções', `<a href="${BASE_URL}/trocas-e-devolucoes" style="color:#9A4A28;">Trocas e Devoluções</a>`)}`, { muted: true })}`,
+        ${emailParagraph(`${withdrawLine.replace('Trocas e Devoluções', `<a href="${BASE_URL}/trocas-e-devolucoes" style="color:#9A4A28;">Trocas e Devoluções</a>`)}`, { muted: true })}`,
     })}
     ${emailSignature()}`,
     { preheader: `Pagamento de ${formatCurrency(order.totalCents)} confirmado. Já estamos preparando tudo.` },
@@ -239,10 +239,10 @@ export function buildConfirmed(
       '',
       `Total: ${formatCurrency(order.totalCents)} via ${payMethod}`,
       '',
-      ...(entrega ? [`Entrega: ${entrega}`, ''] : []),
+      ...(deliveryLine ? [`Entrega: ${deliveryLine}`, ''] : []),
       `Acompanhe seu pedido: ${url}`,
       '',
-      `${desistir} ${BASE_URL}/trocas-e-devolucoes`,
+      `${withdrawLine} ${BASE_URL}/trocas-e-devolucoes`,
       '',
       'Qualquer dúvida, responda este e-mail.',
       'Equipe Mikma Lençóis',
@@ -356,7 +356,7 @@ export function buildPixExpired(order: Pick<Order, 'id' | 'totalCents'>, name: s
 }
 
 /** Pedido cancelado com o pacote já a caminho. */
-const TRANSITO =
+const IN_TRANSIT =
   'O pacote já tinha saído para entrega. Se ele chegar, recuse o recebimento; se já tiver recebido, responda este e-mail que combinamos a devolução, sem custo para você.';
 
 /** Pedido cancelado (pela loja ou pelo cliente). */
@@ -390,7 +390,7 @@ export function buildCancelled(
         ${emailParagraph(intro)}
         ${reason ? emailParagraph(`Motivo: ${escapeHtml(reason)}`, { muted: true }) : ''}
         ${emailCallout(`<p style="margin:0;font-size:14px;color:#2C1F14;line-height:1.6;">${money}</p>`)}
-        ${emTransito ? emailParagraph(TRANSITO) : ''}
+        ${emTransito ? emailParagraph(IN_TRANSIT) : ''}
         ${emailParagraph('Se tiver qualquer dúvida, é só responder este e-mail.', { muted: true })}
         ${emailItemsTable(order)}
         ${emailCta('Ver pedido', url)}`,
@@ -411,7 +411,7 @@ export function buildCancelled(
         : `Olá, ${name}. Seu pedido #${id} foi cancelado.`,
       ...(reason ? [`Motivo: ${reason}`] : []),
       refund ? `O valor de ${total} será devolvido pelo mesmo meio de pagamento.` : 'Nenhuma cobrança foi feita.',
-      ...(emTransito ? [TRANSITO] : []),
+      ...(emTransito ? [IN_TRANSIT] : []),
       '',
       'Dúvidas? Responda este e-mail.',
       `Pedido: ${url}`,
@@ -433,15 +433,15 @@ export function buildWithdrawalReceived(
   const id = shortOrderId(order.id);
   const url = link ?? orderUrl(order);
   const total = formatCurrency(order.totalCents);
-  const quando = at.toLocaleString('pt-BR', {
+  const when = at.toLocaleString('pt-BR', {
     timeZone: TIME_ZONE,
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
   });
-  const devolve = `Vamos cancelar o pedido e devolver todo o valor pago, ${total}, frete incluso, pelo mesmo meio de pagamento.`;
-  const saiu =
+  const refundLine = `Vamos cancelar o pedido e devolver todo o valor pago, ${total}, frete incluso, pelo mesmo meio de pagamento.`;
+  const shippedLine =
     'O pedido já saiu para entrega: se ele chegar, você pode recusar o recebimento ou devolver depois, sem custo.';
   const html = emailLayout(
     `
@@ -449,9 +449,9 @@ export function buildWithdrawalReceived(
       eyebrow: `Pedido #${id}`,
       title: 'Recebemos seu pedido de desistência',
       html: `
-        ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>. Recebemos em ${quando} o seu pedido para desistir da compra #${id}.`)}
-        ${emailCallout(`<p style="margin:0;font-size:14px;color:#2C1F14;line-height:1.6;">${devolve.replace(total, `<strong>${total}</strong>`)}</p>`)}
-        ${emTransito ? emailParagraph(saiu) : ''}
+        ${emailParagraph(`Olá, <strong>${escapeHtml(name)}</strong>. Recebemos em ${when} o seu pedido para desistir da compra #${id}.`)}
+        ${emailCallout(`<p style="margin:0;font-size:14px;color:#2C1F14;line-height:1.6;">${refundLine.replace(total, `<strong>${total}</strong>`)}</p>`)}
+        ${emTransito ? emailParagraph(shippedLine) : ''}
         ${emailParagraph('Você recebe outro e-mail quando o cancelamento for feito. Dúvidas? É só responder este e-mail.', { muted: true })}
         ${emailItemsTable(order)}
         ${emailCta('Ver pedido', url)}`,
@@ -463,9 +463,9 @@ export function buildWithdrawalReceived(
     subject: orderSubject(id, 'desistência recebida'),
     html,
     text: [
-      `Olá, ${name}. Recebemos em ${quando} o seu pedido para desistir da compra #${id}.`,
-      devolve,
-      ...(emTransito ? [saiu] : []),
+      `Olá, ${name}. Recebemos em ${when} o seu pedido para desistir da compra #${id}.`,
+      refundLine,
+      ...(emTransito ? [shippedLine] : []),
       '',
       'Você recebe outro e-mail quando o cancelamento for feito.',
       `Pedido: ${url}`,

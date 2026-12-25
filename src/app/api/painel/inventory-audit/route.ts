@@ -188,14 +188,14 @@ export async function POST(req: NextRequest) {
   const details: Array<{ sku: string; from: number; to: number; status: 'corrigido' | 'pulado' }> = [];
   let corrected = 0;
   let skipped = 0;
-  const produtos: unknown[] = [];
+  const products: unknown[] = [];
 
   for (const m of mismatches) {
     try {
       const applied = await fixReservedIfUnchanged(m, now, by);
 
       if (applied) {
-        produtos.push(applied.productId);
+        products.push(applied.productId);
         corrected++;
         details.push({ sku: m.sku, from: m.currentReserved, to: m.expectedReserved, status: 'corrigido' });
       } else {
@@ -210,6 +210,6 @@ export async function POST(req: NextRequest) {
   }
 
   // A reserva corrigida muda o "disponível" da página do produto.
-  revalidarEstoque(produtos.filter((id): id is string => typeof id === 'string'));
+  revalidarEstoque(products.filter((id): id is string => typeof id === 'string'));
   return NextResponse.json({ ok: true, corrected, skipped, details });
 }

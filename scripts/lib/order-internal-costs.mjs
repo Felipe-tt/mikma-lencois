@@ -3,7 +3,7 @@
  * direto do banco) os custos e notas da equipe e leva para
  * orders/{id}/interno/custos. Puro, sem banco: usado por
  * scripts/pedidos-custos-internos.mjs e testado em
- * scripts/lib/pedidos-custos-internos.test.ts.
+ * scripts/lib/order-internal-costs.test.ts.
  *
  * Mesma precedência de comCustosInternos (src/lib/orders/custosInternos.ts):
  * valor que já está no documento de custos vale mais; listas somam as duas
@@ -17,7 +17,7 @@
  */
 
 /** Marca de campo a apagar do pedido (o script troca por FieldValue.delete()). */
-export const APAGAR = Symbol('apagar');
+export const DELETE = Symbol('apagar');
 
 // ---- cópia de customerTimeline.ts (eventoParaPedido) ----
 const UBER_TITLE = {
@@ -58,7 +58,7 @@ const CARD_NOTE = /^(Cartão no site|Checkout cartão iniciado) \((\d+)x\)$/;
 const cancelReasonIsPublic = note => !REFUND.test(note) && !INTERNAL_EVENT.some(r => r.test(note));
 
 /** @param {{status: string, at: string, note?: string | null}} e */
-export function eventoParaPedido(e) {
+export function publicEvent(e) {
   const base = { status: e.status, at: e.at };
   const note = (e.note ?? '').trim();
   if (!note) return base;
@@ -72,106 +72,106 @@ export function eventoParaPedido(e) {
 // ---- fim da cópia ----
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
-const temValor = v => v !== undefined && v !== null;
+const hasValue = v => v !== undefined && v !== null;
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** Texto estável de um valor do Firestore (Timestamp pelo instante). */
-function chave(v) {
+function timeKey(v) {
   if (v && typeof v === 'object' && typeof v.toMillis === 'function') return `ts:${v.toMillis()}`;
-  if (Array.isArray(v)) return `[${v.map(chave).join(',')}]`;
+  if (Array.isArray(v)) return `[${v.map(timeKey).join(',')}]`;
   if (isObj(v)) {
     return `{${Object.keys(v)
       .sort()
-      .map(k => `${JSON.stringify(k)}:${chave(v[k])}`)
+      .map(k => `${JSON.stringify(k)}:${timeKey(v[k])}`)
       .join(',')}}`;
   }
   return JSON.stringify(v) ?? 'undefined';
 }
-const semRepetir = lista => {
-  const vistos = new Set();
-  return lista.filter(i => {
-    const k = chave(i);
-    if (vistos.has(k)) return false;
-    vistos.add(k);
+const dedupe = list => {
+  const seen = new Set();
+  return list.filter(i => {
+    const k = timeKey(i);
+    if (seen.has(k)) return false;
+    seen.add(k);
     return true;
   });
 };
 
 /** Evento com o formato que eventoParaPedido entende. */
-const eventoValido = e =>
+const isValidEvent = e =>
   isObj(e) && typeof e.status === 'string' && (e.note === undefined || e.note === null || typeof e.note === 'string');
 
 /** Mesmo evento (como mesmo() de timelineInterna.ts, sem aceitar campo a mais). */
-const mesmoEvento = (a, b) =>
+const sameEvent = (a, b) =>
   Object.keys(b).every(k => k === 'status' || k === 'at' || k === 'note') &&
   a.status === b.status &&
-  chave(a.at) === chave(b.at) &&
+  timeKey(a.at) === timeKey(b.at) &&
   (a.note ?? '') === (b.note ?? '');
 
 /** Versão do evento que fica no pedido (aplicada até parar de mudar). */
-function versaoPublica(e) {
-  let pub = eventoParaPedido(e);
+function stablePublicEvent(e) {
+  let pub = publicEvent(e);
   for (let i = 0; pub && i < 3; i++) {
-    const de_novo = eventoParaPedido(pub);
-    if (de_novo && mesmoEvento(de_novo, pub)) break;
-    pub = de_novo;
+    const again = publicEvent(pub);
+    if (again && sameEvent(again, pub)) break;
+    pub = again;
   }
   return pub;
 }
 
-const SCALARES_NUM = ['realPriceCents', 'shippingCostCents', 'uberFinalFeeCents'];
-const LISTAS = ['uberCanceledRides', 'uberRefundRequests', 'uberRefunds'];
-const TAXAS_VOLTA = ['fromShippingCostCents', 'fromFeeCents', 'feeCents'];
+const NUMERIC_SCALARS = ['realPriceCents', 'shippingCostCents', 'uberFinalFeeCents'];
+const LISTS = ['uberCanceledRides', 'uberRefundRequests', 'uberRefunds'];
+const RETURN_FEES = ['fromShippingCostCents', 'fromFeeCents', 'feeCents'];
 
 /**
  * O que mudar num pedido antigo.
- * @param {Record<string, any>} pedido dados de orders/{id}
- * @param {Record<string, any> | null | undefined} custosAtual dados de orders/{id}/interno/custos
+ * @param {Record<string, any>} order dados de orders/{id}
+ * @param {Record<string, any> | null | undefined} currentCosts dados de orders/{id}/interno/custos
  * @returns {{
- *   pedido: Record<string, unknown>,  // caminho com ponto: valor novo ou APAGAR
+ *   pedido: Record<string, unknown>,  // caminho com ponto: valor novo ou DELETE
  *   custos: Record<string, unknown>,  // campos de primeiro nível, valor inteiro (gravar com mergeFields)
  *   campos: string[],                 // nomes dos campos mexidos (para a contagem)
  *   avisos: string[],                 // o que ficou como estava, e por quê
  * }}
  */
-export function migrarPedido(pedido, custosAtual) {
-  const c = isObj(custosAtual) ? custosAtual : {};
+export function migrateOrder(order, currentCosts) {
+  const c = isObj(currentCosts) ? currentCosts : {};
   const upd = {};
   const custos = {};
-  const campos = new Set();
+  const fields = new Set();
   const avisos = [];
-  const apagar = (path, nome = path) => {
-    upd[path] = APAGAR;
-    campos.add(nome);
+  const remove = (path, label = path) => {
+    upd[path] = DELETE;
+    fields.add(label);
   };
 
-  const d = isObj(pedido?.delivery) ? pedido.delivery : null;
+  const d = isObj(order?.delivery) ? order.delivery : null;
   if (d) {
-    for (const k of SCALARES_NUM) {
-      if (!temValor(d[k])) continue;
+    for (const k of NUMERIC_SCALARS) {
+      if (!hasValue(d[k])) continue;
       if (num(c[k]) === undefined) custos[k] = d[k];
-      apagar(`delivery.${k}`);
+      remove(`delivery.${k}`);
     }
-    if (temValor(d.uberFeeCheckedFor)) {
+    if (hasValue(d.uberFeeCheckedFor)) {
       if (typeof c.uberFeeCheckedFor !== 'string') custos.uberFeeCheckedFor = d.uberFeeCheckedFor;
-      apagar('delivery.uberFeeCheckedFor');
+      remove('delivery.uberFeeCheckedFor');
     }
-    for (const k of LISTAS) {
+    for (const k of LISTS) {
       if (!Array.isArray(d[k])) continue;
-      const atual = Array.isArray(c[k]) ? c[k] : [];
-      const junto = semRepetir([...d[k], ...atual]);
-      if (!Array.isArray(c[k]) || junto.length !== atual.length) custos[k] = junto;
-      apagar(`delivery.${k}`);
+      const current = Array.isArray(c[k]) ? c[k] : [];
+      const merged = dedupe([...d[k], ...current]);
+      if (!Array.isArray(c[k]) || merged.length !== current.length) custos[k] = merged;
+      remove(`delivery.${k}`);
     }
     const ret = d.uberReturn;
-    if (isObj(ret) && TAXAS_VOLTA.some(k => temValor(ret[k]))) {
+    if (isObj(ret) && RETURN_FEES.some(k => hasValue(ret[k]))) {
       if (typeof ret.id === 'string' && ret.id) {
-        const todas = isObj(c.uberReturnFees) ? c.uberReturnFees : {};
-        const atual = isObj(todas[ret.id]) ? todas[ret.id] : {};
-        const nova = { ...atual };
-        for (const k of TAXAS_VOLTA) if (temValor(ret[k]) && num(atual[k]) === undefined) nova[k] = ret[k];
-        if (chave(nova) !== chave(atual)) custos.uberReturnFees = { ...todas, [ret.id]: nova };
-        for (const k of TAXAS_VOLTA) if (temValor(ret[k])) apagar(`delivery.uberReturn.${k}`);
+        const allFees = isObj(c.uberReturnFees) ? c.uberReturnFees : {};
+        const current = isObj(allFees[ret.id]) ? allFees[ret.id] : {};
+        const updated = { ...current };
+        for (const k of RETURN_FEES) if (hasValue(ret[k]) && num(current[k]) === undefined) updated[k] = ret[k];
+        if (timeKey(updated) !== timeKey(current)) custos.uberReturnFees = { ...allFees, [ret.id]: updated };
+        for (const k of RETURN_FEES) if (hasValue(ret[k])) remove(`delivery.uberReturn.${k}`);
       } else {
         avisos.push('uberReturn sem id: taxas da volta ficaram no pedido');
       }
@@ -179,63 +179,63 @@ export function migrarPedido(pedido, custosAtual) {
     // Ligação para o entregador: o número do pedido é da corrida atual (a
     // corrida cancelada zera o campo). Documento de custos da mesma corrida
     // vale mais.
-    if (temValor(d.courierCallPhone) || temValor(d.courierCallPin)) {
-      const corrida = typeof d.uberDirectDeliveryId === 'string' ? d.uberDirectDeliveryId : '';
-      if (corrida && c.courierCall?.deliveryId !== corrida) {
+    if (hasValue(d.courierCallPhone) || hasValue(d.courierCallPin)) {
+      const ride = typeof d.uberDirectDeliveryId === 'string' ? d.uberDirectDeliveryId : '';
+      if (ride && c.courierCall?.deliveryId !== ride) {
         custos.courierCall = {
-          deliveryId: corrida,
+          deliveryId: ride,
           ...(typeof d.courierCallPhone === 'string' && d.courierCallPhone ? { phone: d.courierCallPhone } : {}),
           ...(typeof d.courierCallPin === 'string' && d.courierCallPin ? { pin: d.courierCallPin } : {}),
         };
       }
-      if (temValor(d.courierCallPhone)) apagar('delivery.courierCallPhone');
-      if (temValor(d.courierCallPin)) apagar('delivery.courierCallPin');
+      if (hasValue(d.courierCallPhone)) remove('delivery.courierCallPhone');
+      if (hasValue(d.courierCallPin)) remove('delivery.courierCallPin');
     }
-    if (d.uberQuoteId !== undefined) apagar('delivery.uberQuoteId');
+    if (d.uberQuoteId !== undefined) remove('delivery.uberQuoteId');
   }
-  if (isObj(pedido?.selectedShipping) && pedido.selectedShipping.quoteId !== undefined) {
-    apagar('selectedShipping.quoteId');
+  if (isObj(order?.selectedShipping) && order.selectedShipping.quoteId !== undefined) {
+    remove('selectedShipping.quoteId');
   }
 
-  const p = isObj(pedido?.payment) ? pedido.payment : null;
-  if (p && (temValor(p.confirmedManuallyBy) || temValor(p.confirmedManuallyNote))) {
+  const p = isObj(order?.payment) ? order.payment : null;
+  if (p && (hasValue(p.confirmedManuallyBy) || hasValue(p.confirmedManuallyNote))) {
     for (const k of ['confirmedManuallyBy', 'confirmedManuallyNote']) {
-      if (!temValor(p[k])) continue;
+      if (!hasValue(p[k])) continue;
       if (!c[k]) custos[k] = p[k];
-      apagar(`payment.${k}`);
+      remove(`payment.${k}`);
     }
     if (p.confirmedManually !== true) {
       upd['payment.confirmedManually'] = true;
-      campos.add('payment.confirmedManually');
+      fields.add('payment.confirmedManually');
     }
   }
 
-  if (Array.isArray(pedido?.timeline)) {
-    const noPedido = [];
-    const interno = [];
+  if (Array.isArray(order?.timeline)) {
+    const onOrder = [];
+    const internal = [];
     let irregular = 0;
-    for (const e of pedido.timeline) {
-      if (!eventoValido(e)) {
-        noPedido.push(e);
+    for (const e of order.timeline) {
+      if (!isValidEvent(e)) {
+        onOrder.push(e);
         irregular++;
         continue;
       }
-      const pub = versaoPublica(e);
-      const igual = !!pub && mesmoEvento(pub, e);
-      if (pub) noPedido.push(igual ? e : pub);
-      if (!igual) interno.push(e);
+      const pub = stablePublicEvent(e);
+      const same = !!pub && sameEvent(pub, e);
+      if (pub) onOrder.push(same ? e : pub);
+      if (!same) internal.push(e);
     }
     if (irregular) avisos.push(`timeline: ${irregular} evento(s) fora do formato ficaram no pedido`);
-    if (interno.length) {
-      upd.timeline = noPedido;
-      campos.add('timeline');
-      const atual = Array.isArray(c.timeline) ? c.timeline : [];
-      custos.timeline = semRepetir([...atual, ...interno]);
+    if (internal.length) {
+      upd.timeline = onOrder;
+      fields.add('timeline');
+      const current = Array.isArray(c.timeline) ? c.timeline : [];
+      custos.timeline = dedupe([...current, ...internal]);
     }
   }
 
-  return { pedido: upd, custos, campos: [...campos], avisos };
+  return { pedido: upd, custos, campos: [...fields], avisos };
 }
 
 /** true quando não há nada a mudar. */
-export const semMudanca = m => !Object.keys(m.pedido).length && !Object.keys(m.custos).length;
+export const isUnchanged = m => !Object.keys(m.pedido).length && !Object.keys(m.custos).length;
