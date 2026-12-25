@@ -199,7 +199,7 @@ export function LoadMore({
         </button>
       )}
       {searching && (
-        <p className="mt-3 text-center text-[13px] text-faint sm:text-[12px]">
+        <p className="mt-3 text-center text-[14px] text-faint sm:text-[12px]">
           A busca olha os pedidos já carregados.{' '}
           <button type="button" onClick={onMore} className="font-semibold text-clay underline underline-offset-2">
             Carregar mais

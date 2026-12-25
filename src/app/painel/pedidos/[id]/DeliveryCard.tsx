@@ -39,7 +39,7 @@ export function DeliveryCard({ f }: { f: OrderPageModel }) {
             {order.delivery.trackingCode && order.status !== 'shipped' && (
               <div className="py-2.5">
                 <div className="mb-1.5 flex items-center justify-between">
-                  <span className="text-[13px] text-faint sm:text-[12px]">Código de rastreio</span>
+                  <span className="text-[14px] text-faint sm:text-[12px]">Código de rastreio</span>
                   <button
                     onClick={() => copy(order.delivery!.trackingCode!, 'tracking')}
                     className="relative text-[15px] font-semibold text-clay transition-colors after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] hover:text-clay-d sm:text-[12px]"

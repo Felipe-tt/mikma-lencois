@@ -49,7 +49,7 @@ export function ItemsCard({ f }: { f: OrderPageModel }) {
                       ))}
                     </div>
                   )}
-                  <p className="mt-1.5 text-[13px] text-faint sm:text-[12px]">
+                  <p className="mt-1.5 text-[14px] text-faint sm:text-[12px]">
                     {formatCurrency(item.unitPrice)} cada · <span className="font-mono">{item.sku}</span>
                   </p>
                   {(item.note || item.swapSku) && <SwappedPillowcase item={item} />}

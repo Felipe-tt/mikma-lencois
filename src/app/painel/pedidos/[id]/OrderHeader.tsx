@@ -42,15 +42,15 @@ export function OrderHeader({ f }: { f: OrderPageModel }) {
       <div className="bg-paper border border-mist mb-4 rounded-2xl px-5 py-4">
         <div className="grid grid-cols-3 gap-3 text-center">
           <div>
-            <p className="text-[13px] text-faint sm:text-[12px]">Peças</p>
+            <p className="text-[14px] text-faint sm:text-[12px]">Peças</p>
             <p className="tabular-nums text-[17px] font-semibold text-ink">{pecas}</p>
           </div>
           <div>
-            <p className="text-[13px] text-faint sm:text-[12px]">{order.payment.paidAt ? 'Pago' : 'Total'}</p>
+            <p className="text-[14px] text-faint sm:text-[12px]">{order.payment.paidAt ? 'Pago' : 'Total'}</p>
             <p className="tabular-nums text-[17px] font-semibold text-ink">{formatCurrency(order.totalCents)}</p>
           </div>
           <div className="min-w-0">
-            <p className="text-[13px] text-faint sm:text-[12px]">Envio</p>
+            <p className="text-[14px] text-faint sm:text-[12px]">Envio</p>
             <p className="truncate text-[15px] font-semibold text-ink">{envioCurto}</p>
           </div>
         </div>
