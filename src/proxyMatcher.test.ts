@@ -7,7 +7,7 @@ import { config } from '@/proxy';
 type Matchers = (matcher: string[], nextConfig: object) => Array<{ regexp: string }>;
 const { getMiddlewareMatchers } = staticInfo as unknown as { getMiddlewareMatchers: Matchers };
 const regexps = getMiddlewareMatchers(config.matcher, {}).map(m => new RegExp(m.regexp));
-const passa = (path: string) => regexps.some(r => r.test(path));
+const passesMatcher = (path: string) => regexps.some(r => r.test(path));
 
 describe('matcher do proxy', () => {
   it('páginas com extensão no fim passam pelo proxy (CSP, X-Frame-Options, manutenção)', () => {
@@ -19,13 +19,13 @@ describe('matcher do proxy', () => {
       '/montar/tok.xml',
       '/conta/x.ico',
     ]) {
-      expect(passa(p), p).toBe(true);
+      expect(passesMatcher(p), p).toBe(true);
     }
   });
 
   it('páginas comuns passam', () => {
     for (const p of ['/', '/produtos', '/painel', '/painel/pedidos/abc', '/api/orders/abc', '/feed/foto/abc/0']) {
-      expect(passa(p), p).toBe(true);
+      expect(passesMatcher(p), p).toBe(true);
     }
   });
 
@@ -47,7 +47,7 @@ describe('matcher do proxy', () => {
       '/_next/static/chunks/a.js',
       '/_next/image',
     ]) {
-      expect(passa(p), p).toBe(false);
+      expect(passesMatcher(p), p).toBe(false);
     }
   });
 });
