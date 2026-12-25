@@ -164,14 +164,6 @@ export function buildUberAddress(a: UberAddressInput): string {
   });
 }
 
-// ── Formatar telefone para E.164 (+55...) ────────────────────────────────────
-
-export function formatPhone(phone: string): string {
-  const digits = onlyDigits(phone);
-  if (digits.startsWith('55')) return `+${digits}`;
-  return `+55${digits}`;
-}
-
 // ── Quote ─────────────────────────────────────────────────────────────────────
 
 interface UberQuoteResult {

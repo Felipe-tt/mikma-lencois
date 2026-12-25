@@ -2,7 +2,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 
-import { maskPhone, onlyDigits } from '@/lib/shared/masks';
+import { displayPhone } from '@/lib/shared/masks';
 import { courierCarColor, courierVehicleLabel } from '@/lib/shipping/carriers';
 import type { Order } from '@/types';
 
@@ -54,13 +54,6 @@ function useNow(ms: number) {
     };
   }, [ms]);
   return now;
-}
-
-// "+5547999990000" → "(47) 99999-0000"; número de fora do Brasil fica como veio.
-function formatPhone(raw: string): string {
-  const d = onlyDigits(raw);
-  const local = d.startsWith('55') && (d.length === 12 || d.length === 13) ? d.slice(2) : d.length <= 11 ? d : '';
-  return local ? maskPhone(local) : raw;
 }
 
 const hhmm = (iso: string) =>
@@ -326,7 +319,7 @@ export function UberTracking({ delivery, audience, addressLabel }: Props) {
                 {delivery.courierPlate}
               </p>
             )}
-            {callPhone && <p className="tabular-nums mt-0.5 text-[12px] text-mid">{formatPhone(callPhone)}</p>}
+            {callPhone && <p className="tabular-nums mt-0.5 text-[12px] text-mid">{displayPhone(callPhone)}</p>}
             {callPin && (
               <p className="tabular-nums text-[11.5px] text-faint">
                 Código {callPin.replace(/(\d{4})(?=\d)/g, '$1 ')}, digitado sozinho

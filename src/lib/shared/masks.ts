@@ -41,6 +41,12 @@ export function displayPhone(v: string): string {
   return (d.length === 10 || d.length === 11) && d[0] !== '0' ? maskPhone(d) : v.trim();
 }
 
+/** Telefone no formato E.164 (+55...), o que a Uber pede. */
+export function toE164Phone(v: string): string {
+  const d = onlyDigits(v);
+  return d.startsWith('55') ? `+${d}` : `+55${d}`;
+}
+
 /** Extrai só dígitos */
 export function onlyDigits(v: string): string {
   return v.replace(/\D/g, '');

@@ -11,12 +11,11 @@ import { coletaComCustos, custosDaColeta, custosTrocaRef } from '@/lib/returns/c
 import type { ColetaUber } from '@/lib/returns/returnSteps';
 import type { CustosTroca } from '@/lib/returns/types';
 import { getSettings } from '@/lib/settings/settings';
-import { onlyDigits } from '@/lib/shared/masks';
+import { onlyDigits, toE164Phone } from '@/lib/shared/masks';
 import { productWeights } from '@/lib/shipping/productWeights';
 import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import {
   buildUberAddress,
-  formatPhone,
   uberCancelDelivery,
   uberCreateDelivery,
   uberDirectConfigured,
@@ -158,11 +157,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
         quoteId: quote.quoteId,
         pickupName: order.customerName || (user.name as string | undefined) || 'Cliente',
         pickupAddress,
-        pickupPhoneNumber: formatPhone(phone),
+        pickupPhoneNumber: toE164Phone(phone),
         pickupNotes: `Buscar pacote de troca do pedido ${short} da ${settings.storeName || 'Mikma Lençóis'}.`,
         dropoffName: settings.storeName || 'Mikma Lençóis',
         dropoffAddress,
-        dropoffPhoneNumber: formatPhone(settings.storePhone || ''),
+        dropoffPhoneNumber: toE164Phone(settings.storePhone || ''),
         dropoffNotes: `Troca do pedido ${short}.`,
         manifestItems: devolucao.items.map(i => ({
           name: i.productName.slice(0, 80),

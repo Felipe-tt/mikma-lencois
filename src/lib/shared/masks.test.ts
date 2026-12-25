@@ -11,6 +11,7 @@ import {
   isValidCep,
   isValidPhone,
   displayPhone,
+  toE164Phone,
 } from './masks';
 
 describe('maskCep', () => {
@@ -108,5 +109,15 @@ describe('displayPhone', () => {
   it('número estranho fica como veio', () => {
     expect(displayPhone('0800 123 456')).toBe('0800 123 456');
     expect(displayPhone(' 1234 ')).toBe('1234');
+  });
+});
+
+describe('toE164Phone', () => {
+  it('põe o +55 uma vez só', () => {
+    expect(toE164Phone('(47) 99999-0000')).toBe('+5547999990000');
+    expect(toE164Phone('+55 47 99999-0000')).toBe('+5547999990000');
+  });
+  it('volta para a tela com displayPhone', () => {
+    expect(displayPhone(toE164Phone('47999990000'))).toBe('(47) 99999-0000');
   });
 });
