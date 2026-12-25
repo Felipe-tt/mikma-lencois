@@ -95,6 +95,20 @@ const eslintConfig = [
       // `typeof import('x')` segue liberado: é o jeito do vi.importActual e
       // do import dinâmico tipado (lazyDb, niimbot).
       '@typescript-eslint/consistent-type-imports': ['error', { disallowTypeAnnotations: false }],
+      // Variável, import ou tipo sem uso é erro. Argumento antes do último
+      // usado pode ficar (assinatura de callback); `_` na frente marca o que
+      // é ignorado de propósito.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          args: 'after-used',
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+          destructuredArrayIgnorePattern: '^_',
+          ignoreRestSiblings: true,
+        },
+      ],
     },
   },
   // Por último: desliga as regras de estilo que o Prettier já decide.

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/app/**/{page,layout,route,loading,error,not-found,template,default,global-error,opengraph-image,icon,sitemap,robots,manifest}.{ts,tsx}",
+    "src/instrumentation*.ts",
+    "sentry.*.config.ts",
+    "scripts/**/*.mjs",
+    "workers/**/*.{ts,js,mjs}",
+    "e2e/**/*.{ts,mjs}",
+    "*.test.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx,mjs,js,css}",
+    "e2e/**/*.{ts,mjs}",
+    "scripts/**/*.mjs",
+    "workers/**/*.{ts,js,mjs}",
+    "*.ts"
+  ],
+  "ignoreExportsUsedInFile": false,
+  "ignoreDependencies": ["node-gyp", "xsd-schema-validator", "server-only", "axe-core", "axios", "libxmljs2"],
+  "ignoreBinaries": ["gcloud", "funzip"],
+  "ignoreIssues": {
+    "src/lib/orders/relatorio.ts": ["exports"]
+  }
+}
