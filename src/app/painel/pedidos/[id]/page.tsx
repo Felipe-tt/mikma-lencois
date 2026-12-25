@@ -64,7 +64,7 @@ export default function PanelOrderDetail({ params }: { params: Promise<{ id: str
         </p>
         <Link
           href="/painel/pedidos"
-          className="btn-outline mt-4 inline-flex min-h-11 items-center px-5 text-[15px] sm:text-[12px]"
+          className="btn-outline mt-4 inline-flex min-h-12 items-center px-5 text-[15px] sm:text-[12px]"
         >
           Ver todos os pedidos
         </Link>

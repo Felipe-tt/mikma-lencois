@@ -193,7 +193,7 @@ export function PrintView({ pecas, titulo, onVoltar }: { pecas: Piece[]; titulo:
                 type="button"
                 onClick={() => printPieces([i])}
                 disabled={printing}
-                className="border border-mist h-11 rounded-full text-[15px] font-semibold text-ink transition-colors hover:bg-warm hover:text-ink disabled:opacity-50 sm:text-[14px]"
+                className="border border-mist h-12 rounded-full text-[15px] font-semibold text-ink transition-colors hover:bg-warm hover:text-ink disabled:opacity-50 sm:text-[14px]"
               >
                 Imprimir só esta
               </button>

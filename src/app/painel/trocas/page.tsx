@@ -321,7 +321,7 @@ export default function ReturnsPage() {
             type="button"
             onClick={() => setFilter(f.key)}
             aria-pressed={filter === f.key}
-            className={`border flex min-h-11 shrink-0 items-center gap-1.5 px-3.5 py-1.5 text-[15px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] sm:text-[13px] ${filter === f.key ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm'} rounded-full`}
+            className={`border flex min-h-12 shrink-0 items-center gap-1.5 px-3.5 py-1.5 text-[15px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] sm:text-[13px] ${filter === f.key ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm'} rounded-full`}
           >
             {f.label} {counts[f.key] ? <span className="opacity-60">({counts[f.key]})</span> : null}
           </button>
@@ -342,7 +342,7 @@ export default function ReturnsPage() {
             <button
               type="button"
               onClick={() => setFilter('todas')}
-              className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[12.5px]"
+              className="border border-mist mt-4 inline-flex min-h-12 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[12.5px]"
             >
               Ver todas
             </button>
@@ -399,7 +399,7 @@ export default function ReturnsPage() {
             setPageSize(n => n + PAGE);
           }}
           disabled={loadingMore}
-          className="border border-mist bg-paper mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.99] disabled:opacity-60 sm:text-[12px]"
+          className="border border-mist bg-paper mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.99] disabled:opacity-60 sm:text-[12px]"
         >
           {loadingMore ? (
             <>

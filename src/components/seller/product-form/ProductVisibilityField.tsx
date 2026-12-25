@@ -6,7 +6,7 @@ import type { ProductFormModel } from './productForm';
 export function ProductVisibilityField({ f }: { f: ProductFormModel }) {
   const { isEdit, active, setActive } = f;
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3">
+    <label className="flex min-h-12 cursor-pointer items-center gap-3">
       <Checkbox checked={active} onChange={e => setActive(e.target.checked)} />
       <span className="text-[15px] text-ink sm:text-sm">
         {isEdit ? 'Mostrar na loja' : 'Mostrar na loja assim que salvar'}{' '}

@@ -88,7 +88,7 @@ export function ProductTypeField({ f }: { f: ProductFormModel }) {
                     setFronhaOverride(null);
                     setFronhaOpen(false);
                   }}
-                  className="mt-1 block min-h-11 text-[15px] font-semibold text-clay underline underline-offset-2 sm:mt-0 sm:ml-1 sm:inline sm:min-h-0 sm:text-[11.5px]"
+                  className="mt-1 block min-h-12 text-[15px] font-semibold text-clay underline underline-offset-2 sm:mt-0 sm:ml-1 sm:inline sm:min-h-0 sm:text-[11.5px]"
                 >
                   Voltar ao padrão
                 </button>

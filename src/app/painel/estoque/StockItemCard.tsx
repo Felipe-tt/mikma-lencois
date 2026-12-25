@@ -84,7 +84,7 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
           <button
             onClick={() => setExpandedId(item.id)}
             disabled={busy}
-            className="col-span-2 -mb-1 flex min-h-11 items-center justify-center gap-1 text-[15px] font-semibold text-clay-d transition-colors hover:text-ink disabled:opacity-50 sm:text-[13px] dark:text-clay"
+            className="col-span-2 -mb-1 flex min-h-12 items-center justify-center gap-1 text-[15px] font-semibold text-clay-d transition-colors hover:text-ink disabled:opacity-50 sm:text-[13px] dark:text-clay"
           >
             Vendeu ou chegou mais de 1? Corrigir o número
           </button>
@@ -186,7 +186,7 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
               <a
                 href={`/painel/estoque/pecas?etiquetar=${encodeURIComponent(item.id)}`}
                 aria-label={`Gerar etiqueta, ${item.productName}, ${variantLabel(item.variant)}`}
-                className="-my-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink sm:text-[12px]"
+                className="-my-2 inline-flex min-h-12 items-center gap-1 rounded-full px-2 text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink sm:text-[12px]"
               >
                 <IconPrint size={12} /> Gerar etiqueta
               </a>
@@ -213,7 +213,7 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
                         <button
                           onClick={() => undoLast(item)}
                           disabled={busy}
-                          className="-my-3 min-h-11 px-1 text-red-700 underline disabled:opacity-50"
+                          className="-my-3 min-h-12 px-1 text-red-700 underline disabled:opacity-50"
                         >
                           Desfazer
                         </button>

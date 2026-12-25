@@ -51,7 +51,7 @@ export function DraftsStep({ f }: { f: CsvImportModel }) {
             <button
               onClick={deleteAllDrafts}
               disabled={deletingAll}
-              className="flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-faint hover:text-red-600 disabled:opacity-50 sm:text-[12px]"
+              className="flex min-h-12 items-center gap-1.5 text-[15px] font-semibold text-faint hover:text-red-600 disabled:opacity-50 sm:text-[12px]"
             >
               <IconTrash size={15} /> {deletingAll ? 'Apagando...' : 'Apagar todos os rascunhos'}
             </button>
@@ -320,7 +320,7 @@ export function DraftsStep({ f }: { f: CsvImportModel }) {
                   <button
                     onClick={() => deleteDraft(d.id)}
                     disabled={busy}
-                    className="flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-faint hover:text-red-600 sm:text-[12px]"
+                    className="flex min-h-12 items-center gap-1.5 text-[15px] font-semibold text-faint hover:text-red-600 sm:text-[12px]"
                   >
                     <IconTrash size={15} /> Apagar rascunho
                   </button>

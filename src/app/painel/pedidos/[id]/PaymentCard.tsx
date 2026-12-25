@@ -104,7 +104,7 @@ export function PaymentCard({ f }: { f: OrderPageModel }) {
         <div className="border-b border-warm py-2.5">
           <button
             onClick={() => copy(order.payment.method === 'pix' ? order.payment.pixCopyPaste! : '', 'pix')}
-            className="border border-mist min-h-11 w-full rounded-xl text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
+            className="border border-mist min-h-12 w-full rounded-xl text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
           >
             {copied === 'pix' ? 'Código PIX copiado!' : 'Copiar código PIX para mandar ao cliente'}
           </button>

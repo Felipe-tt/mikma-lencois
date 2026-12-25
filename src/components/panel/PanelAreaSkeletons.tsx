@@ -201,7 +201,7 @@ export function ReturnsSkeleton() {
       </div>
       <div className="mb-5 flex flex-wrap gap-2">
         {[64, 100, 96, 104].map(w => (
-          <div key={w} className="skeleton h-11 rounded-full bg-mist/70" style={{ width: w }} />
+          <div key={w} className="skeleton h-12 rounded-full bg-mist/70" style={{ width: w }} />
         ))}
       </div>
       <ReturnsListSkeleton />

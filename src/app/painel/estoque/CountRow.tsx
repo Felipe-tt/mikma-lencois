@@ -58,7 +58,7 @@ export function CountRow({ f, item, idx }: { f: StockModel; item: InventoryItem;
             } else document.getElementById('salvar-contagem')?.focus();
           }}
           onChange={e => setCountDraft(d => ({ ...d, [item.id]: Number(e.target.value) }))}
-          className="border-mist bg-white tabular-nums h-11 w-14 border-y text-center font-bold text-ink focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
+          className="border-mist bg-white tabular-nums h-12 w-14 border-y text-center font-bold text-ink focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
         />
         <button
           type="button"

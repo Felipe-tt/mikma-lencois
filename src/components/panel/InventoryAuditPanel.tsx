@@ -106,7 +106,7 @@ export function InventoryAuditPanel() {
         <button
           onClick={run}
           disabled={running || fixing}
-          className="border border-mist bg-white flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink disabled:opacity-50 sm:text-[13px] dark:bg-warm"
+          className="border border-mist bg-white flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink disabled:opacity-50 sm:text-[13px] dark:bg-warm"
         >
           <IconListCheck size={13} />
           {running ? 'Verificando…' : 'Verificar agora'}

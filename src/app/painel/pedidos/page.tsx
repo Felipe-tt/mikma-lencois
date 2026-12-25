@@ -370,7 +370,7 @@ export default function PanelOrders() {
           </p>
           <button
             onClick={() => setFilter('enviar')}
-            className="min-h-11 shrink-0 rounded-full bg-clay px-4 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay-d active:scale-[0.96] sm:text-[14px]"
+            className="min-h-12 shrink-0 rounded-full bg-clay px-4 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay-d active:scale-[0.96] sm:text-[14px]"
           >
             Ver quais
           </button>

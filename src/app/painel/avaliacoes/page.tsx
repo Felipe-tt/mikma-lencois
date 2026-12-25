@@ -87,7 +87,7 @@ export default function ReviewsPage() {
           <button
             type="button"
             onClick={() => setNotice('')}
-            className="min-h-11 shrink-0 rounded-lg px-3 text-[15px] font-medium opacity-75 hover:opacity-100 sm:text-[13px]"
+            className="min-h-12 shrink-0 rounded-lg px-3 text-[15px] font-medium opacity-75 hover:opacity-100 sm:text-[13px]"
           >
             Fechar
           </button>
@@ -135,7 +135,7 @@ export default function ReviewsPage() {
                 <Link
                   href={`/produtos/${r.productId}`}
                   target="_blank"
-                  className="-my-1 inline-flex min-h-11 items-center text-[15px] font-semibold text-clay-d hover:text-clay sm:text-[13px] dark:text-clay"
+                  className="-my-1 inline-flex min-h-12 items-center text-[15px] font-semibold text-clay-d hover:text-clay sm:text-[13px] dark:text-clay"
                 >
                   Ver o produto na loja
                 </Link>
@@ -144,7 +144,7 @@ export default function ReviewsPage() {
                 type="button"
                 onClick={() => remove(r)}
                 disabled={busyId === r.id}
-                className="min-h-11 shrink-0 rounded-lg px-3 text-[15px] font-semibold text-red-700 transition-[background-color,color,transform] duration-150 hover:bg-red-50 hover:text-red-700 active:scale-[0.97] disabled:opacity-50 sm:text-[13px]"
+                className="min-h-12 shrink-0 rounded-lg px-3 text-[15px] font-semibold text-red-700 transition-[background-color,color,transform] duration-150 hover:bg-red-50 hover:text-red-700 active:scale-[0.97] disabled:opacity-50 sm:text-[13px]"
               >
                 {busyId === r.id ? 'Apagando…' : 'Apagar'}
               </button>
@@ -157,7 +157,7 @@ export default function ReviewsPage() {
         <button
           type="button"
           onClick={() => setPageSize(n => n + PAGE)}
-          className="border border-mist bg-paper mt-4 min-h-11 w-full rounded-xl text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink sm:text-[12px]"
+          className="border border-mist bg-paper mt-4 min-h-12 w-full rounded-xl text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink sm:text-[12px]"
         >
           Carregar mais avaliações
         </button>

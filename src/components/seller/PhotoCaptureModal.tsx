@@ -223,7 +223,7 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
               </div>
             </label>
 
-            <label className="flex min-h-11 cursor-pointer items-center text-[15px] text-white/80 underline underline-offset-2 hover:text-white sm:min-h-0 sm:text-xs sm:text-white/60">
+            <label className="flex min-h-12 cursor-pointer items-center text-[15px] text-white/80 underline underline-offset-2 hover:text-white sm:min-h-0 sm:text-xs sm:text-white/60">
               <input
                 ref={galleryRef}
                 type="file"

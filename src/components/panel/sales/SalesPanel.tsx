@@ -58,7 +58,7 @@ export function SalesPanel({ aoVivo, dia, hoje }: Props) {
           <button
             type="button"
             onClick={v.tentarDeNovo}
-            className="btn-outline mt-4 min-h-11 !rounded-full px-5 text-[15px]"
+            className="btn-outline mt-4 min-h-12 !rounded-full px-5 text-[15px]"
           >
             Tentar de novo
           </button>
@@ -156,7 +156,7 @@ export function SalesPanel({ aoVivo, dia, hoje }: Props) {
                 <button
                   type="button"
                   onClick={() => v.irPara(currentPeriod)}
-                  className="min-h-11 w-full rounded-lg px-2 text-[15px] font-semibold text-clay hover:text-clay-d sm:ml-auto sm:w-auto sm:text-[14px]"
+                  className="min-h-12 w-full rounded-lg px-2 text-[15px] font-semibold text-clay hover:text-clay-d sm:ml-auto sm:w-auto sm:text-[14px]"
                 >
                   Voltar para {isYear ? 'este ano' : 'este mês'}
                 </button>
@@ -173,7 +173,7 @@ export function SalesPanel({ aoVivo, dia, hoje }: Props) {
               <button
                 type="button"
                 onClick={v.tentarDeNovo}
-                className="min-h-11 font-semibold text-clay hover:text-clay-d"
+                className="min-h-12 font-semibold text-clay hover:text-clay-d"
               >
                 Tentar de novo
               </button>

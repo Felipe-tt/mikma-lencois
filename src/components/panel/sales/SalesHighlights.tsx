@@ -177,7 +177,7 @@ export function Highlights({ pedidos, fatias, resumo, periodo, ehAtual, ultima, 
               href={WHATSAPP}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-outline mt-3 inline-flex min-h-11 items-center gap-2 !rounded-full px-4 text-[15px]"
+              className="btn-outline mt-3 inline-flex min-h-12 items-center gap-2 !rounded-full px-4 text-[15px]"
             >
               Mandar no WhatsApp
               <IconArrowRight size={15} />

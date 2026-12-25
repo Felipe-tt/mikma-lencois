@@ -113,7 +113,7 @@ export function ConversationList({ f }: { f: Mailbox }) {
                 setPageSize(n => n + PAGE);
               }}
               disabled={loadingMore}
-              className="border border-mist inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-60 sm:text-[12px]"
+              className="border border-mist inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-60 sm:text-[12px]"
             >
               {loadingMore ? (
                 <>

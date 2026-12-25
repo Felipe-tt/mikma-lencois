@@ -157,7 +157,7 @@ export function PreviewButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="-my-2 flex min-h-11 shrink-0 items-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-clay transition-colors hover:text-ink sm:text-[12px]"
+      className="-my-2 flex min-h-12 shrink-0 items-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-clay transition-colors hover:text-ink sm:text-[12px]"
     >
       <svg
         aria-hidden="true"
