@@ -9,7 +9,7 @@ import { retentativaNfe } from '@/lib/nfe/retentativa';
 import { issueNfe, nfeField, retryNfePassageira, syncNfe, warnStaleNfeErrors } from '@/lib/nfe/service';
 import type { NfeRecord } from '@/lib/nfe/types';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 
 const PAID = new Set(['paid', 'preparing', 'shipped', 'delivered']);
 const BACKLOG_MS = 3 * 24 * 60 * 60 * 1000;

@@ -10,7 +10,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { verifyAuth, tooManyRequests } from '@/lib/platform/security';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 
 // Publica um rascunho como produto de verdade (mesma forma que a criação
 // manual em /painel/produtos/novo): 1 produto com 1 variante. Se o

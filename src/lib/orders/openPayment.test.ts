@@ -17,7 +17,7 @@ vi.mock('@/lib/platform/rateLimit', () => ({
   rateLimit: (...a: unknown[]) => rateLimit(...(a as [])),
   rateLimitRetryAfter: () => 60_000,
 }));
-vi.mock('@/lib/settings', () => ({
+vi.mock('@/lib/settings/settings', () => ({
   getSettingsNow: async () => ({ settings: { abacatePaySandboxMode: true }, pausedNotice: await getPauseNoticeNow() }),
 }));
 vi.mock('@/lib/auth/guestGuard', () => ({ guardGuestPayment: async () => null }));

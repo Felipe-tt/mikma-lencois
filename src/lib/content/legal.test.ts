@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import type { StoreSettings } from '@/lib/storeSettings';
+import type { StoreSettings } from '@/lib/settings/storeSettings';
 
 import { LEGAL_PAGES, LEGAL_UPDATED_LABEL, LEGAL_VERSION, storeIdentity } from './legal';
 

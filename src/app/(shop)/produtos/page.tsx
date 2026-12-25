@@ -9,7 +9,7 @@ import { getCatalog } from '@/lib/catalog/catalog';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { searchCatalog } from '@/lib/catalog/productSearch';
 import { catalogIndexing, shareMeta } from '@/lib/content/seo';
-import { getStoreSettings } from '@/lib/settings';
+import { getStoreSettings } from '@/lib/settings/settings';
 import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/shipping/packageContents';
 import type { Product } from '@/types';
 

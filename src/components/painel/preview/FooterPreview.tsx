@@ -2,7 +2,7 @@
 
 import { parseBusinessHours, getOpenStatus } from '@/lib/content/businessHours';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
-import type { StoreSettings } from '@/lib/storeSettings';
+import type { StoreSettings } from '@/lib/settings/storeSettings';
 
 /** Espelha src/components/layout/Footer.tsx */
 export function FooterPreview({ s }: { s: StoreSettings }) {

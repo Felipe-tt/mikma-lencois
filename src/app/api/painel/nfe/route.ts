@@ -8,7 +8,7 @@ import { CertificateError, certificateInfo, removeCertificate, saveCertificate }
 import { nfeConfigFrom } from '@/lib/nfe/config';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireAdmin, validateBody, tooManyRequests } from '@/lib/platform/security';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 
 /**
  * Certificado digital A1 da nota fiscal (só admin).

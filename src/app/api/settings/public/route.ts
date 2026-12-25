@@ -3,8 +3,8 @@ import { NextResponse, connection } from 'next/server';
 import { googleUrl } from '@/lib/content/googleProfile';
 import { storeLink } from '@/lib/content/storeLinks';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
-import type { PublicSettings } from '@/lib/publicSettings';
-import { getSettings, getPauseNoticeNow, withPublicOffer } from '@/lib/settings';
+import type { PublicSettings } from '@/lib/settings/publicSettings';
+import { getSettings, getPauseNoticeNow, withPublicOffer } from '@/lib/settings/settings';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
 
 // Expõe apenas campos públicos (sem dados sensíveis de logística/admin)

@@ -3,7 +3,7 @@ import { createHmac } from 'crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminAuth: {}, adminDb: {} }));
-vi.mock('@/lib/settings', () => ({ getSettings: async () => ({}) }));
+vi.mock('@/lib/settings/settings', () => ({ getSettings: async () => ({}) }));
 
 const { nfeDocToken, checkDocToken } = await import('./service');
 

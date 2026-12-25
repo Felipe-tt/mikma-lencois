@@ -9,7 +9,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 import {
   buildPrePostagem,
   cancelPrePostagem,

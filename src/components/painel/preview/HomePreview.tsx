@@ -1,6 +1,6 @@
 'use client';
 
-import type { StoreSettings } from '@/lib/storeSettings';
+import type { StoreSettings } from '@/lib/settings/storeSettings';
 
 /**
  * Espelha o markup real de src/components/layout/Header.tsx (topbar)

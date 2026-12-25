@@ -8,7 +8,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { cardEnv, type CardEnv } from '@/lib/payments/savedCards';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { tooManyRequests, verifyAuth } from '@/lib/platform/security';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 
 /**
  * Porta das rotas de cartões salvos: login conferido e confiável (com a

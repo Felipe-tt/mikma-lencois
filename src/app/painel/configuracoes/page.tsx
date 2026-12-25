@@ -42,7 +42,7 @@ import { CATIV_SN, NFE_DEFAULTS, percent } from '@/lib/nfe/config';
 import { DEFAULT_MAX_RESERVED_UNITS, MAX_RESERVED_UNITS_CAP, maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { cardMinCents } from '@/lib/payments/orderPricing';
 import { callApi } from '@/lib/platform/callApi';
-import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/storeSettings';
+import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/settings/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';
 
 type Tab = 'loja' | 'vitrine' | 'produto' | 'entrega' | 'fiscal' | 'equipe';

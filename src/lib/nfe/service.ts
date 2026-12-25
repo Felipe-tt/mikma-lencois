@@ -5,7 +5,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { withPii } from '@/lib/platform/piiCrypto';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 import { foldText } from '@/lib/text';
 
 import { loadCertificate } from './certificate';

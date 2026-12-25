@@ -8,7 +8,7 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, validateBody, tooManyRequests } from '@/lib/platform/security';
 import { devolvidosSchema, novosSchema } from '@/lib/returns/novosSchema';
 import { calcularTroca } from '@/lib/returns/reenvio';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 import type { Order } from '@/types';
 
 /**

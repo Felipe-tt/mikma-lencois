@@ -21,7 +21,7 @@ import { RESERVED_UNITS_CODE, reservedUnitsMessage, unitsOf } from '@/lib/orders
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
 import { computeProductsCents, validateCoupon } from '@/lib/payments/orderPricing';
 import { isValidCart } from '@/lib/platform/security';
-import type { getSettings } from '@/lib/settings';
+import type { getSettings } from '@/lib/settings/settings';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
 import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';
 import type { Coupon, ProductVariant } from '@/types';

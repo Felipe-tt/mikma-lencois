@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { nfeConfigFrom } from '@/lib/nfe/config';
 import { runContabil } from '@/lib/nfe/contabilidade';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 
 /**
  * GET /api/cron/nfe-contabilidade (uma vez por dia): no começo do mês manda

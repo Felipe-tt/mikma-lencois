@@ -1,5 +1,5 @@
 import { storeWhatsapp } from '@/lib/content/whatsapp';
-import type { StoreSettings } from '@/lib/storeSettings';
+import type { StoreSettings } from '@/lib/settings/storeSettings';
 
 /**
  * Data da última atualização material dos documentos legais (AAAA-MM-DD).

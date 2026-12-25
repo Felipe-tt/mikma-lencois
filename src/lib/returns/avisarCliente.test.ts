@@ -17,7 +17,7 @@ vi.mock('@/lib/firebase/admin', () => ({
 }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => 'del' } }));
 vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }));
-vi.mock('@/lib/settings', () => ({ getSettings: vi.fn() }));
+vi.mock('@/lib/settings/settings', () => ({ getSettings: vi.fn() }));
 
 beforeAll(() => {
   process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');

@@ -9,7 +9,7 @@ import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { coletaComCustos, custosDaColeta, custosTrocaRef, type CustosTroca } from '@/lib/returns/custosTroca';
 import type { ColetaUber } from '@/lib/returns/returnSteps';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 import { productWeights } from '@/lib/shipping/productWeights';
 import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import {

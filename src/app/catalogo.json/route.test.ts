@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { withStoreDefaults } from '@/lib/storeSettings';
+import { withStoreDefaults } from '@/lib/settings/storeSettings';
 
 const product = {
   id: 'lencol-casal',
@@ -22,7 +22,7 @@ vi.mock('@/lib/catalog/agentCatalog', () => ({
   brl: (c: number) => (c / 100).toFixed(2),
   SITE_URL: 'https://mikma.com.br',
 }));
-vi.mock('@/lib/settings', () => ({
+vi.mock('@/lib/settings/settings', () => ({
   getSettings: async () => withStoreDefaults({}),
   getPauseNoticeNow: async () => paused,
 }));

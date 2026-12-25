@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 import { BrandLogo } from '@/components/BrandLogo';
 import { NotFoundSearch } from '@/components/NotFoundSearch';
-import { getStoreSettings } from '@/lib/settings';
+import { getStoreSettings } from '@/lib/settings/settings';
 
 export const metadata: Metadata = {
   title: 'Página não encontrada',

@@ -8,8 +8,9 @@ vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore'
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 const pausedNotice = vi.fn((): string | null => null);
-vi.mock('@/lib/settings', async () => {
-  const { STORE_DEFAULTS } = await vi.importActual<typeof import('@/lib/storeSettings')>('@/lib/storeSettings');
+vi.mock('@/lib/settings/settings', async () => {
+  const { STORE_DEFAULTS } =
+    await vi.importActual<typeof import('@/lib/settings/storeSettings')>('@/lib/settings/storeSettings');
   // Sem desconto PIX: o total é produtos + frete.
   return {
     getSettingsNow: async () => ({

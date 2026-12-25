@@ -9,7 +9,7 @@ import { abacatePayKey } from '@/lib/payments/abacatepayApi';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { tooManyRequests } from '@/lib/platform/security';
-import { getSettingsNow } from '@/lib/settings';
+import { getSettingsNow } from '@/lib/settings/settings';
 
 type Settings = Awaited<ReturnType<typeof getSettingsNow>>['settings'];
 

@@ -7,7 +7,7 @@ import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { readPii } from '@/lib/platform/piiCrypto';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 import { cancelPrePostagem, createPrePostagem, CorreiosError, remetenteFrom } from '@/lib/shipping/correiosPrepostagem';
 import { buildReversa, reversaProblems, type ReversaInfo } from '@/lib/shipping/correiosReversa';
 import { unitWeightKg } from '@/lib/shipping/shippingPricing';

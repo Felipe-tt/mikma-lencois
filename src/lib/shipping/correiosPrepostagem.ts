@@ -9,10 +9,10 @@
  * pedir o rótulo (200 com `idRecibo`), baixar (`{ nome, dados }`, PDF em
  * base64) e cancelar (`resultadoCancelamento`).
  */
+import type { StoreSettings } from '@/lib/settings/storeSettings';
 import { correiosBearer, dropCorreiosToken } from '@/lib/shipping/correiosContrato';
 import { correiosFetch } from '@/lib/shipping/correiosFetch';
 import { packageFor } from '@/lib/shipping/shippingPricing';
-import type { StoreSettings } from '@/lib/storeSettings';
 import type { Address, Order } from '@/types';
 
 const API = 'https://api.correios.com.br/prepostagem/v1/prepostagens';

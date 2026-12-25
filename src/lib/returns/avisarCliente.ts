@@ -5,7 +5,7 @@ import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildTrocaEmail, type AvisoTroca } from '@/lib/email/returnEmails';
 import { adminDb } from '@/lib/firebase/admin';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 import type { ReturnRequest } from '@/types';
 
 type Devolucao = ReturnRequest & {

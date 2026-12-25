@@ -9,7 +9,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 import { isManualDispatch } from '@/lib/shipping/carriers';
 import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import type { Order, OrderStatus, User } from '@/types';

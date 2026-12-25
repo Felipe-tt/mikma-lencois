@@ -4,7 +4,7 @@ import { read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/settings', () => ({
+vi.mock('@/lib/settings/settings', () => ({
   getSettings: vi.fn(async () => ({ nfeEnvironment: 'homologacao', defaultItemWeightKg: 1 })),
 }));
 

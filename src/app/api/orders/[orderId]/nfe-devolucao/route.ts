@@ -6,7 +6,7 @@ import { nfeConfigFrom } from '@/lib/nfe/config';
 import { issueNfeDevolucao, NfeError } from '@/lib/nfe/service';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 
 /**
  * POST /api/orders/[orderId]/nfe-devolucao (equipe): emite (ou continua) a

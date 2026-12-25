@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { withStoreDefaults } from '@/lib/storeSettings';
+import { withStoreDefaults } from '@/lib/settings/storeSettings';
 import type { Order } from '@/types';
 
 import { resetCorreiosToken } from './correiosContrato';

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import type { StoreSettings } from '@/lib/storeSettings';
+import type { StoreSettings } from '@/lib/settings/storeSettings';
 
 import { resetCorreiosToken } from './correiosContrato';
 import { assignRelativeTags, computeShippingOptions, packageFor, unitWeightKg } from './shippingPricing';

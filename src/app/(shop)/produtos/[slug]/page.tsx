@@ -20,8 +20,8 @@ import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/l
 import { adminDb } from '@/lib/firebase/admin';
 import { publicCardFees } from '@/lib/payments/gatewayFees';
 import { isDocId } from '@/lib/platform/docId';
-import { pauseNotice } from '@/lib/salesPause';
-import { getStoreSettings } from '@/lib/settings';
+import { pauseNotice } from '@/lib/settings/salesPause';
+import { getStoreSettings } from '@/lib/settings/settings';
 import { linesForProduct, packageContents, parseTable } from '@/lib/shipping/packageContents';
 import { serialize, publicProduct } from '@/lib/utils/serialize';
 import type { Product, InventoryItem, Review } from '@/types';

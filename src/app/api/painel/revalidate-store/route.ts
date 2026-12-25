@@ -6,7 +6,7 @@ import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
 import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
 import { readJson } from '@/lib/platform/body';
 import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
-import { clearSettingsCache } from '@/lib/settings';
+import { clearSettingsCache } from '@/lib/settings/settings';
 
 /**
  * Revalida as páginas públicas da loja (ISR) depois de uma mudança de

@@ -5,7 +5,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
 import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';
 

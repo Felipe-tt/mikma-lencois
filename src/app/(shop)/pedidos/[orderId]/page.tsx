@@ -40,7 +40,7 @@ import { orderBreakdown, type OrderBreakdownInput } from '@/lib/orders/orderBrea
 import { requestNewPix, type NewPix } from '@/lib/orders/requestNewPix';
 import { callApi } from '@/lib/platform/callApi';
 import { userMessage } from '@/lib/platform/userMessage';
-import { fetchPublicSettings } from '@/lib/publicSettings';
+import { fetchPublicSettings } from '@/lib/settings/publicSettings';
 import { toAddress, streetLine } from '@/lib/shipping/address';
 import { carrierName, trackingUrl, isCorreios } from '@/lib/shipping/carriers';
 import { formatCurrency, formatTs, formatTsDateTime } from '@/lib/utils/format';

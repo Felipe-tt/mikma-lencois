@@ -18,7 +18,7 @@ import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 import { fetchRoute, type RoutePoint } from '@/lib/shipping/routing';
 import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import { geocodeCep } from '@/lib/shipping/shippingPricing';

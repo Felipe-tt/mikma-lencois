@@ -13,8 +13,8 @@ import { getGoogleRating } from '@/lib/content/googleRating';
 import { storeIdentity } from '@/lib/content/legal';
 import { storeLink } from '@/lib/content/storeLinks';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
-import { pauseNotice } from '@/lib/salesPause';
-import { getStoreSettings } from '@/lib/settings';
+import { pauseNotice } from '@/lib/settings/salesPause';
+import { getStoreSettings } from '@/lib/settings/settings';
 
 // Prerender parcial (cacheComponents): o layout sai no HTML estático com as
 // configurações em cache (getStoreSettings). A checagem de manutenção "de

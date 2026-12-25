@@ -58,7 +58,7 @@ vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLi
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 vi.mock('@/lib/returns/avisarCliente', () => ({ avisarCliente: vi.fn(async () => {}) }));
-vi.mock('@/lib/settings', () => ({ getSettings: async () => ({}) }));
+vi.mock('@/lib/settings/settings', () => ({ getSettings: async () => ({}) }));
 vi.mock('@/lib/returns/reenvio', () => ({ calcularTroca: vi.fn() }));
 
 const pedir = () =>

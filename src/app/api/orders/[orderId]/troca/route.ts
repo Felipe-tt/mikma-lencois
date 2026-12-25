@@ -12,7 +12,7 @@ import { TROCA_FORA_DO_PRAZO, devolucaoPadrao, motivoFinal, opcoesDevolucao, ret
 import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { devolvidosSchema, novosSchema } from '@/lib/returns/novosSchema';
 import { calcularTroca } from '@/lib/returns/reenvio';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/lib/settings/settings';
 import type { Order, ReturnItem } from '@/types';
 
 /**

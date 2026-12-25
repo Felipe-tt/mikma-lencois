@@ -18,7 +18,7 @@ import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, getClientIp, tooManyRequests } from '@/lib/platform/security';
-import { getPauseNoticeNow, getSettings } from '@/lib/settings';
+import { getPauseNoticeNow, getSettings } from '@/lib/settings/settings';
 
 /** Mesmo prazo do cron expire-orders: depois disso o pedido é cancelado. */
 const ORDER_PAYMENT_WINDOW_MS = 48 * 60 * 60 * 1000;

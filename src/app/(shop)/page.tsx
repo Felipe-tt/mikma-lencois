@@ -11,8 +11,8 @@ import { getCatalog } from '@/lib/catalog/catalog';
 import { pickFeatured } from '@/lib/catalog/featuredPicks';
 import { parseHolidayHours } from '@/lib/content/businessHours';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
-import { pauseNotice } from '@/lib/salesPause';
-import { getStoreSettings } from '@/lib/settings';
+import { pauseNotice } from '@/lib/settings/salesPause';
+import { getStoreSettings } from '@/lib/settings/settings';
 import type { Product } from '@/types';
 
 // Prerender parcial: a página sai pronta do cache; o catálogo e as

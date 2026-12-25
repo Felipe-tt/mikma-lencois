@@ -4,7 +4,7 @@ import { CookiePreferencesButton } from '@/components/layout/CookiePreferencesBu
 import { LegalPage, A, B, Table, clause, contactClause, type LegalSection } from '@/components/legal/LegalPage';
 import { storeIdentity } from '@/lib/content/legal';
 import { shareMeta } from '@/lib/content/seo';
-import { getStoreSettings } from '@/lib/settings';
+import { getStoreSettings } from '@/lib/settings/settings';
 
 export const metadata = {
   title: 'Política de Cookies',

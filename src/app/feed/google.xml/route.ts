@@ -7,7 +7,7 @@ import { feedDescription, feedTitle } from '@/lib/catalog/feedText';
 import { escapeXml } from '@/lib/html';
 import { publicCardFees } from '@/lib/payments/gatewayFees';
 import { listedPriceCents } from '@/lib/payments/orderPricing';
-import { getSettings, getPauseNoticeNow } from '@/lib/settings';
+import { getSettings, getPauseNoticeNow } from '@/lib/settings/settings';
 import {
   linesForProduct,
   packageContents,

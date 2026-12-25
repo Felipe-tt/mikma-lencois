@@ -32,7 +32,7 @@ import { getStockUrgency } from '@/lib/inventory/stockUrgency';
 import { publicCardFees, type PublicCardFees } from '@/lib/payments/gatewayFees';
 import { cardMinCents, computePixDiscountCents, interestFreeHint } from '@/lib/payments/orderPricing';
 import { callApi } from '@/lib/platform/callApi';
-import { fetchPublicSettings } from '@/lib/publicSettings';
+import { fetchPublicSettings } from '@/lib/settings/publicSettings';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Cart, CartItem, Product } from '@/types';
 

@@ -8,7 +8,7 @@ vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore'
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const getPauseNoticeNow = vi.fn(async (): Promise<string | null> => null);
 const settings = { maxReservedUnitsPerCustomer: 30 };
-vi.mock('@/lib/settings', () => ({ getPauseNoticeNow, getSettings: async () => settings }));
+vi.mock('@/lib/settings/settings', () => ({ getPauseNoticeNow, getSettings: async () => settings }));
 vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
 const { POST } = await import('./route');
 

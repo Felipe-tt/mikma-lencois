@@ -5,11 +5,11 @@ import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
 import { adminDb, getAdminAppCheck } from '@/lib/firebase/admin';
 import { envPrivateKey, signRsaSha256Hex } from '@/lib/firebase/signer';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
+import { withStoreDefaults } from '@/lib/settings/storeSettings';
 import { checkCorreiosContrato } from '@/lib/shipping/correiosContrato';
 import { remetenteFrom, remetenteProblems } from '@/lib/shipping/correiosPrepostagem';
 import { packageFor } from '@/lib/shipping/shippingPricing';
 import { shippingQuoteCacheStats } from '@/lib/shipping/shippingQuoteCache';
-import { withStoreDefaults } from '@/lib/storeSettings';
 
 /**
  * GET /api/cron/health (com x-cron-secret): saúde do servidor para o

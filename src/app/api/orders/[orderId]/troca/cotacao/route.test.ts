@@ -6,7 +6,7 @@ vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirest
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@/lib/auth/loginTicket', () => ({ requireTrustedLogin: async () => null }));
-vi.mock('@/lib/settings', () => ({ getSettings: async () => ({}) }));
+vi.mock('@/lib/settings/settings', () => ({ getSettings: async () => ({}) }));
 vi.mock('@/lib/shipping/shippingPricing', async importOriginal => ({
   computeShippingOptions: vi.fn(async () => ({
     options: [

@@ -10,13 +10,13 @@ import 'server-only';
 
 import { nextDispatchWindow, parseBusinessHours } from '@/lib/content/businessHours';
 import { adminDb } from '@/lib/firebase/admin';
+import type { StoreSettings } from '@/lib/settings/storeSettings';
 import { quoteCorreiosContrato, correiosContratoConfigured } from '@/lib/shipping/correiosContrato';
 import { businessDaysUntil } from '@/lib/shipping/deliveryDate';
 import { freeShippingSuspended } from '@/lib/shipping/shippingLedger';
 import { cachedCarrierQuote } from '@/lib/shipping/shippingQuoteCache';
 import type { PackageDimensions, ShippingOption } from '@/lib/shipping/types';
 import { getUberToken, uberQuote, buildUberAddress, uberDirectConfigured } from '@/lib/shipping/uberDirect';
-import type { StoreSettings } from '@/lib/storeSettings';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

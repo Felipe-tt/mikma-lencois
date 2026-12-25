@@ -5,7 +5,7 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { cartCouponDiscountCents } from '@/lib/orders/cartCoupon';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { tooManyRequests, validateBody, getClientIp, isValidCart } from '@/lib/platform/security';
-import { getSettingsNow } from '@/lib/settings';
+import { getSettingsNow } from '@/lib/settings/settings';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
 import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';
 import { hasSecondFactor } from '@/lib/staff/staffMfa';

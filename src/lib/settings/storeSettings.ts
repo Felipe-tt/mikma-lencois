@@ -1,8 +1,8 @@
 // Shared between server (settings.ts) and client (configuracoes/page.tsx)
 // Must NOT be 'use client'
 
-import { DEFAULT_BUSINESS_HOURS } from './content/businessHours';
-import { GATEWAY_FEE_DEFAULTS } from './payments/gatewayFees';
+import { DEFAULT_BUSINESS_HOURS } from '@/lib/content/businessHours';
+import { GATEWAY_FEE_DEFAULTS } from '@/lib/payments/gatewayFees';
 
 export interface StoreSettings {
   storeName: string;

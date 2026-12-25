@@ -6,7 +6,7 @@ import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
 import { parseBusinessHours, WEEKDAYS } from '@/lib/content/businessHours';
 import { shareMeta, STORE_SUMMARY } from '@/lib/content/seo';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
-import { getStoreSettings } from '@/lib/settings';
+import { getStoreSettings } from '@/lib/settings/settings';
 
 // Sem isso a página herdava o título e a descrição da home.
 export async function generateMetadata(): Promise<Metadata> {

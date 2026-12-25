@@ -64,7 +64,7 @@ import { fetchMyPii, saveMyPii } from '@/lib/platform/pii.client';
 import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
 import { isCheckoutPath } from '@/lib/platform/scriptOrigins';
 import { userMessage } from '@/lib/platform/userMessage';
-import { fetchPublicSettings } from '@/lib/publicSettings';
+import { fetchPublicSettings } from '@/lib/settings/publicSettings';
 import { toAddress, streetLine, cityLine } from '@/lib/shipping/address';
 import { estimatedDate } from '@/lib/shipping/deliveryDate';
 import type { ShippingOption } from '@/lib/shipping/types';

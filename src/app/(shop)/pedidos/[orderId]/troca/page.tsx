@@ -18,10 +18,10 @@ import { variantLabel } from '@/lib/catalog/variantLabel';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { db } from '@/lib/firebase/db';
 import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
-import { fetchPublicSettings } from '@/lib/publicSettings';
 import { returnWindow } from '@/lib/returnRequest';
 import type { ColetaUber, DevolverPor, EtapaId } from '@/lib/returns/returnSteps';
 import { diasParaPostar, etapasDaTroca } from '@/lib/returns/returnSteps';
+import { fetchPublicSettings } from '@/lib/settings/publicSettings';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order, ReturnRequest } from '@/types';
 

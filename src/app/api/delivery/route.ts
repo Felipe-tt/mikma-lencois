@@ -23,6 +23,7 @@ import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, requireStaff, tooManyRequests, validateBody } from '@/lib/platform/security';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/settings/storeSettings';
 import { productWeights } from '@/lib/shipping/productWeights';
 import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import {
@@ -40,7 +41,6 @@ import {
 } from '@/lib/shipping/uberDirect';
 import { limparCorridaUber } from '@/lib/shipping/uberRideReset';
 import { staffName } from '@/lib/staff/staffName';
-import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
 

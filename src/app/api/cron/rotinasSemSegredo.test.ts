@@ -25,7 +25,7 @@ const confirmarTrocasPendentes = vi.fn(async () => ({ enviados: 1, erros: 0 }));
 vi.mock('@/lib/returns/avisarCliente', () => ({ confirmarTrocasPendentes }));
 const sendReviewReminders = vi.fn(async () => ({ sent: 0 }));
 vi.mock('@/lib/catalog/reviewReminders', () => ({ sendReviewReminders }));
-vi.mock('@/lib/settings', () => ({ getSettings: vi.fn(async () => ({})) }));
+vi.mock('@/lib/settings/settings', () => ({ getSettings: vi.fn(async () => ({})) }));
 vi.mock('@/lib/nfe/config', () => ({ nfeConfigFrom: () => ({}) }));
 const runContabil = vi.fn(async (..._a: unknown[]) => 'nada');
 vi.mock('@/lib/nfe/contabilidade', () => ({ runContabil }));

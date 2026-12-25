@@ -10,7 +10,7 @@ let trusted = true;
 vi.mock('@/lib/auth/loginTicket', () => ({
   requireTrustedLogin: async () => (trusted ? null : NextResponse.json({ error: 'login_check' }, { status: 403 })),
 }));
-vi.mock('@/lib/settings', () => ({ getSettings: vi.fn(async () => ({ abacatePaySandboxMode: false })) }));
+vi.mock('@/lib/settings/settings', () => ({ getSettings: vi.fn(async () => ({ abacatePaySandboxMode: false })) }));
 
 const { PATCH, DELETE } = await import('./route');
 

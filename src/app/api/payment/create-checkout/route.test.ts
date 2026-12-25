@@ -2,15 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { cardInstallmentTotalCents } from '@/lib/payments/orderPricing';
 import { rateLimit } from '@/lib/platform/rateLimit';
-import { STORE_DEFAULTS } from '@/lib/storeSettings';
+import { STORE_DEFAULTS } from '@/lib/settings/storeSettings';
 import { apiReq, paths, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
-vi.mock('@/lib/settings', async () => {
-  const { STORE_DEFAULTS } = await vi.importActual<typeof import('@/lib/storeSettings')>('@/lib/storeSettings');
+vi.mock('@/lib/settings/settings', async () => {
+  const { STORE_DEFAULTS } =
+    await vi.importActual<typeof import('@/lib/settings/storeSettings')>('@/lib/settings/storeSettings');
   return { getSettingsNow: async () => ({ settings: STORE_DEFAULTS, pausedNotice: null }) };
 });
 vi.mock('@/lib/shipping/shippingPricing', async () => ({
