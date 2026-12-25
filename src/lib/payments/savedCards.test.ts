@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 
-import { encryptPii } from './platform/piiCrypto';
+import { encryptPii } from '@/lib/platform/piiCrypto';
+
 import {
   cardAddressKey,
   cardAddressTag,

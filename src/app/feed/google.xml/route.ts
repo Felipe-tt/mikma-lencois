@@ -4,9 +4,9 @@ import { connection } from 'next/server';
 
 import { getAgentCatalog, brl, SITE_URL } from '@/lib/catalog/agentCatalog';
 import { feedDescription, feedTitle } from '@/lib/catalog/feedText';
-import { publicCardFees } from '@/lib/gatewayFees';
 import { escapeXml } from '@/lib/html';
-import { listedPriceCents } from '@/lib/orderPricing';
+import { publicCardFees } from '@/lib/payments/gatewayFees';
+import { listedPriceCents } from '@/lib/payments/orderPricing';
 import { getSettings, getPauseNoticeNow } from '@/lib/settings';
 import {
   linesForProduct,

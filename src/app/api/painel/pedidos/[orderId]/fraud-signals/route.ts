@@ -11,7 +11,7 @@ import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/secur
  * Detector de golpe do pedido (equipe). GET: avaliação gravada no pagamento
  * ou, para pedido sem avaliação, calculada na hora (sem gravar).
  * POST release: libera o envio de um pedido segurado; reassess: reavalia.
- * Critérios em src/lib/fraudSignals.ts (assessRisk).
+ * Critérios em src/lib/payments/fraudSignals.ts (assessRisk).
  */
 async function staff(req: NextRequest): Promise<{ uid: string; name: string } | NextResponse> {
   const decoded = await requireStaff(req);

@@ -17,7 +17,7 @@ import { toPublicReview } from '@/lib/catalog/reviews';
 import { summarizeReviews, type ReviewSummary } from '@/lib/catalog/reviewSummary';
 import { type PublicReview } from '@/lib/catalog/types';
 import { adminDb } from '@/lib/firebase/admin';
-import { publicCardFees } from '@/lib/gatewayFees';
+import { publicCardFees } from '@/lib/payments/gatewayFees';
 import { isDocId } from '@/lib/platform/docId';
 import { pauseNotice } from '@/lib/salesPause';
 import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/seo';

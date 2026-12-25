@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { cardInstallmentTotalCents } from '@/lib/orderPricing';
+import { cardInstallmentTotalCents } from '@/lib/payments/orderPricing';
 import { rateLimit } from '@/lib/platform/rateLimit';
 import { STORE_DEFAULTS } from '@/lib/storeSettings';
 import { apiReq, paths, read, resetDb, seed } from '@/test/fakeFirestore';
@@ -28,14 +28,14 @@ const confirmOrderPaid = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/confirmPayment', () => ({ confirmOrderPaid }));
 const recordCardDecline = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/risk', () => ({ recordCardDecline }));
-vi.mock('@/lib/savedCardAlert', () => ({ notifyCardSaved: vi.fn(async () => {}) }));
+vi.mock('@/lib/payments/savedCardAlert', () => ({ notifyCardSaved: vi.fn(async () => {}) }));
 type Charge = { ok: true; data: Record<string, unknown> } | { ok: false; status: number; error: string };
 const createCardCharge = vi.fn(async (..._a: unknown[]): Promise<Charge> => ({
   ok: true,
   data: { id: 'char_card_1', status: 'APPROVED', lastFour: '4242' },
 }));
-vi.mock('@/lib/abacatepayApi', async () => ({
-  ...(await vi.importActual<object>('@/lib/abacatepayApi')),
+vi.mock('@/lib/payments/abacatepayApi', async () => ({
+  ...(await vi.importActual<object>('@/lib/payments/abacatepayApi')),
   createCardCharge,
 }));
 const { POST } = await import('./route');

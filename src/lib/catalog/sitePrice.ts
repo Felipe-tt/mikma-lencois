@@ -3,7 +3,7 @@
  * do PIX (se a loja repassa) e, se quiser, final ",90" para o preço
  * parecer escolhido (103,95 vira 104,90). Tudo em centavos.
  */
-import { type GatewayFeeSettings, pixFeeInPriceCents } from '@/lib/gatewayFees';
+import { type GatewayFeeSettings, pixFeeInPriceCents } from '@/lib/payments/gatewayFees';
 
 export type SitePriceRounding = 'exato' | '90';
 

@@ -2,7 +2,6 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { archiveOrderProduct } from '@/lib/abacatepayApi';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout';
@@ -13,6 +12,7 @@ import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { paidReplacement } from '@/lib/orders/replacedOrder';
 import { syncOrderPayment } from '@/lib/orders/syncPayment';
+import { archiveOrderProduct } from '@/lib/payments/abacatepayApi';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
 
 // ── Timings ────────────────────────────────────────────────────────────────────

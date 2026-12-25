@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { publicCardFees } from '@/lib/gatewayFees';
-import { interestFreeHint } from '@/lib/orderPricing';
+import { publicCardFees } from '@/lib/payments/gatewayFees';
+import { interestFreeHint } from '@/lib/payments/orderPricing';
 import { productOfferJsonLd } from '@/lib/seo';
 import { withStoreDefaults } from '@/lib/storeSettings';
 

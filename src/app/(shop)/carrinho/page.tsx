@@ -28,9 +28,9 @@ import { getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
 import { readShopProducts } from '@/lib/catalog/shopProducts.client';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
-import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
 import { getStockUrgency } from '@/lib/inventory/stockUrgency';
-import { cardMinCents, computePixDiscountCents, interestFreeHint } from '@/lib/orderPricing';
+import { publicCardFees, type PublicCardFees } from '@/lib/payments/gatewayFees';
+import { cardMinCents, computePixDiscountCents, interestFreeHint } from '@/lib/payments/orderPricing';
 import { callApi } from '@/lib/platform/callApi';
 import { fetchPublicSettings } from '@/lib/publicSettings';
 import { formatCurrency } from '@/lib/utils/format';
@@ -1117,7 +1117,7 @@ export default function CartPage() {
 // Como dá para pagar, logo abaixo do total: o preço no PIX (com o desconto,
 // quando o pedido chega no mínimo) e o parcelamento sem juros no cartão. Mesma
 // regra do checkout: cartão a partir de R$ 100, parcela mínima de R$ 100,
-// até 8x, sem juros até 3x (lib/orderPricing).
+// até 8x, sem juros até 3x (lib/payments/orderPricing).
 function PaymentHint({
   total,
   subtotal,

@@ -15,7 +15,7 @@ vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse }));
 const notifyOrderCancelled = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderCancelled }));
 const archiveOrderProduct = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/abacatepayApi', () => ({ archiveOrderProduct }));
+vi.mock('@/lib/payments/abacatepayApi', () => ({ archiveOrderProduct }));
 
 const { POST } = await import('./route');
 

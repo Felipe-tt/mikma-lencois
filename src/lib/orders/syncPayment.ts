@@ -1,7 +1,7 @@
-import { checkPixStatus, getCheckoutStatus, getTransparent } from '@/lib/abacatepayApi';
 import { adminDb } from '@/lib/firebase/admin';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { expirePixOrder } from '@/lib/orders/expirePixOrder';
+import { checkPixStatus, getCheckoutStatus, getTransparent } from '@/lib/payments/abacatepayApi';
 
 type SyncResult = 'paid' | 'expired' | 'pending' | 'unchanged' | 'error';
 

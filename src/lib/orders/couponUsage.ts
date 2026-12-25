@@ -1,8 +1,8 @@
 import { FieldValue, type Transaction } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
-import type { CouponCustomerUsage } from '@/lib/orderPricing';
 import { donasDosCpfs } from '@/lib/orders/cpfDono';
+import type { CouponCustomerUsage } from '@/lib/payments/orderPricing';
 import { cpfBlindIndex, readPii } from '@/lib/platform/piiCrypto';
 
 /** Status de pedido que contam como compra paga (para "só na primeira compra"). */

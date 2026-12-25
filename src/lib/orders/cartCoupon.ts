@@ -1,6 +1,6 @@
 import { adminDb } from '@/lib/firebase/admin';
-import { validateCoupon } from '@/lib/orderPricing';
 import { couponCustomerUsage } from '@/lib/orders/couponUsage';
+import { validateCoupon } from '@/lib/payments/orderPricing';
 import type { Coupon } from '@/types';
 
 /**

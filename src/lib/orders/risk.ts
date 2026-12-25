@@ -2,8 +2,8 @@ import * as Sentry from '@sentry/nextjs';
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { assessRisk, type OrderRisk, type RiskAssessment } from '@/lib/fraudSignals';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { assessRisk, type OrderRisk, type RiskAssessment } from '@/lib/payments/fraudSignals';
 import { cpfBlindIndex, readPii } from '@/lib/platform/piiCrypto';
 import { notifySeller } from '@/lib/push/notifySeller';
 import type { Order } from '@/types';

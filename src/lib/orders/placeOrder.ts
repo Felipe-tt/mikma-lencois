@@ -8,7 +8,6 @@ import { adminDb } from '@/lib/firebase/admin';
 import { StockError } from '@/lib/inventory/errors';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
-import { computeProductsCents, validateCoupon } from '@/lib/orderPricing';
 import {
   CPF_KEY_PREFIX,
   ORDER_CPF_FIELD,
@@ -20,6 +19,7 @@ import { custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { RESERVED_UNITS_CODE, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
+import { computeProductsCents, validateCoupon } from '@/lib/payments/orderPricing';
 import { isValidCart } from '@/lib/platform/security';
 import type { getSettings } from '@/lib/settings';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';

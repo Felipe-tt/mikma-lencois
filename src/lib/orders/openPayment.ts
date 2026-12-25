@@ -2,10 +2,10 @@ import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { abacatePayKey } from '@/lib/abacatepayApi';
 import { guardGuestPayment } from '@/lib/auth/guestGuard';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { abacatePayKey } from '@/lib/payments/abacatepayApi';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { tooManyRequests } from '@/lib/platform/security';

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ZodType } from 'zod';
 
-import { refundCharge, sendPixTransfer } from '@/lib/abacatepayApi';
+import { refundCharge, sendPixTransfer } from '@/lib/payments/abacatepayApi';
 
 import { POST } from './route';
 
@@ -80,7 +80,11 @@ vi.mock('@/lib/platform/security', () => ({
 }));
 vi.mock('@/lib/staff/staffName', () => ({ staffName: async () => 'Equipe' }));
 vi.mock('@/lib/platform/piiCrypto', () => ({ readPii: () => ({ cpf: cliente.cpf }) }));
-vi.mock('@/lib/abacatepayApi', () => ({ refundCharge: vi.fn(), sendPixTransfer: vi.fn(), getPixTransfer: vi.fn() }));
+vi.mock('@/lib/payments/abacatepayApi', () => ({
+  refundCharge: vi.fn(),
+  sendPixTransfer: vi.fn(),
+  getPixTransfer: vi.fn(),
+}));
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderRefunded: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));

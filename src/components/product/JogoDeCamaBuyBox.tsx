@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
-import type { PublicCardFees } from '@/lib/gatewayFees';
+import type { PublicCardFees } from '@/lib/payments/gatewayFees';
 import type { PackageLine } from '@/lib/shipping/packageContents';
 import type { Product, InventoryItem } from '@/types';
 

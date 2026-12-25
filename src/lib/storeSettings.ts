@@ -2,7 +2,7 @@
 // Must NOT be 'use client'
 
 import { DEFAULT_BUSINESS_HOURS } from './businessHours';
-import { GATEWAY_FEE_DEFAULTS } from './gatewayFees';
+import { GATEWAY_FEE_DEFAULTS } from './payments/gatewayFees';
 
 export interface StoreSettings {
   storeName: string;
@@ -117,7 +117,7 @@ export interface StoreSettings {
   salesPausedUntil: string; // AAAA-MM-DD, opcional
   sitePriceMarkupPct: number;
   sitePriceRounding: 'exato' | '90';
-  // Taxas da AbacatePay (ver src/lib/gatewayFees.ts). PIX vai no preço de
+  // Taxas da AbacatePay (ver src/lib/payments/gatewayFees.ts). PIX vai no preço de
   // cada produto; cartão vai no total do pedido no cartão.
   abacateFeePixCents: number;
   abacateFeePixInPrice: boolean;

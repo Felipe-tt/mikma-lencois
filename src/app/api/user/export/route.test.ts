@@ -16,7 +16,7 @@ vi.mock('@/lib/platform/piiCrypto', () => ({
   withPii: (p: Record<string, unknown> | undefined) => ({ ...(p ?? {}), cpf: '52998224725', phone: '47999990000' }),
   emailOptOutMac: (label: string, value: string) => `mac-${label}-${value}`,
 }));
-vi.mock('@/lib/savedCards', () => ({ exportSavedCards: async () => [{ brand: 'visa', last4: '4242' }] }));
+vi.mock('@/lib/payments/savedCards', () => ({ exportSavedCards: async () => [{ brand: 'visa', last4: '4242' }] }));
 const { GET } = await import('./route');
 
 const exportData = (token: string | null = 'cliente') => GET(apiReq('/api/user/export', { method: 'GET', token }));

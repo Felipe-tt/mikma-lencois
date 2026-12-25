@@ -17,7 +17,7 @@ const cancelPrePostagem = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/shipping/correiosPrepostagem', () => ({ cancelPrePostagem }));
 const notifyOrderCancelled = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderCancelled }));
-vi.mock('@/lib/abacatepayApi', () => ({ archiveOrderProduct: vi.fn(async () => {}) }));
+vi.mock('@/lib/payments/abacatepayApi', () => ({ archiveOrderProduct: vi.fn(async () => {}) }));
 const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/inventory/pecas.server', () => ({ liberarPecasDoPedido }));
 vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));

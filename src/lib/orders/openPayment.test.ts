@@ -22,7 +22,7 @@ vi.mock('@/lib/settings', () => ({
 }));
 vi.mock('@/lib/auth/guestGuard', () => ({ guardGuestPayment: async () => null }));
 vi.mock('@/lib/auth/loginTicket', () => ({ requireTrustedLogin: async () => null }));
-vi.mock('@/lib/abacatepayApi', () => ({ abacatePayKey: (s: boolean) => abacatePayKey(s) }));
+vi.mock('@/lib/payments/abacatepayApi', () => ({ abacatePayKey: (s: boolean) => abacatePayKey(s) }));
 vi.mock('@/lib/platform/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
 
 const LIMITS = { name: 'pix', perIpPerHour: 20, perUserPerHour: 5 } as const;

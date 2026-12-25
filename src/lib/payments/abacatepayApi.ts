@@ -8,6 +8,7 @@
  *   sido processado. Aqui ele falha e quem chamou consulta antes de tentar de
  *   novo (o estorno é sempre do valor total e a AbacatePay recusa o segundo).
  */
+import 'server-only';
 
 export const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 

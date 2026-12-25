@@ -7,7 +7,7 @@ vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore'
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 type RefundResult = { ok: true; data: { id: string } } | { ok: false; status: number; error: string };
 const refundCharge = vi.fn(async (..._a: unknown[]): Promise<RefundResult> => ({ ok: true, data: { id: 'ref_1' } }));
-vi.mock('@/lib/abacatepayApi', () => ({ refundCharge }));
+vi.mock('@/lib/payments/abacatepayApi', () => ({ refundCharge }));
 const notifyOrderRefunded = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderRefunded }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));

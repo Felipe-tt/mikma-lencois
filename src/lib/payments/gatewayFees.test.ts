@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
-import { sitePriceCents, siteRuleFrom } from './catalog/sitePrice';
+import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
+
 import { cardFeeFor, cardFeePct, normalizeFees, pixFeeInPriceCents, GATEWAY_FEE_DEFAULTS } from './gatewayFees';
 import { computeCardTotalCents, cardInstallmentTotalCents, interestFreeHint } from './orderPricing';
 

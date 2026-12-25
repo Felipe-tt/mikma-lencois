@@ -42,10 +42,11 @@ import { readShopProducts } from '@/lib/catalog/shopProducts.client';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
-import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
 import { LEGAL_VERSION } from '@/lib/legal';
 import { maskInput } from '@/lib/maskInput';
 import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCpf, isValidPhone, isValidCep, BR_STATES } from '@/lib/masks';
+import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
+import { publicCardFees, type PublicCardFees } from '@/lib/payments/gatewayFees';
 import {
   computePixTotalCents,
   computePixDiscountCents,
@@ -56,15 +57,14 @@ import {
   maxInstallments,
   effectiveMonthlyRate,
   annualRate,
-} from '@/lib/orderPricing';
-import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
+} from '@/lib/payments/orderPricing';
+import { fetchSavedCards, type SavedCard } from '@/lib/payments/savedCards.client';
 import { callApi } from '@/lib/platform/callApi';
 import { fetchMyPii, saveMyPii } from '@/lib/platform/pii.client';
 import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
 import { isCheckoutPath } from '@/lib/platform/scriptOrigins';
 import { userMessage } from '@/lib/platform/userMessage';
 import { fetchPublicSettings } from '@/lib/publicSettings';
-import { fetchSavedCards, type SavedCard } from '@/lib/savedCards.client';
 import { toAddress, streetLine, cityLine } from '@/lib/shipping/address';
 import { estimatedDate } from '@/lib/shipping/deliveryDate';
 import type { ShippingOption } from '@/lib/shipping/types';
@@ -1135,7 +1135,7 @@ export default function CheckoutPage() {
   const items = cart?.items ?? [];
   const subtotal = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
   const shipCents = selectedShipping?.priceCents ?? 0;
-  // Mesmas funções que o servidor usa pra cobrar (lib/orderPricing): antes
+  // Mesmas funções que o servidor usa pra cobrar (lib/payments/orderPricing): antes
   // esta tela ignorava o cupom do carrinho e os juros do parcelamento, e o
   // valor cobrado saía diferente do mostrado.
   const couponDiscount =
@@ -1160,7 +1160,7 @@ export default function CheckoutPage() {
   const creditTotal = cardTotalFor(installments);
   const total = payMethod === 'pix' ? pixTotal : creditTotal;
   const totalItems = items.reduce((s, i) => s + i.quantity, 0);
-  // Cartão e parcelamento: mesma regra do servidor (lib/orderPricing).
+  // Cartão e parcelamento: mesma regra do servidor (lib/payments/orderPricing).
   const cardAllowed = creditBase >= cardMin;
   const maxInstall = maxInstallments(creditBase);
   // Carrinho, cupom ou frete mudou e a escolha deixou de valer: volta para o

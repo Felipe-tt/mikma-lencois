@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
-import type { PublicCardFees } from '@/lib/gatewayFees';
-import { listedPriceCents } from '@/lib/orderPricing';
+import type { PublicCardFees } from '@/lib/payments/gatewayFees';
+import { listedPriceCents } from '@/lib/payments/orderPricing';
 
 const SITE_NAME = 'Mikma Lençóis';
 

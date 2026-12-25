@@ -15,9 +15,9 @@ import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { cpfDonoRef, donaDoSnap } from '@/lib/orders/cpfDono';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
+import { deleteAllSavedCards } from '@/lib/payments/savedCards';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, tooManyRequests } from '@/lib/platform/security';
-import { deleteAllSavedCards } from '@/lib/savedCards';
 import { forgetStaffDevices } from '@/lib/staff/staffDevices';
 import { hasSecondFactor } from '@/lib/staff/staffMfa';
 

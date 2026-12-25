@@ -9,7 +9,7 @@
  * Tudo aqui é puro, sem Firestore, sem fetch, sem side-effect. Os valores já
  * chegam prontos (é a rota que busca no Firestore e chama essas funções).
  */
-import { cardFeeFor, type PublicCardFees } from '@/lib/gatewayFees';
+import { cardFeeFor, type PublicCardFees } from '@/lib/payments/gatewayFees';
 import { formatCurrency } from '@/lib/utils/format';
 
 export interface CouponLike {

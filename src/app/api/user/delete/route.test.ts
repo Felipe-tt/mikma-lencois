@@ -19,7 +19,7 @@ vi.mock('@/lib/auth/userDevices', () => ({ forgetUserDevices: vi.fn(async () => 
 vi.mock('@/lib/staff/staffDevices', () => ({ forgetStaffDevices: vi.fn(async () => {}) }));
 vi.mock('@/lib/auth/authStamp', () => ({ forgetAuthStamp: vi.fn(async () => {}) }));
 const deleteAllSavedCards = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/savedCards', () => ({ deleteAllSavedCards }));
+vi.mock('@/lib/payments/savedCards', () => ({ deleteAllSavedCards }));
 const forgetPasskeys = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/auth/passkeys', () => ({ forgetPasskeys }));
 vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));

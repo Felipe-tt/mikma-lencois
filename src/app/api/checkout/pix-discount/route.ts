@@ -1,7 +1,7 @@
 import { NextResponse, connection } from 'next/server';
 
-import { publicCardFees } from '@/lib/gatewayFees';
-import { cardMinCents } from '@/lib/orderPricing';
+import { publicCardFees } from '@/lib/payments/gatewayFees';
+import { cardMinCents } from '@/lib/payments/orderPricing';
 import { getSettings } from '@/lib/settings';
 
 export async function GET() {

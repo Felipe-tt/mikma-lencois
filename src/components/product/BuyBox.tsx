@@ -23,13 +23,13 @@ import {
 import { formatColorName } from '@/lib/catalog/colorNameMatch';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { loadFirestore } from '@/lib/firebase/lazyDb';
-import type { PublicCardFees } from '@/lib/gatewayFees';
 import { useCartCount } from '@/lib/hooks/useCartCount';
 import { useOverlay } from '@/lib/hooks/useOverlay';
 import { getStockUrgency } from '@/lib/inventory/stockUrgency';
 import { defaultVariantId, restockVariants, variantStock } from '@/lib/inventory/variantStock';
 import { maskCep, onlyDigits } from '@/lib/masks';
-import { interestFreeHint } from '@/lib/orderPricing';
+import type { PublicCardFees } from '@/lib/payments/gatewayFees';
+import { interestFreeHint } from '@/lib/payments/orderPricing';
 import { estimatedDate } from '@/lib/shipping/deliveryDate';
 import type { PackageLine } from '@/lib/shipping/packageContents';
 import { formatCurrency } from '@/lib/utils/format';
@@ -230,7 +230,7 @@ export function BuyBox({
   // ── Preço, parcelamento e PIX, mesma lógica do checkout, uma única fonte de verdade visual ──
   const lineTotal = product.price * qty;
   // Só anuncia "sem juros" até a última parcela que é de fato sem juros
-  // (lib/orderPricing: até 3x o mesmo total; de 4x, a taxa da parcela).
+  // (lib/payments/orderPricing: até 3x o mesmo total; de 4x, a taxa da parcela).
   // Com a taxa da operadora repassada, o total no cartão passa do preço:
   // aparece junto do "sem juros", para o anúncio não esconder a diferença
   // (CDC art. 31 e Lei 10.962/2004, art. 5º-A).

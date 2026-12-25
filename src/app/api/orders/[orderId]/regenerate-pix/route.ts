@@ -2,8 +2,6 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { sanitizePixDescription } from '@/lib/abacatepay';
-import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
 import { adminDb } from '@/lib/firebase/admin';
 import { StockError } from '@/lib/inventory/errors';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
@@ -14,6 +12,8 @@ import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { orderCpfHash } from '@/lib/orders/placeOrder';
 import { RESERVED_UNITS_CODE, maxReservedUnits, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
+import { sanitizePixDescription } from '@/lib/payments/abacatepay';
+import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/payments/abacatepayApi';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
@@ -188,7 +188,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     method: 'PIX',
     data: {
       amount: order.totalCents,
-      // Ver nota em src/lib/abacatepay.ts: AbacatePay rejeita caractere fora do ASCII básico.
+      // Ver nota em src/lib/payments/abacatepay.ts: AbacatePay rejeita caractere fora do ASCII básico.
       description: sanitizePixDescription(
         `Pedido #${orderId.slice(-8).toUpperCase()}${abacateSandbox ? ' - TESTE' : ''}`,
       ),

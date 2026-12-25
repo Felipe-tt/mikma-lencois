@@ -10,10 +10,10 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { Field } from '@/components/ui/Field';
 import { IconAlert, IconCoupons, IconInfo } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
-import { couponValueToSave, parseCouponAmount, tidyCouponAmount } from '@/lib/couponAmount';
 import { db } from '@/lib/firebase/db';
 import { formatKeepingCaret } from '@/lib/maskInput';
-import { couponExpired, couponExpiryDate, type CouponExpiry } from '@/lib/orderPricing';
+import { couponValueToSave, parseCouponAmount, tidyCouponAmount } from '@/lib/payments/couponAmount';
+import { couponExpired, couponExpiryDate, type CouponExpiry } from '@/lib/payments/orderPricing';
 import { formatCurrency } from '@/lib/utils/format';
 
 interface Coupon {
@@ -140,7 +140,7 @@ export default function CuponsPage() {
       }
       await setDoc(ref, {
         // Valor fixo é guardado em centavos (é assim que o cálculo lê, ver
-        // lib/orderPricing). Antes ia em reais: "R$ 20 off" dava R$ 0,20.
+        // lib/payments/orderPricing). Antes ia em reais: "R$ 20 off" dava R$ 0,20.
         code,
         type: form.type,
         value: couponValueToSave(value, form.type),

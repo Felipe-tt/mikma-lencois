@@ -10,7 +10,7 @@ import { FABRIC_SHORT } from '@/lib/catalog/productOptions';
 import { useCardFees } from '@/lib/hooks/useCardFees';
 import { useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { useWishlist } from '@/lib/hooks/useWishlist';
-import { interestFreeHint } from '@/lib/orderPricing';
+import { interestFreeHint } from '@/lib/payments/orderPricing';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
 

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import type { OrderRisk, RiskAssessment } from '@/lib/fraudSignals';
+import type { OrderRisk, RiskAssessment } from '@/lib/payments/fraudSignals';
 import { callApi } from '@/lib/platform/callApi';
 import type { Order } from '@/types';
 

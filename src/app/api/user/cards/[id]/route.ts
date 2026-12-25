@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { adminDb } from '@/lib/firebase/admin';
+import { deleteSavedCard, isCardId, updateSavedCard } from '@/lib/payments/savedCards';
 import { readJson } from '@/lib/platform/body';
-import { deleteSavedCard, isCardId, updateSavedCard } from '@/lib/savedCards';
 
 import { cardsCaller } from '../guard';
 
