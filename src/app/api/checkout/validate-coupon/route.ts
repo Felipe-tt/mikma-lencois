@@ -1,23 +1,15 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { adminDb, adminAuth } from '@/lib/firebase/admin';
+import { adminAuth } from '@/lib/firebase/admin';
 import { couponCustomerUsage } from '@/lib/orders/couponUsage';
 import { validateCoupon } from '@/lib/payments/orderPricing';
+import { getCouponSnap } from '@/lib/payments/repository.server';
+import { validateCouponSchema } from '@/lib/payments/schema';
 import { readJson } from '@/lib/platform/body';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 import type { Coupon } from '@/types';
-
-const schema = z.object({
-  code: z
-    .string()
-    .min(1)
-    .max(32)
-    .regex(/^[A-Z0-9_-]+$/i),
-  orderCents: z.number().int().positive().max(10_000_000), // max R$ 100.000
-});
 
 export async function POST(req: NextRequest) {
   // Require authentication, prevent unauthenticated coupon enumeration
@@ -50,7 +42,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Requisição inválida' }, { status: 400 });
   }
   try {
-    const parsed = schema.safeParse(body);
+    const parsed = validateCouponSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: 'Requisição inválida' }, { status: 400 });
     }
@@ -58,7 +50,7 @@ export async function POST(req: NextRequest) {
     const { code, orderCents } = parsed.data;
 
     const upper = code.toUpperCase();
-    const snap = await adminDb.collection('coupons').doc(upper).get();
+    const snap = await getCouponSnap(upper);
     if (!snap.exists) {
       return NextResponse.json({ error: 'Cupom não encontrado' }, { status: 404 });
     }

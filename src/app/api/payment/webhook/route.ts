@@ -4,17 +4,22 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { notifyDuplicateRefunded, notifyOrderRefunded } from '@/lib/email/cancelledEmail';
-import { adminDb } from '@/lib/firebase/admin';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { expirePixOrder } from '@/lib/orders/expirePixOrder';
-import { isExtraCharge } from '@/lib/orders/extraCharge';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { getOrderSnap } from '@/lib/orders/repository.server';
 import { verifyChargePaid } from '@/lib/orders/verifyCharge';
 import { verifyAbacateWebhook } from '@/lib/payments/abacatepayWebhook';
+import {
+  markWebhookDelivered,
+  recordChargeRefunded,
+  recordDisputeState,
+  webhookDeliverySeen,
+} from '@/lib/payments/repository.server';
 import { readBodyText } from '@/lib/platform/body';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 import { notifySeller } from '@/lib/push/notifySeller';
+import { setNewSellerNotification } from '@/lib/push/repository.server';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { webhookSchema } from './schema';
@@ -74,10 +79,7 @@ export async function POST(req: NextRequest) {
   // chave para não processar duas vezes (alertas de estorno e disputa não
   // são idempotentes por si). Só é gravado depois do sucesso.
   const deliveryId = verification.deliveryId ?? (typeof parsed.id === 'string' ? parsed.id : null);
-  const deliveryRef = deliveryId
-    ? adminDb.collection('webhook_deliveries').doc(deliveryId.replace(/[^\w-]/g, '_').slice(0, 120))
-    : null;
-  if (deliveryRef && (await deliveryRef.get()).exists) {
+  if (deliveryId && (await webhookDeliverySeen(deliveryId))) {
     return NextResponse.json({ ok: true, duplicate: true });
   }
 
@@ -206,11 +208,9 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if (deliveryRef) {
+  if (deliveryId) {
     // expireAt: o TTL do Firestore apaga depois de 3 dias (reenvio vem em horas).
-    await deliveryRef
-      .set({ event: eventType, at: FieldValue.serverTimestamp(), expireAt: new Date(Date.now() + 3 * 86_400_000) })
-      .catch(() => {});
+    await markWebhookDelivered(deliveryId, eventType).catch(() => {});
   }
   return NextResponse.json({ ok: true });
 }
@@ -228,7 +228,7 @@ function chargeOrderId(charge: Record<string, unknown> | undefined): string | un
 // pedido (teste x produção) e a cobrança tem que constar como paga na
 // própria AbacatePay. Devolve a resposta para o gateway quando não segue.
 async function gateCharge(orderId: string, chargeId: string, devMode: unknown): Promise<NextResponse | null> {
-  const order = (await adminDb.collection('orders').doc(orderId).get()).data();
+  const order = (await getOrderSnap(orderId)).data();
   if (!order) return NextResponse.json({ ok: true });
   const sandbox = !!(order.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
   if (typeof devMode === 'boolean' && devMode !== sandbox) {
@@ -254,7 +254,7 @@ async function gateCharge(orderId: string, chargeId: string, devMode: unknown): 
 // pedido. O webhook de teste aponta para a mesma URL da loja.
 async function otherEnvironment(orderId: string, devMode: unknown): Promise<boolean> {
   if (typeof devMode !== 'boolean') return false;
-  const order = (await adminDb.collection('orders').doc(orderId).get()).data();
+  const order = (await getOrderSnap(orderId)).data();
   const sandbox = !!(order?.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
   if (order && devMode !== sandbox) {
     console.warn('[webhook] aviso de outro ambiente ignorado: pedido %s', orderId);
@@ -268,19 +268,13 @@ async function alertSuspicious(orderId: string, reason: string) {
     level: 'error',
     extra: { orderId, reason },
   });
-  await adminDb
-    .collection('notifications')
-    .doc('seller')
-    .collection('items')
-    .doc()
-    .set({
-      type: 'payment_check',
-      orderId,
-      message: `Aviso de pagamento do pedido #${orderId.slice(-8).toUpperCase()} não confere com a AbacatePay (${reason}). O pedido não foi marcado como pago.`,
-      read: false,
-      createdAt: FieldValue.serverTimestamp(),
-    })
-    .catch(() => {});
+  await setNewSellerNotification({
+    type: 'payment_check',
+    orderId,
+    message: `Aviso de pagamento do pedido #${orderId.slice(-8).toUpperCase()} não confere com a AbacatePay (${reason}). O pedido não foi marcado como pago.`,
+    read: false,
+    createdAt: FieldValue.serverTimestamp(),
+  }).catch(() => {});
 }
 
 // Valor recebido segundo o evento (centavos), quando ele traz.
@@ -294,49 +288,8 @@ function chargePaidCents(charge: Record<string, unknown> | undefined): number | 
 // pedido ainda ativo, avisa o vendedor (o pedido não é cancelado sozinho:
 // pode já ter sido enviado).
 async function markOrderRefunded(orderId: string, chargeId: string, reason?: string) {
-  const ref = adminDb.collection('orders').doc(orderId);
   // Estorno da cobrança em dobro registrado agora: o cliente recebe o aviso dele.
-  let duplicateOrder: FirebaseFirestore.DocumentData | null = null;
-  const order = await adminDb.runTransaction(async tx => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) return null;
-    const o = snap.data()!;
-    // Estorno da cobrança paga em dobro (o painel manda estornar essa): o
-    // pedido segue pago. Antes virava "estornado", com e-mail de reembolso
-    // ao cliente e alerta de pedido estornado ainda ativo.
-    if (isExtraCharge(o.payment, chargeId)) {
-      const done = (
-        (o.payment as { duplicateRefundedTxIds?: string[] } | undefined)?.duplicateRefundedTxIds ?? []
-      ).includes(chargeId);
-      if (!done) {
-        tx.update(ref, {
-          'payment.duplicateRefundedTxIds': FieldValue.arrayUnion(chargeId),
-          updatedAt: FieldValue.serverTimestamp(),
-          ...timelineNoPedido(tx, ref, {
-            status: o.status,
-            at: new Date().toISOString(),
-            note: `Cobrança em dobro estornada (id ${chargeId.slice(-8)}). O pedido continua pago.`,
-          }),
-        });
-        duplicateOrder = o;
-      }
-      return null;
-    }
-    if ((o.payment as { refundStatus?: string } | undefined)?.refundStatus === 'done') return null;
-    tx.update(ref, {
-      'payment.refundStatus': 'done',
-      'payment.refundedAt': FieldValue.serverTimestamp(),
-      'payment.refundedBy': 'abacatepay',
-      'payment.refundChargeId': chargeId,
-      updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, ref, {
-        status: o.status,
-        at: new Date().toISOString(),
-        note: `Estorno confirmado pela AbacatePay${reason && reason !== 'Refund completed' ? ` · ${reason.slice(0, 200)}` : ''}`,
-      }),
-    });
-    return o;
-  });
+  const { order, duplicateOrder } = await recordChargeRefunded(orderId, chargeId, reason);
   if (duplicateOrder) await notifyDuplicateRefunded(orderId, duplicateOrder, chargeId);
   if (!order) return;
   // Estorno chegou primeiro aqui (feito na AbacatePay): avisa o cliente. Pelo
@@ -347,19 +300,13 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
     return;
   }
   const code = orderId.slice(-8).toUpperCase();
-  await adminDb
-    .collection('notifications')
-    .doc('seller')
-    .collection('items')
-    .doc()
-    .set({
-      type: 'refund',
-      orderId,
-      message: `O pagamento do pedido #${code} foi estornado na AbacatePay, mas o pedido continua ativo. Confira antes de enviar.`,
-      read: false,
-      createdAt: FieldValue.serverTimestamp(),
-    })
-    .catch(() => {});
+  await setNewSellerNotification({
+    type: 'refund',
+    orderId,
+    message: `O pagamento do pedido #${code} foi estornado na AbacatePay, mas o pedido continua ativo. Confira antes de enviar.`,
+    read: false,
+    createdAt: FieldValue.serverTimestamp(),
+  }).catch(() => {});
   await notifySeller({
     title: 'Pagamento estornado',
     body: `#${code} · ${formatCurrency(order.totalCents as number)} · pedido ainda ativo`,
@@ -380,61 +327,19 @@ async function recordDispute(orderId: string, chargeStatus: string, reason: stri
       : state === 'lost'
         ? 'Contestação perdida: valor devolvido ao cliente'
         : 'Contestação encerrada a favor da loja';
-  const ref = adminDb.collection('orders').doc(orderId);
-  const order = await adminDb.runTransaction(async tx => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) return null;
-    const o = snap.data()!;
-    // Mesmo estado já gravado (duas entregas chegando juntas, antes de uma
-    // marcar webhook_deliveries): não repete a linha nem os avisos.
-    const dispute = (o.payment as { dispute?: { state?: string; chargeId?: string } } | undefined)?.dispute;
-    if (dispute?.state === state) return null;
-    // Contestação da cobrança em dobro: perder devolve só ela, o pedido segue pago.
-    const extra = isExtraCharge(o.payment, chargeId);
-    // Perdida é final para a mesma cobrança: um aviso atrasado ou repetido
-    // (reenvio de uma entrega que falhou antes) não a troca por aberta ou ganha.
-    if (dispute?.state === 'lost' && dispute.chargeId === (extra ? chargeId : undefined)) return null;
-    tx.update(ref, {
-      'payment.dispute': {
-        state,
-        reason: (reason ?? '').slice(0, 300),
-        at: new Date().toISOString(),
-        ...(extra ? { chargeId } : {}),
-      },
-      ...(state === 'lost' && !extra
-        ? {
-            'payment.refundStatus': 'done',
-            'payment.refundedAt': FieldValue.serverTimestamp(),
-            'payment.refundedBy': 'contestacao',
-          }
-        : {}),
-      updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, ref, {
-        status: o.status,
-        at: new Date().toISOString(),
-        note: `${label}${extra ? ` (cobrança em dobro, id ${chargeId.slice(-8)})` : ''}${reason && reason !== 'Dispute created' ? ` · ${reason.slice(0, 200)}` : ''}`,
-      }),
-    });
-    return o;
-  });
+  const order = await recordDisputeState(orderId, state, label, reason, chargeId);
   if (!order) return;
   const code = orderId.slice(-8).toUpperCase();
   if (state === 'open') {
     Sentry.captureMessage('payment-webhook: contestação aberta', { level: 'warning', extra: { orderId } });
   }
-  await adminDb
-    .collection('notifications')
-    .doc('seller')
-    .collection('items')
-    .doc()
-    .set({
-      type: 'dispute',
-      orderId,
-      message: `${label} no pedido #${code}.${state === 'open' ? ' Não envie até resolver; responda pela AbacatePay.' : ''}`,
-      read: false,
-      createdAt: FieldValue.serverTimestamp(),
-    })
-    .catch(() => {});
+  await setNewSellerNotification({
+    type: 'dispute',
+    orderId,
+    message: `${label} no pedido #${code}.${state === 'open' ? ' Não envie até resolver; responda pela AbacatePay.' : ''}`,
+    read: false,
+    createdAt: FieldValue.serverTimestamp(),
+  }).catch(() => {});
   await notifySeller({
     title: label,
     body: `#${code} · ${formatCurrency(order.totalCents as number)}`,

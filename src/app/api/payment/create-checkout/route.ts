@@ -7,7 +7,6 @@ import { NextResponse } from 'next/server';
 import { isGuestToken } from '@/lib/auth/guestAccess';
 import { adminDb } from '@/lib/firebase/admin';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
 import { pagadorDoCadastro, type Pagador } from '@/lib/orders/pagador';
 import {
@@ -18,6 +17,7 @@ import {
   pendingLimitResponse,
   reserveStockAndCreateOrder,
 } from '@/lib/orders/placeOrder';
+import { orderDoc } from '@/lib/orders/repository.server';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { recordCardDecline } from '@/lib/orders/risk';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
@@ -30,6 +30,7 @@ import {
   cardMinCents,
   maxInstallments,
 } from '@/lib/payments/orderPricing';
+import { noteCardProcessing } from '@/lib/payments/repository.server';
 import { notifyCardSaved } from '@/lib/payments/savedCardAlert';
 import {
   cardAddressKey,
@@ -213,7 +214,7 @@ export async function POST(req: NextRequest) {
     }
 
     const orderId = `ord_${randomBytes(8).toString('hex')}`;
-    const orderRef = adminDb.collection('orders').doc(orderId);
+    const orderRef = orderDoc(orderId);
     const now = new Date().toISOString();
     const reserveError = await reserveStockAndCreateOrder({
       uid,
@@ -500,17 +501,7 @@ async function chargeCardOnSite(input: {
         tags: { route: 'create-checkout', abacatePayStatus: String(res.status) },
         extra: { orderId, error: providerErrorBody(false, res.error, 500) },
       });
-      const at = new Date().toISOString();
-      const b = adminDb.batch();
-      b.update(orderRef, {
-        updatedAt: at,
-        ...timelineNoPedido(b, orderRef, {
-          status: 'payment_processing',
-          at,
-          note: 'Cartão em análise: sem resposta imediata da AbacatePay',
-        }),
-      });
-      await b.commit().catch(() => {});
+      await noteCardProcessing(orderId, new Date().toISOString()).catch(() => {});
       // A trava do cartão salvo fica até vencer: não cobrar de novo antes de saber.
       return NextResponse.json({ orderId, status: 'processing' }, { status: 202 });
     }

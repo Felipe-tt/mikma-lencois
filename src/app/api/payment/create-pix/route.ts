@@ -9,7 +9,6 @@ import { isUnverifiedAccount } from '@/lib/auth/guestGuard';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPixPending } from '@/lib/email/orderStatusEmails';
-import { adminDb } from '@/lib/firebase/admin';
 import { watchPixFee } from '@/lib/orders/gatewayFeeWatch';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
 import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
@@ -21,6 +20,7 @@ import {
   pendingLimitResponse,
   reserveStockAndCreateOrder,
 } from '@/lib/orders/placeOrder';
+import { orderDoc } from '@/lib/orders/repository.server';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
     const { userData, customerName, customerEmail } = await orderCustomer(uid);
 
     const orderId = `ord_${randomBytes(8).toString('hex')}`;
-    const orderRef = adminDb.collection('orders').doc(orderId);
+    const orderRef = orderDoc(orderId);
     const now = new Date().toISOString();
     const reserveError = await reserveStockAndCreateOrder({
       uid,

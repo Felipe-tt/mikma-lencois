@@ -11,3 +11,8 @@ export const sellerNotifications = () =>
 export async function addSellerNotification(data: Record<string, unknown>) {
   await sellerNotifications().add(data);
 }
+
+/** Mesmo aviso, gravado por doc().set() num id novo. */
+export async function setNewSellerNotification(data: Record<string, unknown>) {
+  await sellerNotifications().doc().set(data);
+}
