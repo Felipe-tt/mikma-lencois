@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+
 import {
   cancelPasskey,
   passkeyAutofillSupported,
@@ -31,7 +32,10 @@ export function usePasskeyAutofill(onError: (msg: string) => void, enabled = tru
         if (alive && !passkeyCancelled(err) && !(err instanceof PasskeyDeviceError)) onError(errorText(err));
       });
     });
-    return () => { alive = false; cancelPasskey(); };
+    return () => {
+      alive = false;
+      cancelPasskey();
+    };
   }, [enabled, onError]);
 }
 
@@ -64,7 +68,16 @@ export function PasskeySignInButton({ onError }: { onError: (msg: string) => voi
       {loading ? (
         <span className="spinner-dark h-5 w-5" aria-hidden="true" />
       ) : (
-        <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          className="h-5 w-5 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
           <circle cx="9" cy="8" r="4" />
           <path d="M2 21v-1a6 6 0 0 1 9.2-5.1" />
           <circle cx="17.5" cy="14.5" r="2.5" />

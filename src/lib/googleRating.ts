@@ -1,7 +1,12 @@
 import { cacheLife, cacheTag } from 'next/cache';
+
 import { adminDb } from '@/lib/firebase/admin';
 
-export type GoogleRating = { rating: number; count: number; url: string };
+export interface GoogleRating {
+  rating: number;
+  count: number;
+  url: string;
+}
 
 /** Dado do Google guardado há mais que isso não aparece (termos da Places API: até 30 dias). */
 const MAX_AGE_MS = 30 * 86_400_000;
@@ -11,8 +16,12 @@ function isGoogleMapsUrl(raw: unknown): raw is string {
   if (typeof raw !== 'string') return false;
   try {
     const u = new URL(raw);
-    return u.protocol === 'https:' && !u.username && !u.password
-      && (u.hostname === 'google.com' || u.hostname.endsWith('.google.com'));
+    return (
+      u.protocol === 'https:' &&
+      !u.username &&
+      !u.password &&
+      (u.hostname === 'google.com' || u.hostname.endsWith('.google.com'))
+    );
   } catch {
     return false;
   }
@@ -25,8 +34,10 @@ export function toGoogleRating(data: Record<string, unknown> | undefined, now = 
   if (typeof rating !== 'number' || rating < 1 || rating > 5) return null;
   if (typeof userRatingCount !== 'number' || userRatingCount < 1) return null;
   if (!isGoogleMapsUrl(mapsUri)) return null;
-  const at = updatedAt && typeof (updatedAt as { toMillis?: unknown }).toMillis === 'function'
-    ? (updatedAt as { toMillis(): number }).toMillis() : NaN;
+  const at =
+    updatedAt && typeof (updatedAt as { toMillis?: unknown }).toMillis === 'function'
+      ? (updatedAt as { toMillis(): number }).toMillis()
+      : NaN;
   if (!(now - at <= MAX_AGE_MS)) return null;
   return { rating: Math.round(rating * 10) / 10, count: userRatingCount, url: mapsUri };
 }

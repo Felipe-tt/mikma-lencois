@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -13,12 +15,12 @@ vi.mock('@/lib/email/cancelledEmail', () => ({ notifyWithdrawalReceived }));
 const notifySeller = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller }));
 
-import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST, DELETE } = await import('./route');
 
 const ctx = { params: Promise.resolve({ orderId: 'pedido1' }) };
 const desistir = (token: string | null = 'cliente') => POST(apiReq('/api/orders/pedido1/desistir', { token }), ctx);
-const manter = (token: string | null = 'cliente') => DELETE(apiReq('/api/orders/pedido1/desistir', { method: 'DELETE', token }), ctx);
+const manter = (token: string | null = 'cliente') =>
+  DELETE(apiReq('/api/orders/pedido1/desistir', { method: 'DELETE', token }), ctx);
 const order = () => read('orders/pedido1') as Record<string, unknown>;
 
 describe('/api/orders/[orderId]/desistir', () => {

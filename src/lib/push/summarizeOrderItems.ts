@@ -11,7 +11,7 @@ interface OrderItemLike {
 export function summarizeOrderItems(items: OrderItemLike[], maxChars = 60): string {
   if (!items || items.length === 0) return 'Pedido';
 
-  const parts = items.map((i) => `${i.quantity}x ${i.productName}`);
+  const parts = items.map(i => `${i.quantity}x ${i.productName}`);
   let summary = parts[0];
   let shown = 1;
 

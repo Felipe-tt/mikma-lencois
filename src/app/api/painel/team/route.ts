@@ -1,10 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { restampAccount } from '@/lib/auth/authStamp';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { requireAdmin, validateBody, limitPerMinute } from '@/lib/security';
-import { addMemberSchema, removeMemberSchema } from './schema';
-import { restampAccount } from '@/lib/auth/authStamp';
 import { forgetStaffDevices } from '@/lib/staffDevices';
+
+import { addMemberSchema, removeMemberSchema } from './schema';
 
 // IMPORTANTE: só 'admin' pode gerenciar a equipe, não 'seller'.
 // Se qualquer seller pudesse promover outros sellers, uma única conta
@@ -30,7 +33,13 @@ export async function POST(req: NextRequest) {
   const admin = await requireAdmin(req);
   if (admin instanceof NextResponse) return admin;
 
-  const limited = await limitPerMinute(req, 'team-add', admin.uid, 10, 'Muitas tentativas. Tente novamente em alguns minutos.');
+  const limited = await limitPerMinute(
+    req,
+    'team-add',
+    admin.uid,
+    10,
+    'Muitas tentativas. Tente novamente em alguns minutos.',
+  );
   if (limited) return limited;
 
   const parsedBody = await validateBody(req, addMemberSchema);
@@ -42,8 +51,11 @@ export async function POST(req: NextRequest) {
     targetUser = await adminAuth.getUserByEmail(email);
   } catch {
     return NextResponse.json(
-      { error: 'Essa conta ainda não existe. A pessoa precisa criar uma conta (ou fazer login) no site antes de ser adicionada à equipe.' },
-      { status: 404 }
+      {
+        error:
+          'Essa conta ainda não existe. A pessoa precisa criar uma conta (ou fazer login) no site antes de ser adicionada à equipe.',
+      },
+      { status: 404 },
     );
   }
 
@@ -52,8 +64,11 @@ export async function POST(req: NextRequest) {
   // o admin promovia o impostor.
   if (!targetUser.emailVerified) {
     return NextResponse.json(
-      { error: 'Essa conta ainda não confirmou o e-mail. Peça para a pessoa confirmar o e-mail (link enviado no cadastro) e tente de novo.' },
-      { status: 409 }
+      {
+        error:
+          'Essa conta ainda não confirmou o e-mail. Peça para a pessoa confirmar o e-mail (link enviado no cadastro) e tente de novo.',
+      },
+      { status: 409 },
     );
   }
 
@@ -77,7 +92,10 @@ export async function POST(req: NextRequest) {
   // rebaixado salvo de novo como vendedor) voltava a ser admin no banco por
   // até 1h.
   if (existingClaims.role === 'admin' && role !== 'admin') {
-    await adminDb.collection('staffRevoked').doc(targetUser.uid).set({ at: FieldValue.serverTimestamp(), by: admin.uid, demotedTo: role });
+    await adminDb
+      .collection('staffRevoked')
+      .doc(targetUser.uid)
+      .set({ at: FieldValue.serverTimestamp(), by: admin.uid, demotedTo: role });
   }
 
   // Revoga tokens antigos: a próxima requisição do usuário força refresh
@@ -86,14 +104,20 @@ export async function POST(req: NextRequest) {
   await adminAuth.revokeRefreshTokens(targetUser.uid);
   await restampAccount(adminDb, adminAuth, targetUser.uid).catch(err => console.error('[team] marca', err));
 
-  await adminDb.collection('team').doc(targetUser.uid).set({
-    email: targetUser.email ?? email,
-    displayName: targetUser.displayName ?? null,
-    role,
-    addedBy: admin.uid,
-    addedByEmail: admin.email ?? null,
-    addedAt: FieldValue.serverTimestamp(),
-  }, { merge: true });
+  await adminDb
+    .collection('team')
+    .doc(targetUser.uid)
+    .set(
+      {
+        email: targetUser.email ?? email,
+        displayName: targetUser.displayName ?? null,
+        role,
+        addedBy: admin.uid,
+        addedByEmail: admin.email ?? null,
+        addedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
 
   return NextResponse.json({
     uid: targetUser.uid,

@@ -1,15 +1,21 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb, adminAuth } from '@/lib/firebase/admin';
-import { Coupon } from '@/types';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { validateCoupon } from '@/lib/orderPricing';
-import { getClientIp, tooManyRequests } from '@/lib/security';
-import { couponCustomerUsage } from '@/lib/orders/couponUsage';
+
 import { readJson } from '@/lib/body';
+import { adminDb, adminAuth } from '@/lib/firebase/admin';
+import { validateCoupon } from '@/lib/orderPricing';
+import { couponCustomerUsage } from '@/lib/orders/couponUsage';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/security';
+import type { Coupon } from '@/types';
 
 const schema = z.object({
-  code: z.string().min(1).max(32).regex(/^[A-Z0-9_-]+$/i),
+  code: z
+    .string()
+    .min(1)
+    .max(32)
+    .regex(/^[A-Z0-9_-]+$/i),
   orderCents: z.number().int().positive().max(10_000_000), // max R$ 100.000
 });
 
@@ -29,14 +35,18 @@ export async function POST(req: NextRequest) {
   // Por IP e por conta, e um teto geral: impede adivinhar códigos de cupom
   // em massa (contas anônimas são de graça, então só o IP não segura).
   const ip = getClientIp(req);
-  if (!await rateLimit(`coupon:${ip}`, 20, 10 * 60 * 1000)
-    || !await rateLimit(`coupon:uid:${uid}`, 10, 10 * 60 * 1000)
-    || !await rateLimit('coupon:global', 300, 60 * 60 * 1000)) {
+  if (
+    !(await rateLimit(`coupon:${ip}`, 20, 10 * 60 * 1000)) ||
+    !(await rateLimit(`coupon:uid:${uid}`, 10, 10 * 60 * 1000)) ||
+    !(await rateLimit('coupon:global', 300, 60 * 60 * 1000))
+  ) {
     return tooManyRequests(rateLimitRetryAfter(`coupon:${ip}`), 'Muitas tentativas. Aguarde alguns minutos.');
   }
 
   let body: unknown;
-  try { body = await readJson(req); } catch {
+  try {
+    body = await readJson(req);
+  } catch {
     return NextResponse.json({ error: 'Requisição inválida' }, { status: 400 });
   }
   try {

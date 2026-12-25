@@ -5,13 +5,17 @@ vi.mock('next/cache', () => ({ revalidateTag: (...a: unknown[]) => revalidateTag
 const after = vi.fn();
 vi.mock('next/server', () => ({ after: (...a: unknown[]) => after(...a) }));
 
-type Variante = { sku: string; inStock: boolean };
-let catalogo: { id: string; variants: Variante[] }[] = [];
+interface Variante {
+  sku: string;
+  inStock: boolean;
+}
+let catalogo: Array<{ id: string; variants: Variante[] }> = [];
 let banco: Record<string, { quantity?: number; reserved?: number }> = {};
 const getAll = vi.fn();
 vi.mock('@/lib/agentCatalog', () => ({
   getAgentCatalog: async () => catalogo,
-  availableFromDoc: (d: { get(f: string): unknown }) => ((d.get('quantity') as number) ?? 0) - ((d.get('reserved') as number) ?? 0),
+  availableFromDoc: (d: { get(f: string): unknown }) =>
+    ((d.get('quantity') as number) ?? 0) - ((d.get('reserved') as number) ?? 0),
   isInStock: (n: number) => n >= 1,
   VITRINE_ESTOQUE_TAG: 'vitrine-estoque',
 }));
@@ -21,9 +25,15 @@ vi.mock('@/lib/firebase/admin', () => ({
     getAll: (...a: unknown[]) => getAll(...a),
   },
 }));
-getAll.mockImplementation(async (...refs: unknown[]) => refs
-  .filter((r): r is { id: string } => typeof r === 'object' && r !== null && 'id' in r)
-  .map(({ id }) => ({ id, exists: id in banco, get: (f: string) => (banco[id] as Record<string, number> | undefined)?.[f] })));
+getAll.mockImplementation(async (...refs: unknown[]) =>
+  refs
+    .filter((r): r is { id: string } => typeof r === 'object' && r !== null && 'id' in r)
+    .map(({ id }) => ({
+      id,
+      exists: id in banco,
+      get: (f: string) => (banco[id] as Record<string, number> | undefined)?.[f],
+    })),
+);
 
 const { revalidarEstoque, revalidarEstoqueDoPedido, conferirVitrine } = await import('./revalidarEstoque');
 
@@ -44,8 +54,12 @@ describe('revalidarEstoque', () => {
   });
 
   it('não lança quando o Next recusa (fora de rota) e segue para os outros', () => {
-    revalidateTag.mockImplementationOnce(() => { throw new Error('static generation store missing'); });
-    after.mockImplementationOnce(() => { throw new Error('after fora de rota'); });
+    revalidateTag.mockImplementationOnce(() => {
+      throw new Error('static generation store missing');
+    });
+    after.mockImplementationOnce(() => {
+      throw new Error('after fora de rota');
+    });
     expect(() => revalidarEstoque(['a', 'b'])).not.toThrow();
     expect(tags()).toEqual(['produto-a', 'produto-b']);
   });
@@ -63,7 +77,13 @@ describe('conferirVitrine', () => {
   beforeEach(() => {
     revalidateTag.mockReset();
     catalogo = [
-      { id: 'p1', variants: [{ sku: 'p1_a', inStock: true }, { sku: 'p1_b', inStock: false }] },
+      {
+        id: 'p1',
+        variants: [
+          { sku: 'p1_a', inStock: true },
+          { sku: 'p1_b', inStock: false },
+        ],
+      },
       { id: 'p2', variants: [{ sku: 'p2_a', inStock: true }] },
     ];
     banco = { p1_a: { quantity: 5, reserved: 1 }, p2_a: { quantity: 1 } };

@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { adminAuth } from '@/lib/firebase/admin';
+import { rateLimit } from '@/lib/rateLimit';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -13,10 +17,6 @@ vi.mock('@/lib/piiCrypto', () => ({
   emailOptOutMac: (label: string, value: string) => `mac-${label}-${value}`,
 }));
 vi.mock('@/lib/savedCards', () => ({ exportSavedCards: async () => [{ brand: 'visa', last4: '4242' }] }));
-
-import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
-import { adminAuth } from '@/lib/firebase/admin';
 const { GET } = await import('./route');
 
 const exportData = (token: string | null = 'cliente') => GET(apiReq('/api/user/export', { method: 'GET', token }));
@@ -26,16 +26,39 @@ describe('GET /api/user/export', () => {
     resetDb();
     trusted = true;
     vi.mocked(rateLimit).mockResolvedValue(true);
-    vi.mocked(adminAuth.getUser).mockResolvedValue({ uid: 'cliente1', email: 'cliente1@example.com', emailVerified: true } as never);
+    vi.mocked(adminAuth.getUser).mockResolvedValue({
+      uid: 'cliente1',
+      email: 'cliente1@example.com',
+      emailVerified: true,
+    } as never);
     seed('users/cliente1', { name: 'Maria', passwordHash: 'h', cpfEnc: 'x', phoneEnc: 'y', cpfHash: 'z' });
     seed('orders/meu', {
-      userId: 'cliente1', totalCents: 100, cpfHash: 'h', addressKey: 'k',
+      userId: 'cliente1',
+      totalCents: 100,
+      cpfHash: 'h',
+      addressKey: 'k',
       delivery: {
-        carrier: 'uber_direct', priceCents: 2000, realPriceCents: 1500, shippingCostCents: 1400, uberFinalFeeCents: 1450,
-        uberFeeCheckedFor: 'd1', uberQuoteId: 'q', uberCanceledRides: [{ id: 'd0', at: 'a' }],
-        uberRefundRequests: [{ deliveryId: 'd1', reason: 'x', amountCents: 300, at: 'a', by: 'Equipe', ok: true, message: '' }],
+        carrier: 'uber_direct',
+        priceCents: 2000,
+        realPriceCents: 1500,
+        shippingCostCents: 1400,
+        uberFinalFeeCents: 1450,
+        uberFeeCheckedFor: 'd1',
+        uberQuoteId: 'q',
+        uberCanceledRides: [{ id: 'd0', at: 'a' }],
+        uberRefundRequests: [
+          { deliveryId: 'd1', reason: 'x', amountCents: 300, at: 'a', by: 'Equipe', ok: true, message: '' },
+        ],
         uberRefunds: [{ id: 'r', at: 'a', uberCents: 1, partnerCents: 2, reasons: [] }],
-        uberReturn: { id: 'v1', fromDeliveryId: 'd1', status: 'delivered', startedAt: 's', feeCents: 900, fromFeeCents: 1450, fromShippingCostCents: 1400 },
+        uberReturn: {
+          id: 'v1',
+          fromDeliveryId: 'd1',
+          status: 'delivered',
+          startedAt: 's',
+          feeCents: 900,
+          fromFeeCents: 1450,
+          fromShippingCostCents: 1400,
+        },
       },
     });
     seed('orders/alheio', { userId: 'cliente2', totalCents: 999 });
@@ -67,7 +90,8 @@ describe('GET /api/user/export', () => {
     expect(data.user).toEqual({ uid: 'cliente1', name: 'Maria', cpf: '52998224725', phone: '47999990000' });
     expect(data.orders.map((o: { id: string }) => o.id)).toEqual(['meu']);
     expect(data.orders[0].delivery).toEqual({
-      carrier: 'uber_direct', priceCents: 2000,
+      carrier: 'uber_direct',
+      priceCents: 2000,
       uberReturn: { id: 'v1', fromDeliveryId: 'd1', status: 'delivered', startedAt: 's' },
     });
     expect(data.orders[0]).not.toHaveProperty('cpfHash');
@@ -88,7 +112,11 @@ describe('GET /api/user/export', () => {
   });
 
   it('e-mail não confirmado: nada do que é guardado pelo e-mail (atendimento, avise-me, descadastro)', async () => {
-    vi.mocked(adminAuth.getUser).mockResolvedValue({ uid: 'cliente1', email: 'cliente1@example.com', emailVerified: false } as never);
+    vi.mocked(adminAuth.getUser).mockResolvedValue({
+      uid: 'cliente1',
+      email: 'cliente1@example.com',
+      emailVerified: false,
+    } as never);
     seed('restockRequests/a1', { email: 'cliente1@example.com', productId: 'p1' });
     seed('emailOptOuts/mac-id-cliente1@example.com', { createdAt: '2026-12-10T12:00:00.000Z' });
     const data = await (await exportData()).json();
@@ -104,9 +132,15 @@ describe('GET /api/user/export', () => {
   });
 
   it('inclui os aparelhos e países de onde a conta entrou, sem o código do aparelho', async () => {
-    seed('userDevices/cliente1', { devices: [{ id: 'hashdoaparelho', label: 'Android · Chrome', firstSeen: 'f', lastSeen: 'l' }], countries: ['BR'] });
+    seed('userDevices/cliente1', {
+      devices: [{ id: 'hashdoaparelho', label: 'Android · Chrome', firstSeen: 'f', lastSeen: 'l' }],
+      countries: ['BR'],
+    });
     const data = await (await exportData()).json();
-    expect(data.loginDevices).toEqual({ devices: [{ label: 'Android · Chrome', firstSeen: 'f', lastSeen: 'l' }], countries: ['BR'] });
+    expect(data.loginDevices).toEqual({
+      devices: [{ label: 'Android · Chrome', firstSeen: 'f', lastSeen: 'l' }],
+      countries: ['BR'],
+    });
     expect(JSON.stringify(data)).not.toContain('hashdoaparelho');
   });
 });

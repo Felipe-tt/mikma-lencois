@@ -1,8 +1,9 @@
 import { connection } from 'next/server';
+
 import { getAgentCatalog, brl, SITE_URL } from '@/lib/agentCatalog';
-import { getSettings, getPauseNoticeNow } from '@/lib/settings';
 import { publicCardFees } from '@/lib/gatewayFees';
 import { computePixDiscountCents, listedPriceCents } from '@/lib/orderPricing';
+import { getSettings, getPauseNoticeNow } from '@/lib/settings';
 
 const money = (cents: number) => `R$ ${brl(cents).replace('.', ',')}`;
 
@@ -15,20 +16,27 @@ export async function GET() {
   const [products, s, paused] = await Promise.all([getAgentCatalog(), getSettings(), getPauseNoticeNow()]);
   // Os mesmos preços da página do produto: cartão em destaque, PIX ao lado.
   const cardFees = publicCardFees(s);
-  const prices = (cents: number) => `${money(listedPriceCents(cents, cardFees))} no cartão ou ${money(cents - computePixDiscountCents(cents, s))} no PIX`;
+  const prices = (cents: number) =>
+    `${money(listedPriceCents(cents, cardFees))} no cartão ou ${money(cents - computePixDiscountCents(cents, s))} no PIX`;
   const byCategory = new Map<string, typeof products>();
   for (const p of products) byCategory.set(p.category, [...(byCategory.get(p.category) ?? []), p]);
 
-  const sections = [...byCategory].map(([category, list]) => [
-    `## ${category}`,
-    '',
-    ...list.map(p => {
-      // Compras pausadas no painel: nada disponível, como no feed do Google.
-      const sizes = paused ? [] : [...new Set(p.variants.filter(v => v.inStock).map(v => v.size))];
-      const stock = paused ? 'compras pausadas no momento' : sizes.length > 0 ? `tamanhos disponíveis: ${sizes.join(', ')}` : 'esgotado no momento';
-      return `- [${p.name}](${p.url}): ${prices(p.priceCents)}, ${stock}`;
-    }),
-  ].join('\n'));
+  const sections = [...byCategory].map(([category, list]) =>
+    [
+      `## ${category}`,
+      '',
+      ...list.map(p => {
+        // Compras pausadas no painel: nada disponível, como no feed do Google.
+        const sizes = paused ? [] : [...new Set(p.variants.filter(v => v.inStock).map(v => v.size))];
+        const stock = paused
+          ? 'compras pausadas no momento'
+          : sizes.length > 0
+            ? `tamanhos disponíveis: ${sizes.join(', ')}`
+            : 'esgotado no momento';
+        return `- [${p.name}](${p.url}): ${prices(p.priceCents)}, ${stock}`;
+      }),
+    ].join('\n'),
+  );
 
   const body = `# Mikma Lençóis
 
@@ -47,5 +55,7 @@ ${sections.join('\n\n')}
 - [Sobre a Mikma](${SITE_URL}/sobre)
 - [Política de privacidade](${SITE_URL}/privacidade)
 `;
-  return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300, s-maxage=600' } });
+  return new Response(body, {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300, s-maxage=600' },
+  });
 }

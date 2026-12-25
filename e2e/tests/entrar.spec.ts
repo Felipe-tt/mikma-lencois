@@ -1,7 +1,9 @@
-import { test, expect, type APIRequestContext } from '@playwright/test';
-import { login, prepare } from './helpers';
-import { db, forgetTrustedLogins } from './db';
 import { createHash } from 'node:crypto';
+
+import { test, expect, type APIRequestContext } from '@playwright/test';
+
+import { db, forgetTrustedLogins } from './db';
+import { login, prepare } from './helpers';
 
 /**
  * Senha vazada não abre o CPF. O Firebase Auth aceita a senha direto, com a
@@ -19,9 +21,12 @@ const visitor = () => ({ 'x-mikma-edge': 'e2e-edge', 'cf-connecting-ip': `198.51
 
 /** Entra direto no Firebase Auth (emulador), sem passar pelo site. */
 async function directSignIn(request: APIRequestContext, password = SENHA, email = EMAIL): Promise<string> {
-  const res = await request.post(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=e2e-fake-api-key`, {
-    data: { email, password, returnSecureToken: true },
-  });
+  const res = await request.post(
+    `${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=e2e-fake-api-key`,
+    {
+      data: { email, password, returnSecureToken: true },
+    },
+  );
   expect(res.ok()).toBe(true);
   return (await res.json()).idToken;
 }
@@ -35,19 +40,27 @@ const readProfile = (request: APIRequestContext, token: string) =>
 const bearer = (token: string) => ({ ...visitor(), Authorization: `Bearer ${token}` });
 
 // Cada teste começa sem login confiável da conta (ver forgetTrustedLogins).
-test.beforeEach(async () => { await forgetTrustedLogins(EMAIL); });
+test.beforeEach(async () => {
+  await forgetTrustedLogins(EMAIL);
+});
 
 test('senha usada direto no Firebase não abre CPF, exportar nem apagar a conta', async ({ request }) => {
   const token = await directSignIn(request);
   expect((await request.post('/api/auth/trust', { headers: bearer(token) })).ok()).toBe(true);
-  for (const [method, path] of [['GET', '/api/user/pii'], ['GET', '/api/user/export'], ['DELETE', '/api/user/delete']] as const) {
+  for (const [method, path] of [
+    ['GET', '/api/user/pii'],
+    ['GET', '/api/user/export'],
+    ['DELETE', '/api/user/delete'],
+  ] as const) {
     const res = await request.fetch(path, { method, headers: bearer(token) });
     expect(res.status(), `${method} ${path}`).toBe(403);
     expect((await res.json()).code).toBe('login_check');
   }
 });
 
-test('senha usada direto no Firebase não troca CPF e telefone, não mexe nos pedidos, não compra nem avalia', async ({ request }) => {
+test('senha usada direto no Firebase não troca CPF e telefone, não mexe nos pedidos, não compra nem avalia', async ({
+  request,
+}) => {
   const token = await directSignIn(request);
   expect(await (await request.post('/api/auth/trust', { headers: bearer(token) })).json()).toEqual({ trusted: false });
   const profile = db().collection('users').doc(uidOf(token));
@@ -81,7 +94,10 @@ test('senha usada direto no Firebase não lê endereço pelo Firestore', async (
 });
 
 test('ticket tirado com senha errada não vale para a senha certa', async ({ request }) => {
-  const pre = await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: 'outra-senha-qualquer' } });
+  const pre = await request.post('/api/auth/login', {
+    headers: visitor(),
+    data: { email: EMAIL, password: 'outra-senha-qualquer' },
+  });
   expect(pre.status()).toBe(400);
   const token = await directSignIn(request);
   expect(await (await request.post('/api/auth/trust', { headers: bearer(token) })).json()).toEqual({ trusted: false });
@@ -89,10 +105,14 @@ test('ticket tirado com senha errada não vale para a senha certa', async ({ req
 });
 
 test('login que passou pela checagem do site abre o CPF', async ({ request }) => {
-  const pre = await (await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: SENHA } })).json();
+  const pre = await (
+    await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: SENHA } })
+  ).json();
   expect(pre).toEqual({ ok: true, ticket: expect.any(String) });
   const token = await directSignIn(request);
-  expect(await (await request.post('/api/auth/trust', { headers: bearer(token), data: { ticket: pre.ticket } })).json()).toEqual({ trusted: true });
+  expect(
+    await (await request.post('/api/auth/trust', { headers: bearer(token), data: { ticket: pre.ticket } })).json(),
+  ).toEqual({ trusted: true });
   const pii = await request.get('/api/user/pii', { headers: bearer(token) });
   expect(pii.status()).toBe(200);
   expect((await pii.json()).cpf).toBe('31870459601');
@@ -103,9 +123,13 @@ test('sair de todos os aparelhos corta na hora quem lia o endereço direto no ba
   const CONTA = 'sair-todos@e2e.mikma';
   await forgetTrustedLogins(CONTA);
   // Alguém entrou pela checagem do site com a senha da conta e lê o perfil, com endereço.
-  const pre = await (await request.post('/api/auth/login', { headers: visitor(), data: { email: CONTA, password: SENHA } })).json();
+  const pre = await (
+    await request.post('/api/auth/login', { headers: visitor(), data: { email: CONTA, password: SENHA } })
+  ).json();
   const outro = await directSignIn(request, SENHA, CONTA);
-  expect(await (await request.post('/api/auth/trust', { headers: bearer(outro), data: { ticket: pre.ticket } })).json()).toEqual({ trusted: true });
+  expect(
+    await (await request.post('/api/auth/trust', { headers: bearer(outro), data: { ticket: pre.ticket } })).json(),
+  ).toEqual({ trusted: true });
   const antes = await readProfile(request, outro);
   expect(antes.status()).toBe(200);
   expect(JSON.stringify(await antes.json())).toContain('Avenida Paulista');
@@ -120,14 +144,27 @@ test('sair de todos os aparelhos corta na hora quem lia o endereço direto no ba
   expect((await request.get('/api/user/pii', { headers: bearer(outro) })).status()).toBe(401);
 });
 
-test('link de confirmação do cadastro: token errado conta tentativa e não confirma; o certo confirma', async ({ request }) => {
+test('link de confirmação do cadastro: token errado conta tentativa e não confirma; o certo confirma', async ({
+  request,
+}) => {
   const CONTA = 'cadastro-link@e2e.mikma';
   const ref = db().collection('email_verifications').doc(CONTA);
   const token = 'v'.repeat(43);
-  await ref.set({ email: CONTA, name: 'Nina Prado', token, expiresAt: Date.now() + 15 * 60_000, attempts: 0, verified: false, createdAt: new Date().toISOString() });
+  await ref.set({
+    email: CONTA,
+    name: 'Nina Prado',
+    token,
+    expiresAt: Date.now() + 15 * 60_000,
+    attempts: 0,
+    verified: false,
+    createdAt: new Date().toISOString(),
+  });
   try {
     // Mesmo tamanho, só a última letra diferente.
-    const wrong = await request.post('/api/auth/verify-code', { headers: visitor(), data: { email: CONTA, token: 'v'.repeat(42) + 'w' } });
+    const wrong = await request.post('/api/auth/verify-code', {
+      headers: visitor(),
+      data: { email: CONTA, token: 'v'.repeat(42) + 'w' },
+    });
     expect(wrong.status()).toBe(400);
     expect((await ref.get()).get('attempts')).toBe(1);
     expect((await ref.get()).get('verified')).toBe(false);
@@ -148,15 +185,25 @@ test('entrando pela tela, o perfil mostra o CPF', async ({ page }) => {
 
 test('ticket da dona da conta não serve para quem entra direto com a senha', async ({ request }) => {
   // A dona passa pela checagem; o ticket fica no navegador dela.
-  const dona = await (await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: SENHA } })).json();
+  const dona = await (
+    await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: SENHA } })
+  ).json();
   // Quem tem a senha entra direto e tenta trocar sem o ticket, ou com um inventado.
   const intruso = await directSignIn(request);
-  expect(await (await request.post('/api/auth/trust', { headers: bearer(intruso) })).json()).toEqual({ trusted: false });
-  expect(await (await request.post('/api/auth/trust', { headers: bearer(intruso), data: { ticket: 'A'.repeat(43) } })).json()).toEqual({ trusted: false });
+  expect(await (await request.post('/api/auth/trust', { headers: bearer(intruso) })).json()).toEqual({
+    trusted: false,
+  });
+  expect(
+    await (
+      await request.post('/api/auth/trust', { headers: bearer(intruso), data: { ticket: 'A'.repeat(43) } })
+    ).json(),
+  ).toEqual({ trusted: false });
   expect((await request.get('/api/user/pii', { headers: bearer(intruso) })).status()).toBe(403);
   // A dona, com o ticket dela, entra normalmente.
   const dela = await directSignIn(request);
-  expect(await (await request.post('/api/auth/trust', { headers: bearer(dela), data: { ticket: dona.ticket } })).json()).toEqual({ trusted: true });
+  expect(
+    await (await request.post('/api/auth/trust', { headers: bearer(dela), data: { ticket: dona.ticket } })).json(),
+  ).toEqual({ trusted: true });
 });
 
 test('senha usada direto no Firebase não cria, não vê nem apaga passkey', async ({ request }) => {
@@ -173,9 +220,13 @@ test('senha usada direto no Firebase não cria, não vê nem apaga passkey', asy
     expect((await res.json()).code).toBe('login_check');
   }
   // Quem passou pela checagem do site cria normalmente (recebe o desafio do aparelho).
-  const dona = await (await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: SENHA } })).json();
+  const dona = await (
+    await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: SENHA } })
+  ).json();
   const dela = await directSignIn(request);
-  expect(await (await request.post('/api/auth/trust', { headers: bearer(dela), data: { ticket: dona.ticket } })).json()).toEqual({ trusted: true });
+  expect(
+    await (await request.post('/api/auth/trust', { headers: bearer(dela), data: { ticket: dona.ticket } })).json(),
+  ).toEqual({ trusted: true });
   const opcoes = await request.post('/api/auth/passkey/register', { headers: bearer(dela), data: { step: 'options' } });
   expect(opcoes.status()).toBe(200);
   expect((await opcoes.json()).challengeId).toEqual(expect.any(String));
@@ -184,38 +235,77 @@ test('senha usada direto no Firebase não cria, não vê nem apaga passkey', asy
 test('confirmação por e-mail: o andamento e a entrada são só da aba que pediu', async ({ request }) => {
   const challenge = 'c'.repeat(43);
   const linkToken = 'l'.repeat(43);
-  await db().collection('login_challenges').doc(EMAIL).set({
-    email: EMAIL, token: linkToken, challengeHash: createHash('sha256').update(challenge).digest('hex'),
-    expiresAt: Date.now() + 10 * 60_000, attempts: 0, confirmed: false, ip: 'x', createdAt: new Date().toISOString(),
-  });
-  const status = async (c?: string) => (await (await request.get(
-    `/api/auth/login-challenge-status?email=${encodeURIComponent(EMAIL)}${c ? `&challenge=${c}` : ''}`, { headers: visitor() },
-  )).json()).confirmed;
+  await db()
+    .collection('login_challenges')
+    .doc(EMAIL)
+    .set({
+      email: EMAIL,
+      token: linkToken,
+      challengeHash: createHash('sha256').update(challenge).digest('hex'),
+      expiresAt: Date.now() + 10 * 60_000,
+      attempts: 0,
+      confirmed: false,
+      ip: 'x',
+      createdAt: new Date().toISOString(),
+    });
+  const status = async (c?: string) =>
+    (
+      await (
+        await request.get(
+          `/api/auth/login-challenge-status?email=${encodeURIComponent(EMAIL)}${c ? `&challenge=${c}` : ''}`,
+          { headers: visitor() },
+        )
+      ).json()
+    ).confirmed;
   // A dona clica no link do e-mail.
-  expect((await request.post('/api/auth/login-confirm-challenge', { headers: visitor(), data: { email: EMAIL, token: linkToken } })).ok()).toBe(true);
+  expect(
+    (
+      await request.post('/api/auth/login-confirm-challenge', {
+        headers: visitor(),
+        data: { email: EMAIL, token: linkToken },
+      })
+    ).ok(),
+  ).toBe(true);
   // Quem só sabe o e-mail não descobre que ela confirmou; a aba que pediu, sim.
   expect(await status()).toBe(false);
   expect(await status('d'.repeat(43))).toBe(false);
   expect(await status(challenge)).toBe(true);
   // E é a aba que pediu que entra com o login confiável (o id do desafio vira o ticket).
   const intruso = await directSignIn(request);
-  expect(await (await request.post('/api/auth/trust', { headers: bearer(intruso) })).json()).toEqual({ trusted: false });
+  expect(await (await request.post('/api/auth/trust', { headers: bearer(intruso) })).json()).toEqual({
+    trusted: false,
+  });
   const aba = await directSignIn(request);
-  expect(await (await request.post('/api/auth/trust', { headers: bearer(aba), data: { ticket: challenge } })).json()).toEqual({ trusted: true });
+  expect(
+    await (await request.post('/api/auth/trust', { headers: bearer(aba), data: { ticket: challenge } })).json(),
+  ).toEqual({ trusted: true });
   await db().collection('login_challenges').doc(EMAIL).delete();
 });
 
 /** Desafio de confirmação por e-mail já com a senha conferida (o que o login grava). */
 async function seedChallenge(challenge: string, linkToken: string) {
-  await db().collection('login_challenges').doc(EMAIL).set({
-    email: EMAIL, token: linkToken, challengeHash: createHash('sha256').update(challenge).digest('hex'),
-    expiresAt: Date.now() + 10 * 60_000, attempts: 0, confirmed: false, ip: 'x', createdAt: new Date().toISOString(),
-  });
+  await db()
+    .collection('login_challenges')
+    .doc(EMAIL)
+    .set({
+      email: EMAIL,
+      token: linkToken,
+      challengeHash: createHash('sha256').update(challenge).digest('hex'),
+      expiresAt: Date.now() + 10 * 60_000,
+      attempts: 0,
+      confirmed: false,
+      ip: 'x',
+      createdAt: new Date().toISOString(),
+    });
 }
-const challengeStatus = async (request: APIRequestContext, challenge: string) => (await request.get(
-  `/api/auth/login-challenge-status?email=${encodeURIComponent(EMAIL)}&challenge=${challenge}`, { headers: visitor() },
-)).json();
-const confirmLink = (linkToken: string, extra = '') => `/confirmar-login?email=${encodeURIComponent(EMAIL)}&token=${linkToken}${extra}`;
+const challengeStatus = async (request: APIRequestContext, challenge: string) =>
+  (
+    await request.get(`/api/auth/login-challenge-status?email=${encodeURIComponent(EMAIL)}&challenge=${challenge}`, {
+      headers: visitor(),
+    })
+  ).json();
+const confirmLink = (linkToken: string, extra = '') =>
+  `/confirmar-login?email=${encodeURIComponent(EMAIL)}&token=${linkToken}${extra}`;
 
 test('link de confirmação de login: abrir não confirma, só o clique em "Sim, fui eu"', async ({ page, request }) => {
   await prepare(page.context());
@@ -224,7 +314,10 @@ test('link de confirmação de login: abrir não confirma, só o clique em "Sim,
   await seedChallenge(challenge, linkToken);
   // Token errado não apaga o desafio (antes, 10 erros com o e-mail dela invalidavam o link).
   for (let i = 0; i < 10; i++) {
-    const res = await request.post('/api/auth/login-confirm-challenge', { headers: visitor(), data: { email: EMAIL, token: 'z'.repeat(43) } });
+    const res = await request.post('/api/auth/login-confirm-challenge', {
+      headers: visitor(),
+      data: { email: EMAIL, token: 'z'.repeat(43) },
+    });
     expect(res.status()).toBe(400);
   }
   // Antivírus de e-mail abre o link sozinho: só abrir não pode confirmar.
@@ -250,7 +343,10 @@ test('"Não fui eu" bloqueia a tentativa e já leva a criar senha nova', async (
   await expect(page.getByRole('heading', { name: 'Tentativa bloqueada' })).toBeVisible();
   // A aba que esperava fica sabendo e não entra; o link não confirma mais.
   expect(await challengeStatus(request, challenge)).toEqual({ confirmed: false, denied: true });
-  const depois = await request.post('/api/auth/login-confirm-challenge', { headers: visitor(), data: { email: EMAIL, token: linkToken } });
+  const depois = await request.post('/api/auth/login-confirm-challenge', {
+    headers: visitor(),
+    data: { email: EMAIL, token: linkToken },
+  });
   expect(depois.status()).toBe(400);
   expect((await depois.json()).error).toContain('bloqueada');
   // Quem tentou entrar sabe a senha: o botão abre a tela de senha nova com um link válido.
@@ -271,7 +367,11 @@ test('login que perdeu a confiança mostra o aviso e leva para entrar de novo', 
   const uid = (await db().collection('users').where('email', '==', EMAIL).limit(1).get()).docs[0].id;
   const trusted = await db().collection('trusted_logins').where('uid', '==', uid).get();
   await Promise.all(trusted.docs.map(d => d.ref.delete()));
-  await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('mikma-trust:')).forEach(k => localStorage.removeItem(k)));
+  await page.evaluate(() =>
+    Object.keys(localStorage)
+      .filter(k => k.startsWith('mikma-trust:'))
+      .forEach(k => localStorage.removeItem(k)),
+  );
   await page.reload();
   await expect(page.getByText('Por segurança, entre de novo na sua conta')).toBeVisible();
   await page.getByRole('button', { name: 'Entrar de novo' }).click();
@@ -283,5 +383,5 @@ test('monitor: o servidor consegue conferir senha no Firebase', async ({ request
   const headers = { 'x-cron-secret': 'e2e_cron_secret_0123456789' };
   expect((await (await request.get('/api/cron/health?login=1', { headers })).json()).login).toBe(true);
   // O monitor de minutos (Cloudflare) não passa o parâmetro e não chama o Firebase.
-  expect((await (await request.get('/api/cron/health', { headers })).json())).not.toHaveProperty('login');
+  expect(await (await request.get('/api/cron/health', { headers })).json()).not.toHaveProperty('login');
 });

@@ -10,12 +10,12 @@ const LOWERCASE_WORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'com', 'pa
 
 // Abreviações comuns que expandimos por extenso.
 const ABBREVIATIONS: Record<string, string> = {
-  'pçs': 'peças',
-  'pcs': 'peças',
-  'pç': 'peça',
-  'pc': 'peça',
-  'un': 'unidade',
-  'und': 'unidade',
+  pçs: 'peças',
+  pcs: 'peças',
+  pç: 'peça',
+  pc: 'peça',
+  un: 'unidade',
+  und: 'unidade',
 };
 
 function capitalizeWord(word: string): string {

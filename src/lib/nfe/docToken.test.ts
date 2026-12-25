@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHmac } from 'crypto';
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminAuth: {}, adminDb: {} }));
 vi.mock('@/lib/settings', () => ({ getSettings: async () => ({}) }));
@@ -8,7 +9,9 @@ const { nfeDocToken, checkDocToken } = await import('./service');
 
 const ORDER = 'ord_0123456789abcdef';
 const original = process.env.STAFF_SESSION_SECRET;
-afterEach(() => { process.env.STAFF_SESSION_SECRET = original; });
+afterEach(() => {
+  process.env.STAFF_SESSION_SECRET = original;
+});
 
 describe('link público da nota fiscal', () => {
   it('assina e confere com a chave configurada', () => {

@@ -1,22 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import type { PublicCardFees } from '@/lib/gatewayFees';
-import { BuyBox } from './BuyBox';
-import { FronhaChooser, fronhaOptionsFrom } from './FronhaChooser';
+
 import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
+import type { PublicCardFees } from '@/lib/gatewayFees';
 import type { PackageLine } from '@/lib/packageContents';
 import type { Product, InventoryItem } from '@/types';
 
+import { BuyBox } from './BuyBox';
+import { FronhaChooser, fronhaOptionsFrom } from './FronhaChooser';
+
 interface Props {
-  product: Product;                  // o Jogo de Cama sendo visto
+  product: Product; // o Jogo de Cama sendo visto
   inventory: InventoryItem[];
   pixDiscountThresholdCents: number;
   pixDiscountPct: number;
   cardFees?: PublicCardFees;
-  fronhaOptions: Product[];          // Fronhas ativas do catálogo, pra trocar a fronha padrão
-  fronhaInventory: InventoryItem[];  // estoque dessas fronhas, pra não deixar escolher uma esgotada
-  packageLines?: PackageLine[];      // o que vem no pacote de cada tamanho (mostrado embaixo do tamanho)
+  fronhaOptions: Product[]; // Fronhas ativas do catálogo, pra trocar a fronha padrão
+  fronhaInventory: InventoryItem[]; // estoque dessas fronhas, pra não deixar escolher uma esgotada
+  packageLines?: PackageLine[]; // o que vem no pacote de cada tamanho (mostrado embaixo do tamanho)
   packageNote?: string;
 }
 
@@ -34,7 +36,17 @@ interface Props {
 // que rejeita qualquer swapQtyPerUnit diferente do esperado pra ESSE
 // produto específico. O carrinho é escrito direto pelo client SDK,
 // então nada aqui é confiável sozinho.
-export function JogoDeCamaBuyBox({ product, inventory, pixDiscountThresholdCents, pixDiscountPct, cardFees, fronhaOptions, fronhaInventory, packageLines, packageNote }: Props) {
+export function JogoDeCamaBuyBox({
+  product,
+  inventory,
+  pixDiscountThresholdCents,
+  pixDiscountPct,
+  cardFees,
+  fronhaOptions,
+  fronhaInventory,
+  packageLines,
+  packageNote,
+}: Props) {
   const [swapSku, setSwapSku] = useState<string | null>(null);
 
   const fronhaCount = getFronhaCount({ fronhaCount: product.fronhaCount, variantSize: product.variants[0]?.size });
@@ -74,7 +86,7 @@ export function JogoDeCamaBuyBox({ product, inventory, pixDiscountThresholdCents
         pixDiscountPct={pixDiscountPct}
         cardFees={cardFees}
         note={note}
-        swapSku={chosenFronha ? swapSku ?? undefined : undefined}
+        swapSku={chosenFronha ? (swapSku ?? undefined) : undefined}
         swapImage={chosenFronha ? chosenFronha.images[0] : undefined}
         swapQtyPerUnit={chosenFronha ? pairsPerUnit : undefined}
         maxQty={chosenFronha ? swapMaxQty : undefined}

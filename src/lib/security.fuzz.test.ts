@@ -3,8 +3,9 @@
  * aleatórias e confere que as funções de segurança nunca deixam passar
  * algo perigoso, não só nos casos que lembramos de escrever à mão.
  */
-import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
 import { escapeHtml, escapeXml, serializeJsonLd } from './html';
 import { effectiveRole, hasSecondFactor } from './staffMfa';
 
@@ -13,7 +14,7 @@ const RUNS = { numRuns: 2000 };
 describe('fuzz: escape de HTML', () => {
   it('escapeHtml nunca devolve caractere que abre tag ou fecha atributo', () => {
     fc.assert(
-      fc.property(fc.string({ unit: 'binary' }), (s) => {
+      fc.property(fc.string({ unit: 'binary' }), s => {
         expect(escapeHtml(s)).not.toMatch(/[<>"']/);
       }),
       RUNS,
@@ -22,9 +23,14 @@ describe('fuzz: escape de HTML', () => {
 
   it('escapeHtml é reversível (não perde nem inventa texto)', () => {
     const unescape = (s: string) =>
-      s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+      s
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&');
     fc.assert(
-      fc.property(fc.string({ unit: 'binary' }), (s) => {
+      fc.property(fc.string({ unit: 'binary' }), s => {
         expect(unescape(escapeHtml(s))).toBe(s);
       }),
       RUNS,
@@ -33,7 +39,7 @@ describe('fuzz: escape de HTML', () => {
 
   it('escapeXml nunca devolve caractere de controle inválido em XML', () => {
     fc.assert(
-      fc.property(fc.string({ unit: 'binary' }), (s) => {
+      fc.property(fc.string({ unit: 'binary' }), s => {
         expect(escapeXml(s)).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿<>"']/);
       }),
       RUNS,
@@ -44,7 +50,7 @@ describe('fuzz: escape de HTML', () => {
 describe('fuzz: JSON-LD dentro de <script>', () => {
   it('nunca fecha a tag e devolve os mesmos dados', () => {
     fc.assert(
-      fc.property(fc.jsonValue(), (data) => {
+      fc.property(fc.jsonValue(), data => {
         const out = serializeJsonLd(data);
         expect(out).not.toMatch(/[<>]/);
         expect(out.toLowerCase()).not.toContain('</script');
@@ -75,7 +81,7 @@ describe('fuzz: papel da equipe exige segunda etapa', () => {
 
   it('sem segunda etapa nunca sai admin nem seller', () => {
     fc.assert(
-      fc.property(claims, (c) => {
+      fc.property(claims, c => {
         const role = effectiveRole(c as Parameters<typeof effectiveRole>[0]);
         if (!hasSecondFactor(c as Parameters<typeof hasSecondFactor>[0])) {
           expect(role === 'admin' || role === 'seller').toBe(false);
@@ -88,10 +94,14 @@ describe('fuzz: papel da equipe exige segunda etapa', () => {
 
   it('app autenticador fora do claim mfaOk nunca vale', () => {
     fc.assert(
-      fc.property(claims, (c) => {
+      fc.property(claims, c => {
         const f = (c as { firebase?: { sign_in_second_factor?: string; second_factor_identifier?: string } }).firebase;
         const ok = (c as { mfaOk?: unknown }).mfaOk;
-        if (f?.sign_in_second_factor && f.second_factor_identifier && !(Array.isArray(ok) && ok.includes(f.second_factor_identifier))) {
+        if (
+          f?.sign_in_second_factor &&
+          f.second_factor_identifier &&
+          !(Array.isArray(ok) && ok.includes(f.second_factor_identifier))
+        ) {
           expect(hasSecondFactor(c as Parameters<typeof hasSecondFactor>[0])).toBe(false);
         }
       }),

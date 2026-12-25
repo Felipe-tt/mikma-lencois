@@ -12,8 +12,8 @@ export type CarrierKey =
   | (string & {});
 
 interface CarrierInfo {
-  name: string;           // Nome legível pro cliente
-  nameVendor?: string;    // Nome mais técnico pro vendor (se diferente)
+  name: string; // Nome legível pro cliente
+  nameVendor?: string; // Nome mais técnico pro vendor (se diferente)
   trackingUrl: (code: string) => string | null;
 }
 
@@ -43,7 +43,7 @@ const CARRIERS: Record<string, CarrierInfo> = {
     nameVendor: 'Uber Direct',
     // Para Uber Direct, o code é a URL real de rastreio em tempo real (tracking_url da API)
     // não um código postal, passamos ela diretamente
-    trackingUrl: code => code?.startsWith('http') ? code : null,
+    trackingUrl: code => (code?.startsWith('http') ? code : null),
   },
   disk_tenha: {
     name: 'Disk Tenha',
@@ -114,7 +114,10 @@ export function isValidTrackingCodeFor(carrier: CarrierKey, code: string): boole
  * cai no fluxo errado (era exatamente o bug do rastreio de SEDEX travado).
  */
 export function normalizeTrackingCode(code: string): string {
-  return code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return code
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
 }
 
 /** True se o código (já normalizado ou não) está no formato dos Correios: AA123456789BR */
@@ -123,7 +126,13 @@ export function isCorreiosTrackingCode(code: string): boolean {
 }
 
 const COURIER_VEHICLE: Record<string, string> = {
-  car: 'Carro', motorcycle: 'Moto', scooter: 'Moto', bicycle: 'Bicicleta', walker: 'A pé', van: 'Van', truck: 'Caminhão',
+  car: 'Carro',
+  motorcycle: 'Moto',
+  scooter: 'Moto',
+  bicycle: 'Bicicleta',
+  walker: 'A pé',
+  van: 'Van',
+  truck: 'Caminhão',
 };
 
 /** Veículo do entregador da Uber (vehicle_type) em português. */
@@ -132,7 +141,7 @@ export function courierVehicleLabel(vehicle: string): string {
 }
 
 // Cor do carro como a Uber manda (em inglês, às vezes em português).
-const CAR_COLORS: [RegExp, string, string][] = [
+const CAR_COLORS: Array<[RegExp, string, string]> = [
   [/white|branc/i, 'Branco', '#F4F4F2'],
   [/black|pret/i, 'Preto', '#222222'],
   [/silver|prata/i, 'Prata', '#C3C7CC'],

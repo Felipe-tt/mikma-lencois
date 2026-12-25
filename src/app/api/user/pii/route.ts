@@ -1,15 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { adminDb } from '@/lib/firebase/admin';
-import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { piiPatch, readPii } from '@/lib/piiCrypto';
-import { validateCpf, validatePhone } from '@/lib/validation/signup';
+
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { readJson } from '@/lib/body';
-import { CPF_LOCKED_MESSAGE, hasEverPaidOrder } from '@/lib/orders/cpfLock';
+import { adminDb } from '@/lib/firebase/admin';
 import { CPF_EM_OUTRA_CONTA, CPF_EM_OUTRA_CONTA_CODE, cpfDeOutraConta } from '@/lib/orders/cpfDono';
+import { CPF_LOCKED_MESSAGE, hasEverPaidOrder } from '@/lib/orders/cpfLock';
+import { piiPatch, readPii } from '@/lib/piiCrypto';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { esperarRespostaMinima } from '@/lib/respostaMinima';
+import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/security';
+import { validateCpf, validatePhone } from '@/lib/validation/signup';
 
 /** Trocas de CPF por dia: por conta e por IP (convidado é de graça). */
 const CPF_CHANGES_PER_UID = 5;
@@ -35,18 +37,20 @@ export async function GET(req: NextRequest) {
   // O perfil e o checkout leem uma vez por página: o teto só segura quem
   // fica pedindo sem parar (cada leitura abre o CPF e custa leitura no banco).
   const key = `user-pii-read:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 60, 10 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key));
+  if (!(await rateLimit(key, 60, 10 * 60 * 1000))) return tooManyRequests(rateLimitRetryAfter(key));
   const snap = await adminDb.collection('users').doc(auth.decoded.uid).get();
   const pii = readPii(snap.data());
   // cpfLocked: o checkout e o perfil mostram o CPF só para leitura.
-  const cpfLocked = !!pii.cpf && await hasEverPaidOrder(auth.decoded.uid);
+  const cpfLocked = !!pii.cpf && (await hasEverPaidOrder(auth.decoded.uid));
   return NextResponse.json({ ...pii, cpfLocked }, { headers: { 'Cache-Control': 'private, no-store' } });
 }
 
-const schema = z.object({
-  cpf: z.string().max(20).optional(),
-  phone: z.string().max(30).optional(),
-}).strict();
+const schema = z
+  .object({
+    cpf: z.string().max(20).optional(),
+    phone: z.string().max(30).optional(),
+  })
+  .strict();
 
 export async function PUT(req: NextRequest) {
   const auth = await verifyAuth(req, { allowWithoutSecondFactor: true });
@@ -55,7 +59,12 @@ export async function PUT(req: NextRequest) {
   // de outra pessoa (e receber o que a loja manda sobre os pedidos dela).
   const untrusted = await requireTrustedLogin(adminDb, auth.decoded);
   if (untrusted) return untrusted;
-  if (!await rateLimit(`user-pii:${auth.decoded.uid}`, 30, 10 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(`user-pii:${auth.decoded.uid}`), 'Muitas alterações. Aguarde alguns minutos.');
+  if (!(await rateLimit(`user-pii:${auth.decoded.uid}`, 30, 10 * 60 * 1000))) {
+    return tooManyRequests(
+      rateLimitRetryAfter(`user-pii:${auth.decoded.uid}`),
+      'Muitas alterações. Aguarde alguns minutos.',
+    );
+  }
   const parsed = schema.safeParse(await readJson(req).catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
 
@@ -79,7 +88,7 @@ export async function PUT(req: NextRequest) {
     // Depois da primeira compra paga o CPF não muda (nem some): ver
     // lib/orders/cpfLock.ts. Primeiro CPF e o mesmo CPF de novo passam.
     const current = readPii((await ref.get()).data()).cpf.replace(/\D/g, '');
-    if (current && current !== values.cpf && await hasEverPaidOrder(uid)) {
+    if (current && current !== values.cpf && (await hasEverPaidOrder(uid))) {
       return NextResponse.json({ error: CPF_LOCKED_MESSAGE, field: 'cpf', code: 'CPF_LOCKED' }, { status: 409 });
     }
     // CPF novo na conta: o CPF tem dona (lib/orders/cpfDono.ts). Quem sabe
@@ -90,13 +99,26 @@ export async function PUT(req: NextRequest) {
       const ip = getClientIp(req);
       const byUid = `user-pii-cpf:${uid}`;
       const byIp = `user-pii-cpf-ip:${ip}`;
-      if (!await rateLimit(byUid, CPF_CHANGES_PER_UID, DAY_MS)) return tooManyRequests(rateLimitRetryAfter(byUid), 'Muitas trocas de CPF. Tente de novo amanhã ou fale com a loja.');
-      if (!await rateLimit(byIp, CPF_CHANGES_PER_IP, DAY_MS)) return tooManyRequests(rateLimitRetryAfter(byIp), 'Muitas trocas de CPF. Tente de novo amanhã ou fale com a loja.');
+      if (!(await rateLimit(byUid, CPF_CHANGES_PER_UID, DAY_MS))) {
+        return tooManyRequests(
+          rateLimitRetryAfter(byUid),
+          'Muitas trocas de CPF. Tente de novo amanhã ou fale com a loja.',
+        );
+      }
+      if (!(await rateLimit(byIp, CPF_CHANGES_PER_IP, DAY_MS))) {
+        return tooManyRequests(
+          rateLimitRetryAfter(byIp),
+          'Muitas trocas de CPF. Tente de novo amanhã ou fale com a loja.',
+        );
+      }
       started = Date.now();
       if (await cpfDeOutraConta(values.cpf, uid)) {
         await esperarRespostaMinima(started, CPF_CHANGE_MIN_MS);
         // Sem e-mail nem nada da outra conta.
-        return NextResponse.json({ error: CPF_EM_OUTRA_CONTA, field: 'cpf', code: CPF_EM_OUTRA_CONTA_CODE }, { status: 409 });
+        return NextResponse.json(
+          { error: CPF_EM_OUTRA_CONTA, field: 'cpf', code: CPF_EM_OUTRA_CONTA_CODE },
+          { status: 409 },
+        );
       }
     }
   }

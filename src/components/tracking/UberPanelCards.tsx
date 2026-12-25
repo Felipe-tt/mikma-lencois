@@ -1,19 +1,29 @@
 'use client';
 
 import { useId, useState } from 'react';
-import type { Order } from '@/types';
-import { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/uberRefundReasons';
+
 import { uberSpentCents } from '@/lib/uberCost';
+import { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/uberRefundReasons';
 import { parseBrlToCents } from '@/lib/utils/format';
+import type { Order } from '@/types';
 
 type Delivery = Order['delivery'];
 type TokenUser = { getIdToken(): Promise<string> } | null | undefined;
 
 const UBER_GREEN = '#06C167';
 const brl = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const when = (iso?: string) => (iso && !Number.isNaN(Date.parse(iso))
-  ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).replace(',', '')
-  : null);
+const when = (iso?: string) =>
+  iso && !Number.isNaN(Date.parse(iso))
+    ? new Date(iso)
+        .toLocaleString('pt-BR', {
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone: 'America/Sao_Paulo',
+        })
+        .replace(',', '')
+    : null;
 
 const box = 'border border-mist bg-paper overflow-hidden rounded-2xl';
 
@@ -38,7 +48,11 @@ export function UberReturnCard({ delivery }: { delivery: Delivery }) {
   const done = ret.status === 'delivered';
   const at = RETURN_ORDER.indexOf(ret.status);
 
-  const title = canceled ? 'Volta do pacote cancelada' : done ? 'Pacote de volta na loja' : 'Entrega não feita, pacote voltando';
+  const title = canceled
+    ? 'Volta do pacote cancelada'
+    : done
+      ? 'Pacote de volta na loja'
+      : 'Entrega não feita, pacote voltando';
   const sub = canceled
     ? 'A Uber cancelou a volta. Fale com o suporte da Uber para saber onde está o pacote.'
     : done
@@ -60,7 +74,11 @@ export function UberReturnCard({ delivery }: { delivery: Delivery }) {
                   <span
                     aria-hidden="true"
                     className={`h-3 w-3 shrink-0 rounded-full border-2 ${state === 'next' ? 'border-mist' : ''}`}
-                    style={state === 'next' ? undefined : { borderColor: UBER_GREEN, background: state === 'ok' ? UBER_GREEN : 'transparent' }}
+                    style={
+                      state === 'next'
+                        ? undefined
+                        : { borderColor: UBER_GREEN, background: state === 'ok' ? UBER_GREEN : 'transparent' }
+                    }
                   />
                   <span className={state === 'next' ? 'text-faint' : 'text-ink'}>
                     {step.label}
@@ -80,7 +98,18 @@ export function UberReturnCard({ delivery }: { delivery: Delivery }) {
           className="border-mist flex items-center justify-center gap-1.5 border-t px-5 py-3 text-[12.5px] font-semibold text-ink transition-colors hover:bg-warm"
         >
           Abrir a volta no site da Uber
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5"><path d="M7 17L17 7M8 7h9v9" /></svg>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-3.5 w-3.5"
+          >
+            <path d="M7 17L17 7M8 7h9v9" />
+          </svg>
         </a>
       )}
     </div>
@@ -104,7 +133,7 @@ export function UberCostCard({ delivery }: { delivery: Delivery }) {
   const result = paid - spent;
   const redispatched = !!ret && !!delivery.uberDirectDeliveryId && delivery.uberDirectDeliveryId !== ret.fromDeliveryId;
 
-  const rows: [string, number][] = [['Frete pago pelo cliente', paid]];
+  const rows: Array<[string, number]> = [['Frete pago pelo cliente', paid]];
   if (ret) {
     rows.push(['Ida que voltou', ret.fromFeeCents ?? ret.fromShippingCostCents ?? 0]);
     if (hasReturn) rows.push(['Volta do pacote', ret.feeCents!]);
@@ -126,11 +155,15 @@ export function UberCostCard({ delivery }: { delivery: Delivery }) {
             </div>
           ))}
           <dt className="border-mist mt-1 border-t pt-1.5 font-bold text-ink">Resultado do frete</dt>
-          <dd className={`tabular-nums border-mist mt-1 border-t pt-1.5 text-right font-bold whitespace-nowrap ${result < 0 ? 'text-clay' : 'text-ink'}`}>
+          <dd
+            className={`tabular-nums border-mist mt-1 border-t pt-1.5 text-right font-bold whitespace-nowrap ${result < 0 ? 'text-clay' : 'text-ink'}`}
+          >
             {result < 0 ? `− ${brl(-result)}` : brl(result)}
           </dd>
         </dl>
-        <p className="mt-2 text-[11.5px] text-faint">A diferença já entrou no caixa de frete, que liga e desliga o frete grátis sozinho.</p>
+        <p className="mt-2 text-[11.5px] text-faint">
+          A diferença já entrou no caixa de frete, que liga e desliga o frete grátis sozinho.
+        </p>
       </div>
     </div>
   );
@@ -138,14 +171,23 @@ export function UberCostCard({ delivery }: { delivery: Delivery }) {
 
 // ── Pedido de reembolso ─────────────────────────────────────────────────────
 
-
 /**
  * Formulário para pedir à Uber o reembolso de uma corrida do pedido, com o
  * histórico do que já foi pedido. A Uber só aceita pela API com acordo
  * fechado; sem ele, a resposta explica que é preciso pedir no painel dela.
  */
-export function UberRefundRequest({ orderId, delivery, items, totalCents, user }: {
-  orderId: string; delivery: Delivery; items: { productName: string; quantity: number }[]; totalCents: number; user: TokenUser;
+export function UberRefundRequest({
+  orderId,
+  delivery,
+  items,
+  totalCents,
+  user,
+}: {
+  orderId: string;
+  delivery: Delivery;
+  items: Array<{ productName: string; quantity: number }>;
+  totalCents: number;
+  user: TokenUser;
 }) {
   const uid = useId();
   const [open, setOpen] = useState(false);
@@ -158,17 +200,29 @@ export function UberRefundRequest({ orderId, delivery, items, totalCents, user }
   const [reply, setReply] = useState<{ ok: boolean; message: string } | null>(null);
 
   const rides = [
-    delivery.uberDirectDeliveryId ? { id: delivery.uberDirectDeliveryId, label: delivery.uberReturn ? 'Nova entrega' : 'Entrega' } : null,
-    delivery.uberReturn?.fromDeliveryId ? { id: delivery.uberReturn.fromDeliveryId, label: 'Entrega que voltou' } : null,
-    ...(delivery.uberCanceledRides ?? []).slice(-3).reverse().map(r => ({ id: r.id, label: `Corrida cancelada${when(r.at) ? `, ${when(r.at)}` : ''}` })),
+    delivery.uberDirectDeliveryId
+      ? { id: delivery.uberDirectDeliveryId, label: delivery.uberReturn ? 'Nova entrega' : 'Entrega' }
+      : null,
+    delivery.uberReturn?.fromDeliveryId
+      ? { id: delivery.uberReturn.fromDeliveryId, label: 'Entrega que voltou' }
+      : null,
+    ...(delivery.uberCanceledRides ?? [])
+      .slice(-3)
+      .reverse()
+      .map(r => ({ id: r.id, label: `Corrida cancelada${when(r.at) ? `, ${when(r.at)}` : ''}` })),
   ].filter((r): r is { id: string; label: string } => !!r);
   // Sempre manda a corrida escolhida (a primeira da lista quando ninguém mudou).
-  const chosenRide = rides.some(r => r.id === rideId) ? rideId : rides[0]?.id ?? '';
+  const chosenRide = rides.some(r => r.id === rideId) ? rideId : (rides[0]?.id ?? '');
   const history = delivery.uberRefundRequests ?? [];
   if (!rides.length && !history.length) return null;
 
   const cents = parseBrlToCents(amount);
-  const amountError = amount && cents === null ? 'Valor inválido' : cents !== null && totalCents > 0 && cents > totalCents ? 'Passa do total do pedido' : null;
+  const amountError =
+    amount && cents === null
+      ? 'Valor inválido'
+      : cents !== null && totalCents > 0 && cents > totalCents
+        ? 'Passa do total do pedido'
+        : null;
   const canSend = !!reason && cents !== null && !amountError && !sending && !!user;
 
   async function send() {
@@ -180,15 +234,24 @@ export function UberRefundRequest({ orderId, delivery, items, totalCents, user }
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` },
         body: JSON.stringify({
-          reason, amountCents: cents,
+          reason,
+          amountCents: cents,
           ...(notes.trim() ? { notes: notes.trim() } : {}),
           ...(picked.length ? { items: picked } : {}),
           ...(chosenRide ? { deliveryId: chosenRide } : {}),
         }),
       });
-      const data = await res.json().catch(() => ({})) as { ok?: boolean; message?: string; error?: string };
-      setReply({ ok: res.ok && !!data.ok, message: data.message ?? data.error ?? 'Não foi possível enviar agora. Tente de novo.' });
-      if (res.ok && data.ok) { setReason(''); setAmount(''); setNotes(''); setPicked([]); }
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; error?: string };
+      setReply({
+        ok: res.ok && !!data.ok,
+        message: data.message ?? data.error ?? 'Não foi possível enviar agora. Tente de novo.',
+      });
+      if (res.ok && data.ok) {
+        setReason('');
+        setAmount('');
+        setNotes('');
+        setPicked([]);
+      }
     } catch {
       setReply({ ok: false, message: 'Sem conexão. Tente de novo.' });
     } finally {
@@ -196,7 +259,8 @@ export function UberRefundRequest({ orderId, delivery, items, totalCents, user }
     }
   }
 
-  const field = 'border border-mist mt-1 block w-full rounded-lg bg-paper px-3 py-2 text-[14px] text-ink focus:border-ink focus:outline-none';
+  const field =
+    'border border-mist mt-1 block w-full rounded-lg bg-paper px-3 py-2 text-[14px] text-ink focus:border-ink focus:outline-none';
   const label = 'mt-3 block text-[12.5px] font-semibold text-mid';
   const names = [...new Set(items.map(i => i.productName))];
 
@@ -208,7 +272,10 @@ export function UberRefundRequest({ orderId, delivery, items, totalCents, user }
           {rides.length > 0 && (
             <button
               type="button"
-              onClick={() => { setOpen(o => !o); setReply(null); }}
+              onClick={() => {
+                setOpen(o => !o);
+                setReply(null);
+              }}
               aria-expanded={open}
               aria-controls={`${uid}-form`}
               className="text-[12.5px] font-semibold text-mid transition-colors hover:text-ink"
@@ -219,20 +286,42 @@ export function UberRefundRequest({ orderId, delivery, items, totalCents, user }
         </div>
 
         {open && (
-          <form id={`${uid}-form`} onSubmit={e => { e.preventDefault(); void send(); }} noValidate>
+          <form
+            id={`${uid}-form`}
+            onSubmit={e => {
+              e.preventDefault();
+              void send();
+            }}
+            noValidate
+          >
             {rides.length > 1 && (
               <label className={label}>
                 Corrida
                 <select className={field} value={chosenRide} onChange={e => setRideId(e.target.value)}>
-                  {rides.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
+                  {rides.map(r => (
+                    <option key={r.id} value={r.id}>
+                      {r.label}
+                    </option>
+                  ))}
                 </select>
               </label>
             )}
             <label className={label}>
               Motivo
-              <select className={field} value={reason} onChange={e => setReason(e.target.value as UberRefundReason)} required>
-                <option value="" disabled>Escolha o motivo</option>
-                {(Object.entries(UBER_REFUND_REASONS) as [UberRefundReason, string][]).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              <select
+                className={field}
+                value={reason}
+                onChange={e => setReason(e.target.value as UberRefundReason)}
+                required
+              >
+                <option value="" disabled>
+                  Escolha o motivo
+                </option>
+                {(Object.entries(UBER_REFUND_REASONS) as Array<[UberRefundReason, string]>).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
               </select>
             </label>
             <label className={label}>
@@ -247,7 +336,11 @@ export function UberRefundRequest({ orderId, delivery, items, totalCents, user }
                 aria-invalid={!!amountError}
                 aria-describedby={amountError ? `${uid}-amount` : undefined}
               />
-              {amountError && <span id={`${uid}-amount`} className="mt-1 block text-[12px] font-normal text-clay">{amountError}</span>}
+              {amountError && (
+                <span id={`${uid}-amount`} className="mt-1 block text-[12px] font-normal text-clay">
+                  {amountError}
+                </span>
+              )}
             </label>
             {names.length > 0 && (
               <fieldset className="mt-3">
@@ -268,7 +361,12 @@ export function UberRefundRequest({ orderId, delivery, items, totalCents, user }
             )}
             <label className={label}>
               O que aconteceu
-              <textarea className={`${field} min-h-[64px] resize-y`} maxLength={1000} value={notes} onChange={e => setNotes(e.target.value)} />
+              <textarea
+                className={`${field} min-h-[64px] resize-y`}
+                maxLength={1000}
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
+              />
             </label>
             <button
               type="submit"
@@ -278,13 +376,19 @@ export function UberRefundRequest({ orderId, delivery, items, totalCents, user }
               {sending ? 'Enviando…' : 'Enviar pedido à Uber'}
             </button>
             <p className="mt-2 text-[11.5px] text-faint">
-              A Uber responde por e-mail. Se a conta não tiver o acordo de reembolso pela API, aparece o aviso para pedir no painel da Uber Direct.
+              A Uber responde por e-mail. Se a conta não tiver o acordo de reembolso pela API, aparece o aviso para
+              pedir no painel da Uber Direct.
             </p>
           </form>
         )}
 
         {reply && (
-          <p role="status" className={`mt-3 rounded-lg px-3 py-2 text-[12.5px] ${reply.ok ? 'bg-warm text-ink' : 'bg-clay/10 text-ink'}`}>{reply.message}</p>
+          <p
+            role="status"
+            className={`mt-3 rounded-lg px-3 py-2 text-[12.5px] ${reply.ok ? 'bg-warm text-ink' : 'bg-clay/10 text-ink'}`}
+          >
+            {reply.message}
+          </p>
         )}
       </div>
 
@@ -297,7 +401,10 @@ export function UberRefundRequest({ orderId, delivery, items, totalCents, user }
                 <p className="text-ink">
                   <b>{UBER_REFUND_REASONS[r.reason as UberRefundReason] ?? r.reason}</b> · {brl(r.amountCents)}
                 </p>
-                <p className="text-mid">{r.ok ? 'Enviado' : 'Não enviado'} por {r.by}{when(r.at) ? `, ${when(r.at)}` : ''}</p>
+                <p className="text-mid">
+                  {r.ok ? 'Enviado' : 'Não enviado'} por {r.by}
+                  {when(r.at) ? `, ${when(r.at)}` : ''}
+                </p>
                 {!r.ok && <p className="text-faint">{r.message}</p>}
               </li>
             ))}

@@ -9,8 +9,11 @@ export function SwapText({ show, options }: { show: string; options: readonly st
   return (
     <span className="inline-grid">
       {options.map(o => (
-        <span key={o} aria-hidden={o !== show || undefined}
-          className={`col-start-1 row-start-1 transition-opacity duration-150 ease-out motion-reduce:transition-none ${o === show ? 'opacity-100' : 'opacity-0'}`}>
+        <span
+          key={o}
+          aria-hidden={o !== show || undefined}
+          className={`col-start-1 row-start-1 transition-opacity duration-150 ease-out motion-reduce:transition-none ${o === show ? 'opacity-100' : 'opacity-0'}`}
+        >
           {o}
         </span>
       ))}

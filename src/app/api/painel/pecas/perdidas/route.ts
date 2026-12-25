@@ -1,10 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
+import { marcarPerdidas } from '@/lib/pecasServer';
 import { requireStaff, limitPerMinute, validateBody } from '@/lib/security';
 import { staffName } from '@/lib/staffName';
-import { marcarPerdidas } from '@/lib/pecasServer';
-import { codigosSchema } from '../schema';
+
 import { respostaErro } from '../erro';
+import { codigosSchema } from '../schema';
 
 const schema = z.object({ codigos: codigosSchema });
 

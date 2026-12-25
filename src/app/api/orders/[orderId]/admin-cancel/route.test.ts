@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -19,17 +21,24 @@ vi.mock('@/lib/abacatepayApi', () => ({ archiveOrderProduct: vi.fn(async () => {
 const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/pecasServer', () => ({ liberarPecasDoPedido }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
-
-import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 const cancel = (body: unknown = {}, token: string | null = 'vendedor') =>
-  POST(apiReq('/api/orders/pedido1/admin-cancel', { token, body }), { params: Promise.resolve({ orderId: 'pedido1' }) });
+  POST(apiReq('/api/orders/pedido1/admin-cancel', { token, body }), {
+    params: Promise.resolve({ orderId: 'pedido1' }),
+  });
 const order = () => read('orders/pedido1') as Record<string, unknown>;
 const inv = () => read('inventory/lencol1_casal') as { quantity: number; reserved: number };
 
 const items = [{ sku: 'lencol1_casal', productId: 'lencol1', quantity: 2 }];
-const paid = { userId: 'cliente1', items, totalCents: 25990, shippingCents: 1500, couponCode: 'BEMVINDO', payment: { method: 'pix', txId: 'pix_1', paidAt: 'p' } };
+const paid = {
+  userId: 'cliente1',
+  items,
+  totalCents: 25990,
+  shippingCents: 1500,
+  couponCode: 'BEMVINDO',
+  payment: { method: 'pix', txId: 'pix_1', paidAt: 'p' },
+};
 
 describe('POST /api/orders/[orderId]/admin-cancel', () => {
   beforeEach(() => {
@@ -55,7 +64,9 @@ describe('POST /api/orders/[orderId]/admin-cancel', () => {
   });
 
   it('pedido que não existe: 404', async () => {
-    const res = await POST(apiReq('/api/orders/x/admin-cancel', { token: 'vendedor', body: {} }), { params: Promise.resolve({ orderId: 'x' }) });
+    const res = await POST(apiReq('/api/orders/x/admin-cancel', { token: 'vendedor', body: {} }), {
+      params: Promise.resolve({ orderId: 'x' }),
+    });
     expect(res.status).toBe(404);
   });
 
@@ -116,7 +127,11 @@ describe('POST /api/orders/[orderId]/admin-cancel', () => {
 
   it('corrida da Uber em andamento: cancela a corrida; se a Uber recusar, avisa', async () => {
     uberCancelDelivery.mockRejectedValueOnce(new Error('já entregue'));
-    seed('orders/pedido1', { ...paid, status: 'shipped', delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1' } });
+    seed('orders/pedido1', {
+      ...paid,
+      status: 'shipped',
+      delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1' },
+    });
     const res = await cancel();
     expect(res.status).toBe(200);
     expect(uberCancelDelivery.mock.calls[0][0]).toBe('del_1');

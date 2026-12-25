@@ -12,80 +12,80 @@ interface NamedColor {
 
 export const TEXTILE_COLORS: NamedColor[] = [
   // Neutros, o grosso do catálogo de cama
-  { name: 'Branco',          hex: '#FFFFFF' },
-  { name: 'Branco Gelo',     hex: '#F8F8F6' },
-  { name: 'Off-White',       hex: '#F2EDE4' },
-  { name: 'Marfim',          hex: '#FFFFF0' },
-  { name: 'Creme',           hex: '#F5EBDD' },
-  { name: 'Bege',            hex: '#E8DCC8' },
-  { name: 'Bege Escuro',     hex: '#C9B79C' },
-  { name: 'Areia',           hex: '#E0D2B5' },
-  { name: 'Cinza Claro',     hex: '#D6D6D6' },
-  { name: 'Cinza',           hex: '#9E9E9E' },
-  { name: 'Cinza Chumbo',    hex: '#5C5C5C' },
-  { name: 'Grafite',         hex: '#3A3A3A' },
-  { name: 'Preto',           hex: '#1A1A1A' },
+  { name: 'Branco', hex: '#FFFFFF' },
+  { name: 'Branco Gelo', hex: '#F8F8F6' },
+  { name: 'Off-White', hex: '#F2EDE4' },
+  { name: 'Marfim', hex: '#FFFFF0' },
+  { name: 'Creme', hex: '#F5EBDD' },
+  { name: 'Bege', hex: '#E8DCC8' },
+  { name: 'Bege Escuro', hex: '#C9B79C' },
+  { name: 'Areia', hex: '#E0D2B5' },
+  { name: 'Cinza Claro', hex: '#D6D6D6' },
+  { name: 'Cinza', hex: '#9E9E9E' },
+  { name: 'Cinza Chumbo', hex: '#5C5C5C' },
+  { name: 'Grafite', hex: '#3A3A3A' },
+  { name: 'Preto', hex: '#1A1A1A' },
 
   // Marrons / terrosos
-  { name: 'Caramelo',        hex: '#C68642' },
-  { name: 'Terracota',       hex: '#C4714A' },
-  { name: 'Marrom',          hex: '#6B4423' },
-  { name: 'Marrom Café',     hex: '#4B3621' },
-  { name: 'Tabaco',          hex: '#8B6F47' },
-  { name: 'Camel',           hex: '#C19A6B' },
-  { name: 'Chocolate',       hex: '#3D2817' },
+  { name: 'Caramelo', hex: '#C68642' },
+  { name: 'Terracota', hex: '#C4714A' },
+  { name: 'Marrom', hex: '#6B4423' },
+  { name: 'Marrom Café', hex: '#4B3621' },
+  { name: 'Tabaco', hex: '#8B6F47' },
+  { name: 'Camel', hex: '#C19A6B' },
+  { name: 'Chocolate', hex: '#3D2817' },
 
   // Azuis
-  { name: 'Azul Claro',      hex: '#A8C8E0' },
-  { name: 'Azul Serenity',   hex: '#9BB8D3' },
-  { name: 'Azul',            hex: '#3B6FA0' },
-  { name: 'Azul Royal',      hex: '#1E4D8C' },
-  { name: 'Azul Marinho',    hex: '#1B2A4A' },
-  { name: 'Azul Petróleo',   hex: '#1F4E4E' },
-  { name: 'Turquesa',        hex: '#2DA8A0' },
-  { name: 'Azul Bebê',       hex: '#C3E0F0' },
+  { name: 'Azul Claro', hex: '#A8C8E0' },
+  { name: 'Azul Serenity', hex: '#9BB8D3' },
+  { name: 'Azul', hex: '#3B6FA0' },
+  { name: 'Azul Royal', hex: '#1E4D8C' },
+  { name: 'Azul Marinho', hex: '#1B2A4A' },
+  { name: 'Azul Petróleo', hex: '#1F4E4E' },
+  { name: 'Turquesa', hex: '#2DA8A0' },
+  { name: 'Azul Bebê', hex: '#C3E0F0' },
 
   // Verdes
-  { name: 'Verde Claro',     hex: '#B7D9B1' },
-  { name: 'Verde Sálvia',    hex: '#9CAF88' },
-  { name: 'Verde',           hex: '#4C7A4C' },
-  { name: 'Verde Oliva',     hex: '#6B7A3A' },
-  { name: 'Verde Musgo',     hex: '#4A5D3A' },
-  { name: 'Verde Escuro',    hex: '#264D26' },
-  { name: 'Menta',           hex: '#A8DDC8' },
+  { name: 'Verde Claro', hex: '#B7D9B1' },
+  { name: 'Verde Sálvia', hex: '#9CAF88' },
+  { name: 'Verde', hex: '#4C7A4C' },
+  { name: 'Verde Oliva', hex: '#6B7A3A' },
+  { name: 'Verde Musgo', hex: '#4A5D3A' },
+  { name: 'Verde Escuro', hex: '#264D26' },
+  { name: 'Menta', hex: '#A8DDC8' },
 
   // Rosas / vermelhos
-  { name: 'Rosa Claro',      hex: '#F4C9D6' },
-  { name: 'Rosa Bebê',       hex: '#F7D7E0' },
-  { name: 'Rosa',            hex: '#E8A0B8' },
-  { name: 'Rosa Antigo',     hex: '#C48A95' },
-  { name: 'Pink',            hex: '#E0457A' },
-  { name: 'Vermelho',        hex: '#B22222' },
-  { name: 'Vermelho Vinho',  hex: '#5E1C2E' },
-  { name: 'Bordô',           hex: '#6E1F2D' },
-  { name: 'Coral',           hex: '#E8714A' },
-  { name: 'Salmão',          hex: '#F0967A' },
+  { name: 'Rosa Claro', hex: '#F4C9D6' },
+  { name: 'Rosa Bebê', hex: '#F7D7E0' },
+  { name: 'Rosa', hex: '#E8A0B8' },
+  { name: 'Rosa Antigo', hex: '#C48A95' },
+  { name: 'Pink', hex: '#E0457A' },
+  { name: 'Vermelho', hex: '#B22222' },
+  { name: 'Vermelho Vinho', hex: '#5E1C2E' },
+  { name: 'Bordô', hex: '#6E1F2D' },
+  { name: 'Coral', hex: '#E8714A' },
+  { name: 'Salmão', hex: '#F0967A' },
 
   // Amarelos / laranjas
-  { name: 'Amarelo Claro',   hex: '#F5E6A8' },
-  { name: 'Amarelo',         hex: '#E8C547' },
-  { name: 'Mostarda',        hex: '#C9A227' },
-  { name: 'Dourado',         hex: '#C9A554' },
-  { name: 'Laranja',         hex: '#D9722A' },
-  { name: 'Ferrugem',        hex: '#9E4B26' },
+  { name: 'Amarelo Claro', hex: '#F5E6A8' },
+  { name: 'Amarelo', hex: '#E8C547' },
+  { name: 'Mostarda', hex: '#C9A227' },
+  { name: 'Dourado', hex: '#C9A554' },
+  { name: 'Laranja', hex: '#D9722A' },
+  { name: 'Ferrugem', hex: '#9E4B26' },
 
   // Roxos / lilases
-  { name: 'Lilás',           hex: '#C8B4D9' },
-  { name: 'Lavanda',         hex: '#D4C5E8' },
-  { name: 'Roxo',            hex: '#6B4480' },
-  { name: 'Roxo Escuro',     hex: '#3D2347' },
-  { name: 'Malva',           hex: '#9B7F9E' },
+  { name: 'Lilás', hex: '#C8B4D9' },
+  { name: 'Lavanda', hex: '#D4C5E8' },
+  { name: 'Roxo', hex: '#6B4480' },
+  { name: 'Roxo Escuro', hex: '#3D2347' },
+  { name: 'Malva', hex: '#9B7F9E' },
 
   // Estampados / mistos (cobre quando não é uma cor sólida)
-  { name: 'Listrado',        hex: '#B0AFA8' },
-  { name: 'Floral',          hex: '#D9A3AE' },
-  { name: 'Xadrez',          hex: '#7A6F63' },
-  { name: 'Estampado',       hex: '#A89B8C' },
+  { name: 'Listrado', hex: '#B0AFA8' },
+  { name: 'Floral', hex: '#D9A3AE' },
+  { name: 'Xadrez', hex: '#7A6F63' },
+  { name: 'Estampado', hex: '#A89B8C' },
 ];
 
 /** Distância euclidiana entre duas cores RGB, quanto menor, mais parecidas */
@@ -111,7 +111,10 @@ export function hexToColorName(hex: string): string {
   let bestDist = Infinity;
   for (const c of TEXTILE_COLORS) {
     const d = colorDistance(hex, c.hex);
-    if (d < bestDist) { bestDist = d; best = c; }
+    if (d < bestDist) {
+      bestDist = d;
+      best = c;
+    }
   }
   return best.name;
 }
@@ -140,17 +143,30 @@ export function sampleDominantColor(imageDataUrl: string): Promise<string | null
         if (!ctx) return resolve(null);
         ctx.drawImage(img, 0, 0, size, size);
 
-        let r = 0, g = 0, b = 0, n = 0;
+        let r = 0,
+          g = 0,
+          b = 0,
+          n = 0;
         // Janela central 50%–50% (de 25% a 75% da largura/altura)
         const from = Math.round(size * 0.25);
         const to = Math.round(size * 0.75);
         const data = ctx.getImageData(from, from, to - from, to - from).data;
         for (let i = 0; i < data.length; i += 4) {
-          r += data[i]; g += data[i + 1]; b += data[i + 2];
+          r += data[i];
+          g += data[i + 1];
+          b += data[i + 2];
           n++;
         }
         if (n === 0) return resolve(null);
-        const hex = '#' + [r, g, b].map(v => Math.round(v / n).toString(16).padStart(2, '0')).join('');
+        const hex =
+          '#' +
+          [r, g, b]
+            .map(v =>
+              Math.round(v / n)
+                .toString(16)
+                .padStart(2, '0'),
+            )
+            .join('');
         resolve(hex);
       } catch {
         resolve(null); // canvas "tainted" por CORS, foto ainda não carregou etc — sem problema, cai no cinza padrão

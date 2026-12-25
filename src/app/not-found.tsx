@@ -1,9 +1,10 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { getStoreSettings } from '@/lib/settings';
+
 import { BrandLogo } from '@/components/BrandLogo';
 import { NotFoundSearch } from '@/components/NotFoundSearch';
-import type { Metadata } from 'next';
+import { getStoreSettings } from '@/lib/settings';
 
 export const metadata: Metadata = {
   title: 'Página não encontrada',

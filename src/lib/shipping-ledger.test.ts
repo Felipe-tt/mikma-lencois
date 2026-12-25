@@ -37,7 +37,9 @@ describe('ledgerFromOrders', () => {
   });
 
   it('custo gravado no despacho conta mesmo se o pedido foi cancelado depois', () => {
-    const r = ledgerFromOrders([{ status: 'cancelled', delivery: { carrier: 'uber_direct', shippingCostCents: 1200 } }]);
+    const r = ledgerFromOrders([
+      { status: 'cancelled', delivery: { carrier: 'uber_direct', shippingCostCents: 1200 } },
+    ]);
     expect(r.spentCents).toBe(1200);
   });
 
@@ -67,19 +69,28 @@ describe('uberSpentCents', () => {
     expect(uberSpentCents({ shippingCostCents: 1740 })).toBe(1740);
   });
   it('pacote devolvido sem novo despacho: ida e volta, sem contar o cotado de novo', () => {
-    expect(uberSpentCents({
-      shippingCostCents: 1740, uberDirectDeliveryId: null,
-      uberReturn: { fromDeliveryId: 'del_1', fromShippingCostCents: 1740, fromFeeCents: 1800, feeCents: 1230 },
-    })).toBe(3030);
+    expect(
+      uberSpentCents({
+        shippingCostCents: 1740,
+        uberDirectDeliveryId: null,
+        uberReturn: { fromDeliveryId: 'del_1', fromShippingCostCents: 1740, fromFeeCents: 1800, feeCents: 1230 },
+      }),
+    ).toBe(3030);
   });
   it('pacote devolvido e despachado de novo: soma as três corridas', () => {
-    expect(uberSpentCents({
-      shippingCostCents: 1500, uberDirectDeliveryId: 'del_2', uberFinalFeeCents: 1600,
-      uberReturn: { fromDeliveryId: 'del_1', fromShippingCostCents: 1740, feeCents: 1230 },
-    })).toBe(1740 + 1230 + 1600);
+    expect(
+      uberSpentCents({
+        shippingCostCents: 1500,
+        uberDirectDeliveryId: 'del_2',
+        uberFinalFeeCents: 1600,
+        uberReturn: { fromDeliveryId: 'del_1', fromShippingCostCents: 1740, feeCents: 1230 },
+      }),
+    ).toBe(1740 + 1230 + 1600);
   });
   it('entra na conta do caixa refeito', () => {
-    const r = ledgerFromOrders([{ status: 'delivered', delivery: { carrier: 'uber_direct', shippingCostCents: 1740, uberFinalFeeCents: 1910 } }]);
+    const r = ledgerFromOrders([
+      { status: 'delivered', delivery: { carrier: 'uber_direct', shippingCostCents: 1740, uberFinalFeeCents: 1910 } },
+    ]);
     expect(r.spentCents).toBe(1910);
   });
 });

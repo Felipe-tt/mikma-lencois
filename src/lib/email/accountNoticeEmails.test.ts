@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { accountDeletedEmail, passwordChangedEmail } from './accountNoticeEmails';
 
 // 17/12/2026 02:30 UTC = 16/12 23:30 em Brasília.
@@ -19,7 +20,9 @@ describe('aviso de senha trocada', () => {
 describe('confirmação de conta excluída', () => {
   it('diz quantos pedidos não pagos foram cancelados', () => {
     expect(accountDeletedEmail({ name: 'Ana', when, cancelledOrders: 0 }).text).not.toContain('cancelad');
-    expect(accountDeletedEmail({ name: 'Ana', when, cancelledOrders: 1 }).text).toContain('O pedido que ainda não tinha sido pago foi cancelado');
+    expect(accountDeletedEmail({ name: 'Ana', when, cancelledOrders: 1 }).text).toContain(
+      'O pedido que ainda não tinha sido pago foi cancelado',
+    );
     expect(accountDeletedEmail({ name: 'Ana', when, cancelledOrders: 2 }).text).toContain('Os 2 pedidos');
   });
 

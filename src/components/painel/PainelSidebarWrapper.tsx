@@ -1,10 +1,12 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { PainelSidebar, NAV, TABBAR_NAV, useUnreadConversations, unreadLabel } from './PainelSidebar';
-import { NotificationBell } from './NotificationBell';
+import { useState, useEffect, useRef } from 'react';
+
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
+
+import { NotificationBell } from './NotificationBell';
+import { PainelSidebar, NAV, TABBAR_NAV, useUnreadConversations, unreadLabel } from './PainelSidebar';
 
 // Gesto de abrir o menu arrastando da esquerda para a direita, de
 // qualquer ponto da tela (a borda de 24px de antes brigava com o "voltar"
@@ -20,7 +22,9 @@ const SWIPE_MAX_MS = 700;
 function startsInHorizontalScroller(target: EventTarget | null): boolean {
   let el = target instanceof Element ? target : null;
   while (el && el !== document.body) {
-    if (el.closest('input, textarea, select, [contenteditable="true"], [data-no-swipe], [data-nav-editing]')) return true;
+    if (el.closest('input, textarea, select, [contenteditable="true"], [data-no-swipe], [data-nav-editing]')) {
+      return true;
+    }
     if (el instanceof HTMLElement && el.scrollWidth > el.clientWidth + 1) {
       const ox = getComputedStyle(el).overflowX;
       if (ox === 'auto' || ox === 'scroll') return true;
@@ -89,7 +93,20 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
     const isTextField = (el: Element | null) => {
       if (!el) return false;
       if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return true;
-      if (el instanceof HTMLInputElement) return !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image', 'hidden'].includes(el.type);
+      if (el instanceof HTMLInputElement) {
+        return ![
+          'checkbox',
+          'radio',
+          'button',
+          'submit',
+          'reset',
+          'range',
+          'color',
+          'file',
+          'image',
+          'hidden',
+        ].includes(el.type);
+      }
       return (el as HTMLElement).isContentEditable === true;
     };
     let frame = 0;
@@ -110,7 +127,8 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
 
   // Título vem da lista completa (antes só da barra inferior, e Cupons,
   // Trocas etc. apareciam como "Painel").
-  const isActive = (n: { href: string; exact?: boolean }) => n.exact ? pathname === n.href : pathname.startsWith(n.href);
+  const isActive = (n: { href: string; exact?: boolean }) =>
+    n.exact ? pathname === n.href : pathname.startsWith(n.href);
   const currentTitle = NAV.find(isActive)?.label ?? 'Painel';
   // Rotas fora da barra inferior marcam o "Mais" como ativo.
   const moreActive = !TABBAR_NAV.some(isActive);
@@ -177,34 +195,57 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
           inert={open}
           className={`panel-tabbar transition-[opacity,translate] duration-200 lg:hidden ${open ? 'pointer-events-none translate-y-3 opacity-0' : ''}`}
         >
-            {/* Ícone sempre com o nome embaixo, em letra legível. A aba atual
+          {/* Ícone sempre com o nome embaixo, em letra legível. A aba atual
                 ganha um fundo atrás do ícone (antes era só a cor e um ponto de
                 4px, difícil de notar). */}
-            {TABBAR_NAV.map(({ href, label, exact, Icon }) => {
-              const active = isActive({ href, exact });
-              const badge = href === '/painel/mensagens' && unread > 0 ? unreadLabel(unread) : null;
-              return (
-                <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`panel-tabbar-item ${active ? 'is-active' : ''}`}>
-                  <TabIcon badge={badge}><Icon size={21} /></TabIcon>
-                  <span className="panel-tabbar-label">
-                    {label}
-                    {badge && <span className="sr-only">, {badge} não lidas</span>}
-                  </span>
-                </Link>
-              );
-            })}
-            <button type="button" onClick={() => setOpen(true)} className={`panel-tabbar-item ${moreActive ? 'is-active' : ''}`} aria-label={moreActive ? `Menu, agora em ${currentTitle}` : "Menu"} aria-expanded={open} aria-controls="painel-menu">
-              <TabIcon badge={null}>
-                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                  <path d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              </TabIcon>
-              {/* Sempre "Menu": o nome da tela atual não cabia aqui
+          {TABBAR_NAV.map(({ href, label, exact, Icon }) => {
+            const active = isActive({ href, exact });
+            const badge = href === '/painel/mensagens' && unread > 0 ? unreadLabel(unread) : null;
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={`panel-tabbar-item ${active ? 'is-active' : ''}`}
+              >
+                <TabIcon badge={badge}>
+                  <Icon size={21} />
+                </TabIcon>
+                <span className="panel-tabbar-label">
+                  {label}
+                  {badge && <span className="sr-only">, {badge} não lidas</span>}
+                </span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className={`panel-tabbar-item ${moreActive ? 'is-active' : ''}`}
+            aria-label={moreActive ? `Menu, agora em ${currentTitle}` : 'Menu'}
+            aria-expanded={open}
+            aria-controls="painel-menu"
+          >
+            <TabIcon badge={null}>
+              <svg
+                aria-hidden="true"
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </TabIcon>
+            {/* Sempre "Menu": o nome da tela atual não cabia aqui
                   ("Configurações", "Manutenção" saíam cortados no celular de
                   360px). Fora da barra (Trocas, Cupons...) o Menu fica aceso e
                   o nome da tela já está grande no topo. */}
-              <span className="panel-tabbar-label">Menu</span>
-            </button>
+            <span className="panel-tabbar-label">Menu</span>
+          </button>
         </nav>
       </div>
     </div>
@@ -217,7 +258,10 @@ function TabIcon({ badge, children }: { badge: string | null; children: React.Re
     <span className="panel-tabbar-icon">
       {children}
       {badge && (
-        <span aria-hidden="true" className="absolute -top-1 right-1 min-w-5 rounded-full bg-clay px-1 py-0.5 text-center text-[13px] leading-none font-bold text-paper ring-2 ring-paper sm:text-[12px]">
+        <span
+          aria-hidden="true"
+          className="absolute -top-1 right-1 min-w-5 rounded-full bg-clay px-1 py-0.5 text-center text-[13px] leading-none font-bold text-paper ring-2 ring-paper sm:text-[12px]"
+        >
           {badge}
         </span>
       )}

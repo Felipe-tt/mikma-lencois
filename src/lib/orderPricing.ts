@@ -13,43 +13,43 @@ import { cardFeeFor, type PublicCardFees } from '@/lib/gatewayFees';
 import { formatCurrency } from '@/lib/utils/format';
 
 export interface CouponLike {
-  active: boolean
-  type: 'percent' | 'fixed'
-  value: number // percent: 0-100 · fixed: centavos
-  expiresAt?: CouponExpiry
-  maxUses?: number | null
-  usedCount?: number
-  minOrderCents?: number | null
+  active: boolean;
+  type: 'percent' | 'fixed';
+  value: number; // percent: 0-100 · fixed: centavos
+  expiresAt?: CouponExpiry;
+  maxUses?: number | null;
+  usedCount?: number;
+  minOrderCents?: number | null;
   /** Quantas vezes o mesmo cliente pode usar. Vazio: sem limite por cliente. */
-  maxUsesPerCustomer?: number | null
+  maxUsesPerCustomer?: number | null;
   /** Só vale na primeira compra paga do cliente (e uma vez só). */
-  firstPurchaseOnly?: boolean
+  firstPurchaseOnly?: boolean;
 }
 
 /** O que o cliente já fez com o cupom (lido no servidor, nunca do cliente). */
 export interface CouponCustomerUsage {
   /** Usos deste cliente em pedidos ainda válidos. */
-  uses: number
+  uses: number;
   /** O cliente já tem algum pedido pago. */
-  hasPaidOrder: boolean
+  hasPaidOrder: boolean;
   /** Os usos que passam do limite vêm de outra conta com o mesmo CPF. */
-  usesFromOtherAccount?: boolean
+  usesFromOtherAccount?: boolean;
 }
 
 interface CouponResult {
-  valid: boolean
+  valid: boolean;
   /** Motivo em português, pronto pra mostrar ao cliente, quando valid=false */
-  reason?: string
-  discountCents: number
+  reason?: string;
+  discountCents: number;
 }
 
 /** Soma preço unitário × quantidade de cada item, o "subtotal" antes de qualquer desconto/frete. */
-export function computeProductsCents(items: { unitPrice: number; quantity: number }[]): number {
+export function computeProductsCents(items: Array<{ unitPrice: number; quantity: number }>): number {
   return items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
 }
 
 /** Validade do cupom como veio do banco: texto, Date ou Timestamp do Firestore. */
-export type CouponExpiry = string | Date | { toDate(): Date } | { seconds: number } | null | undefined
+export type CouponExpiry = string | Date | { toDate(): Date } | { seconds: number } | null | undefined;
 
 /**
  * Fim da validade do cupom. Só a data (cupons antigos, "2026-12-24") vale
@@ -88,7 +88,12 @@ export function couponExpired(expiresAt: CouponExpiry, now: Date = new Date()): 
  * pede, e o pedido bate o mínimo exigido (quando houver). Sem `usage`, as
  * regras por cliente não são checadas (ex.: frete calculado sem login).
  */
-export function validateCoupon(coupon: CouponLike, productsCents: number, now: Date = new Date(), usage?: CouponCustomerUsage): CouponResult {
+export function validateCoupon(
+  coupon: CouponLike,
+  productsCents: number,
+  now: Date = new Date(),
+  usage?: CouponCustomerUsage,
+): CouponResult {
   if (!coupon.active) return { valid: false, reason: 'Cupom inativo', discountCents: 0 };
   // Cadastro com valor vazio ou tipo estranho dava desconto NaN, e o NaN
   // seguia para o total do pedido.
@@ -102,15 +107,32 @@ export function validateCoupon(coupon: CouponLike, productsCents: number, now: D
     return { valid: false, reason: 'Cupom esgotado', discountCents: 0 };
   }
   // Uso que veio de outra conta com o mesmo CPF: não é "você já usou".
-  const usedElsewhere = 'Este cupom já atingiu o limite de uso para este cadastro. Se não reconhece, fale com a gente pelo WhatsApp.'
-  if (usage && coupon.maxUsesPerCustomer != null && coupon.maxUsesPerCustomer > 0 && usage.uses >= coupon.maxUsesPerCustomer) {
+  const usedElsewhere =
+    'Este cupom já atingiu o limite de uso para este cadastro. Se não reconhece, fale com a gente pelo WhatsApp.';
+  if (
+    usage &&
+    coupon.maxUsesPerCustomer != null &&
+    coupon.maxUsesPerCustomer > 0 &&
+    usage.uses >= coupon.maxUsesPerCustomer
+  ) {
     if (usage.usesFromOtherAccount) return { valid: false, reason: usedElsewhere, discountCents: 0 };
-    return { valid: false, reason: coupon.maxUsesPerCustomer === 1 ? 'Você já usou este cupom' : `Você já usou este cupom ${coupon.maxUsesPerCustomer} vezes`, discountCents: 0 };
+    return {
+      valid: false,
+      reason:
+        coupon.maxUsesPerCustomer === 1
+          ? 'Você já usou este cupom'
+          : `Você já usou este cupom ${coupon.maxUsesPerCustomer} vezes`,
+      discountCents: 0,
+    };
   }
   // Primeira compra vale uma vez: com um pedido em aberto já usando o cupom,
   // um segundo pedido ainda não pago passava, e os dois saíam com desconto.
   if (usage && coupon.firstPurchaseOnly && usage.uses > 0) {
-    return { valid: false, reason: usage.usesFromOtherAccount ? usedElsewhere : 'Você já usou este cupom', discountCents: 0 };
+    return {
+      valid: false,
+      reason: usage.usesFromOtherAccount ? usedElsewhere : 'Você já usou este cupom',
+      discountCents: 0,
+    };
   }
   if (usage && coupon.firstPurchaseOnly && usage.hasPaidOrder) {
     return { valid: false, reason: 'Este cupom vale só na primeira compra', discountCents: 0 };
@@ -118,9 +140,7 @@ export function validateCoupon(coupon: CouponLike, productsCents: number, now: D
   if (coupon.minOrderCents != null && productsCents < coupon.minOrderCents) {
     return { valid: false, reason: `Pedido mínimo de ${formatCurrency(coupon.minOrderCents)}`, discountCents: 0 };
   }
-  const raw = Math.round(coupon.type === 'percent'
-    ? (productsCents * coupon.value) / 100
-    : coupon.value);
+  const raw = Math.round(coupon.type === 'percent' ? (productsCents * coupon.value) / 100 : coupon.value);
   // Desconto nunca passa do valor dos produtos: cupom de valor fixo maior
   // que o carrinho abatia também o frete (que a loja paga de verdade).
   const discountCents = Math.max(0, Math.min(raw, productsCents));
@@ -145,10 +165,10 @@ export function computePixDiscountCents(
 
 /** Total final de um pedido pago via PIX. Descontos nunca abatem o frete. */
 export function computePixTotalCents(args: {
-  productsCents: number
-  pixDiscountCents: number
-  couponDiscountCents: number
-  shippingCents: number
+  productsCents: number;
+  pixDiscountCents: number;
+  couponDiscountCents: number;
+  shippingCents: number;
 }): number {
   const { productsCents, pixDiscountCents, couponDiscountCents, shippingCents } = args;
   const discount = Math.min(productsCents, pixDiscountCents + couponDiscountCents);
@@ -161,10 +181,10 @@ export function computePixTotalCents(args: {
  * Assim a loja recebe o mesmo que receberia sem a taxa.
  */
 export function computeCardTotalCents(args: {
-  productsCents: number
-  couponDiscountCents: number
-  shippingCents: number
-  cardFee?: { fixedCents: number; rate: number }
+  productsCents: number;
+  couponDiscountCents: number;
+  shippingCents: number;
+  cardFee?: { fixedCents: number; rate: number };
 }): number {
   const { productsCents, couponDiscountCents, shippingCents, cardFee } = args;
   const base = Math.max(0, productsCents - couponDiscountCents + shippingCents);
@@ -181,7 +201,11 @@ export function computeCardTotalCents(args: {
 /** Até quantas parcelas o cartão é sem juros (mesmo total que à vista). */
 export const SEM_JUROS_PARCELAS = 3;
 
-type CardArgs = { productsCents: number; couponDiscountCents: number; shippingCents: number };
+interface CardArgs {
+  productsCents: number;
+  couponDiscountCents: number;
+  shippingCents: number;
+}
 
 /** Parcelas sem juros que este pedido pode ter (1 quando não parcela). */
 export function semJurosParcelas(args: CardArgs): number {
@@ -228,7 +252,10 @@ export function maxInstallments(baseCents: number): number {
  * "Até Nx de R$ X sem juros" para um valor (produto, carrinho): o mesmo
  * total que o checkout cobra. n = 1 quando não há parcelamento.
  */
-export function interestFreeHint(baseCents: number, fees?: Partial<PublicCardFees>): { n: number; perCents: number; totalCents: number } {
+export function interestFreeHint(
+  baseCents: number,
+  fees?: Partial<PublicCardFees>,
+): { n: number; perCents: number; totalCents: number } {
   const args = { productsCents: baseCents, couponDiscountCents: 0, shippingCents: 0 };
   const n = semJurosParcelas(args);
   const total = cardInstallmentTotalCents(args, n, fees);
@@ -252,11 +279,13 @@ export function listedPriceCents(priceCents: number, fees?: Partial<PublicCardFe
  */
 export function effectiveMonthlyRate(principalCents: number, installmentCents: number, n: number): number {
   if (n <= 1 || principalCents <= 0 || installmentCents * n <= principalCents) return 0;
-  const presentValue = (i: number) => installmentCents * (1 - (1 + i) ** -n) / i;
-  let lo = 1e-9, hi = 1;
+  const presentValue = (i: number) => (installmentCents * (1 - (1 + i) ** -n)) / i;
+  let lo = 1e-9,
+    hi = 1;
   for (let k = 0; k < 100; k++) {
     const mid = (lo + hi) / 2;
-    if (presentValue(mid) > principalCents) lo = mid; else hi = mid;
+    if (presentValue(mid) > principalCents) lo = mid;
+    else hi = mid;
   }
   return (lo + hi) / 2;
 }

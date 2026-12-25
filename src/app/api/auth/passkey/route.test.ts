@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const verifyIdToken = vi.fn();
 const removePasskey = vi.fn();
@@ -10,9 +10,13 @@ vi.mock('@/lib/passkeys', () => ({ removePasskey, listPasskeys: vi.fn(), summari
 const { DELETE } = await import('./route');
 
 const ID = 'AAAAAAAAAAAAAAAAAAAAAA';
-const del = () => DELETE(new NextRequest(`https://mikma.com.br/api/auth/passkey?id=${ID}`, {
-  method: 'DELETE', headers: { authorization: 'Bearer t' },
-}));
+const del = () =>
+  DELETE(
+    new NextRequest(`https://mikma.com.br/api/auth/passkey?id=${ID}`, {
+      method: 'DELETE',
+      headers: { authorization: 'Bearer t' },
+    }),
+  );
 
 describe('DELETE /api/auth/passkey', () => {
   beforeEach(() => {
@@ -29,7 +33,12 @@ describe('DELETE /api/auth/passkey', () => {
   });
 
   it('equipe com a segunda etapa apaga', async () => {
-    verifyIdToken.mockResolvedValue({ uid: 'a1', role: 'admin', firebase: { sign_in_provider: 'custom' }, passkey: true });
+    verifyIdToken.mockResolvedValue({
+      uid: 'a1',
+      role: 'admin',
+      firebase: { sign_in_provider: 'custom' },
+      passkey: true,
+    });
     expect((await del()).status).toBe(200);
     expect(removePasskey).toHaveBeenCalledWith('a1', ID);
   });

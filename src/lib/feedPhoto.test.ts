@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { feedPhoto, fetchFeedPhoto, isFeedPhotoUrl } from './feedPhoto';
 
 describe('feedPhoto', () => {
@@ -14,7 +15,9 @@ describe('feedPhoto', () => {
 
   it('falha devolve null e não fica guardada', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const bad = vi.fn(async (): Promise<Uint8Array | null> => { throw new Error('foto corrompida'); });
+    const bad = vi.fn(async (): Promise<Uint8Array | null> => {
+      throw new Error('foto corrompida');
+    });
     expect(await feedPhoto('https://x/b.jpg', bad)).toBeNull();
     await Promise.resolve();
     const good = vi.fn(async () => new Uint8Array([9]));
@@ -25,7 +28,8 @@ describe('feedPhoto', () => {
 });
 
 describe('fetchFeedPhoto', () => {
-  const STORAGE = 'https://firebasestorage.googleapis.com/v0/b/mikma-lencois.firebasestorage.app/o/products%2Fa.webp?alt=media';
+  const STORAGE =
+    'https://firebasestorage.googleapis.com/v0/b/mikma-lencois.firebasestorage.app/o/products%2Fa.webp?alt=media';
 
   it('aceita só o site e o bucket da loja', () => {
     expect(isFeedPhotoUrl('https://mikma.com.br/hero-mikma.jpg')).toBe(true);
@@ -40,7 +44,9 @@ describe('fetchFeedPhoto', () => {
       'https://firebasestorage.googleapis.com/v0/b/outro-bucket/o/a.webp',
       'https://evil.example/a.jpg',
       'nada',
-    ]) expect(isFeedPhotoUrl(bad), bad).toBe(false);
+    ]) {
+      expect(isFeedPhotoUrl(bad), bad).toBe(false);
+    }
   });
 
   it('não busca endereço fora da lista', async () => {
@@ -50,16 +56,23 @@ describe('fetchFeedPhoto', () => {
   });
 
   it('não segue redirecionamento para fora da lista', async () => {
-    const doFetch = vi.fn(async () => new Response(null, { status: 302, headers: { location: 'http://10.0.0.1/interno' } }));
+    const doFetch = vi.fn(
+      async () => new Response(null, { status: 302, headers: { location: 'http://10.0.0.1/interno' } }),
+    );
     expect(await fetchFeedPhoto('https://mikma.com.br/a.jpg', doFetch)).toBeNull();
     expect(doFetch).toHaveBeenCalledTimes(1);
-    expect(doFetch.mock.calls[0]).toEqual(['https://mikma.com.br/a.jpg', expect.objectContaining({ redirect: 'manual' })]);
+    expect(doFetch.mock.calls[0]).toEqual([
+      'https://mikma.com.br/a.jpg',
+      expect.objectContaining({ redirect: 'manual' }),
+    ]);
   });
 
   it('segue redirecionamento dentro do site', async () => {
-    const doFetch = vi.fn(async (url: string | URL | Request) => String(url) === 'https://mikma.com.br/a.jpg'
-      ? new Response(null, { status: 301, headers: { location: 'https://www.mikma.com.br/a.jpg' } })
-      : new Response('foto'));
+    const doFetch = vi.fn(async (url: string | URL | Request) =>
+      String(url) === 'https://mikma.com.br/a.jpg'
+        ? new Response(null, { status: 301, headers: { location: 'https://www.mikma.com.br/a.jpg' } })
+        : new Response('foto'),
+    );
     const res = await fetchFeedPhoto('https://mikma.com.br/a.jpg', doFetch as typeof fetch);
     expect(await res?.text()).toBe('foto');
     expect(doFetch).toHaveBeenCalledTimes(2);

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -8,12 +10,12 @@ const refundCharge = vi.fn(async (..._a: unknown[]): Promise<RefundResult> => ({
 vi.mock('@/lib/abacatepayApi', () => ({ refundCharge }));
 const notifyDuplicateRefunded = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyDuplicateRefunded }));
-
-import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 const refund = (body: unknown = { chargeId: 'pix_dup' }, token: string | null = 'vendedor') =>
-  POST(apiReq('/api/orders/pedido1/refund-duplicate', { token, body }), { params: Promise.resolve({ orderId: 'pedido1' }) });
+  POST(apiReq('/api/orders/pedido1/refund-duplicate', { token, body }), {
+    params: Promise.resolve({ orderId: 'pedido1' }),
+  });
 const payment = () => read('orders/pedido1')?.payment as Record<string, unknown>;
 
 describe('POST /api/orders/[orderId]/refund-duplicate', () => {
@@ -21,7 +23,11 @@ describe('POST /api/orders/[orderId]/refund-duplicate', () => {
     resetDb();
     vi.clearAllMocks();
     refundCharge.mockResolvedValue({ ok: true, data: { id: 'ref_1' } });
-    seed('orders/pedido1', { userId: 'cliente1', status: 'paid', payment: { method: 'pix', txId: 'pix_abc', paidAt: 'p', duplicateTxIds: ['pix_dup', 'bill_2'] } });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'paid',
+      payment: { method: 'pix', txId: 'pix_abc', paidAt: 'p', duplicateTxIds: ['pix_dup', 'bill_2'] },
+    });
   });
 
   it('sem login: 401', async () => {
@@ -46,7 +52,10 @@ describe('POST /api/orders/[orderId]/refund-duplicate', () => {
   });
 
   it('pedido que não existe: 404', async () => {
-    const res = await POST(apiReq('/api/orders/x/refund-duplicate', { token: 'vendedor', body: { chargeId: 'pix_dup' } }), { params: Promise.resolve({ orderId: 'x' }) });
+    const res = await POST(
+      apiReq('/api/orders/x/refund-duplicate', { token: 'vendedor', body: { chargeId: 'pix_dup' } }),
+      { params: Promise.resolve({ orderId: 'x' }) },
+    );
     expect(res.status).toBe(404);
   });
 
@@ -94,7 +103,10 @@ describe('POST /api/orders/[orderId]/refund-duplicate', () => {
 
   it('aviso do estorno chegou antes: não manda o e-mail de novo', async () => {
     refundCharge.mockImplementation(async () => {
-      seed('orders/pedido1', { ...read('orders/pedido1'), payment: { ...payment(), duplicateRefundedTxIds: ['pix_dup'] } });
+      seed('orders/pedido1', {
+        ...read('orders/pedido1'),
+        payment: { ...payment(), duplicateRefundedTxIds: ['pix_dup'] },
+      });
       return { ok: true, data: { id: 'ref_1' } };
     });
     expect((await refund()).status).toBe(200);

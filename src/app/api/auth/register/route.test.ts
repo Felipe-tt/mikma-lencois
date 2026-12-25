@@ -1,7 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const createUser = vi.fn(async (u: { email: string }) => ({ uid: 'novo1', email: u.email, tokensValidAfterTime: new Date().toUTCString(), providerData: [] }));
+import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
+const createUser = vi.fn(async (u: { email: string }) => ({
+  uid: 'novo1',
+  email: u.email,
+  tokensValidAfterTime: new Date().toUTCString(),
+  providerData: [],
+}));
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => {
   const fake = await import('@/app/api/__tests__/fakeFirestore');
@@ -18,25 +25,34 @@ vi.mock('@/lib/auth/loginTicket', () => ({ issueLoginTicket: async () => 'ticket
 const esperarRespostaMinima = vi.fn(async (_started: number, _ms: number) => {});
 vi.mock('@/lib/respostaMinima', () => ({ esperarRespostaMinima }));
 
-import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 const { cpfBlindIndex } = await import('@/lib/piiCrypto');
 
 const EMAIL = 'nina@example.com';
 const TOKEN = 'v'.repeat(43);
 
-const call = (body: Record<string, unknown>) => POST(new NextRequest('https://mikma.com.br/api/auth/register', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.7' },
-  body: JSON.stringify({ email: EMAIL, password: 'Senha-Forte-Nina-2026', ...body }),
-}));
+const call = (body: Record<string, unknown>) =>
+  POST(
+    new NextRequest('https://mikma.com.br/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.7' },
+      body: JSON.stringify({ email: EMAIL, password: 'Senha-Forte-Nina-2026', ...body }),
+    }),
+  );
 
 describe('POST /api/auth/register', () => {
   beforeEach(() => {
     resetDb();
     vi.clearAllMocks();
     // A dona do e-mail clicou no link: confirmado, ainda dentro do prazo.
-    seed(`email_verifications/${EMAIL}`, { email: EMAIL, name: 'Nina Prado', token: TOKEN, expiresAt: Date.now() + 10 * 60_000, attempts: 0, verified: true });
+    seed(`email_verifications/${EMAIL}`, {
+      email: EMAIL,
+      name: 'Nina Prado',
+      token: TOKEN,
+      expiresAt: Date.now() + 10 * 60_000,
+      attempts: 0,
+      verified: true,
+    });
   });
 
   it('cria a conta com o token do link que confirmou o e-mail', async () => {

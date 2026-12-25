@@ -1,8 +1,9 @@
 import { NextResponse, connection } from 'next/server';
+
 import { getAgentCatalog, SITE_URL } from '@/lib/agentCatalog';
-import { getSettings, getPauseNoticeNow } from '@/lib/settings';
 import { publicCardFees } from '@/lib/gatewayFees';
 import { computePixDiscountCents, listedPriceCents } from '@/lib/orderPricing';
+import { getSettings, getPauseNoticeNow } from '@/lib/settings';
 
 /**
  * Catálogo em JSON para assistentes de compra e buscadores: produtos,
@@ -14,29 +15,41 @@ export async function GET() {
   const [products, s, paused] = await Promise.all([getAgentCatalog(), getSettings(), getPauseNoticeNow()]);
   // Preço de uma unidade como a página mostra: o do cartão em destaque e o do PIX.
   const cardFees = publicCardFees(s);
-  return NextResponse.json({
-    store: {
-      name: 'Mikma Lençóis',
-      url: SITE_URL,
-      currency: 'BRL',
-      country: 'BR',
-      location: 'Blumenau, SC',
-      material: 'Todos os produtos são de malha 100% algodão.',
-      payment: {
-        methods: ['pix', 'credit_card'],
-        ...(s.pixDiscountThresholdCents > 0 && s.pixDiscountPct > 0
-          ? { pixDiscount: { percent: s.pixDiscountPct, minProductsCents: s.pixDiscountThresholdCents } }
-          : {}),
+  return NextResponse.json(
+    {
+      store: {
+        name: 'Mikma Lençóis',
+        url: SITE_URL,
+        currency: 'BRL',
+        country: 'BR',
+        location: 'Blumenau, SC',
+        material: 'Todos os produtos são de malha 100% algodão.',
+        payment: {
+          methods: ['pix', 'credit_card'],
+          ...(s.pixDiscountThresholdCents > 0 && s.pixDiscountPct > 0
+            ? { pixDiscount: { percent: s.pixDiscountPct, minProductsCents: s.pixDiscountThresholdCents } }
+            : {}),
+        },
+        policies: {
+          returns: `${SITE_URL}/trocas-e-devolucoes`,
+          returnDays: 7,
+          sizeGuide: `${SITE_URL}/guia-de-tamanhos`,
+          privacy: `${SITE_URL}/privacidade`,
+        },
       },
-      policies: {
-        returns: `${SITE_URL}/trocas-e-devolucoes`,
-        returnDays: 7,
-        sizeGuide: `${SITE_URL}/guia-de-tamanhos`,
-        privacy: `${SITE_URL}/privacidade`,
-      },
+      // Compras pausadas no painel: como no feed do Google, nada aparece
+      // disponível (o assistente mandaria o cliente para um checkout fechado).
+      products: products.map(p => ({
+        ...p,
+        variants: paused ? p.variants.map(v => ({ ...v, inStock: false })) : p.variants,
+        price: {
+          amountCents: listedPriceCents(p.priceCents, cardFees),
+          currency: 'BRL',
+          pixAmountCents: p.priceCents - computePixDiscountCents(p.priceCents, s),
+        },
+        priceCents: undefined,
+      })),
     },
-    // Compras pausadas no painel: como no feed do Google, nada aparece
-    // disponível (o assistente mandaria o cliente para um checkout fechado).
-    products: products.map(p => ({ ...p, variants: paused ? p.variants.map(v => ({ ...v, inStock: false })) : p.variants, price: { amountCents: listedPriceCents(p.priceCents, cardFees), currency: 'BRL', pixAmountCents: p.priceCents - computePixDiscountCents(p.priceCents, s) }, priceCents: undefined })),
-  }, { headers: { 'Cache-Control': 'public, max-age=300, s-maxage=600' } });
+    { headers: { 'Cache-Control': 'public, max-age=300, s-maxage=600' } },
+  );
 }

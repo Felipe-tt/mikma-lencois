@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+
 import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
 
 // Uma busca só por página, dividida por todos os cartões de produto.
@@ -12,7 +13,9 @@ function load(): Promise<PublicCardFees | null> {
     .then(r => (r.ok ? r.json() : null))
     .then(d => (cached = d?.cardFees ? publicCardFees(d.cardFees) : null))
     .catch(() => null)
-    .finally(() => { if (!cached) pending = null; });
+    .finally(() => {
+      if (!cached) pending = null;
+    });
   return pending;
 }
 
@@ -25,8 +28,12 @@ export function useCardFees(): PublicCardFees | null {
   useEffect(() => {
     if (cached) return;
     let alive = true;
-    void load().then(f => { if (alive && f) setFees(f); });
-    return () => { alive = false; };
+    void load().then(f => {
+      if (alive && f) setFees(f);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
   return fees;
 }

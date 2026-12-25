@@ -6,7 +6,7 @@
 export function isPlausibleIp(value: string): boolean {
   if (value.length > 45) return false;
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(value)) {
-    return value.split('.').every((n) => Number(n) <= 255);
+    return value.split('.').every(n => Number(n) <= 255);
   }
   return value.includes(':') && /^[0-9a-f:.]+$/i.test(value);
 }
@@ -14,7 +14,9 @@ export function isPlausibleIp(value: string): boolean {
 /** Header que a Cloudflare injeta (Transform Rule) com o segredo compartilhado. */
 const EDGE_HEADER = 'x-mikma-edge';
 
-type Headers = { get(name: string): string | null };
+interface Headers {
+  get(name: string): string | null;
+}
 
 /** true se a requisição passou pela Cloudflare (header com o segredo certo). */
 export function cameThroughEdge(headers: Headers, secret = process.env.EDGE_SHARED_SECRET): boolean {
@@ -49,7 +51,10 @@ export function clientIpFromHeaders(headers: Headers): string {
 
   const fwd = headers.get('x-forwarded-for');
   if (fwd) {
-    const parts = fwd.split(',').map((p) => p.trim()).filter(Boolean);
+    const parts = fwd
+      .split(',')
+      .map(p => p.trim())
+      .filter(Boolean);
     const last = parts[parts.length - 1];
     if (last && isPlausibleIp(last)) return last;
   }

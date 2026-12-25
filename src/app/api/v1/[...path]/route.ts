@@ -1,6 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getClientIp } from '@/lib/security';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { isHoneyApiKey, triggerHoneytoken } from '@/lib/honeytoken';
+import { getClientIp } from '@/lib/security';
 
 /**
  * "API de parceiros" que não existe: é a armadilha da chave falsa guardada

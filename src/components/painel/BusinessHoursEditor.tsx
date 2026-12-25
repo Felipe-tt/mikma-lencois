@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  WEEKDAYS, type WeekdayKey, type BusinessHours, type DayHours, type TimeRange,
-} from '@/lib/business-hours';
+
 import { IconAlert } from '@/components/ui/Icon';
+import { WEEKDAYS, type WeekdayKey, type BusinessHours, type DayHours, type TimeRange } from '@/lib/business-hours';
 import { useFlash } from '@/lib/useFlash';
 
 interface Props {
@@ -26,9 +25,10 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
     if (day.closed) return sum;
     return sum + day.ranges.reduce((s, r) => s + Math.max(0, timeDiffMinutes(r.open, r.close)), 0);
   }, 0);
-  const totalHoursLabel = totalWeeklyMinutes > 0
-    ? `${Math.floor(totalWeeklyMinutes / 60)}h${totalWeeklyMinutes % 60 ? String(totalWeeklyMinutes % 60).padStart(2, '0') : ''}`
-    : '0h';
+  const totalHoursLabel =
+    totalWeeklyMinutes > 0
+      ? `${Math.floor(totalWeeklyMinutes / 60)}h${totalWeeklyMinutes % 60 ? String(totalWeeklyMinutes % 60).padStart(2, '0') : ''}`
+      : '0h';
 
   function updateDay(key: WeekdayKey, next: DayHours) {
     onChange({ ...value, [key]: next });
@@ -63,7 +63,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
 
   function setRange(key: WeekdayKey, idx: number, field: keyof TimeRange, val: string) {
     const day = value[key];
-    const ranges = day.ranges.map((r, i) => i === idx ? { ...r, [field]: val } : r);
+    const ranges = day.ranges.map((r, i) => (i === idx ? { ...r, [field]: val } : r));
     updateDay(key, { ...day, ranges });
   }
 
@@ -99,13 +99,29 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between px-1 pb-1">
         <p className="text-[13px] text-faint sm:text-[12px]">
-          <span className="font-semibold text-mid">{openDaysCount}</span> {openDaysCount === 1 ? 'dia aberto' : 'dias abertos'} por semana
-          {totalWeeklyMinutes > 0 && <> · <span className="font-semibold text-mid">{totalHoursLabel}</span> de funcionamento</>}
+          <span className="font-semibold text-mid">{openDaysCount}</span>{' '}
+          {openDaysCount === 1 ? 'dia aberto' : 'dias abertos'} por semana
+          {totalWeeklyMinutes > 0 && (
+            <>
+              {' '}
+              · <span className="font-semibold text-mid">{totalHoursLabel}</span> de funcionamento
+            </>
+          )}
         </p>
       </div>
       {justCopied && (
         <div className="border flex items-center gap-2 rounded-xl border-green-200 bg-green-50 px-3 py-2 text-[13px] font-medium text-green-700 sm:text-[12px]">
-          <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          <svg
+            aria-hidden="true"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
           Horário copiado
         </div>
       )}
@@ -145,12 +161,20 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
                 aria-expanded={day.closed ? undefined : editing}
                 className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default"
               >
-                <span className={`w-[4.5rem] shrink-0 text-[15px] font-semibold sm:w-24 sm:text-[13.5px] ${day.closed ? 'text-faint' : 'text-ink'}`}>{label.replace('-feira', '')}</span>
-                <span className={`tabular-nums min-w-0 flex-1 text-[15px] sm:text-[13px] ${day.closed ? 'text-faint italic' : 'text-mid'}`}>
+                <span
+                  className={`w-[4.5rem] shrink-0 text-[15px] font-semibold sm:w-24 sm:text-[13.5px] ${day.closed ? 'text-faint' : 'text-ink'}`}
+                >
+                  {label.replace('-feira', '')}
+                </span>
+                <span
+                  className={`tabular-nums min-w-0 flex-1 text-[15px] sm:text-[13px] ${day.closed ? 'text-faint italic' : 'text-mid'}`}
+                >
                   {daySummary(day)}
                 </span>
                 {!day.closed && (
-                  <span className="shrink-0 text-[13px] font-semibold text-clay sm:text-[12px]">{editing ? 'Pronto' : 'Mudar'}</span>
+                  <span className="shrink-0 text-[13px] font-semibold text-clay sm:text-[12px]">
+                    {editing ? 'Pronto' : 'Mudar'}
+                  </span>
                 )}
               </button>
             </div>
@@ -159,7 +183,9 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
               <div className="border-mist border-t px-3 pt-3 pb-3 sm:px-4">
                 <div className="flex flex-col gap-2">
                   {day.ranges.length === 0 && (
-                    <span className="text-[13px] text-clay sm:text-[12px]">Nenhum horário definido, adicione um intervalo</span>
+                    <span className="text-[13px] text-clay sm:text-[12px]">
+                      Nenhum horário definido, adicione um intervalo
+                    </span>
                   )}
                   {day.ranges.map((range, idx) => (
                     <div key={idx} className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
@@ -184,7 +210,17 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
                         className="-mx-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
                         aria-label="Remover intervalo"
                       >
-                        <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                        <svg
+                          aria-hidden="true"
+                          width="13"
+                          height="13"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path d="M18 6L6 18M6 6l12 12" />
+                        </svg>
                       </button>
                     </div>
                   ))}
@@ -206,12 +242,18 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
 
                 {/* Copiar sem menu: dois botões à vista. */}
                 <div className="border-mist mt-2 flex flex-wrap gap-2 border-t pt-3">
-                  <button type="button" onClick={() => copyToWeekdays(key)}
-                    className="border border-mist min-h-10 rounded-full px-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[12px]">
+                  <button
+                    type="button"
+                    onClick={() => copyToWeekdays(key)}
+                    className="border border-mist min-h-10 rounded-full px-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[12px]"
+                  >
                     Usar de segunda a sexta
                   </button>
-                  <button type="button" onClick={() => copyToAll(key)}
-                    className="border border-mist min-h-10 rounded-full px-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[12px]">
+                  <button
+                    type="button"
+                    onClick={() => copyToAll(key)}
+                    className="border border-mist min-h-10 rounded-full px-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[12px]"
+                  >
                     Usar em todos os dias
                   </button>
                 </div>
@@ -245,7 +287,7 @@ function addHour(time: string, hours = 1): string {
 function timeDiffMinutes(open: string, close: string): number {
   const [oh, om] = open.split(':').map(Number);
   const [ch, cm] = close.split(':').map(Number);
-  return ((ch || 0) * 60 + (cm || 0)) - ((oh || 0) * 60 + (om || 0));
+  return (ch || 0) * 60 + (cm || 0) - ((oh || 0) * 60 + (om || 0));
 }
 
 /** Retorna mensagem de erro se houver intervalo inválido (fim antes do início) ou sobreposição entre intervalos do mesmo dia */

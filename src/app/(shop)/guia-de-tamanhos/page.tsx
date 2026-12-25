@@ -1,16 +1,22 @@
 import type { Metadata } from 'next';
-import { getCatalog } from '@/lib/catalog';
-import { shareMeta } from '@/lib/seo';
-import type { Product } from '@/types';
+
 import { SizeGuideCalculator } from '@/components/product/SizeGuideCalculator';
-import { getStoreSettings } from '@/lib/settings';
+import { getCatalog } from '@/lib/catalog';
 import { parseMattressWidthsFromSizeGuide } from '@/lib/mattressSizeMatch';
+import { shareMeta } from '@/lib/seo';
+import { getStoreSettings } from '@/lib/settings';
+import type { Product } from '@/types';
 
 async function getActiveProducts(): Promise<Product[]> {
-  try { return await getCatalog(); } catch { return []; }
+  try {
+    return await getCatalog();
+  } catch {
+    return [];
+  }
 }
 
-const GUIA_DESCRIPTION = 'Não sabe se seu colchão é Solteiro, Casal, Queen ou King? Informe as medidas e a gente te mostra o tamanho certo, sem achismo.';
+const GUIA_DESCRIPTION =
+  'Não sabe se seu colchão é Solteiro, Casal, Queen ou King? Informe as medidas e a gente te mostra o tamanho certo, sem achismo.';
 
 // Sem o "| Mikma Lençóis" no título: o template do layout já adiciona
 // (antes saía "… | Mikma Lençóis | Mikma Lençóis").

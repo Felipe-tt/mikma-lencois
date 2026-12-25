@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { MAX_RETENTATIVAS, retentativaNfe } from './retentativa';
 import { rejeicaoPassageira } from './sefaz';
 import type { NfeRecord } from './types';
@@ -6,8 +7,16 @@ import type { NfeRecord } from './types';
 const MIN = 60_000;
 const agora = Date.parse('2026-12-17T12:00:00Z');
 const rec = (extra: Partial<NfeRecord> = {}, minAtras = 0): NfeRecord => ({
-  environment: 'producao', status: 'erro', attempt: 1, numero: 7, serie: 1, chave: '4'.repeat(44), passageira: true,
-  requestedAt: 'x', updatedAt: new Date(agora - minAtras * MIN).toISOString(), ...extra,
+  environment: 'producao',
+  status: 'erro',
+  attempt: 1,
+  numero: 7,
+  serie: 1,
+  chave: '4'.repeat(44),
+  passageira: true,
+  requestedAt: 'x',
+  updatedAt: new Date(agora - minAtras * MIN).toISOString(),
+  ...extra,
 });
 
 describe('retentativa da NF-e rejeitada por falha passageira', () => {
@@ -28,7 +37,10 @@ describe('retentativa da NF-e rejeitada por falha passageira', () => {
 
   it('consulta do município fora do ar (pendente_dados, sem número): mesma espera e teto', () => {
     const semMunicipio = (extra: Partial<NfeRecord> = {}, minAtras = 0) =>
-      rec({ status: 'pendente_dados', numero: undefined, serie: undefined, chave: undefined, retentativas: 0, ...extra }, minAtras);
+      rec(
+        { status: 'pendente_dados', numero: undefined, serie: undefined, chave: undefined, retentativas: 0, ...extra },
+        minAtras,
+      );
     expect(retentativaNfe(semMunicipio({}, 5), agora)).toBe('depois');
     expect(retentativaNfe(semMunicipio({}, 10), agora)).toBe('agora');
     expect(retentativaNfe(semMunicipio({ retentativas: MAX_RETENTATIVAS }, 9999), agora)).toBeNull();

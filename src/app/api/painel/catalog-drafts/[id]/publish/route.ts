@@ -1,15 +1,16 @@
+import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
-import { NextRequest, NextResponse } from 'next/server';
+import { isDraftReadyToPublish, isSizeless, type CatalogDraftInput } from '@/lib/catalogDraft';
+import { invalidDocId, isDocId } from '@/lib/docId';
+import { adminDb } from '@/lib/firebase/admin';
+import { productInternalPath } from '@/lib/productInternal';
+import type { SIZES } from '@/lib/productOptions';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyAuth, tooManyRequests } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
 import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
-import { adminDb } from '@/lib/firebase/admin';
-import { FieldValue } from 'firebase-admin/firestore';
-import { verifyAuth, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { isDraftReadyToPublish, isSizeless, type CatalogDraftInput } from '@/lib/catalogDraft';
-import { SIZES } from '@/lib/productOptions';
-import { productInternalPath } from '@/lib/productInternal';
-import { invalidDocId, isDocId } from '@/lib/docId';
 
 // Publica um rascunho como produto de verdade (mesma forma que a criação
 // manual em /painel/produtos/novo): 1 produto com 1 variante. Se o
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!auth.ok) return auth.response;
 
   const key = `catalog-drafts:publish:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 30, 60 * 60 * 1000)) {
+  if (!(await rateLimit(key, 30, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(key));
   }
 
@@ -52,54 +53,57 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // Relê o rascunho dentro da transação: a checagem de "já publicado"
   // acima roda solta, e dois toques seguidos criavam dois produtos.
   try {
-  await adminDb.runTransaction(async (tx) => {
-    const fresh = await tx.get(ref);
-    if (fresh.data()?.status === 'published') throw new Error('ALREADY_PUBLISHED');
-    tx.set(productRef, {
-      name: draft.name.trim(),
-      description: draft.description?.trim() || draft.name.trim(),
-      price: sitePrice,
-      weightKg: draft.weightKg,
-      ...(draft.pieceCount ? { pieceCount: draft.pieceCount } : {}),
-      images: draft.images.map((img) => img.url),
-      category: draft.category,
-      tags: [],
-      variants: [
-        {
-          id: variantId,
-          size,
-          color: draft.colorHex || '',
-          fabric: draft.fabric || '',
-        },
-      ],
-      active: true,
-      sellerId: auth.decoded.uid,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-      importedFromDraftId: id,
-    });
+    await adminDb.runTransaction(async tx => {
+      const fresh = await tx.get(ref);
+      if (fresh.data()?.status === 'published') throw new Error('ALREADY_PUBLISHED');
+      tx.set(productRef, {
+        name: draft.name.trim(),
+        description: draft.description?.trim() || draft.name.trim(),
+        price: sitePrice,
+        weightKg: draft.weightKg,
+        ...(draft.pieceCount ? { pieceCount: draft.pieceCount } : {}),
+        images: draft.images.map(img => img.url),
+        category: draft.category,
+        tags: [],
+        variants: [
+          {
+            id: variantId,
+            size,
+            color: draft.colorHex || '',
+            fabric: draft.fabric || '',
+          },
+        ],
+        active: true,
+        sellerId: auth.decoded.uid,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+        importedFromDraftId: id,
+      });
 
-    // Preço da loja física: só a equipe lê (lib/productInternal).
-    tx.set(adminDb.doc(productInternalPath(productRef.id)), { storePrice: priceCents, updatedAt: FieldValue.serverTimestamp() });
+      // Preço da loja física: só a equipe lê (lib/productInternal).
+      tx.set(adminDb.doc(productInternalPath(productRef.id)), {
+        storePrice: priceCents,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
 
-    const sku = `${productRef.id}_${variantId}`;
-    tx.set(adminDb.collection('inventory').doc(sku), {
-      sku,
-      productId: productRef.id,
-      variant: { id: variantId, size, color: draft.colorHex || '', fabric: draft.fabric || '' },
-      quantity: 0,
-      reserved: 0,
-      lowStockThreshold: 5,
-      history: [],
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+      const sku = `${productRef.id}_${variantId}`;
+      tx.set(adminDb.collection('inventory').doc(sku), {
+        sku,
+        productId: productRef.id,
+        variant: { id: variantId, size, color: draft.colorHex || '', fabric: draft.fabric || '' },
+        quantity: 0,
+        reserved: 0,
+        lowStockThreshold: 5,
+        history: [],
+        updatedAt: FieldValue.serverTimestamp(),
+      });
 
-    tx.update(ref, {
-      status: 'published',
-      publishedProductId: productRef.id,
-      updatedAt: FieldValue.serverTimestamp(),
+      tx.update(ref, {
+        status: 'published',
+        publishedProductId: productRef.id,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
     });
-  });
   } catch (err) {
     if (err instanceof Error && err.message === 'ALREADY_PUBLISHED') {
       return NextResponse.json({ error: 'Este rascunho já foi publicado' }, { status: 409 });

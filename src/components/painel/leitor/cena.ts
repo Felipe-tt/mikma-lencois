@@ -18,7 +18,10 @@ import type { Ponto } from './detector';
 export type TipoRetorno = 'ok' | 'erro' | 'aviso';
 
 const COR: Record<TipoRetorno | 'base', string> = {
-  base: '#ffffff', ok: '#22c55e', erro: '#ef4444', aviso: '#f59e0b',
+  base: '#ffffff',
+  ok: '#22c55e',
+  erro: '#ef4444',
+  aviso: '#f59e0b',
 };
 /** Sem leitura nova por esse tempo, o código "sumiu" e a mira volta. */
 const VALIDADE_MS = 420;
@@ -27,9 +30,13 @@ const ETIQUETA_MS = 1900;
 const LENDO_MAX_MS = 4000;
 
 type Quad = [Ponto, Ponto, Ponto, Ponto];
-type Retorno = { tipo: TipoRetorno; t0: number; texto: string };
+interface Retorno {
+  tipo: TipoRetorno;
+  t0: number;
+  texto: string;
+}
 /** Um código à vista (ou que acabou de sair), com o desenho e a resposta dele. */
-type Trilha = {
+interface Trilha {
   alvo: Quad; // em pixels do vídeo
   quad: Quad | null; // na tela, suavizado
   valido: boolean;
@@ -37,7 +44,7 @@ type Trilha = {
   vistoEm: number;
   lendoDesde: number | null;
   ret: Retorno | null;
-};
+}
 /** Depois de sumir por esse tempo, o código é esquecido (e a cor dele também). */
 const ESQUECE_MS = 5000;
 
@@ -45,7 +52,8 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const easeOut = (p: number) => 1 - (1 - p) ** 3;
 function easeOutBack(p: number) {
-  const c1 = 1.70158, c3 = c1 + 1;
+  const c1 = 1.70158,
+    c3 = c1 + 1;
   return 1 + c3 * (p - 1) ** 3 + c1 * (p - 1) ** 2;
 }
 function centro(q: Quad): Ponto {
@@ -64,7 +72,8 @@ function rgba(hex: string, a: number) {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${clamp(a, 0, 1)})`;
 }
 function misturar(a: string, b: string, k: number) {
-  const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
+  const x = parseInt(a.slice(1), 16),
+    y = parseInt(b.slice(1), 16);
   const c = (s: number) => Math.round(lerp((x >> s) & 255, (y >> s) & 255, k));
   return `#${((1 << 24) | (c(16) << 16) | (c(8) << 8) | c(0)).toString(16).slice(1)}`;
 }
@@ -75,7 +84,8 @@ function caminhoQuad(ctx: CanvasRenderingContext2D, q: Quad, raio: number) {
   ctx.beginPath();
   ctx.moveTo(m.x, m.y);
   for (let i = 0; i < 4; i++) {
-    const a = q[i], b = q[(i + 1) % 4];
+    const a = q[i],
+      b = q[(i + 1) % 4];
     const r = Math.min(raio, dist(a, b) / 2, dist(a, q[(i + 3) % 4]) / 2);
     ctx.arcTo(a.x, a.y, b.x, b.y, r);
   }
@@ -109,7 +119,12 @@ export class Cena {
   private passoMs: number;
 
   /** `limite`: densidade e quadros por segundo máximos do desenho (ver aparelho.ts). */
-  constructor(private canvas: HTMLCanvasElement, private video: HTMLVideoElement, private reduzido: boolean, limite: { dpr?: number; fps?: number } = {}) {
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private video: HTMLVideoElement,
+    private reduzido: boolean,
+    limite: { dpr?: number; fps?: number } = {},
+  ) {
     this.dprMax = limite.dpr ?? 2;
     // Folga de 4 ms: a 60 Hz, pedir 30 por segundo desenha um quadro sim, outro não.
     this.passoMs = limite.fps && limite.fps < 60 ? 1000 / limite.fps - 4 : 0;
@@ -134,10 +149,24 @@ export class Cena {
       const alvo = a.cantos.map(p => ({ ...p })) as Quad;
       const t = this.trilhas.get(a.chave);
       if (t) {
-        if (agora - t.vistoEm > 500) { t.nasceu = agora; t.quad = null; novo ||= a.valido; }
-        t.alvo = alvo; t.valido = a.valido; t.vistoEm = agora;
+        if (agora - t.vistoEm > 500) {
+          t.nasceu = agora;
+          t.quad = null;
+          novo ||= a.valido;
+        }
+        t.alvo = alvo;
+        t.valido = a.valido;
+        t.vistoEm = agora;
       } else {
-        this.trilhas.set(a.chave, { alvo, quad: null, valido: a.valido, nasceu: agora, vistoEm: agora, lendoDesde: null, ret: null });
+        this.trilhas.set(a.chave, {
+          alvo,
+          quad: null,
+          valido: a.valido,
+          nasceu: agora,
+          vistoEm: agora,
+          lendoDesde: null,
+          ret: null,
+        });
         novo ||= a.valido;
       }
     }
@@ -154,8 +183,14 @@ export class Cena {
   retorno(tipo: TipoRetorno, texto = '', chave?: string) {
     const ret = { tipo, t0: performance.now(), texto };
     const t = chave ? this.trilhas.get(chave) : undefined;
-    if (t) { t.ret = ret; t.lendoDesde = null; t.vistoEm = Math.max(t.vistoEm, ret.t0 - VALIDADE_MS + 600); }
-    else { this.solto = ret; this.soltoLendo = null; }
+    if (t) {
+      t.ret = ret;
+      t.lendoDesde = null;
+      t.vistoEm = Math.max(t.vistoEm, ret.t0 - VALIDADE_MS + 600);
+    } else {
+      this.solto = ret;
+      this.soltoLendo = null;
+    }
   }
 
   /** Mostra onde a câmera vai focar (x, y em pixels do canvas, como no toque). */
@@ -165,10 +200,12 @@ export class Cena {
 
   /** Ponto da tela para fração do vídeo (0 a 1), desfazendo o corte do object-cover. */
   noVideo(x: number, y: number): Ponto | null {
-    const vw = this.video.videoWidth, vh = this.video.videoHeight;
+    const vw = this.video.videoWidth,
+      vh = this.video.videoHeight;
     if (!vw || !vh || !this.w) return null;
     const s = Math.max(this.w / vw, this.h / vh);
-    const ox = (this.w - vw * s) / 2, oy = (this.h - vh * s) / 2;
+    const ox = (this.w - vw * s) / 2,
+      oy = (this.h - vh * s) / 2;
     return { x: clamp((x - ox) / s / vw, 0, 1), y: clamp((y - oy) / s / vh, 0, 1) };
   }
 
@@ -185,19 +222,27 @@ export class Cena {
 
   /** Pixels do vídeo para pixels da tela (object-cover corta as sobras). */
   private naTela(q: Quad): Quad | null {
-    const vw = this.video.videoWidth, vh = this.video.videoHeight;
+    const vw = this.video.videoWidth,
+      vh = this.video.videoHeight;
     if (!vw || !vh || !this.w) return null;
     const s = Math.max(this.w / vw, this.h / vh);
-    const ox = (this.w - vw * s) / 2, oy = (this.h - vh * s) / 2;
+    const ox = (this.w - vw * s) / 2,
+      oy = (this.h - vh * s) / 2;
     return q.map(p => ({ x: p.x * s + ox, y: p.y * s + oy })) as Quad;
   }
 
   private mira(t: number): Quad {
     const lado = Math.min(this.w, this.h) * 0.56;
-    const resp = this.reduzido ? 1 : 1 + Math.sin(t / 1000 * 2.2) * 0.015;
-    const l = lado * resp / 2;
-    const cx = this.w / 2, cy = this.h / 2;
-    return [{ x: cx - l, y: cy - l }, { x: cx + l, y: cy - l }, { x: cx + l, y: cy + l }, { x: cx - l, y: cy + l }];
+    const resp = this.reduzido ? 1 : 1 + Math.sin((t / 1000) * 2.2) * 0.015;
+    const l = (lado * resp) / 2;
+    const cx = this.w / 2,
+      cy = this.h / 2;
+    return [
+      { x: cx - l, y: cy - l },
+      { x: cx + l, y: cy - l },
+      { x: cx + l, y: cy + l },
+      { x: cx - l, y: cy + l },
+    ];
   }
 
   private suavizar(de: Quad | null, para: Quad, k: number): Quad {
@@ -208,7 +253,11 @@ export class Cena {
     this.raf = requestAnimationFrame(this.quadro);
     if (this.passoMs && this.ultimo && t - this.ultimo < this.passoMs) return;
     this.fpsN++;
-    if (t - this.fpsT0 >= 1000) { this.fps = this.fpsN * 1000 / (t - this.fpsT0 || 1); this.fpsT0 = t; this.fpsN = 0; }
+    if (t - this.fpsT0 >= 1000) {
+      this.fps = (this.fpsN * 1000) / (t - this.fpsT0 || 1);
+      this.fpsT0 = t;
+      this.fpsN = 0;
+    }
     const dt = Math.min(0.05, (t - (this.ultimo || t)) / 1000);
     this.ultimo = t;
     const { ctx, dpr } = this;
@@ -220,8 +269,14 @@ export class Cena {
     const vistas: Array<{ chave: string; tr: Trilha; quad: Quad }> = [];
     const k = this.reduzido ? 1 : 1 - Math.exp(-dt * 20);
     for (const [chave, tr] of this.trilhas) {
-      if (t - tr.vistoEm > ESQUECE_MS) { this.trilhas.delete(chave); continue; }
-      if (t - tr.vistoEm >= VALIDADE_MS) { tr.quad = null; continue; }
+      if (t - tr.vistoEm > ESQUECE_MS) {
+        this.trilhas.delete(chave);
+        continue;
+      }
+      if (t - tr.vistoEm >= VALIDADE_MS) {
+        tr.quad = null;
+        continue;
+      }
       const naTela = this.naTela(tr.alvo);
       if (!naTela) continue;
       const alvo = escalar(naTela, 1.14);
@@ -236,7 +291,11 @@ export class Cena {
     const solto = this.solto && t - this.solto.t0 < ETIQUETA_MS ? this.solto : null;
     if (this.soltoLendo && t - this.soltoLendo > LENDO_MAX_MS) this.soltoLendo = null;
     const temCodigo = vistas.length > 0;
-    this.trava = lerp(this.trava, temCodigo || (solto && t - solto.t0 < RETORNO_MS) ? 1 : 0, this.reduzido ? 1 : 1 - Math.exp(-dt * 10));
+    this.trava = lerp(
+      this.trava,
+      temCodigo || (solto && t - solto.t0 < RETORNO_MS) ? 1 : 0,
+      this.reduzido ? 1 : 1 - Math.exp(-dt * 10),
+    );
 
     // A mira: some quando há código à vista; volta quando não há.
     const kM = this.reduzido ? 1 : 1 - Math.exp(-dt * 8);
@@ -247,8 +306,15 @@ export class Cena {
     ctx.fillRect(0, 0, this.w, this.h);
     ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
-    if (temCodigo) for (const v of vistas) { caminhoQuad(ctx, v.quad, clamp(lado(v.quad) * 0.12, 6, 22)); ctx.fill(); }
-    else { caminhoQuad(ctx, this.mquad, clamp(lado(this.mquad) * 0.12, 6, 22)); ctx.fill(); }
+    if (temCodigo) {
+      for (const v of vistas) {
+        caminhoQuad(ctx, v.quad, clamp(lado(v.quad) * 0.12, 6, 22));
+        ctx.fill();
+      }
+    } else {
+      caminhoQuad(ctx, this.mquad, clamp(lado(this.mquad) * 0.12, 6, 22));
+      ctx.fill();
+    }
     ctx.restore();
 
     if (!temCodigo) this.desenharMira(t, solto);
@@ -258,10 +324,14 @@ export class Cena {
     for (const v of vistas) {
       this.desenharCodigo(t, v.tr, v.quad);
       const r = v.tr.ret;
-      if (r?.texto && t - r.t0 < ETIQUETA_MS && (!maisNova || r.t0 > maisNova.ret.t0)) maisNova = { quad: v.quad, ret: r };
+      if (r?.texto && t - r.t0 < ETIQUETA_MS && (!maisNova || r.t0 > maisNova.ret.t0)) {
+        maisNova = { quad: v.quad, ret: r };
+      }
     }
     if (maisNova) this.etiqueta(maisNova.quad, maisNova.ret.texto, COR[maisNova.ret.tipo], t - maisNova.ret.t0);
-    else if (vistas.length === 1 && !vistas[0].tr.valido && !vistas[0].tr.ret) this.etiqueta(vistas[0].quad, 'Não é etiqueta da loja', '#a3a3a3', 400);
+    else if (vistas.length === 1 && !vistas[0].tr.valido && !vistas[0].tr.ret) {
+      this.etiqueta(vistas[0].quad, 'Não é etiqueta da loja', '#a3a3a3', 400);
+    }
     // Várias à vista: um contador discreto em cima.
     const validas = vistas.filter(v => v.tr.valido).length;
     if (validas >= 2) this.contador(validas, vistas.filter(v => v.tr.ret?.tipo === 'ok').length);
@@ -270,7 +340,10 @@ export class Cena {
 
   private anelFoco(idade: number) {
     const DURA = 900;
-    if (!this.toque || idade > DURA) { this.toque = null; return; }
+    if (!this.toque || idade > DURA) {
+      this.toque = null;
+      return;
+    }
     const { ctx } = this;
     const p = this.reduzido ? 1 : easeOut(clamp(idade / 260, 0, 1));
     const a = clamp((DURA - idade) / 300, 0, 1);
@@ -288,13 +361,15 @@ export class Cena {
     const { ctx } = this;
     let quad = this.mquad!;
     const idadeRet = solto ? t - solto.t0 : Infinity;
-    if (solto?.tipo === 'erro' && !this.reduzido && idadeRet < 450) quad = escalar(quad, 1, Math.sin(idadeRet / 1000 * Math.PI * 2 * 9) * 7 * (1 - idadeRet / 450));
+    if (solto?.tipo === 'erro' && !this.reduzido && idadeRet < 450) {
+      quad = escalar(quad, 1, Math.sin((idadeRet / 1000) * Math.PI * 2 * 9) * 7 * (1 - idadeRet / 450));
+    }
     const forca = solto ? clamp(1 - Math.max(0, idadeRet - (RETORNO_MS - 300)) / 300, 0, 1) : 0;
     const cor = misturar(COR.base, solto ? COR[solto.tipo] : COR.base, forca);
     const raio = clamp(lado(quad) * 0.12, 6, 22);
 
     if (!this.reduzido && this.trava < 0.98) {
-      const y = lerp(quad[0].y + 10, quad[3].y - 10, 0.5 + 0.5 * Math.sin(t / 1000 * 2.4));
+      const y = lerp(quad[0].y + 10, quad[3].y - 10, 0.5 + 0.5 * Math.sin((t / 1000) * 2.4));
       const g = ctx.createLinearGradient(quad[0].x, 0, quad[1].x, 0);
       g.addColorStop(0, 'rgba(255,255,255,0)');
       g.addColorStop(0.5, `rgba(255,255,255,${0.9 * (1 - this.trava)})`);
@@ -322,7 +397,9 @@ export class Cena {
     const ret = tr.ret;
     const idadeRet = ret ? t - ret.t0 : Infinity;
     let quad = base;
-    if (ret?.tipo === 'erro' && !this.reduzido && idadeRet < 450) quad = escalar(quad, 1, Math.sin(idadeRet / 1000 * Math.PI * 2 * 9) * 7 * (1 - idadeRet / 450));
+    if (ret?.tipo === 'erro' && !this.reduzido && idadeRet < 450) {
+      quad = escalar(quad, 1, Math.sin((idadeRet / 1000) * Math.PI * 2 * 9) * 7 * (1 - idadeRet / 450));
+    }
     const entra = ret ? (this.reduzido ? 1 : clamp(idadeRet / 200, 0, 1)) : 0;
     const invalido = !tr.valido && !ret;
     const cor = misturar(invalido ? '#d4d4d4' : COR.base, ret ? COR[ret.tipo] : COR.base, entra);
@@ -386,8 +463,10 @@ export class Cena {
     ctx.save();
     ctx.font = '600 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     const texto = `${vistas} à vista · ${ok} ok`;
-    const larg = ctx.measureText(texto).width + 28, alt = 32;
-    const x = 12, y = this.h - alt - 12;
+    const larg = ctx.measureText(texto).width + 28,
+      alt = 32;
+    const x = 12,
+      y = this.h - alt - 12;
     ctx.fillStyle = 'rgba(0,0,0,.55)';
     ctx.beginPath();
     ctx.roundRect(x, y, larg, alt, alt / 2);
@@ -407,11 +486,13 @@ export class Cena {
     ctx.lineJoin = 'round';
     if (tracejado) ctx.setLineDash([6, 7]);
     for (let i = 0; i < 4; i++) {
-      const p = q[i], ant = q[(i + 3) % 4], prox = q[(i + 1) % 4];
+      const p = q[i],
+        ant = q[(i + 3) % 4],
+        prox = q[(i + 1) % 4];
       const L = Math.min(30, dist(p, ant) * 0.28, dist(p, prox) * 0.28);
       const r = Math.min(raio, L * 0.8);
-      const a = { x: p.x + (ant.x - p.x) / dist(p, ant) * L, y: p.y + (ant.y - p.y) / dist(p, ant) * L };
-      const b = { x: p.x + (prox.x - p.x) / dist(p, prox) * L, y: p.y + (prox.y - p.y) / dist(p, prox) * L };
+      const a = { x: p.x + ((ant.x - p.x) / dist(p, ant)) * L, y: p.y + ((ant.y - p.y) / dist(p, ant)) * L };
+      const b = { x: p.x + ((prox.x - p.x) / dist(p, prox)) * L, y: p.y + ((prox.y - p.y) / dist(p, prox)) * L };
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.arcTo(p.x, p.y, b.x, b.y, r);
@@ -438,8 +519,13 @@ export class Cena {
     ctx.lineJoin = 'round';
     const prog = this.reduzido ? 1 : clamp((idade - 120) / 240, 0, 1);
     if (tipo === 'ok') {
-      const pts = [{ x: -0.42, y: 0.02 }, { x: -0.12, y: 0.32 }, { x: 0.45, y: -0.3 }].map(p => ({ x: c.x + p.x * r, y: c.y + p.y * r }));
-      const l1 = dist(pts[0], pts[1]), l2 = dist(pts[1], pts[2]);
+      const pts = [
+        { x: -0.42, y: 0.02 },
+        { x: -0.12, y: 0.32 },
+        { x: 0.45, y: -0.3 },
+      ].map(p => ({ x: c.x + p.x * r, y: c.y + p.y * r }));
+      const l1 = dist(pts[0], pts[1]),
+        l2 = dist(pts[1], pts[2]);
       let resta = prog * (l1 + l2);
       ctx.beginPath();
       ctx.moveTo(pts[0].x, pts[0].y);
@@ -453,7 +539,8 @@ export class Cena {
       ctx.stroke();
     } else if (tipo === 'erro') {
       const d = r * 0.36;
-      const p1 = clamp(prog * 2, 0, 1), p2 = clamp(prog * 2 - 1, 0, 1);
+      const p1 = clamp(prog * 2, 0, 1),
+        p2 = clamp(prog * 2 - 1, 0, 1);
       ctx.beginPath();
       ctx.moveTo(c.x - d, c.y - d);
       ctx.lineTo(c.x - d + 2 * d * p1, c.y - d + 2 * d * p1);

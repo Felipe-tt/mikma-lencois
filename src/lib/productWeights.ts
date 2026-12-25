@@ -4,7 +4,7 @@ import { adminDb } from '@/lib/firebase/admin';
  * Peso por unidade (kg) de cada produto, lido do cadastro numa única leitura
  * em lote. Produto apagado ou sem peso fica de fora (quem usa decide o padrão).
  */
-export async function productWeights(ids: (string | undefined)[]): Promise<Map<string, number>> {
+export async function productWeights(ids: Array<string | undefined>): Promise<Map<string, number>> {
   const unique = [...new Set(ids.filter((id): id is string => typeof id === 'string' && id.length > 0))].slice(0, 100);
   const out = new Map<string, number>();
   if (!unique.length) return out;

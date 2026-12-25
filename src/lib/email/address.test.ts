@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { emailFromHeader, nameFromHeader } from './address';
 
 describe('remetente do e-mail recebido', () => {

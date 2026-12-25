@@ -38,14 +38,19 @@ export async function forgetTrustedLogins(email: string) {
 /** Carrinho vazio: uma tentativa anterior do mesmo teste pode ter deixado item. */
 export async function emptyCart(email: string) {
   const uid = await uidOf(email);
-  if (uid) await db().collection('carts').doc(uid).set({ items: [], couponCode: null, updatedAt: new Date().toISOString() });
+  if (uid) {
+    await db().collection('carts').doc(uid).set({ items: [], couponCode: null, updatedAt: new Date().toISOString() });
+  }
 }
 
 /** SKUs (e quantidades) no carrinho da conta. */
 export async function cartOf(email: string): Promise<Array<{ sku: string; quantity: number }>> {
   const uid = await uidOf(email);
   if (!uid) return [];
-  return ((await db().collection('carts').doc(uid).get()).get('items') as Array<{ sku: string; quantity: number }> | undefined) ?? [];
+  return (
+    ((await db().collection('carts').doc(uid).get()).get('items') as
+      Array<{ sku: string; quantity: number }> | undefined) ?? []
+  );
 }
 
 export interface StoredOrder {
@@ -54,10 +59,22 @@ export interface StoredOrder {
   totalCents?: number;
   shippingCents?: number;
   selectedShipping?: { carrier?: string; label?: string; priceCents?: number; estimatedDays?: number };
-  delivery?: { carrier?: string; priceCents?: number; realPriceCents?: number; trackingCode?: string; shippingCostCents?: number; prePostagem?: { id?: string; codigoObjeto?: string; coleta?: boolean } };
+  delivery?: {
+    carrier?: string;
+    priceCents?: number;
+    realPriceCents?: number;
+    trackingCode?: string;
+    shippingCostCents?: number;
+    prePostagem?: { id?: string; codigoObjeto?: string; coleta?: boolean };
+  };
   timeline?: Array<{ status: string; note?: string }>;
   troca?: { returnId?: string; origemOrderId?: string; aguardandoPecas?: boolean };
-  payment?: { refundStatus?: string; duplicateTxIds?: string[]; duplicateRefundedTxIds?: string[]; duplicateCents?: Record<string, number> };
+  payment?: {
+    refundStatus?: string;
+    duplicateTxIds?: string[];
+    duplicateRefundedTxIds?: string[];
+    duplicateCents?: Record<string, number>;
+  };
   items?: Array<{ sku: string; quantity: number }>;
   restockPending?: boolean;
   replacedBy?: string;
@@ -77,9 +94,17 @@ export async function readOrder(id: string): Promise<StoredOrder> {
   const ref = db().collection('orders').doc(id);
   const [order, custos] = await Promise.all([ref.get(), ref.collection('interno').doc('custos').get()]);
   const data = (order.data() ?? {}) as StoredOrder;
-  const { timeline: notas, ...c } = (custos.data() ?? {}) as { realPriceCents?: number; shippingCostCents?: number; timeline?: StoredOrder['timeline'] };
+  const { timeline: notas, ...c } = (custos.data() ?? {}) as {
+    realPriceCents?: number;
+    shippingCostCents?: number;
+    timeline?: StoredOrder['timeline'];
+  };
   const timeline = notas?.length ? [...(data.timeline ?? []), ...notas] : data.timeline;
-  return { ...data, ...(timeline ? { timeline } : {}), ...(data.delivery ? { delivery: { ...data.delivery, ...c } } : {}) };
+  return {
+    ...data,
+    ...(timeline ? { timeline } : {}),
+    ...(data.delivery ? { delivery: { ...data.delivery, ...c } } : {}),
+  };
 }
 
 export async function rawOrder(id: string): Promise<StoredOrder> {

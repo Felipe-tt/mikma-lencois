@@ -1,11 +1,11 @@
 export interface ProductLookup {
   id: string;
   name: string;
-  colorName?: string;     // cor da primeira variação (a fronha avulsa é conhecida pela cor)
+  colorName?: string; // cor da primeira variação (a fronha avulsa é conhecida pela cor)
   active: boolean;
   category: string;
-  fronhaCount?: number;   // definido pelo vendedor no cadastro (ver ProductForm), específico de cada Jogo de Cama
-  variantSize?: string;   // tamanho da primeira variante, só usado pra inferir um padrão quando fronhaCount não foi definido
+  fronhaCount?: number; // definido pelo vendedor no cadastro (ver ProductForm), específico de cada Jogo de Cama
+  variantSize?: string; // tamanho da primeira variante, só usado pra inferir um padrão quando fronhaCount não foi definido
 }
 
 /**
@@ -92,10 +92,7 @@ interface CartItemLike {
  * disso, só ignora a troca inválida/forjada/desatualizada e segue com a
  * fronha padrão do jogo.
  */
-export function sanitizeSwaps<T extends CartItemLike>(
-  items: T[],
-  products: Map<string, ProductLookup>
-): T[] {
+export function sanitizeSwaps<T extends CartItemLike>(items: T[], products: Map<string, ProductLookup>): T[] {
   return items.map(item => {
     const mainProduct = products.get(item.productId);
     const swapProductId = item.swapSku?.split('_')[0];
@@ -112,7 +109,11 @@ export function sanitizeSwaps<T extends CartItemLike>(
       // nunca aceita o texto nem o número que vieram do cliente (carrinho
       // antigo, com a contagem em fronhas, também passa a usar pares).
       const { note: _clientNote, ...rest } = item;
-      return { ...rest, swapQtyPerUnit: swapPairsPerUnit(mainProduct!), note: `Fronha trocada: ${fronhaDisplayName(swapProduct!, getFronhaCount(mainProduct!))}` } as T;
+      return {
+        ...rest,
+        swapQtyPerUnit: swapPairsPerUnit(mainProduct!),
+        note: `Fronha trocada: ${fronhaDisplayName(swapProduct!, getFronhaCount(mainProduct!))}`,
+      } as T;
     }
 
     // Sem swap válido (ausente, forjado ou desatualizado): remove

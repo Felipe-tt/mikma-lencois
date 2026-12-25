@@ -1,5 +1,6 @@
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
+
+import { adminDb } from '@/lib/firebase/admin';
 
 type InAppNotificationType =
   | 'payment_initiated'
@@ -45,15 +46,18 @@ export async function notifyInApp({ type, message, orderId, url, dedupeKey }: In
       // set + merge no mesmo id: primeira vez cria, das próximas só
       // atualiza a mensagem/timestamp e soma no contador — a linha sobe
       // pro topo (createdAt novo) em vez de duplicar.
-      await itemsRef.doc(dedupeKey).set({
-        type,
-        message,
-        ...(orderId ? { orderId } : {}),
-        ...(url ? { url } : {}),
-        read: false,
-        createdAt: FieldValue.serverTimestamp(),
-        count: FieldValue.increment(1),
-      }, { merge: true });
+      await itemsRef.doc(dedupeKey).set(
+        {
+          type,
+          message,
+          ...(orderId ? { orderId } : {}),
+          ...(url ? { url } : {}),
+          read: false,
+          createdAt: FieldValue.serverTimestamp(),
+          count: FieldValue.increment(1),
+        },
+        { merge: true },
+      );
       return;
     }
     await itemsRef.add({

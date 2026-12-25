@@ -1,6 +1,11 @@
 import { isValidCpf, isValidPhone, onlyDigits } from '@/lib/masks';
 
-export type Pagador = { name: string; email: string; taxId: string; cellphone: string };
+export interface Pagador {
+  name: string;
+  email: string;
+  taxId: string;
+  cellphone: string;
+}
 
 const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 

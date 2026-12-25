@@ -18,6 +18,7 @@
  * identifique o cliente.
  */
 import { createHash } from 'node:crypto';
+
 import { redis, withTimeout } from '@/lib/redis';
 import type { PackageDimensions, ShippingOption } from '@/lib/shipping-pricing';
 
@@ -72,9 +73,15 @@ export function resetShippingQuoteCache() {
 export function shippingQuoteKey(k: QuoteKey): string {
   const digits = (s: string) => s.replace(/\D/g, '');
   const material = JSON.stringify([
-    digits(k.fromCep), digits(k.toCep),
-    k.pkg.heightCm, k.pkg.widthCm, k.pkg.lengthCm, k.pkg.weightKg,
-    k.declaredValueCents ?? null, k.services, k.account ?? '',
+    digits(k.fromCep),
+    digits(k.toCep),
+    k.pkg.heightCm,
+    k.pkg.widthCm,
+    k.pkg.lengthCm,
+    k.pkg.weightKg,
+    k.declaredValueCents ?? null,
+    k.services,
+    k.account ?? '',
   ]);
   const hash = createHash('sha256').update(material).digest('hex');
   return `${PREFIX}:${k.carrier}:${k.sandbox ? 'sandbox' : 'prod'}:${hash}`;
@@ -90,9 +97,20 @@ function sanitize(value: unknown): ShippingOption[] | null {
     const { carrier, label, priceCents, estimatedDays, tag } = o as Record<string, unknown>;
     if (typeof carrier !== 'string' || typeof label !== 'string') return null;
     if (!Number.isSafeInteger(priceCents) || (priceCents as number) <= 0) return null;
-    if (typeof estimatedDays !== 'number' || !Number.isFinite(estimatedDays) || estimatedDays < 0 || estimatedDays > 120) return null;
+    if (
+      typeof estimatedDays !== 'number' ||
+      !Number.isFinite(estimatedDays) ||
+      estimatedDays < 0 ||
+      estimatedDays > 120
+    ) {
+      return null;
+    }
     out.push({
-      carrier, label, priceCents: priceCents as number, estimatedDays, available: true,
+      carrier,
+      label,
+      priceCents: priceCents as number,
+      estimatedDays,
+      available: true,
       ...(tag === 'economico' || tag === 'rapido' ? { tag } : {}),
     });
   }
@@ -100,13 +118,20 @@ function sanitize(value: unknown): ShippingOption[] | null {
 }
 
 function safeParse(s: string): unknown {
-  try { return JSON.parse(s); } catch { return null; }
+  try {
+    return JSON.parse(s);
+  } catch {
+    return null;
+  }
 }
 
 function l1Get(key: string): string | null {
   const hit = l1.get(key);
   if (!hit) return null;
-  if (hit.expiresAt <= Date.now()) { l1.delete(key); return null; }
+  if (hit.expiresAt <= Date.now()) {
+    l1.delete(key);
+    return null;
+  }
   return hit.json;
 }
 
@@ -160,7 +185,10 @@ export async function cachedCarrierQuote(
   const key = shippingQuoteKey(k);
 
   const mem = l1Get(key);
-  if (mem) { stats.l1Hit++; return parse(mem); }
+  if (mem) {
+    stats.l1Hit++;
+    return parse(mem);
+  }
 
   const running = flights.get(key);
   if (running) {

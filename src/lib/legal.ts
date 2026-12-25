@@ -17,9 +17,27 @@ export const LEGAL_VERSION = LEGAL_UPDATED_AT;
  * fronhas), concedido em 18/11/2025 e válido até 18/11/2035. Com o registro
  * em vigor a loja pode usar o ® (Lei 9.279/1996). Renovar no último ano.
  */
-export const MARCA_INPI = { nome: 'Mikma Lençóis', processo: '932967086', concessao: '2025-11-18', vigencia: '2035-11-18' } as const;
+export const MARCA_INPI = {
+  nome: 'Mikma Lençóis',
+  processo: '932967086',
+  concessao: '2025-11-18',
+  vigencia: '2035-11-18',
+} as const;
 export const MARCA_AVISO = `${MARCA_INPI.nome}® é marca registrada no INPI (registro nº ${MARCA_INPI.processo}).`;
-const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MONTHS = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
 // Montado à mão a partir da string: new Date('2026-10-07') é meia-noite UTC
 // e no fuso do Brasil viraria 6 de outubro.
 export const LEGAL_UPDATED_LABEL = (() => {
@@ -35,7 +53,7 @@ export const LEGAL_PAGES = [
   { href: '/trocas-e-devolucoes', label: 'Trocas e Devoluções' },
 ] as const;
 
-export type StoreIdentity = {
+export interface StoreIdentity {
   name: string;
   /** Razão social (nome empresarial), quando diferente do nome da loja. */
   legalName: string;
@@ -46,7 +64,7 @@ export type StoreIdentity = {
   email: string;
   phone: string;
   whatsappUrl: string;
-};
+}
 
 /** 14 dígitos viram 00.000.000/0000-00; outro formato fica como veio. */
 function formatCnpj(v: string): string {
@@ -65,7 +83,10 @@ export function storeIdentity(s: StoreSettings): StoreIdentity {
   const state = s.storeState?.trim() ?? '';
   const cityState = city ? (state ? `${city}/${state}` : city) : 'Blumenau/SC';
 
-  const street = [s.storeAddress, s.storeNumber].map(v => v?.trim()).filter(Boolean).join(', ');
+  const street = [s.storeAddress, s.storeNumber]
+    .map(v => v?.trim())
+    .filter(Boolean)
+    .join(', ');
   const address = street
     ? [
         [street, s.storeComplement?.trim()].filter(Boolean).join(', '),

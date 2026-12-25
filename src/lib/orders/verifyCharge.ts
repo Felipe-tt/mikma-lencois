@@ -2,9 +2,9 @@ import { checkPixStatus, getCheckoutStatus, getTransparent } from '@/lib/abacate
 
 type ChargeVerdict =
   | { kind: 'paid' }
-  | { kind: 'pending' }          // ainda não consta como paga: o gateway reenvia o aviso
+  | { kind: 'pending' } // ainda não consta como paga: o gateway reenvia o aviso
   | { kind: 'rejected'; reason: string }
-  | { kind: 'unknown' };         // consulta indisponível: decide pelo aviso assinado
+  | { kind: 'unknown' }; // consulta indisponível: decide pelo aviso assinado
 
 /**
  * Confere na AbacatePay se a cobrança do aviso foi paga mesmo, com a chave

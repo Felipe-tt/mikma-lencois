@@ -5,28 +5,29 @@
  * com o total.
  */
 export interface OrderBreakdownInput {
-  items: Array<{ unitPrice: number; quantity: number }>
-  totalCents: number
-  discountCents?: number
-  productsCents?: number
-  shippingCents?: number
-  pixDiscountCents?: number
-  couponDiscountCents?: number
-  payment?: { method?: string; cardFeeCents?: number } | null
+  items: Array<{ unitPrice: number; quantity: number }>;
+  totalCents: number;
+  discountCents?: number;
+  productsCents?: number;
+  shippingCents?: number;
+  pixDiscountCents?: number;
+  couponDiscountCents?: number;
+  payment?: { method?: string; cardFeeCents?: number } | null;
 }
 
 export function orderBreakdown(o: OrderBreakdownInput) {
   const products = o.productsCents ?? o.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
   const discount = o.discountCents ?? 0;
   const pix = o.pixDiscountCents ?? 0;
-  const coupon = o.couponDiscountCents ?? (discount - pix);
+  const coupon = o.couponDiscountCents ?? discount - pix;
   // Pedido antigo sem o frete gravado: o frete é o que sobra do total.
   if (o.shippingCents == null) {
     return { products, shipping: Math.max(0, o.totalCents - products + discount), pix, coupon, cardFee: 0 };
   }
   const shipping = o.shippingCents;
-  const cardFee = o.payment?.method === 'card'
-    ? Math.max(0, o.payment.cardFeeCents ?? (o.totalCents - (products - discount + shipping)))
-    : 0;
+  const cardFee =
+    o.payment?.method === 'card'
+      ? Math.max(0, o.payment.cardFeeCents ?? o.totalCents - (products - discount + shipping))
+      : 0;
   return { products, shipping, pix, coupon, cardFee };
 }

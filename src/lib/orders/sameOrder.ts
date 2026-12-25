@@ -6,8 +6,20 @@
  * devolvia o pedido antigo, com os itens ou o endereço errados.
  */
 
-type Line = { sku?: unknown; quantity?: unknown; swapSku?: unknown };
-type Addr = { cep?: unknown; street?: unknown; number?: unknown; complement?: unknown; neighborhood?: unknown; city?: unknown; state?: unknown };
+interface Line {
+  sku?: unknown;
+  quantity?: unknown;
+  swapSku?: unknown;
+}
+interface Addr {
+  cep?: unknown;
+  street?: unknown;
+  number?: unknown;
+  complement?: unknown;
+  neighborhood?: unknown;
+  city?: unknown;
+  state?: unknown;
+}
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
@@ -31,9 +43,11 @@ export function isSameOrderRequest(
   next: { items: Line[]; address: Addr; carrier: string; couponCode: string | null; totalCents: number },
 ): boolean {
   const selected = existing.selectedShipping as { carrier?: unknown } | undefined;
-  return existing.totalCents === next.totalCents
-    && linesKey(existing.items) === linesKey(next.items)
-    && addressKey(existing.address as Addr | undefined) === addressKey(next.address)
-    && str(selected?.carrier) === next.carrier
-    && ((existing.couponCode as string | undefined) ?? null) === next.couponCode;
+  return (
+    existing.totalCents === next.totalCents &&
+    linesKey(existing.items) === linesKey(next.items) &&
+    addressKey(existing.address as Addr | undefined) === addressKey(next.address) &&
+    str(selected?.carrier) === next.carrier &&
+    ((existing.couponCode as string | undefined) ?? null) === next.couponCode
+  );
 }

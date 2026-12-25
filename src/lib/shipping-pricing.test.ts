@@ -1,15 +1,29 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
-vi.mock('@/lib/uber-direct', () => ({}));
-
-import { assignRelativeTags, computeShippingOptions, packageFor, unitWeightKg, type ShippingOption } from './shipping-pricing';
 import { resetCorreiosToken } from './correiosContrato';
+import {
+  assignRelativeTags,
+  computeShippingOptions,
+  packageFor,
+  unitWeightKg,
+  type ShippingOption,
+} from './shipping-pricing';
 import { resetShippingQuoteCache } from './shippingQuoteCache';
 import type { StoreSettings } from './store-settings';
 
+vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
+vi.mock('@/lib/uber-direct', () => ({}));
+
 const opt = (carrier: string, priceCents: number, estimatedDays: number, tag?: ShippingOption['tag']): ShippingOption =>
-  ({ carrier, label: carrier, priceCents, realPriceCents: priceCents, estimatedDays, available: true, tag } as ShippingOption);
+  ({
+    carrier,
+    label: carrier,
+    priceCents,
+    realPriceCents: priceCents,
+    estimatedDays,
+    available: true,
+    tag,
+  }) as ShippingOption;
 
 describe('assignRelativeTags', () => {
   it('marca só a mais barata como econômica e a mais rápida como rápida', () => {
@@ -61,8 +75,16 @@ describe('packageFor', () => {
 });
 
 describe('computeShippingOptions: contrato dos Correios e Melhor Envio', () => {
-  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-  const settings = { originCep: '89042300', originLat: -26.87, originLng: -49.08, localDeliveryRadiusKm: 10, freeShippingThresholdCents: 0, freeShippingMaxLossCents: 0 } as StoreSettings;
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  const settings = {
+    originCep: '89042300',
+    originLat: -26.87,
+    originLng: -49.08,
+    localDeliveryRadiusKm: 10,
+    freeShippingThresholdCents: 0,
+    freeShippingMaxLossCents: 0,
+  } as StoreSettings;
   const melhorEnvio = [
     { id: 1, name: 'PAC', price: '27.50', custom_price: '27.50', delivery_time: 7, custom_delivery_time: 7 },
     { id: 2, name: 'SEDEX', price: '41.80', custom_price: '41.80', delivery_time: 3, custom_delivery_time: 3 },
@@ -71,18 +93,28 @@ describe('computeShippingOptions: contrato dos Correios e Melhor Envio', () => {
 
   /** Simula as APIs: `correios` decide o que o contrato responde em preço e prazo. */
   function stubApis(correios: (kind: 'preco' | 'prazo', servico: string) => Response) {
-    vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => {
-      const url = String(input);
-      if (url.includes('viacep.com.br')) return json({ erro: true });
-      if (url.includes('/token/v1/autentica/cartaopostagem')) return json({ token: 't', expiraEm: '2099-01-01T10:00:00', cartaoPostagem: { contrato: '9912490489', dr: 68 } }, 201);
-      const m = url.match(/api\.correios\.com\.br\/(preco|prazo)\/v1\/nacional\/(\d{5})/);
-      if (m) return correios(m[1] as 'preco' | 'prazo', m[2]);
-      if (url.includes('melhorenvio.com.br')) return json(melhorEnvio);
-      throw new Error(`chamada não simulada: ${url}`);
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL) => {
+        const url = String(input);
+        if (url.includes('viacep.com.br')) return json({ erro: true });
+        if (url.includes('/token/v1/autentica/cartaopostagem')) {
+          return json(
+            { token: 't', expiraEm: '2099-01-01T10:00:00', cartaoPostagem: { contrato: '9912490489', dr: 68 } },
+            201,
+          );
+        }
+        const m = url.match(/api\.correios\.com\.br\/(preco|prazo)\/v1\/nacional\/(\d{5})/);
+        if (m) return correios(m[1] as 'preco' | 'prazo', m[2]);
+        if (url.includes('melhorenvio.com.br')) return json(melhorEnvio);
+        throw new Error(`chamada não simulada: ${url}`);
+      }),
+    );
   }
   const contratoOk = (kind: 'preco' | 'prazo', servico: string) =>
-    kind === 'preco' ? json({ pcFinal: servico === '03298' ? '24,07' : '37,69' }) : json({ prazoEntrega: servico === '03298' ? 5 : 1 });
+    kind === 'preco'
+      ? json({ pcFinal: servico === '03298' ? '24,07' : '37,69' })
+      : json({ prazoEntrega: servico === '03298' ? 5 : 1 });
   const summary = (options: ShippingOption[]) => options.map(o => [o.carrier, o.priceCents, o.estimatedDays, o.tag]);
 
   beforeEach(() => {
@@ -93,7 +125,11 @@ describe('computeShippingOptions: contrato dos Correios e Melhor Envio', () => {
     vi.stubEnv('MELHOR_ENVIO_TOKEN', 'token');
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
-  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('PAC e SEDEX saem do contrato; a Jadlog continua vindo do Melhor Envio', async () => {
     stubApis(contratoOk);
@@ -135,7 +171,12 @@ describe('computeShippingOptions: contrato dos Correios e Melhor Envio', () => {
 
   it('frete grátis zera o preço do cliente e guarda o custo do contrato', async () => {
     stubApis(contratoOk);
-    const { options, freeShipping } = await computeShippingOptions('01310100', { ...settings, freeShippingThresholdCents: 30000 }, 39990, 1.5);
+    const { options, freeShipping } = await computeShippingOptions(
+      '01310100',
+      { ...settings, freeShippingThresholdCents: 30000 },
+      39990,
+      1.5,
+    );
     expect(freeShipping).toBe(true);
     expect(options.find(o => o.carrier === 'correios_pac')).toMatchObject({ priceCents: 0, realPriceCents: 2407 });
     expect(options.find(o => o.carrier === 'correios_sedex')).toMatchObject({ priceCents: 0, realPriceCents: 3769 });
@@ -152,22 +193,38 @@ describe('computeShippingOptions: contrato dos Correios e Melhor Envio', () => {
   it('manda ao contrato a caixa do peso do pedido, não a caixa grande', async () => {
     stubApis(contratoOk);
     await computeShippingOptions('01310100', settings, 39990, 1.5);
-    const preco = vi.mocked(fetch).mock.calls.map(c => String(c[0])).find(u => u.includes('/preco/'))!;
+    const preco = vi
+      .mocked(fetch)
+      .mock.calls.map(c => String(c[0]))
+      .find(u => u.includes('/preco/'))!;
     const q = new URL(preco).searchParams;
-    expect([q.get('psObjeto'), q.get('comprimento'), q.get('largura'), q.get('altura')]).toEqual(['1500', '30', '25', '10']);
+    expect([q.get('psObjeto'), q.get('comprimento'), q.get('largura'), q.get('altura')]).toEqual([
+      '1500',
+      '30',
+      '25',
+      '10',
+    ]);
     expect([q.get('cepOrigem'), q.get('cepDestino')]).toEqual(['89042300', '01310100']);
   });
 
   /** Contrato e Melhor Envio fora do ar; `viacep` decide o que o ViaCEP responde. */
   function stubTudoFora(viacep: () => Response) {
-    vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => {
-      const url = String(input);
-      if (url.includes('viacep.com.br')) return viacep();
-      if (url.includes('/token/v1/autentica/cartaopostagem')) return json({ token: 't', expiraEm: '2099-01-01T10:00:00', cartaoPostagem: { contrato: '9912490489', dr: 68 } }, 201);
-      if (url.includes('api.correios.com.br')) return json({ msgs: ['erro'] }, 503);
-      if (url.includes('melhorenvio.com.br')) return json({}, 503);
-      throw new Error(`chamada não simulada: ${url}`);
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL) => {
+        const url = String(input);
+        if (url.includes('viacep.com.br')) return viacep();
+        if (url.includes('/token/v1/autentica/cartaopostagem')) {
+          return json(
+            { token: 't', expiraEm: '2099-01-01T10:00:00', cartaoPostagem: { contrato: '9912490489', dr: 68 } },
+            201,
+          );
+        }
+        if (url.includes('api.correios.com.br')) return json({ msgs: ['erro'] }, 503);
+        if (url.includes('melhorenvio.com.br')) return json({}, 503);
+        throw new Error(`chamada não simulada: ${url}`);
+      }),
+    );
   }
 
   it('CEP que não existe não recebe os preços fixos de reserva', async () => {
@@ -184,7 +241,9 @@ describe('computeShippingOptions: contrato dos Correios e Melhor Envio', () => {
   });
 
   it('transportadoras e ViaCEP fora do ar: a venda continua com os preços de reserva', async () => {
-    stubTudoFora(() => { throw new Error('timeout'); });
+    stubTudoFora(() => {
+      throw new Error('timeout');
+    });
     const { options } = await computeShippingOptions('01310100', settings, 39990, 1.5);
     expect(options.map(o => o.carrier).sort()).toEqual(['correios_pac', 'correios_sedex', 'jadlog_package']);
   });
@@ -194,13 +253,35 @@ describe('computeShippingOptions: contrato dos Correios e Melhor Envio', () => {
     try {
       // quarta 23/12/2026 20:00 em Brasília, loja fechada até 04/01
       vi.setSystemTime(new Date('2026-12-23T23:00:00Z'));
-      const ferias = JSON.stringify({ on: true, days: Object.fromEntries(['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'].map(d => [d, { closed: true }])) });
+      const ferias = JSON.stringify({
+        on: true,
+        days: Object.fromEntries(
+          [
+            '2026-12-24',
+            '2026-12-25',
+            '2026-12-26',
+            '2026-12-28',
+            '2026-12-29',
+            '2026-12-30',
+            '2026-12-31',
+            '2027-01-01',
+            '2027-01-02',
+          ].map(d => [d, { closed: true }]),
+        ),
+      });
       stubApis(contratoOk);
-      const { options } = await computeShippingOptions('89010000', { ...settings, holidayHours: ferias } as StoreSettings, 39990, 1.5);
-      expect(options.find(o => o.carrier === 'pickup')).toMatchObject({ estimatedDays: 6, whenLabel: 'Pronto para retirar dia 04/01, a partir das 08:00' });
+      const { options } = await computeShippingOptions(
+        '89010000',
+        { ...settings, holidayHours: ferias } as StoreSettings,
+        39990,
+        1.5,
+      );
+      expect(options.find(o => o.carrier === 'pickup')).toMatchObject({
+        estimatedDays: 6,
+        whenLabel: 'Pronto para retirar dia 04/01, a partir das 08:00',
+      });
     } finally {
       vi.useRealTimers();
     }
   });
 });
-

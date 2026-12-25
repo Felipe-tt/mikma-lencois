@@ -1,15 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
+import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
+import { checkAuthStamp } from '@/lib/auth/authStamp';
+import { generateActionToken } from '@/lib/auth-token';
+import { readJson } from '@/lib/body';
+import { sendEmail } from '@/lib/email';
+import { actionButtonEmailHtml } from '@/lib/email-templates';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
-import { sendEmail } from '@/lib/email';
-import { generateActionToken } from '@/lib/auth-token';
-import { actionButtonEmailHtml } from '@/lib/email-templates';
 import { verifyRecaptcha } from '@/lib/recaptcha';
-import { checkAuthStamp } from '@/lib/auth/authStamp';
-import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
-import { readJson } from '@/lib/body';
+import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
 
 const schema = z.object({
   email: z.string().email().max(256).toLowerCase(),
@@ -42,25 +44,34 @@ export async function POST(req: NextRequest) {
 
   // Teto GLOBAL de envios por hora, independente de IP. É a defesa contra
   // spam/phishing em massa a partir do domínio da loja caso o IP seja forjado.
-  if (!await rateLimit('send-reset:global', 150, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter('send-reset:global'), 'Estamos com muitos pedidos agora. Tente novamente em alguns minutos.');
+  if (!(await rateLimit('send-reset:global', 150, 60 * 60 * 1000))) {
+    return tooManyRequests(
+      rateLimitRetryAfter('send-reset:global'),
+      'Estamos com muitos pedidos agora. Tente novamente em alguns minutos.',
+    );
+  }
 
   const ipKey = `send-reset:ip:${ip}`;
-  if (!await rateLimit(ipKey, 3, 15 * 60 * 1000)) {
+  if (!(await rateLimit(ipKey, 3, 15 * 60 * 1000))) {
     return tooManyWaitMinutes(ipKey, w => `Aguarde ${w} antes de tentar novamente.`);
   }
 
   let body: unknown;
-  try { body = await readJson(req); } catch { return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 }); }
+  try {
+    body = await readJson(req);
+  } catch {
+    return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
+  }
 
   const parsed = schema.safeParse(body);
   if (!parsed.success) return ok(); // não revela erro
 
   const { email, recaptchaToken } = parsed.data;
 
-  if (!await verifyRecaptcha(recaptchaToken, 'send_reset')) return ok(); // não revela erro
+  if (!(await verifyRecaptcha(recaptchaToken, 'send_reset'))) return ok(); // não revela erro
 
   const emailKey = `send-reset:email:${email}`;
-  if (!await rateLimit(emailKey, 3, 15 * 60 * 1000)) return ok(); // silencioso
+  if (!(await rateLimit(emailKey, 3, 15 * 60 * 1000))) return ok(); // silencioso
 
   // Verifica se e-mail existe, mas responde igual de qualquer forma
   let firstName = 'você';
@@ -85,7 +96,11 @@ export async function POST(req: NextRequest) {
   const expiresAt = Date.now() + 15 * 60 * 1000;
 
   await adminDb.collection('password_resets').doc(email).set({
-    email, token, expiresAt, attempts: 0, ip,
+    email,
+    token,
+    expiresAt,
+    attempts: 0,
+    ip,
     createdAt: new Date().toISOString(),
   });
 
@@ -93,7 +108,8 @@ export async function POST(req: NextRequest) {
 
   const html = actionButtonEmailHtml({
     greetingName: firstName,
-    introText: 'Recebemos um pedido para redefinir a senha da sua conta. Clique no botão abaixo para criar uma nova senha:',
+    introText:
+      'Recebemos um pedido para redefinir a senha da sua conta. Clique no botão abaixo para criar uma nova senha:',
     buttonLabel: 'Criar nova senha',
     actionUrl,
     expiryNote: 'Este link é válido por 15 minutos.',

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { backupDue, dueJobs, healthDue, JOBS } from '../../../workers/cron/schedule.mjs';
 
 const at = (h: number, m: number) => new Date(Date.UTC(2026, 9, 28, h, m));
@@ -19,8 +20,10 @@ describe('agenda do Worker de rotinas', () => {
 
   it('cada rotina roda o número certo de vezes por dia', () => {
     const count: Record<string, number> = {};
-    for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m += 5) {
-      for (const p of dueJobs(at(h, m))) count[p] = (count[p] ?? 0) + 1;
+    for (let h = 0; h < 24; h++) {
+      for (let m = 0; m < 60; m += 5) {
+        for (const p of dueJobs(at(h, m))) count[p] = (count[p] ?? 0) + 1;
+      }
     }
     expect(count).toEqual({
       [JOBS.expirarPedidos]: 96,

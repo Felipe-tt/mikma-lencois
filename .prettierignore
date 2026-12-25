@@ -1,0 +1,22 @@
+# Dependências, build e saídas de teste
+node_modules/
+.next/
+out/
+build/
+coverage/
+test-results/
+playwright-report/
+.firebase/
+
+# Código de terceiros e arquivos servidos como estão
+vendor/
+public/
+
+# Fora do escopo do formatador
+*.md
+.github/
+package-lock.json
+
+# Gerados
+next-env.d.ts
+*.tsbuildinfo

@@ -1,8 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
+
 vi.mock('next/image', () => ({ default: () => null }));
 vi.mock('./BuyBox', () => ({ BuyBox: () => null }));
 const { fronhaLabel } = await import('./JogoDeCamaBuyBox');
-const f = (name: string, colorName?: string) => ({ name, variants: [{ id: 'v1', size: 'unico', fabric: 'Malha', color: '#fff', colorName }] }) as never;
+const f = (name: string, colorName?: string) =>
+  ({ name, variants: [{ id: 'v1', size: 'unico', fabric: 'Malha', color: '#fff', colorName }] }) as never;
 
 describe('fronhaLabel', () => {
   it('"Par de Fronhas" mostra a cor; no solteiro fica no singular', () => {

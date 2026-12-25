@@ -27,9 +27,7 @@ const slot = (t: StoredPushToken) => `${t.uid ?? `id:${t.id}`}|${t.device ?? ''}
  * de aparelho, vale a regra antiga: um token por pessoa.
  */
 export function tokensToReplace(mine: StoredPushToken[], token: string, device: string | null): string[] {
-  return mine
-    .filter(t => t.id !== token && (device === null || !t.device || t.device === device))
-    .map(t => t.id);
+  return mine.filter(t => t.id !== token && (device === null || !t.device || t.device === device)).map(t => t.id);
 }
 
 /** No envio: o mais recente de cada aparelho; os outros são zumbis. */

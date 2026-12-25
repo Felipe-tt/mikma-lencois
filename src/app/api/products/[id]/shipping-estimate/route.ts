@@ -1,15 +1,19 @@
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
 import { isDocId } from '@/lib/docId';
-import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
-import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
-import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
+
 import { shippingEstimateSchema } from './schema';
 
-interface Params { params: Promise<{ id: string }> }
+interface Params {
+  params: Promise<{ id: string }>;
+}
 
 // Cotações recentes por instância (10 min, até 500).
 const estimateCache = new Map<string, { body: unknown; expiresAt: number }>();
@@ -24,7 +28,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   if (!isDocId(id)) return NextResponse.json({ error: 'Produto não encontrado' }, { status: 404 });
   const ip = getClientIp(req);
 
-  if (!await rateLimit(`shipping-estimate:${ip}`, 20, 60 * 1000)) {
+  if (!(await rateLimit(`shipping-estimate:${ip}`, 20, 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(`shipping-estimate:${ip}`));
   }
 
@@ -43,7 +47,12 @@ export async function POST(req: NextRequest, { params }: Params) {
 
     // Teto global: um robô trocando de IP não consegue cotar sem parar e
     // queimar as APIs das transportadoras (e o Nominatim, que bane por abuso).
-    if (!await rateLimit('shipping-estimate:global', 400, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter('shipping-estimate:global'), 'Muitas consultas de frete agora. Tente de novo em alguns minutos.');
+    if (!(await rateLimit('shipping-estimate:global', 400, 60 * 60 * 1000))) {
+      return tooManyRequests(
+        rateLimitRetryAfter('shipping-estimate:global'),
+        'Muitas consultas de frete agora. Tente de novo em alguns minutos.',
+      );
+    }
 
     const productSnap = await adminDb.collection('products').doc(id).get();
     if (!productSnap.exists || !productSnap.data()?.active) {

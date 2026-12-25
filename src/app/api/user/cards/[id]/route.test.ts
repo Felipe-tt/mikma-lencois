@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TOKENS, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -10,7 +12,6 @@ vi.mock('@/lib/auth/loginTicket', () => ({
 }));
 vi.mock('@/lib/settings', () => ({ getSettings: vi.fn(async () => ({ abacatePaySandboxMode: false })) }));
 
-import { TOKENS, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { PATCH, DELETE } = await import('./route');
 
 const ID = 'sc_' + 'c'.repeat(20);
@@ -21,7 +22,15 @@ const patch = (body: unknown, token: string | null = 'cliente', id = ID) =>
 const del = (token: string | null = 'cliente', id = ID) =>
   DELETE(apiReq(`/api/user/cards/${id}`, { method: 'DELETE', token }), ctx(id));
 
-const card = { uid: 'cliente1', env: 'prod', brand: 'visa', last4: '4242', cardToken: 'tok_secreto', isDefault: true, label: 'Meu' };
+const card = {
+  uid: 'cliente1',
+  env: 'prod',
+  brand: 'visa',
+  last4: '4242',
+  cardToken: 'tok_secreto',
+  isDefault: true,
+  label: 'Meu',
+};
 
 describe('/api/user/cards/[id]', () => {
   beforeEach(() => {

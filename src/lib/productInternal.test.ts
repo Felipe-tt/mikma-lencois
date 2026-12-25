@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { productInternalPath, savedStorePrice, withStorePrice } from './productInternal';
+
 import { isPermissionDenied } from './cartPrices';
+import { productInternalPath, savedStorePrice, withStorePrice } from './productInternal';
 
 describe('preço da loja física no interno', () => {
   it('caminho fica embaixo do produto (backup e restauração levam junto)', () => {
@@ -16,7 +17,11 @@ describe('preço da loja física no interno', () => {
   });
 
   it('withStorePrice põe o preço do interno no produto, sem inventar quando não há', () => {
-    expect(withStorePrice({ id: 'a', price: 1100, storePrice: 1000 }, { storePrice: 2000 })).toEqual({ id: 'a', price: 1100, storePrice: 2000 });
+    expect(withStorePrice({ id: 'a', price: 1100, storePrice: 1000 }, { storePrice: 2000 })).toEqual({
+      id: 'a',
+      price: 1100,
+      storePrice: 2000,
+    });
     const semPreco: { id: string; price: number; storePrice?: number } = { id: 'a', price: 1100 };
     expect(withStorePrice(semPreco, null)).toEqual({ id: 'a', price: 1100 });
     expect(withStorePrice({ id: 'a', price: 1100, storePrice: 0 }, null)).toEqual({ id: 'a', price: 1100 });

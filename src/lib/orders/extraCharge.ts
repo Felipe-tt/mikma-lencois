@@ -4,7 +4,12 @@
  * pedido: o cliente continua tendo pago uma vez.
  */
 export function isExtraCharge(payment: unknown, chargeId: string): boolean {
-  const p = (payment ?? {}) as { txId?: string; checkoutId?: string; lateCaptureTxId?: string; duplicateTxIds?: string[] };
+  const p = (payment ?? {}) as {
+    txId?: string;
+    checkoutId?: string;
+    lateCaptureTxId?: string;
+    duplicateTxIds?: string[];
+  };
   if (!chargeId || chargeId === p.txId || chargeId === p.checkoutId || chargeId === p.lateCaptureTxId) return false;
   return (p.duplicateTxIds ?? []).includes(chargeId);
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+
 import type { PublicCardFees } from '@/lib/gatewayFees';
 import { listedPriceCents } from '@/lib/orderPricing';
 
@@ -7,8 +8,10 @@ const SITE_NAME = 'Mikma Lençóis';
 // O que a loja vende, numa frase só: usada na descrição do site e nos dados
 // estruturados que Google e assistentes (Gemini etc.) leem. Sem isso eles
 // completavam com produtos que a loja não tem (edredons, cobre-leitos).
-export const STORE_SUMMARY = 'Loja de fábrica em Blumenau (SC) de lençóis, fronhas e jogos de lençol em malha 100% algodão.';
-export const SITE_DESCRIPTION = 'Lençóis, fronhas e jogos de lençol em malha 100% algodão, direto da fábrica em Blumenau. Entrega em Blumenau em 1h ou para todo o Brasil.';
+export const STORE_SUMMARY =
+  'Loja de fábrica em Blumenau (SC) de lençóis, fronhas e jogos de lençol em malha 100% algodão.';
+export const SITE_DESCRIPTION =
+  'Lençóis, fronhas e jogos de lençol em malha 100% algodão, direto da fábrica em Blumenau. Entrega em Blumenau em 1h ou para todo o Brasil.';
 
 /** Nome do site para o Google: sem isso ele mostra "mikma.com.br" no lugar
  *  do nome em cima do resultado de busca. */
@@ -48,7 +51,12 @@ export const STORE_JSON_LD = {
   // A descrição acima já diz o que a loja vende.
 };
 
-const OG_IMAGE = { url: '/og-mikma.jpg', width: 1200, height: 630, alt: 'Mikma Lençóis · Lençóis, fronhas e jogos de lençol' };
+const OG_IMAGE = {
+  url: '/og-mikma.jpg',
+  width: 1200,
+  height: 630,
+  alt: 'Mikma Lençóis · Lençóis, fronhas e jogos de lençol',
+};
 
 /** Base do Open Graph. O Next substitui o objeto `openGraph` inteiro em cada
  *  página (não mescla com o do layout): sem espalhar esta base, catálogo e
@@ -65,7 +73,7 @@ export function shareMeta(opts: {
   title: string;
   description?: string;
   path: string;
-  images?: { url: string; alt?: string; width?: number; height?: number }[];
+  images?: Array<{ url: string; alt?: string; width?: number; height?: number }>;
 }): Pick<Metadata, 'openGraph' | 'twitter'> {
   const title = `${opts.title} · ${SITE_NAME}`;
   const images = opts.images && opts.images.length > 0 ? opts.images : baseOpenGraph.images;
@@ -81,7 +89,10 @@ export function shareMeta(opts: {
  * catálogo geral, senão cada ?categoria=qualquer-coisa era uma página
  * própria no Google. Busca também não entra.
  */
-export function catalogIndexing(opts: { categoria?: string; q?: string; categories: string[] }): { canonical: string; index: boolean } {
+export function catalogIndexing(opts: { categoria?: string; q?: string; categories: string[] }): {
+  canonical: string;
+  index: boolean;
+} {
   // Catálogo vazio é falha de leitura: sem lista não dá para julgar.
   const known = !!opts.categoria && (opts.categories.length === 0 || opts.categories.includes(opts.categoria));
   const canonical = known ? `/produtos?categoria=${encodeURIComponent(opts.categoria!)}` : '/produtos';
@@ -93,7 +104,11 @@ export function catalogIndexing(opts: { categoria?: string; q?: string; categori
  * de variação removida não conta (a página não deixa comprar). Meio par de
  * fronha também não. Mesma conta da caixa de compra e do feed do Google.
  */
-export function sellableStock(productId: string, variantIds: string[], inventory: { sku: string; quantity: number; reserved: number }[]): number {
+export function sellableStock(
+  productId: string,
+  variantIds: string[],
+  inventory: Array<{ sku: string; quantity: number; reserved: number }>,
+): number {
   const skus = new Set(variantIds.map(v => `${productId}_${v}`));
   return inventory
     .filter(i => skus.has(i.sku))
@@ -107,7 +122,7 @@ export function sellableStock(productId: string, variantIds: string[], inventory
  */
 // summary: total e média de todas (a lista pode vir cortada nas mais recentes).
 export function reviewsJsonLd(
-  reviews: { userName: string; rating: number; comment?: string; createdAt: string }[],
+  reviews: Array<{ userName: string; rating: number; comment?: string; createdAt: string }>,
   summary?: { count: number; average: number },
 ): Record<string, unknown> {
   if (reviews.length === 0) return {};
@@ -136,7 +151,13 @@ export function reviewsJsonLd(
  * mesmo que a página mostra em destaque e o feed do Merchant Center envia:
  * preço diferente entre página, JSON-LD e feed é reprovado pelo Google.
  */
-export function productOfferJsonLd(opts: { url: string; priceCents: number; cardFees?: Partial<PublicCardFees>; sellable: boolean; now?: Date }): Record<string, unknown> {
+export function productOfferJsonLd(opts: {
+  url: string;
+  priceCents: number;
+  cardFees?: Partial<PublicCardFees>;
+  sellable: boolean;
+  now?: Date;
+}): Record<string, unknown> {
   const now = opts.now ?? new Date();
   return {
     '@type': 'Offer',

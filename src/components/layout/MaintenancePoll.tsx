@@ -46,8 +46,12 @@ export function MaintenancePoll() {
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           if (!data.active || data.released) window.location.assign('/');
         })
-        .catch(() => { /* silencioso, tenta de novo no próximo tick */ })
-        .finally(() => { checking = false; });
+        .catch(() => {
+          /* silencioso, tenta de novo no próximo tick */
+        })
+        .finally(() => {
+          checking = false;
+        });
     }, 20000);
 
     // Entra na fila de quem está esperando (painel > Manutenção) só depois de
@@ -64,10 +68,14 @@ export function MaintenancePoll() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ waitedMs: Math.round(performance.now() - openedAt), path: de }),
         keepalive: true,
-      }).catch(() => { /* fila é só informativa */ });
+      }).catch(() => {
+        /* fila é só informativa */
+      });
     }
     const joinTimer = setTimeout(join, 4000);
-    const onVisible = () => { if (performance.now() - openedAt >= 4000) join(); };
+    const onVisible = () => {
+      if (performance.now() - openedAt >= 4000) join();
+    };
     document.addEventListener('visibilitychange', onVisible);
 
     return () => {

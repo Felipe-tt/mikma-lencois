@@ -1,11 +1,19 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+
 import { useAuth } from '@/lib/auth/AuthContext';
-import { createPasskey, passkeyCancelled, passkeyErrorText, passkeySupported, type PasskeySummary } from '@/lib/auth/passkeyClient';
+import {
+  createPasskey,
+  passkeyCancelled,
+  passkeyErrorText,
+  passkeySupported,
+  type PasskeySummary,
+} from '@/lib/auth/passkeyClient';
 import { callApi } from '@/lib/callApi';
 
 const noopSubscribe = () => () => {};
-const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
 
 /** Perfil: passkeys da conta (criar e remover). */
 export function PasskeyManager() {
@@ -19,9 +27,15 @@ export function PasskeyManager() {
     if (!user) return;
     let alive = true;
     callApi<{ passkeys: PasskeySummary[] }>('/api/auth/passkey')
-      .then(({ res, data }) => { if (alive) setList(res.ok ? data.passkeys ?? [] : []); })
-      .catch(() => { if (alive) setList([]); });
-    return () => { alive = false; };
+      .then(({ res, data }) => {
+        if (alive) setList(res.ok ? (data.passkeys ?? []) : []);
+      })
+      .catch(() => {
+        if (alive) setList([]);
+      });
+    return () => {
+      alive = false;
+    };
   }, [user]);
 
   if (!user) return null;
@@ -39,13 +53,16 @@ export function PasskeyManager() {
 
   async function handleCreate() {
     if (!user) return;
-    setBusy('new'); setMsg(null);
+    setBusy('new');
+    setMsg(null);
     try {
       const pk = await createPasskey(await user.getIdToken());
       setList(l => [...(l ?? []), pk]);
       setMsg({ ok: true, text: 'Passkey criada. Da próxima vez, é só escolher ela ao entrar.' });
     } catch (err) {
-      if (!passkeyCancelled(err)) setMsg({ ok: false, text: passkeyErrorText(err, 'Não foi possível criar a passkey.') });
+      if (!passkeyCancelled(err)) {
+        setMsg({ ok: false, text: passkeyErrorText(err, 'Não foi possível criar a passkey.') });
+      }
     } finally {
       setBusy(null);
     }
@@ -53,7 +70,8 @@ export function PasskeyManager() {
 
   async function handleRemove(id: string) {
     if (!user) return;
-    setBusy(id); setMsg(null);
+    setBusy(id);
+    setMsg(null);
     try {
       const { res, data } = await callApi(`/api/auth/passkey?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(data.error || 'Não foi possível remover.');
@@ -100,14 +118,25 @@ export function PasskeyManager() {
 
       {supported ? (
         <button onClick={handleCreate} disabled={busy !== null} className="btn-outline">
-          {busy === 'new' ? <><span className="spinner-dark h-3.5 w-3.5" aria-hidden="true" /> Aguardando o aparelho…</> : list.length ? 'Criar outra passkey' : 'Criar passkey'}
+          {busy === 'new' ? (
+            <>
+              <span className="spinner-dark h-3.5 w-3.5" aria-hidden="true" /> Aguardando o aparelho…
+            </>
+          ) : list.length ? (
+            'Criar outra passkey'
+          ) : (
+            'Criar passkey'
+          )}
         </button>
       ) : (
         <p className="text-[12.5px] text-mid">Este navegador não suporta passkeys.</p>
       )}
 
       {msg && (
-        <p role="status" className={`mt-3 animate-fade-in text-[12.5px] font-medium ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>
+        <p
+          role="status"
+          className={`mt-3 animate-fade-in text-[12.5px] font-medium ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}
+        >
           {msg.text}
         </p>
       )}

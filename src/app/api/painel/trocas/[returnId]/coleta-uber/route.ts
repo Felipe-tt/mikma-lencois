@@ -1,17 +1,29 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, limitPerMinute } from '@/lib/security';
-import { getSettings } from '@/lib/settings';
 import { withPii } from '@/lib/piiCrypto';
-import { recordShippingSpent } from '@/lib/shipping-ledger';
-import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { productWeights } from '@/lib/productWeights';
+import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { coletaComCustos, custosDaColeta, custosTrocaRef, type CustosTroca } from '@/lib/returns/custosTroca';
 import type { ColetaUber } from '@/lib/returns/returnSteps';
-import { buildUberAddress, formatPhone, uberCancelDelivery, uberCreateDelivery, uberDirectConfigured, uberQuote, uberCreateRejectedStatus, uberErrorMessage, uberItemSize } from '@/lib/uber-direct';
+import { requireStaff, limitPerMinute } from '@/lib/security';
+import { getSettings } from '@/lib/settings';
+import { recordShippingSpent } from '@/lib/shipping-ledger';
+import {
+  buildUberAddress,
+  formatPhone,
+  uberCancelDelivery,
+  uberCreateDelivery,
+  uberDirectConfigured,
+  uberQuote,
+  uberCreateRejectedStatus,
+  uberErrorMessage,
+  uberItemSize,
+} from '@/lib/uber-direct';
 import type { Order, ReturnRequest } from '@/types';
-import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * Entregador da Uber para buscar as peças de uma troca na casa do cliente
@@ -23,7 +35,12 @@ import { invalidDocId, isDocId } from '@/lib/docId';
  * (lib/returns/custosTroca.ts), que o cliente não lê.
  */
 type Coleta = ColetaUber & { sandbox?: boolean; feeCents?: number; status?: string };
-type Devolucao = ReturnRequest & { devolverPor?: string; coletaUber?: Coleta; coletaLock?: number; coletaTentativas?: number };
+type Devolucao = ReturnRequest & {
+  devolverPor?: string;
+  coletaUber?: Coleta;
+  coletaLock?: number;
+  coletaTentativas?: number;
+};
 
 /** Coleta com o valor e o modo de teste dos custos internos (troca nova) ou dela mesma (antiga). */
 async function comCustos(ref: DocumentReference, coleta: Coleta | undefined): Promise<Coleta | undefined> {
@@ -34,7 +51,10 @@ async function comCustos(ref: DocumentReference, coleta: Coleta | undefined): Pr
 
 const fail = (err: unknown) => {
   console.error('[coleta-uber]', err instanceof Error ? err.message : err);
-  return NextResponse.json({ error: `Não foi possível chamar a Uber agora: ${uberErrorMessage(err)}. Tente de novo em instantes.` }, { status: 502 });
+  return NextResponse.json(
+    { error: `Não foi possível chamar a Uber agora: ${uberErrorMessage(err)}. Tente de novo em instantes.` },
+    { status: 502 },
+  );
 };
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ returnId: string }> }) {
@@ -49,21 +69,39 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   const snap = await ref.get();
   if (!snap.exists) return NextResponse.json({ error: 'Troca não encontrada' }, { status: 404 });
   const devolucao = { id: snap.id, ...snap.data() } as Devolucao;
-  if (devolucao.devolverPor !== 'uber') return NextResponse.json({ error: 'Esta troca não volta pela Uber.' }, { status: 409 });
+  if (devolucao.devolverPor !== 'uber') {
+    return NextResponse.json({ error: 'Esta troca não volta pela Uber.' }, { status: 409 });
+  }
   if (devolucao.coletaUber) return NextResponse.json({ coletaUber: await comCustos(ref, devolucao.coletaUber) });
-  if (devolucao.status !== 'aprovada') return NextResponse.json({ error: 'Aprove a troca antes de chamar o entregador.' }, { status: 409 });
+  if (devolucao.status !== 'aprovada') {
+    return NextResponse.json({ error: 'Aprove a troca antes de chamar o entregador.' }, { status: 409 });
+  }
 
   const settings = await getSettings();
   const sandbox = !!settings.uberDirectSandboxMode;
-  if (!uberDirectConfigured(sandbox)) return NextResponse.json({ error: 'A Uber ainda não está configurada na loja.' }, { status: 503 });
+  if (!uberDirectConfigured(sandbox)) {
+    return NextResponse.json({ error: 'A Uber ainda não está configurada na loja.' }, { status: 503 });
+  }
 
-  const order = { id: devolucao.orderId, ...(await adminDb.collection('orders').doc(devolucao.orderId).get()).data() } as Order;
+  const order = {
+    id: devolucao.orderId,
+    ...(await adminDb.collection('orders').doc(devolucao.orderId).get()).data(),
+  } as Order;
   const addr = order.address;
-  if (!addr?.street || !addr?.number) return NextResponse.json({ error: 'O pedido não tem o endereço completo do cliente.' }, { status: 400 });
-  if (!settings.storeAddress || !settings.storeNumber) return NextResponse.json({ error: 'Falta o endereço da loja (Configurações > Loja).' }, { status: 400 });
+  if (!addr?.street || !addr?.number) {
+    return NextResponse.json({ error: 'O pedido não tem o endereço completo do cliente.' }, { status: 400 });
+  }
+  if (!settings.storeAddress || !settings.storeNumber) {
+    return NextResponse.json({ error: 'Falta o endereço da loja (Configurações > Loja).' }, { status: 400 });
+  }
   const user = withPii((await adminDb.collection('users').doc(order.userId).get()).data());
   const phone = (user.phone as string | undefined) || '';
-  if (phone.replace(/\D/g, '').length < 10) return NextResponse.json({ error: 'O cliente não tem telefone cadastrado. O entregador precisa dele.' }, { status: 400 });
+  if (phone.replace(/\D/g, '').length < 10) {
+    return NextResponse.json(
+      { error: 'O cliente não tem telefone cadastrado. O entregador precisa dele.' },
+      { status: 400 },
+    );
+  }
 
   // Trava: dois cliques não chamam dois entregadores. Vence em 1 minuto.
   const tentativa = await adminDb.runTransaction(async tx => {
@@ -78,42 +116,68 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     tx.update(ref, { coletaLock: Date.now(), coletaTentativas: n });
     return n;
   });
-  if (tentativa === 'existe') return NextResponse.json({ coletaUber: await comCustos(ref, (await ref.get()).get('coletaUber') as Coleta) });
-  if (tentativa === 'chamando') return NextResponse.json({ error: 'O entregador já está sendo chamado. Aguarde alguns segundos.' }, { status: 409 });
+  if (tentativa === 'existe') {
+    return NextResponse.json({ coletaUber: await comCustos(ref, (await ref.get()).get('coletaUber') as Coleta) });
+  }
+  if (tentativa === 'chamando') {
+    return NextResponse.json(
+      { error: 'O entregador já está sendo chamado. Aguarde alguns segundos.' },
+      { status: 409 },
+    );
+  }
 
   try {
     const pickupAddress = buildUberAddress({
-      street: addr.street, number: addr.number, complement: addr.complement, neighborhood: addr.neighborhood,
-      city: addr.city ?? '', state: addr.state ?? '', zipCode: addr.cep ?? '',
+      street: addr.street,
+      number: addr.number,
+      complement: addr.complement,
+      neighborhood: addr.neighborhood,
+      city: addr.city ?? '',
+      state: addr.state ?? '',
+      zipCode: addr.cep ?? '',
     });
     const dropoffAddress = buildUberAddress({
-      street: settings.storeAddress, number: settings.storeNumber,
-      complement: settings.storeComplement, neighborhood: settings.storeNeighborhood,
-      city: settings.storeCity ?? '', state: settings.storeState ?? '', zipCode: settings.originCep ?? '',
+      street: settings.storeAddress,
+      number: settings.storeNumber,
+      complement: settings.storeComplement,
+      neighborhood: settings.storeNeighborhood,
+      city: settings.storeCity ?? '',
+      state: settings.storeState ?? '',
+      zipCode: settings.originCep ?? '',
     });
     const quote = await uberQuote(pickupAddress, dropoffAddress, sandbox);
     const weights = await productWeights(devolucao.items.map(i => i.productId));
     const short = devolucao.orderId.slice(-8).toUpperCase();
-    const created = await uberCreateDelivery({
-      // Referência única por tentativa: depois de um cancelamento, a
-      // mesma chave devolveria a corrida cancelada.
-      orderId: `troca-${returnId}-${tentativa}`,
-      quoteId: quote.quoteId,
-      pickupName: order.customerName || (user.name as string | undefined) || 'Cliente',
-      pickupAddress,
-      pickupPhoneNumber: formatPhone(phone),
-      pickupNotes: `Buscar pacote de troca do pedido ${short} da ${settings.storeName || 'Mikma Lençóis'}.`,
-      dropoffName: settings.storeName || 'Mikma Lençóis',
-      dropoffAddress,
-      dropoffPhoneNumber: formatPhone(settings.storePhone || ''),
-      dropoffNotes: `Troca do pedido ${short}.`,
-      manifestItems: devolucao.items.map(i => ({ name: i.productName.slice(0, 80), quantity: i.quantity, ...uberItemSize(weights.get(i.productId)) })),
-    }, sandbox);
+    const created = await uberCreateDelivery(
+      {
+        // Referência única por tentativa: depois de um cancelamento, a
+        // mesma chave devolveria a corrida cancelada.
+        orderId: `troca-${returnId}-${tentativa}`,
+        quoteId: quote.quoteId,
+        pickupName: order.customerName || (user.name as string | undefined) || 'Cliente',
+        pickupAddress,
+        pickupPhoneNumber: formatPhone(phone),
+        pickupNotes: `Buscar pacote de troca do pedido ${short} da ${settings.storeName || 'Mikma Lençóis'}.`,
+        dropoffName: settings.storeName || 'Mikma Lençóis',
+        dropoffAddress,
+        dropoffPhoneNumber: formatPhone(settings.storePhone || ''),
+        dropoffNotes: `Troca do pedido ${short}.`,
+        manifestItems: devolucao.items.map(i => ({
+          name: i.productName.slice(0, 80),
+          quantity: i.quantity,
+          ...uberItemSize(weights.get(i.productId)),
+        })),
+      },
+      sandbox,
+    );
     if (created.status === 'canceled' || created.status === 'returned') {
       // Referência de uma corrida já cancelada (de antes de a referência
       // passar a mudar só no cancelamento): avança e pede para tentar de novo.
       await ref.update({ coletaLock: FieldValue.delete(), coletaTentativas: FieldValue.increment(1) });
-      return NextResponse.json({ error: 'A corrida anterior estava cancelada. Toque de novo para chamar o entregador.' }, { status: 409 });
+      return NextResponse.json(
+        { error: 'A corrida anterior estava cancelada. Toque de novo para chamar o entregador.' },
+        { status: 409 },
+      );
     }
     const coletaUber: Coleta = {
       deliveryId: created.deliveryId,
@@ -125,15 +189,29 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     batch.update(ref, { coletaUber, coletaLock: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() });
     batch.set(custosTrocaRef(ref), custosDaColeta(created.deliveryId, created.feeCents, sandbox));
     await batch.commit();
-    try { await recordShippingSpent(created.feeCents); } catch (err) { console.warn('[coleta-uber] caixa de frete', err); }
+    try {
+      await recordShippingSpent(created.feeCents);
+    } catch (err) {
+      console.warn('[coleta-uber] caixa de frete', err);
+    }
     await avisarCliente(returnId, 'coleta');
     return NextResponse.json({ coletaUber: { ...coletaUber, sandbox, feeCents: created.feeCents } });
   } catch (err) {
     // Recusa clara da Uber (4xx): nada foi criado, a próxima chamada usa
     // referência nova. Sem resposta ou 5xx: pode ter sido criada, repete a mesma.
     const recusa = uberCreateRejectedStatus(err);
-    await ref.update({ coletaLock: FieldValue.delete(), ...(recusa ? { coletaTentativas: FieldValue.increment(1) } : {}) }).catch(() => {});
-    if (recusa === 409) return NextResponse.json({ error: 'A Uber diz que já existe uma corrida para esta troca. Confira no painel da Uber antes de chamar de novo.' }, { status: 409 });
+    await ref
+      .update({ coletaLock: FieldValue.delete(), ...(recusa ? { coletaTentativas: FieldValue.increment(1) } : {}) })
+      .catch(() => {});
+    if (recusa === 409) {
+      return NextResponse.json(
+        {
+          error:
+            'A Uber diz que já existe uma corrida para esta troca. Confira no painel da Uber antes de chamar de novo.',
+        },
+        { status: 409 },
+      );
+    }
     return fail(err);
   }
 }
@@ -150,7 +228,12 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
   if (!coleta) return NextResponse.json({ error: 'Nenhum entregador foi chamado para esta troca.' }, { status: 404 });
   if (coleta.coletadoEm) return NextResponse.json({ error: 'O entregador já pegou o pacote.' }, { status: 409 });
   try {
-    await uberCancelDelivery(coleta.deliveryId, 'customer_called_to_cancel', 'Troca: coleta cancelada pela loja', !!coleta.sandbox);
+    await uberCancelDelivery(
+      coleta.deliveryId,
+      'customer_called_to_cancel',
+      'Troca: coleta cancelada pela loja',
+      !!coleta.sandbox,
+    );
   } catch (err) {
     return fail(err);
   }
@@ -159,7 +242,12 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
   // O custo da corrida cancelada sai junto (a conta do caixa de frete
   // também não conta mais essa coleta).
   const batch = adminDb.batch();
-  batch.update(ref, { coletaUber: FieldValue.delete(), 'avisos.coleta': FieldValue.delete(), coletaTentativas: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() });
+  batch.update(ref, {
+    coletaUber: FieldValue.delete(),
+    'avisos.coleta': FieldValue.delete(),
+    coletaTentativas: FieldValue.increment(1),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
   batch.delete(custosTrocaRef(ref));
   await batch.commit();
   return NextResponse.json({ ok: true });

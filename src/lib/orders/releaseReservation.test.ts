@@ -7,10 +7,12 @@ vi.mock('@/lib/firebase/admin', () => ({
 const { prepareReservationRelease } = await import('./releaseReservation');
 
 function fakeTx(existing: string[]) {
-  const updates: { path: string; data: Record<string, unknown> }[] = [];
+  const updates: Array<{ path: string; data: Record<string, unknown> }> = [];
   const tx = {
-    getAll: vi.fn(async (...refs: { path: string }[]) => refs.map(r => ({ exists: existing.includes(r.path) }))),
-    update: vi.fn((ref: { path: string }, data: Record<string, unknown>) => { updates.push({ path: ref.path, data }); }),
+    getAll: vi.fn(async (...refs: Array<{ path: string }>) => refs.map(r => ({ exists: existing.includes(r.path) }))),
+    update: vi.fn((ref: { path: string }, data: Record<string, unknown>) => {
+      updates.push({ path: ref.path, data });
+    }),
   };
   return { tx, updates };
 }

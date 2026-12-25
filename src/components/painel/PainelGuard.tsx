@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { onIdTokenChanged } from 'firebase/auth';
-import { auth } from '@/lib/firebase/client';
-import { useAuth } from '@/lib/auth/AuthContext';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+
 import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { StaffMfaGate } from '@/components/painel/StaffMfaGate';
-import { hasSecondFactor, usedFirebaseSecondFactor, type MfaClaims } from '@/lib/staffMfa';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
+import { auth } from '@/lib/firebase/client';
+import { hasSecondFactor, usedFirebaseSecondFactor, type MfaClaims } from '@/lib/staffMfa';
 
 export function PainelGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -22,25 +23,45 @@ export function PainelGuard({ children }: { children: React.ReactNode }) {
   // fora do painel): o servidor confere uma vez por fator e, se aprovar, o
   // token novo já traz o claim (ver lib/staffTotp.ts).
   const synced = useRef(new Set<string>());
-  useEffect(() => onIdTokenChanged(auth, async u => {
-    if (!u) { setSecondFactor(null); return; }
-    const t = await u.getIdTokenResult();
-    const claims = t.claims as MfaClaims;
-    const factor = claims.firebase?.second_factor_identifier;
-    if (!hasSecondFactor(claims) && usedFirebaseSecondFactor(claims) && factor && !synced.current.has(factor)) {
-      synced.current.add(factor);
-      setSecondFactor(null);
-      const { data } = await callApi<{ approved: boolean }>('/api/auth/totp', { method: 'POST', body: { step: 'sync' } })
-        .catch(() => ({ data: { approved: false } }));
-      // O token novo dispara este efeito de novo, já com o claim.
-      if (data.approved && await u.getIdToken(true).then(() => true, () => false)) return;
-    }
-    setSecondFactor(hasSecondFactor(claims));
-  }), []);
+  useEffect(
+    () =>
+      onIdTokenChanged(auth, async u => {
+        if (!u) {
+          setSecondFactor(null);
+          return;
+        }
+        const t = await u.getIdTokenResult();
+        const claims = t.claims as MfaClaims;
+        const factor = claims.firebase?.second_factor_identifier;
+        if (!hasSecondFactor(claims) && usedFirebaseSecondFactor(claims) && factor && !synced.current.has(factor)) {
+          synced.current.add(factor);
+          setSecondFactor(null);
+          const { data } = await callApi<{ approved: boolean }>('/api/auth/totp', {
+            method: 'POST',
+            body: { step: 'sync' },
+          }).catch(() => ({ data: { approved: false } }));
+          // O token novo dispara este efeito de novo, já com o claim.
+          if (
+            data.approved &&
+            (await u.getIdToken(true).then(
+              () => true,
+              () => false,
+            ))
+          ) {
+            return;
+          }
+        }
+        setSecondFactor(hasSecondFactor(claims));
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (loading) return;
-    if (!user) { router.push('/entrar'); return; }
+    if (!user) {
+      router.push('/entrar');
+      return;
+    }
     if (user.role !== 'seller' && user.role !== 'admin') router.push('/');
   }, [user, loading, router]);
 

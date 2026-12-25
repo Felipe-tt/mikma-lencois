@@ -61,7 +61,6 @@ export function useFullscreenOverlay(enabled: boolean = true): number | null {
     document.body.style.width = '100%';
     document.body.style.top = `-${scrollY}px`;
 
-
     return () => {
       document.body.style.overflow = prevOverflow;
       document.body.style.position = prevPosition;

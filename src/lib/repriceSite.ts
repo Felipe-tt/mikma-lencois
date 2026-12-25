@@ -1,8 +1,9 @@
-import { revalidatePath, revalidateTag } from 'next/cache';
 import { FieldPath, FieldValue, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
+import { revalidatePath, revalidateTag } from 'next/cache';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
 import { productInternalPath, savedStorePrice } from '@/lib/productInternal';
+import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
 
 /**
  * Refaz o preço do site de todos os produtos com a regra salva nas
@@ -17,7 +18,9 @@ export async function repriceSite(): Promise<{ products: number; carts: number }
 
   const products = await adminDb.collection('products').get();
   // Preço da loja física: no interno de cada produto (lib/productInternal).
-  const internals = products.empty ? [] : await adminDb.getAll(...products.docs.map(d => adminDb.doc(productInternalPath(d.id))));
+  const internals = products.empty
+    ? []
+    : await adminDb.getAll(...products.docs.map(d => adminDb.doc(productInternalPath(d.id))));
   const newPrice = new Map<string, number>();
   let batch = adminDb.batch();
   let pending = 0;
@@ -33,9 +36,17 @@ export async function repriceSite(): Promise<{ products: number; carts: number }
     if (price === data.price && saved === store) continue;
     // Ao gravar, o preço da loja vai para o interno e sai do produto.
     batch.update(d.ref, { storePrice: FieldValue.delete(), price, updatedAt: FieldValue.serverTimestamp() });
-    batch.set(adminDb.doc(productInternalPath(d.id)), { storePrice: store, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    batch.set(
+      adminDb.doc(productInternalPath(d.id)),
+      { storePrice: store, updatedAt: FieldValue.serverTimestamp() },
+      { merge: true },
+    );
     changed++;
-    if (++pending === 200) { await batch.commit(); batch = adminDb.batch(); pending = 0; }
+    if (++pending === 200) {
+      await batch.commit();
+      batch = adminDb.batch();
+      pending = 0;
+    }
   }
   if (pending) await batch.commit();
 
@@ -64,17 +75,25 @@ export async function repriceCarts(newPrice: Map<string, number>): Promise<numbe
   for (;;) {
     const base = adminDb.collection('carts').orderBy(FieldPath.documentId());
     const page = await (last ? base.startAfter(last) : base).limit(CART_PAGE).get();
-    const writes: Promise<number>[] = [];
+    const writes: Array<Promise<number>> = [];
     for (const c of page.docs) {
       const items = (c.data().items ?? []) as Array<{ productId?: string; unitPrice?: number }>;
       let touched = false;
       const next = items.map(i => {
         const p = i.productId ? newPrice.get(i.productId) : undefined;
-        if (p && p !== i.unitPrice) { touched = true; return { ...i, unitPrice: p }; }
+        if (p && p !== i.unitPrice) {
+          touched = true;
+          return { ...i, unitPrice: p };
+        }
         return i;
       });
       if (!touched) continue;
-      writes.push(c.ref.update({ items: next }, { lastUpdateTime: c.updateTime }).then(() => 1, () => 0));
+      writes.push(
+        c.ref.update({ items: next }, { lastUpdateTime: c.updateTime }).then(
+          () => 1,
+          () => 0,
+        ),
+      );
     }
     carts += (await Promise.all(writes)).reduce((a, b) => a + b, 0);
     if (page.size < CART_PAGE) return carts;

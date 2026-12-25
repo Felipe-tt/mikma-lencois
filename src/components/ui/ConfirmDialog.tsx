@@ -30,11 +30,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+
 import { useOverlay } from '@/lib/hooks/useOverlay';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-type ConfirmOptions = {
+interface ConfirmOptions {
   /** Texto principal, a pergunta ou aviso */
   message: string;
   /** Subtexto opcional, menor, abaixo do message */
@@ -57,19 +58,19 @@ type ConfirmOptions = {
    * Equivale a um alert(), para avisos sem decisão.
    */
   alertOnly?: boolean;
-};
+}
 
-type ConfirmResult = {
+interface ConfirmResult {
   confirmed: boolean;
   value?: string;
-};
+}
 
 // ── Singleton de módulo ────────────────────────────────────────────────────────
 
-type PendingDialog = {
+interface PendingDialog {
   options: ConfirmOptions;
   resolve: (result: ConfirmResult) => void;
-};
+}
 
 let pushPending: ((pending: PendingDialog) => void) | null = null;
 
@@ -103,12 +104,14 @@ export function ConfirmDialogHost() {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    pushPending = (p) => {
+    pushPending = p => {
       setInputValue('');
       setPending(p);
       setOpen(true);
     };
-    return () => { pushPending = null; };
+    return () => {
+      pushPending = null;
+    };
   }, []);
 
   const hasInput = !!pending?.options.withInput;
@@ -141,19 +144,26 @@ export function ConfirmDialogHost() {
   if (!pending || !mounted) return null;
 
   const {
-    message, detail, confirmLabel, cancelLabel,
-    variant = 'default', withInput, inputPlaceholder, alertOnly,
+    message,
+    detail,
+    confirmLabel,
+    cancelLabel,
+    variant = 'default',
+    withInput,
+    inputPlaceholder,
+    alertOnly,
   } = pending.options;
 
-  const confirmCls = variant === 'danger'
-    ? 'bg-red-600 text-white hover:bg-red-700'
-    : 'bg-clay text-paper hover:bg-clay-d';
+  const confirmCls =
+    variant === 'danger' ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-clay text-paper hover:bg-clay-d';
 
   return createPortal(
     <div
       className="overlay-backdrop fixed inset-0 z-[200] flex items-center justify-center p-4"
       data-state={state}
-      onClick={() => { if (!alertOnly) resolve(false); }}
+      onClick={() => {
+        if (!alertOnly) resolve(false);
+      }}
     >
       <div
         ref={panelRef}
@@ -171,14 +181,13 @@ export function ConfirmDialogHost() {
 
         {/* Content */}
         <div className="px-6 pt-5 pb-2">
-          <p
-            id="confirm-dialog-message"
-            className="text-[14px] leading-snug font-semibold text-ink"
-          >
+          <p id="confirm-dialog-message" className="text-[14px] leading-snug font-semibold text-ink">
             {message}
           </p>
           {detail && (
-            <p id="confirm-dialog-detail" className="mt-1.5 text-[12px] leading-relaxed text-mid">{detail}</p>
+            <p id="confirm-dialog-detail" className="mt-1.5 text-[12px] leading-relaxed text-mid">
+              {detail}
+            </p>
           )}
 
           {withInput && (
@@ -188,7 +197,9 @@ export function ConfirmDialogHost() {
               value={inputValue}
               onChange={e => setInputValue(e.target.value)}
               placeholder={inputPlaceholder ?? ''}
-              onKeyDown={e => { if (e.key === 'Enter') resolve(true); }}
+              onKeyDown={e => {
+                if (e.key === 'Enter') resolve(true);
+              }}
               className="border border-mist bg-white mt-4 w-full rounded-xl px-3 py-2.5 text-[13px] transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-faint focus:border-clay focus:ring-2 focus:ring-clay/20 dark:bg-warm"
             />
           )}
@@ -215,8 +226,7 @@ export function ConfirmDialogHost() {
           </button>
         </div>
       </div>
-
     </div>,
-    document.body
+    document.body,
   );
 }

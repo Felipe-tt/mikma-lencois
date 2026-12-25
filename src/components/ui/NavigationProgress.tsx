@@ -11,7 +11,10 @@ import { useEffect, useSyncExternalStore } from 'react';
  * navegação instantânea não pisca nada.
  */
 
-interface NavState { visible: boolean; to: URL | null }
+interface NavState {
+  visible: boolean;
+  to: URL | null;
+}
 
 let state: NavState = { visible: false, to: null };
 const listeners = new Set<() => void>();
@@ -34,7 +37,11 @@ function finish() {
 export function startNavigation(href: string) {
   if (typeof window === 'undefined') return;
   let to: URL;
-  try { to = new URL(href, window.location.href); } catch { return; }
+  try {
+    to = new URL(href, window.location.href);
+  } catch {
+    return;
+  }
   if (to.origin !== window.location.origin) return;
   if (to.pathname === window.location.pathname && to.search === window.location.search) return;
   finish();
@@ -44,12 +51,21 @@ export function startNavigation(href: string) {
   giveUpTimer = setTimeout(finish, 12_000);
 }
 
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
 const SERVER: NavState = { visible: false, to: null };
 
 /** Navegação em andamento (já visível), com o destino. */
 export function useNavigationPending(): NavState {
-  return useSyncExternalStore(subscribe, () => state, () => SERVER);
+  return useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => SERVER,
+  );
 }
 
 export function NavigationProgress() {
@@ -74,8 +90,14 @@ export function NavigationProgress() {
     // O Next troca a URL quando a página nova já está montada: é o fim.
     const push = history.pushState.bind(history);
     const replace = history.replaceState.bind(history);
-    history.pushState = (...args: Parameters<History['pushState']>) => { push(...args); finish(); };
-    history.replaceState = (...args: Parameters<History['replaceState']>) => { replace(...args); if (state.to && sameUrl(state.to)) finish(); };
+    history.pushState = (...args: Parameters<History['pushState']>) => {
+      push(...args);
+      finish();
+    };
+    history.replaceState = (...args: Parameters<History['replaceState']>) => {
+      replace(...args);
+      if (state.to && sameUrl(state.to)) finish();
+    };
     const onPop = () => finish();
     window.addEventListener('popstate', onPop);
     return () => {

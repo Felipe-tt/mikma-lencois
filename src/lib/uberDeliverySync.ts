@@ -7,20 +7,21 @@
  * aparecem no site mesmo quando um webhook se perde ou atrasa.
  */
 
-import { adminDb } from '@/lib/firebase/admin';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { FieldValue } from 'firebase-admin/firestore';
-import { notifySeller } from '@/lib/push/notifySeller';
-import { notifyInApp } from '@/lib/push/notifyInApp';
-import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
+
 import { notifyCustomerDeliveryStatus } from '@/lib/email/deliveryStatusEmail';
-import { getSettings } from '@/lib/settings';
-import { geocodeCep } from '@/lib/shipping-pricing';
+import { adminDb } from '@/lib/firebase/admin';
+import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { notifyInApp } from '@/lib/push/notifyInApp';
+import { notifySeller } from '@/lib/push/notifySeller';
+import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { fetchRoute, type RoutePoint } from '@/lib/routing';
+import { getSettings } from '@/lib/settings';
+import { recordShippingSpent } from '@/lib/shipping-ledger';
+import { geocodeCep } from '@/lib/shipping-pricing';
 import { uberGetDelivery, uberPincode, uberReturnId } from '@/lib/uber-direct';
 import { saveUberProof } from '@/lib/uberProof';
-import { recordShippingSpent } from '@/lib/shipping-ledger';
-import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 import { limparCorridaUber } from '@/lib/uberRideReset';
 import type { Order } from '@/types';
 
@@ -29,23 +30,23 @@ type DocData = FirebaseFirestore.DocumentData;
 
 // Status Uber Direct → status interno do pedido
 const STATUS_MAP: Record<string, string> = {
-  pending:         'shipped',    // criado, procurando entregador
-  pickup:          'shipped',    // entregador a caminho da loja
-  pickup_complete: 'shipped',    // entregador saiu com o pacote
-  dropoff:         'shipped',    // entregador a caminho do cliente
-  delivered:       'delivered',
-  canceled:        'preparing',  // cancelado → volta para "preparando"
-  returned:        'preparing',  // devolvido → volta para "preparando"
+  pending: 'shipped', // criado, procurando entregador
+  pickup: 'shipped', // entregador a caminho da loja
+  pickup_complete: 'shipped', // entregador saiu com o pacote
+  dropoff: 'shipped', // entregador a caminho do cliente
+  delivered: 'delivered',
+  canceled: 'preparing', // cancelado: volta para "preparando"
+  returned: 'preparing', // devolvido: volta para "preparando"
 };
 
 const STATUS_NOTE: Record<string, string> = {
-  pending:         'Procurando entregador (Uber Direct)',
-  pickup:          'Entregador a caminho da loja',
+  pending: 'Procurando entregador (Uber Direct)',
+  pickup: 'Entregador a caminho da loja',
   pickup_complete: 'Entregador saiu com o pacote',
-  dropoff:         'Entregador a caminho do cliente',
-  delivered:       'Entregue via Uber Direct',
-  canceled:        'Entrega Uber Direct cancelada',
-  returned:        'Entrega não feita, pacote voltando para a loja (Uber Direct)',
+  dropoff: 'Entregador a caminho do cliente',
+  delivered: 'Entregue via Uber Direct',
+  canceled: 'Entrega Uber Direct cancelada',
+  returned: 'Entrega não feita, pacote voltando para a loja (Uber Direct)',
 };
 
 // Nem todo status vira notificação, só os que exigem atenção/ação do
@@ -54,34 +55,44 @@ const STATUS_NOTE: Record<string, string> = {
 // celular pra cada micro-atualização da corrida.
 // Map, não objeto: o status vem do webhook da Uber, e num objeto comum
 // "constructor" ou "toString" achariam um método herdado e o chamariam.
-const PUSH_ON_STATUS = new Map<string, (itemsSummary: string) => { title: string; body: string }>(Object.entries({
-  pickup: (itemsSummary: string) => ({
-    title: 'Motoboy a caminho da loja 🛵',
-    body: `Uber Direct já está indo buscar: ${itemsSummary}. Deixa separado!`,
+const PUSH_ON_STATUS = new Map<string, (itemsSummary: string) => { title: string; body: string }>(
+  Object.entries({
+    pickup: (itemsSummary: string) => ({
+      title: 'Motoboy a caminho da loja 🛵',
+      body: `Uber Direct já está indo buscar: ${itemsSummary}. Deixa separado!`,
+    }),
+    delivered: (itemsSummary: string) => ({
+      title: 'Entrega concluída ✅',
+      body: `${itemsSummary} foi entregue pelo Uber Direct.`,
+    }),
+    canceled: (itemsSummary: string) => ({
+      title: 'Entrega Uber Direct cancelada ⚠️',
+      body: `Precisa despachar de novo: ${itemsSummary}`,
+    }),
+    returned: (itemsSummary: string) => ({
+      title: 'Entrega não feita: pacote voltando ⚠️',
+      body: `Ninguém recebeu ${itemsSummary}. A Uber está trazendo de volta para a loja.`,
+    }),
   }),
-  delivered: (itemsSummary: string) => ({
-    title: 'Entrega concluída ✅',
-    body: `${itemsSummary} foi entregue pelo Uber Direct.`,
-  }),
-  canceled: (itemsSummary: string) => ({
-    title: 'Entrega Uber Direct cancelada ⚠️',
-    body: `Precisa despachar de novo: ${itemsSummary}`,
-  }),
-  returned: (itemsSummary: string) => ({
-    title: 'Entrega não feita: pacote voltando ⚠️',
-    body: `Ninguém recebeu ${itemsSummary}. A Uber está trazendo de volta para a loja.`,
-  }),
-}));
+);
 
 const IN_APP_TYPE = new Map<string, 'uber_pickup' | 'uber_delivered' | 'uber_problem'>([
-  ['pickup', 'uber_pickup'], ['delivered', 'uber_delivered'], ['canceled', 'uber_problem'], ['returned', 'uber_problem'],
+  ['pickup', 'uber_pickup'],
+  ['delivered', 'uber_delivered'],
+  ['canceled', 'uber_problem'],
+  ['returned', 'uber_problem'],
 ]);
 
 const ACTIVE_STATUSES = new Set(['pending', 'pickup', 'pickup_complete', 'dropoff']);
 
 // Ordem da corrida em andamento. Antes da coleta a Uber pode voltar para
 // "pending" (troca de entregador), então só conta depois que o pacote saiu.
-const ETAPA = new Map([['pending', 0], ['pickup', 1], ['pickup_complete', 2], ['dropoff', 3]]);
+const ETAPA = new Map([
+  ['pending', 0],
+  ['pickup', 1],
+  ['pickup_complete', 2],
+  ['dropoff', 3],
+]);
 
 /** Status que voltaria a corrida para antes da coleta já feita. */
 export function regressao(anterior: unknown, novo: string): boolean {
@@ -109,8 +120,13 @@ export interface CourierInfo {
 const text = (v: unknown, max = 60) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
 
 function isCoord(p?: { lat?: number; lng?: number } | null): p is RoutePoint {
-  return typeof p?.lat === 'number' && typeof p?.lng === 'number'
-    && Number.isFinite(p.lat) && Number.isFinite(p.lng) && !(p.lat === 0 && p.lng === 0);
+  return (
+    typeof p?.lat === 'number' &&
+    typeof p?.lng === 'number' &&
+    Number.isFinite(p.lat) &&
+    Number.isFinite(p.lng) &&
+    !(p.lat === 0 && p.lng === 0)
+  );
 }
 
 // Uma tentativa de rota a cada 10 min no máximo: a sincronização roda a
@@ -131,8 +147,16 @@ export async function ensureRoutePoints(
   opts: { vehicleType?: string; pickup?: RoutePoint | null; dropoff?: RoutePoint | null } = {},
 ): Promise<void> {
   const delivery = orderData.delivery ?? {};
-  const pickup = isCoord(opts.pickup) ? opts.pickup : isCoord(delivery.pickupPoint) ? delivery.pickupPoint as RoutePoint : null;
-  const dropoff = isCoord(opts.dropoff) ? opts.dropoff : isCoord(delivery.dropoffPoint) ? delivery.dropoffPoint as RoutePoint : null;
+  const pickup = isCoord(opts.pickup)
+    ? opts.pickup
+    : isCoord(delivery.pickupPoint)
+      ? (delivery.pickupPoint as RoutePoint)
+      : null;
+  const dropoff = isCoord(opts.dropoff)
+    ? opts.dropoff
+    : isCoord(delivery.dropoffPoint)
+      ? (delivery.dropoffPoint as RoutePoint)
+      : null;
   // Rota feita pelo CEP (aproximado) é refeita quando chegam as coordenadas
   // exatas da Uber; a feita com elas pelas ruas não muda mais.
   if (delivery.routePoints?.length > 1 && (delivery.routeExact || !(pickup && dropoff))) return;
@@ -220,38 +244,42 @@ export async function applyUberStatus(
       updatedAt: FieldValue.serverTimestamp(),
       ...timelineNoPedido(tx, orderRef, {
         status: newStatus,
-        at:     new Date().toISOString(),
-        note:   STATUS_NOTE[uberStatus] ?? `Uber Direct: ${uberStatus}`,
+        at: new Date().toISOString(),
+        note: STATUS_NOTE[uberStatus] ?? `Uber Direct: ${uberStatus}`,
       }),
       'delivery.uberLastStatus': uberStatus,
     };
 
     if (newStatus !== order.status) update.status = newStatus;
-    if (extra.trackingUrl)          update['delivery.trackingUrl'] = extra.trackingUrl;
-    if (extra.dropoffEta)           update['delivery.dropoffEta']  = extra.dropoffEta;
+    if (extra.trackingUrl) update['delivery.trackingUrl'] = extra.trackingUrl;
+    if (extra.dropoffEta) update['delivery.dropoffEta'] = extra.dropoffEta;
     if (uberStatus === 'delivered') {
       update['delivery.deliveredAt'] = FieldValue.serverTimestamp();
       // Foto e assinatura da entrega vão para o nosso Storage (lib/uberProof.ts).
       update['delivery.proofPending'] = true;
     }
     // Preenche o entregador se vier junto (nem sempre vem).
-    if (extra.courier?.name)         update['delivery.courierName']    = extra.courier.name;
-    if (extra.courier?.img_href)     update['delivery.courierPhoto']   = extra.courier.img_href;
+    if (extra.courier?.name) update['delivery.courierName'] = extra.courier.name;
+    if (extra.courier?.img_href) update['delivery.courierPhoto'] = extra.courier.img_href;
     if (extra.courier?.vehicle_type) update['delivery.courierVehicle'] = extra.courier.vehicle_type;
 
     if (uberStatus === 'canceled' || uberStatus === 'returned') {
       // Corrida cancelada ainda pode render reembolso (entregador cancelou):
       // o id fica guardado para o pedido de reembolso do painel.
       if (uberStatus === 'canceled') {
-        tx.set(custos, { uberCanceledRides: FieldValue.arrayUnion({ id: deliveryId, at: new Date().toISOString() }) }, { merge: true });
+        tx.set(
+          custos,
+          { uberCanceledRides: FieldValue.arrayUnion({ id: deliveryId, at: new Date().toISOString() }) },
+          { merge: true },
+        );
       }
       // Volta para a transportadora que o cliente escolheu, como no
       // cancelamento pelo painel (api/delivery). Null deixava a página do
       // pedido e o painel sem transportadora até o novo despacho.
-      update['delivery.carrier']              = order.selectedShipping?.carrier ?? null;
+      update['delivery.carrier'] = order.selectedShipping?.carrier ?? null;
       update['delivery.uberDirectDeliveryId'] = null;
       // Próximo despacho usa uma chave nova (a mesma devolveria esta corrida).
-      update['delivery.uberAttempts']         = FieldValue.increment(1);
+      update['delivery.uberAttempts'] = FieldValue.increment(1);
       // Entregador, rota e último status da corrida não passam para a próxima.
       Object.assign(update, limparCorridaUber());
     }
@@ -260,10 +288,17 @@ export async function applyUberStatus(
     // pacote de volta. Ela é acompanhada até chegar na loja.
     if (uberStatus === 'returned' && extra.returnId) {
       update['delivery.uberReturn'] = {
-        id: extra.returnId, fromDeliveryId: deliveryId, status: 'pending', startedAt: new Date().toISOString(),
+        id: extra.returnId,
+        fromDeliveryId: deliveryId,
+        status: 'pending',
+        startedAt: new Date().toISOString(),
       };
       const ida = comCustosInternos(order.delivery, custosSnap?.data() as CustosInternos | undefined).shippingCostCents;
-      tx.set(custos, { uberReturnFees: { [extra.returnId]: { fromShippingCostCents: Number(ida) || 0 } } }, { merge: true });
+      tx.set(
+        custos,
+        { uberReturnFees: { [extra.returnId]: { fromShippingCostCents: Number(ida) || 0 } } },
+        { merge: true },
+      );
     }
 
     tx.update(orderRef, update);
@@ -289,7 +324,7 @@ export async function applyUberStatus(
 
   const pushBuilder = PUSH_ON_STATUS.get(uberStatus);
   if (typeof pushBuilder === 'function') {
-    const items = (order.items ?? []) as { productName: string; quantity: number }[];
+    const items = (order.items ?? []) as Array<{ productName: string; quantity: number }>;
     const { title, body } = pushBuilder(summarizeOrderItems(items));
     // Best-effort, notifySeller nunca lança, só loga falha internamente.
     await notifySeller({
@@ -308,8 +343,17 @@ export async function applyUberStatus(
 
   // Cliente só precisa saber quando sai pra entrega, chega, ou dá problema;
   // "pending"/"pickup"/"dropoff" ainda estão dentro do fluxo esperado.
-  if (uberStatus === 'pickup_complete' || uberStatus === 'delivered' || uberStatus === 'canceled' || uberStatus === 'returned') {
-    await notifyCustomerDeliveryStatus(orderRef.id, order as { userId?: string; customerName?: string; customerEmail?: string; delivery?: { pin?: string } }, uberStatus);
+  if (
+    uberStatus === 'pickup_complete' ||
+    uberStatus === 'delivered' ||
+    uberStatus === 'canceled' ||
+    uberStatus === 'returned'
+  ) {
+    await notifyCustomerDeliveryStatus(
+      orderRef.id,
+      order as { userId?: string; customerName?: string; customerEmail?: string; delivery?: { pin?: string } },
+      uberStatus,
+    );
   }
   return true;
 }
@@ -321,29 +365,33 @@ export function courierUpdate(
   etas: { pickupEta?: string; dropoffEta?: string },
 ): Record<string, unknown> {
   const update: Record<string, unknown> = {};
-  if (courier?.name)         update['delivery.courierName']    = courier.name;
-  if (courier?.phone_number) update['delivery.courierPhone']   = courier.phone_number;
-  if (courier?.img_href)     update['delivery.courierPhoto']   = courier.img_href;
+  if (courier?.name) update['delivery.courierName'] = courier.name;
+  if (courier?.phone_number) update['delivery.courierPhone'] = courier.phone_number;
+  if (courier?.img_href) update['delivery.courierPhoto'] = courier.img_href;
   if (courier?.vehicle_type) update['delivery.courierVehicle'] = courier.vehicle_type;
   // Carro, cor e placa, como no app da Uber (nem toda conta/veículo manda).
-  const make = text(courier?.vehicle_make), model = text(courier?.vehicle_model);
-  const color = text(courier?.vehicle_color, 30), plate = text(courier?.vehicle_license_plate, 12);
+  const make = text(courier?.vehicle_make),
+    model = text(courier?.vehicle_model);
+  const color = text(courier?.vehicle_color, 30),
+    plate = text(courier?.vehicle_license_plate, 12);
   if (make || model) update['delivery.courierCar'] = [make, model].filter(Boolean).join(' ');
-  if (color)         update['delivery.courierCarColor'] = color;
-  if (plate)         update['delivery.courierPlate'] = plate.toUpperCase();
+  if (color) update['delivery.courierCarColor'] = color;
+  if (plate) update['delivery.courierPlate'] = plate.toUpperCase();
   // Ligação da loja ao entregador: fica fora do pedido (gravarLigacaoEntregador).
   // Recado do entregador sobre onde parou: texto livre, guardado curto.
   const spot = text(courier?.unmarked_location_description, 200);
   if (spot) update['delivery.courierSpot'] = spot;
   const rating = Number(courier?.rating);
-  if (Number.isFinite(rating) && rating > 0 && rating <= 5) update['delivery.courierRating'] = Math.round(rating * 10) / 10;
+  if (Number.isFinite(rating) && rating > 0 && rating <= 5) {
+    update['delivery.courierRating'] = Math.round(rating * 10) / 10;
+  }
   if (isCoord(location)) {
-    update['delivery.courierLat']        = location.lat;
-    update['delivery.courierLng']        = location.lng;
+    update['delivery.courierLat'] = location.lat;
+    update['delivery.courierLng'] = location.lng;
     update['delivery.courierLocationAt'] = new Date().toISOString();
   }
   if (etas.dropoffEta) update['delivery.dropoffEta'] = etas.dropoffEta;
-  if (etas.pickupEta)  update['delivery.pickupEta']  = etas.pickupEta;
+  if (etas.pickupEta) update['delivery.pickupEta'] = etas.pickupEta;
   return update;
 }
 
@@ -351,7 +399,10 @@ export function courierUpdate(
  * Número anônimo da Uber + código que liga a loja ao entregador. O cliente
  * não usa (liga pelo telefone mascarado), então fica em interno/custos.
  */
-export function ligacaoEntregador(courier: CourierInfo | null | undefined, deliveryId: string): NonNullable<CustosInternos['courierCall']> | null {
+export function ligacaoEntregador(
+  courier: CourierInfo | null | undefined,
+  deliveryId: string,
+): NonNullable<CustosInternos['courierCall']> | null {
   const phone = text(courier?.public_phone_info?.phone_number, 20);
   const pin = text(courier?.public_phone_info?.pin_code, 12);
   if (!phone || !/^\+?\d{8,15}$/.test(phone)) return null;
@@ -359,7 +410,11 @@ export function ligacaoEntregador(courier: CourierInfo | null | undefined, deliv
 }
 
 /** Grava a ligação da corrida atual, só quando muda (melhor esforço). */
-export async function gravarLigacaoEntregador(orderRef: DocRef, courier: CourierInfo | null | undefined, deliveryId: string): Promise<void> {
+export async function gravarLigacaoEntregador(
+  orderRef: DocRef,
+  courier: CourierInfo | null | undefined,
+  deliveryId: string,
+): Promise<void> {
   const call = ligacaoEntregador(courier, deliveryId);
   if (!call) return;
   try {
@@ -397,8 +452,13 @@ export async function syncUberDelivery(orderId: string): Promise<string | null> 
   }
 
   if (ACTIVE_STATUSES.has(status)) {
-    const update = courierUpdate(d.courier, d.courier?.location, { pickupEta: d.pickup_eta, dropoffEta: d.dropoff_eta });
-    if (d.tracking_url && d.tracking_url !== order.delivery?.trackingUrl) update['delivery.trackingUrl'] = d.tracking_url;
+    const update = courierUpdate(d.courier, d.courier?.location, {
+      pickupEta: d.pickup_eta,
+      dropoffEta: d.dropoff_eta,
+    });
+    if (d.tracking_url && d.tracking_url !== order.delivery?.trackingUrl) {
+      update['delivery.trackingUrl'] = d.tracking_url;
+    }
     const pin = uberPincode(d);
     if (pin && pin !== order.delivery?.pin) update['delivery.pin'] = pin;
     // Pinos da loja e do cliente exatamente onde a Uber vai coletar e entregar.
@@ -436,13 +496,15 @@ export interface UberRefund {
   uberCents: number;
   /** O que fica por conta da loja devolver ao cliente, em centavos. */
   partnerCents: number;
-  reasons: { reason: string; faultOf?: string; items: string[] }[];
+  reasons: Array<{ reason: string; faultOf?: string; items: string[] }>;
 }
 
 export function parseUberRefund(data: Record<string, unknown> | undefined): UberRefund | null {
   const id = typeof data?.id === 'string' ? data.id.slice(0, 80) : '';
   if (!id) return null;
-  const rows = Array.isArray(data?.refund_order_items) ? data.refund_order_items as Record<string, unknown>[] : [];
+  const rows = Array.isArray(data?.refund_order_items)
+    ? (data.refund_order_items as Array<Record<string, unknown>>)
+    : [];
   return {
     id,
     at: typeof data?.created_at === 'string' ? data.created_at.slice(0, 40) : new Date().toISOString(),
@@ -452,8 +514,9 @@ export function parseUberRefund(data: Record<string, unknown> | undefined): Uber
     reasons: rows.slice(0, 20).map(r => ({
       reason: text(r?.reason, 60) ?? 'desconhecido',
       ...(text(r?.party_at_fault, 30) ? { faultOf: text(r?.party_at_fault, 30) } : {}),
-      items: (Array.isArray(r?.refund_items) ? r.refund_items as { name?: unknown; quantity?: unknown }[] : [])
-        .slice(0, 20).map(i => `${cents(i?.quantity) || 1}x ${text(i?.name, 80) ?? 'item'}`),
+      items: (Array.isArray(r?.refund_items) ? (r.refund_items as Array<{ name?: unknown; quantity?: unknown }>) : [])
+        .slice(0, 20)
+        .map(i => `${cents(i?.quantity) || 1}x ${text(i?.name, 80) ?? 'item'}`),
     })),
   };
 }
@@ -475,7 +538,13 @@ export async function recordUberRefund(orderRef: DocRef, data: Record<string, un
     if (!order) return false;
     const saved = custosSnap.data() as CustosInternos | undefined;
     // Pedido antigo pode ter reembolsos no próprio pedido: confere os dois.
-    if ((comCustosInternos(order.delivery as Order['delivery'] | undefined, saved).uberRefunds ?? []).some(r => r.id === refund.id)) return false;
+    if (
+      (comCustosInternos(order.delivery as Order['delivery'] | undefined, saved).uberRefunds ?? []).some(
+        r => r.id === refund.id,
+      )
+    ) {
+      return false;
+    }
     tx.set(custos, { uberRefunds: [...(saved?.uberRefunds ?? []), refund].slice(-10) }, { merge: true });
     return true;
   });
@@ -483,10 +552,21 @@ export async function recordUberRefund(orderRef: DocRef, data: Record<string, un
 
   const why = refund.reasons.map(r => r.reason).join(', ') || 'sem motivo informado';
   const title = 'Reembolso registrado pela Uber ⚠️';
-  const body = `Pedido ${orderRef.id.slice(0, 8)}: ${why}. Uber devolve ${brl(refund.uberCents)}`
-    + (refund.partnerCents ? `, loja devolve ${brl(refund.partnerCents)} ao cliente.` : '.');
-  await notifySeller({ title, body, url: `/painel/pedidos/${orderRef.id}`, data: { orderId: orderRef.id, event: 'uber_refund' } });
-  await notifyInApp({ type: 'uber_problem', message: `${title}: ${body}`, orderId: orderRef.id, url: `/painel/pedidos/${orderRef.id}` });
+  const body =
+    `Pedido ${orderRef.id.slice(0, 8)}: ${why}. Uber devolve ${brl(refund.uberCents)}` +
+    (refund.partnerCents ? `, loja devolve ${brl(refund.partnerCents)} ao cliente.` : '.');
+  await notifySeller({
+    title,
+    body,
+    url: `/painel/pedidos/${orderRef.id}`,
+    data: { orderId: orderRef.id, event: 'uber_refund' },
+  });
+  await notifyInApp({
+    type: 'uber_problem',
+    message: `${title}: ${body}`,
+    orderId: orderRef.id,
+    url: `/painel/pedidos/${orderRef.id}`,
+  });
   return true;
 }
 
@@ -508,10 +588,15 @@ export async function markCourierImminent(orderRef: DocRef, deliveryId: string, 
   });
   if (!order) return false;
   if (field === 'pickupImminentAt') {
-    const items = summarizeOrderItems((order.items ?? []) as { productName: string; quantity: number }[]);
+    const items = summarizeOrderItems((order.items ?? []) as Array<{ productName: string; quantity: number }>);
     const title = 'Motoboy chegando na loja 🛵';
     const body = `Falta 1 minuto. Deixa pronto: ${items}`;
-    await notifySeller({ title, body, url: `/painel/pedidos/${orderRef.id}`, data: { orderId: orderRef.id, event: 'uber_pickup_imminent' } });
+    await notifySeller({
+      title,
+      body,
+      url: `/painel/pedidos/${orderRef.id}`,
+      data: { orderId: orderRef.id, event: 'uber_pickup_imminent' },
+    });
   }
   return true;
 }
@@ -529,7 +614,12 @@ const RETURN_NOTE: Record<string, string> = {
  * por status, e avisa a equipe quando o pacote chega na loja ou quando a volta
  * é cancelada (aí é preciso falar com a Uber). Devolve true se aplicou.
  */
-export async function applyUberReturnStatus(orderRef: DocRef, returnId: string, uberStatus: string, trackingUrl?: string): Promise<boolean> {
+export async function applyUberReturnStatus(
+  orderRef: DocRef,
+  returnId: string,
+  uberStatus: string,
+  trackingUrl?: string,
+): Promise<boolean> {
   if (!Object.hasOwn(RETURN_NOTE, uberStatus)) return false;
   const order = await adminDb.runTransaction(async tx => {
     const cur = (await tx.get(orderRef)).data();
@@ -539,9 +629,15 @@ export async function applyUberReturnStatus(orderRef: DocRef, returnId: string, 
       'delivery.uberReturn.status': uberStatus,
       'delivery.uberReturn.updatedAt': new Date().toISOString(),
       updatedAt: FieldValue.serverTimestamp(),
-      ...timelineNoPedido(tx, orderRef, { status: cur.status, at: new Date().toISOString(), note: RETURN_NOTE[uberStatus] }),
+      ...timelineNoPedido(tx, orderRef, {
+        status: cur.status,
+        at: new Date().toISOString(),
+        note: RETURN_NOTE[uberStatus],
+      }),
     };
-    if (trackingUrl && /^https:\/\//.test(trackingUrl)) update['delivery.uberReturn.trackingUrl'] = trackingUrl.slice(0, 300);
+    if (trackingUrl && /^https:\/\//.test(trackingUrl)) {
+      update['delivery.uberReturn.trackingUrl'] = trackingUrl.slice(0, 300);
+    }
     if (uberStatus === 'delivered') update['delivery.uberReturn.deliveredAt'] = new Date().toISOString();
     tx.update(orderRef, update);
     return cur;
@@ -549,13 +645,24 @@ export async function applyUberReturnStatus(orderRef: DocRef, returnId: string, 
   if (!order) return false;
 
   if (uberStatus === 'delivered' || uberStatus === 'canceled') {
-    const items = summarizeOrderItems((order.items ?? []) as { productName: string; quantity: number }[]);
+    const items = summarizeOrderItems((order.items ?? []) as Array<{ productName: string; quantity: number }>);
     const title = uberStatus === 'delivered' ? 'Pacote voltou para a loja 📦' : 'Volta do pacote cancelada ⚠️';
-    const body = uberStatus === 'delivered'
-      ? `${items} chegou de volta. Combine uma nova entrega com o cliente.`
-      : `A Uber cancelou a volta de ${items}. Fale com o suporte da Uber para saber onde está o pacote.`;
-    await notifySeller({ title, body, url: `/painel/pedidos/${orderRef.id}`, data: { orderId: orderRef.id, event: `uber_return_${uberStatus}` } });
-    await notifyInApp({ type: 'uber_problem', message: `${title}: ${body}`, orderId: orderRef.id, url: `/painel/pedidos/${orderRef.id}` });
+    const body =
+      uberStatus === 'delivered'
+        ? `${items} chegou de volta. Combine uma nova entrega com o cliente.`
+        : `A Uber cancelou a volta de ${items}. Fale com o suporte da Uber para saber onde está o pacote.`;
+    await notifySeller({
+      title,
+      body,
+      url: `/painel/pedidos/${orderRef.id}`,
+      data: { orderId: orderRef.id, event: `uber_return_${uberStatus}` },
+    });
+    await notifyInApp({
+      type: 'uber_problem',
+      message: `${title}: ${body}`,
+      orderId: orderRef.id,
+      url: `/painel/pedidos/${orderRef.id}`,
+    });
   }
   if (uberStatus === 'delivered') await reconcileUberFees(orderRef);
   return true;
@@ -611,7 +718,12 @@ export async function reconcileUberFees(orderRef: DocRef): Promise<void> {
       const [o, c] = await Promise.all([tx.get(orderRef), tx.get(custos)]);
       const cur = comCustosInternos(o.data()?.delivery, c.data() as CustosInternos | undefined);
       if ('uberFeeCheckedFor' in update && cur.uberFeeCheckedFor === mainId) return false;
-      if ('uberReturnFees' in update && (cur.uberReturn?.id !== ret?.id || typeof cur.uberReturn?.feeCents === 'number')) return false;
+      if (
+        'uberReturnFees' in update &&
+        (cur.uberReturn?.id !== ret?.id || typeof cur.uberReturn?.feeCents === 'number')
+      ) {
+        return false;
+      }
       // Custos ficam fora do pedido, que o cliente lê (lib/orders/custosInternos.ts).
       tx.set(custos, update, { merge: true });
       return true;

@@ -11,13 +11,21 @@
  */
 type PasswordCheck = 'ok' | 'wrong' | 'disabled' | 'unavailable';
 
-const WRONG = new Set(['INVALID_LOGIN_CREDENTIALS', 'INVALID_PASSWORD', 'EMAIL_NOT_FOUND', 'INVALID_EMAIL', 'MISSING_PASSWORD']);
+const WRONG = new Set([
+  'INVALID_LOGIN_CREDENTIALS',
+  'INVALID_PASSWORD',
+  'EMAIL_NOT_FOUND',
+  'INVALID_EMAIL',
+  'MISSING_PASSWORD',
+]);
 
 export async function checkPasswordServerSide(email: string, password: string): Promise<PasswordCheck> {
   const key = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!key) return 'unavailable';
   const emulator = process.env.FIREBASE_AUTH_EMULATOR_HOST;
-  const base = emulator ? `http://${emulator}/identitytoolkit.googleapis.com` : 'https://identitytoolkit.googleapis.com';
+  const base = emulator
+    ? `http://${emulator}/identitytoolkit.googleapis.com`
+    : 'https://identitytoolkit.googleapis.com';
   try {
     const res = await fetch(`${base}/v1/accounts:signInWithPassword?key=${encodeURIComponent(key)}`, {
       method: 'POST',
@@ -26,7 +34,7 @@ export async function checkPasswordServerSide(email: string, password: string): 
       signal: AbortSignal.timeout(8000),
     });
     if (res.ok) return 'ok';
-    const body = await res.json().catch(() => null) as { error?: { message?: unknown } } | null;
+    const body = (await res.json().catch(() => null)) as { error?: { message?: unknown } } | null;
     // "TOO_MANY_ATTEMPTS_TRY_LATER : Access to this account..." vem com texto depois do código.
     const code = String(body?.error?.message ?? '').split(/[\s:]/)[0];
     if (WRONG.has(code)) return 'wrong';

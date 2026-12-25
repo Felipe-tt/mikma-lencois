@@ -1,6 +1,7 @@
 'use client';
 
 import { getMessaging, getToken, deleteToken, isSupported } from 'firebase/messaging';
+
 import app from '@/lib/firebase/client';
 import { readLocal, writeLocal } from '@/lib/safeStorage';
 
@@ -12,8 +13,7 @@ import { readLocal, writeLocal } from '@/lib/safeStorage';
 export const PUSH_OFF_KEY = 'mikma_push_off_logout';
 
 type PushEnableResult =
-  | { ok: true }
-  | { ok: false; reason: 'unsupported' | 'permission_denied' | 'no_token' | 'error'; detail?: unknown };
+  { ok: true } | { ok: false; reason: 'unsupported' | 'permission_denied' | 'no_token' | 'error'; detail?: unknown };
 
 /**
  * Pede permissão de notificação e registra o token FCM do vendor no backend.
@@ -56,7 +56,11 @@ export async function enablePush(getIdToken: () => Promise<string>): Promise<Pus
 
     if (!res.ok) return { ok: false, reason: 'error', detail: await res.text().catch(() => '') };
 
-    try { localStorage.removeItem(PUSH_OFF_KEY); } catch { /* sem storage */ }
+    try {
+      localStorage.removeItem(PUSH_OFF_KEY);
+    } catch {
+      /* sem storage */
+    }
     return { ok: true };
   } catch (err) {
     return { ok: false, reason: 'error', detail: err };

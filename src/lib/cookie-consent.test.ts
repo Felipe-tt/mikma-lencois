@@ -1,10 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import {
-  parseConsent,
-  trackingCookieDomains,
-  CONSENT_VERSION,
-  CONSENT_TTL_MS,
-} from './cookie-consent';
+
+import { parseConsent, trackingCookieDomains, CONSENT_VERSION, CONSENT_TTL_MS } from './cookie-consent';
 
 const NOW = 1_800_000_000_000;
 const stored = (over: Record<string, unknown> = {}) =>
@@ -42,11 +38,7 @@ describe('parseConsent', () => {
 
 describe('trackingCookieDomains', () => {
   it('lista do domínio mais específico ao mais amplo', () => {
-    expect(trackingCookieDomains('www.mikma.com.br')).toEqual([
-      '.www.mikma.com.br',
-      '.mikma.com.br',
-      '.com.br',
-    ]);
+    expect(trackingCookieDomains('www.mikma.com.br')).toEqual(['.www.mikma.com.br', '.mikma.com.br', '.com.br']);
     expect(trackingCookieDomains('mikma.com.br')).toEqual(['.mikma.com.br', '.com.br']);
   });
 
@@ -68,7 +60,9 @@ describe('recusa feita em outra aba', () => {
     vi.stubGlobal('window', win);
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => { store.set(k, v); },
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
     });
     const mod = await import('./cookie-consent');
     store.set('mikma-cookie-consent', JSON.stringify({ v: mod.CONSENT_VERSION, analytics: false, at: Date.now() }));

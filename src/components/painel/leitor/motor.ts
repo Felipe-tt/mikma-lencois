@@ -1,8 +1,8 @@
-import { Agenda, type Caixa, type Janela, inteiroPara, paraVideo, pequeno } from './janelas';
-import { criarRecorte, recorte2d, type Quadro, type Recorte } from './recorte';
+import { degrauAbaixo, dormir, Orcamento, perfilDo, type Perfil } from './aparelho';
 import { focosDoMapa, nitidez } from './atencao';
 import type { Achado, Ponto } from './detector';
-import { degrauAbaixo, dormir, Orcamento, perfilDo, type Perfil } from './aparelho';
+import { Agenda, type Caixa, type Janela, inteiroPara, paraVideo, pequeno } from './janelas';
+import { criarRecorte, recorte2d, type Quadro, type Recorte } from './recorte';
 
 /**
  * O leitor rápido, para o Chrome do Android (BarcodeDetector, que usa o ML
@@ -31,13 +31,15 @@ import { degrauAbaixo, dormir, Orcamento, perfilDo, type Perfil } from './aparel
  * - se as passadas continuam lentas, pede para a câmera descer um degrau
  *   de resolução (e de novo, se for preciso).
  */
-type Nativo = {
-  detect(src: ImageBitmapSource): Promise<Array<{ rawValue: string; cornerPoints?: Ponto[]; boundingBox?: DOMRectReadOnly }>>
-};
-export type NativoCtor = {
-  new (opts: { formats: string[] }): Nativo
-  getSupportedFormats?: () => Promise<string[]>
-};
+interface Nativo {
+  detect(
+    src: ImageBitmapSource,
+  ): Promise<Array<{ rawValue: string; cornerPoints?: Ponto[]; boundingBox?: DOMRectReadOnly }>>;
+}
+export interface NativoCtor {
+  new (opts: { formats: string[] }): Nativo;
+  getSupportedFormats?: () => Promise<string[]>;
+}
 
 /** Leitores criados (o motor usa 2 ou 3, ver acima). */
 const LEITORES = 2;
@@ -62,20 +64,33 @@ const SEGUIR_CADA_MS = 150;
 
 /** De onde vêm os quadros: o <video> da página ou os VideoFrames mandados ao worker. */
 export interface Fonte {
-  atual(): Quadro | null
+  atual(): Quadro | null;
   /** Resolve quando chega um quadro novo (ou quando a fonte para). */
-  esperar(): Promise<void>
+  esperar(): Promise<void>;
   /** Segura o quadro enquanto ele é lido; devolve quem solta. */
-  segurar(q: Quadro): () => void
+  segurar(q: Quadro): () => void;
 }
 
-export type Estatistica = {
-  passadas: number; porSegundo: number; mediaMs: number; leitores: number
-  video: string; inteiro: number; movendo: boolean; focos: number; nitidez: number; janelas: Record<string, number>
-};
+export interface Estatistica {
+  passadas: number;
+  porSegundo: number;
+  mediaMs: number;
+  leitores: number;
+  video: string;
+  inteiro: number;
+  movendo: boolean;
+  focos: number;
+  nitidez: number;
+  janelas: Record<string, number>;
+}
 
 function cantosDaCaixa(b: DOMRectReadOnly): Ponto[] {
-  return [{ x: b.left, y: b.top }, { x: b.right, y: b.top }, { x: b.right, y: b.bottom }, { x: b.left, y: b.bottom }];
+  return [
+    { x: b.left, y: b.top },
+    { x: b.right, y: b.top },
+    { x: b.right, y: b.bottom },
+    { x: b.left, y: b.bottom },
+  ];
 }
 
 function sobrepoe(a: Caixa, b: Caixa): boolean {
@@ -83,8 +98,10 @@ function sobrepoe(a: Caixa, b: Caixa): boolean {
 }
 
 function caixa(c: Ponto[]): Caixa {
-  const xs = c.map(p => p.x), ys = c.map(p => p.y);
-  const x = Math.min(...xs), y = Math.min(...ys);
+  const xs = c.map(p => p.x),
+    ys = c.map(p => p.y);
+  const x = Math.min(...xs),
+    y = Math.min(...ys);
   return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 
@@ -92,11 +109,16 @@ function caixa(c: Ponto[]): Caixa {
 export async function aquecer(Ctor: NativoCtor, n = LEITORES): Promise<Nativo[]> {
   const ds = Array.from({ length: Math.max(1, Math.min(n, LEITORES)) }, () => new Ctor({ formats: ['qr_code'] }));
   try {
-    const c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(64, 64) : Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+    const c =
+      typeof OffscreenCanvas !== 'undefined'
+        ? new OffscreenCanvas(64, 64)
+        : Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
     const bmp = await createImageBitmap(c);
     await Promise.all(ds.map(d => d.detect(bmp).catch(() => [])));
     bmp.close();
-  } catch { /* aquecer é só para ganhar tempo */ }
+  } catch {
+    /* aquecer é só para ganhar tempo */
+  }
   return ds;
 }
 
@@ -106,19 +128,27 @@ export function fonteVideo(video: HTMLVideoElement): Fonte & { parar(): void } {
   let parar = false;
   let acordar: Array<() => void> = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const rvfc = (video as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }).requestVideoFrameCallback?.bind(video);
+  const rvfc = (
+    video as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }
+  ).requestVideoFrameCallback?.bind(video);
   const novo = () => {
     if (parar) return;
     n++;
     const a = acordar;
     acordar = [];
     for (const f of a) f();
-    if (rvfc) rvfc(novo); else timer = setTimeout(novo, 33);
+    if (rvfc) rvfc(novo);
+    else timer = setTimeout(novo, 33);
   };
   novo();
   return {
-    atual: () => (video.readyState >= 2 && video.videoWidth ? { img: video, w: video.videoWidth, h: video.videoHeight, n } : null),
-    esperar: () => new Promise<void>(r => { if (parar) r(); else acordar.push(r); }),
+    atual: () =>
+      video.readyState >= 2 && video.videoWidth ? { img: video, w: video.videoWidth, h: video.videoHeight, n } : null,
+    esperar: () =>
+      new Promise<void>(r => {
+        if (parar) r();
+        else acordar.push(r);
+      }),
     segurar: () => () => undefined,
     parar() {
       parar = true;
@@ -129,16 +159,16 @@ export function fonteVideo(video: HTMLVideoElement): Fonte & { parar(): void } {
   };
 }
 
-export type OpcoesMotor = {
-  baixar?: () => void
-  movendo?: () => boolean
+export interface OpcoesMotor {
+  baixar?: () => void;
+  movendo?: () => boolean;
   /** Ponto (fração do vídeo, 0 a 1) onde a câmera deve focar. */
-  aoFocar?: (p: { x: number; y: number }) => void
+  aoFocar?: (p: { x: number; y: number }) => void;
   /** Ponto (fração do vídeo) de um QR pequeno que não lê nem focando: vale o zoom da câmera. */
-  aoAmpliar?: (p: { x: number; y: number }) => void
+  aoAmpliar?: (p: { x: number; y: number }) => void;
   /** Ritmo e limites do aparelho (aparelho.ts); sem ele, o do nível médio. */
-  perfil?: Perfil
-};
+  perfil?: Perfil;
+}
 
 export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[]) => void, opts: OpcoesMotor = {}) {
   const perfil = opts.perfil ?? perfilDo('medio');
@@ -157,7 +187,18 @@ export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[
   let feitasQuadro = -1;
   let feitas = new Set<string>();
 
-  const est: Estatistica = { passadas: 0, porSegundo: 0, mediaMs: 0, leitores: 1, video: '', inteiro: 0, movendo: false, focos: 0, nitidez: 0, janelas: {} };
+  const est: Estatistica = {
+    passadas: 0,
+    porSegundo: 0,
+    mediaMs: 0,
+    leitores: 1,
+    video: '',
+    inteiro: 0,
+    movendo: false,
+    focos: 0,
+    nitidez: 0,
+    janelas: {},
+  };
 
   // Mapa de atenção (GPU): focos onde há cara de QR ainda não lido, e a
   // nitidez do quadro (borrado de repente = celular mexendo).
@@ -174,10 +215,23 @@ export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[
     if (agora - mapaEm < MAPA_MS) return;
     mapaEm = agora;
     let dados: Uint8Array | null = null;
-    try { dados = recorte.mapa(q); } catch { dados = null; }
-    if (!dados) { focos = []; focosAntes = []; return; }
+    try {
+      dados = recorte.mapa(q);
+    } catch {
+      dados = null;
+    }
+    if (!dados) {
+      focos = [];
+      focosAntes = [];
+      return;
+    }
     while (lidosRecentes.length && agora - lidosRecentes[0].em > 600) lidosRecentes.shift();
-    const achadosMapa = focosDoMapa(dados, q.w, q.h, lidosRecentes.map(l => l.caixa));
+    const achadosMapa = focosDoMapa(
+      dados,
+      q.w,
+      q.h,
+      lidosRecentes.map(l => l.caixa),
+    );
     // Só vale foco visto em dois mapas seguidos no mesmo lugar: textura
     // (teclado, tecido) pisca de um mapa para o outro, etiqueta fica.
     const novos = achadosMapa.map(f => f.caixa);
@@ -192,11 +246,22 @@ export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[
     }
     // Foco teimoso (cara de QR que não lê): a câmera foca ali, sozinha.
     const f = focos[0];
-    if (!f || (!opts.aoFocar && !opts.aoAmpliar)) { teimoso = null; return; }
-    const cx = f.x + f.w / 2, cy = f.y + f.h / 2;
-    const perto = teimoso && Math.abs(teimoso.cx - cx) < Math.max(f.w, q.w / 40) * 1.5 && Math.abs(teimoso.cy - cy) < Math.max(f.h, q.h / 40) * 1.5;
-    if (!perto) { teimoso = { cx, cy, desde: agora }; return; }
-    teimoso!.cx = cx; teimoso!.cy = cy;
+    if (!f || (!opts.aoFocar && !opts.aoAmpliar)) {
+      teimoso = null;
+      return;
+    }
+    const cx = f.x + f.w / 2,
+      cy = f.y + f.h / 2;
+    const perto =
+      teimoso &&
+      Math.abs(teimoso.cx - cx) < Math.max(f.w, q.w / 40) * 1.5 &&
+      Math.abs(teimoso.cy - cy) < Math.max(f.h, q.h / 40) * 1.5;
+    if (!perto) {
+      teimoso = { cx, cy, desde: agora };
+      return;
+    }
+    teimoso!.cx = cx;
+    teimoso!.cy = cy;
     const idade = agora - teimoso!.desde;
     if (opts.aoFocar && idade > FOCO_TEIMOSO_MS && agora - focouEm > REFOCAR_MS) {
       focouEm = agora;
@@ -204,14 +269,22 @@ export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[
     }
     // Focou e nem assim leu: QR pequeno perto do meio pede o zoom da câmera
     // (pixels de verdade, não ampliação), por uns segundos.
-    const nx = cx / q.w, ny = cy / q.h;
-    if (opts.aoAmpliar && idade > FOCO_TEIMOSO_MS + AMPLIAR_APOS_MS && agora - ampliouEm > REAMPLIAR_MS
-      && Math.max(f.w, f.h) < q.w * 0.05 && Math.abs(nx - 0.5) < 0.22 && Math.abs(ny - 0.5) < 0.22) {
+    const nx = cx / q.w,
+      ny = cy / q.h;
+    if (
+      opts.aoAmpliar &&
+      idade > FOCO_TEIMOSO_MS + AMPLIAR_APOS_MS &&
+      agora - ampliouEm > REAMPLIAR_MS &&
+      Math.max(f.w, f.h) < q.w * 0.05 &&
+      Math.abs(nx - 0.5) < 0.22 &&
+      Math.abs(ny - 0.5) < 0.22
+    ) {
       ampliouEm = agora;
       opts.aoAmpliar({ x: nx, y: ny });
     }
   }
-  let janelaT0 = performance.now(), janelaN = 0;
+  let janelaT0 = performance.now(),
+    janelaN = 0;
   /** Largura do vídeo quando pediu para baixar: só pede de novo depois que a câmera trocou. */
   let baixouDe = 0;
   let passadasDesdeBaixar = 0;
@@ -230,12 +303,21 @@ export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[
   }
   function contarProva(agora: number) {
     if (prova.fase === 2 || leitores.length < 2) return;
-    if (!prova.t0) { prova.t0 = agora; prova.n = 0; return; }
+    if (!prova.t0) {
+      prova.t0 = agora;
+      prova.n = 0;
+      return;
+    }
     prova.n++;
     if (agora - prova.t0 < PROVA_MS) return;
-    const taxa = prova.n * 1000 / (agora - prova.t0);
-    if (prova.fase === 0) { prova = { fase: 1, t0: agora, n: 0, taxa2: taxa }; mudarAtivos(2); }
-    else { prova.fase = 2; if (taxa < prova.taxa2 * 1.25) mudarAtivos(1); }
+    const taxa = (prova.n * 1000) / (agora - prova.t0);
+    if (prova.fase === 0) {
+      prova = { fase: 1, t0: agora, n: 0, taxa2: taxa };
+      mudarAtivos(2);
+    } else {
+      prova.fase = 2;
+      if (taxa < prova.taxa2 * 1.25) mudarAtivos(1);
+    }
   }
 
   function seguir(agora: number): Array<{ chave: string; caixa: Caixa }> {
@@ -257,7 +339,10 @@ export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[
 
   /** A próxima janela ainda não lida neste quadro (ou null: todas já foram, espera o próximo). */
   function escolher(q: Quadro): Janela | null {
-    if (feitasQuadro !== q.n) { feitasQuadro = q.n; feitas = new Set(); }
+    if (feitasQuadro !== q.n) {
+      feitasQuadro = q.n;
+      feitas = new Set();
+    }
     const agora = performance.now();
     atualizarMapa(q, agora);
     const movendo = (opts.movendo?.() ?? false) || borrado;
@@ -270,7 +355,10 @@ export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[
       const j = agenda.proxima(q.w, q.h, seg, { movendo, inteiroMax, focos });
       if (!feitas.has(j.id)) {
         feitas.add(j.id);
-        if (j.id.startsWith('seguir:')) { const sg = seguidos.get(j.id.slice(7)); if (sg) sg.passadaEm = agora; }
+        if (j.id.startsWith('seguir:')) {
+          const sg = seguidos.get(j.id.slice(7));
+          if (sg) sg.passadaEm = agora;
+        }
         return j;
       }
     }
@@ -286,14 +374,23 @@ export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[
       bmp = await recorte.tirar(q, j);
       falhasRecorte = 0;
     } catch {
-      if (++falhasRecorte >= 3) { recorte.fechar(); recorte = recorte2d(); }
+      if (++falhasRecorte >= 3) {
+        recorte.fechar();
+        recorte = recorte2d();
+      }
       return performance.now() - inicio;
     } finally {
       soltar();
     }
     const t0 = performance.now();
     let r: Awaited<ReturnType<Nativo['detect']>> = [];
-    try { r = await d.detect(bmp); } catch { /* quadro ruim */ } finally { bmp.close(); }
+    try {
+      r = await d.detect(bmp);
+    } catch {
+      /* quadro ruim */
+    } finally {
+      bmp.close();
+    }
     const agora = performance.now();
     const ms = agora - t0;
     const total = agora - inicio;
@@ -302,11 +399,21 @@ export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[
     est.passadas++;
     est.mediaMs = est.mediaMs ? est.mediaMs * 0.9 + ms * 0.1 : ms;
     janelaN++;
-    if (agora - janelaT0 > 1000) { est.porSegundo = janelaN * 1000 / (agora - janelaT0); janelaT0 = agora; janelaN = 0; }
+    if (agora - janelaT0 > 1000) {
+      est.porSegundo = (janelaN * 1000) / (agora - janelaT0);
+      janelaT0 = agora;
+      janelaN = 0;
+    }
     contarProva(agora);
     orcamento.registrar(total);
     passadasDesdeBaixar++;
-    if (opts.baixar && passadasDesdeBaixar > 40 && orcamento.mediaMs > LENTO_MS && q.w !== baixouDe && degrauAbaixo(q.w, q.h)) {
+    if (
+      opts.baixar &&
+      passadasDesdeBaixar > 40 &&
+      orcamento.mediaMs > LENTO_MS &&
+      q.w !== baixouDe &&
+      degrauAbaixo(q.w, q.h)
+    ) {
       baixouDe = q.w;
       passadasDesdeBaixar = 0;
       opts.baixar();
@@ -324,8 +431,9 @@ export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[
       lidosRecentes.push({ caixa: cx, em: agora });
       if (lidosRecentes.length > 64) lidosRecentes.shift();
       if (lados.length > 64) lados.shift();
-      if (pequeno(lado, q.w, q.h)) seguidos.set(x.rawValue, { caixa: cx, em: agora, passadaEm: seguidos.get(x.rawValue)?.passadaEm ?? 0 });
-      else seguidos.delete(x.rawValue);
+      if (pequeno(lado, q.w, q.h)) {
+        seguidos.set(x.rawValue, { caixa: cx, em: agora, passadaEm: seguidos.get(x.rawValue)?.passadaEm ?? 0 });
+      } else seguidos.delete(x.rawValue);
     }
     if (achados.length) {
       const nome = j.id.startsWith('seguir:') ? 'seguir' : j.id.replace(/\d(\+?)$/, '$1');
@@ -337,11 +445,20 @@ export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[
 
   async function trabalhar(d: Nativo, i: number) {
     while (!parar) {
-      if (pausado) { await new Promise<void>(r => acordarPausa.push(r)); continue; }
-      if (i >= ativos) { await new Promise<void>(r => acordarSlots.push(r)); continue; }
+      if (pausado) {
+        await new Promise<void>(r => acordarPausa.push(r));
+        continue;
+      }
+      if (i >= ativos) {
+        await new Promise<void>(r => acordarSlots.push(r));
+        continue;
+      }
       const q = fonte.atual();
       const j = q && escolher(q);
-      if (!q || !j) { await fonte.esperar(); continue; }
+      if (!q || !j) {
+        await fonte.esperar();
+        continue;
+      }
       const ms = await passada(d, q, j);
       // Um quadro por vez e com folga: a câmera e a tela ficam com o resto.
       const espera = orcamento.espera(ms, ativos);

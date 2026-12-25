@@ -1,4 +1,7 @@
+import type { Resend } from 'resend';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { ANEXOS_POR_DIA, MAX_ATTACHMENTS_PER_EMAIL, saveInboundAttachments } from './inboundAttachments';
 
 const save = vi.fn(async (..._a: unknown[]) => undefined);
 vi.mock('@/lib/firebase/admin', () => ({
@@ -9,23 +12,30 @@ let cota = 0;
 const rateLimit = vi.fn(async (..._a: unknown[]) => cota-- > 0);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: (...a: unknown[]) => rateLimit(...a) }));
 
-import { ANEXOS_POR_DIA, MAX_ATTACHMENTS_PER_EMAIL, saveInboundAttachments } from './inboundAttachments';
-import type { Resend } from 'resend';
-
 function resendWith(list: ReturnType<typeof vi.fn>) {
   const sentList = vi.fn();
-  return { client: { emails: { attachments: { list: sentList }, receiving: { attachments: { list } } } } as unknown as Resend, sentList };
+  return {
+    client: { emails: { attachments: { list: sentList }, receiving: { attachments: { list } } } } as unknown as Resend,
+    sentList,
+  };
 }
 
 describe('saveInboundAttachments', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('<xml/>', { status: 200 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<xml/>', { status: 200 })),
+    );
   });
 
   it('lista pelo endpoint de recebidos e guarda o XML da nota no Storage', async () => {
     const list = vi.fn(async () => ({
-      data: { data: [{ filename: 'NFe123-procNFe.xml', content_type: 'application/xml', download_url: 'https://resend.test/a1' }] },
+      data: {
+        data: [
+          { filename: 'NFe123-procNFe.xml', content_type: 'application/xml', download_url: 'https://resend.test/a1' },
+        ],
+      },
     }));
     const { client, sentList } = resendWith(list);
     const r = await saveInboundAttachments(client, 'em_1', '<p>oi</p>');
@@ -33,17 +43,24 @@ describe('saveInboundAttachments', () => {
     expect(sentList).not.toHaveBeenCalled();
     expect(r.ok).toBe(true);
     expect(r.attachments).toEqual([
-      expect.objectContaining({ filename: 'NFe123-procNFe.xml', contentType: 'application/xml', isImage: false, path: expect.stringMatching(/^email-attachments\/em_1\/\d+_NFe123-procNFe\.xml$/) }),
+      expect.objectContaining({
+        filename: 'NFe123-procNFe.xml',
+        contentType: 'application/xml',
+        isImage: false,
+        path: expect.stringMatching(/^email-attachments\/em_1\/\d+_NFe123-procNFe\.xml$/),
+      }),
     ]);
     expect(save).toHaveBeenCalledTimes(1);
   });
 
   it('imagem colada no corpo não vira anexo; anexo sem nome vira "anexo"', async () => {
     const list = vi.fn(async () => ({
-      data: { data: [
-        { filename: 'foto.png', content_type: 'image/png', content_id: 'c1', download_url: 'https://resend.test/a1' },
-        { content_type: 'application/pdf', download_url: 'https://resend.test/a2' },
-      ] },
+      data: {
+        data: [
+          { filename: 'foto.png', content_type: 'image/png', content_id: 'c1', download_url: 'https://resend.test/a1' },
+          { content_type: 'application/pdf', download_url: 'https://resend.test/a2' },
+        ],
+      },
     }));
     const r = await saveInboundAttachments(resendWith(list).client, 'em_2', '<img src="data:image/png;base64,AAA">');
     expect(r.attachments.map(a => a.filename)).toEqual(['anexo']);
@@ -55,9 +72,16 @@ describe('saveInboundAttachments', () => {
     expect(r).toEqual({ ok: false, attachments: [] });
   });
 
-  const muitos = (n: number) => vi.fn(async () => ({
-    data: { data: Array.from({ length: n }, (_, i) => ({ filename: `f${i}.pdf`, content_type: 'application/pdf', download_url: `https://resend.test/${i}` })) },
-  }));
+  const muitos = (n: number) =>
+    vi.fn(async () => ({
+      data: {
+        data: Array.from({ length: n }, (_, i) => ({
+          filename: `f${i}.pdf`,
+          content_type: 'application/pdf',
+          download_url: `https://resend.test/${i}`,
+        })),
+      },
+    }));
 
   it('guarda no máximo MAX_ATTACHMENTS_PER_EMAIL anexos por e-mail', async () => {
     const r = await saveInboundAttachments(resendWith(muitos(MAX_ATTACHMENTS_PER_EMAIL + 5)).client, 'em_9', '');

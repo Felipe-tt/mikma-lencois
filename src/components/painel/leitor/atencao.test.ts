@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { MAPA_H, MAPA_W, focosDoMapa, nitidez } from './atencao';
 
 function mapa(quentes: Array<[number, number, number?]>, g = 0) {
@@ -10,7 +11,16 @@ function mapa(quentes: Array<[number, number, number?]>, g = 0) {
 
 describe('mapa de atenção', () => {
   it('junta células vizinhas num foco, em pixels do vídeo', () => {
-    const f = focosDoMapa(mapa([[10, 5], [11, 5], [10, 6], [11, 6]]), 1920, 1080);
+    const f = focosDoMapa(
+      mapa([
+        [10, 5],
+        [11, 5],
+        [10, 6],
+        [11, 6],
+      ]),
+      1920,
+      1080,
+    );
     expect(f).toHaveLength(1);
     expect(f[0].caixa).toEqual({ x: 120, y: 60, w: 24, h: 24 });
   });

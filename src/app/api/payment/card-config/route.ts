@@ -1,4 +1,5 @@
 import { NextResponse, connection } from 'next/server';
+
 import { getSettings } from '@/lib/settings';
 
 // Chave pública (pk_) do abacatepay.js, do mesmo ambiente da chave de API
@@ -11,6 +12,6 @@ export async function GET() {
   const key = (sandbox ? process.env.ABACATEPAY_SANDBOX_PUBLIC_KEY : process.env.ABACATEPAY_PUBLIC_KEY) ?? '';
   return NextResponse.json(
     { publicKey: key.startsWith('pk_') ? key : null },
-    { headers: { 'Cache-Control': 'no-store' } }
+    { headers: { 'Cache-Control': 'no-store' } },
   );
 }

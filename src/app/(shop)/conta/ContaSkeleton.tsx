@@ -23,7 +23,9 @@ export function ContaSkeleton() {
           <span className="skeleton block h-[148px] !rounded-3xl" />
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-          {[1, 2, 3, 4, 5].map(i => <span key={i} className="skeleton block h-[74px] !rounded-2xl sm:h-[86px]" />)}
+          {[1, 2, 3, 4, 5].map(i => (
+            <span key={i} className="skeleton block h-[74px] !rounded-2xl sm:h-[86px]" />
+          ))}
         </div>
       </div>
     </div>

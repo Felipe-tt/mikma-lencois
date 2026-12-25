@@ -1,42 +1,73 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ZodType } from 'zod';
+
+import { refundCharge, sendPixTransfer } from '@/lib/abacatepayApi';
+
+import { POST } from './route';
 
 type Doc = Record<string, unknown>;
 const returns: Record<string, Doc> = {};
 const orders: Record<string, Doc> = {};
-const gravados: { col: string; id: string; patch: Doc }[] = [];
+const gravados: Array<{ col: string; id: string; patch: Doc }> = [];
 const loja: Doc = {};
 const cliente = { cpf: '' };
 
-const ref = (col: string, id: string): { col: string; id: string; collection: (sub: string) => { doc: (d: string) => unknown } } =>
-  ({ col, id, collection: (sub: string) => ({ doc: (d: string) => ref(`${col}/${id}/${sub}`, d) }) });
+const ref = (
+  col: string,
+  id: string,
+): { col: string; id: string; collection: (sub: string) => { doc: (d: string) => unknown } } => ({
+  col,
+  id,
+  collection: (sub: string) => ({ doc: (d: string) => ref(`${col}/${id}/${sub}`, d) }),
+});
 const store = (col: string) => (col === 'returns' ? returns : orders);
 
 vi.mock('firebase-admin/firestore', () => ({
-  FieldValue: { serverTimestamp: () => 'TS', arrayUnion: (v: unknown) => v, increment: (n: number) => n, delete: () => undefined },
+  FieldValue: {
+    serverTimestamp: () => 'TS',
+    arrayUnion: (v: unknown) => v,
+    increment: (n: number) => n,
+    delete: () => undefined,
+  },
 }));
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {
     collection: (col: string) => ({
-      doc: (id: string) => ({ ...ref(col, id), update: async (patch: Doc) => { gravados.push({ col, id, patch }); },
-        set: async (patch: Doc) => { gravados.push({ col, id, patch }); },
-        get: async () => { const d = col === 'settings' ? loja : {}; return { get: (k: string) => d[k], data: () => d }; } }),
+      doc: (id: string) => ({
+        ...ref(col, id),
+        update: async (patch: Doc) => {
+          gravados.push({ col, id, patch });
+        },
+        set: async (patch: Doc) => {
+          gravados.push({ col, id, patch });
+        },
+        get: async () => {
+          const d = col === 'settings' ? loja : {};
+          return { get: (k: string) => d[k], data: () => d };
+        },
+      }),
       where: (_f: string, _op: string, v: unknown) => ({ query: { col, orderId: v } }),
     }),
-    runTransaction: async <T,>(fn: (tx: unknown) => Promise<T>) => fn({
-      get: async (r: { col?: string; id?: string; query?: { col: string; orderId: unknown } }) => {
-        if (r.query) {
-          const docs = Object.entries(store(r.query.col)).filter(([, d]) => d.orderId === r.query!.orderId)
-            .map(([id, d]) => ({ id, data: () => d }));
-          return { docs };
-        }
-        const d = store(r.col!)[r.id!];
-        return { exists: !!d, id: r.id, data: () => d, get: (k: string) => d?.[k] };
-      },
-      update: (r: { col: string; id: string }, patch: Doc) => { gravados.push({ col: r.col, id: r.id, patch }); },
-      set: (r: { col: string; id: string }, patch: Doc) => { gravados.push({ col: r.col, id: r.id, patch }); },
-    }),
+    runTransaction: async <T>(fn: (tx: unknown) => Promise<T>) =>
+      fn({
+        get: async (r: { col?: string; id?: string; query?: { col: string; orderId: unknown } }) => {
+          if (r.query) {
+            const docs = Object.entries(store(r.query.col))
+              .filter(([, d]) => d.orderId === r.query!.orderId)
+              .map(([id, d]) => ({ id, data: () => d }));
+            return { docs };
+          }
+          const d = store(r.col!)[r.id!];
+          return { exists: !!d, id: r.id, data: () => d, get: (k: string) => d?.[k] };
+        },
+        update: (r: { col: string; id: string }, patch: Doc) => {
+          gravados.push({ col: r.col, id: r.id, patch });
+        },
+        set: (r: { col: string; id: string }, patch: Doc) => {
+          gravados.push({ col: r.col, id: r.id, patch });
+        },
+      }),
   },
 }));
 vi.mock('@/lib/security', () => ({
@@ -54,30 +85,42 @@ vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderRefunded: vi.fn(async 
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 
-import { POST } from './route';
-import { refundCharge, sendPixTransfer } from '@/lib/abacatepayApi';
-
 const devolucao = (extra: Doc = {}) => ({
-  orderId: 'o1', type: 'devolucao', status: 'concluida', items: [{ sku: 'a', quantity: 1 }], ...extra,
+  orderId: 'o1',
+  type: 'devolucao',
+  status: 'concluida',
+  items: [{ sku: 'a', quantity: 1 }],
+  ...extra,
 });
-const pedir = (id: string) => POST(
-  new NextRequest(`http://x/api/painel/trocas/${id}/estorno`, { method: 'POST', body: JSON.stringify({ modo: 'fora' }) }),
-  { params: Promise.resolve({ returnId: id }) },
-);
+const pedir = (id: string) =>
+  POST(
+    new NextRequest(`http://x/api/painel/trocas/${id}/estorno`, {
+      method: 'POST',
+      body: JSON.stringify({ modo: 'fora' }),
+    }),
+    { params: Promise.resolve({ returnId: id }) },
+  );
 
 describe('POST /api/painel/trocas/[returnId]/estorno: teto por pedido', () => {
   beforeEach(() => {
     for (const k of Object.keys(returns)) delete returns[k];
     for (const k of Object.keys(orders)) delete orders[k];
     gravados.length = 0;
-    orders.o1 = { totalCents: 10000, status: 'delivered', items: [{ sku: 'a', quantity: 1, unitPrice: 10000 }], payment: { paidAt: 'x' } };
+    orders.o1 = {
+      totalCents: 10000,
+      status: 'delivered',
+      items: [{ sku: 'a', quantity: 1, unitPrice: 10000 }],
+      payment: { paidAt: 'x' },
+    };
   });
 
   it('primeira devolução do pedido: devolve', async () => {
     returns.r1 = devolucao();
     const res = await pedir('r1');
     expect(res.status).toBe(200);
-    expect(gravados.some(g => g.id === 'r1' && (g.patch.estorno as { status?: string })?.status === 'feito')).toBe(true);
+    expect(gravados.some(g => g.id === 'r1' && (g.patch.estorno as { status?: string })?.status === 'feito')).toBe(
+      true,
+    );
   });
 
   it('outra devolução do pedido inteiro já devolvida: barra no servidor', async () => {
@@ -96,19 +139,31 @@ describe('POST /api/painel/trocas/[returnId]/estorno: teto por pedido', () => {
 });
 
 describe('POST /api/painel/trocas/[returnId]/estorno: taxa do PIX gravada pela equipe', () => {
-  const pedirPix = (id: string) => POST(
-    new NextRequest(`http://x/api/painel/trocas/${id}/estorno`, { method: 'POST', body: JSON.stringify({ modo: 'abacatepay' }) }),
-    { params: Promise.resolve({ returnId: id }) },
-  );
+  const pedirPix = (id: string) =>
+    POST(
+      new NextRequest(`http://x/api/painel/trocas/${id}/estorno`, {
+        method: 'POST',
+        body: JSON.stringify({ modo: 'abacatepay' }),
+      }),
+      { params: Promise.resolve({ returnId: id }) },
+    );
   beforeEach(() => {
     for (const k of Object.keys(returns)) delete returns[k];
     for (const k of Object.keys(loja)) delete loja[k];
     gravados.length = 0;
     cliente.cpf = '12345678909';
     vi.mocked(sendPixTransfer).mockReset();
-    vi.mocked(sendPixTransfer).mockResolvedValue({ ok: true, data: { id: 'tx1', status: 'COMPLETE', platformFee: 80 } } as never);
+    vi.mocked(sendPixTransfer).mockResolvedValue({
+      ok: true,
+      data: { id: 'tx1', status: 'COMPLETE', platformFee: 80 },
+    } as never);
     // Duas peças, volta uma: parte do pedido, sai por PIX no CPF.
-    orders.o1 = { totalCents: 10000, status: 'delivered', items: [{ sku: 'a', quantity: 2, unitPrice: 5000 }], payment: { paidAt: 'x' } };
+    orders.o1 = {
+      totalCents: 10000,
+      status: 'delivered',
+      items: [{ sku: 'a', quantity: 2, unitPrice: 5000 }],
+      payment: { paidAt: 'x' },
+    };
   });
 
   it('valor absurdo nas settings não engorda o PIX: vale a taxa da tabela', async () => {
@@ -127,12 +182,18 @@ describe('POST /api/painel/trocas/[returnId]/estorno: taxa do PIX gravada pela e
 
   it('PIX recusado: frase simples para a vendedora, detalhe no log sem o CPF', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.mocked(sendPixTransfer).mockResolvedValue({ ok: false, status: 400, error: 'Pix key 12345678909 not found' } as never);
+    vi.mocked(sendPixTransfer).mockResolvedValue({
+      ok: false,
+      status: 400,
+      error: 'Pix key 12345678909 not found',
+    } as never);
     returns.r1 = devolucao();
     const res = await pedirPix('r1');
     expect(res.status).toBe(502);
     const { error } = await res.json();
-    expect(error).toBe('O PIX para o cliente não foi enviado. Se o CPF do cliente não tiver chave PIX, devolva por fora e registre.');
+    expect(error).toBe(
+      'O PIX para o cliente não foi enviado. Se o CPF do cliente não tiver chave PIX, devolva por fora e registre.',
+    );
     expect(error).not.toMatch(/abacate|not found/i);
     const linha = String(log.mock.calls[0]);
     expect(linha).toContain('not found');
@@ -143,7 +204,12 @@ describe('POST /api/painel/trocas/[returnId]/estorno: taxa do PIX gravada pela e
   it('estorno do pedido inteiro recusado: frase simples, detalhe no log', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(refundCharge).mockResolvedValue({ ok: false, status: 400, error: 'Charge already refunded' } as never);
-    orders.o1 = { totalCents: 10000, status: 'delivered', items: [{ sku: 'a', quantity: 1, unitPrice: 10000 }], payment: { method: 'pix', txId: 'pix_1', paidAt: 'x' } };
+    orders.o1 = {
+      totalCents: 10000,
+      status: 'delivered',
+      items: [{ sku: 'a', quantity: 1, unitPrice: 10000 }],
+      payment: { method: 'pix', txId: 'pix_1', paidAt: 'x' },
+    };
     returns.r1 = devolucao();
     const res = await pedirPix('r1');
     expect(res.status).toBe(502);

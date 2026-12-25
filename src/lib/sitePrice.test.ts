@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { normalizeRule, sitePriceCents } from './sitePrice';
 
 describe('sitePriceCents', () => {

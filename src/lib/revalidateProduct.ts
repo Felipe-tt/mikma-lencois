@@ -12,5 +12,7 @@ export function revalidateProduct(id: string) {
     revalidatePath('/');
     revalidatePath('/produtos');
     revalidatePath(`/produtos/${id}`);
-  } catch { /* best-effort: o ISR atualiza sozinho depois */ }
+  } catch {
+    /* best-effort: o ISR atualiza sozinho depois */
+  }
 }

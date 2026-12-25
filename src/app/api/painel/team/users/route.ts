@@ -1,6 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
 import type { UserRecord } from 'firebase-admin/auth';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
 import { adminAuth } from '@/lib/firebase/admin';
 import { requireAdmin, limitPerMinute } from '@/lib/security';
 
@@ -22,7 +24,7 @@ function toResult(u: UserRecord) {
     email: u.email ?? null,
     displayName: u.displayName ?? null,
     photoURL: u.photoURL ?? null,
-    role: ((u.customClaims as { role?: string } | undefined)?.role) ?? 'buyer',
+    role: (u.customClaims as { role?: string } | undefined)?.role ?? 'buyer',
   };
 }
 
@@ -58,5 +60,9 @@ export async function GET(req: NextRequest) {
     if (!pageToken) break;
   }
 
-  return NextResponse.json({ users: found.map(toResult), scanned, truncated: !!pageToken && found.length < MAX_RESULTS });
+  return NextResponse.json({
+    users: found.map(toResult),
+    scanned,
+    truncated: !!pageToken && found.length < MAX_RESULTS,
+  });
 }

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
 import { loadCatalog, resetCatalogCache } from './catalogClient';
 
 const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as Response;
@@ -17,7 +18,8 @@ describe('loadCatalog', () => {
   });
 
   it('falha não fica em cache: a próxima chamada tenta de novo', async () => {
-    const f = vi.fn()
+    const f = vi
+      .fn()
       .mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({}) } as Response)
       .mockResolvedValueOnce(ok({ products: [{ id: 'p2' }] }));
     await expect(loadCatalog(f as unknown as typeof fetch)).rejects.toThrow();

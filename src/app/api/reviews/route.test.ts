@@ -1,5 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { apiReq, read, resetDb, seed, paths } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
+import { publicReviewId } from '@/lib/reviews';
+
+import { DELETE, POST } from './route';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -10,11 +16,6 @@ vi.mock('@/lib/auth/loginTicket', () => ({
 }));
 const revalidateTag = vi.fn();
 vi.mock('next/cache', () => ({ revalidateTag: (...a: unknown[]) => revalidateTag(...a) }));
-
-import { apiReq, read, resetDb, seed, paths } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
-import { publicReviewId } from '@/lib/reviews';
-import { DELETE, POST } from './route';
 
 const post = (body: unknown, token: string | null = 'cliente') => POST(apiReq('/api/reviews', { token, body }));
 const del = (id: string | null, token: string | null = 'vendedor') =>
@@ -28,7 +29,11 @@ describe('POST /api/reviews', () => {
     trusted = true;
     vi.mocked(rateLimit).mockResolvedValue(true);
     revalidateTag.mockClear();
-    seed('orders/pedido1', { userId: 'cliente1', status: 'delivered', items: [{ productId: 'lencol1' }, { productId: 'fronha1' }] });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'delivered',
+      items: [{ productId: 'lencol1' }, { productId: 'fronha1' }],
+    });
   });
 
   it('sem login: 401', async () => {
@@ -78,7 +83,12 @@ describe('POST /api/reviews', () => {
     const json = await res.json();
     expect(json).toEqual({ id: publicReviewId('pedido1_lencol1'), userName: 'Maria S.' });
     expect(read('reviews/pedido1_lencol1')).toMatchObject({
-      productId: 'lencol1', orderId: 'pedido1', userId: 'cliente1', userName: 'Maria S.', rating: 5, comment: 'Muito bom',
+      productId: 'lencol1',
+      orderId: 'pedido1',
+      userId: 'cliente1',
+      userName: 'Maria S.',
+      rating: 5,
+      comment: 'Muito bom',
     });
     expect(revalidateTag).toHaveBeenCalledWith('avaliacoes-lencol1', { expire: 0 });
   });
@@ -134,7 +144,7 @@ describe('DELETE /api/reviews', () => {
     expect((await del(null)).status).toBe(400);
   });
 
-  it.each(['a/b', 'reviews/pedido1_lencol1', '.', '..', '__x__'])('id inválido (%s): 400', async (id) => {
+  it.each(['a/b', 'reviews/pedido1_lencol1', '.', '..', '__x__'])('id inválido (%s): 400', async id => {
     expect((await del(id)).status).toBe(400);
     expect(read('reviews/pedido1_lencol1')).toBeDefined();
   });

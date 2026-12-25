@@ -12,11 +12,17 @@ import { appendFileSync } from 'node:fs';
 
 const ID = process.env.MERCHANT_ID;
 const TOKEN = process.env.MERCHANT_TOKEN;
-if (!ID || !TOKEN) { console.error('Faltam MERCHANT_ID e MERCHANT_TOKEN.'); process.exit(2); }
+if (!ID || !TOKEN) {
+  console.error('Faltam MERCHANT_ID e MERCHANT_TOKEN.');
+  process.exit(2);
+}
 const API = 'https://merchantapi.googleapis.com';
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 const out = [];
-const say = (line = '') => { console.log(line); out.push(line); };
+const say = (line = '') => {
+  console.log(line);
+  out.push(line);
+};
 
 async function call(method, path, body) {
   const res = await fetch(`${API}${path}`, {
@@ -26,7 +32,11 @@ async function call(method, path, body) {
   });
   const text = await res.text();
   let json = {};
-  try { json = text ? JSON.parse(text) : {}; } catch { json = { raw: text.slice(0, 500) }; }
+  try {
+    json = text ? JSON.parse(text) : {};
+  } catch {
+    json = { raw: text.slice(0, 500) };
+  }
   return { ok: res.ok, status: res.status, json };
 }
 
@@ -34,7 +44,9 @@ async function call(method, path, body) {
 const reg = await call('POST', `/accounts/v1/accounts/${ID}/developerRegistration:registerGcp`, {});
 if (reg.ok) say('Projeto registrado na conta do Merchant Center.');
 else if (/already/i.test(JSON.stringify(reg.json))) say('Projeto já registrado na conta.');
-else say(`Registro do projeto: HTTP ${reg.status} ${JSON.stringify(reg.json.error?.message ?? reg.json).slice(0, 300)}`);
+else {
+  say(`Registro do projeto: HTTP ${reg.status} ${JSON.stringify(reg.json.error?.message ?? reg.json).slice(0, 300)}`);
+}
 
 // 2. Avisos da conta (ex.: site não verificado, política de frete).
 const issues = await call('GET', `/accounts/v1/accounts/${ID}/issues?pageSize=100&languageCode=pt-BR`);
@@ -42,15 +54,25 @@ say('');
 say('## Avisos da conta');
 if (!issues.ok) say(`Não deu para ler (HTTP ${issues.status}): ${issues.json.error?.message ?? ''}`);
 else if (!issues.json.accountIssues?.length) say('Nenhum aviso.');
-else for (const i of issues.json.accountIssues) say(`- [${i.severity ?? '?'}] ${i.title}${i.detail ? `: ${i.detail}` : ''}`);
+else {
+  for (const i of issues.json.accountIssues) {
+    say(`- [${i.severity ?? '?'}] ${i.title}${i.detail ? `: ${i.detail}` : ''}`);
+  }
+}
 
 // 3. Produtos, com status por destino e problemas.
 const products = [];
 let pageToken = '';
 let failed = null;
 do {
-  const r = await call('GET', `/products/v1/accounts/${ID}/products?pageSize=250${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`);
-  if (!r.ok) { failed = r; break; }
+  const r = await call(
+    'GET',
+    `/products/v1/accounts/${ID}/products?pageSize=250${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`,
+  );
+  if (!r.ok) {
+    failed = r;
+    break;
+  }
   products.push(...(r.json.products ?? []));
   pageToken = r.json.nextPageToken ?? '';
 } while (pageToken);
@@ -64,8 +86,11 @@ if (failed) {
   const byIssue = new Map();
   for (const p of products) {
     const dest = p.productStatus?.destinationStatuses ?? [];
-    const state = dest.some(d => d.disapprovedCountries?.length) ? 'reprovado'
-      : dest.some(d => d.approvedCountries?.length) ? 'aprovado' : 'pendente';
+    const state = dest.some(d => d.disapprovedCountries?.length)
+      ? 'reprovado'
+      : dest.some(d => d.approvedCountries?.length)
+        ? 'aprovado'
+        : 'pendente';
     count[state]++;
     for (const i of p.productStatus?.itemLevelIssues ?? []) {
       const key = `[${i.severity ?? '?'}] ${i.description ?? i.code}${i.attribute ? ` (campo ${i.attribute})` : ''}`;
@@ -75,7 +100,9 @@ if (failed) {
       byIssue.set(key, e);
     }
   }
-  say(`${products.length} produtos: ${count.aprovado} aprovados, ${count.pendente} em análise, ${count.reprovado} reprovados.`);
+  say(
+    `${products.length} produtos: ${count.aprovado} aprovados, ${count.pendente} em análise, ${count.reprovado} reprovados.`,
+  );
   say('');
   say('## Problemas nos produtos');
   if (!byIssue.size) say('Nenhum.');

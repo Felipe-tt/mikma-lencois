@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Doc = Record<string, unknown>;
 const orders: Record<string, Doc> = {};
@@ -11,7 +11,9 @@ function ref(id: string) {
   return {
     id,
     get: async () => ({ exists: !!orders[id], data: () => orders[id] }),
-    update: async (v: Doc) => { orders[id] = { ...orders[id], ...v }; },
+    update: async (v: Doc) => {
+      orders[id] = { ...orders[id], ...v };
+    },
   };
 }
 
@@ -27,13 +29,16 @@ vi.mock('@/lib/firebase/admin', () => ({
           return { docs };
         },
       }),
-      doc: (id: string) => (col === 'orders' ? ref(id) : { get: async () => ({ data: () => ({ email: `${id}@x.com`, name: 'Ana' }) }) }),
+      doc: (id: string) =>
+        col === 'orders' ? ref(id) : { get: async () => ({ data: () => ({ email: `${id}@x.com`, name: 'Ana' }) }) },
     }),
     runTransaction: async (fn: (tx: unknown) => Promise<unknown>) => {
-      const writes: [string, Doc][] = [];
+      const writes: Array<[string, Doc]> = [];
       const out = await fn({
         get: async (r: { id: string }) => ({ exists: !!orders[r.id], data: () => orders[r.id] }),
-        update: (r: { id: string }, v: Doc) => { writes.push([r.id, v]); },
+        update: (r: { id: string }, v: Doc) => {
+          writes.push([r.id, v]);
+        },
       });
       for (const [id, v] of writes) orders[id] = { ...orders[id], ...v };
       return out;
@@ -47,11 +52,18 @@ vi.mock('firebase-admin/firestore', () => ({
 vi.mock('@/lib/cronAuth', () => ({ cronUnauthorized: () => null }));
 vi.mock('@/lib/orders/syncPayment', () => ({ syncOrderPayment: async () => 'pending' }));
 vi.mock('@/lib/orders/replacedOrder', () => ({ paidReplacement: async () => null }));
-vi.mock('@/lib/orders/releaseReservation', () => ({ NO_RELEASE: () => {}, prepareReservationRelease: async () => () => {} }));
+vi.mock('@/lib/orders/releaseReservation', () => ({
+  NO_RELEASE: () => {},
+  prepareReservationRelease: async () => () => {},
+}));
 vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse: async () => {} }));
 vi.mock('@/lib/abacatepayApi', () => ({ archiveOrderProduct: async () => {} }));
 vi.mock('@/lib/guestAccess', () => ({ GUEST_EMAIL_LINK_TTL_MS: 1, guestOrderLink: () => undefined }));
-vi.mock('@/lib/email', () => ({ sendEmail: async (m: { to: string; subject: string }) => { sent.push(m.subject); } }));
+vi.mock('@/lib/email', () => ({
+  sendEmail: async (m: { to: string; subject: string }) => {
+    sent.push(m.subject);
+  },
+}));
 vi.mock('@/lib/email/orderStatusEmails', () => ({
   buildCancelled: () => ({ subject: 'cancelado', text: '', html: '' }),
   buildPaymentReminder: () => ({ subject: 'lembrete', text: '', html: '' }),

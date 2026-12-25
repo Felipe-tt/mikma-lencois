@@ -10,7 +10,14 @@ import jsQR from 'jsqr';
  * recortado; sem OffscreenCanvas no worker, os pixels prontos (RGBA).
  * Devolve o texto e os quatro cantos do código, em pixels da janela.
  */
-type Recorte = { x: number; y: number; w: number; h: number; ow: number; oh: number };
+interface Recorte {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  ow: number;
+  oh: number;
+}
 type Pedido =
   | { id: number; quadro: VideoFrame; j: Recorte }
   | { id: number; bitmap: ImageBitmap }
@@ -37,26 +44,48 @@ self.onmessage = (e: MessageEvent<Pedido>) => {
   let achado = null;
   let semCanvas = false;
   try {
-    let dados: Uint8ClampedArray | null = null, w = 0, h = 0;
+    let dados: Uint8ClampedArray | null = null,
+      w = 0,
+      h = 0;
     if ('quadro' in m) {
       let img: ImageData | null = null;
-      try { img = pixelsDo(m.quadro, m.j); } catch { img = null; } finally { m.quadro.close(); }
-      w = m.j.ow; h = m.j.oh;
-      if (img) dados = img.data; else semCanvas = true;
+      try {
+        img = pixelsDo(m.quadro, m.j);
+      } catch {
+        img = null;
+      } finally {
+        m.quadro.close();
+      }
+      w = m.j.ow;
+      h = m.j.oh;
+      if (img) dados = img.data;
+      else semCanvas = true;
     } else if ('bitmap' in m) {
       const b = m.bitmap;
       let img: ImageData | null = null;
-      try { img = pixelsDo(b, { x: 0, y: 0, w: b.width, h: b.height, ow: b.width, oh: b.height }); } catch { img = null; } finally { b.close(); }
-      w = b.width; h = b.height;
-      if (img) dados = img.data; else semCanvas = true;
+      try {
+        img = pixelsDo(b, { x: 0, y: 0, w: b.width, h: b.height, ow: b.width, oh: b.height });
+      } catch {
+        img = null;
+      } finally {
+        b.close();
+      }
+      w = b.width;
+      h = b.height;
+      if (img) dados = img.data;
+      else semCanvas = true;
     } else {
-      dados = new Uint8ClampedArray(m.pixels); w = m.largura; h = m.altura;
+      dados = new Uint8ClampedArray(m.pixels);
+      w = m.largura;
+      h = m.altura;
     }
     const r = dados ? jsQR(dados, w, h, { inversionAttempts: 'dontInvert' }) : null;
     if (r?.data) {
       const l = r.location;
       achado = { texto: r.data, cantos: [l.topLeftCorner, l.topRightCorner, l.bottomRightCorner, l.bottomLeftCorner] };
     }
-  } catch { /* quadro ruim: responde vazio */ }
+  } catch {
+    /* quadro ruim: responde vazio */
+  }
   (self as unknown as Worker).postMessage({ id: m.id, achado, semCanvas });
 };

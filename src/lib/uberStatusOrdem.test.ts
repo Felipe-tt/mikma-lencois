@@ -21,11 +21,18 @@ const ORDER = 'orders/o1';
 const ref = () => adminDb.collection('orders').doc('o1') as unknown as FirebaseFirestore.DocumentReference;
 const delivery = () => read(ORDER)?.delivery as Record<string, unknown>;
 
-beforeEach(() => { resetDb(); vi.clearAllMocks(); });
+beforeEach(() => {
+  resetDb();
+  vi.clearAllMocks();
+});
 
 describe('ordem dos status da corrida', () => {
   it('depois da coleta, status anterior atrasado é ignorado', async () => {
-    seed(ORDER, { status: 'shipped', items: [], delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1', uberLastStatus: 'dropoff' } });
+    seed(ORDER, {
+      status: 'shipped',
+      items: [],
+      delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1', uberLastStatus: 'dropoff' },
+    });
     expect(await applyUberStatus(ref(), 'del_1', 'pickup_complete')).toBe(false);
     expect(await applyUberStatus(ref(), 'del_1', 'pickup')).toBe(false);
     expect(delivery().uberLastStatus).toBe('dropoff');
@@ -35,7 +42,11 @@ describe('ordem dos status da corrida', () => {
   });
 
   it('antes da coleta, a volta para "pending" (troca de entregador) vale', async () => {
-    seed(ORDER, { status: 'shipped', items: [], delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1', uberLastStatus: 'pickup' } });
+    seed(ORDER, {
+      status: 'shipped',
+      items: [],
+      delivery: { carrier: 'uber_direct', uberDirectDeliveryId: 'del_1', uberLastStatus: 'pickup' },
+    });
     expect(await applyUberStatus(ref(), 'del_1', 'pending')).toBe(true);
     expect(delivery().uberLastStatus).toBe('pending');
   });

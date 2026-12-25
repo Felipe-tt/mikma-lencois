@@ -10,7 +10,10 @@ export function useFlash(ms: number): [on: boolean, flash: () => void, clear: ()
   const [on, setOn] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const clear = useCallback(() => { clearTimeout(timer.current); setOn(false); }, []);
+  const clear = useCallback(() => {
+    clearTimeout(timer.current);
+    setOn(false);
+  }, []);
   const flash = useCallback(() => {
     clearTimeout(timer.current);
     setOn(true);

@@ -1,14 +1,23 @@
 import { describe, expect, it } from 'vitest';
+
 import { findPendingPayments, hasValidPix, pixExpiry } from './pendingPayment';
 
 const NOW = Date.parse('2026-12-17T12:00:00Z');
 const later = new Date(NOW + 10 * 60_000).toISOString();
 const earlier = new Date(NOW - 60_000).toISOString();
 
-const pix = (id: string, expiresAt: unknown, status = 'pending_payment') =>
-  ({ id, status, totalCents: 1000, payment: { method: 'pix', pixCopyPaste: '000201', expiresAt } });
-const card = (id: string, checkoutUrl?: string, status = 'pending_payment') =>
-  ({ id, status, totalCents: 2000, payment: { method: 'card', checkoutUrl } });
+const pix = (id: string, expiresAt: unknown, status = 'pending_payment') => ({
+  id,
+  status,
+  totalCents: 1000,
+  payment: { method: 'pix', pixCopyPaste: '000201', expiresAt },
+});
+const card = (id: string, checkoutUrl?: string, status = 'pending_payment') => ({
+  id,
+  status,
+  totalCents: 2000,
+  payment: { method: 'card', checkoutUrl },
+});
 
 describe('pixExpiry', () => {
   it('lê ISO e Timestamp, e ignora lixo', () => {
@@ -40,12 +49,15 @@ describe('findPendingPayments', () => {
   });
 
   it('cartão no próprio site (sem link), cancelado ou com link estranho: nada', () => {
-    const r = findPendingPayments([
-      card('c1'),
-      card('c2', 'https://pay.example/c2', 'cancelled'),
-      card('c3', 'javascript:alert(1)'),
-      pix('p1', earlier),
-    ], NOW);
+    const r = findPendingPayments(
+      [
+        card('c1'),
+        card('c2', 'https://pay.example/c2', 'cancelled'),
+        card('c3', 'javascript:alert(1)'),
+        pix('p1', earlier),
+      ],
+      NOW,
+    );
     expect(r).toEqual({ pix: null, card: null });
   });
 

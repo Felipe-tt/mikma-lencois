@@ -1,32 +1,53 @@
-import { NextRequest, NextResponse } from 'next/server';
-import * as Sentry from '@sentry/nextjs';
-import { adminDb } from '@/lib/firebase/admin';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { randomBytes } from 'crypto';
-import { validateBody, getClientIp } from '@/lib/security';
-import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
-import { normalizeAddressKey } from '@/lib/fraudSignals';
-import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
-import { recordCardDecline } from '@/lib/orders/risk';
-import { notifySeller } from '@/lib/push/notifySeller';
-import { notifyInApp } from '@/lib/push/notifyInApp';
-import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { computeCardTotalCents, cardInstallmentTotalCents, cardMinCents, maxInstallments } from '@/lib/orderPricing';
-import { createCheckoutSchema } from './schema';
-import { isSameOrderRequest } from '@/lib/orders/sameOrder';
-import { maxReservedUnits } from '@/lib/orders/reservedUnits';
-import { quoteOrder, recentPendingOrder, deliveryFields, custosDoFrete, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
+
+import * as Sentry from '@sentry/nextjs';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abacatepayApi';
-import { providerErrorBody } from '@/lib/sentryPrivacy';
-import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
-import { returnOrigin } from './returnOrigin';
-import { pagadorDaConta } from './cpfDaConta';
-import { pagadorDoCadastro, type Pagador } from '@/lib/orders/pagador';
+import { adminDb } from '@/lib/firebase/admin';
+import { normalizeAddressKey } from '@/lib/fraudSignals';
 import { isGuestToken } from '@/lib/guestAccess';
-import { cardAddressKey, cardEnv, deleteSavedCard, lockSavedCard, saveCardFromCharge, savedCardToken, touchSavedCard, unlockSavedCard, type CardEnv } from '@/lib/savedCards';
-import { notifyCardSaved } from '@/lib/savedCardAlert';
+import { computeCardTotalCents, cardInstallmentTotalCents, cardMinCents, maxInstallments } from '@/lib/orderPricing';
+import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
+import { pagadorDoCadastro, type Pagador } from '@/lib/orders/pagador';
+import {
+  quoteOrder,
+  recentPendingOrder,
+  deliveryFields,
+  custosDoFrete,
+  pendingLimitResponse,
+  reserveStockAndCreateOrder,
+} from '@/lib/orders/placeOrder';
+import { maxReservedUnits } from '@/lib/orders/reservedUnits';
+import { recordCardDecline } from '@/lib/orders/risk';
+import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
+import { isSameOrderRequest } from '@/lib/orders/sameOrder';
+import { notifyInApp } from '@/lib/push/notifyInApp';
+import { notifySeller } from '@/lib/push/notifySeller';
+import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { requestPlace } from '@/lib/requestPlace';
+import { notifyCardSaved } from '@/lib/savedCardAlert';
+import {
+  cardAddressKey,
+  cardEnv,
+  deleteSavedCard,
+  lockSavedCard,
+  saveCardFromCharge,
+  savedCardToken,
+  touchSavedCard,
+  unlockSavedCard,
+  type CardEnv,
+} from '@/lib/savedCards';
+import { validateBody, getClientIp } from '@/lib/security';
+import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { formatCurrency } from '@/lib/utils/format';
+
+import { pagadorDaConta } from './cpfDaConta';
+import { returnOrigin } from './returnOrigin';
+import { createCheckoutSchema } from './schema';
 
 // Ver nota equivalente em create-pix/route.ts.
 
@@ -48,7 +69,15 @@ export async function POST(req: NextRequest) {
 
     const parsedBody = await validateBody(req, createCheckoutSchema);
     if (!parsedBody.ok) return parsedBody.response;
-    const { address, installments: parsedInstallments, shipping, cardToken, savedCardId, expectedTotalCents, customer } = parsedBody.data;
+    const {
+      address,
+      installments: parsedInstallments,
+      shipping,
+      cardToken,
+      savedCardId,
+      expectedTotalCents,
+      customer,
+    } = parsedBody.data;
     // Cartão salvo é coisa de conta: convidado não salva nem usa.
     const guest = isGuestToken(decoded);
     const saveCard = !!parsedBody.data.saveCard && !guest;
@@ -58,16 +87,23 @@ export async function POST(req: NextRequest) {
     // O cardToken do cartão salvo: só se for desta conta e deste ambiente.
     const saved = savedCardId && !guest ? await savedCardToken(adminDb, uid, env, savedCardId, addressKey) : null;
     if (savedCardId && !saved) {
-      return NextResponse.json({ error: 'Esse cartão não está mais salvo na sua conta. Escolha outro.', code: 'SAVED_CARD_GONE' }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Esse cartão não está mais salvo na sua conta. Escolha outro.', code: 'SAVED_CARD_GONE' },
+        { status: 404 },
+      );
     }
     // Um toque só para onde o cartão já pagou. Endereço novo: o cliente
     // digita o cartão uma vez (o banco confirma no 3DS) e o endereço fica
     // liberado. Quem roubar a sessão não manda compra para outro lugar.
     if (saved && !saved.addressKnown) {
-      return NextResponse.json({
-        error: 'Endereço novo: por segurança, digite o cartão uma vez para entregar aqui. Depois o cartão salvo fica liberado para este endereço.',
-        code: 'SAVED_CARD_NEW_ADDRESS',
-      }, { status: 409 });
+      return NextResponse.json(
+        {
+          error:
+            'Endereço novo: por segurança, digite o cartão uma vez para entregar aqui. Depois o cartão salvo fica liberado para este endereço.',
+          code: 'SAVED_CARD_NEW_ADDRESS',
+        },
+        { status: 409 },
+      );
     }
 
     const quote = await quoteOrder(uid, decoded, settings, address.cep, shipping.carrier);
@@ -87,18 +123,22 @@ export async function POST(req: NextRequest) {
     if (cardBaseCents < minCard) {
       return NextResponse.json(
         { error: `Pagamento por cartão disponível a partir de ${formatCurrency(minCard)}` },
-        { status: 422 }
+        { status: 422 },
       );
     }
     if (parsedInstallments > maxInstallments(cardBaseCents)) {
       return NextResponse.json(
         { error: `Para este valor, o parcelamento vai até ${maxInstallments(cardBaseCents)}x.` },
-        { status: 422 }
+        { status: 422 },
       );
     }
 
     // ── Total no cartão: sem juros até 3x, taxa da parcela depois ─────────────
-    const totalCents = cardInstallmentTotalCents({ productsCents, couponDiscountCents, shippingCents }, parsedInstallments, settings);
+    const totalCents = cardInstallmentTotalCents(
+      { productsCents, couponDiscountCents, shippingCents },
+      parsedInstallments,
+      settings,
+    );
     // Parte do total acima do pedido (taxa da AbacatePay e, de 4x, juros).
     const cardFeeCents = totalCents - cardBaseCents;
     const installmentCents = Math.round(totalCents / parsedInstallments);
@@ -108,7 +148,7 @@ export async function POST(req: NextRequest) {
     if (onSite && expectedTotalCents !== totalCents) {
       return NextResponse.json(
         { error: 'O valor do pedido mudou. Confira o total e tente de novo.', code: 'AMOUNT_CHANGED', totalCents },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
@@ -119,8 +159,15 @@ export async function POST(req: NextRequest) {
       const recent = await recentPendingOrder(uid, 'card');
       const existing = recent?.data;
       if (
-        recent && existing &&
-        isSameOrderRequest(existing, { items: verifiedItems, address, carrier: matchedShipping.carrier, couponCode, totalCents }) &&
+        recent &&
+        existing &&
+        isSameOrderRequest(existing, {
+          items: verifiedItems,
+          address,
+          carrier: matchedShipping.carrier,
+          couponCode,
+          totalCents,
+        }) &&
         existing.payment?.installments === parsedInstallments &&
         existing.payment?.checkoutUrl
       ) {
@@ -141,13 +188,21 @@ export async function POST(req: NextRequest) {
     // Cartão no site: nome, CPF e celular da cobrança são os do cadastro
     // (ver pagadorDaConta); o corpo só confere o CPF do token.
     const payer = onSite && customer ? pagadorDaConta(userData, customer.taxId, decoded.email) : null;
-    if (payer && !payer.ok) return NextResponse.json({ error: payer.error, code: payer.code }, { status: payer.status });
+    if (payer && !payer.ok) {
+      return NextResponse.json({ error: payer.error, code: payer.code }, { status: payer.status });
+    }
 
     // Uma cobrança por vez no cartão salvo: com o cardToken não há código
     // de uso único, e clique duplo ou duas abas cobrariam duas vezes.
     if (saved) {
-      if (!await lockSavedCard(adminDb, savedCardId!)) {
-        return NextResponse.json({ error: 'Já tem um pagamento com este cartão em andamento. Confira em Meus pedidos antes de tentar de novo.', code: 'PAYMENT_IN_PROGRESS' }, { status: 409 });
+      if (!(await lockSavedCard(adminDb, savedCardId!))) {
+        return NextResponse.json(
+          {
+            error: 'Já tem um pagamento com este cartão em andamento. Confira em Meus pedidos antes de tentar de novo.',
+            code: 'PAYMENT_IN_PROGRESS',
+          },
+          { status: 409 },
+        );
       }
       lockedCard = savedCardId!;
     }
@@ -155,36 +210,52 @@ export async function POST(req: NextRequest) {
     const orderId = `ord_${randomBytes(8).toString('hex')}`;
     const orderRef = adminDb.collection('orders').doc(orderId);
     const now = new Date().toISOString();
-    const reserveError = await reserveStockAndCreateOrder({ uid, cart, coupon, orderRef, custos: custosDoFrete(shippingChoice), maxReservedUnits: maxReservedUnits(settings.maxReservedUnitsPerCustomer), order: {
-      userId: uid,
-      customerName,
-      customerEmail,
-      items: verifiedItems,
-      address,
-      status: 'pending_payment',
-      productsCents,
-      shippingCents,
-      discountCents: couponDiscountCents,
-      couponDiscountCents,
-      ...(couponCode ? { couponCode } : {}),
-      totalCents,
-      clientIp: ip,
-      addressKey: normalizeAddressKey(address),
-      payment: {
-        method: 'card',
-        installments: parsedInstallments,
-        installmentCents,
-        ...(cardFeeCents > 0 ? { cardFeeCents } : {}),
-        abacateSandbox,
+    const reserveError = await reserveStockAndCreateOrder({
+      uid,
+      cart,
+      coupon,
+      orderRef,
+      custos: custosDoFrete(shippingChoice),
+      maxReservedUnits: maxReservedUnits(settings.maxReservedUnitsPerCustomer),
+      order: {
+        userId: uid,
+        customerName,
+        customerEmail,
+        items: verifiedItems,
+        address,
+        status: 'pending_payment',
+        productsCents,
+        shippingCents,
+        discountCents: couponDiscountCents,
+        couponDiscountCents,
+        ...(couponCode ? { couponCode } : {}),
+        totalCents,
+        clientIp: ip,
+        addressKey: normalizeAddressKey(address),
+        payment: {
+          method: 'card',
+          installments: parsedInstallments,
+          installmentCents,
+          ...(cardFeeCents > 0 ? { cardFeeCents } : {}),
+          abacateSandbox,
+        },
+        ...deliveryFields(shippingChoice),
+        timeline: [
+          { status: 'created', at: now, note: 'Pedido criado' },
+          {
+            status: 'payment_initiated',
+            at: now,
+            note: saved
+              ? `Cartão salvo ${saved.card.brand} final ${saved.card.lastFour} (${parsedInstallments}x)`
+              : cardToken
+                ? `Cartão no site (${parsedInstallments}x)`
+                : `Checkout cartão iniciado (${parsedInstallments}x)`,
+          },
+        ],
+        createdAt: now,
+        updatedAt: now,
       },
-      ...deliveryFields(shippingChoice),
-      timeline: [
-        { status: 'created', at: now, note: 'Pedido criado' },
-        { status: 'payment_initiated', at: now, note: saved ? `Cartão salvo ${saved.card.brand} final ${saved.card.lastFour} (${parsedInstallments}x)` : cardToken ? `Cartão no site (${parsedInstallments}x)` : `Checkout cartão iniciado (${parsedInstallments}x)` },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    } });
+    });
     if (reserveError) {
       if (lockedCard) await unlockSavedCard(adminDb, lockedCard);
       return reserveError;
@@ -195,31 +266,41 @@ export async function POST(req: NextRequest) {
     // Best-effort: nunca deve bloquear ou falhar o checkout do cliente.
     // IMPORTANTE: await de propósito, ver nota em create-pix/route.ts
     // sobre CPU throttling do Cloud Run em chamadas fire-and-forget.
-    if (!onSite) await notifySeller({
-      title: 'Pagamento iniciado',
-      body: `${summarizeOrderItems(verifiedItems)} · R$ ${(totalCents / 100).toFixed(2)} · ${matchedShipping.label}`,
-      url: `/painel/pedidos/${orderId}`,
-      data: { orderId, event: 'payment_initiated' },
-    });
-    if (!onSite) await notifyInApp({
-      type: 'payment_initiated',
-      message: `Checkout de cartão iniciado: ${summarizeOrderItems(verifiedItems)} · R$ ${(totalCents / 100).toFixed(2)}`,
-      orderId,
-      url: `/painel/pedidos/${orderId}`,
-    });
+    if (!onSite) {
+      await notifySeller({
+        title: 'Pagamento iniciado',
+        body: `${summarizeOrderItems(verifiedItems)} · R$ ${(totalCents / 100).toFixed(2)} · ${matchedShipping.label}`,
+        url: `/painel/pedidos/${orderId}`,
+        data: { orderId, event: 'payment_initiated' },
+      });
+    }
+    if (!onSite) {
+      await notifyInApp({
+        type: 'payment_initiated',
+        message: `Checkout de cartão iniciado: ${summarizeOrderItems(verifiedItems)} · R$ ${(totalCents / 100).toFixed(2)}`,
+        orderId,
+        url: `/painel/pedidos/${orderId}`,
+      });
+    }
 
     if (payer?.ok) {
       // Daqui em diante quem cuida da trava é a cobrança.
       lockedCard = null;
       return chargeCardOnSite({
-        orderId, orderRef, uid, totalCents, installments: parsedInstallments,
+        orderId,
+        orderRef,
+        uid,
+        totalCents,
+        installments: parsedInstallments,
         card: saved ? { saved: { id: savedCardId!, token: saved.token } } : { token: cardToken!, save: saveCard },
         env,
         addressKey,
-        alert: { email: ((userData.email ?? decoded.email ?? '') as string), ip, place: requestPlace(req.headers) ?? '' },
+        alert: { email: (userData.email ?? decoded.email ?? '') as string, ip, place: requestPlace(req.headers) ?? '' },
         customer: payer.pagador,
         sandbox: abacateSandbox,
-        rollback: async () => { await rollbackUnpaidOrder(orderId); },
+        rollback: async () => {
+          await rollbackUnpaidOrder(orderId);
+        },
       });
     }
 
@@ -245,7 +326,9 @@ export async function POST(req: NextRequest) {
     const productText = await productRes.text();
     // A resposta inteira só no erro: no sucesso ela traz o pedido descrito e
     // ia para o log a cada compra.
-    if (!productRes.ok) console.error('AbacatePay product status:', productRes.status, 'body:', productText.slice(0, 1000));
+    if (!productRes.ok) {
+      console.error('AbacatePay product status:', productRes.status, 'body:', productText.slice(0, 1000));
+    }
 
     const abacateProduct = productRes.ok ? parseAbacateData<{ id?: string }>(productText) : null;
     if (!abacateProduct?.id) {
@@ -307,7 +390,9 @@ export async function POST(req: NextRequest) {
 
     const checkText = await checkRes.text();
     // Idem: no sucesso a resposta pode trazer os dados do cliente.
-    if (!checkRes.ok) console.error('AbacatePay checkout status:', checkRes.status, 'body:', providerErrorBody(false, checkText));
+    if (!checkRes.ok) {
+      console.error('AbacatePay checkout status:', checkRes.status, 'body:', providerErrorBody(false, checkText));
+    }
 
     const checkout = checkRes.ok ? parseAbacateData<{ id?: string; url?: string }>(checkText) : null;
     if (!checkout?.id || !checkout.url) {
@@ -353,12 +438,22 @@ export async function POST(req: NextRequest) {
 // Mensagens da AbacatePay (docs: Criar cobrança Cartão) para o cliente.
 function cardErrorMessage(error: string): { message: string; code: string } {
   const e = error.toLowerCase();
-  if (e.includes('token')) return { code: 'TOKEN_EXPIRED', message: 'Os dados do cartão expiraram. Confira e toque em pagar de novo.' };
-  if (e.includes('amount')) return { code: 'AMOUNT_CHANGED', message: 'O valor do pedido mudou. Confira o total e tente de novo.' };
-  if (e.includes('card_transparents') || e.includes('not available')) {
-    return { code: 'UNAVAILABLE', message: 'O pagamento com cartão no site está indisponível agora. Use a página de pagamento.' };
+  if (e.includes('token')) {
+    return { code: 'TOKEN_EXPIRED', message: 'Os dados do cartão expiraram. Confira e toque em pagar de novo.' };
   }
-  return { code: 'DECLINED', message: 'Não foi possível processar o pagamento com este cartão. Confira os dados ou tente outro cartão.' };
+  if (e.includes('amount')) {
+    return { code: 'AMOUNT_CHANGED', message: 'O valor do pedido mudou. Confira o total e tente de novo.' };
+  }
+  if (e.includes('card_transparents') || e.includes('not available')) {
+    return {
+      code: 'UNAVAILABLE',
+      message: 'O pagamento com cartão no site está indisponível agora. Use a página de pagamento.',
+    };
+  }
+  return {
+    code: 'DECLINED',
+    message: 'Não foi possível processar o pagamento com este cartão. Confira os dados ou tente outro cartão.',
+  };
 }
 
 async function chargeCardOnSite(input: {
@@ -404,7 +499,11 @@ async function chargeCardOnSite(input: {
       const b = adminDb.batch();
       b.update(orderRef, {
         updatedAt: at,
-        ...timelineNoPedido(b, orderRef, { status: 'payment_processing', at, note: 'Cartão em análise: sem resposta imediata da AbacatePay' }),
+        ...timelineNoPedido(b, orderRef, {
+          status: 'payment_processing',
+          at,
+          note: 'Cartão em análise: sem resposta imediata da AbacatePay',
+        }),
       });
       await b.commit().catch(() => {});
       // A trava do cartão salvo fica até vencer: não cobrar de novo antes de saber.
@@ -416,10 +515,17 @@ async function chargeCardOnSite(input: {
     // ambiente, apagado): sai da conta para não aparecer de novo.
     if (savedCard && /card token not found/i.test(res.error)) {
       await deleteSavedCard(adminDb, input.uid, savedCard.id).catch(() => {});
-      return NextResponse.json({ error: 'Esse cartão não está mais disponível. Use outro cartão.', code: 'SAVED_CARD_GONE' }, { status: 402 });
+      return NextResponse.json(
+        { error: 'Esse cartão não está mais disponível. Use outro cartão.', code: 'SAVED_CARD_GONE' },
+        { status: 402 },
+      );
     }
     const { code, message } = savedCard
-      ? { code: 'DECLINED', message: 'O cartão salvo foi recusado (pode ter vencido, sido bloqueado ou estar sem limite). Use outro cartão.' }
+      ? {
+          code: 'DECLINED',
+          message:
+            'O cartão salvo foi recusado (pode ter vencido, sido bloqueado ou estar sem limite). Use outro cartão.',
+        }
       : cardErrorMessage(res.error);
     if (res.status === 401 || res.status === 403 || code === 'UNAVAILABLE') {
       Sentry.captureMessage('AbacatePay recusou cartão no site (configuração)', {
@@ -427,7 +533,13 @@ async function chargeCardOnSite(input: {
         tags: { route: 'create-checkout', abacatePayStatus: String(res.status) },
         extra: { orderId, error: providerErrorBody(false, res.error, 500) },
       });
-      return NextResponse.json({ error: 'O pagamento com cartão no site está indisponível agora. Use a página de pagamento.', code: 'UNAVAILABLE' }, { status: 503 });
+      return NextResponse.json(
+        {
+          error: 'O pagamento com cartão no site está indisponível agora. Use a página de pagamento.',
+          code: 'UNAVAILABLE',
+        },
+        { status: 503 },
+      );
     }
     await recordCardDecline(input.uid);
     return NextResponse.json({ error: message, code }, { status: 402 });
@@ -439,12 +551,16 @@ async function chargeCardOnSite(input: {
   // senão o cliente tenta de novo e paga duas vezes. Confirmar o pagamento
   // e o webhook não dependem deste registro (o webhook acha o pedido pelo
   // metadata.orderId).
-  await orderRef.update({
-    'payment.txId': charge.id,
-    ...(charge.brand ? { 'payment.cardBrand': String(charge.brand).slice(0, 20) } : {}),
-    ...(charge.lastFour ? { 'payment.cardLastFour': String(charge.lastFour).slice(-4) } : {}),
-    updatedAt: at,
-  }).catch(err => Sentry.captureException(err, { tags: { route: 'create-checkout', step: 'save-charge' }, extra: { orderId } }));
+  await orderRef
+    .update({
+      'payment.txId': charge.id,
+      ...(charge.brand ? { 'payment.cardBrand': String(charge.brand).slice(0, 20) } : {}),
+      ...(charge.lastFour ? { 'payment.cardLastFour': String(charge.lastFour).slice(-4) } : {}),
+      updatedAt: at,
+    })
+    .catch(err =>
+      Sentry.captureException(err, { tags: { route: 'create-checkout', step: 'save-charge' }, extra: { orderId } }),
+    );
 
   // Cobrança criada: solta a trava do salvo e marca o uso.
   if (savedCard) await touchSavedCard(adminDb, savedCard.id).catch(() => {});
@@ -455,10 +571,18 @@ async function chargeCardOnSite(input: {
   if (approved && !savedCard && charge.cardToken) {
     const save = 'save' in input.card && input.card.save;
     try {
-      const stored = await saveCardFromCharge(adminDb, input.uid, input.env, charge, { addressKey: input.addressKey, onlyExisting: !save });
+      const stored = await saveCardFromCharge(adminDb, input.uid, input.env, charge, {
+        addressKey: input.addressKey,
+        onlyExisting: !save,
+      });
       if (stored?.created && input.alert.email) {
-        await notifyCardSaved({ to: input.alert.email, brand: stored.brand, lastFour: stored.lastFour, ip: input.alert.ip, place: input.alert.place })
-          .catch(err => console.error('[create-checkout] alerta de cartão salvo falhou:', err));
+        await notifyCardSaved({
+          to: input.alert.email,
+          brand: stored.brand,
+          lastFour: stored.lastFour,
+          ip: input.alert.ip,
+          place: input.alert.place,
+        }).catch(err => console.error('[create-checkout] alerta de cartão salvo falhou:', err));
       }
     } catch (err) {
       Sentry.captureException(err, { tags: { route: 'create-checkout', step: 'save-card' }, extra: { orderId } });

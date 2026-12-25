@@ -7,11 +7,17 @@ vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: vi.fn() }));
 const { reads, resetDb, seed } = await import('@/app/api/__tests__/fakeFirestore');
 const { conferirInventario } = await import('./pecasServer');
 
-const peca = (codigo: string, status: string, orderId?: string) => seed(`pecas/${codigo}`, {
-  codigo, sku: 'p1_v1', productId: 'p1', produto: 'Jogo', variacao: 'Casal', status,
-  entrada: { em: '2026-01-01T00:00:00.000Z', por: 'Ana', lote: 'L', existente: false },
-  ...(orderId ? { pedido: { orderId, em: '2026-01-02T00:00:00.000Z', por: 'Ana' } } : {}),
-});
+const peca = (codigo: string, status: string, orderId?: string) =>
+  seed(`pecas/${codigo}`, {
+    codigo,
+    sku: 'p1_v1',
+    productId: 'p1',
+    produto: 'Jogo',
+    variacao: 'Casal',
+    status,
+    entrada: { em: '2026-01-01T00:00:00.000Z', por: 'Ana', lote: 'L', existente: false },
+    ...(orderId ? { pedido: { orderId, em: '2026-01-02T00:00:00.000Z', por: 'Ana' } } : {}),
+  });
 
 describe('conferirInventario: peças de pedidos pagos na prateleira', () => {
   beforeEach(() => {
@@ -38,7 +44,12 @@ describe('conferirInventario: peças de pedidos pagos na prateleira', () => {
 
   it('peça devolvida ao estoque não desconta do pedido', async () => {
     seed('pecas/BIPADA01', {
-      codigo: 'BIPADA01', sku: 'p1_v1', productId: 'p1', produto: 'Jogo', variacao: 'Casal', status: 'estoque',
+      codigo: 'BIPADA01',
+      sku: 'p1_v1',
+      productId: 'p1',
+      produto: 'Jogo',
+      variacao: 'Casal',
+      status: 'estoque',
       entrada: { em: '2026-01-01T00:00:00.000Z', por: 'Ana', lote: 'L', existente: false },
     });
     const r = await conferirInventario(['BIPADA01'], null);

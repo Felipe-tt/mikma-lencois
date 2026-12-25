@@ -30,17 +30,21 @@ export async function notifySeller(payload: SellerPushPayload): Promise<void> {
     // Um token por aparelho (ver pushTokens.ts): o mais recente de cada um.
     // Os outros do mesmo aparelho são "zumbis" que ainda podem ser válidos
     // e dariam notificação em dobro; saem do banco.
-    const { keep: tokens, stale: staleTokenIds } = pickLatestPerDevice(tokensSnap.docs.map((doc) => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        uid: typeof data.uid === 'string' ? data.uid : undefined,
-        device: typeof data.device === 'string' ? data.device : undefined,
-        updatedAtMs: (data.updatedAt?.toMillis?.() ?? data.createdAt?.toMillis?.() ?? 0) as number,
-      };
-    }));
+    const { keep: tokens, stale: staleTokenIds } = pickLatestPerDevice(
+      tokensSnap.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          uid: typeof data.uid === 'string' ? data.uid : undefined,
+          device: typeof data.device === 'string' ? data.device : undefined,
+          updatedAtMs: (data.updatedAt?.toMillis?.() ?? data.createdAt?.toMillis?.() ?? 0) as number,
+        };
+      }),
+    );
     if (staleTokenIds.length > 0) {
-      console.log(`[notifySeller] ignorando ${staleTokenIds.length} token(s) zumbi (mesmo aparelho) e limpando do banco`);
+      console.log(
+        `[notifySeller] ignorando ${staleTokenIds.length} token(s) zumbi (mesmo aparelho) e limpando do banco`,
+      );
       const batch = adminDb.batch();
       for (const id of staleTokenIds) batch.delete(adminDb.collection('pushTokens').doc(id));
       await batch.commit();
@@ -75,10 +79,7 @@ export async function notifySeller(payload: SellerPushPayload): Promise<void> {
       if (!r.success) {
         const code = r.error?.code ?? '';
         console.error(`[notifySeller] falha no token ${tokens[i].slice(0, 12)}...: ${code}, ${r.error?.message ?? ''}`);
-        if (
-          code === 'messaging/registration-token-not-registered' ||
-          code === 'messaging/invalid-registration-token'
-        ) {
+        if (code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token') {
           deadTokens.push(tokens[i]);
         }
       }

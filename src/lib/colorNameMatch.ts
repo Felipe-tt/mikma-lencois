@@ -13,9 +13,14 @@ const LOWER_WORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'com']);
 export function formatColorName(raw: string): string {
   const words = raw.trim().replace(/\s+/g, ' ').toLowerCase().split(' ').filter(Boolean);
   return words
-    .map((w, i) => (i > 0 && LOWER_WORDS.has(w)
-      ? w
-      : w.split('-').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join('-')))
+    .map((w, i) =>
+      i > 0 && LOWER_WORDS.has(w)
+        ? w
+        : w
+            .split('-')
+            .map(p => p.charAt(0).toUpperCase() + p.slice(1))
+            .join('-'),
+    )
     .join(' ');
 }
 
@@ -23,7 +28,8 @@ export function formatColorName(raw: string): string {
 export function colorKey(raw: string): string {
   return raw
     .toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
     .replace(/(.)\1+/g, '$1');
@@ -32,7 +38,9 @@ export function colorKey(raw: string): string {
 /** Cores ordenadas da mais parecida com o que foi digitado para a menos. */
 export function sortBySimilarity(typed: string, names: string[]): string[] {
   const key = colorKey(typed);
-  return [...names].sort((x, y) => editDistance(key, colorKey(x)) - editDistance(key, colorKey(y)) || x.localeCompare(y, 'pt-BR'));
+  return [...names].sort(
+    (x, y) => editDistance(key, colorKey(x)) - editDistance(key, colorKey(y)) || x.localeCompare(y, 'pt-BR'),
+  );
 }
 
 type ColorMatch =

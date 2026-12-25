@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { toAddress, streetLine, cityLine } from './address';
 
 describe('toAddress', () => {
@@ -9,7 +10,15 @@ describe('toAddress', () => {
   });
   it('completa campos que faltam com texto vazio', () => {
     const a = toAddress({ street: 'Rua X', city: 'Blumenau', state: 'SC', number: 12 });
-    expect(a).toEqual({ cep: '', street: 'Rua X', number: '', complement: '', neighborhood: '', city: 'Blumenau', state: 'SC' });
+    expect(a).toEqual({
+      cep: '',
+      street: 'Rua X',
+      number: '',
+      complement: '',
+      neighborhood: '',
+      city: 'Blumenau',
+      state: 'SC',
+    });
   });
   it('objeto sem nenhum campo útil vira null', () => {
     expect(toAddress({ foo: 'bar', cep: '  ' })).toBeNull();

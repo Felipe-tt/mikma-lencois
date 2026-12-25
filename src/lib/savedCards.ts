@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'crypto';
+
 import type { Firestore } from 'firebase-admin/firestore';
 
 /**
@@ -50,7 +51,11 @@ function subKey(info: string): Buffer {
   return k;
 }
 
-type TokenContext = { id: string; uid: string; env: CardEnv };
+interface TokenContext {
+  id: string;
+  uid: string;
+  env: CardEnv;
+}
 const aad = (c: TokenContext) => Buffer.from(`savedCards/${c.id}|${c.uid}|${c.env}`);
 
 /** Cifra o cardToken amarrado ao documento (id, dono e ambiente). */
@@ -93,7 +98,7 @@ export type CardEnv = 'test' | 'live';
 export const cardEnv = (sandbox: boolean): CardEnv => (sandbox ? 'test' : 'live');
 
 /** O que o cliente vê do cartão (nada que cobre). */
-export type SavedCardView = {
+export interface SavedCardView {
   id: string;
   brand: string;
   lastFour: string;
@@ -101,9 +106,9 @@ export type SavedCardView = {
   isDefault: boolean;
   createdAt: string;
   lastUsedAt: string | null;
-};
+}
 
-type SavedCardDoc = {
+interface SavedCardDoc {
   uid: string;
   env: CardEnv;
   tokenEnc: string;
@@ -117,28 +122,38 @@ type SavedCardDoc = {
   addressTags?: string[];
   /** Cobrança em andamento até esta hora (ISO). */
   chargingUntil?: string | null;
-};
+}
 
 const BRANDS = ['VISA', 'MASTERCARD', 'ELO', 'AMEX', 'HIPERCARD', 'DINERS', 'DISCOVER', 'JCB'] as const;
 
 /** Bandeira como a AbacatePay manda ("VISA", "mastercard"...), ou OTHER. */
 export function normalizeBrand(raw: unknown): string {
-  const b = String(raw ?? '').toUpperCase().replace(/[^A-Z]/g, '');
+  const b = String(raw ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '');
   if (b === 'AMERICANEXPRESS') return 'AMEX';
   if (b === 'HIPER') return 'HIPERCARD';
   return (BRANDS as readonly string[]).includes(b) ? b : 'OTHER';
 }
 
 const BRAND_LABELS: Record<string, string> = {
-  VISA: 'Visa', MASTERCARD: 'Mastercard', ELO: 'Elo', AMEX: 'American Express', HIPERCARD: 'Hipercard',
-  DINERS: 'Diners', DISCOVER: 'Discover', JCB: 'JCB',
+  VISA: 'Visa',
+  MASTERCARD: 'Mastercard',
+  ELO: 'Elo',
+  AMEX: 'American Express',
+  HIPERCARD: 'Hipercard',
+  DINERS: 'Diners',
+  DISCOVER: 'Discover',
+  JCB: 'JCB',
 };
 /** Nome da bandeira para textos do servidor (e-mail). */
 export const brandLabel = (brand: string): string => BRAND_LABELS[brand] ?? 'Cartão';
 
 /** Últimos 4 dígitos, ou '' se não vierem certos. */
 export function normalizeLastFour(raw: unknown): string {
-  const d = String(raw ?? '').replace(/\D/g, '').slice(-4);
+  const d = String(raw ?? '')
+    .replace(/\D/g, '')
+    .slice(-4);
   return d.length === 4 ? d : '';
 }
 
@@ -210,8 +225,14 @@ export async function saveCardFromCharge(
   });
   const tag = cardAddressTag(uid, opts.addressKey);
   if (same) {
-    const tags = [...((same.data() as SavedCardDoc).addressTags ?? []).filter(t => t !== tag), tag].slice(-MAX_ADDRESSES);
-    await same.ref.update({ tokenEnc: sealCardToken(token, { id: same.id, uid, env }), lastUsedAt: now, addressTags: tags });
+    const tags = [...((same.data() as SavedCardDoc).addressTags ?? []).filter(t => t !== tag), tag].slice(
+      -MAX_ADDRESSES,
+    );
+    await same.ref.update({
+      tokenEnc: sealCardToken(token, { id: same.id, uid, env }),
+      lastUsedAt: now,
+      addressTags: tags,
+    });
     return { ...toView(same.id, { ...(same.data() as SavedCardDoc), lastUsedAt: now }), created: false };
   }
   if (opts.onlyExisting) return null;
@@ -220,14 +241,26 @@ export async function saveCardFromCharge(
   const views = existing.map(d => toView(d.id, d.data() as SavedCardDoc));
   if (views.length >= MAX_SAVED_CARDS) {
     // Sai o que não é padrão e foi usado há mais tempo.
-    const oldest = views.filter(v => !v.isDefault).sort(byPreference).at(-1) ?? views.sort(byPreference).at(-1)!;
+    const oldest =
+      views
+        .filter(v => !v.isDefault)
+        .sort(byPreference)
+        .at(-1) ?? views.sort(byPreference).at(-1)!;
     batch.delete(db.collection(COLLECTION).doc(oldest.id));
   }
   const id = newId();
   const card: SavedCardDoc = {
-    uid, env, tokenEnc: sealCardToken(token, { id, uid, env }), brand, lastFour, label: '',
-    isDefault: !views.some(v => v.isDefault), createdAt: now, lastUsedAt: now,
-    addressTags: [tag], chargingUntil: null,
+    uid,
+    env,
+    tokenEnc: sealCardToken(token, { id, uid, env }),
+    brand,
+    lastFour,
+    label: '',
+    isDefault: !views.some(v => v.isDefault),
+    createdAt: now,
+    lastUsedAt: now,
+    addressTags: [tag],
+    chargingUntil: null,
   };
   batch.set(db.collection(COLLECTION).doc(id), card);
   await batch.commit();
@@ -239,7 +272,11 @@ export async function saveCardFromCharge(
  * `addressKnown`: o cartão já pagou entrega neste endereço.
  */
 export async function savedCardToken(
-  db: Firestore, uid: string, env: CardEnv, id: string, addressKey: string,
+  db: Firestore,
+  uid: string,
+  env: CardEnv,
+  id: string,
+  addressKey: string,
 ): Promise<{ token: string; card: SavedCardView; addressKnown: boolean } | null> {
   if (!isCardId(id)) return null;
   const snap = await db.collection(COLLECTION).doc(id).get();
@@ -268,7 +305,11 @@ export async function lockSavedCard(db: Firestore, id: string, nowMs = Date.now(
 
 /** Solta a trava (a cobrança terminou, aprovada ou recusada). */
 export async function unlockSavedCard(db: Firestore, id: string): Promise<void> {
-  await db.collection(COLLECTION).doc(id).update({ chargingUntil: null }).catch(() => {});
+  await db
+    .collection(COLLECTION)
+    .doc(id)
+    .update({ chargingUntil: null })
+    .catch(() => {});
 }
 
 /** Pagou: marca o uso e solta a trava. */
@@ -278,7 +319,10 @@ export async function touchSavedCard(db: Firestore, id: string, now = new Date()
 
 /** Muda apelido e/ou padrão. false se o cartão não é desta pessoa. */
 export async function updateSavedCard(
-  db: Firestore, uid: string, id: string, patch: { label?: string; isDefault?: boolean },
+  db: Firestore,
+  uid: string,
+  id: string,
+  patch: { label?: string; isDefault?: boolean },
 ): Promise<boolean> {
   if (!isCardId(id)) return false;
   return db.runTransaction(async tx => {
@@ -287,7 +331,9 @@ export async function updateSavedCard(
     const d = snap.data() as SavedCardDoc | undefined;
     if (!d || d.uid !== uid) return false;
     const others = patch.isDefault
-      ? (await tx.get(db.collection(COLLECTION).where('uid', '==', uid))).docs.filter(o => o.id !== id && (o.data() as SavedCardDoc).env === d.env)
+      ? (await tx.get(db.collection(COLLECTION).where('uid', '==', uid))).docs.filter(
+          o => o.id !== id && (o.data() as SavedCardDoc).env === d.env,
+        )
       : [];
     const update: Partial<SavedCardDoc> = {};
     if (patch.label !== undefined) update.label = cleanLabel(patch.label);
@@ -313,9 +359,9 @@ export async function deleteSavedCard(db: Firestore, uid: string, id: string): P
     if (!d || d.uid !== uid) return false;
     const rest = d.isDefault
       ? (await tx.get(db.collection(COLLECTION).where('uid', '==', uid))).docs
-        .filter(o => o.id !== id && (o.data() as SavedCardDoc).env === d.env)
-        .map(o => toView(o.id, o.data() as SavedCardDoc))
-        .sort(byPreference)
+          .filter(o => o.id !== id && (o.data() as SavedCardDoc).env === d.env)
+          .map(o => toView(o.id, o.data() as SavedCardDoc))
+          .sort(byPreference)
       : [];
     tx.delete(ref);
     if (rest[0]) tx.update(db.collection(COLLECTION).doc(rest[0].id), { isDefault: true });
@@ -338,6 +384,14 @@ export async function exportSavedCards(db: Firestore, uid: string) {
   const snap = await db.collection(COLLECTION).where('uid', '==', uid).get();
   return snap.docs.map(d => {
     const c = d.data() as SavedCardDoc;
-    return { brand: c.brand, lastFour: c.lastFour, label: c.label, isDefault: c.isDefault, environment: c.env, createdAt: c.createdAt, lastUsedAt: c.lastUsedAt };
+    return {
+      brand: c.brand,
+      lastFour: c.lastFour,
+      label: c.label,
+      isDefault: c.isDefault,
+      environment: c.env,
+      createdAt: c.createdAt,
+      lastUsedAt: c.lastUsedAt,
+    };
   });
 }

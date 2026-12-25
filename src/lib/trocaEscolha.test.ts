@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+
 import { escolhaInicial, variacaoAoTrocarProduto, variacaoEfetiva } from './trocaEscolha';
 
 describe('escolhaInicial', () => {
   it('mesmo produto, sem variação: o cliente escolhe', () => {
-    expect(escolhaInicial([{ sku: 'p1_casal', productId: 'p1' }])).toEqual({ p1_casal: { productId: 'p1', variantId: '' } });
+    expect(escolhaInicial([{ sku: 'p1_casal', productId: 'p1' }])).toEqual({
+      p1_casal: { productId: 'p1', variantId: '' },
+    });
   });
 });
 

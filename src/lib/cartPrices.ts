@@ -1,6 +1,10 @@
 import type { CartItem } from '@/types';
 
-export interface PriceChange { productName: string; from: number; to: number }
+export interface PriceChange {
+  productName: string;
+  from: number;
+  to: number;
+}
 
 /**
  * Itens do carrinho com o preço atual de cada produto. O carrinho guarda o
@@ -9,12 +13,17 @@ export interface PriceChange { productName: string; from: number; to: number }
  * "valor do pedido mudou" se repetia a cada tentativa). Devolve null quando
  * nada mudou.
  */
-export function withCurrentPrices(items: CartItem[], prices: Map<string, number>): { items: CartItem[]; changes: PriceChange[] } | null {
+export function withCurrentPrices(
+  items: CartItem[],
+  prices: Map<string, number>,
+): { items: CartItem[]; changes: PriceChange[] } | null {
   const changes: PriceChange[] = [];
   const next = items.map(item => {
     const price = prices.get(item.productId);
     if (price === undefined || !Number.isInteger(price) || price <= 0 || price === item.unitPrice) return item;
-    if (!changes.some(c => c.productName === item.productName)) changes.push({ productName: item.productName, from: item.unitPrice, to: price });
+    if (!changes.some(c => c.productName === item.productName)) {
+      changes.push({ productName: item.productName, from: item.unitPrice, to: price });
+    }
     return { ...item, unitPrice: price };
   });
   return changes.length ? { items: next, changes } : null;
@@ -27,8 +36,10 @@ export function withCurrentPrices(items: CartItem[], prices: Map<string, number>
  * "Montar junto" (a cada 45 s por pessoa no link), e cada mudança lia de
  * novo todos os produtos no Firestore.
  */
-export function cartProductKey(items: Pick<CartItem, 'productId'>[]): string {
-  return Array.from(new Set(items.map(i => i.productId))).sort().join(',');
+export function cartProductKey(items: Array<Pick<CartItem, 'productId'>>): string {
+  return Array.from(new Set(items.map(i => i.productId)))
+    .sort()
+    .join(',');
 }
 
 /**

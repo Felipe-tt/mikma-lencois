@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest';
+
 import { decideRollback, AUTO_PREFIX } from '../../../scripts/lib/rollback-decision.mjs';
 
 const B = 'projects/p/locations/l/backends/b';
 const now = Date.parse('2026-10-28T12:00:00Z');
 const r = (id: string, build: string, minutesAgo: number, state = 'SUCCEEDED') => ({
-  name: `${B}/rollouts/${id}`, build: `${B}/builds/${build}`, state, createTime: new Date(now - minutesAgo * 60_000).toISOString(),
+  name: `${B}/rollouts/${id}`,
+  build: `${B}/builds/${build}`,
+  state,
+  createTime: new Date(now - minutesAgo * 60_000).toISOString(),
 });
 
 describe('decideRollback', () => {
@@ -15,7 +19,10 @@ describe('decideRollback', () => {
     expect(d.from.build).toMatch(/b3$/);
   });
   it('ignora rollouts que falharam e builds repetidos', () => {
-    const d = decideRollback([r('r4', 'b3', 5), r('r3x', 'b9', 20, 'FAILED'), r('r3', 'b3', 30), r('r2', 'b2', 400)], now);
+    const d = decideRollback(
+      [r('r4', 'b3', 5), r('r3x', 'b9', 20, 'FAILED'), r('r3', 'b3', 30), r('r2', 'b2', 400)],
+      now,
+    );
     expect(d.to.build).toMatch(/b2$/);
   });
   it('versão no ar antiga: não mexe (o problema não é o deploy)', () => {

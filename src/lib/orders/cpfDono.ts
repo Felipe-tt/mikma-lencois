@@ -1,7 +1,8 @@
 import type { DocumentSnapshot, Transaction } from 'firebase-admin/firestore';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { cpfBlindIndex } from '@/lib/piiCrypto';
 import { hasEverPaidOrder } from '@/lib/orders/cpfLock';
+import { cpfBlindIndex } from '@/lib/piiCrypto';
 
 /**
  * Dono do CPF: cpfDono/{cpfHash} { uid }. A primeira conta que paga um
@@ -24,7 +25,9 @@ const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'];
 export const cpfDonoRef = (cpfHash: string) => adminDb.collection(CPF_DONO).doc(cpfHash);
 
 /** Uid da dona do CPF lido no índice, ou null. */
-export function donaDoSnap(snap: DocumentSnapshot | { exists: boolean; get: (f: string) => unknown } | null | undefined): string | null {
+export function donaDoSnap(
+  snap: DocumentSnapshot | { exists: boolean; get: (f: string) => unknown } | null | undefined,
+): string | null {
   if (!snap?.exists) return null;
   const uid = snap.get('uid');
   return typeof uid === 'string' && uid ? uid : null;
@@ -71,7 +74,10 @@ export async function donaDoCpf(cpfHash: string, uidAtual: string): Promise<stri
   if (!dona) {
     for (const d of profiles.docs) {
       if (d.id === uidAtual) continue;
-      if (await hasEverPaidOrder(d.id)) { dona = d.id; break; }
+      if (await hasEverPaidOrder(d.id)) {
+        dona = d.id;
+        break;
+      }
     }
   }
   if (dona) await gravarDona(cpfHash, dona);

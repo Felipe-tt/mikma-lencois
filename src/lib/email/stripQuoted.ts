@@ -53,10 +53,16 @@ export function stripQuotedHtml(h: string): string {
   // Gmail e Apple Mail citam em <blockquote>.
   let s = cortarBlocos(h, '<blockquote', '</blockquote>');
   // Gmail: <div class="gmail_quote">; Outlook: <div id="divRplyFwdMsg"> e <div id="appendonsend">.
-  s = cortarBlocos(s, '<div', '</div>', tag => tagDiv(tag) && (
-    (atributo(tag, 'class') ?? '').includes('gmail_quote')
-    || atributo(tag, 'id') === 'divrplyfwdmsg'
-    || atributo(tag, 'id') === 'appendonsend'));
+  s = cortarBlocos(
+    s,
+    '<div',
+    '</div>',
+    tag =>
+      tagDiv(tag) &&
+      ((atributo(tag, 'class') ?? '').includes('gmail_quote') ||
+        atributo(tag, 'id') === 'divrplyfwdmsg' ||
+        atributo(tag, 'id') === 'appendonsend'),
+  );
   // <hr> isolado que costuma separar o histórico.
   s = cortarBlocos(s, '<hr', '', tag => /^<hr[\s/>]/.test(tag.slice(0, 4)));
   // Espaço que sobra das tags removidas: no máximo duas quebras seguidas.

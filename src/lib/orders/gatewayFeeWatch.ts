@@ -22,15 +22,20 @@ export async function watchPixFee(platformFee: unknown): Promise<void> {
     const now = new Date();
     if (fee === current.abacateFeePixCents) {
       const last = Date.parse(String(data.abacateFeeCheckedAt ?? ''));
-      if (!Number.isFinite(last) || now.getTime() - last > DAY) await ref.set({ abacateFeeCheckedAt: now.toISOString() }, { merge: true });
+      if (!Number.isFinite(last) || now.getTime() - last > DAY) {
+        await ref.set({ abacateFeeCheckedAt: now.toISOString() }, { merge: true });
+      }
       return;
     }
     const day = now.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
-    await ref.set({
-      abacateFeePixCents: fee,
-      abacateFeeCheckedAt: now.toISOString(),
-      abacateFeeNotice: `Em ${day} a AbacatePay passou a cobrar ${formatCurrency(fee)} por PIX (antes ${formatCurrency(current.abacateFeePixCents)}). A taxa salva foi atualizada${current.abacateFeePixInPrice ? ' e os preços do site também' : ''}.`,
-    }, { merge: true });
+    await ref.set(
+      {
+        abacateFeePixCents: fee,
+        abacateFeeCheckedAt: now.toISOString(),
+        abacateFeeNotice: `Em ${day} a AbacatePay passou a cobrar ${formatCurrency(fee)} por PIX (antes ${formatCurrency(current.abacateFeePixCents)}). A taxa salva foi atualizada${current.abacateFeePixInPrice ? ' e os preços do site também' : ''}.`,
+      },
+      { merge: true },
+    );
     if (current.abacateFeePixInPrice) await repriceSite();
   } catch (err) {
     console.warn('[taxa PIX] não deu para conferir:', err instanceof Error ? err.message : err);

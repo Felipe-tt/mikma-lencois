@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+
 import { wordsFromPath } from '@/lib/notFoundWords';
 
 /**
@@ -18,7 +19,9 @@ export function NotFoundSearch() {
   }, []);
   return (
     <form action="/produtos" method="get" role="search" className="flex w-full max-w-[22rem] items-stretch gap-2">
-      <label htmlFor="busca-404" className="sr-only">Buscar produtos</label>
+      <label htmlFor="busca-404" className="sr-only">
+        Buscar produtos
+      </label>
       <input
         id="busca-404"
         ref={input}

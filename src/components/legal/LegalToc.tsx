@@ -15,7 +15,7 @@ import { useEffect, useRef } from 'react';
  * O toque leva até a seção rolando (direto, com "menos movimento") e põe o
  * foco nela, para o Tab seguir dali.
  */
-export function LegalToc({ sections }: { sections: { id: string; title: string }[] }) {
+export function LegalToc({ sections }: { sections: Array<{ id: string; title: string }> }) {
   const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -43,9 +43,12 @@ export function LegalToc({ sections }: { sections: { id: string; title: string }
 
     // Faixa no meio da tela: a seção que passa por ela é a que está sendo lida.
     const targets = links.map(a => document.getElementById(a.hash.slice(1))).filter((el): el is HTMLElement => !!el);
-    const io = new IntersectionObserver(entries => {
-      for (const e of entries) if (e.isIntersecting) mark(e.target.id);
-    }, { rootMargin: '-35% 0px -60% 0px' });
+    const io = new IntersectionObserver(
+      entries => {
+        for (const e of entries) if (e.isIntersecting) mark(e.target.id);
+      },
+      { rootMargin: '-35% 0px -60% 0px' },
+    );
     targets.forEach(t => io.observe(t));
     return () => io.disconnect();
   }, []);

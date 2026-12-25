@@ -13,14 +13,19 @@ import { inicioDoDiaBr, inicioDoMesBr } from '@/lib/utils/format';
  *   da troca inflava "Produtos" e "Descontos (cupons)".
  */
 
-type Item = { productId: string; productName: string; unitPrice: number; quantity: number };
-export type PedidoRelatorio = {
+interface Item {
+  productId: string;
+  productName: string;
+  unitPrice: number;
+  quantity: number;
+}
+export interface PedidoRelatorio {
   items: Item[];
   totalCents: number;
   discountCents?: number;
   payment?: unknown;
   troca?: unknown;
-};
+}
 
 export const ehTeste = (o: { payment?: unknown }) =>
   !!(o.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
@@ -48,7 +53,9 @@ export function msDaVenda(o: { payment?: unknown; createdAt?: unknown }): number
   const ms = (v: unknown): number => {
     if (!v) return 0;
     if (typeof v === 'object') {
-      if (typeof (v as { toMillis?: unknown }).toMillis === 'function') return (v as { toMillis: () => number }).toMillis();
+      if (typeof (v as { toMillis?: unknown }).toMillis === 'function') {
+        return (v as { toMillis: () => number }).toMillis();
+      }
       if ('seconds' in v) return Number((v as { seconds: number }).seconds) * 1000 || 0;
       if (v instanceof Date) return v.getTime() || 0;
     }
@@ -62,7 +69,9 @@ const produtosDe = (o: PedidoRelatorio) => o.items.reduce((t, i) => t + i.unitPr
 /** Taxa do cartão repassada ao cliente (gravada no pedido desde a criação). */
 const taxaCartaoDe = (o: PedidoRelatorio) => {
   const p = o.payment as { method?: string; cardFeeCents?: unknown } | undefined;
-  return p?.method === 'card' && typeof p.cardFeeCents === 'number' && p.cardFeeCents > 0 ? Math.round(p.cardFeeCents) : 0;
+  return p?.method === 'card' && typeof p.cardFeeCents === 'number' && p.cardFeeCents > 0
+    ? Math.round(p.cardFeeCents)
+    : 0;
 };
 
 /**
@@ -72,7 +81,12 @@ const taxaCartaoDe = (o: PedidoRelatorio) => {
  * do cartão entrava como frete ("repassado às transportadoras"). Na troca,
  * só a diferença paga: frete primeiro, o resto como produto, sem desconto.
  */
-export function partesDoPedido(o: PedidoRelatorio): { produtos: number; frete: number; desconto: number; taxaCartao: number } {
+export function partesDoPedido(o: PedidoRelatorio): {
+  produtos: number;
+  frete: number;
+  desconto: number;
+  taxaCartao: number;
+} {
   const desconto = o.discountCents ?? 0;
   const resto = Math.max(0, o.totalCents - produtosDe(o) + desconto);
   if (ehTroca(o)) {
@@ -83,11 +97,17 @@ export function partesDoPedido(o: PedidoRelatorio): { produtos: number; frete: n
   return { produtos: produtosDe(o), frete: resto - taxaCartao, desconto, taxaCartao };
 }
 
-export type ResumoVendas = {
-  revenue: number; orders: number; avgTicket: number; refundedCents: number;
-  productsCents: number; shippingCents: number; discountCents: number; cardFeeCents: number;
-  topProducts: { name: string; qty: number; revenue: number }[];
-};
+export interface ResumoVendas {
+  revenue: number;
+  orders: number;
+  avgTicket: number;
+  refundedCents: number;
+  productsCents: number;
+  shippingCents: number;
+  discountCents: number;
+  cardFeeCents: number;
+  topProducts: Array<{ name: string; qty: number; revenue: number }>;
+}
 
 /** Recebe só pedidos pagos (STATUS_PAGOS). Tudo em centavos inteiros. */
 export function resumoVendas(pedidos: PedidoRelatorio[]): ResumoVendas {
@@ -99,7 +119,10 @@ export function resumoVendas(pedidos: PedidoRelatorio[]): ResumoVendas {
   // Devoluções parciais descontam da receita.
   const revenue = valendo.reduce((s, o) => s + o.totalCents - refundedCents(o), 0);
   const refunded = reais.reduce((s, o) => s + refundedCents(o), 0);
-  let productsCents = 0, shippingCents = 0, discountCents = 0, cardFeeCents = 0;
+  let productsCents = 0,
+    shippingCents = 0,
+    discountCents = 0,
+    cardFeeCents = 0;
   for (const o of valendo) {
     const p = partesDoPedido(o);
     productsCents += p.produtos;
@@ -110,7 +133,7 @@ export function resumoVendas(pedidos: PedidoRelatorio[]): ResumoVendas {
   const productMap: Record<string, { name: string; qty: number; revenue: number }> = {};
   for (const o of vendas) {
     for (const item of o.items) {
-      const p = productMap[item.productId] ??= { name: item.productName, qty: 0, revenue: 0 };
+      const p = (productMap[item.productId] ??= { name: item.productName, qty: 0, revenue: 0 });
       p.qty += item.quantity;
       p.revenue += item.unitPrice * item.quantity;
     }
@@ -124,7 +147,9 @@ export function resumoVendas(pedidos: PedidoRelatorio[]): ResumoVendas {
     shippingCents,
     discountCents,
     cardFeeCents,
-    topProducts: Object.values(productMap).sort((a, b) => b.revenue - a.revenue).slice(0, 10),
+    topProducts: Object.values(productMap)
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 10),
   };
 }
 
@@ -157,7 +182,10 @@ const DIAS: Record<string, number> = { '7d': 7, '30d': 30, '90d': 90 };
  * do dia 1 até agora (igual ao "no mês" do Início); "Mês passado" fecha no
  * dia 1 deste mês (`fim` exclusivo). Os outros são os últimos N dias.
  */
-export function intervaloDoPeriodoBr(periodo: PeriodoRelatorio, agora: Date = new Date()): { inicio: string; fim?: string } {
+export function intervaloDoPeriodoBr(
+  periodo: PeriodoRelatorio,
+  agora: Date = new Date(),
+): { inicio: string; fim?: string } {
   if (periodo === 'mes') return { inicio: inicioDoMesBr(agora) };
   if (periodo === 'mesPassado') {
     const fim = inicioDoMesBr(agora);
@@ -178,7 +206,10 @@ export function nomeDoMesBr(iso: string): string {
  * painel aberto de um dia para o outro seguia mostrando as vendas de
  * ontem em "hoje" e as do mês passado em "no mês".
  */
-export function vendasHojeEMes<T extends PedidoRelatorio & { createdAt?: unknown }>(pagos: T[], agora: Date = new Date()): { hoje: ResumoVendas; mes: ResumoVendas } {
+export function vendasHojeEMes<T extends PedidoRelatorio & { createdAt?: unknown }>(
+  pagos: T[],
+  agora: Date = new Date(),
+): { hoje: ResumoVendas; mes: ResumoVendas } {
   const mesStart = Date.parse(inicioDoMesBr(agora));
   const diaStart = Date.parse(inicioDoDiaBr(agora));
   const doMes = pagos.filter(o => msDaVenda(o) >= mesStart);

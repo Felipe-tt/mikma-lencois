@@ -1,23 +1,25 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 import { FieldValue } from 'firebase-admin/firestore';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
-import { forgetUserDevices } from '@/lib/userDevices';
-import { forgetStaffDevices } from '@/lib/staffDevices';
-import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
-import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
 import { deleteUserReviews, deletionBlocker } from '@/lib/accountDeletion';
 import { forgetAuthStamp } from '@/lib/auth/authStamp';
-import { deleteAllSavedCards } from '@/lib/savedCards';
-import { forgetPasskeys } from '@/lib/passkeys';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
 import { emailEnabled, sendEmail } from '@/lib/email';
 import { accountDeletedEmail } from '@/lib/email/accountNoticeEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { hasSecondFactor } from '@/lib/staffMfa';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { cpfDonoRef, donaDoSnap } from '@/lib/orders/cpfDono';
+import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
+import { forgetPasskeys } from '@/lib/passkeys';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { deleteAllSavedCards } from '@/lib/savedCards';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
+import { forgetStaffDevices } from '@/lib/staffDevices';
+import { hasSecondFactor } from '@/lib/staffMfa';
+import { forgetUserDevices } from '@/lib/userDevices';
 
 export async function DELETE(req: NextRequest) {
   const decoded = await requireTrustedUser(req);
@@ -29,12 +31,17 @@ export async function DELETE(req: NextRequest) {
   // quem tinha só a senha de quem usa passkey apagava a conta do admin.
   const role = (decoded as { role?: unknown }).role;
   if ((role === 'seller' || role === 'admin') && !hasSecondFactor(decoded)) {
-    return NextResponse.json({ error: 'Entre com a passkey ou o app autenticador para excluir a conta.', code: 'mfa_required' }, { status: 403 });
+    return NextResponse.json(
+      { error: 'Entre com a passkey ou o app autenticador para excluir a conta.', code: 'mfa_required' },
+      { status: 403 },
+    );
   }
 
   // Rate limit: 3 tentativas por usuário por hora (evita loop de delete/recriação)
   const key = `delete:${uid}`;
-  if (!await rateLimit(key, 3, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
+  if (!(await rateLimit(key, 3, 60 * 60 * 1000))) {
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
+  }
 
   try {
     // Pedido a caminho ou troca em aberto: a conta fica até terminar.
@@ -61,7 +68,8 @@ export async function DELETE(req: NextRequest) {
           const data = snap.data();
           if (!data || (data.status !== 'pending_payment' && data.status !== 'payment_expired')) return null;
           // Só pending_payment ainda tem reserva (a do PIX vencido já foi liberada).
-          const release = data.status === 'pending_payment' ? await prepareReservationRelease(tx, data.items) : NO_RELEASE;
+          const release =
+            data.status === 'pending_payment' ? await prepareReservationRelease(tx, data.items) : NO_RELEASE;
           const now = new Date().toISOString();
           tx.update(orderDoc.ref, {
             status: 'cancelled',
@@ -74,7 +82,9 @@ export async function DELETE(req: NextRequest) {
         });
         if (cancelled?.status === 'pending_payment') revalidarEstoqueDoPedido(cancelled.items);
         if (cancelled) cancelledOrders++;
-        if (cancelled) await releaseCouponUse(cancelled.couponCode as string | undefined, cancelled.userId as string | undefined);
+        if (cancelled) {
+          await releaseCouponUse(cancelled.couponCode as string | undefined, cancelled.userId as string | undefined);
+        }
       } catch (err) {
         console.error('[user/delete] falha ao cancelar pedido', orderDoc.id, err);
       }
@@ -86,8 +96,12 @@ export async function DELETE(req: NextRequest) {
     const shareToken = (await adminDb.doc(`carts/${uid}`).get()).data()?.share?.token as string | undefined;
     // Só se o link for mesmo desta conta: carts/{uid} é gravado pelo próprio
     // cliente, e o token ali podia ser o do link de outra pessoa.
-    if (typeof shareToken === 'string' && shareToken && !shareToken.includes('/')
-      && (await adminDb.doc(`sharedCarts/${shareToken}`).get()).data()?.uid === uid) {
+    if (
+      typeof shareToken === 'string' &&
+      shareToken &&
+      !shareToken.includes('/') &&
+      (await adminDb.doc(`sharedCarts/${shareToken}`).get()).data()?.uid === uid
+    ) {
       batch.delete(adminDb.doc(`sharedCarts/${shareToken}`));
     }
     batch.delete(adminDb.doc(`carts/${uid}`));
@@ -114,7 +128,12 @@ export async function DELETE(req: NextRequest) {
     // outra pessoa apagava os avise-me dela e mandava o aviso para ela.
     const authUser = await adminAuth.getUser(uid).catch(() => null);
     const accountEmail = authUser?.emailVerified === true ? authUser.email?.toLowerCase() : undefined;
-    const profileName = (await adminDb.doc(`users/${uid}`).get().catch(() => null))?.get('name') as string | undefined;
+    const profileName = (
+      await adminDb
+        .doc(`users/${uid}`)
+        .get()
+        .catch(() => null)
+    )?.get('name') as string | undefined;
 
     await batch.commit();
 
@@ -149,8 +168,9 @@ export async function DELETE(req: NextRequest) {
     if (accountEmail && emailEnabled() && authUser?.providerData.length) {
       const name = String(profileName || authUser.displayName || '').split(' ')[0] || 'cliente';
       const mail = accountDeletedEmail({ name, when: new Date(), cancelledOrders });
-      await sendEmail({ to: accountEmail, ...mail, from: 'noreply', replyTo: CONTACT_EMAIL })
-        .catch(err => console.error('[user/delete] confirmação por e-mail', err));
+      await sendEmail({ to: accountEmail, ...mail, from: 'noreply', replyTo: CONTACT_EMAIL }).catch(err =>
+        console.error('[user/delete] confirmação por e-mail', err),
+      );
     }
 
     return NextResponse.json({ ok: true });

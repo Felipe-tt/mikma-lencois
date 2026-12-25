@@ -1,8 +1,22 @@
 import { test, expect } from '@playwright/test';
-import { ABACATE, addToCart, charges, expirePix, goToPayment, login, payPix, prepare, signedWebhook, staffLogin } from './helpers';
-import { cartOf, db, emptyCart, forgetPasskeys, readOrder } from './db';
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+import { cartOf, db, emptyCart, forgetPasskeys, readOrder } from './db';
+import {
+  ABACATE,
+  addToCart,
+  charges,
+  expirePix,
+  goToPayment,
+  login,
+  payPix,
+  prepare,
+  signedWebhook,
+  staffLogin,
+} from './helpers';
+
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 test('cliente compra com PIX, o pagamento confirma e a loja vê o pedido pago', async ({ page, browser, baseURL }) => {
   test.setTimeout(180_000);
@@ -10,7 +24,10 @@ test('cliente compra com PIX, o pagamento confirma e a loja vê o pedido pago', 
 
   // Produto → carrinho
   await page.goto('/produtos/p1');
-  await page.getByRole('button', { name: /^Adicionar ao carrinho$/ }).first().click();
+  await page
+    .getByRole('button', { name: /^Adicionar ao carrinho$/ })
+    .first()
+    .click();
   await expect(page.getByText(/adicionado|no carrinho/i).first()).toBeVisible();
 
   // Checkout: dados, endereço (já salvo), entrega e pagamento
@@ -69,8 +86,13 @@ test('estorno da cobrança paga em dobro não estorna o pedido', async ({ page, 
   await expect.poll(async () => (await readOrder(orderId)).status).toBe('paid');
 
   // O cliente pagou o pedido duas vezes; a loja estorna a segunda cobrança.
-  await db().collection('orders').doc(orderId).update({ 'payment.duplicateTxIds': ['pix_char_dobro'] });
-  const dobro = await signedWebhook(baseURL!, 'transparent.refunded', { transparent: { id: 'pix_char_dobro', externalId: orderId, status: 'REFUNDED' } });
+  await db()
+    .collection('orders')
+    .doc(orderId)
+    .update({ 'payment.duplicateTxIds': ['pix_char_dobro'] });
+  const dobro = await signedWebhook(baseURL!, 'transparent.refunded', {
+    transparent: { id: 'pix_char_dobro', externalId: orderId, status: 'REFUNDED' },
+  });
   expect(dobro.status).toBe(200);
   let order = await readOrder(orderId);
   expect(order.status).toBe('paid');
@@ -78,11 +100,26 @@ test('estorno da cobrança paga em dobro não estorna o pedido', async ({ page, 
   expect(order.timeline?.some(t => /Cobrança em dobro estornada/.test(t.note ?? ''))).toBe(true);
 
   // Aviso do ambiente de teste para um pedido de produção: ignorado.
-  expect((await signedWebhook(baseURL!, 'transparent.refunded', { transparent: { id: charge.id, externalId: orderId, status: 'REFUNDED' } }, true)).status).toBe(200);
+  expect(
+    (
+      await signedWebhook(
+        baseURL!,
+        'transparent.refunded',
+        { transparent: { id: charge.id, externalId: orderId, status: 'REFUNDED' } },
+        true,
+      )
+    ).status,
+  ).toBe(200);
   expect((await readOrder(orderId)).payment?.refundStatus).toBeUndefined();
 
   // Estorno da cobrança que pagou o pedido: aí sim fica estornado.
-  expect((await signedWebhook(baseURL!, 'transparent.refunded', { transparent: { id: charge.id, externalId: orderId, status: 'REFUNDED' } })).status).toBe(200);
+  expect(
+    (
+      await signedWebhook(baseURL!, 'transparent.refunded', {
+        transparent: { id: charge.id, externalId: orderId, status: 'REFUNDED' },
+      })
+    ).status,
+  ).toBe(200);
   order = await readOrder(orderId);
   expect(order.payment?.refundStatus).toBe('done');
 });
@@ -101,10 +138,13 @@ test('painel estorna a cobrança paga em dobro e o pedido segue pago', async ({ 
   await expect.poll(async () => (await readOrder(orderId)).status).toBe('paid');
 
   // Segunda cobrança do mesmo pedido, paga também: a loja registra o dobro.
-  const segunda = await (await fetch(`${ABACATE}/v2/transparents/create`, {
-    method: 'POST', headers: { authorization: 'Bearer e2e', 'content-type': 'application/json' },
-    body: JSON.stringify({ method: 'PIX', data: { amount: charge.amount, externalId: orderId } }),
-  })).json() as { data: { id: string } };
+  const segunda = (await (
+    await fetch(`${ABACATE}/v2/transparents/create`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer e2e', 'content-type': 'application/json' },
+      body: JSON.stringify({ method: 'PIX', data: { amount: charge.amount, externalId: orderId } }),
+    })
+  ).json()) as { data: { id: string } };
   expect((await payPix(baseURL!, segunda.data.id, orderId, charge.amount)).status).toBe(200);
   await expect.poll(async () => (await readOrder(orderId)).payment?.duplicateTxIds ?? []).toContain(segunda.data.id);
 
@@ -133,12 +173,19 @@ test('painel estorna a cobrança paga em dobro e o pedido segue pago', async ({ 
 test('webhook com assinatura falsa é recusado e não paga nada', async ({ request }) => {
   const res = await request.post('/api/payment/webhook', {
     headers: { 'content-type': 'application/json', 'x-abacatepay-signature': 'falsa' },
-    data: { event: 'transparent.completed', data: { transparent: { id: 'pix_char_x', externalId: 'ord_x', status: 'PAID' } } },
+    data: {
+      event: 'transparent.completed',
+      data: { transparent: { id: 'pix_char_x', externalId: 'ord_x', status: 'PAID' } },
+    },
   });
   expect(res.status()).toBe(401);
 });
 
-test('PIX venceu e o cliente refez a compra: pago o pedido novo, o velho sai sozinho', async ({ page, baseURL, request }) => {
+test('PIX venceu e o cliente refez a compra: pago o pedido novo, o velho sai sozinho', async ({
+  page,
+  baseURL,
+  request,
+}) => {
   test.setTimeout(180_000);
   await emptyCart('refaz@e2e.mikma');
   await login(page, 'refaz@e2e.mikma', 'senha-e2e-123');
@@ -150,8 +197,15 @@ test('PIX venceu e o cliente refez a compra: pago o pedido novo, o velho sai soz
   const first = (await charges()).at(-1)!;
   const oldId = first.externalId!;
   await expirePix(first.id);
-  await db().collection('orders').doc(oldId).update({ 'payment.expiresAt': new Date(Date.now() - 5 * 60_000).toISOString() });
-  expect((await request.get('/api/cron/expire-orders', { headers: { 'x-cron-secret': 'e2e_cron_secret_0123456789' } })).status()).toBe(200);
+  await db()
+    .collection('orders')
+    .doc(oldId)
+    .update({ 'payment.expiresAt': new Date(Date.now() - 5 * 60_000).toISOString() });
+  expect(
+    (
+      await request.get('/api/cron/expire-orders', { headers: { 'x-cron-secret': 'e2e_cron_secret_0123456789' } })
+    ).status(),
+  ).toBe(200);
   await expect.poll(async () => (await readOrder(oldId)).status).toBe('payment_expired');
 
   // O produto continua no carrinho: o cliente refaz e paga.
@@ -189,7 +243,9 @@ test('modal do PIX no celular fecha pelo voltar e tocando fora, e leva ao pedido
   await expect(modal).toBeHidden();
 });
 
-test('checkout com PIX: o pedido gravado e a cobrança batem com o carrinho, o endereço e o frete escolhido', async ({ page }) => {
+test('checkout com PIX: o pedido gravado e a cobrança batem com o carrinho, o endereço e o frete escolhido', async ({
+  page,
+}) => {
   test.setTimeout(180_000);
   const email = 'pix-certo@e2e.mikma';
   const user = (await db().collection('users').where('email', '==', email).limit(1).get()).docs[0];
@@ -197,12 +253,15 @@ test('checkout com PIX: o pedido gravado e a cobrança batem com o carrinho, o e
   await login(page, email, 'senha-e2e-123');
   await addToCart(page, 'p2'); // Lençol Queen, R$ 259,90
   await addToCart(page, 'p4'); // Fronha avulsa, R$ 39,90
-  const reservado = async (sku: string) => ((await db().collection('inventory').doc(sku).get()).get('reserved') as number | undefined) ?? 0;
+  const reservado = async (sku: string) =>
+    ((await db().collection('inventory').doc(sku).get()).get('reserved') as number | undefined) ?? 0;
   const antes = { p2: await reservado('p2_v1'), p4: await reservado('p4_v1') };
 
   // SEDEX do contrato (simulado): R$ 31,27. Produtos R$ 299,80, total R$ 331,07.
   const payPixButton = await goToPayment(page);
-  const sedex = page.getByRole('radiogroup', { name: 'Opção de entrega' }).getByRole('radio', { name: /Correios SEDEX/ });
+  const sedex = page
+    .getByRole('radiogroup', { name: 'Opção de entrega' })
+    .getByRole('radio', { name: /Correios SEDEX/ });
   await sedex.click();
   await expect(sedex).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('radio', { name: /PIX/ }).first().check();
@@ -212,13 +271,19 @@ test('checkout com PIX: o pedido gravado e a cobrança batem com o carrinho, o e
     payPixButton.click(),
   ]);
   expect(response.status()).toBe(200);
-  const { orderId } = await response.json() as { orderId: string };
+  const { orderId } = (await response.json()) as { orderId: string };
   await expect(page.getByText('Pague com PIX').first()).toBeVisible();
 
   const order = (await db().collection('orders').doc(orderId).get()).data()!;
   expect(order).toMatchObject({
-    userId: user.id, customerEmail: email, status: 'pending_payment',
-    productsCents: 29980, shippingCents: 3127, couponDiscountCents: 0, pixDiscountCents: 0, totalCents: 33107,
+    userId: user.id,
+    customerEmail: email,
+    status: 'pending_payment',
+    productsCents: 29980,
+    shippingCents: 3127,
+    couponDiscountCents: 0,
+    pixDiscountCents: 0,
+    totalCents: 33107,
     selectedShipping: { carrier: 'correios_sedex', priceCents: 3127 },
     delivery: { carrier: 'correios_sedex', priceCents: 3127 },
     address: { cep: expect.stringMatching(/^01310-?100$/), number: '8300', city: 'São Paulo', state: 'SP' },
@@ -227,7 +292,10 @@ test('checkout com PIX: o pedido gravado e a cobrança batem com o carrinho, o e
   const itens = (order.items as Array<{ sku: string; quantity: number; unitPrice: number }>)
     .map(i => ({ sku: i.sku, quantity: i.quantity, unitPrice: i.unitPrice }))
     .sort((a, b) => a.sku.localeCompare(b.sku));
-  expect(itens).toEqual([{ sku: 'p2_v1', quantity: 1, unitPrice: 25990 }, { sku: 'p4_v1', quantity: 1, unitPrice: 3990 }]);
+  expect(itens).toEqual([
+    { sku: 'p2_v1', quantity: 1, unitPrice: 25990 },
+    { sku: 'p4_v1', quantity: 1, unitPrice: 3990 },
+  ]);
 
   // A cobrança na AbacatePay é do pedido e do valor dele, nem mais nem menos.
   await expect.poll(async () => (await charges()).some(c => c.externalId === orderId)).toBe(true);
@@ -245,13 +313,25 @@ test('produto que saiu do catálogo no carrinho aparece indisponível e não dei
   // pode derrubar a checagem do carrinho nem passar para o pagamento.
   const user = await db().collection('users').where('email', '==', 'fora-catalogo@e2e.mikma').limit(1).get();
   const item = (productId: string, productName: string, unitPrice: number, size: string) => ({
-    productId, productName, sku: `${productId}_v1`, quantity: 1, unitPrice, image: '/hero-mikma.jpg',
+    productId,
+    productName,
+    sku: `${productId}_v1`,
+    quantity: 1,
+    unitPrice,
+    image: '/hero-mikma.jpg',
     variant: { id: 'v1', size, fabric: 'Malha', color: '#FFFFFF', colorName: 'Branco' },
   });
-  await db().collection('carts').doc(user.docs[0].id).set({
-    items: [item('p1', 'Lençol Casal Malha Branco', 18990, 'casal'), item('m1', 'Lençol Solteiro Malha Teste A', 9990, 'solteiro')],
-    couponCode: null, updatedAt: new Date().toISOString(),
-  });
+  await db()
+    .collection('carts')
+    .doc(user.docs[0].id)
+    .set({
+      items: [
+        item('p1', 'Lençol Casal Malha Branco', 18990, 'casal'),
+        item('m1', 'Lençol Solteiro Malha Teste A', 9990, 'solteiro'),
+      ],
+      couponCode: null,
+      updatedAt: new Date().toISOString(),
+    });
   await login(page, 'fora-catalogo@e2e.mikma', 'senha-e2e-123');
   await page.goto('/carrinho');
   await expect(page.getByText('Produto não está mais disponível, remova do carrinho').first()).toBeVisible();
@@ -273,11 +353,15 @@ test('dois toques rápidos no + do carrinho somam dois, e o − no 1 vira remove
   await plus.click();
   await plus.click();
   await expect.poll(async () => (await cartOf(email)).find(i => i.sku === 'p4_v1')?.quantity).toBe(3);
-  await expect(page.getByRole('button', { name: 'Diminuir quantidade de Fronha Avulsa Malha Azul' }).first()).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Diminuir quantidade de Fronha Avulsa Malha Azul' }).first(),
+  ).toBeVisible();
   await emptyCart(email);
   await addToCart(page, 'p4');
   await page.goto('/carrinho');
-  await expect(page.getByRole('button', { name: 'Aumentar quantidade de Fronha Avulsa Malha Azul' }).first()).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Aumentar quantidade de Fronha Avulsa Malha Azul' }).first(),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: /^Diminuir quantidade/ })).toHaveCount(0);
   await emptyCart(email);
 });

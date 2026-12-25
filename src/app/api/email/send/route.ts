@@ -1,21 +1,27 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import { verifyAuth, safeJson, getClientIp, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+
 import { sendEmail, emailEnabled } from '@/lib/email';
+import { adminDb } from '@/lib/firebase/admin';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyAuth, safeJson, getClientIp, tooManyRequests } from '@/lib/security';
 
 const bodySchema = z.object({
   // Sem "/": com barra o ID virava caminho e apontava para outro documento.
-  conversationId: z.string().min(1).max(300).regex(/^[^/]+$/),
+  conversationId: z
+    .string()
+    .min(1)
+    .max(300)
+    .regex(/^[^/]+$/),
   text: z.string().min(1).max(10_000),
   subject: z.string().max(300).optional(),
 });
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
-  if (!await rateLimit(`email-send:${ip}`, 20, 60_000)) {
+  if (!(await rateLimit(`email-send:${ip}`, 20, 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`email-send:${ip}`));
   }
 
@@ -26,7 +32,10 @@ export async function POST(req: NextRequest) {
     // O nome da variável fica só no log: no painel a vendedora via
     // "RESEND_API_KEY ausente" e não sabia o que fazer.
     console.error('[email/send] envio desligado: RESEND_API_KEY ausente');
-    return NextResponse.json({ error: 'O envio de e-mail não está ligado. Avise quem cuida do site.', code: 'email_off' }, { status: 503 });
+    return NextResponse.json(
+      { error: 'O envio de e-mail não está ligado. Avise quem cuida do site.', code: 'email_off' },
+      { status: 503 },
+    );
   }
 
   const parsedBody = await safeJson(req, 16_384);
@@ -41,7 +50,10 @@ export async function POST(req: NextRequest) {
   const convRef = adminDb.collection('conversations').doc(conversationId);
   const convSnap = await convRef.get();
   if (!convSnap.exists) {
-    return NextResponse.json({ error: 'Esta conversa não existe mais. Volte para a lista de mensagens.' }, { status: 404 });
+    return NextResponse.json(
+      { error: 'Esta conversa não existe mais. Volte para a lista de mensagens.' },
+      { status: 404 },
+    );
   }
   const conv = convSnap.data() as { customerEmail: string };
 
@@ -78,7 +90,7 @@ export async function POST(req: NextRequest) {
       unread: false,
       messageCount: FieldValue.increment(1),
     },
-    { merge: true }
+    { merge: true },
   );
 
   return NextResponse.json({ ok: true });

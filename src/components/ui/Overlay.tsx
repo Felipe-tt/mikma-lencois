@@ -2,9 +2,10 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+
 import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
 
-type Props = {
+interface Props {
   /** Chamado depois da animação de saída (o pai desmonta o modal aqui). */
   onClose: () => void;
   variant?: 'dialog' | 'responsive' | 'sheet';
@@ -17,7 +18,7 @@ type Props = {
   className?: string;
   /** Recebe `close`, que anima a saída antes de chamar onClose. */
   children: ReactNode | ((close: () => void) => ReactNode);
-};
+}
 
 /**
  * Modal montado direto pelo componente pai ({aberto && <Modal/>}).
@@ -26,8 +27,14 @@ type Props = {
  * passado aos filhos em vez de chamar onClose direto.
  */
 export function Overlay({
-  onClose, variant = 'dialog', labelledBy, label, dismissible = true,
-  backdropClassName = '', className = '', children,
+  onClose,
+  variant = 'dialog',
+  labelledBy,
+  label,
+  dismissible = true,
+  backdropClassName = '',
+  className = '',
+  children,
 }: Props) {
   const [open, setOpen] = useState(true);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -41,15 +48,20 @@ export function Overlay({
   const { mounted, state } = useOverlay({ open, onClose: close, panelRef, dismissible });
   if (!mounted || typeof document === 'undefined') return null;
 
-  const align = variant === 'dialog'
-    ? 'items-center p-4'
-    : variant === 'responsive' ? 'items-end sm:items-center sm:p-4' : 'items-end';
+  const align =
+    variant === 'dialog'
+      ? 'items-center p-4'
+      : variant === 'responsive'
+        ? 'items-end sm:items-center sm:p-4'
+        : 'items-end';
 
   return createPortal(
     <div
       className={`overlay-backdrop fixed inset-0 z-[80] flex justify-center ${align} ${backdropClassName}`}
       data-state={state}
-      onClick={() => { if (dismissible) close(); }}
+      onClick={() => {
+        if (dismissible) close();
+      }}
     >
       <div
         ref={panelRef}
@@ -65,6 +77,6 @@ export function Overlay({
         {typeof children === 'function' ? children(close) : children}
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

@@ -1,14 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
-import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
-import { releaseCouponUse } from '@/lib/orders/couponUsage';
-import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
+import { adminDb } from '@/lib/firebase/admin';
+import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
@@ -17,7 +19,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
 
-  if (!await rateLimit(`cancel:${uid}`, 10, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`cancel:${uid}`, 10, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(`cancel:${uid}`));
   }
 
@@ -30,7 +32,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   // confirmOrder no webhook).
   let order: FirebaseFirestore.DocumentData;
   try {
-    order = await adminDb.runTransaction(async (tx) => {
+    order = await adminDb.runTransaction(async tx => {
       const snap = await tx.get(ref);
       if (!snap.exists) throw new Error('NOT_FOUND');
       const data = snap.data()!;

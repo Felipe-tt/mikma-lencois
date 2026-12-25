@@ -1,8 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { prepare, staffLogin } from './helpers';
-import { db, forgetPasskeys } from './db';
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+import { db, forgetPasskeys } from './db';
+import { prepare, staffLogin } from './helpers';
+
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 test('painel: filtra por tamanho, marca os produtos e muda o preço de todos de uma vez', async ({ page }) => {
   // Contas da equipe são revezadas: a passkey de outro teste não está neste navegador.
@@ -27,7 +30,10 @@ test('painel: filtra por tamanho, marca os produtos e muda o preço de todos de 
   // Preço do site sai do da loja pela regra das Configurações (no e2e, com a taxa do PIX).
   await expect(page.getByText(/R\$\s120,\d\d/)).toHaveCount(4); // desktop e celular, nas duas linhas
   // Preço da loja física: no interno (só a equipe lê), não no produto público.
-  const [produto, interno] = await Promise.all([db().doc('products/m1').get(), db().doc('products/m1/interno/loja').get()]);
+  const [produto, interno] = await Promise.all([
+    db().doc('products/m1').get(),
+    db().doc('products/m1/interno/loja').get(),
+  ]);
   expect(produto.get('storePrice')).toBeUndefined();
   expect(interno.get('storePrice')).toBe(12000);
 });

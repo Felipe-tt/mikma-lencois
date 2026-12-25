@@ -54,7 +54,12 @@ export function formatTsDateTime(val: unknown): string {
 
 /** Dia (AAAA-MM-DD) no horário de Brasília. */
 export function diaBr(d: Date): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d);
 }
 
 /**
@@ -85,9 +90,12 @@ export function formatQuando(val: unknown, agora: Date = new Date()): string {
   const dia = diaBr(d);
   if (dia === hoje) return `hoje às ${hora}`;
   if (dia === ontem) return `ontem às ${hora}`;
-  const data = new Intl.DateTimeFormat('pt-BR', dia.slice(0, 4) === hoje.slice(0, 4)
-    ? { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit' }
-    : { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+  const data = new Intl.DateTimeFormat(
+    'pt-BR',
+    dia.slice(0, 4) === hoje.slice(0, 4)
+      ? { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit' }
+      : { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric' },
+  ).format(d);
   return `${data} às ${hora}`;
 }
 

@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { restampAccount } from '@/lib/auth/authStamp';
+import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { verifyAuth } from '@/lib/security';
 import { STAFF_SESSION_COOKIE } from '@/lib/staffSession';
-import { restampAccount } from '@/lib/auth/authStamp';
-import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
 
 /**
  * "Sair de todos os aparelhos": invalida todos os logins da pessoa. As APIs
@@ -19,9 +21,17 @@ export async function POST(req: NextRequest) {
   // O banco também: as regras do Firestore não sabem de revogação.
   await forgetTrustedLogins(adminDb, auth.decoded.uid);
   // Mudança feita pelo site: a marca da conta acompanha (lib/auth/authStamp.ts).
-  await restampAccount(adminDb, adminAuth, auth.decoded.uid).catch(err => console.error('[revoke-sessions] marca', err));
+  await restampAccount(adminDb, adminAuth, auth.decoded.uid).catch(err =>
+    console.error('[revoke-sessions] marca', err),
+  );
 
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(STAFF_SESSION_COOKIE, '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
+  res.cookies.set(STAFF_SESSION_COOKIE, '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 0,
+  });
   return res;
 }

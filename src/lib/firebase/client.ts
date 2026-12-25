@@ -1,4 +1,4 @@
-import { initializeApp, getApps, getApp } from 'firebase/app'
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   connectAuthEmulator,
   initializeAuth,
@@ -6,18 +6,18 @@ import {
   indexedDBLocalPersistence,
   browserLocalPersistence,
   inMemoryPersistence,
-} from 'firebase/auth'
+} from 'firebase/auth';
 
 // __FIREBASE_DEFAULTS__ is injected at runtime by Firebase Hosting / Cloud Run.
 // NEXT_PUBLIC_* vars only exist at build time.
 // We read the injected defaults so the real apiKey/clientId is always present.
 function getConfig() {
   // Runtime: read from __FIREBASE_DEFAULTS__ env var injected by Firebase
-  const raw = process.env.__FIREBASE_DEFAULTS__
+  const raw = process.env.__FIREBASE_DEFAULTS__;
   if (raw) {
     try {
-      const parsed = JSON.parse(raw)
-      if (parsed?.config?.apiKey) return parsed.config
+      const parsed = JSON.parse(raw);
+      if (parsed?.config?.apiKey) return parsed.config;
     } catch {}
   }
   // Build time: use NEXT_PUBLIC_* vars (baked in at build)
@@ -28,10 +28,10 @@ function getConfig() {
     storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? 'placeholder.appspot.com',
     messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? '000000000000',
     appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? '1:000000000000:web:placeholder',
-  }
+  };
 }
 
-const app = getApps().length ? getApp() : initializeApp(getConfig())
+const app = getApps().length ? getApp() : initializeApp(getConfig());
 
 // Auth: em alguns navegadores mobile (ex.: Chrome Android com a aba em
 // segundo plano/oculta durante o load) a conexão IndexedDB é fechada pelo
@@ -60,7 +60,7 @@ export function supportsIndexedDbPersistence(): boolean {
 }
 
 function createAuth() {
-  if (typeof window === 'undefined') return getAuth(app)
+  if (typeof window === 'undefined') return getAuth(app);
   try {
     return initializeAuth(app, {
       persistence: supportsIndexedDbPersistence()
@@ -69,22 +69,22 @@ function createAuth() {
       // Sem popupRedirectResolver aqui: ele carregava o iframe do Google
       // (apis.google.com) em toda página. O login com Google passa o
       // resolver na própria chamada (ver components/ui/GoogleSignInButton.tsx).
-    })
+    });
   } catch {
     // initializeAuth já foi chamado para este app (ex.: hot-reload em dev)
-    return getAuth(app)
+    return getAuth(app);
   }
 }
 
-export const auth = createAuth()
+export const auth = createAuth();
 
 // Emulador do Auth em desenvolvimento (o do Firestore fica em db.ts).
 if (process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1' && typeof window !== 'undefined') {
   try {
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   } catch {
     // Já conectado (hot-reload em dev)
   }
 }
 
-export default app
+export default app;

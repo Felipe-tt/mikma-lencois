@@ -1,7 +1,9 @@
 import { createHmac } from 'node:crypto';
+
 import { test, expect } from '@playwright/test';
-import { charges, payPix, prepare } from './helpers';
+
 import { cartOf, db, emptyCart, readOrder } from './db';
+import { charges, payPix, prepare } from './helpers';
 
 /** Link de acesso do convidado, como o e-mail manda (chave de PII dos testes, ver e2e/run.mjs). */
 function guestLink(orderId: string, uid: string, validoPorMs = 60 * 60_000) {
@@ -10,14 +12,21 @@ function guestLink(orderId: string, uid: string, validoPorMs = 60 * 60_000) {
   return `${Buffer.from(body).toString('base64url')}.${mac}`;
 }
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
-test('visitante põe no carrinho sem login e, ao entrar na conta no checkout, o carrinho vai junto', async ({ page }) => {
+test('visitante põe no carrinho sem login e, ao entrar na conta no checkout, o carrinho vai junto', async ({
+  page,
+}) => {
   await emptyCart('volta@e2e.mikma');
 
   // Sem tela de login no meio: o produto entra direto, como convidado.
   await page.goto('/produtos/p2');
-  await page.getByRole('button', { name: /^Adicionar ao carrinho$/ }).first().click();
+  await page
+    .getByRole('button', { name: /^Adicionar ao carrinho$/ })
+    .first()
+    .click();
   await expect(page.getByText(/adicionado|no carrinho/i).first()).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Entrar na sua conta' })).toHaveCount(0);
 
@@ -42,7 +51,10 @@ test('visitante põe no carrinho sem login e, ao entrar na conta no checkout, o 
 
 test('carrinho mostra o frete pelo CEP e o total já com ele', async ({ page }) => {
   await page.goto('/produtos/p1');
-  await page.getByRole('button', { name: /^Adicionar ao carrinho$/ }).first().click();
+  await page
+    .getByRole('button', { name: /^Adicionar ao carrinho$/ })
+    .first()
+    .click();
   await expect(page.getByText(/adicionado|no carrinho/i).first()).toBeVisible();
 
   await page.goto('/carrinho');
@@ -73,7 +85,10 @@ test('convidado abre o pedido em outro aparelho pelo link do e-mail', async ({ p
   test.setTimeout(120_000);
   // Compra sem cadastro neste aparelho.
   await page.goto('/produtos/p4');
-  await page.getByRole('button', { name: /^Adicionar ao carrinho$/ }).first().click();
+  await page
+    .getByRole('button', { name: /^Adicionar ao carrinho$/ })
+    .first()
+    .click();
   await expect(page.getByText(/adicionado|no carrinho/i).first()).toBeVisible();
   await page.goto('/checkout');
   await page.fill('#co-name', 'Joana Visitante');
@@ -90,7 +105,10 @@ test('convidado abre o pedido em outro aparelho pelo link do e-mail', async ({ p
   await page.click('#co-state');
   await page.getByRole('option', { name: 'SP', exact: true }).click();
   await page.getByRole('button', { name: 'Continuar para entrega' }).click();
-  await page.getByRole('button', { name: /Pagar .* com PIX/ }).first().click();
+  await page
+    .getByRole('button', { name: /Pagar .* com PIX/ })
+    .first()
+    .click();
   await expect(page.getByText('Pague com PIX').first()).toBeVisible();
   const orderId = (await charges()).at(-1)!.externalId!;
   const uid = (await readOrder(orderId)).userId!;
@@ -120,7 +138,10 @@ test('convidado abre o pedido em outro aparelho pelo link do e-mail', async ({ p
 test('convidado avalia o produto do pedido entregue', async ({ page, baseURL }) => {
   test.setTimeout(120_000);
   await page.goto('/produtos/p3');
-  await page.getByRole('button', { name: /^Adicionar ao carrinho$/ }).first().click();
+  await page
+    .getByRole('button', { name: /^Adicionar ao carrinho$/ })
+    .first()
+    .click();
   await expect(page.getByText(/adicionado|no carrinho/i).first()).toBeVisible();
   await page.goto('/checkout');
   await page.fill('#co-name', 'Lia Convidada');
@@ -140,7 +161,10 @@ test('convidado avalia o produto do pedido entregue', async ({ page, baseURL }) 
   await page.click('#co-state');
   await page.getByRole('option', { name: 'SP', exact: true }).click();
   await page.getByRole('button', { name: 'Continuar para entrega' }).click();
-  await page.getByRole('button', { name: /Pagar .* com PIX/ }).first().click();
+  await page
+    .getByRole('button', { name: /Pagar .* com PIX/ })
+    .first()
+    .click();
   await expect(page.getByText('Pague com PIX').first()).toBeVisible();
   const charge = (await charges()).at(-1)!;
   expect((await payPix(baseURL!, charge.id, charge.externalId!, charge.amount)).status).toBe(200);
@@ -150,7 +174,10 @@ test('convidado avalia o produto do pedido entregue', async ({ page, baseURL }) 
   await page.goto('/produtos/p3#avaliacoes');
   await page.getByRole('button', { name: 'Avaliar produto' }).click();
   await page.getByPlaceholder(/Conte como foi sua experiência/).fill('Macio e bem costurado.');
-  await page.getByRole('button', { name: /Publicar|Enviar/ }).first().click();
+  await page
+    .getByRole('button', { name: /Publicar|Enviar/ })
+    .first()
+    .click();
   await expect(page.getByText('Obrigado! Sua avaliação foi publicada.')).toBeVisible();
   await expect(page.getByText('Macio e bem costurado.')).toBeVisible();
 });
@@ -160,12 +187,30 @@ test('link do convidado adulterado, vencido ou de pedido que está numa conta n�
   // Pedido de uma conta com e-mail, direto no banco: o link de convidado não serve para ele.
   const conta = (await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get()).docs[0];
   const agora = new Date().toISOString();
-  const orderRef = await db().collection('orders').add({
-    userId: conta.id, status: 'paid', customerName: 'Maria Souza', customerEmail: 'cliente@e2e.mikma',
-    items: [{ productId: 'p4', productName: 'Fronha Avulsa Malha Azul', sku: 'p4_v1', variant: { id: 'v1', size: 'unico', fabric: 'Malha', colorName: 'Azul' }, quantity: 1, unitPrice: 3990 }],
-    address: conta.get('address'), totalCents: 6180, delivery: { carrier: 'correios_pac', priceCents: 2190 },
-    payment: { method: 'pix', txId: 'pix_char_link', paidAt: agora }, createdAt: agora, timeline: [],
-  });
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: conta.id,
+      status: 'paid',
+      customerName: 'Maria Souza',
+      customerEmail: 'cliente@e2e.mikma',
+      items: [
+        {
+          productId: 'p4',
+          productName: 'Fronha Avulsa Malha Azul',
+          sku: 'p4_v1',
+          variant: { id: 'v1', size: 'unico', fabric: 'Malha', colorName: 'Azul' },
+          quantity: 1,
+          unitPrice: 3990,
+        },
+      ],
+      address: conta.get('address'),
+      totalCents: 6180,
+      delivery: { carrier: 'correios_pac', priceCents: 2190 },
+      payment: { method: 'pix', txId: 'pix_char_link', paidAt: agora },
+      createdAt: agora,
+      timeline: [],
+    });
   const numero = `#${orderRef.id.slice(-8).toUpperCase()}`;
   async function abre(acesso: string, erro: RegExp) {
     await page.goto(`/pedidos/${orderRef.id}?acesso=${acesso}`);

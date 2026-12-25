@@ -1,8 +1,9 @@
 import type { Resend } from 'resend';
-import { adminStorage } from '@/lib/firebase/admin';
-import { privateFileMetadata } from '@/lib/storageFiles';
+
 import { isInlineImage } from '@/lib/email/attachments';
+import { adminStorage } from '@/lib/firebase/admin';
 import { rateLimit } from '@/lib/rateLimit';
+import { privateFileMetadata } from '@/lib/storageFiles';
 import type { EmailAttachment } from '@/types';
 
 /** Anexo maior que isso não é guardado (e-mail de atendimento não precisa). */
@@ -33,19 +34,24 @@ async function uploadToStorage(
 ): Promise<{ path: string; inline: boolean }> {
   const res = await fetch(downloadUrl, { signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`Falha ao baixar anexo ${filename}: ${res.status}`);
-  if (Number(res.headers.get('content-length') ?? 0) > MAX_ATTACHMENT_BYTES) throw new Error(`Anexo grande demais: ${filename}`);
+  if (Number(res.headers.get('content-length') ?? 0) > MAX_ATTACHMENT_BYTES) {
+    throw new Error(`Anexo grande demais: ${filename}`);
+  }
   const buffer = Buffer.from(await res.arrayBuffer());
   if (buffer.length > MAX_ATTACHMENT_BYTES) throw new Error(`Anexo grande demais: ${filename}`);
   const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
   const path = `email-attachments/${emailId.replace(/[^\w-]/g, '_')}/${Date.now()}_${safeName}`;
   const inline = isInlineImage(contentType);
-  await adminStorage.bucket().file(path).save(buffer, {
-    metadata: {
-      contentType,
-      ...(inline ? {} : { contentDisposition: `attachment; filename="${safeName}"` }),
-      metadata: privateFileMetadata(),
-    },
-  });
+  await adminStorage
+    .bucket()
+    .file(path)
+    .save(buffer, {
+      metadata: {
+        contentType,
+        ...(inline ? {} : { contentDisposition: `attachment; filename="${safeName}"` }),
+        metadata: privateFileMetadata(),
+      },
+    });
   return { path, inline };
 }
 
@@ -62,7 +68,7 @@ export async function saveInboundAttachments(
   rawHtml: string,
   { cotaDiaria = false }: { cotaDiaria?: boolean } = {},
 ): Promise<{ ok: boolean; attachments: EmailAttachment[] }> {
-  let list: { filename?: string; content_type: string; content_id?: string; download_url?: string }[];
+  let list: Array<{ filename?: string; content_type: string; content_id?: string; download_url?: string }>;
   try {
     const { data, error } = await resend.emails.receiving.attachments.list({ emailId });
     if (error || !Array.isArray(data?.data)) {
@@ -79,17 +85,19 @@ export async function saveInboundAttachments(
     .filter(att => att.download_url && !(att.content_id && rawHtml.includes(`data:${att.content_type}`)))
     .slice(0, MAX_ATTACHMENTS_PER_EMAIL);
   const saved: EmailAttachment[] = [];
-  await Promise.all(files.map(async att => {
-    if (!att.download_url) return;
-    if (cotaDiaria && !await rateLimit('email-anexos-dia', ANEXOS_POR_DIA, 24 * 60 * 60_000)) return;
-    // Anexo sem nome (alguns clientes mandam assim) antes quebrava no upload e sumia.
-    const filename = att.filename || 'anexo';
-    try {
-      const { path, inline } = await uploadToStorage(att.download_url, filename, att.content_type, emailId);
-      saved.push({ filename, contentType: att.content_type, path, isImage: inline });
-    } catch (err) {
-      console.warn('Falha ao salvar anexo:', filename, err);
-    }
-  }));
+  await Promise.all(
+    files.map(async att => {
+      if (!att.download_url) return;
+      if (cotaDiaria && !(await rateLimit('email-anexos-dia', ANEXOS_POR_DIA, 24 * 60 * 60_000))) return;
+      // Anexo sem nome (alguns clientes mandam assim) antes quebrava no upload e sumia.
+      const filename = att.filename || 'anexo';
+      try {
+        const { path, inline } = await uploadToStorage(att.download_url, filename, att.content_type, emailId);
+        saved.push({ filename, contentType: att.content_type, path, isImage: inline });
+      } catch (err) {
+        console.warn('Falha ao salvar anexo:', filename, err);
+      }
+    }),
+  );
   return { ok: true, attachments: saved };
 }

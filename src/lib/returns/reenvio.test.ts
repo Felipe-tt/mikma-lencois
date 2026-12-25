@@ -2,10 +2,26 @@ import { describe, expect, it, vi } from 'vitest';
 
 const produtos: Record<string, Record<string, unknown>> = {};
 vi.mock('@/lib/firebase/admin', () => ({
-  adminDb: { collection: () => ({ doc: (id: string) => ({ get: async () => ({ id, exists: id in produtos, data: () => produtos[id] }) }) }) },
+  adminDb: {
+    collection: () => ({
+      doc: (id: string) => ({ get: async () => ({ id, exists: id in produtos, data: () => produtos[id] }) }),
+    }),
+  },
 }));
 vi.mock('@/lib/shipping-pricing', async importOriginal => ({
-  computeShippingOptions: vi.fn(async () => ({ options: [{ carrier: 'correios_pac', label: 'PAC', priceCents: 2190, realPriceCents: 2190, estimatedDays: 5, available: true }], uberSandbox: false })),
+  computeShippingOptions: vi.fn(async () => ({
+    options: [
+      {
+        carrier: 'correios_pac',
+        label: 'PAC',
+        priceCents: 2190,
+        realPriceCents: 2190,
+        estimatedDays: 5,
+        available: true,
+      },
+    ],
+    uberSandbox: false,
+  })),
   unitWeightKg: (await importOriginal<typeof import('@/lib/shipping-pricing')>()).unitWeightKg,
 }));
 
@@ -34,7 +50,10 @@ describe('calcularTroca: peso do novo envio', () => {
     const r = await calcularTroca(
       { address: { cep: '89010000' }, delivery: { carrier: 'correios_pac' } },
       [{ unitPrice: 39990, quantity: 1 }],
-      [{ productId: 'p1', variantId: 'v1', quantity: 2 }, { productId: 'p2', variantId: 'v1', quantity: 1 }],
+      [
+        { productId: 'p1', variantId: 'v1', quantity: 2 },
+        { productId: 'p2', variantId: 'v1', quantity: 1 },
+      ],
       false,
       { defaultItemWeightKg: 1.5 } as Parameters<typeof calcularTroca>[4],
     );

@@ -1,9 +1,16 @@
-import { initializeApp, getApps, cert, applicationDefault, App } from 'firebase-admin/app'
-import { envPrivateKey } from './signer'
-import { getFirestore, Firestore } from 'firebase-admin/firestore'
-import { getAuth, Auth } from 'firebase-admin/auth'
-import { getMessaging, Messaging } from 'firebase-admin/messaging'
-import { getAppCheck, AppCheck } from 'firebase-admin/app-check'
+import type { App } from 'firebase-admin/app';
+import { initializeApp, getApps, cert, applicationDefault } from 'firebase-admin/app';
+import type { AppCheck } from 'firebase-admin/app-check';
+import { getAppCheck } from 'firebase-admin/app-check';
+import type { Auth } from 'firebase-admin/auth';
+import { getAuth } from 'firebase-admin/auth';
+import type { Firestore } from 'firebase-admin/firestore';
+import { getFirestore } from 'firebase-admin/firestore';
+import type { Messaging } from 'firebase-admin/messaging';
+import { getMessaging } from 'firebase-admin/messaging';
+import { getStorage as getAdminStorage } from 'firebase-admin/storage';
+
+import { envPrivateKey } from './signer';
 
 // Evita MaxListenersExceededWarning do Firebase Admin em SSR
 if (typeof process !== 'undefined' && process.setMaxListeners) {
@@ -11,13 +18,13 @@ if (typeof process !== 'undefined' && process.setMaxListeners) {
 }
 
 function getAdminApp(): App {
-  if (getApps().length > 0) return getApps()[0]
+  if (getApps().length > 0) return getApps()[0];
 
   // Em produção não há chave fixa: o Cloud Run do App Hosting entrega a
   // credencial da própria conta do servidor (applicationDefault). Os custom
   // tokens das passkeys são assinados pela API IAM Credentials. Com
   // FIREBASE_PRIVATE_KEY no ambiente (uso local e e2e), usa a chave.
-  const privateKey = envPrivateKey()
+  const privateKey = envPrivateKey();
   return initializeApp({
     projectId: process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
     credential: privateKey
@@ -27,22 +34,22 @@ function getAdminApp(): App {
     // não sabe em qual bucket operar e lança "Bucket name not specified or
     // invalid", é o que causava o 500 no upload de imagem do rascunho.
     storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  })
+  });
 }
 
 // Lazy getters, só inicializa quando chamado em runtime, não no build
-let _db: Firestore | null = null
-let _auth: Auth | null = null
-let _messaging: Messaging | null = null
+let _db: Firestore | null = null;
+let _auth: Auth | null = null;
+let _messaging: Messaging | null = null;
 
 function getAdminDb(): Firestore {
-  if (!_db) _db = getFirestore(getAdminApp())
-  return _db
+  if (!_db) _db = getFirestore(getAdminApp());
+  return _db;
 }
 
 function getAdminAuth(): Auth {
-  if (!_auth) _auth = getAuth(getAdminApp())
-  return _auth
+  if (!_auth) _auth = getAuth(getAdminApp());
+  return _auth;
 }
 
 // getMessaging() sem argumento depende do app default já estar
@@ -55,16 +62,13 @@ export function getAdminMessaging(): Messaging {
   if (!_messaging) {
     _messaging = getMessaging(getAdminApp());
   }
-  return _messaging
+  return _messaging;
 }
 
 // App Check: emite o token do provedor próprio (src/app/api/app-check/route.ts).
 export function getAdminAppCheck(): AppCheck {
-  return getAppCheck(getAdminApp())
+  return getAppCheck(getAdminApp());
 }
-
-// Storage admin
-import { getStorage as getAdminStorage } from 'firebase-admin/storage';
 
 export const adminStorage = {
   bucket: () => getAdminStorage(getAdminApp()).bucket(),
@@ -75,10 +79,10 @@ export const adminDb = new Proxy({} as Firestore, {
   get(_, prop) {
     return Reflect.get(getAdminDb(), prop);
   },
-})
+});
 
 export const adminAuth = new Proxy({} as Auth, {
   get(_, prop) {
     return Reflect.get(getAdminAuth(), prop);
   },
-})
+});

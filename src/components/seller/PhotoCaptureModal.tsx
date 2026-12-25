@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
+
 import { vibrate } from '@/lib/haptics';
+import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
 
 interface Props {
-  onDone: (photos: { dataUrl: string; blob: Blob }[]) => void;
+  onDone: (photos: Array<{ dataUrl: string; blob: Blob }>) => void;
   onClose: () => void;
 }
 
@@ -70,9 +71,14 @@ async function compressImage(file: File, maxW = 900): Promise<{ blob: Blob; data
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
-      drawAndExport(img, maxW).then(resolve, reject).finally(() => URL.revokeObjectURL(url));
+      drawAndExport(img, maxW)
+        .then(resolve, reject)
+        .finally(() => URL.revokeObjectURL(url));
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image load failed')); };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('image load failed'));
+    };
     img.src = url;
   });
 }
@@ -93,7 +99,7 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
   const galleryRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [captured, setCaptured] = useState<{ dataUrl: string; blob: Blob }[]>([]);
+  const [captured, setCaptured] = useState<Array<{ dataUrl: string; blob: Blob }>>([]);
   const viewportHeight = useFullscreenOverlay();
 
   useEffect(() => {
@@ -154,7 +160,10 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
         </span>
         <button
           type="button"
-          onClick={e => { e.stopPropagation(); finish(); }}
+          onClick={e => {
+            e.stopPropagation();
+            finish();
+          }}
           className="-mr-2 px-3 py-2 text-[15px] font-semibold text-white/80 hover:text-white sm:text-[13px]"
         >
           Fechar
@@ -175,7 +184,19 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
                 className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow-md ring-2 ring-black transition-transform active:scale-90"
                 aria-label="Remover foto"
               >
-                <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <svg
+                  aria-hidden="true"
+                  width="11"
+                  height="11"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
               </button>
             </div>
           ))}
@@ -205,8 +226,22 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
                 onChange={e => e.target.files && e.target.files.length > 0 && handleFiles(e.target.files)}
               />
               <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-white/30 px-6 py-14 text-white/80 active:border-white/60">
-                <svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                <span className="text-center text-base font-semibold">{captured.length > 0 ? 'Tirar mais uma' : 'Tirar foto'}</span>
+                <svg
+                  aria-hidden="true"
+                  width="48"
+                  height="48"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                >
+                  <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <span className="text-center text-base font-semibold">
+                  {captured.length > 0 ? 'Tirar mais uma' : 'Tirar foto'}
+                </span>
                 <span className="text-center text-[13px] text-white/70 sm:text-xs">Aponte para o produto</span>
               </div>
             </label>
@@ -228,12 +263,15 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
 
       {captured.length > 0 && !busy && (
         <div className="shrink-0 p-4" onClick={e => e.stopPropagation()}>
-          <button onClick={finish} className="bg-white w-full rounded-full py-3.5 text-[15px] font-bold text-black sm:text-sm">
+          <button
+            onClick={finish}
+            className="bg-white w-full rounded-full py-3.5 text-[15px] font-bold text-black sm:text-sm"
+          >
             Concluir · {captured.length} foto{captured.length > 1 ? 's' : ''}
           </button>
         </div>
       )}
     </div>,
-    document.body
+    document.body,
   );
 }

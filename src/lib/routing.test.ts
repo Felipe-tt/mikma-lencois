@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
+
 import { vehicleTypeToProfile, fetchRoute } from './routing';
 
 describe('vehicleTypeToProfile', () => {
@@ -34,7 +35,19 @@ describe('fetchRoute', () => {
     delete process.env.ORS_API_KEY;
     const mock = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ routes: [{ geometry: { coordinates: [[-49.0, -26.9], [-49.02, -26.905], [-49.05, -26.91]] } }] }),
+      json: async () => ({
+        routes: [
+          {
+            geometry: {
+              coordinates: [
+                [-49.0, -26.9],
+                [-49.02, -26.905],
+                [-49.05, -26.91],
+              ],
+            },
+          },
+        ],
+      }),
     });
     global.fetch = mock as unknown as typeof fetch;
 
@@ -49,9 +62,24 @@ describe('fetchRoute', () => {
 
   it('ORS com erro cai pro OSRM', async () => {
     process.env.ORS_API_KEY = 'test-key';
-    global.fetch = vi.fn()
+    global.fetch = vi
+      .fn()
       .mockResolvedValueOnce({ ok: false, status: 500, text: async () => 'erro' })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ routes: [{ geometry: { coordinates: [[-49.0, -26.9], [-49.05, -26.91]] } }] }) }) as unknown as typeof fetch;
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          routes: [
+            {
+              geometry: {
+                coordinates: [
+                  [-49.0, -26.9],
+                  [-49.05, -26.91],
+                ],
+              },
+            },
+          ],
+        }),
+      }) as unknown as typeof fetch;
 
     const result = await fetchRoute({ lat: -26.9, lng: -49.0 }, { lat: -26.91, lng: -49.05 });
     expect(result).toHaveLength(2);
@@ -62,7 +90,16 @@ describe('fetchRoute', () => {
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        features: [{ geometry: { coordinates: [[-49.0, -26.9], [-49.05, -26.91]] } }],
+        features: [
+          {
+            geometry: {
+              coordinates: [
+                [-49.0, -26.9],
+                [-49.05, -26.91],
+              ],
+            },
+          },
+        ],
       }),
     }) as unknown as typeof fetch;
 

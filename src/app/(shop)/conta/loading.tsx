@@ -1,2 +1,5 @@
 import { ContaSkeleton } from './ContaSkeleton';
-export default function Loading() { return <ContaSkeleton />; }
+
+export default function Loading() {
+  return <ContaSkeleton />;
+}

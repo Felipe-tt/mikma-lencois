@@ -1,24 +1,26 @@
-import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
-import { checkRecaptchaScore } from '@/lib/recaptcha';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+
+import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
+import { checkAccountByEmail } from '@/lib/auth/authStamp';
+import { hashTicket, issueLoginTicket } from '@/lib/auth/loginTicket';
+import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
 import { generateActionToken } from '@/lib/auth-token';
+import { readJson } from '@/lib/body';
 import { sendEmail } from '@/lib/email';
 import { loginChallengeEmail, type LoginChallengeInfo } from '@/lib/email/loginChallengeEmail';
-import { deviceLabel } from '@/lib/passkeys';
-import { passwordLeaked } from '@/lib/leakedCredentials';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { HONEY_LOGIN_EMAILS, triggerHoneytoken } from '@/lib/honeytoken';
-import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
-import { hashTicket, issueLoginTicket } from '@/lib/auth/loginTicket';
-import { checkAccountByEmail } from '@/lib/auth/authStamp';
-import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
+import { passwordLeaked } from '@/lib/leakedCredentials';
+import { deviceLabel } from '@/lib/passkeys';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { checkRecaptchaScore } from '@/lib/recaptcha';
+import { requestCountry, requestPlace } from '@/lib/requestPlace';
+import { getClientIp, tooManyRequests } from '@/lib/security';
 import { DEVICE_COOKIE } from '@/lib/staffDevices';
 import { unusualLoginPlace } from '@/lib/userDevices';
-import { requestCountry, requestPlace } from '@/lib/requestPlace';
-import { readJson } from '@/lib/body';
 
 const schema = z.object({
   email: z.string().email().max(256),
@@ -31,7 +33,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://mikma.com.br';
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const ipKey = `login:ip:${ip}`;
-  if (!await rateLimit(ipKey, 10, 15 * 60 * 1000)) {
+  if (!(await rateLimit(ipKey, 10, 15 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(ipKey), 'Muitas tentativas. Tente novamente em 15 minutos.');
   }
 
@@ -45,14 +47,22 @@ export async function POST(req: NextRequest) {
     // Isca: e-mail de administrador que não existe. Responde como senha
     // errada e avisa a equipe (ver lib/honeytoken.ts).
     if (HONEY_LOGIN_EMAILS.has(emailLower)) {
-      await triggerHoneytoken({ kind: 'login-isca', ip, userAgent: req.headers.get('user-agent'), detail: emailLower, country: req.headers.get('cf-ipcountry') });
+      await triggerHoneytoken({
+        kind: 'login-isca',
+        ip,
+        userAgent: req.headers.get('user-agent'),
+        detail: emailLower,
+        country: req.headers.get('cf-ipcountry'),
+      });
       return NextResponse.json({ error: 'E-mail ou senha incorretos.' }, { status: 400 });
     }
     // Por IP + e-mail: só o e-mail deixava qualquer pessoa travar o login
     // de outra (8 tentativas erradas com o e-mail dela). O limite por IP
     // acima continua segurando força bruta.
     const emailKey = `login:email:${ip}:${emailLower}`;
-    if (!await rateLimit(emailKey, 8, 15 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(emailKey), 'Muitas tentativas.');
+    if (!(await rateLimit(emailKey, 8, 15 * 60 * 1000))) {
+      return tooManyRequests(rateLimitRetryAfter(emailKey), 'Muitas tentativas.');
+    }
 
     let outcome = await checkRecaptchaScore(recaptchaToken, 'login');
     // Senha que já apareceu em vazamento público (a Cloudflare compara e
@@ -64,7 +74,7 @@ export async function POST(req: NextRequest) {
     if (outcome === 'block') {
       return NextResponse.json(
         { error: 'Verificação de segurança falhou. Recarregue a página e tente novamente.' },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -74,10 +84,15 @@ export async function POST(req: NextRequest) {
     const check = await checkPasswordServerSide(emailLower, password);
     // Mesma mensagem genérica de sempre: não revela se foi a senha ou o e-mail.
     // Conta desativada também: antes caía em 'unavailable' e recebia ok:true.
-    if (check === 'wrong' || check === 'disabled') return NextResponse.json({ error: 'E-mail ou senha incorretos.' }, { status: 400 });
+    if (check === 'wrong' || check === 'disabled') {
+      return NextResponse.json({ error: 'E-mail ou senha incorretos.' }, { status: 400 });
+    }
     if (check === 'unavailable') {
       if (outcome === 'challenge') {
-        return NextResponse.json({ error: 'Não foi possível conferir agora. Tente de novo em alguns minutos.' }, { status: 503 });
+        return NextResponse.json(
+          { error: 'Não foi possível conferir agora. Tente de novo em alguns minutos.' },
+          { status: 503 },
+        );
       }
       // Sem conferir agora (rede, limite do Firebase): o login segue no
       // navegador, sem ticket; CPF e a conta pedem para entrar de novo, e a
@@ -89,8 +104,10 @@ export async function POST(req: NextRequest) {
     // Senha certa. A conta mudou fora do site (lib/auth/authStamp.ts)? Quem
     // tem a senha vazada podia trocá-la direto no Firebase e entrar aqui com
     // a nova, que não está em vazamento nenhum.
-    const account = await checkAccountByEmail(adminDb, adminAuth, emailLower)
-      .catch(err => { console.error('[login] marca da conta', err); return null; });
+    const account = await checkAccountByEmail(adminDb, adminAuth, emailLower).catch(err => {
+      console.error('[login] marca da conta', err);
+      return null;
+    });
     if (account?.status === 'emailChanged') {
       await alertEmailChangedOutside({ uid: account.uid, email: account.email }, emailLower);
       return NextResponse.json(
@@ -98,17 +115,28 @@ export async function POST(req: NextRequest) {
         { status: 403 },
       );
     }
-    let reason: LoginChallengeInfo['reason'] | null = account?.status === 'changed' ? 'changed' : outcome === 'challenge' ? (leaked ? 'leaked' : 'suspicious') : null;
+    let reason: LoginChallengeInfo['reason'] | null =
+      account?.status === 'changed' ? 'changed' : outcome === 'challenge' ? (leaked ? 'leaked' : 'suspicious') : null;
     // Aparelho que a conta não usa, de um país de onde ela nunca entrou (ou
     // pela rede Tor): confirma por e-mail antes de entrar (lib/userDevices.ts).
     if (!reason && account) {
-      const unusual = await unusualLoginPlace(adminDb, account.uid, req.cookies.get(DEVICE_COOKIE)?.value, requestCountry(req.headers))
-        .catch(err => { console.error('[login] país de costume', err); return false; });
+      const unusual = await unusualLoginPlace(
+        adminDb,
+        account.uid,
+        req.cookies.get(DEVICE_COOKIE)?.value,
+        requestCountry(req.headers),
+      ).catch(err => {
+        console.error('[login] país de costume', err);
+        return false;
+      });
       if (unusual) reason = 'newplace';
     }
     if (!reason) {
       // O ticket vai só para este navegador (ver lib/auth/loginTicket.ts).
-      const ticket = await issueLoginTicket(adminDb, emailLower).catch(err => { console.error('[login] ticket', err); return undefined; });
+      const ticket = await issueLoginTicket(adminDb, emailLower).catch(err => {
+        console.error('[login] ticket', err);
+        return undefined;
+      });
       return NextResponse.json(ticket ? { ok: true, ticket } : { ok: true });
     }
 
@@ -116,7 +144,12 @@ export async function POST(req: NextRequest) {
     // senha trocada fora do site. A senha já foi conferida, então o e-mail
     // só sai para a dona da conta, nunca para quem errou o endereço.
     const challengeKey = `login-challenge:email:${emailLower}`;
-    if (!await rateLimit(challengeKey, 3, 15 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(challengeKey), 'Muitas tentativas de confirmação. Aguarde alguns minutos.');
+    if (!(await rateLimit(challengeKey, 3, 15 * 60 * 1000))) {
+      return tooManyRequests(
+        rateLimitRetryAfter(challengeKey),
+        'Muitas tentativas de confirmação. Aguarde alguns minutos.',
+      );
+    }
 
     const token = generateActionToken();
     // Id do desafio: só esta aba recebe. Consulta o andamento com ele e, depois
@@ -125,17 +158,20 @@ export async function POST(req: NextRequest) {
     const challenge = generateActionToken();
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 min
 
-    await adminDb.collection('login_challenges').doc(emailLower).set({
-      email: emailLower,
-      token,
-      challengeHash: hashTicket(challenge),
-      expiresAt,
-      attempts: 0,
-      confirmed: false,
-      reason,
-      ip,
-      createdAt: new Date().toISOString(),
-    });
+    await adminDb
+      .collection('login_challenges')
+      .doc(emailLower)
+      .set({
+        email: emailLower,
+        token,
+        challengeHash: hashTicket(challenge),
+        expiresAt,
+        attempts: 0,
+        confirmed: false,
+        reason,
+        ip,
+        createdAt: new Date().toISOString(),
+      });
 
     // A página do link pede o clique em "Sim, fui eu" ou "Não fui eu": abrir
     // o link não confirma nada (antivírus de e-mail abre links sozinho).
@@ -154,7 +190,10 @@ export async function POST(req: NextRequest) {
       await sendEmail({ to: emailLower, subject: mail.subject, text: mail.text, html: mail.html, from: 'noreply' });
     } catch (err) {
       console.error('[login] falha ao enviar e-mail de confirmação', err);
-      return NextResponse.json({ error: 'Não conseguimos enviar o e-mail de confirmação. Tente novamente.' }, { status: 500 });
+      return NextResponse.json(
+        { error: 'Não conseguimos enviar o e-mail de confirmação. Tente novamente.' },
+        { status: 500 },
+      );
     }
 
     return NextResponse.json({ ok: false, requiresEmailChallenge: true, email: emailLower, challenge });

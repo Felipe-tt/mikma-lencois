@@ -1,19 +1,29 @@
 import { describe, expect, it } from 'vitest';
+
 import { pickLatestPerDevice, pushDeviceKey, tokensToReplace } from './pushTokens';
 
 describe('tokens de push por aparelho', () => {
   it('ativar no computador não apaga o token do celular', () => {
-    const mine = [{ id: 'celular', device: 'A', updatedAtMs: 1 }, { id: 'pc-velho', device: 'B', updatedAtMs: 1 }];
+    const mine = [
+      { id: 'celular', device: 'A', updatedAtMs: 1 },
+      { id: 'pc-velho', device: 'B', updatedAtMs: 1 },
+    ];
     expect(tokensToReplace(mine, 'pc-novo', 'B')).toEqual(['pc-velho']);
   });
 
   it('token antigo sem aparelho sai; o próprio token fica', () => {
-    const mine = [{ id: 'legado', updatedAtMs: 1 }, { id: 'pc', device: 'B', updatedAtMs: 1 }];
+    const mine = [
+      { id: 'legado', updatedAtMs: 1 },
+      { id: 'pc', device: 'B', updatedAtMs: 1 },
+    ];
     expect(tokensToReplace(mine, 'pc', 'B')).toEqual(['legado']);
   });
 
   it('sem cookie de aparelho, fica um token por pessoa como antes', () => {
-    const mine = [{ id: 'a', device: 'A', updatedAtMs: 1 }, { id: 'b', updatedAtMs: 1 }];
+    const mine = [
+      { id: 'a', device: 'A', updatedAtMs: 1 },
+      { id: 'b', updatedAtMs: 1 },
+    ];
     expect(tokensToReplace(mine, 'novo', null)).toEqual(['a', 'b']);
   });
 

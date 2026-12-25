@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { EMAIL_FRAME_SANDBOX, emailFrameDoc } from './frame';
 
 describe('quadro do e-mail recebido', () => {

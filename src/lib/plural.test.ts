@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { plural } from './plural';
 
 describe('plural', () => {

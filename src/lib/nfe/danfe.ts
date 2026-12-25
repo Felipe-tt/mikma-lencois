@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import PDFDocument from 'pdfkit';
+
 import { XMLParser } from 'fast-xml-parser';
+import PDFDocument from 'pdfkit';
+
 import { code128c } from './code128';
 
 /**
@@ -11,7 +13,9 @@ import { code128c } from './code128';
  */
 
 type Obj = Record<string, unknown>;
-export type DanfeOpcoes = { cancelada?: boolean };
+export interface DanfeOpcoes {
+  cancelada?: boolean;
+}
 
 // ---------- leitura (XML autorizado ou objeto NFe + protocolo) ----------
 
@@ -38,8 +42,12 @@ function lista(v: unknown): Obj[] {
 function ler(fonte: unknown): { inf: Obj; prot: Obj } {
   if (typeof fonte === 'string') {
     const doc = new XMLParser({
-      ignoreAttributes: false, attributeNamePrefix: '', removeNSPrefix: true,
-      parseTagValue: false, parseAttributeValue: false, trimValues: true,
+      ignoreAttributes: false,
+      attributeNamePrefix: '',
+      removeNSPrefix: true,
+      parseTagValue: false,
+      parseAttributeValue: false,
+      trimValues: true,
     }).parse(fonte) as Obj;
     const raiz = o(doc.nfeProc ?? doc);
     return { inf: o(o(raiz.NFe).infNFe), prot: o(o(raiz.protNFe).infProt) };
@@ -70,7 +78,10 @@ function fone(v: string): string {
 }
 function num(v: string, casas = 2): string {
   const n = Number(v || 0);
-  return (Number.isFinite(n) ? n : 0).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  return (Number.isFinite(n) ? n : 0).toLocaleString('pt-BR', {
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  });
 }
 function qtd(v: string): string {
   const n = Number(v || 0);
@@ -83,15 +94,24 @@ function quando(v: string): { data: string; hora: string } {
   return { data: `${m[3]}/${m[2]}/${m[1]}`, hora: m[4] ? `${m[4]}:${m[5]}:${m[6]}` : '' };
 }
 const chaveEspacada = (c: string) => so(c).replace(/(\d{4})(?=\d)/g, '$1 ');
-const numeroNota = (n: string) => so(n).padStart(9, '0').replace(/^(\d{3})(\d{3})(\d{3})$/, '$1.$2.$3');
+const numeroNota = (n: string) =>
+  so(n)
+    .padStart(9, '0')
+    .replace(/^(\d{3})(\d{3})(\d{3})$/, '$1.$2.$3');
 
 const MOD_FRETE: Record<string, string> = {
-  '0': '0 - Remetente', '1': '1 - Destinatário', '2': '2 - Terceiros',
-  '3': '3 - Próprio remetente', '4': '4 - Próprio destinatário', '9': '9 - Sem frete',
+  '0': '0 - Remetente',
+  '1': '1 - Destinatário',
+  '2': '2 - Terceiros',
+  '3': '3 - Próprio remetente',
+  '4': '4 - Próprio destinatário',
+  '9': '9 - Sem frete',
 };
 const CRT: Record<string, string> = {
-  '1': '1 - Simples Nacional', '2': '2 - Simples Nacional, excesso de sublimite',
-  '3': '3 - Regime normal', '4': '4 - Simples Nacional, MEI',
+  '1': '1 - Simples Nacional',
+  '2': '2 - Simples Nacional, excesso de sublimite',
+  '3': '3 - Regime normal',
+  '4': '4 - Simples Nacional, MEI',
 };
 
 // ---------- desenho ----------
@@ -103,7 +123,12 @@ const COR = { linha: '#333333', rotulo: '#555555', texto: '#000000', fundo: '#f1
 const H = 22; // altura de um campo de uma linha
 
 type Al = 'left' | 'center' | 'right';
-type CampoOp = { al?: Al; tam?: number; negrito?: boolean; fundo?: boolean };
+interface CampoOp {
+  al?: Al;
+  tam?: number;
+  negrito?: boolean;
+  fundo?: boolean;
+}
 
 class Desenho {
   constructor(readonly d: PDFKit.PDFDocument) {}
@@ -113,9 +138,23 @@ class Desenho {
     this.d.save().lineWidth(0.5).strokeColor(COR.linha).rect(x, y, w, h).stroke().restore();
   }
 
-  texto(t: string, x: number, y: number, w: number, op: { tam?: number; negrito?: boolean; al?: Al; cor?: string; h?: number } = {}) {
-    this.d.font(op.negrito ? 'Helvetica-Bold' : 'Helvetica').fontSize(op.tam ?? 8).fillColor(op.cor ?? COR.texto)
-      .text(t, x, y, { width: w, align: op.al ?? 'left', lineGap: 0.5, ...(op.h ? { height: op.h, ellipsis: true } : { lineBreak: true }) });
+  texto(
+    t: string,
+    x: number,
+    y: number,
+    w: number,
+    op: { tam?: number; negrito?: boolean; al?: Al; cor?: string; h?: number } = {},
+  ) {
+    this.d
+      .font(op.negrito ? 'Helvetica-Bold' : 'Helvetica')
+      .fontSize(op.tam ?? 8)
+      .fillColor(op.cor ?? COR.texto)
+      .text(t, x, y, {
+        width: w,
+        align: op.al ?? 'left',
+        lineGap: 0.5,
+        ...(op.h ? { height: op.h, ellipsis: true } : { lineBreak: true }),
+      });
   }
 
   /** Campo com rótulo pequeno em cima e valor embaixo. */
@@ -177,24 +216,42 @@ function itens(inf: Obj) {
     const cst = s(icms.CSOSN) || `${s(icms.orig)}${s(icms.CST)}`;
     const extra = s(det.infAdProd);
     return {
-      cod: s(p.cProd), desc: extra ? `${s(p.xProd)}\n${extra}` : s(p.xProd),
-      ncm: s(p.NCM), cst, cfop: s(p.CFOP), un: s(p.uCom), q: qtd(s(p.qCom)),
-      vun: num(s(p.vUnCom)), vtot: num(s(p.vProd)),
-      bc: num(s(icms.vBC)), vicms: num(s(icms.vICMS)), vipi: num(s(ipi.vIPI)),
-      aicms: num(s(icms.pICMS)), aipi: num(s(ipi.pIPI)),
+      cod: s(p.cProd),
+      desc: extra ? `${s(p.xProd)}\n${extra}` : s(p.xProd),
+      ncm: s(p.NCM),
+      cst,
+      cfop: s(p.CFOP),
+      un: s(p.uCom),
+      q: qtd(s(p.qCom)),
+      vun: num(s(p.vUnCom)),
+      vtot: num(s(p.vProd)),
+      bc: num(s(icms.vBC)),
+      vicms: num(s(icms.vICMS)),
+      vipi: num(s(ipi.vIPI)),
+      aicms: num(s(icms.pICMS)),
+      aipi: num(s(ipi.pIPI)),
     } as Record<string, string>;
   });
 }
 
 async function logo(): Promise<Buffer | null> {
-  try { return await readFile(path.join(process.cwd(), 'src/lib/nfe/assets/logo-danfe.png')); } catch { return null; }
+  try {
+    return await readFile(path.join(process.cwd(), 'src/lib/nfe/assets/logo-danfe.png'));
+  } catch {
+    return null;
+  }
 }
 
 export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Promise<Buffer> {
   const { inf, prot } = ler(fonte);
-  const ide = o(inf.ide), emit = o(inf.emit), dest = o(inf.dest);
-  const ee = o(emit.enderEmit), ed = o(dest.enderDest);
-  const tot = o(o(inf.total).ICMSTot), transp = o(inf.transp), adic = o(inf.infAdic);
+  const ide = o(inf.ide),
+    emit = o(inf.emit),
+    dest = o(inf.dest);
+  const ee = o(emit.enderEmit),
+    ed = o(dest.enderDest);
+  const tot = o(o(inf.total).ICMSTot),
+    transp = o(inf.transp),
+    adic = o(inf.infAdic);
   const chave = so(s(inf.Id)) || so(s(prot.chNFe));
   const homolog = s(ide.tpAmb) === '2';
   const nNF = numeroNota(s(ide.nNF));
@@ -205,10 +262,18 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
   const linhas = itens(inf);
   const imgLogo = await logo();
 
-  const pdf = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false, info: { Title: `DANFE ${nNF}`, Author: s(emit.xNome) } });
+  const pdf = new PDFDocument({
+    size: 'A4',
+    margin: 0,
+    autoFirstPage: false,
+    info: { Title: `DANFE ${nNF}`, Author: s(emit.xNome) },
+  });
   const partes: Buffer[] = [];
   pdf.on('data', (b: Buffer) => partes.push(b));
-  const fim = new Promise<Buffer>((res, rej) => { pdf.on('end', () => res(Buffer.concat(partes))); pdf.on('error', rej); });
+  const fim = new Promise<Buffer>((res, rej) => {
+    pdf.on('end', () => res(Buffer.concat(partes)));
+    pdf.on('error', rej);
+  });
   const D = new Desenho(pdf);
 
   // Alturas das linhas de item, para saber quantas folhas vão sair.
@@ -229,8 +294,20 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
     const wDir = 110;
     const wEsq = L - wDir;
     D.caixa(M, y, wEsq, 24);
-    D.texto(`RECEBEMOS DE ${s(emit.xNome).toUpperCase()} OS PRODUTOS E/OU SERVIÇOS CONSTANTES DA NOTA FISCAL ELETRÔNICA INDICADA AO LADO`, M + 3, y + 3, wEsq - 6, { tam: 5.8 });
-    D.texto(`Emissão: ${emissao.data}   Destinatário: ${s(dest.xNome)}   Valor total: R$ ${num(s(tot.vNF))}`, M + 3, y + 14, wEsq - 6, { tam: 6.5, h: 8 });
+    D.texto(
+      `RECEBEMOS DE ${s(emit.xNome).toUpperCase()} OS PRODUTOS E/OU SERVIÇOS CONSTANTES DA NOTA FISCAL ELETRÔNICA INDICADA AO LADO`,
+      M + 3,
+      y + 3,
+      wEsq - 6,
+      { tam: 5.8 },
+    );
+    D.texto(
+      `Emissão: ${emissao.data}   Destinatário: ${s(dest.xNome)}   Valor total: R$ ${num(s(tot.vNF))}`,
+      M + 3,
+      y + 14,
+      wEsq - 6,
+      { tam: 6.5, h: 8 },
+    );
     D.campo(M, y + 24, 110, 'DATA DE RECEBIMENTO', '', {}, 26);
     D.campo(M + 110, y + 24, wEsq - 110, 'IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR', '', {}, 26);
     D.caixa(M + wEsq, y, wDir, 50);
@@ -238,13 +315,25 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
     D.texto(`Nº ${nNF}`, M + wEsq, y + 24, wDir, { tam: 9, negrito: true, al: 'center' });
     D.texto(`Série ${serie}`, M + wEsq, y + 36, wDir, { tam: 8, al: 'center' });
     const yc = y + 56;
-    pdf.save().lineWidth(0.5).dash(2, { space: 2 }).strokeColor('#888').moveTo(M, yc).lineTo(M + L, yc).stroke().undash().restore();
+    pdf
+      .save()
+      .lineWidth(0.5)
+      .dash(2, { space: 2 })
+      .strokeColor('#888')
+      .moveTo(M, yc)
+      .lineTo(M + L, yc)
+      .stroke()
+      .undash()
+      .restore();
     return yc + 6;
   }
 
   function quadroDanfe(y: number, folha: number, folhas: number, h: number) {
-    const wE = 232, wM = 104, wD = L - wE - wM;
-    const xM = M + wE, xD = xM + wM;
+    const wE = 232,
+      wM = 104,
+      wD = L - wE - wM;
+    const xM = M + wE,
+      xD = xM + wM;
     // Emitente
     D.caixa(M, y, wE, h);
     let ty = y + 5;
@@ -281,13 +370,21 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
       const mod = larg / barras.length;
       pdf.save().fillColor('#000');
       let x = xD + 12;
-      for (const b of barras) { if (b === '1') pdf.rect(x, y + 6, mod + 0.01, 32).fill(); x += mod; }
+      for (const b of barras) {
+        if (b === '1') pdf.rect(x, y + 6, mod + 0.01, 32).fill();
+        x += mod;
+      }
       pdf.restore();
     }
     D.campo(xD, y + 44, wD, 'CHAVE DE ACESSO', chaveEspacada(chave), { al: 'center', negrito: true, tam: 8.2 });
     D.caixa(xD, y + 66, wD, h - 66);
-    D.texto('Consulta de autenticidade no portal nacional da NF-e\nwww.nfe.fazenda.gov.br/portal ou no site da SEFAZ autorizadora',
-      xD + 4, y + 70, wD - 8, { tam: 6.8, al: 'center' });
+    D.texto(
+      'Consulta de autenticidade no portal nacional da NF-e\nwww.nfe.fazenda.gov.br/portal ou no site da SEFAZ autorizadora',
+      xD + 4,
+      y + 70,
+      wD - 8,
+      { tam: 6.8, al: 'center' },
+    );
     return y + h;
   }
 
@@ -295,7 +392,10 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
     let y = canhoto(M);
     y = quadroDanfe(y, 1, folhas, 98);
     const protocolo = s(prot.nProt) ? `${s(prot.nProt)}  ${recebido.data} ${recebido.hora}` : '';
-    y = D.linha(y, [['NATUREZA DA OPERAÇÃO', s(ide.natOp), 336], ['PROTOCOLO DE AUTORIZAÇÃO DE USO', protocolo, 231, { al: 'center' }]]);
+    y = D.linha(y, [
+      ['NATUREZA DA OPERAÇÃO', s(ide.natOp), 336],
+      ['PROTOCOLO DE AUTORIZAÇÃO DE USO', protocolo, 231, { al: 'center' }],
+    ]);
     y = D.linha(y, [
       ['INSCRIÇÃO ESTADUAL', s(emit.IE), 1],
       ['INSC. ESTADUAL DO SUBST. TRIBUTÁRIO', s(emit.IEST), 1],
@@ -351,7 +451,9 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
       ['VALOR TOTAL DA NOTA', num(s(tot.vNF)), 1.3, { al: 'right', negrito: true, fundo: true }],
     ]);
 
-    const tr = o(transp.transporta), vol = o(lista(transp.vol)[0]), veic = o(transp.veicTransp);
+    const tr = o(transp.transporta),
+      vol = o(lista(transp.vol)[0]),
+      veic = o(transp.veicTransp);
     y = D.titulo(y + 2, 'TRANSPORTADOR / VOLUMES TRANSPORTADOS');
     y = D.linha(y, [
       ['NOME / RAZÃO SOCIAL', s(tr.xNome), 3],
@@ -397,7 +499,14 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
   function linhaItem(y: number, it: Record<string, string>, h: number) {
     let x = M;
     for (const c of COLS) {
-      pdf.save().lineWidth(0.5).strokeColor(COR.linha).moveTo(x, y).lineTo(x, y + h).stroke().restore();
+      pdf
+        .save()
+        .lineWidth(0.5)
+        .strokeColor(COR.linha)
+        .moveTo(x, y)
+        .lineTo(x, y + h)
+        .stroke()
+        .restore();
       const t = it[c.k] ?? '';
       if (c.k === 'cod' || c.k === 'desc') {
         D.texto(t, x + 2, y + 2.5, c.w - 4, { tam: FONTE_ITEM });
@@ -406,8 +515,19 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
       }
       x += c.w;
     }
-    pdf.save().lineWidth(0.5).strokeColor(COR.linha).moveTo(M + L, y).lineTo(M + L, y + h).stroke()
-      .lineWidth(0.25).strokeColor('#bbbbbb').moveTo(M, y + h).lineTo(M + L, y + h).stroke().restore();
+    pdf
+      .save()
+      .lineWidth(0.5)
+      .strokeColor(COR.linha)
+      .moveTo(M + L, y)
+      .lineTo(M + L, y + h)
+      .stroke()
+      .lineWidth(0.25)
+      .strokeColor('#bbbbbb')
+      .moveTo(M, y + h)
+      .lineTo(M + L, y + h)
+      .stroke()
+      .restore();
     return y + h;
   }
 
@@ -415,9 +535,18 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
     // Prolonga as colunas até o fim da área de itens e fecha a caixa.
     let x = M;
     pdf.save().lineWidth(0.5).strokeColor(COR.linha);
-    for (const c of COLS) { pdf.moveTo(x, yFim).lineTo(x, yBase).stroke(); x += c.w; }
-    pdf.moveTo(M + L, yFim).lineTo(M + L, yBase).stroke();
-    pdf.rect(M, yTopo, L, yBase - yTopo).stroke().restore();
+    for (const c of COLS) {
+      pdf.moveTo(x, yFim).lineTo(x, yBase).stroke();
+      x += c.w;
+    }
+    pdf
+      .moveTo(M + L, yFim)
+      .lineTo(M + L, yBase)
+      .stroke();
+    pdf
+      .rect(M, yTopo, L, yBase - yTopo)
+      .stroke()
+      .restore();
   }
 
   function adicionais() {
@@ -439,9 +568,20 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
     if (!avisos.length) return;
     const meio = (yTopo + yBase) / 2;
     avisos.forEach((t, i) => {
-      D.texto(t, M, meio - 20 + i * 30 - (avisos.length - 1) * 15, L, { tam: 26, negrito: true, al: 'center', cor: COR.marca });
+      D.texto(t, M, meio - 20 + i * 30 - (avisos.length - 1) * 15, L, {
+        tam: 26,
+        negrito: true,
+        al: 'center',
+        cor: COR.marca,
+      });
     });
-    if (homolog) D.texto('Emitida em ambiente de homologação', M, meio + 14 + (avisos.length - 1) * 15, L, { tam: 10, al: 'center', cor: '#bdbdbd' });
+    if (homolog) {
+      D.texto('Emitida em ambiente de homologação', M, meio + 14 + (avisos.length - 1) * 15, L, {
+        tam: 10,
+        al: 'center',
+        cor: '#bdbdbd',
+      });
+    }
   }
 
   // ---------- paginação ----------
@@ -452,9 +592,13 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
   const topoPrevisto = M + 62 + 98 + 2 * H + TIT + 3 * H + (temDups ? TIT + H : 0) + TIT + 2 * H + TIT + 3 * H + TIT;
   const folhas = (() => {
     const caps = [Y_ADIC - 14 - (topoPrevisto + CAB_TAB), PAG.h - M - (M + 98 + TIT + CAB_TAB)];
-    let n = 1, usado = 0;
+    let n = 1,
+      usado = 0;
     for (const h of alturas) {
-      if (usado + h > caps[n === 1 ? 0 : 1] && usado > 0) { n++; usado = 0; }
+      if (usado + h > caps[n === 1 ? 0 : 1] && usado > 0) {
+        n++;
+        usado = 0;
+      }
       usado += h;
     }
     return n;

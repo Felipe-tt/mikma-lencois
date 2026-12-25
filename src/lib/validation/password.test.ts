@@ -1,5 +1,7 @@
-import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
+
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
+
 import { checkPassword } from './password';
 
 const sha1 = (s: string) => createHash('sha1').update(s).digest('hex').toUpperCase();
@@ -24,10 +26,18 @@ describe('checkPassword', () => {
   // primeiro teste não estourar os 5 s do vitest.
   beforeAll(async () => {
     const s = mockHibp();
-    try { await checkPassword('aquecimento dos dicionarios'); } finally { s.mockRestore(); }
+    try {
+      await checkPassword('aquecimento dos dicionarios');
+    } finally {
+      s.mockRestore();
+    }
   }, 60_000);
-  beforeEach(() => { spy = mockHibp(['Xk7!Qm2$vL9pRt']); });
-  afterEach(() => { spy.mockRestore(); });
+  beforeEach(() => {
+    spy = mockHibp(['Xk7!Qm2$vL9pRt']);
+  });
+  afterEach(() => {
+    spy.mockRestore();
+  });
 
   it('exige tamanho minimo e maximo', async () => {
     expect((await checkPassword('')).ok).toBe(false);
@@ -71,7 +81,10 @@ describe('checkPassword', () => {
   });
 
   it('passphrase muito forte pode conter parte do nome', async () => {
-    const r = await checkPassword('rosa-cavalo-nuvem-pedra-lanterna-47', { name: 'Rosa Lima', email: 'rosa@gmail.com' });
+    const r = await checkPassword('rosa-cavalo-nuvem-pedra-lanterna-47', {
+      name: 'Rosa Lima',
+      email: 'rosa@gmail.com',
+    });
     expect(r.ok).toBe(true);
   });
 

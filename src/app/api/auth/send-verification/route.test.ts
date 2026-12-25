@@ -1,5 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { POST } from './route';
 
 const getUserByEmail = vi.fn();
 const setDoc = vi.fn(async (_data?: unknown) => undefined);
@@ -17,14 +19,14 @@ vi.mock('@/lib/email-templates', () => ({ actionButtonEmailHtml: () => '<p>x</p>
 vi.mock('@/lib/recaptcha', () => ({ verifyRecaptcha: async () => true }));
 vi.mock('@/lib/validation/emailDeliverability', () => ({ checkEmailDeliverability: async () => ({ ok: true }) }));
 
-import { POST } from './route';
-
 const call = (body: unknown) =>
   POST(new NextRequest('http://localhost/api/auth/send-verification', { method: 'POST', body: JSON.stringify(body) }));
 const valid = { name: 'Felipe Ittner', email: 'teste@gmail.com' };
 
 describe('POST /api/auth/send-verification', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('e-mail novo: Admin SDK 14.x lanca { code } sem errorInfo e o cadastro segue (regressao do 500)', async () => {
     getUserByEmail.mockRejectedValue(Object.assign(new Error('no user'), { code: 'auth/user-not-found' }));
@@ -52,7 +54,9 @@ describe('POST /api/auth/send-verification', () => {
 
   it('erro desconhecido do Admin SDK: 500 e registra o motivo no log', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    getUserByEmail.mockRejectedValue(Object.assign(new Error('permission denied'), { code: 'auth/insufficient-permission' }));
+    getUserByEmail.mockRejectedValue(
+      Object.assign(new Error('permission denied'), { code: 'auth/insufficient-permission' }),
+    );
     const res = await call(valid);
     expect(res.status).toBe(500);
     expect(setDoc).not.toHaveBeenCalled();

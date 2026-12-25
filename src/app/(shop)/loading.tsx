@@ -1,5 +1,4 @@
-import { ProductCardSkeleton } from '@/components/ui/Skeleton';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { ProductCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
 
 // Espelha o layout atual da home (foto escura em tela cheia com o texto
 // embaixo, faixa de vantagens, título, categorias e grade), que é a rota
@@ -21,7 +20,10 @@ export default function ShopLoading() {
         <div className="container-shop flex min-h-[calc(86svh-56px)] flex-col justify-end pt-32 pb-10 sm:min-h-[min(calc(92vh-60px),880px)] sm:pb-16">
           <div className="mb-5 h-3 w-48 animate-pulse rounded-full bg-paper/10 sm:mb-7" />
           {['w-[78%]', 'w-[88%]', 'w-[66%]'].map(w => (
-            <div key={w} className={`mb-2 h-[clamp(2.6rem,7.6vw,6.6rem)] max-w-[620px] animate-pulse rounded-xl bg-paper/10 ${w}`} />
+            <div
+              key={w}
+              className={`mb-2 h-[clamp(2.6rem,7.6vw,6.6rem)] max-w-[620px] animate-pulse rounded-xl bg-paper/10 ${w}`}
+            />
           ))}
           <div className="mt-5 flex flex-col gap-6 sm:mt-8 sm:flex-row sm:items-center sm:gap-10">
             <div className="flex w-full max-w-[36ch] flex-col gap-2">
@@ -34,7 +36,9 @@ export default function ShopLoading() {
       </section>
       <section aria-hidden="true" className="border-mist bg-paper border-b">
         <div className="container-shop grid grid-cols-2 gap-4 py-5 sm:flex sm:gap-10 sm:py-6">
-          {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-4 w-36" />)}
+          {[1, 2, 3, 4].map(i => (
+            <Skeleton key={i} className="h-4 w-36" />
+          ))}
         </div>
       </section>
 
@@ -44,11 +48,15 @@ export default function ShopLoading() {
           <Skeleton className="mb-1 h-3 w-16" />
         </div>
         <div className="container-shop flex gap-2 pb-8 sm:pb-10">
-          {['w-20', 'w-28', 'w-20'].map((w, i) => <Skeleton key={i} className={`h-10 shrink-0 !rounded-full ${w}`} />)}
+          {['w-20', 'w-28', 'w-20'].map((w, i) => (
+            <Skeleton key={i} className={`h-10 shrink-0 !rounded-full ${w}`} />
+          ))}
         </div>
         <div className="container-shop pb-20">
           <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => <ProductCardSkeleton key={i} />)}
+            {Array.from({ length: 8 }).map((_, i) => (
+              <ProductCardSkeleton key={i} />
+            ))}
           </div>
         </div>
       </section>

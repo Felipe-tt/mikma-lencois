@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { signStaffSession, verifyStaffSession, STAFF_SESSION_MAX_AGE_SECONDS } from '@/lib/staffSession';
 import { clearStaffSessionRevokedCache, staffSessionRevoked } from '@/lib/staffSessionRevoked';
 
@@ -31,7 +32,11 @@ describe('cookie da equipe depois de sair da equipe', () => {
 
   it('falha na leitura não barra a equipe', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await staffSessionRevoked(session(now), async () => { throw new Error('offline'); })).toBe(false);
+    expect(
+      await staffSessionRevoked(session(now), async () => {
+        throw new Error('offline');
+      }),
+    ).toBe(false);
   });
 
   it('guarda a leitura por um tempo', async () => {

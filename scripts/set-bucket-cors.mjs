@@ -12,6 +12,7 @@
  * Uso (CI): node scripts/set-bucket-cors.mjs /caminho/para/service-account.json
  */
 import { readFileSync } from 'node:fs';
+
 import { initializeApp, cert, getApps, applicationDefault } from 'firebase-admin/app';
 import { getStorage } from 'firebase-admin/storage';
 

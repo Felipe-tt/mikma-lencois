@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse, connection } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
-import { z } from 'zod';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse, connection } from 'next/server';
+import { z } from 'zod';
+
+import { getCatalog } from '@/lib/catalog';
+import { adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema } from '@/lib/security';
-import { getCatalog } from '@/lib/catalog';
 
 const VariantSchema = z.object({
   id: z.string().max(64),
@@ -29,12 +31,15 @@ const ProductSchema = z.object({
 export async function GET() {
   await connection(); // na hora, não no build (o build não lê o banco)
   const products = await getCatalog();
-  return NextResponse.json({ products }, {
-    headers: {
-      // CDN e browser cacheiam 5min; pode revalidar em bg por até 1h
-      'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
+  return NextResponse.json(
+    { products },
+    {
+      headers: {
+        // CDN e browser cacheiam 5min; pode revalidar em bg por até 1h
+        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
+      },
     },
-  });
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -43,7 +48,7 @@ export async function POST(req: NextRequest) {
 
   // Rate limit: 30 produtos/hora por vendedor
   const key = `products:create:${seller.uid}`;
-  if (!await rateLimit(key, 30, 60 * 60 * 1000)) {
+  if (!(await rateLimit(key, 30, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(key));
   }
 
@@ -65,8 +70,14 @@ export async function POST(req: NextRequest) {
   for (const variant of parse.data.variants) {
     const sku = `${ref.id}_${variant.id}`;
     batch.set(adminDb.collection('inventory').doc(sku), {
-      sku, productId: ref.id, variant, quantity: 0, reserved: 0,
-      lowStockThreshold: 5, history: [], updatedAt: FieldValue.serverTimestamp(),
+      sku,
+      productId: ref.id,
+      variant,
+      quantity: 0,
+      reserved: 0,
+      lowStockThreshold: 5,
+      history: [],
+      updatedAt: FieldValue.serverTimestamp(),
     });
   }
   await batch.commit();

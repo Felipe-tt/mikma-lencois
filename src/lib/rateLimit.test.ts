@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
+import { rateLimit, rateLimitRetryAfter } from './rateLimit';
+
 // Estes testes cobrem o fallback em memória, que precisa continuar
 // funcionando de forma 100% determinística mesmo que o Upstash esteja
 // configurado no ambiente (ex: secrets do CI). Sem esse mock, se
@@ -22,8 +24,6 @@ vi.mock('@upstash/redis', () => ({
     }
   },
 }));
-
-import { rateLimit, rateLimitRetryAfter } from './rateLimit';
 
 // Cada teste usa uma key única (crypto.randomUUID) pra não interferir com
 // outros testes, já que o store é um Map no nível do módulo (compartilhado

@@ -1,5 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
+
 import { OnPathnameChange } from '@/components/ui/Pathname';
 
 interface NavigationCtx {

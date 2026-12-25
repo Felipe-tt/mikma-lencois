@@ -1,18 +1,23 @@
-import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { LegalToc } from './LegalToc';
+import type { ReactNode } from 'react';
+
 import { LEGAL_PAGES, LEGAL_UPDATED_LABEL, type StoreIdentity } from '@/lib/legal';
 
-/** Um parágrafo da seção, com uma lista opcional de tópicos logo abaixo. */
-export type Clause = { text: ReactNode; items?: ReactNode[] };
+import { LegalToc } from './LegalToc';
 
-export type LegalSection = {
+/** Um parágrafo da seção, com uma lista opcional de tópicos logo abaixo. */
+export interface Clause {
+  text: ReactNode;
+  items?: ReactNode[];
+}
+
+export interface LegalSection {
   id: string;
   title: string;
   clauses: Clause[];
   /** Conteúdo extra depois das cláusulas (ex.: tabela). */
   after?: ReactNode;
-};
+}
 
 export const clause = (text: ReactNode, items?: ReactNode[]): Clause => ({ text, items });
 
@@ -49,19 +54,14 @@ export function LegalPage({
             </li>
           </ol>
         </nav>
-        <h1 className="font-display text-4xl leading-tight font-normal text-ink sm:text-5xl">
-          {title}
-        </h1>
+        <h1 className="font-display text-4xl leading-tight font-normal text-ink sm:text-5xl">{title}</h1>
         <p className="mt-3 text-[13px] text-faint">Última atualização: {LEGAL_UPDATED_LABEL}</p>
       </div>
 
       <div className="border-mist border-t">
         <div className="container-shop grid gap-8 py-10 pb-20 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
           {/* Mobile: atalhos para as outras políticas */}
-          <nav
-            aria-label="Políticas e termos"
-            className="flex flex-wrap gap-2 lg:hidden"
-          >
+          <nav aria-label="Políticas e termos" className="flex flex-wrap gap-2 lg:hidden">
             {LEGAL_PAGES.map(p => {
               const active = p.href === current;
               return (
@@ -70,9 +70,7 @@ export function LegalPage({
                   href={p.href}
                   aria-current={active ? 'page' : undefined}
                   className={`border inline-flex min-h-11 items-center rounded-full px-4 py-2 text-[13px] transition-colors ${
-                    active
-                      ? 'border-ink bg-ink text-paper'
-                      : 'border-mist text-mid hover:border-ink hover:text-ink'
+                    active ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:border-ink hover:text-ink'
                   }`}
                 >
                   {p.label}
@@ -95,9 +93,7 @@ export function LegalPage({
                           href={p.href}
                           aria-current={active ? 'page' : undefined}
                           className={`block border-l-2 py-1.5 pl-3 text-[14px] transition-colors ${
-                            active
-                              ? 'border-clay font-medium text-ink'
-                              : 'border-transparent text-mid hover:text-ink'
+                            active ? 'border-clay font-medium text-ink' : 'border-transparent text-mid hover:text-ink'
                           }`}
                         >
                           {p.label}
@@ -124,7 +120,20 @@ export function LegalPage({
                 <ul className="flex flex-col gap-3">
                   {summary.map((it, k) => (
                     <li key={k} className="flex gap-3 text-[15px] leading-relaxed text-ink/85">
-                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-[3px] shrink-0 text-clay"><path d="M5 12l5 5 9-10" /></svg>
+                      <svg
+                        aria-hidden="true"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="mt-[3px] shrink-0 text-clay"
+                      >
+                        <path d="M5 12l5 5 9-10" />
+                      </svg>
                       <span>{it}</span>
                     </li>
                   ))}
@@ -134,9 +143,7 @@ export function LegalPage({
 
             {sections.map(s => (
               <section key={s.id} id={s.id} tabIndex={-1} className="scroll-mt-24 focus:outline-none">
-                <h2 className="font-display mb-4 text-[24px] leading-snug font-normal text-ink">
-                  {s.title}
-                </h2>
+                <h2 className="font-display mb-4 text-[24px] leading-snug font-normal text-ink">{s.title}</h2>
                 <div className="flex flex-col gap-4">
                   {s.clauses.map((c, j) => (
                     <div key={j} className="flex flex-col gap-2.5 text-[15.5px] leading-[1.75] text-mid">
@@ -145,7 +152,10 @@ export function LegalPage({
                         <ul className="flex flex-col gap-2">
                           {c.items.map((it, k) => (
                             <li key={k} className="flex gap-3">
-                              <span aria-hidden="true" className="mt-[0.7em] h-1.5 w-1.5 shrink-0 rounded-full bg-clay/70" />
+                              <span
+                                aria-hidden="true"
+                                className="mt-[0.7em] h-1.5 w-1.5 shrink-0 rounded-full bg-clay/70"
+                              />
                               <span>{it}</span>
                             </li>
                           ))}
@@ -188,8 +198,12 @@ export function A({ href, children }: { href: string; children: ReactNode }) {
 export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
     // Rola para o lado no celular: com foco, dá para rolar pelo teclado.
-    <div role="region" aria-label={`Tabela: ${head.join(', ')}`} tabIndex={0}
-      className="border border-mist overflow-x-auto rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay">
+    <div
+      role="region"
+      aria-label={`Tabela: ${head.join(', ')}`}
+      tabIndex={0}
+      className="border border-mist overflow-x-auto rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay"
+    >
       <table className="w-full min-w-[34rem] text-left text-[13.5px] leading-snug">
         <thead className="bg-warm/60 text-ink">
           <tr>
@@ -240,7 +254,5 @@ function contactItems(id: StoreIdentity): ReactNode[] {
 /** Cláusula padrão de contato; cai num texto neutro se nada foi preenchido. */
 export function contactClause(id: StoreIdentity, lead: string): Clause {
   const items = contactItems(id);
-  return items.length
-    ? clause(lead, items)
-    : clause('Os nossos contatos estão no rodapé do site.');
+  return items.length ? clause(lead, items) : clause('Os nossos contatos estão no rodapé do site.');
 }

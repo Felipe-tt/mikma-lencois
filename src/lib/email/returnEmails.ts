@@ -1,7 +1,16 @@
 import { escapeHtml } from '@/lib/html';
+
 import {
-  BASE_URL, CONTACT_EMAIL, emailCallout, emailCta, emailLayout, emailParagraph,
-  emailSection, emailSignature, shortOrderId, STORE_NAME,
+  BASE_URL,
+  CONTACT_EMAIL,
+  emailCallout,
+  emailCta,
+  emailLayout,
+  emailParagraph,
+  emailSection,
+  emailSignature,
+  shortOrderId,
+  STORE_NAME,
 } from './layout';
 
 /** O que mudou na troca e vale um e-mail para o cliente. */
@@ -26,9 +35,25 @@ interface TrocaEmailInput {
   link?: string;
 }
 
-const diaMes = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+const diaMes = (iso: string) =>
+  new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  });
 
-export function buildTrocaEmail({ kind, type, orderId, name, reversa, devolverPor = 'correios', enderecoLoja, coletaUrl, motivoRecusa, link }: TrocaEmailInput) {
+export function buildTrocaEmail({
+  kind,
+  type,
+  orderId,
+  name,
+  reversa,
+  devolverPor = 'correios',
+  enderecoLoja,
+  coletaUrl,
+  motivoRecusa,
+  link,
+}: TrocaEmailInput) {
   const id = shortOrderId(orderId);
   const url = link ?? `${BASE_URL}/pedidos/${orderId}/troca`;
   const what = type === 'troca' ? 'troca' : 'devolução';
@@ -42,40 +67,49 @@ export function buildTrocaEmail({ kind, type, orderId, name, reversa, devolverPo
     ? `Embale as peças e leve a qualquer agência dos Correios até <strong>${diaMes(reversa.validade)}</strong>. Informe o código no balcão: o envio é por nossa conta, você não paga nada.`
     : '';
 
-  const proximoPasso = type === 'troca'
-    ? 'Se a troca gerou um envio novo, você recebe o rastreio por e-mail.'
-    : 'O dinheiro volta assim: o pedido inteiro, pelo mesmo meio de pagamento; só parte dele, por PIX no CPF de quem comprou. Você recebe um e-mail quando ele for enviado.';
+  const proximoPasso =
+    type === 'troca'
+      ? 'Se a troca gerou um envio novo, você recebe o rastreio por e-mail.'
+      : 'O dinheiro volta assim: o pedido inteiro, pelo mesmo meio de pagamento; só parte dele, por PIX no CPF de quem comprou. Você recebe um e-mail quando ele for enviado.';
 
   const c = {
     // Confirmação imediata de que o pedido chegou (Decreto 7.962/2013, art. 5º, § 4º).
     recebida: {
       subject: `Recebemos seu pedido de ${what}, pedido #${id}`,
       title: `Pedido de ${what} recebido`,
-      body: `${emailParagraph(`${ola} Recebemos o seu pedido de ${what} e já estamos analisando.`)}${emailParagraph(type === 'devolucao'
-        ? 'Quando as peças chegarem e forem conferidas, devolvemos o dinheiro: o pedido inteiro, pelo mesmo meio de pagamento; só parte dele, por PIX no CPF de quem comprou. Te avisamos por e-mail em cada etapa.'
-        : 'Te avisamos por e-mail quando a troca for aprovada, com o jeito de mandar as peças, sem custo.', { muted: true })}`,
+      body: `${emailParagraph(`${ola} Recebemos o seu pedido de ${what} e já estamos analisando.`)}${emailParagraph(
+        type === 'devolucao'
+          ? 'Quando as peças chegarem e forem conferidas, devolvemos o dinheiro: o pedido inteiro, pelo mesmo meio de pagamento; só parte dele, por PIX no CPF de quem comprou. Te avisamos por e-mail em cada etapa.'
+          : 'Te avisamos por e-mail quando a troca for aprovada, com o jeito de mandar as peças, sem custo.',
+        { muted: true },
+      )}`,
       text: `Olá, ${name}! Recebemos o seu pedido de ${what} do pedido #${id} e já estamos analisando. Te avisamos por e-mail em cada etapa.`,
     },
-    aprovada: devolverPor === 'uber' ? {
-      subject: `${What} aprovada, pedido #${id}`,
-      title: `${What} aprovada`,
-      body: `${emailParagraph(`${ola} Aprovamos a sua ${what}.`)}${emailParagraph('Vamos combinar um horário com você e mandar um entregador da Uber buscar as peças no seu endereço. Deixe tudo embalado. Você não paga nada.')}`,
-      text: `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Vamos combinar um horário e mandar um entregador da Uber buscar as peças, sem custo.`,
-    } : devolverPor === 'loja' ? {
-      subject: `${What} aprovada, pedido #${id}`,
-      title: `${What} aprovada`,
-      body: `${emailParagraph(`${ola} Aprovamos a sua ${what}.`)}${emailParagraph(`Leve as peças na loja quando puder, no horário de funcionamento${enderecoLoja ? `: <strong>${escapeHtml(enderecoLoja)}</strong>` : ''}. Não precisa agendar.`)}`,
-      text: `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Leve as peças na loja quando puder${enderecoLoja ? `: ${enderecoLoja}` : ''}.`,
-    } : {
-      subject: `${What} aprovada, pedido #${id}`,
-      title: `${What} aprovada`,
-      body: reversa
-        ? `${emailParagraph(`${ola} Aprovamos a sua ${what}.`)}${codigo}${emailParagraph(postar)}`
-        : `${emailParagraph(`${ola} Aprovamos a sua ${what}.`)}${emailParagraph('Em seguida você recebe o código para enviar as peças pelos Correios, sem custo.', { muted: true })}`,
-      text: reversa
-        ? `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Código dos Correios: ${reversa.codigoObjeto}. Leve o pacote a qualquer agência até ${diaMes(reversa.validade)}; o envio é por nossa conta.`
-        : `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Em seguida você recebe o código para enviar pelos Correios, sem custo.`,
-    },
+    aprovada:
+      devolverPor === 'uber'
+        ? {
+            subject: `${What} aprovada, pedido #${id}`,
+            title: `${What} aprovada`,
+            body: `${emailParagraph(`${ola} Aprovamos a sua ${what}.`)}${emailParagraph('Vamos combinar um horário com você e mandar um entregador da Uber buscar as peças no seu endereço. Deixe tudo embalado. Você não paga nada.')}`,
+            text: `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Vamos combinar um horário e mandar um entregador da Uber buscar as peças, sem custo.`,
+          }
+        : devolverPor === 'loja'
+          ? {
+              subject: `${What} aprovada, pedido #${id}`,
+              title: `${What} aprovada`,
+              body: `${emailParagraph(`${ola} Aprovamos a sua ${what}.`)}${emailParagraph(`Leve as peças na loja quando puder, no horário de funcionamento${enderecoLoja ? `: <strong>${escapeHtml(enderecoLoja)}</strong>` : ''}. Não precisa agendar.`)}`,
+              text: `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Leve as peças na loja quando puder${enderecoLoja ? `: ${enderecoLoja}` : ''}.`,
+            }
+          : {
+              subject: `${What} aprovada, pedido #${id}`,
+              title: `${What} aprovada`,
+              body: reversa
+                ? `${emailParagraph(`${ola} Aprovamos a sua ${what}.`)}${codigo}${emailParagraph(postar)}`
+                : `${emailParagraph(`${ola} Aprovamos a sua ${what}.`)}${emailParagraph('Em seguida você recebe o código para enviar as peças pelos Correios, sem custo.', { muted: true })}`,
+              text: reversa
+                ? `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Código dos Correios: ${reversa.codigoObjeto}. Leve o pacote a qualquer agência até ${diaMes(reversa.validade)}; o envio é por nossa conta.`
+                : `Olá, ${name}! Aprovamos a sua ${what} do pedido #${id}. Em seguida você recebe o código para enviar pelos Correios, sem custo.`,
+            },
     codigo: {
       subject: `Código para enviar sua ${what}, pedido #${id}`,
       title: 'Seu código dos Correios',
@@ -108,8 +142,11 @@ export function buildTrocaEmail({ kind, type, orderId, name, reversa, devolverPo
     },
   }[kind];
 
-  const html = emailLayout(`
+  const html = emailLayout(
+    `
     ${emailSection({ eyebrow: `Pedido #${id}`, title: c.title, html: `${c.body}${kind === 'coleta' && coletaUrl ? emailCta('Acompanhar o entregador', coletaUrl) : emailCta(kind === 'codigo' || (kind === 'aprovada' && devolverPor === 'correios') ? 'Ver código e como enviar' : `Acompanhar ${what}`, url)}` })}
-    ${emailSignature()}`, { preheader: c.text.slice(0, 110) });
+    ${emailSignature()}`,
+    { preheader: c.text.slice(0, 110) },
+  );
   return { subject: `${c.subject} | ${STORE_NAME}`, html, text: `${c.text} Acompanhe em: ${url}` };
 }

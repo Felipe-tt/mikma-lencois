@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -15,7 +17,6 @@ vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderCancelled }));
 const archiveOrderProduct = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/abacatepayApi', () => ({ archiveOrderProduct }));
 
-import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 const cancel = (token: string | null = 'cliente', orderId = 'pedido1') =>
@@ -54,12 +55,15 @@ describe('POST /api/orders/[orderId]/cancel', () => {
     expect((await cancel('cliente', 'nada')).status).toBe(404);
   });
 
-  it.each(['paid', 'preparing', 'shipped', 'delivered', 'cancelled'])('pedido %s não é cancelado pelo cliente', async status => {
-    seed('orders/pedido1', { userId: 'cliente1', status, items });
-    expect((await cancel()).status).toBe(400);
-    expect(read('orders/pedido1')?.status).toBe(status);
-    expect(read('inventory/lencol1_casal')?.reserved).toBe(5);
-  });
+  it.each(['paid', 'preparing', 'shipped', 'delivered', 'cancelled'])(
+    'pedido %s não é cancelado pelo cliente',
+    async status => {
+      seed('orders/pedido1', { userId: 'cliente1', status, items });
+      expect((await cancel()).status).toBe(400);
+      expect(read('orders/pedido1')?.status).toBe(status);
+      expect(read('inventory/lencol1_casal')?.reserved).toBe(5);
+    },
+  );
 
   it('aguardando pagamento: cancela, devolve a reserva e o cupom', async () => {
     const res = await cancel();
@@ -69,7 +73,10 @@ describe('POST /api/orders/[orderId]/cancel', () => {
     expect(order.timeline).toEqual([expect.objectContaining({ status: 'cancelled', note: 'Cancelado pelo cliente' })]);
     expect(read('inventory/lencol1_casal')).toMatchObject({ quantity: 10, reserved: 3 });
     expect(releaseCouponUse).toHaveBeenCalledWith('BEMVINDO', 'cliente1');
-    expect(notifyOrderCancelled).toHaveBeenCalledWith('pedido1', expect.anything(), { refund: false, byCustomer: true });
+    expect(notifyOrderCancelled).toHaveBeenCalledWith('pedido1', expect.anything(), {
+      refund: false,
+      byCustomer: true,
+    });
   });
 
   it('PIX vencido: cancela sem mexer na reserva (já liberada)', async () => {

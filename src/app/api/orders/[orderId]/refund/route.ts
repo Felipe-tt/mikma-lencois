@@ -1,18 +1,20 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
-import { adminDb } from '@/lib/firebase/admin';
-import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
+
 import { refundCharge } from '@/lib/abacatepayApi';
-import { notifyInApp } from '@/lib/push/notifyInApp';
-import { notifySeller } from '@/lib/push/notifySeller';
-import { staffName } from '@/lib/staffName';
-import { formatCurrency } from '@/lib/utils/format';
+import { invalidDocId, isDocId } from '@/lib/docId';
+import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
+import { logErroPagamento } from '@/lib/erroPagamento';
+import { adminDb } from '@/lib/firebase/admin';
 import { pagoPorFora } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { invalidDocId, isDocId } from '@/lib/docId';
-import { logErroPagamento } from '@/lib/erroPagamento';
+import { notifyInApp } from '@/lib/push/notifyInApp';
+import { notifySeller } from '@/lib/push/notifySeller';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
+import { staffName } from '@/lib/staffName';
+import { formatCurrency } from '@/lib/utils/format';
 
 const bodySchema = z.object({ reason: z.string().trim().max(300).optional() });
 
@@ -45,8 +47,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     if (!snap.exists) return { error: 'Pedido não encontrado', status: 404 } as const;
     const o = snap.data()!;
     const p = (o.payment ?? {}) as {
-      method?: string; txId?: string; checkoutId?: string; paidAt?: unknown; lateCaptureTxId?: string;
-      refundStatus?: string; confirmedManually?: boolean; confirmedManuallyBy?: string; abacateSandbox?: boolean; refundClaimAt?: number;
+      method?: string;
+      txId?: string;
+      checkoutId?: string;
+      paidAt?: unknown;
+      lateCaptureTxId?: string;
+      refundStatus?: string;
+      confirmedManually?: boolean;
+      confirmedManuallyBy?: string;
+      abacateSandbox?: boolean;
+      refundClaimAt?: number;
     };
     if (p.refundStatus === 'done') return { error: 'O estorno já foi feito.', status: 409 } as const;
     if (p.refundStatus === 'processing' && Date.now() - (p.refundClaimAt ?? 0) < 5 * 60_000) {
@@ -57,14 +67,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       return { error: 'Só dá para estornar um pedido pago que foi cancelado.', status: 400 } as const;
     }
     if (!late && pagoPorFora(p)) {
-      return { error: 'Este pedido foi pago por fora da AbacatePay. Devolva pelo mesmo meio e marque como feito.', status: 400 } as const;
+      return {
+        error: 'Este pedido foi pago por fora da AbacatePay. Devolva pelo mesmo meio e marque como feito.',
+        status: 400,
+      } as const;
     }
     // Cartão no próprio site (card_) e PIX são cobranças transparentes;
     // cartão pela página da AbacatePay é um checkout (bill_).
     const transparentCard = p.method === 'card' && !!p.txId?.startsWith('card_');
     const kind = late
-      ? (p.lateCaptureTxId!.startsWith('bill_') ? 'checkout' as const : 'transparent' as const)
-      : p.method === 'card' && !transparentCard ? 'checkout' as const : 'transparent' as const;
+      ? p.lateCaptureTxId!.startsWith('bill_')
+        ? ('checkout' as const)
+        : ('transparent' as const)
+      : p.method === 'card' && !transparentCard
+        ? ('checkout' as const)
+        : ('transparent' as const);
     const chargeId = late ? p.lateCaptureTxId! : kind === 'transparent' ? p.txId : p.checkoutId;
     if (!chargeId) return { error: 'Cobrança da AbacatePay não encontrada neste pedido.', status: 400 } as const;
     tx.update(ref, { 'payment.refundStatus': 'processing', 'payment.refundClaimAt': Date.now() });
@@ -80,16 +97,34 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     // (o webhook transparent.refunded/checkout.refunded fecha) e o vendedor é
     // avisado para conferir antes de tentar de novo.
     if (result.status === 0) {
-      return NextResponse.json({ error: 'A AbacatePay não respondeu. O estorno pode ter sido feito: confira em alguns minutos antes de tentar de novo.' }, { status: 504 });
+      return NextResponse.json(
+        {
+          error:
+            'A AbacatePay não respondeu. O estorno pode ter sido feito: confira em alguns minutos antes de tentar de novo.',
+        },
+        { status: 504 },
+      );
     }
     await ref.update({ 'payment.refundStatus': 'pending', 'payment.refundClaimAt': FieldValue.delete() });
     // 401 "Insufficient permissions": a chave de API não tem a permissão de
     // estorno (cada rota exige a sua, ver Autenticação nas docs).
     if (result.status === 401) {
-      return NextResponse.json({ error: 'A chave da AbacatePay não tem permissão de estorno. Ative a permissão de reembolso na chave (painel da AbacatePay) ou estorne por lá e marque como feito.' }, { status: 502 });
+      return NextResponse.json(
+        {
+          error:
+            'A chave da AbacatePay não tem permissão de estorno. Ative a permissão de reembolso na chave (painel da AbacatePay) ou estorne por lá e marque como feito.',
+        },
+        { status: 502 },
+      );
     }
     logErroPagamento('refund', result.status, result.error);
-    return NextResponse.json({ error: 'O estorno não foi aceito agora. Tente de novo daqui a pouco. Se continuar, devolva o dinheiro por fora e marque como feito.' }, { status: 502 });
+    return NextResponse.json(
+      {
+        error:
+          'O estorno não foi aceito agora. Tente de novo daqui a pouco. Se continuar, devolva o dinheiro por fora e marque como feito.',
+      },
+      { status: 502 },
+    );
   }
 
   const brl = formatCurrency(claim.totalCents);
@@ -111,11 +146,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
         note: `Estorno de ${brl} feito pela AbacatePay por ${quem}`,
       }),
     });
-    return already ? null : o ?? null;
+    return already ? null : (o ?? null);
   });
   if (closedHere) await notifyOrderRefunded(orderId, closedHere, true);
   const short = orderId.slice(-8).toUpperCase();
-  await notifyInApp({ type: 'refund_done', message: `${brl} estornados ao cliente do pedido #${short} (cancelamento)`, orderId, url: `/painel/pedidos/${orderId}` }).catch(() => {});
-  await notifySeller({ title: `${brl} estornados`, body: `Pedido #${short} cancelado · estorno pela AbacatePay`, url: `/painel/pedidos/${orderId}`, data: { orderId, event: 'refund_done' } });
+  await notifyInApp({
+    type: 'refund_done',
+    message: `${brl} estornados ao cliente do pedido #${short} (cancelamento)`,
+    orderId,
+    url: `/painel/pedidos/${orderId}`,
+  }).catch(() => {});
+  await notifySeller({
+    title: `${brl} estornados`,
+    body: `Pedido #${short} cancelado · estorno pela AbacatePay`,
+    url: `/painel/pedidos/${orderId}`,
+    data: { orderId, event: 'refund_done' },
+  });
   return NextResponse.json({ ok: true, refundId: result.data.id });
 }

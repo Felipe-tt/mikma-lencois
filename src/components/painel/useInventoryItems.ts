@@ -1,12 +1,16 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
 import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
+import { useEffect, useRef, useState } from 'react';
+
 import { db } from '@/lib/firebase/db';
 
-type InventoryDoc = {
-  id: string; productId: string; productName?: string; sku?: string;
+interface InventoryDoc {
+  id: string;
+  productId: string;
+  productName?: string;
+  sku?: string;
   variant: { size: string; fabric: string; color: string; colorName?: string };
-};
+}
 
 /**
  * Estoque ao vivo para as telas do painel, com o nome do produto e o nome
@@ -29,30 +33,49 @@ export function useInventoryItems<T extends InventoryDoc>(tag: string) {
   useEffect(() => {
     const unsub = onSnapshot(
       collection(db, 'inventory'),
-      async (snap) => {
-        const data = snap.docs.map((d) => ({ id: d.id, ...d.data() } as T));
+      async snap => {
+        const data = snap.docs.map(d => ({ id: d.id, ...d.data() }) as T);
         try {
-          const uncachedIds = Array.from(new Set(data.map((i) => i.productId))).filter((id) => !nameCache.current[id]);
-          await Promise.all(uncachedIds.map(async (pid) => {
-            const pdoc = await getDoc(doc(db, 'products', pid));
-            nameCache.current[pid] = pdoc.exists() ? (pdoc.data().name as string) : pid;
-            imageCache.current[pid] = pdoc.exists() ? ((pdoc.data().images as string[] | undefined)?.[0] ?? '') : '';
-            categoryCache.current[pid] = pdoc.exists() ? String(pdoc.data().category ?? '') : '';
-            for (const v of (pdoc.exists() ? pdoc.data().variants ?? [] : []) as { id?: string; colorName?: string }[]) {
-              if (v.id && v.colorName) colorCache.current[`${pid}_${v.id}`] = v.colorName;
-            }
-          }));
+          const uncachedIds = Array.from(new Set(data.map(i => i.productId))).filter(id => !nameCache.current[id]);
+          await Promise.all(
+            uncachedIds.map(async pid => {
+              const pdoc = await getDoc(doc(db, 'products', pid));
+              nameCache.current[pid] = pdoc.exists() ? (pdoc.data().name as string) : pid;
+              imageCache.current[pid] = pdoc.exists() ? ((pdoc.data().images as string[] | undefined)?.[0] ?? '') : '';
+              categoryCache.current[pid] = pdoc.exists() ? String(pdoc.data().category ?? '') : '';
+              for (const v of (pdoc.exists() ? (pdoc.data().variants ?? []) : []) as Array<{
+                id?: string;
+                colorName?: string;
+              }>) {
+                if (v.id && v.colorName) colorCache.current[`${pid}_${v.id}`] = v.colorName;
+              }
+            }),
+          );
         } catch (err) {
           console.error(`[${tag}] nomes de produto:`, err);
         }
-        setItems(data.map((i) => {
-          const colorName = colorCache.current[i.sku || i.id] || i.variant?.colorName;
-          return { ...i, productName: nameCache.current[i.productId] ?? i.productId, productImage: imageCache.current[i.productId] ?? '', productCategory: categoryCache.current[i.productId] ?? '', variant: colorName ? { ...i.variant, colorName } : i.variant };
-        }).sort((a, b) => (a.productName || '').localeCompare(b.productName || '')));
+        setItems(
+          data
+            .map(i => {
+              const colorName = colorCache.current[i.sku || i.id] || i.variant?.colorName;
+              return {
+                ...i,
+                productName: nameCache.current[i.productId] ?? i.productId,
+                productImage: imageCache.current[i.productId] ?? '',
+                productCategory: categoryCache.current[i.productId] ?? '',
+                variant: colorName ? { ...i.variant, colorName } : i.variant,
+              };
+            })
+            .sort((a, b) => (a.productName || '').localeCompare(b.productName || '')),
+        );
         setLoadError(false);
         setLoading(false);
       },
-      (err) => { console.error(`[${tag}] onSnapshot:`, err); setLoadError(true); setLoading(false); },
+      err => {
+        console.error(`[${tag}] onSnapshot:`, err);
+        setLoadError(true);
+        setLoading(false);
+      },
     );
     return unsub;
   }, [tag]);

@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { pollingViewer } from '@/lib/orders/pollingViewer';
 import { rateLimit } from '@/lib/rateLimit';
 import { syncUberDelivery } from '@/lib/uberDeliverySync';
-import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * POST /api/orders/[orderId]/uber-sync
@@ -25,7 +27,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   // Por pedido, não por pessoa: cliente e painel abertos juntos dividem a
   // mesma cota e a Uber recebe no máximo uma consulta a cada 8s.
-  if (!await rateLimit(`uber-sync:${orderId}`, 1, 8_000)) {
+  if (!(await rateLimit(`uber-sync:${orderId}`, 1, 8_000))) {
     return NextResponse.json({ status: 'skipped' });
   }
 

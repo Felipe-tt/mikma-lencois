@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+
 import { useAuth } from '@/lib/auth/AuthContext';
 
 /**
@@ -24,7 +25,9 @@ export function MaintenanceAdminRedirect() {
         try {
           const u = new URL(de, window.location.origin);
           if (u.origin === window.location.origin) target = u.pathname + u.search + u.hash;
-        } catch { /* inválido: vai pra home */ }
+        } catch {
+          /* inválido: vai pra home */
+        }
       }
       // Trava de segurança: se já voltou daqui há menos de 30s, algo mandou de
       // novo pra manutenção; vai pro painel em vez de ficar num vaivém.
@@ -32,7 +35,9 @@ export function MaintenanceAdminRedirect() {
         const last = Number(sessionStorage.getItem('mnt-admin-back') ?? 0);
         if (Date.now() - last < 30000) target = '/painel';
         sessionStorage.setItem('mnt-admin-back', String(Date.now()));
-      } catch { /* sem sessionStorage: segue */ }
+      } catch {
+        /* sem sessionStorage: segue */
+      }
       try {
         const token = await user.getIdToken();
         const res = await fetch('/api/auth/session', { method: 'POST', headers: { authorization: `Bearer ${token}` } });
@@ -42,7 +47,9 @@ export function MaintenanceAdminRedirect() {
         if (!cancelled) window.location.replace('/painel');
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [user, loading]);
 
   return null;

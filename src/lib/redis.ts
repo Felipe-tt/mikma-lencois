@@ -23,17 +23,20 @@ function upstashCreds(): { url?: string; token?: string } {
 
 const { url: UPSTASH_URL, token: UPSTASH_TOKEN } = upstashCreds();
 
-export const redis =
-  UPSTASH_URL && UPSTASH_TOKEN
-    ? new Redis({ url: UPSTASH_URL, token: UPSTASH_TOKEN })
-    : null;
+export const redis = UPSTASH_URL && UPSTASH_TOKEN ? new Redis({ url: UPSTASH_URL, token: UPSTASH_TOKEN }) : null;
 
 export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('upstash_timeout')), ms);
     promise.then(
-      (v) => { clearTimeout(timer); resolve(v); },
-      (e) => { clearTimeout(timer); reject(e); }
+      v => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      e => {
+        clearTimeout(timer);
+        reject(e);
+      },
     );
   });
 }

@@ -1,5 +1,5 @@
-
 import crypto from 'node:crypto';
+
 import { signRsaSha256Hex } from '@/lib/firebase/signer';
 
 /**
@@ -19,14 +19,7 @@ export async function generateV4SignedUploadUrl(opts: {
   expiresInSeconds?: number; // máx 604800 (7 dias)
   extensionHeaders?: Record<string, string>; // ex: x-goog-meta-*
 }): Promise<string> {
-  const {
-    bucket,
-    objectPath,
-    clientEmail,
-    contentType,
-    expiresInSeconds = 900,
-    extensionHeaders = {},
-  } = opts;
+  const { bucket, objectPath, clientEmail, contentType, expiresInSeconds = 900, extensionHeaders = {} } = opts;
 
   // Path-style (storage.googleapis.com/BUCKET/objeto), não virtual-hosted
   // (BUCKET.storage.googleapis.com/objeto): buckets do Firebase Storage
@@ -52,7 +45,7 @@ export async function generateV4SignedUploadUrl(opts: {
     ...Object.fromEntries(Object.entries(extensionHeaders).map(([k, v]) => [k.toLowerCase(), v])),
   };
   const sortedHeaderKeys = Object.keys(headers).sort();
-  const canonicalHeaders = sortedHeaderKeys.map((k) => `${k}:${String(headers[k]).trim()}\n`).join('');
+  const canonicalHeaders = sortedHeaderKeys.map(k => `${k}:${String(headers[k]).trim()}\n`).join('');
   const signedHeaders = sortedHeaderKeys.join(';');
 
   const queryParams: Record<string, string> = {
@@ -64,7 +57,7 @@ export async function generateV4SignedUploadUrl(opts: {
   };
   const canonicalQueryString = Object.keys(queryParams)
     .sort()
-    .map((k) => `${encodeURIComponent(k)}=${encodeURIComponent(queryParams[k])}`)
+    .map(k => `${encodeURIComponent(k)}=${encodeURIComponent(queryParams[k])}`)
     .join('&');
 
   const canonicalRequest = [
@@ -78,12 +71,7 @@ export async function generateV4SignedUploadUrl(opts: {
 
   const canonicalRequestHash = crypto.createHash('sha256').update(canonicalRequest, 'utf8').digest('hex');
 
-  const stringToSign = [
-    'GOOG4-RSA-SHA256',
-    requestTimestamp,
-    credentialScope,
-    canonicalRequestHash,
-  ].join('\n');
+  const stringToSign = ['GOOG4-RSA-SHA256', requestTimestamp, credentialScope, canonicalRequestHash].join('\n');
 
   const signature = await signRsaSha256Hex(stringToSign);
 

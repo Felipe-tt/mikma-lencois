@@ -1,8 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const calls: Record<string, unknown>[] = [];
+const calls: Array<Record<string, unknown>> = [];
 vi.mock('resend', () => ({
-  Resend: class { emails = { send: async (m: Record<string, unknown>) => { calls.push(m); return { data: { id: '1' }, error: null }; } }; },
+  Resend: class {
+    emails = {
+      send: async (m: Record<string, unknown>) => {
+        calls.push(m);
+        return { data: { id: '1' }, error: null };
+      },
+    };
+  },
 }));
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
 process.env.RESEND_API_KEY = 're_test';
@@ -11,7 +18,9 @@ process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 4).toString('base64');
 const { sendEmail, cleanSubject } = await import('./email');
 const { unsubscribeHeaders } = await import('./email/unsubscribe');
 
-beforeEach(() => { calls.length = 0; });
+beforeEach(() => {
+  calls.length = 0;
+});
 
 describe('sendEmail', () => {
   it('assunto sem quebra de linha (nada de cabeçalho injetado)', async () => {

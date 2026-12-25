@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const recomputeShippingLedger = vi.fn(async () => ({ balanceCents: 0 }));
 const readShippingLedger = vi.fn(async () => ({ balanceCents: 0 }));
 vi.mock('@/lib/shipping-ledger', () => ({ recomputeShippingLedger, readShippingLedger }));
-
-import { apiReq } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
 const { GET, POST } = await import('./route');
 
-const call = (method: 'GET' | 'POST', token: string | null) => (method === 'GET' ? GET : POST)(apiReq('/api/painel/shipping-ledger', { method, token }));
+const call = (method: 'GET' | 'POST', token: string | null) =>
+  (method === 'GET' ? GET : POST)(apiReq('/api/painel/shipping-ledger', { method, token }));
 
 describe('/api/painel/shipping-ledger', () => {
   beforeEach(() => {

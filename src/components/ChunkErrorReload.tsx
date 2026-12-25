@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+
 import { isChunkError, reloadOnce, reloadIfStale, clearReloadAttempt } from '@/lib/chunkErrorReload';
 
 // Pega o erro de chunk desatualizado quando ele aparece como evento global

@@ -9,10 +9,18 @@ const agora = '2026-11-12T10:00:00.000Z';
 
 describe('efeitoDaColeta', () => {
   it('entregador pegou o pacote: grava a coleta e avisa a loja', () => {
-    expect(efeitoDaColeta('pickup_complete', {}, agora)).toMatchObject({ tipo: 'atualiza', campos: { coletadoEm: agora }, push: expect.any(String) });
+    expect(efeitoDaColeta('pickup_complete', {}, agora)).toMatchObject({
+      tipo: 'atualiza',
+      campos: { coletadoEm: agora },
+      push: expect.any(String),
+    });
   });
   it('chegou na loja: grava e manda o e-mail "chegou"', () => {
-    expect(efeitoDaColeta('delivered', { coletadoEm: 'x' }, agora)).toMatchObject({ tipo: 'atualiza', campos: { entregueEm: agora }, aviso: 'chegou' });
+    expect(efeitoDaColeta('delivered', { coletadoEm: 'x' }, agora)).toMatchObject({
+      tipo: 'atualiza',
+      campos: { entregueEm: agora },
+      aviso: 'chegou',
+    });
   });
   it('repetido ou depois de entregue: nada', () => {
     expect(efeitoDaColeta('pickup', { status: 'pickup' }, agora)).toEqual({ tipo: 'nada' });

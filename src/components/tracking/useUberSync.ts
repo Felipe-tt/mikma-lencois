@@ -16,7 +16,9 @@ export function useUberSync(
   user: { getIdToken(): Promise<string> } | null | undefined,
 ) {
   const userRef = useRef(user);
-  useEffect(() => { userRef.current = user; });
+  useEffect(() => {
+    userRef.current = user;
+  });
   const hasUser = !!user;
 
   useEffect(() => {
@@ -32,8 +34,13 @@ export function useUberSync(
       if (document.visibilityState === 'visible' && userRef.current) {
         try {
           const token = await userRef.current.getIdToken();
-          await fetch(`/api/orders/${orderId}/uber-sync`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-        } catch { /* tenta de novo na próxima volta */ }
+          await fetch(`/api/orders/${orderId}/uber-sync`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+          });
+        } catch {
+          /* tenta de novo na próxima volta */
+        }
       }
       running = false;
       if (!stopped) timer = setTimeout(tick, INTERVAL_MS);

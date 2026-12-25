@@ -4,14 +4,18 @@ type Doc = Record<string, unknown>;
 const data: Record<string, Record<string, Doc>> = {};
 const revalidated: string[] = [];
 
-vi.mock('next/cache', () => ({ revalidateTag: (tag: string) => { revalidated.push(tag); } }));
+vi.mock('next/cache', () => ({
+  revalidateTag: (tag: string) => {
+    revalidated.push(tag);
+  },
+}));
 vi.mock('@/lib/firebase/admin', () => {
-  const query = (col: string, filters: [string, string, unknown][] = [], lim = Infinity) => ({
+  const query = (col: string, filters: Array<[string, string, unknown]> = [], lim = Infinity) => ({
     where: (f: string, op: string, v: unknown) => query(col, [...filters, [f, op, v]], lim),
     limit: (n: number) => query(col, filters, n),
     get: async () => {
       const docs = Object.entries(data[col] ?? {})
-        .filter(([, d]) => filters.every(([f, op, v]) => op === 'in' ? (v as unknown[]).includes(d[f]) : d[f] === v))
+        .filter(([, d]) => filters.every(([f, op, v]) => (op === 'in' ? (v as unknown[]).includes(d[f]) : d[f] === v)))
         .slice(0, lim)
         .map(([id, d]) => ({ id, ref: { col, id }, data: () => d }));
       return { docs, size: docs.length, empty: docs.length === 0 };
@@ -21,10 +25,14 @@ vi.mock('@/lib/firebase/admin', () => {
     adminDb: {
       collection: (col: string) => query(col),
       batch: () => {
-        const dels: { col: string; id: string }[] = [];
+        const dels: Array<{ col: string; id: string }> = [];
         return {
-          delete: (ref: { col: string; id: string }) => { dels.push(ref); },
-          commit: async () => { for (const r of dels) delete data[r.col][r.id]; },
+          delete: (ref: { col: string; id: string }) => {
+            dels.push(ref);
+          },
+          commit: async () => {
+            for (const r of dels) delete data[r.col][r.id];
+          },
         };
       },
     },
@@ -40,8 +48,15 @@ beforeEach(() => {
 
 describe('excluir conta', () => {
   it('libera sem pedido a caminho nem troca aberta', async () => {
-    data.orders = { a: { userId: 'u1', status: 'delivered' }, b: { userId: 'u1', status: 'cancelled' }, c: { userId: 'u2', status: 'paid' } };
-    data.returns = { r: { userId: 'u1', status: 'concluida', type: 'troca' }, s: { userId: 'u1', status: 'recusada', type: 'devolucao' } };
+    data.orders = {
+      a: { userId: 'u1', status: 'delivered' },
+      b: { userId: 'u1', status: 'cancelled' },
+      c: { userId: 'u2', status: 'paid' },
+    };
+    data.returns = {
+      r: { userId: 'u1', status: 'concluida', type: 'troca' },
+      s: { userId: 'u1', status: 'recusada', type: 'devolucao' },
+    };
     expect(await deletionBlocker('u1')).toBeNull();
   });
 

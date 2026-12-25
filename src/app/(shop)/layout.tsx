@@ -1,20 +1,20 @@
-import { Header } from '@/components/layout/Header';
-import { googleUrl } from '@/lib/googleProfile';
-import { storeLink } from '@/lib/storeLinks';
-import { Footer } from '@/components/layout/Footer';
+import { ChristmasProvider } from '@/components/christmas/ChristmasContext';
+import { WhatsAppProvider, WhatsAppFloat } from '@/components/contact/WhatsApp';
 import { CookieBanner } from '@/components/layout/CookieBanner';
+import { Footer } from '@/components/layout/Footer';
+import { Header } from '@/components/layout/Header';
 import { LoginCheckBanner } from '@/components/layout/LoginCheckBanner';
-import { OfflineNotice } from '@/components/layout/OfflineNotice';
-import { PageTransition } from '@/components/ui/PageTransition';
 import { MaintenanceGate } from '@/components/layout/MaintenanceGate';
-import { getStoreSettings } from '@/lib/settings';
+import { OfflineNotice } from '@/components/layout/OfflineNotice';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { PageTransition } from '@/components/ui/PageTransition';
+import { googleUrl } from '@/lib/googleProfile';
 import { getGoogleRating } from '@/lib/googleRating';
 import { storeIdentity } from '@/lib/legal';
-import { JsonLd } from '@/components/seo/JsonLd';
-import { WhatsAppProvider, WhatsAppFloat } from '@/components/contact/WhatsApp';
-import { storeWhatsapp } from '@/lib/whatsapp';
 import { pauseNotice } from '@/lib/salesPause';
-import { ChristmasProvider } from '@/components/christmas/ChristmasContext';
+import { getStoreSettings } from '@/lib/settings';
+import { storeLink } from '@/lib/storeLinks';
+import { storeWhatsapp } from '@/lib/whatsapp';
 
 // Prerender parcial (cacheComponents): o layout sai no HTML estático com as
 // configurações em cache (getStoreSettings). A checagem de manutenção "de
@@ -48,45 +48,61 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       addressCountry: 'BR',
     },
     // Instagram e o perfil no Google Maps: o Google entende que são a mesma loja.
-    ...((instagram || googleUrl(s.googleBusinessUrl)) && { sameAs: [instagram, googleUrl(s.googleBusinessUrl)].filter(Boolean) }),
+    ...((instagram || googleUrl(s.googleBusinessUrl)) && {
+      sameAs: [instagram, googleUrl(s.googleBusinessUrl)].filter(Boolean),
+    }),
   };
   return (
-    <WhatsAppProvider href={storeWhatsapp(s)} hours={s.businessHours} holiday={s.holidayHours} timeZone={s.businessHoursTimezone}>
-    {/* data-natal: tema de Natal ligado no painel (cores no globals.css). */}
-    <div className="flex min-h-screen flex-col" data-natal={s.christmasMode ? '' : undefined}>
-      <JsonLd data={storeJsonLd} />
-      <MaintenanceGate />
-      {/* Atalho de teclado: primeiro Tab da página pula o menu */}
-      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-2.5 focus:text-[13px] focus:font-medium focus:text-paper">
-        Pular para o conteúdo
-      </a>
-      <Header topbarText={pauseNotice(s) ?? s.topbarText} freeShippingThresholdCents={s.freeShippingThresholdCents} christmas={s.christmasMode} />
-      <LoginCheckBanner />
-      <OfflineNotice />
-      <main id="conteudo" tabIndex={-1} className="flex-1 focus:outline-none">
-        <ChristmasProvider on={s.christmasMode}><PageTransition>{children}</PageTransition></ChristmasProvider>
-      </main>
-      <Footer
-        storeName={s.storeName}
-        storeCity={s.storeCity}
-        storePhone={s.storePhone}
-        storeEmail={s.storeEmail}
-        instagramUrl={instagram}
-        whatsappUrl={s.whatsappUrl}
-        tagline={s.storeSlogan}
-        legalName={identity.legalName}
-        cnpj={identity.cnpj}
-        address={identity.address}
-        businessHours={s.businessHours}
-        businessHoursTimezone={s.businessHoursTimezone}
-        holidayHours={s.holidayHours}
-        salesPaused={!!pauseNotice(s)}
-        christmas={s.christmasMode}
-        googleRating={googleRating}
-      />
-      <WhatsAppFloat />
-      <CookieBanner />
-    </div>
+    <WhatsAppProvider
+      href={storeWhatsapp(s)}
+      hours={s.businessHours}
+      holiday={s.holidayHours}
+      timeZone={s.businessHoursTimezone}
+    >
+      {/* data-natal: tema de Natal ligado no painel (cores no globals.css). */}
+      <div className="flex min-h-screen flex-col" data-natal={s.christmasMode ? '' : undefined}>
+        <JsonLd data={storeJsonLd} />
+        <MaintenanceGate />
+        {/* Atalho de teclado: primeiro Tab da página pula o menu */}
+        <a
+          href="#conteudo"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-2.5 focus:text-[13px] focus:font-medium focus:text-paper"
+        >
+          Pular para o conteúdo
+        </a>
+        <Header
+          topbarText={pauseNotice(s) ?? s.topbarText}
+          freeShippingThresholdCents={s.freeShippingThresholdCents}
+          christmas={s.christmasMode}
+        />
+        <LoginCheckBanner />
+        <OfflineNotice />
+        <main id="conteudo" tabIndex={-1} className="flex-1 focus:outline-none">
+          <ChristmasProvider on={s.christmasMode}>
+            <PageTransition>{children}</PageTransition>
+          </ChristmasProvider>
+        </main>
+        <Footer
+          storeName={s.storeName}
+          storeCity={s.storeCity}
+          storePhone={s.storePhone}
+          storeEmail={s.storeEmail}
+          instagramUrl={instagram}
+          whatsappUrl={s.whatsappUrl}
+          tagline={s.storeSlogan}
+          legalName={identity.legalName}
+          cnpj={identity.cnpj}
+          address={identity.address}
+          businessHours={s.businessHours}
+          businessHoursTimezone={s.businessHoursTimezone}
+          holidayHours={s.holidayHours}
+          salesPaused={!!pauseNotice(s)}
+          christmas={s.christmasMode}
+          googleRating={googleRating}
+        />
+        <WhatsAppFloat />
+        <CookieBanner />
+      </div>
     </WhatsAppProvider>
   );
 }

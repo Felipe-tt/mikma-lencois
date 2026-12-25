@@ -3,7 +3,8 @@ import { adminDb } from '@/lib/firebase/admin';
 /** Status em que o pedido já foi pago (ou segue depois do pagamento). */
 const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'];
 
-export const CPF_LOCKED_MESSAGE = 'O CPF não pode ser trocado depois da primeira compra. Se precisar corrigir, fale com a loja.';
+export const CPF_LOCKED_MESSAGE =
+  'O CPF não pode ser trocado depois da primeira compra. Se precisar corrigir, fale com a loja.';
 
 /**
  * O CPF da conta fica travado depois da primeira compra paga. Sem isso,
@@ -27,10 +28,12 @@ export async function hasEverPaidOrder(uid: string): Promise<boolean> {
   const ended = orders.where('status', 'in', ['cancelled', 'payment_expired']);
   const fields = ['payment.paidAt', 'payment.lateCaptureTxId'];
   try {
-    const found = await Promise.all(fields.map(async field => {
-      const snap = await ended.orderBy(field).limit(1).get();
-      return snap.docs.some(d => !!d.get(field));
-    }));
+    const found = await Promise.all(
+      fields.map(async field => {
+        const snap = await ended.orderBy(field).limit(1).get();
+        return snap.docs.some(d => !!d.get(field));
+      }),
+    );
     return found.some(Boolean);
   } catch (err) {
     // Índice ainda sendo criado logo depois do deploy (FAILED_PRECONDITION):

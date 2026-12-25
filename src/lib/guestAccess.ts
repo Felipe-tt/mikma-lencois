@@ -1,7 +1,9 @@
 import { timingSafeEqual } from 'crypto';
+
 import type { DecodedIdToken } from 'firebase-admin/auth';
-import { guestAccessMac } from '@/lib/piiCrypto';
+
 import { BASE_URL } from '@/lib/email/layout';
+import { guestAccessMac } from '@/lib/piiCrypto';
 
 /**
  * Link de acesso ao pedido de quem comprou sem cadastro. O convidado não tem
@@ -47,7 +49,10 @@ export function isGuestToken(decoded: Pick<DecodedIdToken, 'firebase'> & { guest
  * do app de e-mail. Conta de verdade fica com o link normal (undefined).
  */
 export function guestOrderLink(
-  orderId: string, uid: string, profile: object | undefined, ttlMs = GUEST_ACCESS_TTL_MS,
+  orderId: string,
+  uid: string,
+  profile: object | undefined,
+  ttlMs = GUEST_ACCESS_TTL_MS,
   /** Página do pedido onde o link cai (a troca também aceita o ?acesso=). */
   page: '' | '/troca' = '',
 ): string | undefined {

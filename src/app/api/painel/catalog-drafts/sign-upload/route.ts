@@ -1,12 +1,14 @@
+import crypto from 'node:crypto';
 
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { verifyAuth, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+
+import { readJson } from '@/lib/body';
 import { signerEmail } from '@/lib/firebase/signer';
 import { generateV4SignedUploadUrl } from '@/lib/gcsSignedUrl';
-import crypto from 'node:crypto';
-import { readJson } from '@/lib/body';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyAuth, tooManyRequests } from '@/lib/security';
 
 // Só webp, as imagens de rascunho já chegam convertidas pelo navegador
 // (ver compressToWebp no client) antes de pedir a URL assinada.
@@ -17,9 +19,9 @@ const RequestSchema = z.object({
   files: z
     .array(
       z.object({
-        contentType: z.string().refine((t) => ALLOWED_TYPES.has(t), 'Só aceitamos webp aqui'),
+        contentType: z.string().refine(t => ALLOWED_TYPES.has(t), 'Só aceitamos webp aqui'),
         sizeBytes: z.number().int().positive().max(MAX_SIZE_BYTES, 'Arquivo muito grande (máx 5MB)'),
-      })
+      }),
     )
     .min(1)
     .max(20),
@@ -43,7 +45,7 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return auth.response;
 
   const key = `catalog-drafts:sign-upload:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 60, 60 * 60 * 1000)) {
+  if (!(await rateLimit(key, 60, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(key));
   }
 
@@ -65,7 +67,7 @@ export async function POST(req: NextRequest) {
   const folder = `products/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}`;
 
   const results = await Promise.all(
-    parsed.data.files.map(async (file) => {
+    parsed.data.files.map(async file => {
       const token = crypto.randomUUID();
       const destination = `${folder}/draft_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.webp`;
       const headers = draftUploadHeaders(token, file.sizeBytes);
@@ -84,7 +86,7 @@ export async function POST(req: NextRequest) {
       // O navegador manda exatamente estes cabeçalhos no PUT (fazem parte
       // da assinatura): Content-Type mais os de headers.
       return { signedUrl, publicUrl, destination, headers };
-    })
+    }),
   );
 
   return NextResponse.json({ uploads: results });

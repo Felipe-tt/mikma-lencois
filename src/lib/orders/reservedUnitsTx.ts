@@ -1,8 +1,9 @@
 import { FieldValue, type Transaction } from 'firebase-admin/firestore';
+
 import { adminDb } from '@/lib/firebase/admin';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
-import { unitsOf } from '@/lib/orders/reservedUnits';
 import { donasDosCpfs } from '@/lib/orders/cpfDono';
+import { unitsOf } from '@/lib/orders/reservedUnits';
 
 /**
  * Trava por cliente (conta e CPF) para o teto de peças reservadas. Consulta
@@ -18,14 +19,14 @@ const LOCK_TTL_MS = 3 * 24 * 60 * 60 * 1000;
 /** Ainda não pagos: reservam estoque. */
 const PENDING = 'pending_payment';
 
-export type PendingUnits = {
+export interface PendingUnits {
   /** Peças em pedidos aguardando pagamento deste cliente (conta e CPF). */
   units: number;
   /** Quantas dessas peças estão em pedidos de outras contas (pelo CPF). */
   otherAccountUnits: number;
   /** Grava a trava. Chamar depois de todas as leituras da transação. */
   lock: () => void;
-};
+}
 
 /**
  * Lê, na transação, as peças reservadas pelo cliente em pedidos não pagos:
@@ -39,7 +40,12 @@ export type PendingUnits = {
  * pagar até o teto, e a dona ficava sem comprar por 48h. As outras contas
  * continuam somando os pedidos de todas com o mesmo CPF (a dona inclusa).
  */
-export async function pendingUnitsInTx(tx: Transaction | null, uid: string, cpfHashes: Array<string | null | undefined>, excludeOrderId?: string): Promise<PendingUnits> {
+export async function pendingUnitsInTx(
+  tx: Transaction | null,
+  uid: string,
+  cpfHashes: Array<string | null | undefined>,
+  excludeOrderId?: string,
+): Promise<PendingUnits> {
   const allHashes = [...new Set(cpfHashes.filter((h): h is string => typeof h === 'string' && h.length > 0))];
   const lockRefs = [uid, ...allHashes.map(h => `cpf_${h}`)].map(id => adminDb.collection(RESERVA_LOCKS).doc(id));
   const orders = adminDb.collection('orders');

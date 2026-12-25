@@ -1,20 +1,27 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import type { Cart } from '@/types';
-import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
 import { doc, runTransaction, updateDoc } from 'firebase/firestore';
+import { useEffect, useRef, useState } from 'react';
+
+import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
+import { callApi } from '@/lib/callApi';
+import { copyText } from '@/lib/clipboard';
 import { db } from '@/lib/firebase/db';
 import { CHAT_MAX, VIEWER_TTL_MS } from '@/lib/sharedCart';
-import { callApi } from '@/lib/callApi';
 import { useFlash } from '@/lib/useFlash';
-import { copyText } from '@/lib/clipboard';
+import type { Cart } from '@/types';
 
 /**
  * "Montar junto": link secreto pra outras pessoas mexerem neste carrinho
  * ao vivo (ver src/lib/sharedCart.ts). Discreto: um link de texto que abre
  * o painel com o endereço, copiar/compartilhar e desligar.
  */
-export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: string; getIdToken(): Promise<string> } }) {
+export function MontarJunto({
+  cart,
+  user,
+}: {
+  cart: Cart | null;
+  user: { uid: string; getIdToken(): Promise<string> };
+}) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -22,7 +29,9 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
   const [copyFailed, setCopyFailed] = useState(false);
   // Abriu o painel: o foco vai para "Criar link" (o botão que abriu some).
   const createRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (open) createRef.current?.focus(); }, [open]);
+  useEffect(() => {
+    if (open) createRef.current?.focus();
+  }, [open]);
   const [openedAt] = useState(() => Date.now());
   const share = cart?.share;
   const active = !!share && !share.paidAt && share.expiresAt.toMillis() > openedAt;
@@ -77,16 +86,22 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
         tx.update(ref, { 'share.chat': [...chat, msg].slice(-CHAT_MAX) });
       });
       return true;
-    } catch { return 'Não deu para enviar. Tente de novo.'; }
+    } catch {
+      return 'Não deu para enviar. Tente de novo.';
+    }
   }
 
   async function call(method: 'POST' | 'DELETE' | 'PATCH') {
-    setBusy(true); setError('');
+    setBusy(true);
+    setError('');
     try {
       const { res, data } = await callApi('/api/cart/share', { method });
       if (!res.ok) setError(data.error ?? 'Não deu certo. Tente de novo.');
-    } catch { setError('Sem conexão. Tente de novo.'); }
-    finally { setBusy(false); }
+    } catch {
+      setError('Sem conexão. Tente de novo.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   // Antes dizia "Link copiado" mesmo quando o navegador não deixava copiar
@@ -97,7 +112,6 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
     if (ok) flashCopied();
   }
 
-
   // Os recados só aparecem depois que alguém entrou pelo link. Antes disso
   // é só o link, discreto.
   const othersLog = log.filter(e => e.by !== me);
@@ -105,71 +119,144 @@ export function MontarJunto({ cart, user }: { cart: Cart | null; user: { uid: st
   const joined = !!share?.joinedAt || othersLog.length > 0 || chat.some(m => m.by !== me);
   const eyebrow = 'font-sans text-xs font-bold tracking-[0.2em] uppercase text-faint';
 
-  if (active) return (
-    <section aria-labelledby="montar-junto-titulo" className="border border-mist mt-6 overflow-hidden rounded-2xl bg-warm/30 text-left">
-      <div className="border-mist flex items-center justify-between gap-3 border-b px-5 py-4">
-        <h2 id="montar-junto-titulo" className={eyebrow}>Montar junto</h2>
-        <OnlineStack people={online} />
-      </div>
-      <div className="px-5 py-4">
-        <p className="text-[13px] leading-relaxed text-mid">
-          {!joined
-            ? 'Link ligado. Mande para quem vai escolher com você.'
-            : online.length === 0
-              ? 'Ninguém está no link agora.'
-              : online.length === 1 ? `${online[0].name} está montando com você.` : `${online.length} pessoas montando com você.`}
-        </p>
-        <p role="status" className="text-[12px] text-clay empty:hidden">{notice}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <a href={`https://wa.me/?text=${encodeURIComponent(`Me ajuda a montar meu pedido na Mikma? ${url}`)}`} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#1f7a4d] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-90">
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-2-1.2 7.4 7.4 0 01-1.4-1.7c-.1-.2 0-.4.1-.5l.4-.4.2-.4v-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.4-.3z" /></svg>
-                  WhatsApp
-                </a>
-          <button type="button" onClick={shareLink} className={`border inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${copied ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-mist bg-paper text-ink hover:border-ink'}`}>
-            {copied && <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>}
-            {copied ? 'Link copiado' : 'Copiar link'}
-          </button>
-          <span role="status" className="sr-only">{copied ? 'Link copiado' : ''}</span>
+  if (active) {
+    return (
+      <section
+        aria-labelledby="montar-junto-titulo"
+        className="border border-mist mt-6 overflow-hidden rounded-2xl bg-warm/30 text-left"
+      >
+        <div className="border-mist flex items-center justify-between gap-3 border-b px-5 py-4">
+          <h2 id="montar-junto-titulo" className={eyebrow}>
+            Montar junto
+          </h2>
+          <OnlineStack people={online} />
         </div>
-        {copyFailed && (
-          <p role="status" className="mt-2 animate-fade-in text-[12px] text-mid">
-            O navegador não deixou copiar. Copie o endereço: <span className="font-medium break-all text-ink select-all">{url}</span>
+        <div className="px-5 py-4">
+          <p className="text-[13px] leading-relaxed text-mid">
+            {!joined
+              ? 'Link ligado. Mande para quem vai escolher com você.'
+              : online.length === 0
+                ? 'Ninguém está no link agora.'
+                : online.length === 1
+                  ? `${online[0].name} está montando com você.`
+                  : `${online.length} pessoas montando com você.`}
           </p>
-        )}
-        <p className="mt-3 text-[11px] text-faint">
-          Vale até {new Date(share!.expiresAt.toMillis()).toLocaleDateString('pt-BR')} ·{' '}
-          {share!.expiresAt.toMillis() - openedAt < 3 * 86_400_000 && (
-            <><button type="button" disabled={busy} onClick={() => call('PATCH')} className="relative font-semibold text-clay underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3.5 disabled:opacity-40">renovar por mais 7 dias</button>{' · '}</>
+          <p role="status" className="text-[12px] text-clay empty:hidden">
+            {notice}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`Me ajuda a montar meu pedido na Mikma? ${url}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#1f7a4d] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+            >
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-2-1.2 7.4 7.4 0 01-1.4-1.7c-.1-.2 0-.4.1-.5l.4-.4.2-.4v-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.3c0-.1-.2-.2-.4-.3z" />
+              </svg>
+              WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={shareLink}
+              className={`border inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${copied ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-mist bg-paper text-ink hover:border-ink'}`}
+            >
+              {copied && (
+                <svg
+                  aria-hidden="true"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              )}
+              {copied ? 'Link copiado' : 'Copiar link'}
+            </button>
+            <span role="status" className="sr-only">
+              {copied ? 'Link copiado' : ''}
+            </span>
+          </div>
+          {copyFailed && (
+            <p role="status" className="mt-2 animate-fade-in text-[12px] text-mid">
+              O navegador não deixou copiar. Copie o endereço:{' '}
+              <span className="font-medium break-all text-ink select-all">{url}</span>
+            </p>
           )}
-          <button type="button" disabled={busy} onClick={() => call('DELETE')} className="relative underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-ink disabled:opacity-40">desligar link</button>
-        </p>
-        {error && <p role="alert" className="mt-2 text-[12px] text-red-700">{error}</p>}
-      </div>
-
-      {joined && (
-        <div className="border-mist border-t px-5 py-4">
-          <h3 className={`${eyebrow} mb-3`}>Recados</h3>
-          <ChatBox id="carrinho-recados" messages={chat} now={now} me={me} onSend={sendMsg} />
+          <p className="mt-3 text-[11px] text-faint">
+            Vale até {new Date(share!.expiresAt.toMillis()).toLocaleDateString('pt-BR')} ·{' '}
+            {share!.expiresAt.toMillis() - openedAt < 3 * 86_400_000 && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => call('PATCH')}
+                  className="relative font-semibold text-clay underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3.5 disabled:opacity-40"
+                >
+                  renovar por mais 7 dias
+                </button>
+                {' · '}
+              </>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => call('DELETE')}
+              className="relative underline underline-offset-2 after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-ink disabled:opacity-40"
+            >
+              desligar link
+            </button>
+          </p>
+          {error && (
+            <p role="alert" className="mt-2 text-[12px] text-red-700">
+              {error}
+            </p>
+          )}
         </div>
-      )}
-    </section>
-  );
+
+        {joined && (
+          <div className="border-mist border-t px-5 py-4">
+            <h3 className={`${eyebrow} mb-3`}>Recados</h3>
+            <ChatBox id="carrinho-recados" messages={chat} now={now} me={me} onSend={sendMsg} />
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <div className="mt-6 text-center">
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} className="-my-3.5 inline-block py-3.5 text-xs text-faint transition-colors hover:text-clay">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="-my-3.5 inline-block py-3.5 text-xs text-faint transition-colors hover:text-clay"
+        >
           Montar junto com alguém
         </button>
       ) : (
         <div className="border border-mist mt-2 animate-fade-in rounded-2xl bg-warm/30 p-5 text-left">
           <h2 className="font-sans text-xs font-bold tracking-[0.2em] text-faint uppercase">Montar junto</h2>
           <p className="mt-2 text-[13px] leading-relaxed text-mid">
-            Gere um link e mande pra quem vai escolher com você: a pessoa vê este carrinho e pode adicionar, tirar, trocar fronhas e mandar recados em tempo real. Só você finaliza a compra.
+            Gere um link e mande pra quem vai escolher com você: a pessoa vê este carrinho e pode adicionar, tirar,
+            trocar fronhas e mandar recados em tempo real. Só você finaliza a compra.
           </p>
-          {error && <p role="alert" className="mt-2 text-[12px] text-red-700">{error}</p>}
-          <button ref={createRef} type="button" disabled={busy} onClick={() => call('POST')} className="mt-3 h-11 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-colors hover:bg-clay disabled:opacity-40">
+          {error && (
+            <p role="alert" className="mt-2 text-[12px] text-red-700">
+              {error}
+            </p>
+          )}
+          <button
+            ref={createRef}
+            type="button"
+            disabled={busy}
+            onClick={() => call('POST')}
+            className="mt-3 h-11 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-colors hover:bg-clay disabled:opacity-40"
+          >
             {busy ? 'Criando…' : 'Criar link'}
           </button>
         </div>

@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
+import { describe, it, expect } from 'vitest';
+
 import { cardFeeFor } from './gatewayFees';
 import {
   computeProductsCents,
@@ -22,10 +23,12 @@ import {
 
 describe('computeProductsCents', () => {
   it('soma preço × quantidade de todos os itens', () => {
-    expect(computeProductsCents([
-      { unitPrice: 5000, quantity: 2 },
-      { unitPrice: 3000, quantity: 1 },
-    ])).toBe(13000);
+    expect(
+      computeProductsCents([
+        { unitPrice: 5000, quantity: 2 },
+        { unitPrice: 3000, quantity: 1 },
+      ]),
+    ).toBe(13000);
   });
 
   it('retorna 0 pra carrinho vazio', () => {
@@ -106,8 +109,11 @@ describe('validateCoupon', () => {
 
   it('valor vazio, negativo ou tipo estranho no cadastro: cupom não vale (nada de NaN)', () => {
     for (const bad of [
-      { ...base, value: NaN }, { ...base, value: undefined as unknown as number },
-      { ...base, value: -10 }, { ...base, value: 0 }, { ...base, value: Infinity },
+      { ...base, value: NaN },
+      { ...base, value: undefined as unknown as number },
+      { ...base, value: -10 },
+      { ...base, value: 0 },
+      { ...base, value: Infinity },
       { ...base, type: 'frete' as 'percent' },
     ]) {
       const r = validateCoupon(bad, 10000);
@@ -131,7 +137,9 @@ describe('validateCoupon', () => {
     const secs = Math.floor(fim.getTime() / 1000);
     for (const expiresAt of [fim, { toDate: () => fim }, { seconds: secs, nanoseconds: 0 }]) {
       expect(validateCoupon({ ...base, expiresAt }, 10000, now).valid).toBe(true);
-      expect(validateCoupon({ ...base, expiresAt }, 10000, new Date('2026-12-25T00:00:00Z')).reason).toMatch(/expirado/i);
+      expect(validateCoupon({ ...base, expiresAt }, 10000, new Date('2026-12-25T00:00:00Z')).reason).toMatch(
+        /expirado/i,
+      );
     }
     expect(couponExpiryDate({ seconds: secs })?.getTime()).toBe(secs * 1000);
   });
@@ -170,21 +178,30 @@ describe('computePixDiscountCents', () => {
 describe('computePixTotalCents', () => {
   it('soma frete e subtrai os descontos', () => {
     const total = computePixTotalCents({
-      productsCents: 10000, pixDiscountCents: 500, couponDiscountCents: 1000, shippingCents: 2000,
+      productsCents: 10000,
+      pixDiscountCents: 500,
+      couponDiscountCents: 1000,
+      shippingCents: 2000,
     });
     expect(total).toBe(10500); // 10000 - 500 - 1000 + 2000
   });
 
   it('nunca fica negativo, mesmo com desconto maior que o subtotal', () => {
     const total = computePixTotalCents({
-      productsCents: 1000, pixDiscountCents: 500, couponDiscountCents: 2000, shippingCents: 0,
+      productsCents: 1000,
+      pixDiscountCents: 500,
+      couponDiscountCents: 2000,
+      shippingCents: 0,
     });
     expect(total).toBe(0);
   });
 
   it('funciona sem nenhum desconto (só produtos + frete)', () => {
     const total = computePixTotalCents({
-      productsCents: 10000, pixDiscountCents: 0, couponDiscountCents: 0, shippingCents: 1500,
+      productsCents: 10000,
+      pixDiscountCents: 0,
+      couponDiscountCents: 0,
+      shippingCents: 1500,
     });
     expect(total).toBe(11500);
   });
@@ -196,7 +213,14 @@ describe('computeCardTotalCents', () => {
   });
 
   it('nunca fica negativo', () => {
-    expect(computeCardTotalCents({ productsCents: 1000, couponDiscountCents: 5000, shippingCents: 0, cardFee: { fixedCents: 60, rate: 0.05 } })).toBe(0);
+    expect(
+      computeCardTotalCents({
+        productsCents: 1000,
+        couponDiscountCents: 5000,
+        shippingCents: 0,
+        cardFee: { fixedCents: 60, rate: 0.05 },
+      }),
+    ).toBe(0);
   });
 });
 
@@ -240,21 +264,27 @@ describe('cardInstallmentTotalCents', () => {
   });
 
   it('3000 pedidos aleatórios: a loja nunca recebe menos, com taxa arredondada para cima', () => {
-    fc.assert(fc.property(
-      fc.integer({ min: 10000, max: 5_000_000 }),
-      fc.integer({ min: 1, max: 8 }),
-      fc.array(fc.double({ min: 0, max: 30, noNaN: true }), { minLength: 12, maxLength: 12 }),
-      fc.integer({ min: 0, max: 1000 }),
-      (base, n, pcts, fixed) => {
-        const fees = { abacateFeeCardFixedCents: fixed, ...Object.fromEntries(pcts.map((p, i) => [`abacateFeeCardPct${i + 1}x`, p])) };
-        const a = { productsCents: base, couponDiscountCents: 0, shippingCents: 0 };
-        const k = Math.min(n, maxInstallments(base));
-        const total = cardInstallmentTotalCents(a, k, fees);
-        const { rate, fixedCents } = cardFeeFor(fees, k);
-        expect(total - Math.ceil(total * rate - 1e-9) - fixedCents).toBeGreaterThanOrEqual(base);
-        if (k > 1 && k <= SEM_JUROS_PARCELAS) expect(total).toBe(cardInstallmentTotalCents(a, 1, fees));
-      },
-    ), { numRuns: 3000 });
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 10000, max: 5_000_000 }),
+        fc.integer({ min: 1, max: 8 }),
+        fc.array(fc.double({ min: 0, max: 30, noNaN: true }), { minLength: 12, maxLength: 12 }),
+        fc.integer({ min: 0, max: 1000 }),
+        (base, n, pcts, fixed) => {
+          const fees = {
+            abacateFeeCardFixedCents: fixed,
+            ...Object.fromEntries(pcts.map((p, i) => [`abacateFeeCardPct${i + 1}x`, p])),
+          };
+          const a = { productsCents: base, couponDiscountCents: 0, shippingCents: 0 };
+          const k = Math.min(n, maxInstallments(base));
+          const total = cardInstallmentTotalCents(a, k, fees);
+          const { rate, fixedCents } = cardFeeFor(fees, k);
+          expect(total - Math.ceil(total * rate - 1e-9) - fixedCents).toBeGreaterThanOrEqual(base);
+          if (k > 1 && k <= SEM_JUROS_PARCELAS) expect(total).toBe(cardInstallmentTotalCents(a, 1, fees));
+        },
+      ),
+      { numRuns: 3000 },
+    );
   });
 
   it('loja absorve a taxa: cartão sai pelo valor do pedido', () => {
@@ -270,7 +300,12 @@ describe('PIX + cupom nunca abatem o frete', () => {
     expect(computePixDiscountCents(20000, settings, 20000)).toBe(0);
   });
   it('total nunca fica abaixo do frete', () => {
-    const total = computePixTotalCents({ productsCents: 10000, pixDiscountCents: 1000, couponDiscountCents: 10000, shippingCents: 1500 });
+    const total = computePixTotalCents({
+      productsCents: 10000,
+      pixDiscountCents: 1000,
+      couponDiscountCents: 10000,
+      shippingCents: 1500,
+    });
     expect(total).toBe(1500);
   });
 });
@@ -311,7 +346,9 @@ describe('validateCoupon: regras por cliente', () => {
   it('primeira compra: bloqueia quem já tem pedido pago', () => {
     const r = validateCoupon({ ...base, firstPurchaseOnly: true }, 10000, now, { uses: 0, hasPaidOrder: true });
     expect(r).toMatchObject({ valid: false, reason: 'Este cupom vale só na primeira compra' });
-    expect(validateCoupon({ ...base, firstPurchaseOnly: true }, 10000, now, { uses: 0, hasPaidOrder: false }).valid).toBe(true);
+    expect(
+      validateCoupon({ ...base, firstPurchaseOnly: true }, 10000, now, { uses: 0, hasPaidOrder: false }).valid,
+    ).toBe(true);
   });
 
   it('primeira compra vale uma vez, mesmo sem limite por cliente', () => {
@@ -336,7 +373,7 @@ describe('taxa efetiva do parcelamento (CDC art. 52)', () => {
     const i = effectiveMonthlyRate(100000, 25498, 4);
     expect(i).toBeGreaterThan(0.0078);
     expect(i).toBeLessThan(0.0081);
-    const pv = 25498 * (1 - (1 + i) ** -4) / i;
+    const pv = (25498 * (1 - (1 + i) ** -4)) / i;
     expect(Math.abs(pv - 100000)).toBeLessThan(1);
   });
 

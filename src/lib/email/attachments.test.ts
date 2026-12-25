@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { attachmentLabel, attachmentPath, isInlineImage } from './attachments';
 
 describe('anexos de e-mail', () => {
@@ -13,8 +14,9 @@ describe('anexos de e-mail', () => {
 
   it('acha o caminho no Storage, no novo e no antigo (URL pública)', () => {
     expect(attachmentPath({ path: 'email-attachments/e1/1_a.pdf' })).toBe('email-attachments/e1/1_a.pdf');
-    expect(attachmentPath({ url: 'https://storage.googleapis.com/mikma.appspot.com/email-attachments/e1/1_a.pdf' }))
-      .toBe('email-attachments/e1/1_a.pdf');
+    expect(
+      attachmentPath({ url: 'https://storage.googleapis.com/mikma.appspot.com/email-attachments/e1/1_a.pdf' }),
+    ).toBe('email-attachments/e1/1_a.pdf');
   });
 
   it('não aceita outro lugar do bucket nem outro site', () => {

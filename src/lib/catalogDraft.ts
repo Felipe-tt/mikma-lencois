@@ -2,8 +2,9 @@
 // qualquer, ficam salvos como rascunho (sem afetar a loja) até alguém
 // terminar de revisar/completar os campos e publicar como produto de verdade.
 import { z } from 'zod';
-import { SIZES } from '@/lib/productOptions';
+
 import { formatColorName } from '@/lib/colorNameMatch';
+import { SIZES } from '@/lib/productOptions';
 
 /** Caminho de imagem de rascunho, como a rota sign-upload gera. */
 export const DRAFT_IMAGE_PATH_RE = /^products\/\d{4}\/\d{2}\/draft_\d+_[a-z0-9]+\.webp$/;
@@ -13,31 +14,37 @@ export const DRAFT_IMAGE_PATH_RE = /^products\/\d{4}\/\d{2}\/draft_\d+_[a-z0-9]+
  * painel): os arquivos delas ficariam órfãos no Storage. Só caminhos de
  * rascunho, nunca algo que ainda esteja na lista nova.
  */
-export function removedDraftImagePaths(before: unknown, after: { path: string }[]): string[] {
-  const keep = new Set(after.map((i) => i.path));
+export function removedDraftImagePaths(before: unknown, after: Array<{ path: string }>): string[] {
+  const keep = new Set(after.map(i => i.path));
   const old = Array.isArray(before) ? before : [];
-  return [...new Set(old
-    .map((i) => (i && typeof i === 'object' ? (i as { path?: unknown }).path : undefined))
-    .filter((p): p is string => typeof p === 'string' && DRAFT_IMAGE_PATH_RE.test(p) && !keep.has(p)))];
+  return [
+    ...new Set(
+      old
+        .map(i => (i && typeof i === 'object' ? (i as { path?: unknown }).path : undefined))
+        .filter((p): p is string => typeof p === 'string' && DRAFT_IMAGE_PATH_RE.test(p) && !keep.has(p)),
+    ),
+  ];
 }
 
-const DraftImageSchema = z.object({
-  url: z.string().url().max(500),
-  // Caminho no Storage, pra permitir apagar depois. Restrito ao padrão
-  // exato gerado pela rota sign-upload (products/AAAA/MM/draft_*.webp) -
-  // sem essa validação, o campo aceitava qualquer string, e um seller/
-  // admin mal-intencionado (ou com a conta comprometida) podia colocar
-  // aqui o caminho de QUALQUER outro arquivo do bucket (ex: a imagem de
-  // um produto publicado) e apagá-lo de verdade ao excluir o próprio
-  // rascunho, o delete usa o Admin SDK, que ignora storage.rules.
-  path: z.string().max(300).regex(DRAFT_IMAGE_PATH_RE, 'Caminho de imagem inválido'),
-}).refine(
-  // A URL vira a foto do produto ao publicar: tem que ser a do próprio
-  // arquivo enviado (bucket da loja, mesmo caminho). Antes valia qualquer
-  // URL, e com ela a exclusão do produto apagava outro arquivo do bucket.
-  img => draftImageUrlPath(img.url) === img.path,
-  { message: 'URL de imagem inválida', path: ['url'] },
-);
+const DraftImageSchema = z
+  .object({
+    url: z.string().url().max(500),
+    // Caminho no Storage, pra permitir apagar depois. Restrito ao padrão
+    // exato gerado pela rota sign-upload (products/AAAA/MM/draft_*.webp) -
+    // sem essa validação, o campo aceitava qualquer string, e um seller/
+    // admin mal-intencionado (ou com a conta comprometida) podia colocar
+    // aqui o caminho de QUALQUER outro arquivo do bucket (ex: a imagem de
+    // um produto publicado) e apagá-lo de verdade ao excluir o próprio
+    // rascunho, o delete usa o Admin SDK, que ignora storage.rules.
+    path: z.string().max(300).regex(DRAFT_IMAGE_PATH_RE, 'Caminho de imagem inválido'),
+  })
+  .refine(
+    // A URL vira a foto do produto ao publicar: tem que ser a do próprio
+    // arquivo enviado (bucket da loja, mesmo caminho). Antes valia qualquer
+    // URL, e com ela a exclusão do produto apagava outro arquivo do bucket.
+    img => draftImageUrlPath(img.url) === img.path,
+    { message: 'URL de imagem inválida', path: ['url'] },
+  );
 
 /** Caminho no bucket da loja de uma URL do Firebase Storage, ou null. */
 function draftImageUrlPath(url: string): string | null {

@@ -17,5 +17,9 @@ export function readTypedCep(): string {
 export function saveTypedCep(cep: string) {
   const d = cep.replace(/\D/g, '');
   if (d.length !== 8) return;
-  try { localStorage.setItem(KEY, d); } catch { /* sem storage */ }
+  try {
+    localStorage.setItem(KEY, d);
+  } catch {
+    /* sem storage */
+  }
 }

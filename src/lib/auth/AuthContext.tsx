@@ -1,6 +1,8 @@
 'use client';
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import type { IdTokenResult, User } from 'firebase/auth';
+import type { ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+
 import { forgetLoginTicket, readLoginTicket } from '@/lib/auth/loginTicketClient';
 
 // O SDK do Auth baixa depois da página montar, não junto com ela: o
@@ -9,7 +11,10 @@ let authSdk: Promise<typeof import('firebase/auth') & { auth: import('firebase/a
 function loadAuth() {
   authSdk ??= Promise.all([import('firebase/auth'), import('@/lib/firebase/client')])
     .then(([sdk, { auth }]) => ({ ...sdk, auth }))
-    .catch(e => { authSdk = null; throw e; });
+    .catch(e => {
+      authSdk = null;
+      throw e;
+    });
   return authSdk;
 }
 
@@ -55,7 +60,9 @@ function clearStaffCookie(force = false) {
   try {
     if (!force && !localStorage.getItem(STAFF_COOKIE_FLAG)) return;
     localStorage.removeItem(STAFF_COOKIE_FLAG);
-  } catch { /* sem storage: apaga por garantia */ }
+  } catch {
+    /* sem storage: apaga por garantia */
+  }
   // keepalive: o pedido sobrevive se a página trocar logo em seguida.
   fetch('/api/auth/session', { method: 'DELETE', keepalive: true }).catch(() => {});
 }
@@ -77,9 +84,14 @@ async function trustPasswordLogin(firebaseUser: User, tokenResult: IdTokenResult
     if (tokenResult.signInProvider === 'custom' || tokenResult.signInProvider === 'anonymous') return true;
     const authMs = Date.parse(tokenResult.authTime);
     const flag = `mikma-trust:${firebaseUser.uid}:${authMs}`;
-    try { if (localStorage.getItem(flag)) return true; } catch { /* sem storage */ }
+    try {
+      if (localStorage.getItem(flag)) return true;
+    } catch {
+      /* sem storage */
+    }
     // Rede travada não segura a conta: desiste em 8 s.
-    const signal = typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(8000) : undefined;
+    const signal =
+      typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(8000) : undefined;
     // O ticket que a checagem deu a esta aba (lib/auth/loginTicketClient).
     const res = await fetch('/api/auth/trust', {
       method: 'POST',
@@ -90,16 +102,23 @@ async function trustPasswordLogin(firebaseUser: User, tokenResult: IdTokenResult
     if (!res.ok) return null;
     forgetLoginTicket();
     const trusted = (await res.json().catch(() => ({}))).trusted;
-    if (trusted === true) { try { localStorage.setItem(flag, '1'); } catch { /* sem storage */ } }
+    if (trusted === true) {
+      try {
+        localStorage.setItem(flag, '1');
+      } catch {
+        /* sem storage */
+      }
+    }
     return typeof trusted === 'boolean' ? trusted : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 async function mapUser(firebaseUser: User): Promise<AuthUser> {
   // Sem internet, a renovação forçada falha (auth/network-request-failed):
   // o token guardado ainda serve para mostrar a conta.
-  const tokenResult = await firebaseUser.getIdTokenResult(true)
-    .catch(() => firebaseUser.getIdTokenResult());
+  const tokenResult = await firebaseUser.getIdTokenResult(true).catch(() => firebaseUser.getIdTokenResult());
   const role = (tokenResult.claims.role as AuthUser['role']) ?? 'buyer';
   const trusted = await trustPasswordLogin(firebaseUser, tokenResult);
 
@@ -113,7 +132,11 @@ async function mapUser(firebaseUser: User): Promise<AuthUser> {
       method: 'POST',
       headers: { authorization: `Bearer ${idToken}` },
     }).catch(() => {});
-    try { localStorage.setItem(STAFF_COOKIE_FLAG, '1'); } catch { /* sem storage */ }
+    try {
+      localStorage.setItem(STAFF_COOKIE_FLAG, '1');
+    } catch {
+      /* sem storage */
+    }
   } else {
     // Outra conta entrou no navegador onde havia staff: o cookie que pula a
     // manutenção (HttpOnly, 7 dias) sai junto. A marca evita uma chamada
@@ -143,49 +166,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let alive = true;
     let unsub = () => {};
     let unsubToken = () => {};
-    loadAuth().then(({ auth, onAuthStateChanged, onIdTokenChanged }) => {
-      if (!alive) return;
-      const entrar = async (firebaseUser: User) => {
-        const mapped = await mapUser(firebaseUser);
-        // Convidado que entrou na conta: o carrinho dele passa para a conta
-        // antes de a conta aparecer. O checkout lê o carrinho da conta na
-        // hora e, vazio, mandava a pessoa de volta para /carrinho.
-        if (!mapped.isAnonymous) await mergeGuestInto(firebaseUser);
-        if (alive && auth.currentUser?.uid === firebaseUser.uid) setUser(mapped);
-      };
-      unsub = onAuthStateChanged(auth, async (firebaseUser) => {
-        if (firebaseUser) {
-          // Visitante sem internet (ou com o token vencido e offline): o
-          // Firebase não espera esta função, então um erro aqui virava
-          // rejeição solta. Tenta de novo quando a conexão volta.
-          await entrar(firebaseUser).catch(() => {
-            window.addEventListener('online', () => {
-              if (alive) entrar(firebaseUser).catch(() => {});
-            }, { once: true });
-          });
-        } else {
-          // Sessão encerrada por fora (expirou, outra aba saiu): cookie de staff junto.
-          clearStaffCookie();
-          setUser(null);
-        }
-        setLoading(false);
+    loadAuth()
+      .then(({ auth, onAuthStateChanged, onIdTokenChanged }) => {
+        if (!alive) return;
+        const entrar = async (firebaseUser: User) => {
+          const mapped = await mapUser(firebaseUser);
+          // Convidado que entrou na conta: o carrinho dele passa para a conta
+          // antes de a conta aparecer. O checkout lê o carrinho da conta na
+          // hora e, vazio, mandava a pessoa de volta para /carrinho.
+          if (!mapped.isAnonymous) await mergeGuestInto(firebaseUser);
+          if (alive && auth.currentUser?.uid === firebaseUser.uid) setUser(mapped);
+        };
+        unsub = onAuthStateChanged(auth, async firebaseUser => {
+          if (firebaseUser) {
+            // Visitante sem internet (ou com o token vencido e offline): o
+            // Firebase não espera esta função, então um erro aqui virava
+            // rejeição solta. Tenta de novo quando a conexão volta.
+            await entrar(firebaseUser).catch(() => {
+              window.addEventListener(
+                'online',
+                () => {
+                  if (alive) entrar(firebaseUser).catch(() => {});
+                },
+                { once: true },
+              );
+            });
+          } else {
+            // Sessão encerrada por fora (expirou, outra aba saiu): cookie de staff junto.
+            clearStaffCookie();
+            setUser(null);
+          }
+          setLoading(false);
+        });
+        // Mantém o token do convidado em dia (o Firebase renova de hora em hora):
+        // um token vencido não serviria para provar a posse no merge.
+        unsubToken = onIdTokenChanged(auth, async firebaseUser => {
+          if (!firebaseUser) return;
+          const result = await firebaseUser.getIdTokenResult().catch(() => null);
+          if (!result || (!firebaseUser.isAnonymous && result.claims.guest !== true)) return;
+          try {
+            localStorage.setItem(GUEST_TOKEN_KEY, result.token);
+          } catch {
+            /* sem storage */
+          }
+        });
+      })
+      .catch(() => {
+        if (alive) setLoading(false);
       });
-      // Mantém o token do convidado em dia (o Firebase renova de hora em hora):
-      // um token vencido não serviria para provar a posse no merge.
-      unsubToken = onIdTokenChanged(auth, async (firebaseUser) => {
-        if (!firebaseUser) return;
-        const result = await firebaseUser.getIdTokenResult().catch(() => null);
-        if (!result || (!firebaseUser.isAnonymous && result.claims.guest !== true)) return;
-        try { localStorage.setItem(GUEST_TOKEN_KEY, result.token); } catch { /* sem storage */ }
-      });
-    }).catch(() => { if (alive) setLoading(false); });
-    return () => { alive = false; unsub(); unsubToken(); };
+    return () => {
+      alive = false;
+      unsub();
+      unsubToken();
+    };
   }, []);
 
   const logout = async () => {
     const { auth, signOut } = await loadAuth();
     // Convidado que sai (computador compartilhado): esquece a sessão dele.
-    if (user?.isAnonymous) { try { localStorage.removeItem(GUEST_TOKEN_KEY); } catch { /* ok */ } }
+    if (user?.isAnonymous) {
+      try {
+        localStorage.removeItem(GUEST_TOKEN_KEY);
+      } catch {
+        /* ok */
+      }
+    }
     // Equipe: o aviso de pedido deixa de chegar neste navegador. Precisa do
     // login ainda ativo (o DELETE confere de quem é o token); no máximo 4s.
     if (user && (user.role === 'seller' || user.role === 'admin')) {
@@ -216,7 +261,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const userData = account ? { name: account.displayName ?? '', email: account.email } : null;
 
   return (
-    <AuthContext.Provider value={{ user: account, buyer: user, isGuest: !!user?.isAnonymous, startGuest, loading, logout, userData }}>
+    <AuthContext.Provider
+      value={{ user: account, buyer: user, isGuest: !!user?.isAnonymous, startGuest, loading, logout, userData }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -226,7 +273,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 // convidado para ela (prova de posse: o token do convidado). Best-effort.
 async function mergeGuestInto(account: User) {
   let guestToken: string | null = null;
-  try { guestToken = localStorage.getItem(GUEST_TOKEN_KEY); } catch { return; }
+  try {
+    guestToken = localStorage.getItem(GUEST_TOKEN_KEY);
+  } catch {
+    return;
+  }
   if (!guestToken) return;
   try {
     const res = await fetch('/api/auth/merge-guest', {
@@ -239,7 +290,9 @@ async function mergeGuestInto(account: User) {
     // Só esquece o convidado com resposta definitiva (feito, ou token que
     // não vale mais). Limite, erro do servidor ou rede: tenta no próximo login.
     if (res.ok || res.status === 400 || res.status === 401) localStorage.removeItem(GUEST_TOKEN_KEY);
-  } catch { /* fica para o próximo login; nada quebra */ }
+  } catch {
+    /* fica para o próximo login; nada quebra */
+  }
 }
 
 export function useAuth(): AuthContextValue {

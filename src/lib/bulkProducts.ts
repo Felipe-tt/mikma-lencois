@@ -1,4 +1,5 @@
 import { z } from 'zod';
+
 import { sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
 
 /**
@@ -14,16 +15,34 @@ const priceChange = z.discriminatedUnion('mode', [
   // Preço novo da loja física, em centavos.
   z.object({ mode: z.literal('set'), cents: z.number().int().positive().max(MAX_PRICE_CENTS) }),
   // Aumenta ou baixa em %, de -90% a +200%.
-  z.object({ mode: z.literal('pct'), pct: z.number().min(-90).max(200).refine(v => v !== 0) }),
+  z.object({
+    mode: z.literal('pct'),
+    pct: z
+      .number()
+      .min(-90)
+      .max(200)
+      .refine(v => v !== 0),
+  }),
   // Soma ou tira um valor fixo, em centavos.
-  z.object({ mode: z.literal('add'), cents: z.number().int().min(-MAX_PRICE_CENTS).max(MAX_PRICE_CENTS).refine(v => v !== 0) }),
+  z.object({
+    mode: z.literal('add'),
+    cents: z
+      .number()
+      .int()
+      .min(-MAX_PRICE_CENTS)
+      .max(MAX_PRICE_CENTS)
+      .refine(v => v !== 0),
+  }),
 ]);
 
-export const bulkChangesSchema = z.object({
-  price: priceChange.optional(),
-  active: z.boolean().optional(),
-  weightKg: z.number().positive().max(30).optional(),
-}).strict().refine(c => c.price !== undefined || c.active !== undefined || c.weightKg !== undefined, 'Nenhuma alteração');
+export const bulkChangesSchema = z
+  .object({
+    price: priceChange.optional(),
+    active: z.boolean().optional(),
+    weightKg: z.number().positive().max(30).optional(),
+  })
+  .strict()
+  .refine(c => c.price !== undefined || c.active !== undefined || c.weightKg !== undefined, 'Nenhuma alteração');
 
 export type BulkChanges = z.infer<typeof bulkChangesSchema>;
 export type PriceChange = z.infer<typeof priceChange>;
@@ -35,13 +54,21 @@ export function currentStorePrice(p: { price?: unknown; storePrice?: unknown }):
 
 /** Novo preço da loja física, ou null se ficaria inválido (zero, negativo ou acima do teto). */
 export function applyPriceChange(storeCents: number, change: PriceChange): number | null {
-  const next = change.mode === 'set' ? change.cents
-    : change.mode === 'pct' ? Math.round(storeCents * (1 + change.pct / 100))
-    : storeCents + change.cents;
+  const next =
+    change.mode === 'set'
+      ? change.cents
+      : change.mode === 'pct'
+        ? Math.round(storeCents * (1 + change.pct / 100))
+        : storeCents + change.cents;
   return next > 0 && next <= MAX_PRICE_CENTS ? next : null;
 }
 
-export type BulkUpdate = { storePrice?: number; price?: number; active?: boolean; weightKg?: number };
+export interface BulkUpdate {
+  storePrice?: number;
+  price?: number;
+  active?: boolean;
+  weightKg?: number;
+}
 
 /** O que gravar num produto; `error` quando o preço novo não vale. */
 export function bulkUpdateFor(

@@ -17,6 +17,7 @@
  */
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, FieldPath, FieldValue } from 'firebase-admin/firestore';
+
 import { APAGAR, migrarPedido, semMudanca } from './lib/pedidos-custos-internos.mjs';
 
 const aplicar = process.argv.includes('--aplicar');
@@ -27,11 +28,15 @@ initializeApp(process.env.FIRESTORE_EMULATOR_HOST ? { projectId } : { credential
 const db = getFirestore();
 
 const custosRef = orderRef => orderRef.collection('interno').doc('custos');
-const paraFirestore = upd => Object.fromEntries(Object.entries(upd).map(([k, v]) => [k, v === APAGAR ? FieldValue.delete() : v]));
+const paraFirestore = upd =>
+  Object.fromEntries(Object.entries(upd).map(([k, v]) => [k, v === APAGAR ? FieldValue.delete() : v]));
 
 const porCampo = new Map();
 const avisos = new Map();
-let lidos = 0, afetados = 0, gravados = 0, falhas = 0;
+let lidos = 0,
+  afetados = 0,
+  gravados = 0,
+  falhas = 0;
 
 /** Muda um pedido numa transação. Devolve true se gravou. */
 async function migrar(orderRef) {
@@ -74,7 +79,9 @@ for (;;) {
   if (snap.size < PAGINA) break;
 }
 
-console.log(`${lidos} pedidos lidos, ${afetados} com campos a mover${aplicar ? `, ${gravados} alterados, ${falhas} falhas` : ' (só contagem; use --aplicar para gravar)'}`);
+console.log(
+  `${lidos} pedidos lidos, ${afetados} com campos a mover${aplicar ? `, ${gravados} alterados, ${falhas} falhas` : ' (só contagem; use --aplicar para gravar)'}`,
+);
 for (const [k, n] of [...porCampo].sort()) console.log(`  ${k.padEnd(34)} ${n}`);
 // O log do Actions é público (repositório aberto): só a contagem, sem ids.
 for (const [a, ids] of avisos) console.log(`aviso: ${a} (${ids.length} pedidos)`);

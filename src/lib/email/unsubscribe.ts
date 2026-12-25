@@ -1,7 +1,8 @@
 import { timingSafeEqual } from 'crypto';
+
+import { BASE_URL, CONTACT_EMAIL } from '@/lib/email/layout';
 import { adminDb } from '@/lib/firebase/admin';
 import { emailOptOutMac } from '@/lib/piiCrypto';
-import { BASE_URL, CONTACT_EMAIL } from '@/lib/email/layout';
 
 /**
  * Descadastro dos e-mails que não são essenciais (lembrete de avaliação,

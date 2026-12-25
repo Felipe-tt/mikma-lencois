@@ -1,7 +1,8 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import type { CartItem, Product } from '@/types';
-import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
+
 import { unitsOfSku } from '@/lib/cartLine';
+import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
+import type { CartItem, Product } from '@/types';
 
 /**
  * Carrinho compartilhado ("Montar junto"): o dono gera um link secreto e
@@ -29,7 +30,11 @@ export const MEMBERS_MAX = 50;
  * Lista de quem entrou pelo link (uid da sessão, anônima ou não, e quando),
  * com esta sessão. Passou do teto: saem as que entraram há mais tempo.
  */
-export function withMember(members: Record<string, number> | undefined, uid: string, now: number): Record<string, number> {
+export function withMember(
+  members: Record<string, number> | undefined,
+  uid: string,
+  now: number,
+): Record<string, number> {
   const list = Object.entries(members ?? {}).filter(([k, at]) => k !== uid && typeof at === 'number');
   list.sort((a, b) => b[1] - a[1]);
   return Object.fromEntries([[uid, now], ...list.slice(0, MEMBERS_MAX - 1)]);
@@ -38,7 +43,10 @@ export function withMember(members: Record<string, number> | undefined, uid: str
 /** Teto da lista de online: cada id novo é um campo a mais no carrinho do dono. */
 export const VIEWERS_MAX = 30;
 
-type Viewer = { name?: string; at: number };
+interface Viewer {
+  name?: string;
+  at: number;
+}
 
 /**
  * Lista de quem está com o link aberto: tira quem não manda sinal há
@@ -47,7 +55,10 @@ type Viewer = { name?: string; at: number };
  * documento do carrinho crescer até o limite do Firestore.
  */
 export function activeViewers(
-  viewers: Record<string, Viewer> | undefined, viewer: string | undefined, name: string, now: number,
+  viewers: Record<string, Viewer> | undefined,
+  viewer: string | undefined,
+  name: string,
+  now: number,
 ): Record<string, Viewer> {
   const list = Object.entries(viewers ?? {})
     .filter(([k, v]) => k !== viewer && typeof v?.at === 'number' && now - v.at < VIEWER_TTL_MS)
@@ -71,7 +82,9 @@ export const lineKey = (i: Pick<CartItem, 'sku' | 'note'>) => (i.note ? `${i.sku
  * linha sem troca), com o mesmo jogo já no carrinho sem troca, o qty
  * sobrescrevia a quantidade dele e o swap trocava a fronha da linha errada.
  */
-export function restoreOp(item: Pick<CartItem, 'productId' | 'variant' | 'quantity' | 'swapSku'>): Extract<SharedOp, { op: 'add' }> {
+export function restoreOp(
+  item: Pick<CartItem, 'productId' | 'variant' | 'quantity' | 'swapSku'>,
+): Extract<SharedOp, { op: 'add' }> {
   return {
     op: 'add',
     productId: item.productId,
@@ -94,7 +107,12 @@ async function activeProduct(db: Firestore, id: string): Promise<Product | null>
   return p && p.active !== false ? p : null;
 }
 
-export type SwapFields = { note: string; swapSku: string; swapQtyPerUnit: number; swapImage?: string };
+export interface SwapFields {
+  note: string;
+  swapSku: string;
+  swapQtyPerUnit: number;
+  swapImage?: string;
+}
 
 /**
  * Campos da troca de fronha de um jogo de cama a partir dos produtos (o
@@ -124,7 +142,9 @@ export function withSwappedLine(items: CartItem[], current: CartItem, swap: Swap
   const next: CartItem = swap ? { ...base, ...swap } : base;
   const twin = items.find(i => i !== current && lineKey(i) === lineKey(next));
   return twin
-    ? items.filter(i => i !== current).map(i => (i === twin ? { ...i, quantity: Math.min(MAX_SHARED_QTY, i.quantity + current.quantity) } : i))
+    ? items
+        .filter(i => i !== current)
+        .map(i => (i === twin ? { ...i, quantity: Math.min(MAX_SHARED_QTY, i.quantity + current.quantity) } : i))
     : items.map(i => (i === current ? next : i));
 }
 
@@ -136,7 +156,9 @@ async function swapFields(db: Firestore, main: Product, swapSku: string): Promis
   if (main.category !== 'Jogos de cama') return { error: 'Esse item não tem troca de fronha.' };
   const [fid, vid] = swapSku.split('_');
   const fronha = await activeProduct(db, fid ?? '');
-  if (fronha?.category !== 'Fronhas' || !fronha.variants?.some(v => v.id === vid)) return { error: 'Fronha indisponível.' };
+  if (fronha?.category !== 'Fronhas' || !fronha.variants?.some(v => v.id === vid)) {
+    return { error: 'Fronha indisponível.' };
+  }
   return swapFieldsFrom(main, fronha, swapSku);
 }
 
@@ -146,18 +168,29 @@ async function swapFields(db: Firestore, main: Product, swapSku: string): Promis
  * linha a linha, o mesmo jogo com e sem fronha trocada, ou a fronha avulsa
  * e a da troca, passavam do estoque e só travavam no pagamento do dono.
  */
-async function overStock(db: Firestore, before: CartItem[], after: CartItem[], mainSku: string): Promise<{ error: string } | null> {
+async function overStock(
+  db: Firestore,
+  before: CartItem[],
+  after: CartItem[],
+  mainSku: string,
+): Promise<{ error: string } | null> {
   const skus = new Set(after.flatMap(i => (i.swapSku ? [i.sku, i.swapSku] : [i.sku])));
   for (const sku of skus) {
     const need = unitsOfSku(after, sku);
     if (need <= unitsOfSku(before, sku)) continue;
-    if (need > await available(db, sku)) return { error: sku === mainSku ? 'Sem mais unidades em estoque.' : 'Essa fronha está sem estoque.' };
+    if (need > (await available(db, sku))) {
+      return { error: sku === mainSku ? 'Sem mais unidades em estoque.' : 'Essa fronha está sem estoque.' };
+    }
   }
   return null;
 }
 
 /** Aplica uma alteração e devolve os itens novos e o texto do aviso. */
-export async function applySharedOp(db: Firestore, items: CartItem[], o: SharedOp): Promise<{ items: CartItem[]; text: string } | { error: string }> {
+export async function applySharedOp(
+  db: Firestore,
+  items: CartItem[],
+  o: SharedOp,
+): Promise<{ items: CartItem[]; text: string } | { error: string }> {
   if (o.op === 'add') {
     const p = await activeProduct(db, o.productId);
     const variant = p?.variants?.find(v => v.id === o.variantId);
@@ -173,9 +206,20 @@ export async function applySharedOp(db: Firestore, items: CartItem[], o: SharedO
     if (!existing && items.length >= MAX_SHARED_LINES) return { error: 'O carrinho já está cheio.' };
     const qty = (existing?.quantity ?? 0) + add;
     if (qty > MAX_SHARED_QTY) return { error: 'Sem mais unidades em estoque.' };
-    const item: CartItem = { productId: p.id, productName: p.name, sku, variant, quantity: qty, unitPrice: p.price, image: p.images?.[0] ?? '', ...(swap ?? {}) };
+    const item: CartItem = {
+      productId: p.id,
+      productName: p.name,
+      sku,
+      variant,
+      quantity: qty,
+      unitPrice: p.price,
+      image: p.images?.[0] ?? '',
+      ...(swap ?? {}),
+    };
     // Linha que já existia sai com o preço de agora (o subtotal do link usa ele).
-    const next = existing ? items.map(i => (i === existing ? { ...i, quantity: qty, unitPrice: p.price } : i)) : [...items, item];
+    const next = existing
+      ? items.map(i => (i === existing ? { ...i, quantity: qty, unitPrice: p.price } : i))
+      : [...items, item];
     const over = await overStock(db, items, next, sku);
     if (over) return over;
     return { items: next, text: `adicionou ${p.name}${swap ? ' com outra fronha' : ''}` };
@@ -185,7 +229,9 @@ export async function applySharedOp(db: Firestore, items: CartItem[], o: SharedO
   if (!current) return { error: 'Esse item já saiu do carrinho.' };
 
   if (o.op === 'qty') {
-    if (!Number.isInteger(o.quantity) || o.quantity < 0 || o.quantity > MAX_SHARED_QTY) return { error: 'Quantidade inválida.' };
+    if (!Number.isInteger(o.quantity) || o.quantity < 0 || o.quantity > MAX_SHARED_QTY) {
+      return { error: 'Quantidade inválida.' };
+    }
     if (o.quantity === 0) return { items: items.filter(i => i !== current), text: `tirou ${current.productName}` };
     if (o.quantity > current.quantity) {
       // Produto desativado ou variação apagada depois de entrar: só diminui ou tira.

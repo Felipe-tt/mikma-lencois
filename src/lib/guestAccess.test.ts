@@ -2,7 +2,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => 'del' } }));
 
-beforeAll(() => { process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64'); });
+beforeAll(() => {
+  process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
+});
 
 const { guestAccessToken, readGuestAccessToken, isGuestToken, GUEST_ACCESS_TTL_MS } = await import('./guestAccess');
 

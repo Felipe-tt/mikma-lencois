@@ -1,12 +1,18 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireStaff, limitPerMinute, validateBody } from '@/lib/security';
+
 import { conferirInventario } from '@/lib/pecasServer';
+import { requireStaff, limitPerMinute, validateBody } from '@/lib/security';
+
 import { codigoSchema, skuSchema } from '../schema';
 
 const schema = z.object({
   /** Tudo o que foi bipado na prateleira (a loja inteira cabe com folga). */
-  codigos: z.array(codigoSchema).max(5000).transform(lista => [...new Set(lista)]),
+  codigos: z
+    .array(codigoSchema)
+    .max(5000)
+    .transform(lista => [...new Set(lista)]),
   /** Só essas variações; vazio ou ausente confere a loja toda. */
   skus: z.array(skuSchema).max(300).optional(),
 });

@@ -1,11 +1,19 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+
 import type { SharedCartEdit } from '@/types';
 
 // Peças visuais do "Montar junto", usadas pelo dono (carrinho) e por quem
 // abriu o link.
 
-const TONES = ['bg-clay text-paper', 'bg-ink text-paper', 'bg-[#6b7f5e] text-paper', 'bg-[#8a6a9e] text-paper', 'bg-[#4f7590] text-paper', 'bg-[#b07d3a] text-paper'];
+const TONES = [
+  'bg-clay text-paper',
+  'bg-ink text-paper',
+  'bg-[#6b7f5e] text-paper',
+  'bg-[#8a6a9e] text-paper',
+  'bg-[#4f7590] text-paper',
+  'bg-[#b07d3a] text-paper',
+];
 
 function tone(name: string) {
   let h = 0;
@@ -14,24 +22,35 @@ function tone(name: string) {
 }
 
 export function Avatar({ name, size = 28, ring = true }: { name: string; size?: number; ring?: boolean }) {
-  const initials = name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase()).join('') || '?';
+  const initials =
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map(w => w[0]?.toUpperCase())
+      .join('') || '?';
   return (
-    <span title={name} aria-hidden="true"
+    <span
+      title={name}
+      aria-hidden="true"
       className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ${tone(name)} ${ring ? 'ring-2 ring-paper' : ''}`}
-      style={{ width: size, height: size, fontSize: size * 0.38 }}>
+      style={{ width: size, height: size, fontSize: size * 0.38 }}
+    >
       {initials}
     </span>
   );
 }
 
 /** Quem está online: bolinhas sobrepostas e o texto pra leitor de tela. */
-export function OnlineStack({ people, max = 5 }: { people: { name: string; owner?: boolean }[]; max?: number }) {
+export function OnlineStack({ people, max = 5 }: { people: Array<{ name: string; owner?: boolean }>; max?: number }) {
   if (people.length === 0) return null;
-  const label = people.map(p => p.owner ? `${p.name} (quem compartilhou)` : p.name).join(', ');
+  const label = people.map(p => (p.owner ? `${p.name} (quem compartilhou)` : p.name)).join(', ');
   return (
     <span className="inline-flex items-center gap-2">
       <span className="flex -space-x-2">
-        {people.slice(0, max).map((p, i) => <Avatar key={p.name + i} name={p.name} />)}
+        {people.slice(0, max).map((p, i) => (
+          <Avatar key={p.name + i} name={p.name} />
+        ))}
       </span>
       {people.length > max && <span className="text-[12px] text-mid">+{people.length - max}</span>}
       <span className="sr-only">Online agora: {label}</span>
@@ -50,7 +69,13 @@ function timeAgo(at: number, now: number) {
 }
 
 /** Recados entre quem está montando. `me` é o nome de quem está vendo. */
-export function ChatBox({ messages, now, me, onSend, id }: {
+export function ChatBox({
+  messages,
+  now,
+  me,
+  onSend,
+  id,
+}: {
   messages: SharedCartEdit[];
   now: number;
   me: string;
@@ -72,46 +97,96 @@ export function ChatBox({ messages, now, me, onSend, id }: {
     e.preventDefault();
     const t = text.trim();
     if (!t || sending) return;
-    setSending(true); setError('');
+    setSending(true);
+    setError('');
     const r = await onSend(t);
     setSending(false);
-    if (r === true) setText(''); else setError(r);
+    if (r === true) setText('');
+    else setError(r);
   }
 
   return (
     <div id={id} className="scroll-mt-24">
-      {messages.length === 0
-        ? <p className="mb-3 text-[12px] text-faint">Mande um recado pra quem está montando, tipo &quot;essa cor combina com o quarto?&quot;.</p>
-        : (
-          <ol ref={listRef} className="mb-3 flex max-h-[min(60dvh,32rem)] flex-col gap-2.5 overflow-y-auto pr-1" aria-label="Recados">
-            {messages.map((m, i) => {
-              const mine = m.by === me;
-              // Seguidas da mesma pessoa: nome só na primeira, bolinha só na última.
-              const first = messages[i - 1]?.by !== m.by;
-              const last = messages[i + 1]?.by !== m.by;
-              return (
-                <li key={m.at + m.by} className={`flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${first ? '' : '-mt-1.5'}`}>
-                  {!mine && (last ? <Avatar name={m.by} size={22} ring={false} /> : <span className="w-[22px] shrink-0" aria-hidden="true" />)}
-                  <span className={`max-w-[80%] rounded-2xl px-3 py-2 text-[13px] leading-snug break-words ${mine ? 'bg-ink text-paper' : 'bg-warm text-ink'} ${last ? (mine ? 'rounded-br-md' : 'rounded-bl-md') : ''}`}>
-                    {!mine && first && <span className="mb-0.5 block text-[11px] font-semibold text-mid">{m.by}</span>}
-                    {m.text}
-                    <span className={`mt-1 block text-[10px] ${mine ? 'text-paper/60' : 'text-faint'}`}>{timeAgo(m.at, now)}</span>
+      {messages.length === 0 ? (
+        <p className="mb-3 text-[12px] text-faint">
+          Mande um recado pra quem está montando, tipo &quot;essa cor combina com o quarto?&quot;.
+        </p>
+      ) : (
+        <ol
+          ref={listRef}
+          className="mb-3 flex max-h-[min(60dvh,32rem)] flex-col gap-2.5 overflow-y-auto pr-1"
+          aria-label="Recados"
+        >
+          {messages.map((m, i) => {
+            const mine = m.by === me;
+            // Seguidas da mesma pessoa: nome só na primeira, bolinha só na última.
+            const first = messages[i - 1]?.by !== m.by;
+            const last = messages[i + 1]?.by !== m.by;
+            return (
+              <li
+                key={m.at + m.by}
+                className={`flex items-end gap-2 ${mine ? 'flex-row-reverse' : ''} ${first ? '' : '-mt-1.5'}`}
+              >
+                {!mine &&
+                  (last ? (
+                    <Avatar name={m.by} size={22} ring={false} />
+                  ) : (
+                    <span className="w-[22px] shrink-0" aria-hidden="true" />
+                  ))}
+                <span
+                  className={`max-w-[80%] rounded-2xl px-3 py-2 text-[13px] leading-snug break-words ${mine ? 'bg-ink text-paper' : 'bg-warm text-ink'} ${last ? (mine ? 'rounded-br-md' : 'rounded-bl-md') : ''}`}
+                >
+                  {!mine && first && <span className="mb-0.5 block text-[11px] font-semibold text-mid">{m.by}</span>}
+                  {m.text}
+                  <span className={`mt-1 block text-[10px] ${mine ? 'text-paper/60' : 'text-faint'}`}>
+                    {timeAgo(m.at, now)}
                   </span>
-                </li>
-              );
-            })}
-          </ol>
-        )}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
       <form onSubmit={submit} className="flex gap-2">
-        <label className="sr-only" htmlFor={`${id ?? 'chat'}-input`}>Recado</label>
-        <input id={`${id ?? 'chat'}-input`} value={text} onChange={e => setText(e.target.value)} maxLength={200} placeholder="Escreva um recado" autoComplete="off" enterKeyHint="send"
-          className="border border-mist bg-paper h-11 min-w-0 flex-1 rounded-full px-4 text-[14px] text-ink" />
-        <button type="submit" disabled={!text.trim() || sending} aria-label="Enviar recado"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-paper disabled:opacity-40">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 5l7 7-7 7" /></svg>
+        <label className="sr-only" htmlFor={`${id ?? 'chat'}-input`}>
+          Recado
+        </label>
+        <input
+          id={`${id ?? 'chat'}-input`}
+          value={text}
+          onChange={e => setText(e.target.value)}
+          maxLength={200}
+          placeholder="Escreva um recado"
+          autoComplete="off"
+          enterKeyHint="send"
+          className="border border-mist bg-paper h-11 min-w-0 flex-1 rounded-full px-4 text-[14px] text-ink"
+        />
+        <button
+          type="submit"
+          disabled={!text.trim() || sending}
+          aria-label="Enviar recado"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-paper disabled:opacity-40"
+        >
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M5 12h14M13 5l7 7-7 7" />
+          </svg>
         </button>
       </form>
-      {error && <p role="alert" className="mt-2 text-[12px] text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-2 text-[12px] text-red-700">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -128,17 +203,38 @@ function likeText(names: string[]) {
 export function LikeButton({ names, me, onToggle }: { names: string[]; me: string; onToggle?: () => void }) {
   const liked = names.includes(me);
   const heart = (
-    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill={liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      aria-hidden="true"
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill={liked ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z" />
     </svg>
   );
   if (!onToggle) {
-    return names.length > 0 ? <p className="inline-flex items-center gap-1.5 text-[12px] text-clay">{heart}{likeText(names)}</p> : null;
+    return names.length > 0 ? (
+      <p className="inline-flex items-center gap-1.5 text-[12px] text-clay">
+        {heart}
+        {likeText(names)}
+      </p>
+    ) : null;
   }
   return (
-    <button type="button" onClick={onToggle} aria-pressed={liked}
-      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-colors ${liked ? 'bg-clay/10 text-clay' : 'text-mid hover:text-clay'}`}>
-      <span key={String(liked)} className={liked ? 'animate-heart-pop' : ''}>{heart}</span>
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={liked}
+      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-colors ${liked ? 'bg-clay/10 text-clay' : 'text-mid hover:text-clay'}`}
+    >
+      <span key={String(liked)} className={liked ? 'animate-heart-pop' : ''}>
+        {heart}
+      </span>
       {names.length > 0 ? likeText(names) : 'Curtir'}
     </button>
   );
@@ -148,13 +244,16 @@ export function LikeButton({ names, me, onToggle }: { names: string[]; me: strin
  * Com a aba em segundo plano, conta as novidades (mudanças e recados de
  * outras pessoas) no título: "(2) Carrinho de Maria". Some ao voltar.
  */
-export function useTabBadge(events: { at: number; by: string }[], me: string) {
+export function useTabBadge(events: Array<{ at: number; by: string }>, me: string) {
   const hiddenSince = useRef<number | null>(null);
   useEffect(() => {
     const strip = () => document.title.replace(/^\(\d+\) /, '');
     const onVis = () => {
       if (document.hidden) hiddenSince.current = Date.now();
-      else { hiddenSince.current = null; document.title = strip(); }
+      else {
+        hiddenSince.current = null;
+        document.title = strip();
+      }
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);

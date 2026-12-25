@@ -1,5 +1,6 @@
 import { revalidateTag } from 'next/cache';
 import { after } from 'next/server';
+
 import { orderStockLines } from '@/lib/orderStockLines';
 
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
@@ -25,12 +26,20 @@ export function revalidarEstoque(productIds: Iterable<string | null | undefined>
   for (const id of new Set(productIds)) {
     if (typeof id !== 'string' || !ID.test(id)) continue;
     ids.push(id);
-    try { revalidateTag(`produto-${id}`, { expire: 0 }); } catch { /* best-effort */ }
+    try {
+      revalidateTag(`produto-${id}`, { expire: 0 });
+    } catch {
+      /* best-effort */
+    }
   }
   if (ids.length === 0) return;
   try {
-    after(() => conferirVitrine(ids).catch(err => console.error('[revalidarEstoque] falha ao conferir a vitrine', err)));
-  } catch { /* fora de uma rota: o catálogo vence sozinho em 10 min */ }
+    after(() =>
+      conferirVitrine(ids).catch(err => console.error('[revalidarEstoque] falha ao conferir a vitrine', err)),
+    );
+  } catch {
+    /* fora de uma rota: o catálogo vence sozinho em 10 min */
+  }
 }
 
 /**
@@ -43,9 +52,7 @@ export async function conferirVitrine(productIds: string[]): Promise<boolean> {
   const { getAgentCatalog, availableFromDoc, isInStock, VITRINE_ESTOQUE_TAG } = await import('@/lib/agentCatalog');
   const { adminDb } = await import('@/lib/firebase/admin');
   const alvo = new Set(productIds);
-  const variantes = (await getAgentCatalog())
-    .filter(p => alvo.has(p.id))
-    .flatMap(p => p.variants);
+  const variantes = (await getAgentCatalog()).filter(p => alvo.has(p.id)).flatMap(p => p.variants);
   if (variantes.length === 0) return false;
   const refs = variantes.map(v => adminDb.collection('inventory').doc(v.sku));
   const snaps = await adminDb.getAll(...refs, { fieldMask: ['quantity', 'reserved'] });
@@ -57,5 +64,9 @@ export async function conferirVitrine(productIds: string[]): Promise<boolean> {
 
 /** revalidarEstoque dos produtos de um pedido (inclui a fronha trocada). */
 export function revalidarEstoqueDoPedido(items: unknown): void {
-  try { revalidarEstoque(orderStockLines(items).map(l => l.productId)); } catch { /* best-effort */ }
+  try {
+    revalidarEstoque(orderStockLines(items).map(l => l.productId));
+  } catch {
+    /* best-effort */
+  }
 }

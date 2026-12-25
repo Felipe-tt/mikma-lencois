@@ -1,11 +1,15 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { cronUnauthorized } from './cronAuth';
 
-const req = (secret?: string) => new NextRequest('https://mikma.com.br/api/cron/x', secret ? { headers: { 'x-cron-secret': secret } } : {});
+const req = (secret?: string) =>
+  new NextRequest('https://mikma.com.br/api/cron/x', secret ? { headers: { 'x-cron-secret': secret } } : {});
 
 describe('cronUnauthorized', () => {
-  afterEach(() => { vi.unstubAllEnvs(); });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
   it('deixa passar com o segredo certo', () => {
     vi.stubEnv('CRON_SECRET', 'segredo-de-teste');

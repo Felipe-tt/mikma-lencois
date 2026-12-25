@@ -8,8 +8,10 @@
  * da cota grátis diária do Firestore (50 mil) para o tamanho da loja.
  */
 import { writeFileSync } from 'node:fs';
+
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+
 import { collectDocs, seal } from './lib/backup-format.mjs';
 
 const out = process.argv[2];
@@ -29,5 +31,7 @@ const started = Date.now();
 const { lines, counts } = await collectDocs(await db.listCollections(), { maxDocs: MAX_DOCS });
 const file = seal(lines.join('\n'), password);
 writeFileSync(out, file);
-console.log(`Backup: ${lines.length} documentos, ${(file.length / 1024).toFixed(1)} KB, ${((Date.now() - started) / 1000).toFixed(1)}s`);
+console.log(
+  `Backup: ${lines.length} documentos, ${(file.length / 1024).toFixed(1)} KB, ${((Date.now() - started) / 1000).toFixed(1)}s`,
+);
 for (const [c, n] of Object.entries(counts).sort((a, b) => b[1] - a[1])) console.log(`  ${c.padEnd(22)} ${n}`);

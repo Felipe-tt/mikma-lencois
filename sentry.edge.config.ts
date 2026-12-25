@@ -1,6 +1,7 @@
 // Sentry pro runtime Edge (middleware.ts). Mesmas ressalvas do
 // sentry.server.config.ts, no-op sem SENTRY_DSN.
 import * as Sentry from '@sentry/nextjs';
+
 import { SENTRY_DATA_COLLECTION } from './src/lib/sentryPrivacy';
 
 Sentry.init({

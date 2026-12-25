@@ -1,23 +1,25 @@
 import { describe, it, expect } from 'vitest';
+
 import { suggestProductName, suggestProductDescription } from './productOptions';
 
 describe('suggestProductName', () => {
   it('casal sai como "Casal Padrão", igual aos anúncios da loja', () => {
-    expect(suggestProductName({ category: 'Jogos de cama', size: 'casal', fronhaCount: 2 })).toBe('Jogo Casal Padrão 3 Peças');
+    expect(suggestProductName({ category: 'Jogos de cama', size: 'casal', fronhaCount: 2 })).toBe(
+      'Jogo Casal Padrão 3 Peças',
+    );
   });
   it('Jogo de Cama: soma lençol + fronhas nas peças', () => {
-    expect(suggestProductName({ category: 'Jogos de cama', size: 'queen', fronhaCount: 2 }))
-      .toBe('Jogo Queen 3 Peças');
+    expect(suggestProductName({ category: 'Jogos de cama', size: 'queen', fronhaCount: 2 })).toBe('Jogo Queen 3 Peças');
   });
 
   it('Jogo de Cama solteiro (1 fronha): 2 peças, não 3', () => {
-    expect(suggestProductName({ category: 'Jogos de cama', size: 'solteiro', fronhaCount: 1 }))
-      .toBe('Jogo Solteiro 2 Peças');
+    expect(suggestProductName({ category: 'Jogos de cama', size: 'solteiro', fronhaCount: 1 })).toBe(
+      'Jogo Solteiro 2 Peças',
+    );
   });
 
   it('Jogo de Cama sem fronhaCount definido: assume 2 (padrão do form)', () => {
-    expect(suggestProductName({ category: 'Jogos de cama', size: 'king' }))
-      .toBe('Jogo King 3 Peças');
+    expect(suggestProductName({ category: 'Jogos de cama', size: 'king' })).toBe('Jogo King 3 Peças');
   });
 
   it('Jogo de Cama sem tamanho ainda: string vazia (variação não adicionada)', () => {
@@ -37,17 +39,26 @@ describe('suggestProductName', () => {
   });
 
   it('fronhaCount zero ou negativo (dado inválido) cai no padrão 2', () => {
-    expect(suggestProductName({ category: 'Jogos de cama', size: 'queen', fronhaCount: 0 }))
-      .toBe('Jogo Queen 3 Peças');
+    expect(suggestProductName({ category: 'Jogos de cama', size: 'queen', fronhaCount: 0 })).toBe('Jogo Queen 3 Peças');
   });
 });
 
 describe('suggestProductDescription', () => {
   it('jogo de cama conta as peças e usa a cor', () => {
-    expect(suggestProductDescription({ category: 'Jogos de cama', size: 'casal', fronhaCount: 2, colorName: 'Azul Marinho' }))
-      .toBe('Jogo de cama casal em malha 100% algodão na cor azul marinho.\nVem com 3 peças: 1 lençol e 2 fronhas.\nTecido macio, gostoso para o dia a dia.');
+    expect(
+      suggestProductDescription({
+        category: 'Jogos de cama',
+        size: 'casal',
+        fronhaCount: 2,
+        colorName: 'Azul Marinho',
+      }),
+    ).toBe(
+      'Jogo de cama casal em malha 100% algodão na cor azul marinho.\nVem com 3 peças: 1 lençol e 2 fronhas.\nTecido macio, gostoso para o dia a dia.',
+    );
   });
   it('fronha única, sem tamanho "único" no texto', () => {
-    expect(suggestProductDescription({ category: 'Fronhas', size: 'unico' }).split('\n')[0]).toBe('Fronha em malha 100% algodão.');
+    expect(suggestProductDescription({ category: 'Fronhas', size: 'unico' }).split('\n')[0]).toBe(
+      'Fronha em malha 100% algodão.',
+    );
   });
 });

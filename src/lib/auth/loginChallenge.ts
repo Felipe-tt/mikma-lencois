@@ -1,10 +1,12 @@
 import { timingSafeEqual } from 'node:crypto';
+
 import type { DocumentData, DocumentReference, Firestore } from 'firebase-admin/firestore';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
+
+import { readJson } from '@/lib/body';
 import { rateLimit } from '@/lib/rateLimit';
 import { getClientIp, tooManyWaitMinutes } from '@/lib/security';
-import { readJson } from '@/lib/body';
 
 /**
  * "Não fui eu" vale por 1 dia: a pessoa pode ler o e-mail horas depois e
@@ -12,9 +14,7 @@ import { readJson } from '@/lib/body';
  */
 export const DENY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-type LinkCheck =
-  | { ok: true; ref: DocumentReference; data: DocumentData }
-  | { ok: false; response: NextResponse };
+type LinkCheck = { ok: true; ref: DocumentReference; data: DocumentData } | { ok: false; response: NextResponse };
 
 const fail = (error: string): LinkCheck => ({ ok: false, response: NextResponse.json({ error }, { status: 400 }) });
 
@@ -25,7 +25,10 @@ const fail = (error: string): LinkCheck => ({ ok: false, response: NextResponse.
  * e o limite por IP de quem chama segura a força bruta.
  */
 async function checkChallengeLink(
-  db: Firestore, email: string, token: string, { validForMs }: { validForMs?: number } = {},
+  db: Firestore,
+  email: string,
+  token: string,
+  { validForMs }: { validForMs?: number } = {},
 ): Promise<LinkCheck> {
   const ref = db.collection('login_challenges').doc(email);
   const snap = await ref.get();
@@ -52,16 +55,26 @@ const linkSchema = z.object({
  * cada 15 min por ação), corpo { email, token } e o link conferido.
  */
 export async function readChallengeLinkRequest(
-  db: Firestore, req: NextRequest, action: 'confirm' | 'deny', opts: { validForMs?: number } = {},
-): Promise<{ ok: true; ref: DocumentReference; data: DocumentData; email: string; ip: string } | { ok: false; response: NextResponse }> {
+  db: Firestore,
+  req: NextRequest,
+  action: 'confirm' | 'deny',
+  opts: { validForMs?: number } = {},
+): Promise<
+  | { ok: true; ref: DocumentReference; data: DocumentData; email: string; ip: string }
+  | { ok: false; response: NextResponse }
+> {
   const ip = getClientIp(req);
   const ipKey = `login-${action}:${ip}`;
-  if (!await rateLimit(ipKey, 10, 15 * 60 * 1000)) {
+  if (!(await rateLimit(ipKey, 10, 15 * 60 * 1000))) {
     return { ok: false, response: tooManyWaitMinutes(ipKey) };
   }
 
   let body: unknown;
-  try { body = await readJson(req); } catch { return { ok: false, response: NextResponse.json({ error: 'Dados inválidos' }, { status: 400 }) }; }
+  try {
+    body = await readJson(req);
+  } catch {
+    return { ok: false, response: NextResponse.json({ error: 'Dados inválidos' }, { status: 400 }) };
+  }
   const parsed = linkSchema.safeParse(body);
   if (!parsed.success) return { ok: false, response: NextResponse.json({ error: 'Link inválido' }, { status: 400 }) };
 

@@ -1,20 +1,23 @@
-
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import { verifyAuth, tooManyRequests, safeJson } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { CatalogDraftPatchSchema, removedDraftImagePaths } from '@/lib/catalogDraft';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { adminDb, adminStorage } from '@/lib/firebase/admin';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyAuth, tooManyRequests, safeJson } from '@/lib/security';
 
 async function deleteDraftFiles(paths: string[]) {
-  await Promise.all(paths.map(async (path) => {
-    try {
-      await adminStorage.bucket().file(path).delete({ ignoreNotFound: true });
-    } catch {
-      // não bloqueia a operação; a limpeza diária (cron retention) tenta de novo
-    }
-  }));
+  await Promise.all(
+    paths.map(async path => {
+      try {
+        await adminStorage.bucket().file(path).delete({ ignoreNotFound: true });
+      } catch {
+        // não bloqueia a operação; a limpeza diária (cron retention) tenta de novo
+      }
+    }),
+  );
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -22,7 +25,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!auth.ok) return auth.response;
 
   const key = `catalog-drafts:edit:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 300, 60 * 60 * 1000)) {
+  if (!(await rateLimit(key, 300, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(key));
   }
 

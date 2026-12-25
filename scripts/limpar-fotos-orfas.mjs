@@ -16,16 +16,19 @@
  * Precisa de NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET no ambiente.
  */
 import { readFileSync } from 'node:fs';
+
 import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 
 const args = process.argv.slice(2);
 const apply = args.includes('--apply');
-const keyPath = args.find((a) => !a.startsWith('--'));
+const keyPath = args.find(a => !a.startsWith('--'));
 const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
 if (!bucketName) {
-  console.error('Uso: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=... node scripts/limpar-fotos-orfas.mjs [chave.json] [--apply]');
+  console.error(
+    'Uso: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=... node scripts/limpar-fotos-orfas.mjs [chave.json] [--apply]',
+  );
   process.exit(1);
 }
 
@@ -71,20 +74,26 @@ if (productCount === 0) {
 const used = new Set();
 for (const t of texts) {
   for (const m of t.matchAll(/\/o\/([^?#"'\s]+)/g)) {
-    try { used.add(decodeURIComponent(m[1])); } catch { /* ignora */ }
+    try {
+      used.add(decodeURIComponent(m[1]));
+    } catch {
+      /* ignora */
+    }
   }
   for (const m of t.matchAll(/products\/[^?#"'\s]+/g)) used.add(m[0]);
 }
 
 const [files] = await bucket.getFiles({ prefix: 'products/' });
 const now = Date.now();
-const orphans = files.filter((f) => {
+const orphans = files.filter(f => {
   if (used.has(f.name)) return false;
   const created = Date.parse(f.metadata.timeCreated ?? '');
   return Number.isFinite(created) && now - created > MIN_AGE_MS;
 });
 const bytes = orphans.reduce((s, f) => s + Number(f.metadata.size ?? 0), 0);
-console.log(`[fotos] ${files.length} arquivo(s) em products/, ${orphans.length} sem uso (${(bytes / 1024 / 1024).toFixed(1)} MB).`);
+console.log(
+  `[fotos] ${files.length} arquivo(s) em products/, ${orphans.length} sem uso (${(bytes / 1024 / 1024).toFixed(1)} MB).`,
+);
 for (const f of orphans.slice(0, 50)) console.log(`  ${f.name}`);
 if (orphans.length > 50) console.log(`  ... e mais ${orphans.length - 50}`);
 

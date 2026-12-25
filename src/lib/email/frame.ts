@@ -24,8 +24,8 @@ const CSS = [
   'body{font:13px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1E1208}',
   'html.dark body{color:#F1E9E0}',
   // Tabela larga rola de lado dentro do balão, em vez de cortar.
-  '#m{box-sizing:border-box;width:fit-content;max-width:100%;padding:12px 16px;overflow-x:auto;overflow-wrap:anywhere;'
-    + 'background:#fff;border:1px solid #E6DFD5;border-radius:16px 16px 6px 16px}',
+  '#m{box-sizing:border-box;width:fit-content;max-width:100%;padding:12px 16px;overflow-x:auto;overflow-wrap:anywhere;' +
+    'background:#fff;border:1px solid #E6DFD5;border-radius:16px 16px 6px 16px}',
   'html.dark #m{background:#201912;border-color:#382D21}',
   'a{color:#A35428;text-decoration:underline}',
   'html.dark a{color:#D98A5B}',
@@ -42,9 +42,11 @@ const CSS = [
 
 /** O HTML (já limpo) dentro de um documento completo, no tema do painel. */
 export function emailFrameDoc(html: string, opts: { dark?: boolean; css?: string } = {}): string {
-  return '<!doctype html>'
-    + `<html${opts.dark ? ' class="dark"' : ''}><head><meta charset="utf-8">`
-    + '<meta name="referrer" content="no-referrer"><base target="_blank">'
-    + `<style>${CSS}${(opts.css ?? '').replace(/</g, '')}</style></head>`
-    + `<body><div id="m">${html}</div></body></html>`;
+  return (
+    '<!doctype html>' +
+    `<html${opts.dark ? ' class="dark"' : ''}><head><meta charset="utf-8">` +
+    '<meta name="referrer" content="no-referrer"><base target="_blank">' +
+    `<style>${CSS}${(opts.css ?? '').replace(/</g, '')}</style></head>` +
+    `<body><div id="m">${html}</div></body></html>`
+  );
 }

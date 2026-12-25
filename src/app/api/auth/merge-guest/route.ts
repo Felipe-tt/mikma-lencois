@@ -1,14 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { isGuestToken } from '@/lib/guestAccess';
+import { isValidCpf } from '@/lib/masks';
+import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
+import { cpfDeOutraConta, moverDonaDoCpf } from '@/lib/orders/cpfDono';
+import { cpfBlindIndex, piiPatch, readPii } from '@/lib/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { MAX_CART_ITEM_QUANTITY, MAX_CART_LINES, getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 import type { CartItem } from '@/types';
-import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
-import { cpfBlindIndex, piiPatch, readPii } from '@/lib/piiCrypto';
-import { cpfDeOutraConta, moverDonaDoCpf } from '@/lib/orders/cpfDono';
-import { isValidCpf } from '@/lib/masks';
-import { isGuestToken } from '@/lib/guestAccess';
 
 const schema = z.object({ guestToken: z.string().min(20).max(4096) });
 
@@ -18,7 +20,7 @@ const schema = z.object({ guestToken: z.string().min(20).max(4096) });
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const key = `merge-guest:ip:${ip}`;
-  if (!await rateLimit(key, 10, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key));
+  if (!(await rateLimit(key, 10, 60 * 60 * 1000))) return tooManyRequests(rateLimitRetryAfter(key));
 
   const authHeader = req.headers.get('authorization');
   if (!authHeader?.startsWith('Bearer ')) return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
@@ -52,25 +54,40 @@ export async function POST(req: NextRequest) {
     const qty = (n: unknown) => (typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : 0);
     const summed = new Map<CartItem, { before: number; guest: number }>();
     for (const it of guestItems) {
-      const same = items.find(x => x.sku === it.sku && (x.note ?? '') === (it.note ?? '') && (x.swapSku ?? '') === (it.swapSku ?? ''));
-      if (!same) { items.push(it); continue; }
+      const same = items.find(
+        x => x.sku === it.sku && (x.note ?? '') === (it.note ?? '') && (x.swapSku ?? '') === (it.swapSku ?? ''),
+      );
+      if (!same) {
+        items.push(it);
+        continue;
+      }
       const s = summed.get(same) ?? { before: qty(same.quantity), guest: 0 };
       summed.set(same, { before: s.before, guest: s.guest + qty(it.quantity) });
     }
     // A soma não passa do estoque livre (nem do teto do carrinho, senão o
     // checkout recusava o carrinho inteiro como inválido). Se o estoque já
     // não cobre nem uma das duas linhas, fica a maior: o carrinho avisa.
-    const skus = [...new Set([...summed.keys()].map(line => line.sku).filter(sku => typeof sku === 'string' && sku && !sku.includes('/')))];
+    const skus = [
+      ...new Set(
+        [...summed.keys()].map(line => line.sku).filter(sku => typeof sku === 'string' && sku && !sku.includes('/')),
+      ),
+    ];
     const invSnaps = await Promise.all(skus.map(sku => tx.get(adminDb.collection('inventory').doc(sku))));
-    const free = new Map(invSnaps.map((snap, i) => {
-      const inv = snap.data();
-      return [skus[i], inv ? Math.max(0, (inv.quantity ?? 0) - (inv.reserved ?? 0)) : 0] as const;
-    }));
+    const free = new Map(
+      invSnaps.map((snap, i) => {
+        const inv = snap.data();
+        return [skus[i], inv ? Math.max(0, (inv.quantity ?? 0) - (inv.reserved ?? 0)) : 0] as const;
+      }),
+    );
     for (const [line, { before, guest }] of summed) {
       const sum = Math.min(before + guest, free.get(line.sku) ?? 0);
       line.quantity = Math.min(MAX_CART_ITEM_QUANTITY, Math.max(1, sum, before, guest));
     }
-    tx.set(accountCartRef, { userId: account.uid, items: items.slice(0, MAX_CART_LINES), updatedAt: new Date().toISOString() }, { merge: true });
+    tx.set(
+      accountCartRef,
+      { userId: account.uid, items: items.slice(0, MAX_CART_LINES), updatedAt: new Date().toISOString() },
+      { merge: true },
+    );
     tx.delete(guestCartRef);
   });
 
@@ -80,7 +97,12 @@ export async function POST(req: NextRequest) {
   const guestProfile = (await adminDb.collection('users').doc(guest.uid).get()).data();
   const guestEmail = guestProfile?.email;
   const accountEmail = account.email?.toLowerCase();
-  if (!account.email_verified || !accountEmail || typeof guestEmail !== 'string' || guestEmail.toLowerCase() !== accountEmail) {
+  if (
+    !account.email_verified ||
+    !accountEmail ||
+    typeof guestEmail !== 'string' ||
+    guestEmail.toLowerCase() !== accountEmail
+  ) {
     // Convidado sem pedido: o carrinho já passou, não sobra nada dele.
     const anyOrder = await adminDb.collection('orders').where('userId', '==', guest.uid).limit(1).get();
     if (anyOrder.empty) {
@@ -103,17 +125,21 @@ export async function POST(req: NextRequest) {
   // por CPF (a conta pode ter outro CPF ou nenhum).
   const guestCpfHash = guestCpfIndex(guestProfile);
   const batch = adminDb.batch();
-  orders.docs.forEach(d => batch.update(d.ref, {
-    userId: account.uid,
-    mergedFromGuest: guest.uid,
-    ...(guestCpfHash ? { [ORDER_CPF_FIELD]: guestCpfHash } : {}),
-  }));
+  orders.docs.forEach(d =>
+    batch.update(d.ref, {
+      userId: account.uid,
+      mergedFromGuest: guest.uid,
+      ...(guestCpfHash ? { [ORDER_CPF_FIELD]: guestCpfHash } : {}),
+    }),
+  );
   returns.docs.forEach(d => batch.update(d.ref, { userId: account.uid }));
   reviews.docs.forEach(d => batch.update(d.ref, { userId: account.uid }));
   batch.delete(adminDb.collection('users').doc(guest.uid));
   await batch.commit();
   // Usos de cupom do convidado contam para a conta (limite por cliente).
-  const codes = new Set(orders.docs.map(d => d.get('couponCode')).filter((c): c is string => typeof c === 'string' && c.length > 0));
+  const codes = new Set(
+    orders.docs.map(d => d.get('couponCode')).filter((c): c is string => typeof c === 'string' && c.length > 0),
+  );
   for (const code of codes) await moveCouponUsage(code, guest.uid, account.uid);
   // O convidado era o dono do CPF (lib/orders/cpfDono.ts): passa para a conta.
   if (guestCpfHash) await moverDonaDoCpf(guestCpfHash, guest.uid, account.uid);
@@ -121,7 +147,9 @@ export async function POST(req: NextRequest) {
   // de passar). Sem isso a conta tinha compra paga e nenhum CPF, e o primeiro
   // CPF gravado depois podia ser qualquer um, furando a trava do CPF
   // (lib/orders/cpfLock.ts). Conta que já tem CPF fica com o dela.
-  await adoptGuestCpf(account.uid, guestProfile).catch(err => console.error('[merge-guest] CPF do convidado não passou (ignorado):', err));
+  await adoptGuestCpf(account.uid, guestProfile).catch(err =>
+    console.error('[merge-guest] CPF do convidado não passou (ignorado):', err),
+  );
   await adminAuth.deleteUser(guest.uid).catch(() => {});
 
   return NextResponse.json({ ok: true, merged: orders.size });

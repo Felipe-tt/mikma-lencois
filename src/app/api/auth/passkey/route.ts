@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { verifyAuth } from '@/lib/security';
-import { listPasskeys, removePasskey, summarize } from '@/lib/passkeys';
-import { adminDb } from '@/lib/firebase/admin';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { adminDb } from '@/lib/firebase/admin';
+import { listPasskeys, removePasskey, summarize } from '@/lib/passkeys';
+import { verifyAuth } from '@/lib/security';
 import { hasSecondFactor } from '@/lib/staffMfa';
 
 /** Passkeys da conta logada (perfil). */
@@ -13,7 +15,10 @@ export async function GET(req: NextRequest) {
   const untrusted = await requireTrustedLogin(adminDb, auth.decoded);
   if (untrusted) return untrusted;
   const list = await listPasskeys(auth.decoded.uid);
-  return NextResponse.json({ passkeys: list.map(p => summarize(p.id, p)) }, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json(
+    { passkeys: list.map(p => summarize(p.id, p)) },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }
 
 /** Remove uma passkey da conta (?id=). */
@@ -27,7 +32,10 @@ export async function DELETE(req: NextRequest) {
   // "primeira" (ver passkey/register), ganhando a segunda etapa.
   const role = (auth.decoded as { role?: string }).role;
   if ((role === 'seller' || role === 'admin') && !hasSecondFactor(auth.decoded)) {
-    return NextResponse.json({ error: 'Entre com a passkey ou o app autenticador para apagar uma passkey.', code: 'mfa_required' }, { status: 403 });
+    return NextResponse.json(
+      { error: 'Entre com a passkey ou o app autenticador para apagar uma passkey.', code: 'mfa_required' },
+      { status: 403 },
+    );
   }
   const id = req.nextUrl.searchParams.get('id') ?? '';
   if (!/^[A-Za-z0-9_-]{16,1400}$/.test(id)) return NextResponse.json({ error: 'Passkey inválida' }, { status: 400 });

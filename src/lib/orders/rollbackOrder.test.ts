@@ -3,18 +3,32 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const order: { data: Record<string, unknown> | null } = { data: null };
 const steps: string[] = [];
 
-vi.mock('next/cache', () => ({ revalidateTag: (tag: string) => { steps.push(`tag:${tag}`); } }));
-vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse: async () => { steps.push('cupom'); } }));
+vi.mock('next/cache', () => ({
+  revalidateTag: (tag: string) => {
+    steps.push(`tag:${tag}`);
+  },
+}));
+vi.mock('@/lib/orders/couponUsage', () => ({
+  releaseCouponUse: async () => {
+    steps.push('cupom');
+  },
+}));
 vi.mock('@/lib/orders/releaseReservation', () => ({
-  prepareReservationRelease: async () => () => { steps.push('release'); },
+  prepareReservationRelease: async () => () => {
+    steps.push('release');
+  },
 }));
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {
-    collection: () => ({ doc: (id: string) => ({ id, collection: () => ({ doc: (sub: string) => ({ id: `${id}/${sub}` }) }) }) }),
+    collection: () => ({
+      doc: (id: string) => ({ id, collection: () => ({ doc: (sub: string) => ({ id: `${id}/${sub}` }) }) }),
+    }),
     runTransaction: async (fn: (tx: unknown) => Promise<unknown>) => {
       const tx = {
         get: async () => ({ exists: !!order.data, data: () => order.data }),
-        delete: (ref: { id: string }) => { steps.push(ref.id.includes('/') ? 'delete-custos' : 'delete'); },
+        delete: (ref: { id: string }) => {
+          steps.push(ref.id.includes('/') ? 'delete-custos' : 'delete');
+        },
       };
       const r = await fn(tx);
       steps.push('commit');
@@ -26,7 +40,9 @@ vi.mock('@/lib/firebase/admin', () => ({
 const { rollbackUnpaidOrder } = await import('./rollbackOrder');
 
 describe('rollbackUnpaidOrder', () => {
-  beforeEach(() => { steps.length = 0; });
+  beforeEach(() => {
+    steps.length = 0;
+  });
 
   it('limpa o cache da página dos produtos depois de devolver a reserva', async () => {
     order.data = { status: 'pending_payment', userId: 'u1', items: [{ productId: 'p1', sku: 'p1_a', quantity: 1 }] };

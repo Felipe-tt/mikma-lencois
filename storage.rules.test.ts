@@ -1,4 +1,5 @@
 import { readFileSync } from 'fs';
+
 import {
   initializeTestEnvironment,
   assertFails,
@@ -11,9 +12,15 @@ import { beforeAll, afterAll, describe, it } from 'vitest';
 // Equipe entra com verificação em duas etapas (as regras exigem, ver
 // hasSecondFactor em firestore.rules); aqui, código do app autenticador.
 // TOTP aprovado: o id do fator usado está no claim mfaOk (src/lib/staffTotp.ts).
-const MFA = { mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' } } as const;
+const MFA = {
+  mfaOk: ['f1'],
+  firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' },
+} as const;
 // TOTP cadastrado pelo SDK por quem tem só a senha: fora do claim.
-const TOTP_FORA = { mfaOk: ['f1'], firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'intruso' } } as const;
+const TOTP_FORA = {
+  mfaOk: ['f1'],
+  firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'intruso' },
+} as const;
 
 // Regras de storage.rules contra o emulador (npm run test:rules): fotos de
 // produto são públicas para ler, mas só vendedor/admin envia e apaga, só
@@ -28,9 +35,15 @@ beforeAll(async () => {
   });
   // Foto já existente para os testes de leitura e exclusão.
   await testEnv.withSecurityRulesDisabled(async ctx => {
-    await uploadBytes(ref(ctx.storage(), 'products/p1/foto.webp'), new Uint8Array([1, 2, 3]), { contentType: 'image/webp' });
-    await uploadBytes(ref(ctx.storage(), 'email-attachments/e1/1_comprovante.pdf'), new Uint8Array([1, 2, 3]), { contentType: 'application/pdf' });
-    await uploadBytes(ref(ctx.storage(), 'entregas-uber/o1/del_1-picture.jpg'), new Uint8Array([1, 2, 3]), { contentType: 'image/jpeg' });
+    await uploadBytes(ref(ctx.storage(), 'products/p1/foto.webp'), new Uint8Array([1, 2, 3]), {
+      contentType: 'image/webp',
+    });
+    await uploadBytes(ref(ctx.storage(), 'email-attachments/e1/1_comprovante.pdf'), new Uint8Array([1, 2, 3]), {
+      contentType: 'application/pdf',
+    });
+    await uploadBytes(ref(ctx.storage(), 'entregas-uber/o1/del_1-picture.jpg'), new Uint8Array([1, 2, 3]), {
+      contentType: 'image/jpeg',
+    });
     for (const p of ['returns/cliente/1.jpg', 'returns/cliente/2.jpg', 'returns/outro/2.jpg']) {
       await uploadBytes(ref(ctx.storage(), p), new Uint8Array([0xff, 0xd8, 0xff]), { contentType: 'image/jpeg' });
     }
@@ -150,15 +163,25 @@ describe('products/: fotos de rascunho do catálogo (draft_*.webp)', () => {
 
   it('a equipe envia o rascunho em WebP; cliente, visitante e equipe sem segunda etapa não', async () => {
     await assertSucceeds(uploadBytes(ref(seller(), draft), png, { contentType: 'image/webp' }));
-    const semMfa = testEnv.authenticatedContext('vendedor', { role: 'seller', firebase: { sign_in_provider: 'password' } }).storage();
+    const semMfa = testEnv
+      .authenticatedContext('vendedor', { role: 'seller', firebase: { sign_in_provider: 'password' } })
+      .storage();
     await assertFails(uploadBytes(ref(semMfa, 'products/2026/12/draft_1_x.webp'), png, { contentType: 'image/webp' }));
-    await assertFails(uploadBytes(ref(customer(), 'products/2026/12/draft_2_x.webp'), png, { contentType: 'image/webp' }));
+    await assertFails(
+      uploadBytes(ref(customer(), 'products/2026/12/draft_2_x.webp'), png, { contentType: 'image/webp' }),
+    );
     await assertFails(uploadBytes(ref(anon(), 'products/2026/12/draft_3_x.webp'), png, { contentType: 'image/webp' }));
   });
 
   it('rascunho fora do formato ou grande demais é recusado', async () => {
-    await assertFails(uploadBytes(ref(seller(), 'products/2026/12/draft_4_x.webp'), png, { contentType: 'image/svg+xml' }));
-    await assertFails(uploadBytes(ref(seller(), 'products/2026/12/draft_5_x.webp'), new Uint8Array(5 * 1024 * 1024), { contentType: 'image/webp' }));
+    await assertFails(
+      uploadBytes(ref(seller(), 'products/2026/12/draft_4_x.webp'), png, { contentType: 'image/svg+xml' }),
+    );
+    await assertFails(
+      uploadBytes(ref(seller(), 'products/2026/12/draft_5_x.webp'), new Uint8Array(5 * 1024 * 1024), {
+        contentType: 'image/webp',
+      }),
+    );
   });
 
   it('ninguém de fora lista a pasta (rascunho ainda não publicado); a equipe lista', async () => {

@@ -7,7 +7,9 @@
 export function wordsFromPath(pathname: string): string {
   const last = pathname.split('/').filter(Boolean).pop() ?? '';
   let text = last;
-  try { text = decodeURIComponent(last); } catch {}
+  try {
+    text = decodeURIComponent(last);
+  } catch {}
   return text
     .split(/[-_+\s.]+/)
     .filter(w => w.length >= 3 && /^\p{Ll}+$/u.test(w))

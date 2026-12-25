@@ -40,7 +40,11 @@ export function impressoraConectada(): string {
  * Densidade de 1 a 5 (quanto mais alta, mais escuro). O padrão 4 deixa o
  * QR bem preto sem borrar no papel térmico.
  */
-export async function imprimirEtiquetas(canvases: HTMLCanvasElement[], onPagina?: (n: number) => void, densidade = 4): Promise<void> {
+export async function imprimirEtiquetas(
+  canvases: HTMLCanvasElement[],
+  onPagina?: (n: number) => void,
+  densidade = 4,
+): Promise<void> {
   const l = await carregar();
   if (!client?.isConnected()) await conectarImpressora();
   const c = client!;

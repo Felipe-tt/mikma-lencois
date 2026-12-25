@@ -18,7 +18,7 @@ export const CARD_FEE_INSTALLMENTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as 
 type CardPctKey = `abacateFeeCardPct${(typeof CARD_FEE_INSTALLMENTS)[number]}x`;
 export const cardPctKey = (n: number) => `abacateFeeCardPct${n}x` as CardPctKey;
 
-type GatewayFeeSettings = {
+export type GatewayFeeSettings = {
   abacateFeePixCents: number;
   abacateFeePixInPrice: boolean;
   abacateFeeCardFixedCents: number;
@@ -33,7 +33,10 @@ export const GATEWAY_FEE_DEFAULTS: GatewayFeeSettings = {
   abacateFeePixInPrice: true,
   abacateFeeCardFixedCents: 60,
   abacateFeeCardToCustomer: true,
-  ...Object.fromEntries(CARD_FEE_INSTALLMENTS.map(n => [cardPctKey(n), CARD_PCT_30_DIAS[n - 1]])) as Record<CardPctKey, number>,
+  ...(Object.fromEntries(CARD_FEE_INSTALLMENTS.map(n => [cardPctKey(n), CARD_PCT_30_DIAS[n - 1]])) as Record<
+    CardPctKey,
+    number
+  >),
 };
 
 const num = (v: unknown, fallback: number, max: number) => {
@@ -46,10 +49,14 @@ export function normalizeFees(s: Partial<Record<keyof GatewayFeeSettings, unknow
   const d = GATEWAY_FEE_DEFAULTS;
   return {
     abacateFeePixCents: Math.round(num(s?.abacateFeePixCents, d.abacateFeePixCents, 1000)),
-    abacateFeePixInPrice: s?.abacateFeePixInPrice === undefined ? d.abacateFeePixInPrice : s.abacateFeePixInPrice === true,
+    abacateFeePixInPrice:
+      s?.abacateFeePixInPrice === undefined ? d.abacateFeePixInPrice : s.abacateFeePixInPrice === true,
     abacateFeeCardFixedCents: Math.round(num(s?.abacateFeeCardFixedCents, d.abacateFeeCardFixedCents, 1000)),
-    abacateFeeCardToCustomer: s?.abacateFeeCardToCustomer === undefined ? d.abacateFeeCardToCustomer : s.abacateFeeCardToCustomer === true,
-    ...Object.fromEntries(CARD_FEE_INSTALLMENTS.map(n => [cardPctKey(n), num(s?.[cardPctKey(n)], d[cardPctKey(n)], 30)])) as Record<CardPctKey, number>,
+    abacateFeeCardToCustomer:
+      s?.abacateFeeCardToCustomer === undefined ? d.abacateFeeCardToCustomer : s.abacateFeeCardToCustomer === true,
+    ...(Object.fromEntries(
+      CARD_FEE_INSTALLMENTS.map(n => [cardPctKey(n), num(s?.[cardPctKey(n)], d[cardPctKey(n)], 30)]),
+    ) as Record<CardPctKey, number>),
   };
 }
 
@@ -74,7 +81,10 @@ interface CardFee {
 const NO_CARD_FEE: CardFee = { fixedCents: 0, rate: 0 };
 
 /** Taxa do cartão que o cliente paga nesse parcelamento (zero se a loja absorve). */
-export function cardFeeFor(s: Partial<Record<keyof GatewayFeeSettings, unknown>> | undefined, installments: number): CardFee {
+export function cardFeeFor(
+  s: Partial<Record<keyof GatewayFeeSettings, unknown>> | undefined,
+  installments: number,
+): CardFee {
   const f = normalizeFees(s);
   if (!f.abacateFeeCardToCustomer) return NO_CARD_FEE;
   return { fixedCents: f.abacateFeeCardFixedCents, rate: cardFeePct(f, installments) / 100 };
@@ -86,7 +96,10 @@ export function publicCardFees(s: Partial<Record<keyof GatewayFeeSettings, unkno
   return {
     abacateFeeCardToCustomer: f.abacateFeeCardToCustomer,
     abacateFeeCardFixedCents: f.abacateFeeCardFixedCents,
-    ...Object.fromEntries(CARD_FEE_INSTALLMENTS.map(n => [cardPctKey(n), f[cardPctKey(n)]])) as Record<CardPctKey, number>,
+    ...(Object.fromEntries(CARD_FEE_INSTALLMENTS.map(n => [cardPctKey(n), f[cardPctKey(n)]])) as Record<
+      CardPctKey,
+      number
+    >),
   };
 }
 export type PublicCardFees = ReturnType<typeof publicCardFees>;

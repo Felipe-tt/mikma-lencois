@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { isValidCartQuantity } from './security';
-import { isValidCart, MAX_CART_LINES } from './security';
+
+import { isValidCartQuantity, isValidCart, MAX_CART_LINES } from './security';
 
 describe('isValidCartQuantity', () => {
   it('aceita inteiros positivos dentro do limite', () => {
@@ -70,10 +70,19 @@ describe('isPlausibleIp / getClientIp (rate limit por IP)', async () => {
     const prev = process.env.EDGE_SHARED_SECRET;
     process.env.EDGE_SHARED_SECRET = 'segredo-123';
     try {
-      expect(getClientIp(req({ 'cf-connecting-ip': '200.1.1.1', 'x-mikma-edge': 'segredo-123', 'x-fah-client-ip': '172.70.0.1' }))).toBe('200.1.1.1');
-      expect(getClientIp(req({ 'cf-connecting-ip': '200.1.1.1', 'x-mikma-edge': 'errado-123', 'x-fah-client-ip': '172.70.0.1' }))).toBe('172.70.0.1');
+      expect(
+        getClientIp(
+          req({ 'cf-connecting-ip': '200.1.1.1', 'x-mikma-edge': 'segredo-123', 'x-fah-client-ip': '172.70.0.1' }),
+        ),
+      ).toBe('200.1.1.1');
+      expect(
+        getClientIp(
+          req({ 'cf-connecting-ip': '200.1.1.1', 'x-mikma-edge': 'errado-123', 'x-fah-client-ip': '172.70.0.1' }),
+        ),
+      ).toBe('172.70.0.1');
     } finally {
-      if (prev === undefined) delete process.env.EDGE_SHARED_SECRET; else process.env.EDGE_SHARED_SECRET = prev;
+      if (prev === undefined) delete process.env.EDGE_SHARED_SECRET;
+      else process.env.EDGE_SHARED_SECRET = prev;
     }
   });
 });

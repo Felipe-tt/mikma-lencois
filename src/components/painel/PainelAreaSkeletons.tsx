@@ -84,7 +84,9 @@ export function PedidosSkeleton() {
       </div>
       <div className="mb-5 flex flex-col gap-3">
         <div className="flex gap-2 overflow-hidden pb-1">
-          {[64, 108, 96, 92].map(w => <div key={w} className="skeleton h-10 shrink-0 rounded-full bg-mist/70" style={{ width: w }} />)}
+          {[64, 108, 96, 92].map(w => (
+            <div key={w} className="skeleton h-10 shrink-0 rounded-full bg-mist/70" style={{ width: w }} />
+          ))}
         </div>
         <div className="border border-mist bg-white h-[42px] rounded-xl dark:bg-warm" />
       </div>
@@ -178,7 +180,9 @@ export function TrocasSkeleton() {
         <div className={`mt-2 h-3.5 w-72 max-w-full ${soft}`} />
       </div>
       <div className="mb-5 flex flex-wrap gap-2">
-        {[64, 100, 96, 104].map(w => <div key={w} className="skeleton h-11 rounded-full bg-mist/70" style={{ width: w }} />)}
+        {[64, 100, 96, 104].map(w => (
+          <div key={w} className="skeleton h-11 rounded-full bg-mist/70" style={{ width: w }} />
+        ))}
       </div>
       <TrocasListSkeleton />
     </div>

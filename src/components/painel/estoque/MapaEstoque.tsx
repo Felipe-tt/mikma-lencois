@@ -1,12 +1,13 @@
 'use client';
-import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Overlay } from '@/components/ui/Overlay';
+import { useMemo, useState } from 'react';
+
 import { IconAlert, IconEdit, IconPlusCircle, IconPrint } from '@/components/ui/Icon';
+import { Overlay } from '@/components/ui/Overlay';
 import { plural } from '@/lib/plural';
 
-export type MapaItem = {
+export interface MapaItem {
   id: string;
   productId: string;
   productName?: string;
@@ -17,11 +18,11 @@ export type MapaItem = {
   quantity: number;
   reserved: number;
   lowStockThreshold: number;
-};
+}
 
 type Aba = 'berco' | 'solteiro' | 'casal' | 'queen' | 'king' | 'fronhas';
 
-const ABAS: { id: Aba; label: string }[] = [
+const ABAS: Array<{ id: Aba; label: string }> = [
   { id: 'berco', label: 'Berço' },
   { id: 'solteiro', label: 'Solteiro' },
   { id: 'casal', label: 'Casal' },
@@ -65,7 +66,8 @@ function clara(hex: string) {
 /** Ordem de prateleira: brancos e cinzas do claro ao escuro, depois as cores pelo tom. */
 function ordemDaCor(hex: string): [number, number] {
   const [r, g, b] = rgb(hex).map(v => v / 255);
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b);
   const l = (max + min) / 2;
   const s = max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
   if (s < 0.14) return [0, 1 - l];
@@ -73,7 +75,7 @@ function ordemDaCor(hex: string): [number, number] {
   if (max === r) h = ((g - b) / (max - min)) % 6;
   else if (max === g) h = (b - r) / (max - min) + 2;
   else h = (r - g) / (max - min) + 4;
-  return [1, ((h * 60) + 360 + 20) % 360];
+  return [1, (h * 60 + 360 + 20) % 360];
 }
 
 /** Quantas dobras desenhar: uma por peça até 6, depois cresce devagar. */
@@ -102,7 +104,8 @@ function faixas(lista: MapaItem[]) {
   const total = comPeca.reduce((s, i) => s + livre(i), 0);
   return comPeca
     .sort((a, b) => {
-      const [ga, va] = ordemDaCor(a.variant.color), [gb, vb] = ordemDaCor(b.variant.color);
+      const [ga, va] = ordemDaCor(a.variant.color),
+        [gb, vb] = ordemDaCor(b.variant.color);
       return ga - gb || va - vb;
     })
     .map(i => ({ cor: corValida(i.variant.color), parte: livre(i) / total, id: i.id }));
@@ -114,7 +117,16 @@ function Listras({ lista, x, y, w, h }: { lista: MapaItem[]; x: number; y: numbe
   return (
     <>
       {partes.length === 0 && (
-        <rect x={x} y={y} width={w} height={h} fill="none" stroke="rgb(var(--c-faint-l))" strokeDasharray="2 2" strokeWidth="1" />
+        <rect
+          x={x}
+          y={y}
+          width={w}
+          height={h}
+          fill="none"
+          stroke="rgb(var(--c-faint-l))"
+          strokeDasharray="2 2"
+          strokeWidth="1"
+        />
       )}
       {partes.map((p, k) => (
         <rect key={p.id} x={inicio[k]} y={y} width={p.parte * w + 0.4} height={h} fill={p.cor} />
@@ -129,10 +141,22 @@ function Desenho({ aba, lista, id, pequeno }: { aba: Aba; lista: MapaItem[]; id:
   if (aba === 'fronhas') {
     return (
       <svg viewBox="0 0 48 34" className={tam} aria-hidden="true">
-        <defs><clipPath id={id}><rect x="5" y="7" width="38" height="21" rx="7" /></clipPath></defs>
-        <g clipPath={`url(#${id})`}><Listras lista={lista} x={5} y={7} w={38} h={21} /></g>
+        <defs>
+          <clipPath id={id}>
+            <rect x="5" y="7" width="38" height="21" rx="7" />
+          </clipPath>
+        </defs>
+        <g clipPath={`url(#${id})`}>
+          <Listras lista={lista} x={5} y={7} w={38} h={21} />
+        </g>
         <rect x="5" y="7" width="38" height="21" rx="7" fill="none" stroke="rgb(var(--c-ink) / 0.22)" strokeWidth="1" />
-        <path d="M11 11.5 Q24 9 37 11.5" fill="none" stroke="rgb(255 255 255 / 0.55)" strokeWidth="1.2" strokeLinecap="round" />
+        <path
+          d="M11 11.5 Q24 9 37 11.5"
+          fill="none"
+          stroke="rgb(255 255 255 / 0.55)"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
       </svg>
     );
   }
@@ -142,19 +166,64 @@ function Desenho({ aba, lista, id, pequeno }: { aba: Aba; lista: MapaItem[]; id:
   const tr = duas ? (w - 7) / 2 : w - 6;
   return (
     <svg viewBox="0 0 48 34" className={tam} aria-hidden="true">
-      <defs><clipPath id={id}><rect x={x + 1.5} y="12" width={w - 3} height="19.5" rx="2" /></clipPath></defs>
-      <rect x={x} y="1.5" width={w} height="31.5" rx="3.5" fill="rgb(var(--c-warm-d))" stroke="rgb(var(--c-ink) / 0.22)" strokeWidth="1" />
-      <rect x={x + 3} y="4" width={tr} height="6" rx="2.2" fill="rgb(var(--c-paper))" stroke="rgb(var(--c-ink) / 0.15)" strokeWidth="0.8" />
-      {duas && <rect x={x + 4 + tr} y="4" width={tr} height="6" rx="2.2" fill="rgb(var(--c-paper))" stroke="rgb(var(--c-ink) / 0.15)" strokeWidth="0.8" />}
-      <g clipPath={`url(#${id})`}><Listras lista={lista} x={x + 1.5} y={12} w={w - 3} h={19.5} /></g>
+      <defs>
+        <clipPath id={id}>
+          <rect x={x + 1.5} y="12" width={w - 3} height="19.5" rx="2" />
+        </clipPath>
+      </defs>
+      <rect
+        x={x}
+        y="1.5"
+        width={w}
+        height="31.5"
+        rx="3.5"
+        fill="rgb(var(--c-warm-d))"
+        stroke="rgb(var(--c-ink) / 0.22)"
+        strokeWidth="1"
+      />
+      <rect
+        x={x + 3}
+        y="4"
+        width={tr}
+        height="6"
+        rx="2.2"
+        fill="rgb(var(--c-paper))"
+        stroke="rgb(var(--c-ink) / 0.15)"
+        strokeWidth="0.8"
+      />
+      {duas && (
+        <rect
+          x={x + 4 + tr}
+          y="4"
+          width={tr}
+          height="6"
+          rx="2.2"
+          fill="rgb(var(--c-paper))"
+          stroke="rgb(var(--c-ink) / 0.15)"
+          strokeWidth="0.8"
+        />
+      )}
+      <g clipPath={`url(#${id})`}>
+        <Listras lista={lista} x={x + 1.5} y={12} w={w - 3} h={19.5} />
+      </g>
       <path d={`M${x + 1.5} 15.5 H${x + w - 1.5}`} stroke="rgb(255 255 255 / 0.5)" strokeWidth="1" />
     </svg>
   );
 }
 
 /** Uma pilha de peças dobradas na cor do cadastro, com a foto por cima. */
-function Pilha({ item, ordem, onAbrir, titulo, sub }: {
-  item: MapaItem; ordem: number; onAbrir: () => void; titulo: string; sub?: string;
+function Pilha({
+  item,
+  ordem,
+  onAbrir,
+  titulo,
+  sub,
+}: {
+  item: MapaItem;
+  ordem: number;
+  onAbrir: () => void;
+  titulo: string;
+  sub?: string;
 }) {
   const n = livre(item);
   const camadas = dobras(n);
@@ -202,19 +271,19 @@ function Pilha({ item, ordem, onAbrir, titulo, sub }: {
             )}
           </span>
         </div>
-        {/* Espaços: no flex não aparecem, mas separam as palavras no texto lido. */}
-        {' '}
+        {/* Espaços: no flex não aparecem, mas separam as palavras no texto lido. */}{' '}
         <span className="mt-2 flex items-baseline gap-1">
           <span className={`font-display text-[26px] leading-none ${n === 0 ? 'text-faint' : 'text-ink'}`}>{n}</span>{' '}
           <span className="text-[13px] text-faint sm:text-[12px]">{n === 1 ? 'peça' : 'peças'}</span>
-        </span>
-        {' '}
-        <span className="mt-1 line-clamp-2 max-w-full text-center text-[15px] leading-tight font-semibold text-ink sm:text-[12.5px]">{titulo}</span>
-        {' '}
+        </span>{' '}
+        <span className="mt-1 line-clamp-2 max-w-full text-center text-[15px] leading-tight font-semibold text-ink sm:text-[12.5px]">
+          {titulo}
+        </span>{' '}
         {sub && (
-          <span className="mt-0.5 line-clamp-2 max-w-full text-center text-[13px] leading-tight text-faint sm:text-[12px]">{sub}</span>
-        )}
-        {' '}
+          <span className="mt-0.5 line-clamp-2 max-w-full text-center text-[13px] leading-tight text-faint sm:text-[12px]">
+            {sub}
+          </span>
+        )}{' '}
         {baixo && (
           <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[15px] font-semibold text-amber-800 sm:text-[12px] dark:bg-amber-900/40 dark:text-amber-200">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Acabando
@@ -227,32 +296,60 @@ function Pilha({ item, ordem, onAbrir, titulo, sub }: {
   );
 }
 
-function Detalhe({ item, onClose, onVender, onCorrigir }: {
-  item: MapaItem; onClose: () => void; onVender: () => void; onCorrigir: () => void;
+function Detalhe({
+  item,
+  onClose,
+  onVender,
+  onCorrigir,
+}: {
+  item: MapaItem;
+  onClose: () => void;
+  onVender: () => void;
+  onCorrigir: () => void;
 }) {
   const n = livre(item);
   const titulo = `mapa-detalhe-${item.id}`;
   return (
-    <Overlay onClose={onClose} variant="responsive" labelledBy={titulo} className="bg-paper w-full max-w-md overflow-hidden rounded-t-3xl sm:rounded-3xl">
+    <Overlay
+      onClose={onClose}
+      variant="responsive"
+      labelledBy={titulo}
+      className="bg-paper w-full max-w-md overflow-hidden rounded-t-3xl sm:rounded-3xl"
+    >
       {close => (
         <div className="max-h-[88dvh] overflow-y-auto">
           <div className="relative aspect-[4/3] w-full bg-warm">
             {item.productImage ? (
-              <Image src={item.productImage} alt={item.productName || ''} fill sizes="(min-width: 640px) 448px, 100vw" className="object-cover" />
+              <Image
+                src={item.productImage}
+                alt={item.productName || ''}
+                fill
+                sizes="(min-width: 640px) 448px, 100vw"
+                className="object-cover"
+              />
             ) : (
               <div className="h-full w-full" style={{ background: corValida(item.variant.color) }} />
             )}
-            <button type="button" onClick={close} aria-label="Fechar"
-              className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-[20px] leading-none text-white backdrop-blur-sm">
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Fechar"
+              className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-[20px] leading-none text-white backdrop-blur-sm"
+            >
               ×
             </button>
           </div>
           <div className="p-5">
             <div className="flex items-center gap-2">
-              <span className="h-4 w-4 shrink-0 rounded-full" style={{ background: corValida(item.variant.color), boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / 0.15)' }} />
+              <span
+                className="h-4 w-4 shrink-0 rounded-full"
+                style={{ background: corValida(item.variant.color), boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / 0.15)' }}
+              />
               <span className="text-[15px] font-semibold text-mid sm:text-[13px]">{nomeCor(item)}</span>
             </div>
-            <h2 id={titulo} className="mt-1 font-sans text-[18px] leading-snug font-semibold text-ink">{item.productName}</h2>
+            <h2 id={titulo} className="mt-1 font-sans text-[18px] leading-snug font-semibold text-ink">
+              {item.productName}
+            </h2>
 
             <dl className="mt-4 grid grid-cols-3 gap-2">
               <div className="rounded-2xl bg-warm px-3 py-2.5">
@@ -276,22 +373,39 @@ function Detalhe({ item, onClose, onVender, onCorrigir }: {
             </p>
 
             <div className="mt-5 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => { close(); onVender(); }}
-                className="flex min-h-12 items-center justify-center gap-1.5 rounded-2xl bg-ink px-3 text-[15px] font-semibold text-paper hover:bg-ink/85 sm:text-[14px]">
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  onVender();
+                }}
+                className="flex min-h-12 items-center justify-center gap-1.5 rounded-2xl bg-ink px-3 text-[15px] font-semibold text-paper hover:bg-ink/85 sm:text-[14px]"
+              >
                 <IconPlusCircle size={16} /> Vender / Chegou
               </button>
-              <button type="button" onClick={() => { close(); onCorrigir(); }}
-                className="border border-mist flex min-h-12 items-center justify-center gap-1.5 rounded-2xl px-3 text-[15px] font-semibold text-ink hover:bg-warm sm:text-[14px]">
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  onCorrigir();
+                }}
+                className="border border-mist flex min-h-12 items-center justify-center gap-1.5 rounded-2xl px-3 text-[15px] font-semibold text-ink hover:bg-warm sm:text-[14px]"
+              >
                 <IconEdit size={15} /> Corrigir número
               </button>
             </div>
             <div className="mt-3 flex items-center justify-center gap-5">
-              <Link href={`/painel/produtos/${item.productId}`} className="py-2 text-[15px] font-semibold text-clay underline-offset-2 hover:underline sm:text-[13px]">
+              <Link
+                href={`/painel/produtos/${item.productId}`}
+                className="py-2 text-[15px] font-semibold text-clay underline-offset-2 hover:underline sm:text-[13px]"
+              >
                 Abrir o produto
               </Link>
               {/* Link comum: a página das etiquetas abre do zero, como no botão do topo. */}
-              <a href={`/painel/estoque/pecas?etiquetar=${encodeURIComponent(item.id)}`}
-                className="inline-flex items-center gap-1 py-2 text-[15px] font-semibold text-faint underline-offset-2 hover:text-ink hover:underline sm:text-[13px]">
+              <a
+                href={`/painel/estoque/pecas?etiquetar=${encodeURIComponent(item.id)}`}
+                className="inline-flex items-center gap-1 py-2 text-[15px] font-semibold text-faint underline-offset-2 hover:text-ink hover:underline sm:text-[13px]"
+              >
                 <IconPrint size={13} /> Gerar etiqueta
               </a>
             </div>
@@ -307,7 +421,11 @@ function Detalhe({ item, onClose, onVender, onCorrigir }: {
  * cor é uma pilha de peças dobradas na cor do cadastro, da altura do que
  * tem, com a foto em cima. Toque abre a foto grande e os números.
  */
-export function MapaEstoque({ items, onVender, onCorrigir }: {
+export function MapaEstoque({
+  items,
+  onVender,
+  onCorrigir,
+}: {
   items: MapaItem[];
   onVender: () => void;
   onCorrigir: (item: MapaItem) => void;
@@ -332,13 +450,14 @@ export function MapaEstoque({ items, onVender, onCorrigir }: {
   const grupos = (() => {
     const m = new Map<string, MapaItem[]>();
     for (const i of lista) {
-      const cat = aba === 'fronhas' ? 'Fronhas' : (i.productCategory || 'Outros');
+      const cat = aba === 'fronhas' ? 'Fronhas' : i.productCategory || 'Outros';
       if (!m.has(cat)) m.set(cat, []);
       m.get(cat)!.push(i);
     }
     return Array.from(m.entries())
       .sort(([a], [b]) => {
-        const ia = ORDEM_CATEGORIA.indexOf(a), ib = ORDEM_CATEGORIA.indexOf(b);
+        const ia = ORDEM_CATEGORIA.indexOf(a),
+          ib = ORDEM_CATEGORIA.indexOf(b);
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
       })
       .map(([cat, l]) => {
@@ -348,7 +467,8 @@ export function MapaEstoque({ items, onVender, onCorrigir }: {
           cat,
           lista: [...l].sort((a, b) => {
             if ((livre(a) === 0) !== (livre(b) === 0)) return livre(a) === 0 ? 1 : -1;
-            const [ga, va] = ordemDaCor(a.variant.color), [gb, vb] = ordemDaCor(b.variant.color);
+            const [ga, va] = ordemDaCor(a.variant.color),
+              [gb, vb] = ordemDaCor(b.variant.color);
             return ga - gb || va - vb || nomeCor(a).localeCompare(nomeCor(b));
           }),
           repetidas,
@@ -373,43 +493,69 @@ export function MapaEstoque({ items, onVender, onCorrigir }: {
               role="tab"
               aria-selected={on}
               onClick={() => setEscolhida(a.id)}
-              className={`border flex shrink-0 snap-start items-center gap-2 rounded-2xl py-2 pr-3.5 pl-2.5 transition-colors duration-200 sm:flex-1 sm:justify-center ${on
-                ? 'border-ink bg-ink text-paper'
-                : 'border-mist bg-paper text-ink hover:border-mist-d'}`}
+              className={`border flex shrink-0 snap-start items-center gap-2 rounded-2xl py-2 pr-3.5 pl-2.5 transition-colors duration-200 sm:flex-1 sm:justify-center ${
+                on ? 'border-ink bg-ink text-paper' : 'border-mist bg-paper text-ink hover:border-mist-d'
+              }`}
             >
               <Desenho aba={a.id} lista={l} id={`mapa-aba-${a.id}`} pequeno />
               <span className="flex flex-col items-start leading-tight">
                 <span className="text-[15px] font-semibold sm:text-[13px]">{a.label}</span>
-                <span className={`tabular-nums text-[13px] sm:text-[12px] ${on ? 'text-paper/70' : 'text-faint'}`}>{t === 0 ? 'vazio' : plural(t, 'peça', 'peças')}</span>
+                <span className={`tabular-nums text-[13px] sm:text-[12px] ${on ? 'text-paper/70' : 'text-faint'}`}>
+                  {t === 0 ? 'vazio' : plural(t, 'peça', 'peças')}
+                </span>
               </span>
             </button>
           );
         })}
       </div>
 
-      <div className="border border-mist bg-paper mt-4 rounded-3xl px-3 pt-5 pb-4 sm:px-6" role="tabpanel" aria-label={nomeAba}>
+      <div
+        className="border border-mist bg-paper mt-4 rounded-3xl px-3 pt-5 pb-4 sm:px-6"
+        role="tabpanel"
+        aria-label={nomeAba}
+      >
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 px-1.5">
           <div>
             <h2 className="font-display text-[26px] leading-none text-ink">{nomeAba}</h2>
             <p className="mt-1.5 text-[15px] text-mid sm:text-[13px]">
-              {total === 0
-                ? (lista.length === 0 ? 'Nada cadastrado neste tamanho.' : 'Tudo deste tamanho acabou.')
-                : <><strong className="font-semibold text-ink">{plural(total, 'peça', 'peças')}</strong> para vender em {plural(cores, aba === 'fronhas' ? 'modelo' : 'cor', aba === 'fronhas' ? 'modelos' : 'cores')}</>}
+              {total === 0 ? (
+                lista.length === 0 ? (
+                  'Nada cadastrado neste tamanho.'
+                ) : (
+                  'Tudo deste tamanho acabou.'
+                )
+              ) : (
+                <>
+                  <strong className="font-semibold text-ink">{plural(total, 'peça', 'peças')}</strong> para vender em{' '}
+                  {plural(cores, aba === 'fronhas' ? 'modelo' : 'cor', aba === 'fronhas' ? 'modelos' : 'cores')}
+                </>
+              )}
             </p>
           </div>
           {(quaseAcabando > 0 || esgotados > 0) && (
             <p className="flex items-center gap-1.5 text-[15px] font-semibold text-amber-800 sm:text-[12px] dark:text-amber-200">
               <IconAlert size={14} />
-              {[quaseAcabando > 0 && `${quaseAcabando} acabando`, esgotados > 0 && `${esgotados} ${esgotados === 1 ? 'acabou' : 'acabaram'}`].filter(Boolean).join(' · ')}
+              {[
+                quaseAcabando > 0 && `${quaseAcabando} acabando`,
+                esgotados > 0 && `${esgotados} ${esgotados === 1 ? 'acabou' : 'acabaram'}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
           )}
         </div>
 
         {lista.length === 0 ? (
           <div className="flex flex-col items-center px-4 py-10 text-center">
-            <div className="opacity-60"><Desenho aba={aba} lista={[]} id="mapa-vazio" /></div>
-            <p className="mt-3 text-[15px] text-faint sm:text-[13px]">Nenhum produto {aba === 'fronhas' ? 'de fronha' : `${nomeAba.toLowerCase()}`} cadastrado.</p>
-            <Link href="/painel/produtos/novo" className="mt-2 text-[15px] font-semibold text-clay sm:text-[13px]">Cadastrar produto</Link>
+            <div className="opacity-60">
+              <Desenho aba={aba} lista={[]} id="mapa-vazio" />
+            </div>
+            <p className="mt-3 text-[15px] text-faint sm:text-[13px]">
+              Nenhum produto {aba === 'fronhas' ? 'de fronha' : `${nomeAba.toLowerCase()}`} cadastrado.
+            </p>
+            <Link href="/painel/produtos/novo" className="mt-2 text-[15px] font-semibold text-clay sm:text-[13px]">
+              Cadastrar produto
+            </Link>
           </div>
         ) : (
           <div key={aba}>
@@ -419,7 +565,13 @@ export function MapaEstoque({ items, onVender, onCorrigir }: {
                   <h3 className="mb-2 flex items-center gap-2 px-1.5 font-sans text-[15px] font-bold text-faint sm:text-[13px]">
                     {g.cat}
                     <span className="h-px flex-1 bg-mist" />
-                    <span className="tabular-nums tracking-normal normal-case">{plural(g.lista.reduce((s, i) => s + livre(i), 0), 'peça', 'peças')}</span>
+                    <span className="tabular-nums tracking-normal normal-case">
+                      {plural(
+                        g.lista.reduce((s, i) => s + livre(i), 0),
+                        'peça',
+                        'peças',
+                      )}
+                    </span>
                   </h3>
                 )}
                 <ul className="grid grid-cols-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6">
@@ -435,7 +587,9 @@ export function MapaEstoque({ items, onVender, onCorrigir }: {
                 </ul>
               </div>
             ))}
-            <p className="mt-4 px-1.5 text-center text-[13px] text-faint sm:text-[12px]">Cada pilha é uma cor. Toque para ver a foto e os números.</p>
+            <p className="mt-4 px-1.5 text-center text-[13px] text-faint sm:text-[12px]">
+              Cada pilha é uma cor. Toque para ver a foto e os números.
+            </p>
           </div>
         )}
       </div>

@@ -29,9 +29,7 @@ export interface SkuMismatch {
  * expiração). Somar item.sku na mão aqui, como era feito antes, ignora o
  * swapSku e faz todo pedido com fronha trocada virar falso positivo.
  */
-export function computeExpectedReserved(
-  ordersItems: AuditOrderItem[][]
-): Record<string, number> {
+export function computeExpectedReserved(ordersItems: AuditOrderItem[][]): Record<string, number> {
   const expected: Record<string, number> = {};
   for (const items of ordersItems) {
     for (const line of expandStockLines(items.filter(i => i.sku))) {
@@ -49,7 +47,7 @@ export function computeExpectedReserved(
  */
 export function findReservedMismatches(
   inventory: Array<{ sku: string; productId?: string; reserved?: number }>,
-  expectedBySku: Record<string, number>
+  expectedBySku: Record<string, number>,
 ): SkuMismatch[] {
   const mismatches: SkuMismatch[] = [];
   for (const item of inventory) {
