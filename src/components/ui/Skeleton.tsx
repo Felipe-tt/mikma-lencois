@@ -17,7 +17,7 @@ export function ProductCardSkeleton() {
       <div className="skeleton aspect-[4/5] w-full !rounded-2xl" />
       {/* Info */}
       <div className="flex flex-col gap-2 pt-3.5">
-        <Skeleton className="h-2.5 w-20" />
+        <Skeleton className="h-3 w-20" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="mt-1 h-5 w-24" />
         <Skeleton className="h-3 w-32" />
@@ -27,9 +27,24 @@ export function ProductCardSkeleton() {
 }
 
 /* ─── Product Grid Skeleton ─────────────────────────────────────── */
-export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
+// A grade de cada tela passa a quatro colunas num ponto diferente (os
+// favoritos já no lg, 1024 px): o esqueleto segue a tela que vai aparecer.
+const FOUR_COLS_FROM = { lg: 'lg:grid-cols-4', xl: 'xl:grid-cols-4' } as const;
+
+export function ProductGridSkeleton({
+  count = 8,
+  fourColsFrom = 'xl',
+}: {
+  count?: number;
+  fourColsFrom?: keyof typeof FOUR_COLS_FROM;
+}) {
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 xl:grid-cols-4">
+    <div
+      className={cn(
+        'grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9',
+        FOUR_COLS_FROM[fourColsFrom],
+      )}
+    >
       {Array.from({ length: count }).map((_, i) => (
         <ProductCardSkeleton key={i} />
       ))}
@@ -38,36 +53,55 @@ export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
 }
 
 /* ─── Cart Skeleton ─────────────────────────────────────────────── */
+// Mesmo desenho da página (CartHeader + grade): a faixa do título com
+// "Carrinho" e a contagem, e as duas colunas a partir do tablet. Sem a
+// faixa, a lista aparecia no topo e descia quando o carrinho carregava.
 export function CartSkeleton() {
   return (
-    <div className="container-shop py-12">
-      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1fr_360px]">
-        {/* Items */}
-        <div className="flex flex-col divide-y divide-mist">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="flex gap-5 py-6">
-              <Skeleton className="h-28 w-24 shrink-0 !rounded-xl" />
-              <div className="flex flex-1 flex-col gap-2.5">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-3 w-1/3" />
-                <Skeleton className="mt-1 h-6 w-20" />
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-3">
-                <Skeleton className="h-3 w-14" />
-                <Skeleton className="h-9 w-28 !rounded-full" />
-              </div>
-            </div>
-          ))}
-        </div>
-        {/* Summary */}
-        <div className="border border-mist flex flex-col gap-5 rounded-2xl p-7">
-          <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-3.5 w-full" />
-          <Skeleton className="h-3.5 w-2/3" />
-          <div className="border-mist border-t pt-4">
-            <Skeleton className="h-7 w-32" />
+    <div className="bg-paper min-h-screen" aria-busy="true" aria-label="Carregando o carrinho">
+      <div className="border-mist border-b">
+        <div className="container-shop py-6 sm:py-8">
+          <p aria-hidden="true" className="font-display text-3xl leading-tight font-normal text-ink sm:text-4xl">
+            Carrinho
+          </p>
+          <div className="mt-2 flex h-[18px] items-center">
+            <Skeleton className="h-3 w-14" />
           </div>
-          <Skeleton className="h-14 w-full !rounded-full" />
+        </div>
+      </div>
+      <div className="container-shop py-8 pb-24">
+        <div className="grid grid-cols-1 items-start gap-10 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
+          {/* Itens */}
+          <div className="flex flex-col divide-y divide-mist/70">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="flex gap-4 py-6 sm:gap-5">
+                <Skeleton className="h-24 w-20 shrink-0 !rounded-xl sm:h-28 sm:w-24" />
+                <div className="flex flex-1 flex-col gap-2.5">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/3" />
+                  <Skeleton className="mt-1 h-6 w-20" />
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-3">
+                  <Skeleton className="h-3 w-14" />
+                  <Skeleton className="h-9 w-28 !rounded-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+          {/* Resumo */}
+          <div className="border border-mist overflow-hidden rounded-2xl bg-warm/30">
+            <div className="border-mist border-b px-5 py-4">
+              <Skeleton className="h-[22px] w-36" />
+            </div>
+            <div className="flex flex-col gap-3 px-5 py-4">
+              <Skeleton className="h-3.5 w-full" />
+              <Skeleton className="h-3.5 w-2/3" />
+              <div className="border-mist border-t pt-4">
+                <Skeleton className="h-7 w-32" />
+              </div>
+              <Skeleton className="h-14 w-full !rounded-full" />
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -11,7 +11,7 @@ export default function FavoritesLoading() {
         </div>
       </div>
       <div className="container-shop py-6 pb-20 sm:py-8">
-        <ProductGridSkeleton count={4} />
+        <ProductGridSkeleton count={4} fourColsFrom="lg" />
       </div>
     </div>
   );
