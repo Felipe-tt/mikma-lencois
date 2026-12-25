@@ -34,13 +34,23 @@ export function PaymentHint({
   const hint = interestFreeHint(total, cardFees);
   // Abaixo do mínimo do cartão o checkout não oferece cartão: nada de parcela.
   const { n: noFee, perCents, totalCents: cardTotal } = total >= cardMin ? hint : { ...hint, n: 1 };
-  if (!pixPrice && noFee < 2) return null;
+  // À vista no cartão com taxa: a página do produto mostrou esse valor como
+  // preço cheio; sem a linha, o carrinho parecia mais barato que o produto e
+  // o valor "subia" só ao escolher cartão no checkout.
+  const cardUpfront = total >= cardMin && noFee < 2 && cardTotal > total;
+  if (!pixPrice && noFee < 2 && !cardUpfront) return null;
   return (
     <ul className="-mt-1 flex flex-col gap-1.5 px-5 pb-4 text-[12.5px]">
       {pixPrice != null && (
         <li className="flex justify-between gap-3 text-emerald-700 dark:text-emerald-400">
           <span>No PIX ({pixRule!.pct}% off)</span>
           <span className="tabular-nums font-semibold">{formatCurrency(pixPrice)}</span>
+        </li>
+      )}
+      {cardUpfront && (
+        <li className="flex justify-between gap-3 text-mid">
+          <span>No cartão, à vista</span>
+          <span className="tabular-nums">{formatCurrency(cardTotal)}</span>
         </li>
       )}
       {noFee >= 2 && (
