@@ -3,9 +3,9 @@ import { cacheLife, cacheTag } from 'next/cache';
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { SnowDrift } from '@/components/christmas/ChristmasDecor';
 import { ChristmasHero } from '@/components/christmas/ChristmasHero';
-import { YearEnd } from '@/components/christmas/FimDeAno';
-import { SnowDrift } from '@/components/christmas/NatalDecor';
+import { YearEnd } from '@/components/christmas/YearEnd';
 import { ProductCard } from '@/components/product/ProductCard';
 import { IconClock, IconShield, IconTruck, IconArrowRightShort } from '@/components/ui/Icon';
 import { getCatalog } from '@/lib/catalog/catalog';

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
 import { IconBox, IconSearch } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { variantLabel } from '@/lib/catalog/variantLabel';

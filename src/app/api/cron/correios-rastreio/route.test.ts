@@ -36,7 +36,7 @@ vi.mock('@/lib/firebase/admin', () => ({
 }));
 vi.mock('firebase-admin/firestore', () => ({ FieldPath: { documentId: () => '__name__' } }));
 vi.mock('@/lib/platform/cronAuth', () => ({ cronUnauthorized: () => null }));
-vi.mock('@/lib/shipping/correiosRastro', () => ({
+vi.mock('@/lib/shipping/correiosTracking', () => ({
   trackObjects: async (codes: string[]) => {
     tracked.push(codes);
     return new Map();
@@ -50,7 +50,7 @@ vi.mock('@/lib/orders/advanceStatus', () => ({
 }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: async () => {} }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: async () => {} }));
-vi.mock('@/lib/returns/avisarCliente', () => ({ notifyCustomer: async () => 'enviado' }));
+vi.mock('@/lib/returns/notifyCustomer', () => ({ notifyCustomer: async () => 'enviado' }));
 
 const { GET } = await import('./route');
 const req = () => new NextRequest('https://mikma.com.br/api/cron/correios-rastreio');

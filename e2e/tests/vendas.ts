@@ -1,8 +1,8 @@
 import { FieldPath, Timestamp } from 'firebase-admin/firestore';
 
 import { db } from './db';
-import { salesSummary, PAID_STATUSES, type ReportOrder } from '../../src/lib/orders/relatorio';
-import { ordersInPeriod, currentPeriod } from '../../src/lib/orders/vendasPeriodo';
+import { ordersInPeriod, currentPeriod } from '../../src/lib/orders/periodSales';
+import { salesSummary, PAID_STATUSES, type ReportOrder } from '../../src/lib/orders/report';
 
 /**
  * Vendas de mentira para o Início do painel: pedidos pagos espalhados por

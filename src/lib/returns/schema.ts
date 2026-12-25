@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { returnedSchema, newItemsSchema } from '@/lib/returns/novosSchema';
+import { returnedSchema, newItemsSchema } from '@/lib/returns/newItemsSchema';
 
 /** POST /api/orders/[orderId]/troca */
 export const returnRequestSchema = z.object({

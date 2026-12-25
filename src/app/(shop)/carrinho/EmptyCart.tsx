@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
-import { BuildTogether } from '@/components/cart/MontarJunto';
-import { EmptySuggestions } from '@/components/cart/SugestoesVazio';
+import { BuildTogether } from '@/components/cart/BuildTogether';
+import { EmptySuggestions } from '@/components/cart/EmptySuggestions';
 import { IconProducts } from '@/components/ui/Icon';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { setReturnTo } from '@/lib/auth/returnTo';

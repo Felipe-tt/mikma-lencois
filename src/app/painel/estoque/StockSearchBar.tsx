@@ -1,4 +1,4 @@
-import { ShortcutHint } from '@/components/painel/BuscaAtalho';
+import { ShortcutHint } from '@/components/panel/SearchShortcut';
 import { IconSearch } from '@/components/ui/Icon';
 
 import type { StockModel } from './stockModel';

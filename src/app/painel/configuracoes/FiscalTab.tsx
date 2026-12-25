@@ -1,8 +1,8 @@
 import React from 'react';
 
-import { NfeCertificate } from '@/components/painel/NfeCertificate';
-import { NfeAccounting } from '@/components/painel/NfeContabilidade';
-import { Row, Divider, Info, F, TA, Toggle } from '@/components/painel/settings/SettingsFields';
+import { NfeAccounting } from '@/components/panel/NfeAccounting';
+import { NfeCertificate } from '@/components/panel/NfeCertificate';
+import { Row, Divider, Info, F, TA, Toggle } from '@/components/panel/settings/SettingsFields';
 import { Card } from '@/components/ui/Card';
 import { IconShield } from '@/components/ui/Icon';
 import { NFE_DEFAULTS } from '@/lib/nfe/config';

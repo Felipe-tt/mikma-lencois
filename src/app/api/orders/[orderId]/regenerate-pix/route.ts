@@ -4,9 +4,9 @@ import { NextResponse } from 'next/server';
 import { getUserSnap } from '@/lib/auth/repository.server';
 import { StockError } from '@/lib/inventory/errors';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
-import { revalidateStock } from '@/lib/inventory/revalidarEstoque';
+import { revalidateStock } from '@/lib/inventory/revalidateStock';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
-import { completePayer, payerFromProfile } from '@/lib/orders/pagador';
+import { completePayer, payerFromProfile } from '@/lib/orders/payer';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { orderCpfHash } from '@/lib/orders/placeOrder';
 import {

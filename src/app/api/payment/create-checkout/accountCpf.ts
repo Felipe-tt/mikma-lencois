@@ -1,4 +1,4 @@
-import { payerFromProfile, type Payer } from '@/lib/orders/pagador';
+import { payerFromProfile, type Payer } from '@/lib/orders/payer';
 import { isValidCpf, onlyDigits } from '@/lib/shared/masks';
 
 type AccountCpf =

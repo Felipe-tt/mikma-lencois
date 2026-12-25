@@ -1,4 +1,4 @@
-import { CorreiosLabelCard, type PrePostingView } from '@/components/painel/CorreiosLabelCard';
+import { CorreiosLabelCard, type PrePostingView } from '@/components/panel/CorreiosLabelCard';
 import { SwapText } from '@/components/ui/SwapText';
 import { formatKeepingCaret } from '@/lib/shared/maskInput';
 import { plural } from '@/lib/shared/plural';

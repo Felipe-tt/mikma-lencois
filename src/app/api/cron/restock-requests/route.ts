@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 
 import { notifyRestockRequests } from '@/lib/inventory/restockRequests';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
-import { confirmPendingReturns } from '@/lib/returns/avisarCliente';
+import { confirmPendingReturns } from '@/lib/returns/notifyCustomer';
 
 // Avisa quem pediu "avise-me quando chegar" das variações que voltaram ao
 // estoque, e manda a confirmação de troca que falhou. De hora em hora.

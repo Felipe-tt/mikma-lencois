@@ -4,8 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { ShortcutHint, useSearchShortcut } from '@/components/painel/BuscaAtalho';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { ShortcutHint, useSearchShortcut } from '@/components/panel/SearchShortcut';
 import { BulkEditModal } from '@/components/seller/BulkEditModal';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';

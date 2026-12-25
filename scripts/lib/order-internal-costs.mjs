@@ -5,7 +5,7 @@
  * scripts/pedidos-custos-internos.mjs e testado em
  * scripts/lib/order-internal-costs.test.ts.
  *
- * Mesma precedência de comCustosInternos (src/lib/orders/custosInternos.ts):
+ * Mesma precedência de comCustosInternos (src/lib/orders/internalCosts.ts):
  * valor que já está no documento de custos vale mais; listas somam as duas
  * partes (pedido antes, custos depois) sem repetir item igual. A timeline do
  * pedido fica com o que eventoParaPedido deixaria (o cliente vê o mesmo
@@ -101,7 +101,7 @@ const dedupe = list => {
 const isValidEvent = e =>
   isObj(e) && typeof e.status === 'string' && (e.note === undefined || e.note === null || typeof e.note === 'string');
 
-/** Mesmo evento (como mesmo() de timelineInterna.ts, sem aceitar campo a mais). */
+/** Mesmo evento (como mesmo() de internalTimeline.ts, sem aceitar campo a mais). */
 const sameEvent = (a, b) =>
   Object.keys(b).every(k => k === 'status' || k === 'at' || k === 'note') &&
   a.status === b.status &&

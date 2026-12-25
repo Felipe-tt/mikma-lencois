@@ -12,7 +12,7 @@ import { nextDispatchWindow, parseBusinessHours } from '@/lib/content/businessHo
 import { adminDb } from '@/lib/firebase/admin';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 import { onlyDigits } from '@/lib/shared/masks';
-import { quoteCorreiosContract, correiosContractConfigured } from '@/lib/shipping/correiosContrato';
+import { quoteCorreiosContract, correiosContractConfigured } from '@/lib/shipping/correiosContract';
 import { businessDaysUntil } from '@/lib/shipping/deliveryDate';
 import { freeShippingSuspended } from '@/lib/shipping/shippingLedger';
 import { cachedCarrierQuote } from '@/lib/shipping/shippingQuoteCache';

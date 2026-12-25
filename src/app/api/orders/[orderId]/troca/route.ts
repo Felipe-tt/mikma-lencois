@@ -7,9 +7,9 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, validateBody, tooManyRequests } from '@/lib/platform/security';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { notifyCustomer } from '@/lib/returns/avisarCliente';
-import { calculateExchange } from '@/lib/returns/reenvio';
+import { notifyCustomer } from '@/lib/returns/notifyCustomer';
 import { createReturnIfUnchanged, listReturnsOfOrder } from '@/lib/returns/repository.server';
+import { calculateExchange } from '@/lib/returns/reship';
 import {
   RETURN_OUT_OF_WINDOW,
   defaultReturnMethod,

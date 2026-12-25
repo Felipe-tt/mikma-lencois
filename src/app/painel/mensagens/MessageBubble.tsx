@@ -1,4 +1,4 @@
-import { EmailHtmlFrame } from '@/components/painel/EmailHtmlFrame';
+import { EmailHtmlFrame } from '@/components/panel/EmailHtmlFrame';
 import { IconFile } from '@/components/ui/Icon';
 import { attachmentLabel } from '@/lib/email/attachments';
 import { htmlToText } from '@/lib/shared/html';

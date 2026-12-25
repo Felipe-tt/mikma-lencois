@@ -17,7 +17,7 @@ import { accountDeletedEmail } from '@/lib/email/accountNoticeEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { emailEnabled, sendEmail } from '@/lib/email/send';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { deleteAllSavedCards } from '@/lib/payments/savedCards';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';

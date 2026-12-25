@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
-import { PanelGuard } from '@/components/painel/PainelGuard';
-import { PanelReconnectingBanner } from '@/components/painel/PainelReconnecting';
-import { PanelSidebarWrapper } from '@/components/painel/PainelSidebarWrapper';
+import { PanelGuard } from '@/components/panel/PanelGuard';
+import { PanelReconnectingBanner } from '@/components/panel/PanelReconnecting';
+import { PanelSidebarWrapper } from '@/components/panel/PanelSidebarWrapper';
 
 // Sem isto o painel herdava título, descrição e prévia da home. Fora do
 // índice dos buscadores, como as outras páginas privadas.

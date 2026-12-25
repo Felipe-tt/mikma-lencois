@@ -11,7 +11,7 @@ export const SITE_URL = 'https://mikma.com.br';
 /**
  * Tag só do catálogo para máquinas (feed do Google, catalogo.json,
  * llms.txt). Limpa quando uma variação esgota ou volta ao estoque (ver
- * lib/inventory/revalidarEstoque.ts), sem mexer no cache da home e do catálogo, que
+ * lib/inventory/revalidateStock.ts), sem mexer no cache da home e do catálogo, que
  * não mostram estoque.
  */
 export const STOREFRONT_STOCK_TAG = 'vitrine-estoque';

@@ -7,7 +7,7 @@ import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout'
 import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
 import { adminAuth } from '@/lib/firebase/admin';
-import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { paidReplacement } from '@/lib/orders/replacedOrder';
 import { claimCancellationWarning, cancelUnpaidOrder, listUnpaidOrders } from '@/lib/orders/repository.server';

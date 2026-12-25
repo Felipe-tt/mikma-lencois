@@ -22,7 +22,7 @@ const deleteAllSavedCards = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/payments/savedCards', () => ({ deleteAllSavedCards }));
 const forgetPasskeys = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/auth/passkeys', () => ({ forgetPasskeys }));
-vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidateOrderStock: vi.fn() }));
+vi.mock('@/lib/inventory/revalidateStock', () => ({ revalidateOrderStock: vi.fn() }));
 const releaseCouponUse = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => {});

@@ -4,13 +4,13 @@ import { NextResponse } from 'next/server';
 import { getUserSnap } from '@/lib/auth/repository.server';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { getPixTransfer, refundCharge, sendPixTransfer } from '@/lib/payments/abacatepayApi';
-import { logPaymentError } from '@/lib/payments/erroPagamento';
+import { logPaymentError } from '@/lib/payments/paymentError';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { readPii } from '@/lib/platform/piiCrypto';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { pixOutFee } from '@/lib/returns/estorno';
+import { pixOutFee } from '@/lib/returns/refund';
 import {
   claimReturnRefund,
   finishReturnRefund,

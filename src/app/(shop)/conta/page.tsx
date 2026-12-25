@@ -17,7 +17,7 @@ import { toAddress, streetLine, cityLine } from '@/lib/shipping/address';
 import { formatCurrency, formatTsDateTime, TIME_ZONE } from '@/lib/utils/format';
 import type { Address, Order, OrderStatus } from '@/types';
 
-import { AccountSkeleton } from './ContaSkeleton';
+import { AccountSkeleton } from './AccountSkeleton';
 
 const ICON = {
   width: 20,

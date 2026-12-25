@@ -3,10 +3,10 @@ import { collection, query, orderBy, onSnapshot, where, limit } from 'firebase/f
 import Link from 'next/link';
 import React, { useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react';
 
-import { ShortcutHint, useSearchShortcut } from '@/components/painel/BuscaAtalho';
-import { CorreiosBatchBar } from '@/components/painel/CorreiosBatchBar';
-import { OrdersSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { CorreiosBatchBar } from '@/components/panel/CorreiosBatchBar';
+import { OrdersSkeleton } from '@/components/panel/PanelAreaSkeletons';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { ShortcutHint, useSearchShortcut } from '@/components/panel/SearchShortcut';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import {

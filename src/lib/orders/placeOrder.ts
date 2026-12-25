@@ -3,11 +3,11 @@ import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 
 import { guestUnitsBlock } from '@/lib/auth/guestGuard';
-import { sanitizeSwaps, type ProductLookup } from '@/lib/catalog/fronhaSwap';
+import { sanitizeSwaps, type ProductLookup } from '@/lib/catalog/pillowcaseSwap';
 import { adminDb } from '@/lib/firebase/admin';
 import { StockError } from '@/lib/inventory/errors';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
-import { revalidateStock } from '@/lib/inventory/revalidarEstoque';
+import { revalidateStock } from '@/lib/inventory/revalidateStock';
 import {
   CPF_KEY_PREFIX,
   ORDER_CPF_FIELD,
@@ -15,7 +15,7 @@ import {
   couponCustomerUsage,
   customerCouponKeys,
 } from '@/lib/orders/couponUsage';
-import { costsRef } from '@/lib/orders/custosInternos';
+import { costsRef } from '@/lib/orders/internalCosts';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { RESERVED_UNITS_CODE, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';

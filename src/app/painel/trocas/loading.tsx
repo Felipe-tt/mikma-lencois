@@ -1,4 +1,4 @@
-import { ReturnsSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { ReturnsSkeleton } from '@/components/panel/PanelAreaSkeletons';
 
 export default function Loading() {
   return <ReturnsSkeleton />;

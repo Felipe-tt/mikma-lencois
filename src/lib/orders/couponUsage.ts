@@ -1,7 +1,7 @@
 import { FieldValue, type Transaction } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { cpfOwners } from '@/lib/orders/cpfDono';
+import { cpfOwners } from '@/lib/orders/cpfOwner';
 import type { CouponCustomerUsage } from '@/lib/payments/orderPricing';
 import { cpfBlindIndex, readPii } from '@/lib/platform/piiCrypto';
 import { onlyDigits } from '@/lib/shared/masks';
@@ -102,7 +102,7 @@ export async function customerCouponKeys(uid: string): Promise<string[]> {
  * Dentro de uma transação quando `tx` vem. `keys` já calculadas evitam ler
  * o perfil de novo (e são as mesmas que consumeCouponUse grava).
  *
- * A conta dona do CPF (lib/orders/cpfDono.ts) conta só os próprios usos:
+ * A conta dona do CPF (lib/orders/cpfOwner.ts) conta só os próprios usos:
  * outra conta que gravou o CPF dela e usou o cupom não gasta o limite da
  * dona. As outras contas continuam somando os usos do CPF.
  */

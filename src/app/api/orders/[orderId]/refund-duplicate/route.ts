@@ -9,7 +9,7 @@ import {
 } from '@/lib/orders/repository.server';
 import { refundDuplicateSchema } from '@/lib/orders/schema';
 import { refundCharge } from '@/lib/payments/abacatepayApi';
-import { logPaymentError } from '@/lib/payments/erroPagamento';
+import { logPaymentError } from '@/lib/payments/paymentError';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { staffName } from '@/lib/staff/staffName';

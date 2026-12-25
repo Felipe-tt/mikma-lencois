@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
+import { BuildTogether } from '@/components/cart/BuildTogether';
 import { CartShipping } from '@/components/cart/CartShipping';
-import { BuildTogether } from '@/components/cart/MontarJunto';
 import { ReservedUnitsNotice } from '@/components/cart/ReservedUnitsNotice';
 import { Rolling } from '@/components/ui/Rolling';
 import { formatCurrency } from '@/lib/utils/format';

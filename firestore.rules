@@ -207,7 +207,7 @@ service cloud.firestore {
       allow delete: if isSellerOrAdmin() && resource.data.get('reserved', 0) == 0;
     }
 
-    // Peças etiquetadas (lib/inventory/pecas.ts): cada peça física com o código do QR.
+    // Peças etiquetadas (lib/inventory/pieceCodes.ts): cada peça física com o código do QR.
     // Só a equipe lê; só o servidor grava, junto com o inventory numa transação.
     match /pecas/{codigo} {
       allow read: if isSellerOrAdmin();
@@ -300,7 +300,7 @@ service cloud.firestore {
 
       // Custos internos (frete real, custo e reembolsos da Uber, notas da
       // equipe no histórico, ligação do entregador): só a equipe
-      // lê, só o servidor grava (lib/orders/custosInternos.ts). Apagar, só
+      // lê, só o servidor grava (lib/orders/internalCosts.ts). Apagar, só
       // depois do pedido (o painel apaga o pedido e em seguida os custos).
       match /interno/{docId} {
         allow read: if isSellerOrAdmin();
@@ -348,7 +348,7 @@ service cloud.firestore {
       allow delete: if false;
 
       // Custo da coleta pela Uber (valor da corrida, modo de teste): só a
-      // equipe lê, só o servidor grava (lib/returns/custosTroca.ts). A troca
+      // equipe lê, só o servidor grava (lib/returns/returnCosts.ts). A troca
       // em si o cliente lê, e a regra não esconde campo.
       match /interno/{docId} {
         allow read: if isSellerOrAdmin();
@@ -533,7 +533,7 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Dono do CPF (id = HMAC do CPF, lib/orders/cpfDono.ts). Só a API lê e
+    // Dono do CPF (id = HMAC do CPF, lib/orders/cpfOwner.ts). Só a API lê e
     // grava: saber se o documento existe já diria que o CPF comprou aqui.
     match /cpfDono/{cpfHash} {
       allow read, write: if false;

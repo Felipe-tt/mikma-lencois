@@ -1,8 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { CrossStitch } from './NatalDecor';
-import { BannerSnow } from './NeveDoBanner';
+import { BannerSnow } from './BannerSnow';
+import { CrossStitch } from './ChristmasDecor';
 
 /**
  * Banner da home no modo natalino: a arte "Mikma de Natal" fica de fundo,

@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { ScanOut } from '@/components/painel/pecas/Bipar';
-import { LabelPieces, type LabelStart } from '@/components/painel/pecas/Etiquetar';
-import { StockTake } from '@/components/painel/pecas/Inventario';
+import { LabelPieces, type LabelStart } from '@/components/panel/pieces/LabelPieces';
+import { ScanOut } from '@/components/panel/pieces/ScanOut';
+import { StockTake } from '@/components/panel/pieces/StockTake';
 import { IconArrowLeft, IconListCheck, IconPrint, IconCamera } from '@/components/ui/Icon';
 import { SegmentPill } from '@/components/ui/SegmentPill';
 import { useClientValue } from '@/lib/hooks/useClientOnly';

@@ -22,7 +22,7 @@ import { NextResponse } from 'next/server';
 import { readBodyBytes } from '@/lib/platform/body';
 import { rateLimitRetryAfter, rateLimit } from '@/lib/platform/rateLimit';
 import { tooManyRequests, getClientIp } from '@/lib/platform/security';
-import { applyPickupStatus } from '@/lib/returns/coletaUber';
+import { applyPickupStatus } from '@/lib/returns/uberPickup';
 import { findOrderByUberDelivery, findOrderByUberReturn } from '@/lib/shipping/repository.server';
 import {
   applyUberStatus,

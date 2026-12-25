@@ -1,13 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { LikeButton } from '@/components/cart/MontarUi';
+import { LikeButton } from '@/components/cart/BuildUi';
 import { SwapNote } from '@/components/cart/SwapNote';
-import { PillowcaseChooser, pillowcaseOptionsFrom } from '@/components/product/FronhaChooser';
+import { PillowcaseChooser, pillowcaseOptionsFrom } from '@/components/product/PillowcaseChooser';
 import { IconClose } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
 import { lineAvailable } from '@/lib/cart/cartLine';
-import { getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import { getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/pillowcaseSwap';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { getStockUrgency } from '@/lib/inventory/stockUrgency';
 import { formatCurrency } from '@/lib/utils/format';

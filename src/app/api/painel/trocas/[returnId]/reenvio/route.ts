@@ -3,7 +3,7 @@ import { randomBytes } from 'crypto';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 
 import { releaseOrderPieces } from '@/lib/inventory/pieces.server';
 import { restockReturnedPackage } from '@/lib/inventory/repository.server';
-import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { staffName } from '@/lib/staff/staffName';

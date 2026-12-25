@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 
 import { sampleDominantColor } from '@/lib/catalog/colorNames';
 import { CATEGORIES, FABRICS, type Size } from '@/lib/catalog/productOptions';
-import { removedVariants } from '@/lib/catalog/variacoesRemovidas';
+import { removedVariants } from '@/lib/catalog/removedVariants';
 import { vibrate } from '@/lib/shared/haptics';
 import { parseBRL, centsToInput } from '@/lib/shared/parseBRL';
 import type { Product } from '@/types';

@@ -2,12 +2,12 @@
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 
-import { PillowcaseChooser, pillowcaseOptionsFrom } from '@/components/product/FronhaChooser';
+import { PillowcaseChooser, pillowcaseOptionsFrom } from '@/components/product/PillowcaseChooser';
 import { SizeMeasures, lineForSize } from '@/components/product/SizeMeasures';
 import { IconX } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 import { MAX_SHARED_QTY } from '@/lib/cart/constants';
-import { getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import { getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/pillowcaseSwap';
 import { FABRIC_LABEL, SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import type { PackageLine } from '@/lib/shipping/packageContents';

@@ -3,10 +3,10 @@ import 'server-only';
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { costsRef } from '@/lib/orders/custosInternos';
-import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
+import { costsRef } from '@/lib/orders/internalCosts';
 import { orderDoc } from '@/lib/orders/repository.server';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
+import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 import { COLLECTIONS } from '@/lib/platform/collections';
 import { clearUberRide } from '@/lib/shipping/uberRideReset';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
 
 import { CountList } from './CountList';
 import { LowStockAlert } from './LowStockAlert';

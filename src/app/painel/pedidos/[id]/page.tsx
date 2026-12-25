@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 
-import { NfeCard } from '@/components/painel/NfeCard';
-import { OrderSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { RegisterReturnModal } from '@/components/painel/RegisterReturnModal';
+import { NfeCard } from '@/components/panel/NfeCard';
+import { OrderSkeleton } from '@/components/panel/PanelAreaSkeletons';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { RegisterReturnModal } from '@/components/panel/RegisterReturnModal';
 import { CopyStatus } from '@/components/ui/CopyStatus';
 import { IconBox } from '@/components/ui/Icon';
 

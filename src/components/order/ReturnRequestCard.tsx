@@ -20,7 +20,7 @@ import {
 import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 import type { Order, ReturnRequest } from '@/types';
 
-import { NewPieces, type Quote, type NewChoice } from './NovasPecas';
+import { NewPieces, type Quote, type NewChoice } from './NewPieces';
 
 type ReturnWithDetails = ReturnRequest & {
   defeito?: boolean;

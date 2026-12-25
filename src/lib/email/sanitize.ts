@@ -11,7 +11,7 @@ const INLINE_IMAGE = /^data:image\/(png|jpe?g|gif|webp|avif|bmp);/i;
  * contornável): só tags e atributos de texto formatado, nada que rode
  * script, abra formulário ou navegue para fora sozinho. É a primeira trava;
  * a segunda é o iframe sem scripts onde o painel mostra o e-mail
- * (components/painel/EmailHtmlFrame).
+ * (components/panel/EmailHtmlFrame).
  *
  * Imagem só a embutida (data:). Imagem de outro site é o "pixel" que avisa
  * quem mandou quando e de onde a equipe abriu, e a CSP do painel já

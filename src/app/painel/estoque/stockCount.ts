@@ -15,7 +15,7 @@ import { useMemo, useRef } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import { notifyStock } from '@/lib/inventory/avisarEstoque';
+import { notifyStock } from '@/lib/inventory/notifyStock';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 
 import type { StockMovements } from './stockMovements';

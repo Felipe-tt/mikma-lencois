@@ -1,7 +1,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 
 import { unitsOfSku } from '@/lib/cart/cartLine';
-import { pillowcaseDisplayName, getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import { pillowcaseDisplayName, getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/pillowcaseSwap';
 import type { CartItem, Product } from '@/types';
 
 import { MAX_SHARED_LINES, MAX_SHARED_QTY, VIEWER_TTL_MS, MEMBERS_MAX, VIEWERS_MAX } from './constants';

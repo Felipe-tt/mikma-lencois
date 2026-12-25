@@ -142,7 +142,7 @@ export function customerCancelReason(timeline: TimelineEntry[] | undefined): str
  * banco. Só sobra nota de texto fixo (ou o motivo do cancelamento escrito
  * pro cliente); estorno vira "Estorno" e evento só de operação some (null).
  * O cliente vê o mesmo histórico que veria com o evento completo, que fica
- * em orders/{id}/interno/custos (lib/orders/timelineInterna.ts).
+ * em orders/{id}/interno/custos (lib/orders/internalTimeline.ts).
  */
 export function entryForOrder(e: TimelineEntry): { status: string; at: string; note?: string } | null {
   const base = { status: e.status, at: e.at };

@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { db } from '@/lib/firebase/db';
-import { notifyStock } from '@/lib/inventory/avisarEstoque';
+import { notifyStock } from '@/lib/inventory/notifyStock';
 import { plural } from '@/lib/shared/plural';
 import { staffActor } from '@/lib/staff/staffActor';
 

@@ -7,7 +7,7 @@ import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { readPii } from '@/lib/platform/piiCrypto';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
-import { notifyCustomer } from '@/lib/returns/avisarCliente';
+import { notifyCustomer } from '@/lib/returns/notifyCustomer';
 import {
   clearReverseShipment,
   getReturnSnap,
@@ -16,12 +16,12 @@ import {
   saveReverseShipment,
 } from '@/lib/returns/repository.server';
 import { getSettings } from '@/lib/settings/settings';
-import { cancelPrePosting, createPrePosting, CorreiosError, senderFrom } from '@/lib/shipping/correiosPrepostagem';
+import { cancelPrePosting, createPrePosting, CorreiosError, senderFrom } from '@/lib/shipping/correiosPrePosting';
 import {
   buildReverseShipment,
   reverseShipmentProblems,
   type ReverseShipmentInfo,
-} from '@/lib/shipping/correiosReversa';
+} from '@/lib/shipping/correiosReverse';
 import { unitWeightKg } from '@/lib/shipping/shippingPricing';
 import type { Order, ReturnRequest } from '@/types';
 

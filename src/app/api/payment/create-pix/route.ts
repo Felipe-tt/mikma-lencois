@@ -11,7 +11,7 @@ import { buildPixPending } from '@/lib/email/orderStatusEmails';
 import { sendEmail, emailEnabled } from '@/lib/email/send';
 import { watchPixFee } from '@/lib/orders/gatewayFeeWatch';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
-import { completePayer, payerFromProfile } from '@/lib/orders/pagador';
+import { completePayer, payerFromProfile } from '@/lib/orders/payer';
 import {
   quoteOrder,
   recentPendingOrder,

@@ -8,8 +8,8 @@ import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { getOpsSnap } from '@/lib/platform/repository.server';
 import { getStoreSettingsSnap } from '@/lib/settings/repository.server';
 import { withStoreDefaults } from '@/lib/settings/storeSettings';
-import { checkCorreiosContract } from '@/lib/shipping/correiosContrato';
-import { senderFrom, senderProblems } from '@/lib/shipping/correiosPrepostagem';
+import { checkCorreiosContract } from '@/lib/shipping/correiosContract';
+import { senderFrom, senderProblems } from '@/lib/shipping/correiosPrePosting';
 import { packageFor } from '@/lib/shipping/shippingPricing';
 import { shippingQuoteCacheStats } from '@/lib/shipping/shippingQuoteCache';
 

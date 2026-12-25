@@ -12,7 +12,7 @@ import {
   listInventoryReserved,
   listPendingOrderItems,
 } from '@/lib/inventory/repository.server';
-import { revalidateStock } from '@/lib/inventory/revalidarEstoque';
+import { revalidateStock } from '@/lib/inventory/revalidateStock';
 import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 
 export const maxDuration = 30;

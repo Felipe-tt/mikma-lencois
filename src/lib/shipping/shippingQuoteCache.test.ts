@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { chooseShipping, type VerifiedCart } from '@/lib/orders/placeOrder';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 
-import { resetCorreiosToken } from './correiosContrato';
+import { resetCorreiosToken } from './correiosContract';
 import { computeShippingOptions } from './shippingPricing';
 import {
   resetShippingQuoteCache,

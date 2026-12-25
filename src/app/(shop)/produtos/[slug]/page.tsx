@@ -4,8 +4,8 @@ import { cacheLife, cacheTag } from 'next/cache';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { BeddingSetBuyBox } from '@/components/product/BeddingSetBuyBox';
 import { BuyBox } from '@/components/product/BuyBox';
-import { BeddingSetBuyBox } from '@/components/product/JogoDeCamaBuyBox';
 import { ProductCarousel } from '@/components/product/ProductCarousel';
 import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductReviews } from '@/components/product/ProductReviews';
@@ -145,7 +145,7 @@ async function getPillowcaseInventory(pillowcaseIds: string[]): Promise<Inventor
  * produto ('use cache', 5 min). generateMetadata e a página usam a mesma
  * entrada. O painel limpa na hora (revalidateTag 'products' ao salvar um
  * produto, 'avaliacoes-<id>' ao moderar uma avaliação) e toda mudança de
- * estoque limpa 'produto-<id>' (lib/inventory/revalidarEstoque.ts).
+ * estoque limpa 'produto-<id>' (lib/inventory/revalidateStock.ts).
  */
 async function getProductPage(id: string) {
   'use cache';
@@ -160,7 +160,7 @@ async function getProductPage(id: string) {
     getPillowcaseOptions(product),
   ]);
   // A página do Jogo de Cama mostra o estoque das fronhas para troca: a
-  // venda de uma fronha também limpa esta entrada (lib/inventory/revalidarEstoque.ts).
+  // venda de uma fronha também limpa esta entrada (lib/inventory/revalidateStock.ts).
   if (pillowcaseOptions.length) cacheTag(...pillowcaseOptions.map(f => `produto-${f.id}`));
   const pillowcaseInventory = await getPillowcaseInventory(pillowcaseOptions.map(f => f.id));
   return {

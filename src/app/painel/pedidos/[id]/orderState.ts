@@ -5,8 +5,8 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { useCopyStatus } from '@/components/ui/CopyStatus';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUberSync } from '@/lib/hooks/useUberSync';
-import { withInternalCosts } from '@/lib/orders/custosInternos';
-import { mergeTimeline } from '@/lib/orders/timelineInterna';
+import { withInternalCosts } from '@/lib/orders/internalCosts';
+import { mergeTimeline } from '@/lib/orders/internalTimeline';
 import type { InternalCosts } from '@/lib/orders/types';
 import type { Order, User } from '@/types';
 

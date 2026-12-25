@@ -6,10 +6,10 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPixExpired } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
-import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
-import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { cancelReplaced, paidReplacement } from '@/lib/orders/replacedOrder';
+import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 
 /**
  * PIX venceu sem pagamento: pedido vai para payment_expired e a reserva de

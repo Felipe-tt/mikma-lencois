@@ -5,7 +5,7 @@ import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, validateBody, tooManyRequests } from '@/lib/platform/security';
-import { calculateExchange } from '@/lib/returns/reenvio';
+import { calculateExchange } from '@/lib/returns/reship';
 import { returnQuoteSchema } from '@/lib/returns/schema';
 import { getSettings } from '@/lib/settings/settings';
 import type { Order } from '@/types';

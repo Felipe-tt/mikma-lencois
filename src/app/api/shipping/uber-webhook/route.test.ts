@@ -27,7 +27,7 @@ vi.mock('@/lib/shipping/uberDeliverySync', () => ({
   markCourierImminent: vi.fn(async () => {}),
 }));
 const applyPickupStatus = vi.fn(async (..._a: unknown[]) => false);
-vi.mock('@/lib/returns/coletaUber', () => ({ applyPickupStatus }));
+vi.mock('@/lib/returns/uberPickup', () => ({ applyPickupStatus }));
 const { POST } = await import('./route');
 
 function hook(body: unknown, { secret = 'seg-prod', signature }: { secret?: string; signature?: string } = {}) {

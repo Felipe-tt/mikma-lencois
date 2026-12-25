@@ -4,8 +4,8 @@ import { collection, onSnapshot, orderBy, query, limit } from 'firebase/firestor
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import { PanelSkeleton } from '@/components/painel/PainelSkeleton';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { PanelSkeleton } from '@/components/panel/PanelSkeleton';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconStar } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';

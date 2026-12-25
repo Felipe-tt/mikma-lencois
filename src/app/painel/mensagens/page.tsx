@@ -1,6 +1,6 @@
 'use client';
-import { MessagesSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { MessagesSkeleton } from '@/components/panel/PanelAreaSkeletons';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
 import { IconMessages, IconAlert } from '@/components/ui/Icon';
 
 import { ConversationList } from './ConversationList';

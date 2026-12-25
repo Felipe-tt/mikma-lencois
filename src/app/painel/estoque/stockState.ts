@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef } from 'react';
 
-import { useSearchShortcut } from '@/components/painel/BuscaAtalho';
+import { useSearchShortcut } from '@/components/panel/SearchShortcut';
 import { useAuth } from '@/components/providers/AuthContext';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useClientValue } from '@/lib/hooks/useClientOnly';

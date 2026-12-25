@@ -1,7 +1,7 @@
 import { adminDb } from '@/lib/firebase/admin';
-import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
-import { costsRef } from '@/lib/orders/custosInternos';
+import { costsRef } from '@/lib/orders/internalCosts';
 import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
 
 /**

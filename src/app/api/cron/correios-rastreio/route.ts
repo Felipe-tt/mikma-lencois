@@ -8,10 +8,10 @@ import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { saveOpsRun } from '@/lib/platform/repository.server';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { notifyCustomer } from '@/lib/returns/avisarCliente';
+import { notifyCustomer } from '@/lib/returns/notifyCustomer';
 import { listApprovedReturns, updateReturn } from '@/lib/returns/repository.server';
-import { deliveredAt, postedAt, trackObjects } from '@/lib/shipping/correiosRastro';
-import type { ReverseShipmentInfo } from '@/lib/shipping/correiosReversa';
+import type { ReverseShipmentInfo } from '@/lib/shipping/correiosReverse';
+import { deliveredAt, postedAt, trackObjects } from '@/lib/shipping/correiosTracking';
 import type { Order, ReturnRequest } from '@/types';
 
 /**

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidateStock: vi.fn() }));
+vi.mock('@/lib/inventory/revalidateStock', () => ({ revalidateStock: vi.fn() }));
 
 const { reads, resetDb, seed } = await import('@/test/fakeFirestore');
 const { checkInventory } = await import('./pieces.server');

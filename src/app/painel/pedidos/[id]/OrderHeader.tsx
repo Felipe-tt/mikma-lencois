@@ -2,7 +2,7 @@ import { formatCurrency, formatWhen as quando } from '@/lib/utils/format';
 
 import { STATUS_LABELS, STATUS_BADGE, STEPS } from './orderLabels';
 import type { OrderPageModel } from './orderModel';
-import { Steps } from './Passos';
+import { Steps } from './Steps';
 
 // Cabeçalho: de quem é, quanto, como vai e em que passo está.
 export function OrderHeader({ f }: { f: OrderPageModel }) {

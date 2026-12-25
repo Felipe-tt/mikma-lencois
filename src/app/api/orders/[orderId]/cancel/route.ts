@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
-import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { cancelOrderByCustomer } from '@/lib/orders/repository.server';
 import { archiveOrderProduct } from '@/lib/payments/abacatepayApi';

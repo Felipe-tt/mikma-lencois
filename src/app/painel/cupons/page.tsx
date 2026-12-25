@@ -3,8 +3,8 @@
 import { collection, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
-import { PanelSkeleton } from '@/components/painel/PainelSkeleton';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { PanelSkeleton } from '@/components/panel/PanelSkeleton';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { Field } from '@/components/ui/Field';

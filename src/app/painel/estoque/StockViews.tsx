@@ -1,6 +1,6 @@
-import { StockMap } from '@/components/painel/estoque/MapaEstoque';
-import { InventoryAuditPanel } from '@/components/painel/InventoryAuditPanel';
-import { NewSaleSheet } from '@/components/painel/NovaVendaSheet';
+import { InventoryAuditPanel } from '@/components/panel/InventoryAuditPanel';
+import { NewSaleSheet } from '@/components/panel/NewSaleSheet';
+import { StockMap } from '@/components/panel/stock/StockMap';
 
 import type { StockModel } from './stockModel';
 

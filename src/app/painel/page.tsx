@@ -3,14 +3,14 @@ import { collection, query, orderBy, limit, where, onSnapshot, Timestamp } from 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import { HomeSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { PanelPushOptIn } from '@/components/painel/PainelPushOptIn';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { SalesPanel } from '@/components/painel/vendas/PainelVendas';
+import { HomeSkeleton } from '@/components/panel/PanelAreaSkeletons';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { PanelPushOptIn } from '@/components/panel/PanelPushOptIn';
+import { SalesPanel } from '@/components/panel/sales/SalesPanel';
 import { useAuth } from '@/components/providers/AuthContext';
 import { IconBox, IconMoney, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
-import { PAID_STATUSES, salesTodayAndMonth } from '@/lib/orders/relatorio';
+import { PAID_STATUSES, salesTodayAndMonth } from '@/lib/orders/report';
 import { dayBr, formatCurrency, formatWhen, monthStartBr } from '@/lib/utils/format';
 import type { Order } from '@/types';
 

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 
 import { PasskeyManager } from '@/components/auth/PasskeyManager';
-import { TotpSetup } from '@/components/painel/TotpSetup';
+import { TotpSetup } from '@/components/panel/TotpSetup';
 import { auth } from '@/lib/firebase/client';
 import { hasSecondFactor, type MfaClaims } from '@/lib/staff/staffMfa';
 

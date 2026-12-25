@@ -13,9 +13,9 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { notifyCustomerDeliveryStatus } from '@/lib/email/deliveryStatusEmail';
 import { adminDb } from '@/lib/firebase/admin';
-import { withInternalCosts, costsRef } from '@/lib/orders/custosInternos';
-import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
+import { withInternalCosts, costsRef } from '@/lib/orders/internalCosts';
 import type { InternalCosts } from '@/lib/orders/types';
+import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
@@ -729,7 +729,7 @@ export async function reconcileUberFees(orderRef: DocRef): Promise<void> {
       ) {
         return false;
       }
-      // Custos ficam fora do pedido, que o cliente lê (lib/orders/custosInternos.ts).
+      // Custos ficam fora do pedido, que o cliente lê (lib/orders/internalCosts.ts).
       tx.set(costsDocRef, update, { merge: true });
       return true;
     });

@@ -8,7 +8,7 @@ import { isGuestToken } from '@/lib/auth/guestAccess';
 import { adminDb } from '@/lib/firebase/admin';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
-import { payerFromProfile, type Payer } from '@/lib/orders/pagador';
+import { payerFromProfile, type Payer } from '@/lib/orders/payer';
 import {
   quoteOrder,
   recentPendingOrder,

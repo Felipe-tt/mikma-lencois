@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 
-import { resetCorreiosToken } from './correiosContrato';
+import { resetCorreiosToken } from './correiosContract';
 import { assignRelativeTags, computeShippingOptions, packageFor, unitWeightKg } from './shippingPricing';
 import { resetShippingQuoteCache } from './shippingQuoteCache';
 import type { ShippingOption } from './types';

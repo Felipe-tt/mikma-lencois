@@ -1,5 +1,5 @@
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { paidOutside } from '@/lib/orders/custosInternos';
+import { paidOutside } from '@/lib/orders/internalCosts';
 import { callApi } from '@/lib/platform/callApi';
 import { carrierNameVendor, isManualDispatch } from '@/lib/shipping/carriers';
 import { formatCurrency } from '@/lib/utils/format';

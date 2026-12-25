@@ -6,8 +6,7 @@ import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
-import { notifyCustomer } from '@/lib/returns/avisarCliente';
-import { pickupCosts } from '@/lib/returns/custosTroca';
+import { notifyCustomer } from '@/lib/returns/notifyCustomer';
 import {
   clearUberPickup,
   pickupWithReturnCosts,
@@ -16,6 +15,7 @@ import {
   releasePickupLock,
   saveUberPickup,
 } from '@/lib/returns/repository.server';
+import { pickupCosts } from '@/lib/returns/returnCosts';
 import type { UberPickup } from '@/lib/returns/returnSteps';
 import { getSettings } from '@/lib/settings/settings';
 import { onlyDigits, toE164Phone } from '@/lib/shared/masks';
@@ -40,7 +40,7 @@ import type { Order, ReturnRequest } from '@/types';
  * DELETE: cancela, antes de o entregador pegar o pacote.
  * O andamento chega pelo webhook da Uber (uber-webhook), como na entrega.
  * Valor da corrida e modo de teste ficam em returns/{id}/interno/custos
- * (lib/returns/custosTroca.ts), que o cliente não lê.
+ * (lib/returns/returnCosts.ts), que o cliente não lê.
  */
 type Coleta = UberPickup & { sandbox?: boolean; feeCents?: number; status?: string };
 type ReturnDoc = ReturnRequest & {

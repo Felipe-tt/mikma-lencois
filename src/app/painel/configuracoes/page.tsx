@@ -1,18 +1,18 @@
 'use client';
 import React from 'react';
 
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { CARD_ICON_MAP } from '@/components/painel/settings/SettingsFields';
-import { TeamPanel } from '@/components/painel/settings/TeamPanel';
+import { PanelErrorState } from '@/components/panel/PanelErrorState';
+import { CARD_ICON_MAP } from '@/components/panel/settings/SettingsFields';
+import { TeamPanel } from '@/components/panel/settings/TeamPanel';
 
-import { DeliveryTab } from './EntregaTab';
+import { DeliveryTab } from './DeliveryTab';
 import { FiscalTab } from './FiscalTab';
-import { StoreTab } from './LojaTab';
-import { ProductTab } from './ProdutoTab';
+import { ProductTab } from './ProductTab';
 import { SaveBar } from './SaveBar';
 import { useSettingsForm } from './settingsForm';
 import { SettingsPreviews } from './SettingsPreviews';
-import { StorefrontTab } from './VitrineTab';
+import { StorefrontTab } from './StorefrontTab';
+import { StoreTab } from './StoreTab';
 
 export default function SettingsPage() {
   const {

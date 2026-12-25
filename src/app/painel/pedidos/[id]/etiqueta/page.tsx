@@ -4,7 +4,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 
-import { SwappedPillowcase } from '@/components/painel/FronhaTrocada';
+import { SwappedPillowcase } from '@/components/panel/SwappedPillowcase';
 import { IconArrowRight, IconPrint } from '@/components/ui/Icon';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { auth } from '@/lib/firebase/client';

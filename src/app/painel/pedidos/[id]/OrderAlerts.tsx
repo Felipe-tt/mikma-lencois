@@ -1,9 +1,9 @@
 import Link from 'next/link';
 
-import { RefundedMoney } from '@/components/painel/DinheiroDevolvido';
-import { ReturnInvoices } from '@/components/painel/NotasDevolucao';
-import { RiskCard } from '@/components/painel/RiskCard';
-import { paidOutside } from '@/lib/orders/custosInternos';
+import { RefundedMoney } from '@/components/panel/RefundedMoney';
+import { ReturnInvoices } from '@/components/panel/ReturnInvoices';
+import { RiskCard } from '@/components/panel/RiskCard';
+import { paidOutside } from '@/lib/orders/internalCosts';
 
 import { formatDateTime } from './orderLabels';
 import type { OrderPageModel } from './orderModel';

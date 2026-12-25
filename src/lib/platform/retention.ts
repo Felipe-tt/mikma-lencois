@@ -8,7 +8,7 @@ import { DRAFT_IMAGE_PATH_RE } from '@/lib/catalog/catalogDraft';
 import { deleteConversation } from '@/lib/email/deleteConversation';
 import { piiPatch } from '@/lib/platform/piiCrypto';
 import type { StoredFiles } from '@/lib/platform/storageFiles';
-import { returnCostsRef } from '@/lib/returns/custosTroca';
+import { returnCostsRef } from '@/lib/returns/returnCosts';
 
 /**
  * Prazos de retenção (LGPD), os mesmos da Política de Privacidade:
@@ -359,7 +359,7 @@ export async function runRetention(
     const photos = (t.get('fotos') as unknown[] | undefined) ?? [];
     await Promise.all(photos.filter((f): f is string => typeof f === 'string').map(f => files.deletePath(f)));
     await t.ref.delete();
-    // Custo da coleta pela Uber (lib/returns/custosTroca.ts) sai junto.
+    // Custo da coleta pela Uber (lib/returns/returnCosts.ts) sai junto.
     await returnCostsRef(t.ref).delete();
     r.returnsDeleted++;
   }

@@ -25,7 +25,7 @@ vi.mock('@/lib/platform/piiCrypto', () => ({
 }));
 // O piso de tempo da resposta é conferido pelas chamadas (sem esperar de verdade).
 const waitMinimumResponse = vi.fn(async (_started: number, _ms: number) => {});
-vi.mock('@/lib/platform/respostaMinima', () => ({ waitMinimumResponse }));
+vi.mock('@/lib/platform/minimumResponse', () => ({ waitMinimumResponse }));
 process.env.PII_ENCRYPTION_KEY = 'chave-de-teste';
 
 const { GET, PUT, CPF_CHANGE_MIN_MS } = await import('./route');

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 
 import { customerCancelReason, customerTimeline, entryForOrder } from '@/lib/orders/customerTimeline';
-import { withInternalCosts, paidOutside } from '@/lib/orders/custosInternos';
-import { mergeTimeline, type TimelineEvent } from '@/lib/orders/timelineInterna';
+import { withInternalCosts, paidOutside } from '@/lib/orders/internalCosts';
+import { mergeTimeline, type TimelineEvent } from '@/lib/orders/internalTimeline';
 import type { InternalCosts } from '@/lib/orders/types';
 
 import { DELETE, publicEvent as copia, migrateOrder, isUnchanged } from './order-internal-costs.mjs';

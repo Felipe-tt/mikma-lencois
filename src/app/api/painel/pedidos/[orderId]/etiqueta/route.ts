@@ -4,8 +4,8 @@ import { NextResponse } from 'next/server';
 
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
-import { generateLabel, loadOrder } from '@/lib/shipping/correiosEtiqueta';
-import { cancelPrePosting, CorreiosError, labelPdf } from '@/lib/shipping/correiosPrepostagem';
+import { generateLabel, loadOrder } from '@/lib/shipping/correiosLabel';
+import { cancelPrePosting, CorreiosError, labelPdf } from '@/lib/shipping/correiosPrePosting';
 import { labelSchema } from '@/lib/shipping/schema';
 
 /**

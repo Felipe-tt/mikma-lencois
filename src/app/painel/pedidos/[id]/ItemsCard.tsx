@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
-import { SwappedPillowcase } from '@/components/painel/FronhaTrocada';
-import { PackagePieces } from '@/components/painel/PecasDoPacote';
+import { PackagePieces } from '@/components/panel/PackagePieces';
+import { SwappedPillowcase } from '@/components/panel/SwappedPillowcase';
 import { Card } from '@/components/ui/Card';
 import { IconProducts, IconPrint } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';

@@ -2,7 +2,7 @@ import { FieldValue, type Transaction } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
-import { cpfOwners } from '@/lib/orders/cpfDono';
+import { cpfOwners } from '@/lib/orders/cpfOwner';
 import { unitsOf } from '@/lib/orders/reservedUnits';
 
 /**
@@ -34,7 +34,7 @@ interface PendingUnits {
  * excludeOrderId: o pedido que está sendo reativado (regenerate-pix).
  * Sem tx: só a conferência prévia (fora da transação, sem trava).
  *
- * A conta dona do CPF (lib/orders/cpfDono.ts) conta só os próprios
+ * A conta dona do CPF (lib/orders/cpfOwner.ts) conta só os próprios
  * pedidos: os de outras contas com o mesmo CPF não a travam. Sem isso,
  * quem sabia o CPF dela gravava no próprio perfil e abria pedidos sem
  * pagar até o teto, e a dona ficava sem comprar por 48h. As outras contas

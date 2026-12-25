@@ -16,10 +16,10 @@ const db = vi.hoisted(() => ({
 
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
 vi.mock('@/lib/orders/couponUsage', () => ({ ORDER_CPF_FIELD: 'cpfHash', moveCouponUsage: vi.fn(async () => {}) }));
-// Dono do CPF (lib/orders/cpfDono.ts): testado à parte; aqui só a decisão.
+// Dono do CPF (lib/orders/cpfOwner.ts): testado à parte; aqui só a decisão.
 const cpfInOtherAccount = vi.fn(async (_cpf: string, _uid: string) => false);
 const moveCpfOwner = vi.fn(async (_h: string, _from: string, _to: string) => {});
-vi.mock('@/lib/orders/cpfDono', () => ({ cpfInOtherAccount, moveCpfOwner }));
+vi.mock('@/lib/orders/cpfOwner', () => ({ cpfInOtherAccount, moveCpfOwner }));
 vi.mock('@/lib/firebase/admin', () => {
   const tokens: Record<string, unknown> = {
     conta: { uid: 'conta', email: 'ana@exemplo.com', email_verified: true, firebase: { sign_in_provider: 'password' } },

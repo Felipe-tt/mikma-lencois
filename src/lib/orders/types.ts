@@ -21,7 +21,7 @@ export interface InternalCosts {
   uberCanceledRides?: NonNullable<Delivery['uberCanceledRides']>;
   uberRefundRequests?: NonNullable<Delivery['uberRefundRequests']>;
   uberRefunds?: NonNullable<Delivery['uberRefunds']>;
-  /** Eventos do histórico com as notas da equipe (lib/orders/gravarTimeline.ts). */
+  /** Eventos do histórico com as notas da equipe (lib/orders/writeTimeline.ts). */
   timeline?: Array<{ status: string; at: string; note?: string }>;
   /** Pagamento marcado por fora: quem marcou e a observação. */
   confirmedManuallyBy?: string;

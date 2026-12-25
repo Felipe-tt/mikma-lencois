@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { CancelCard } from '@/components/order/DesistirCard';
+import { CancelCard } from '@/components/order/CancelCard';
 import { ReturnRequestCard } from '@/components/order/ReturnRequestCard';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { IconArrowRight, IconArrowRightShort } from '@/components/ui/Icon';

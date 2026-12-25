@@ -16,7 +16,7 @@ import { getUserSnap } from '@/lib/auth/repository.server';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildDelivered } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
-import { withInternalCosts } from '@/lib/orders/custosInternos';
+import { withInternalCosts } from '@/lib/orders/internalCosts';
 import { getOrderSnap } from '@/lib/orders/repository.server';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import type { InternalCosts } from '@/lib/orders/types';
@@ -222,7 +222,7 @@ export async function POST(req: NextRequest) {
       // que o cliente pagou: com frete grátis o cobrado é 0 e todo despacho
       // pedia confirmação de "custo acima do frete", mesmo sem a Uber ter
       // subido o preço. O frete grátis já é limitado pelo caixa de frete.
-      // Custo fica no documento de custos (lib/orders/custosInternos.ts);
+      // Custo fica no documento de custos (lib/orders/internalCosts.ts);
       // pedido antigo ainda o tem no próprio pedido.
       const costs = (await getOrderInternalCostsSnap(orderId)).data() as InternalCosts | undefined;
       const chargedCents = withInternalCosts(order.delivery, costs).realPriceCents ?? order.delivery?.priceCents ?? 0;

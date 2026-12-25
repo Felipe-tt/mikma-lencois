@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
-import { notifyCustomer, statusNotice } from '@/lib/returns/avisarCliente';
+import { notifyCustomer, statusNotice } from '@/lib/returns/notifyCustomer';
 import { getReturnSnap } from '@/lib/returns/repository.server';
 
 /**

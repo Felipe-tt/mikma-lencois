@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { readCode } from '@/lib/inventory/pecas';
+import { readCode } from '@/lib/inventory/pieceCodes';
 
 export const skuSchema = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/);
 

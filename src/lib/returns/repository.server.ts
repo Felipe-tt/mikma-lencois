@@ -4,16 +4,16 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
-import { costsRef } from '@/lib/orders/custosInternos';
-import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
+import { costsRef } from '@/lib/orders/internalCosts';
 import { orderDoc } from '@/lib/orders/repository.server';
+import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 import { COLLECTIONS } from '@/lib/platform/collections';
-import { pickupWithCosts, returnCostsRef } from '@/lib/returns/custosTroca';
-import { abacateCharge, previousFullRefund, orderCap, refundAmount, type RefundOrder } from '@/lib/returns/estorno';
-import { exchangePaidCredit, type ReshipShipping } from '@/lib/returns/reenvio';
+import { abacateCharge, previousFullRefund, orderCap, refundAmount, type RefundOrder } from '@/lib/returns/refund';
+import { exchangePaidCredit, type ReshipShipping } from '@/lib/returns/reship';
+import { pickupWithCosts, returnCostsRef } from '@/lib/returns/returnCosts';
 import type { UberPickup } from '@/lib/returns/returnSteps';
 import type { ReturnCosts } from '@/lib/returns/types';
-import type { ReverseShipmentInfo } from '@/lib/shipping/correiosReversa';
+import type { ReverseShipmentInfo } from '@/lib/shipping/correiosReverse';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order, OrderItem, ReturnRequest } from '@/types';
 
@@ -314,7 +314,7 @@ export function createReplacementOrder(returnId: string, orderId: string, now: s
     const f = t.freteNovo;
     const short = t.orderId.slice(-8).toUpperCase();
     // Quanto das peças devolvidas o cliente pagou de verdade: numa troca
-    // desta peça depois, conta como pago (lib/returns/reenvio.ts).
+    // desta peça depois, conta como pago (lib/returns/reship.ts).
     const returnedCents = (t.items ?? []).reduce(
       (s, i) => s + (original.items?.find(b => b.sku === i.sku)?.unitPrice ?? 0) * i.quantity,
       0,
@@ -358,7 +358,7 @@ export function createReplacementOrder(returnId: string, orderId: string, now: s
       createdAt: now,
       updatedAt: now,
     });
-    // Custo real do frete: fora do pedido, que o cliente lê (lib/orders/custosInternos.ts).
+    // Custo real do frete: fora do pedido, que o cliente lê (lib/orders/internalCosts.ts).
     tx.set(costsRef(orderRef), { realPriceCents: f.realPriceCents });
     tx.update(retRef, { reenvioOrderId: orderId, updatedAt: FieldValue.serverTimestamp() });
     return { criado: orderId, saldo: balance, short, items } as const;

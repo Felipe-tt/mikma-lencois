@@ -1,4 +1,4 @@
-import { paidOutside } from '@/lib/orders/custosInternos';
+import { paidOutside } from '@/lib/orders/internalCosts';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { formatDateTime } from './orderLabels';

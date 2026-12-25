@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-import { SnowDrift, CrossStitch } from '@/components/christmas/NatalDecor';
+import { SnowDrift, CrossStitch } from '@/components/christmas/ChristmasDecor';
 import { CookiePreferencesButton } from '@/components/layout/CookiePreferencesButton';
 import { CurrentYear } from '@/components/layout/CurrentYear';
 import { FooterByRoute } from '@/components/layout/FooterByRoute';

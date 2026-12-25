@@ -23,7 +23,7 @@ vi.mock('@/lib/validation/password', async orig => ({
 vi.mock('@/lib/auth/authStamp', () => ({ saveAuthStamp: async () => undefined }));
 vi.mock('@/lib/auth/loginTicket', () => ({ issueLoginTicket: async () => 'ticket-novo' }));
 const waitMinimumResponse = vi.fn(async (_started: number, _ms: number) => {});
-vi.mock('@/lib/platform/respostaMinima', () => ({ waitMinimumResponse }));
+vi.mock('@/lib/platform/minimumResponse', () => ({ waitMinimumResponse }));
 
 const { POST } = await import('./route');
 const { cpfBlindIndex } = await import('@/lib/platform/piiCrypto');

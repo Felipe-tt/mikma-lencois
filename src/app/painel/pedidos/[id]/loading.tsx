@@ -1,4 +1,4 @@
-import { OrderSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { OrderSkeleton } from '@/components/panel/PanelAreaSkeletons';
 
 export default function Loading() {
   return <OrderSkeleton />;

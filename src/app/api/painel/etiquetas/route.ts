@@ -2,8 +2,8 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
-import { generateLabel, loadOrder } from '@/lib/shipping/correiosEtiqueta';
-import { CorreiosError, labelPdf } from '@/lib/shipping/correiosPrepostagem';
+import { generateLabel, loadOrder } from '@/lib/shipping/correiosLabel';
+import { CorreiosError, labelPdf } from '@/lib/shipping/correiosPrePosting';
 import { MAX_LABELS as MAX, labelOrderIdSchema, labelBatchSchema } from '@/lib/shipping/schema';
 
 /**

@@ -1,6 +1,6 @@
 /**
  * Documento do iframe onde o painel mostra o HTML de um e-mail recebido
- * (components/painel/EmailHtmlFrame).
+ * (components/panel/EmailHtmlFrame).
  *
  * O HTML já chega limpo (lib/email/sanitize). O iframe é a segunda trava:
  * sem allow-scripts, nada roda lá dentro mesmo que algum truque passe pela

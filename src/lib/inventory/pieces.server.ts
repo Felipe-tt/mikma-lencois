@@ -5,12 +5,18 @@ import { FieldValue, type DocumentReference, type Transaction } from 'firebase-a
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { adminDb } from '@/lib/firebase/admin';
 import { orderStockLines } from '@/lib/inventory/orderStockLines';
-import { lostPiecesDeduction, EXIT_REASON_LABEL, newCode, type ExitReason, type Piece } from '@/lib/inventory/pecas';
-import { revalidateStock } from '@/lib/inventory/revalidarEstoque';
+import {
+  lostPiecesDeduction,
+  EXIT_REASON_LABEL,
+  newCode,
+  type ExitReason,
+  type Piece,
+} from '@/lib/inventory/pieceCodes';
+import { revalidateStock } from '@/lib/inventory/revalidateStock';
 import { plural } from '@/lib/shared/plural';
 
 /**
- * Operações das peças etiquetadas (ver lib/inventory/pecas.ts). Cada uma roda numa
+ * Operações das peças etiquetadas (ver lib/inventory/pieceCodes.ts). Cada uma roda numa
  * transação junto com o `inventory`: a peça muda de status e o número do
  * estoque anda junto, com a linha no histórico.
  */

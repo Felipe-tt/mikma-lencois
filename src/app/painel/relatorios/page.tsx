@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { IconMoney, IconBox, IconReceipt, IconTrophy, IconTruck, IconReports, IconAlert } from '@/components/ui/Icon';
-import { fetchPaidOrders } from '@/lib/orders/pedidosPagos';
+import { fetchPaidOrders } from '@/lib/orders/paidOrders';
 import { refundedCents } from '@/lib/orders/refunded';
 import {
   csvCell,
@@ -14,7 +14,7 @@ import {
   salesSummary,
   type ReportPeriod,
   type SalesSummary,
-} from '@/lib/orders/relatorio';
+} from '@/lib/orders/report';
 import { downloadBlob } from '@/lib/shared/download';
 import { centsToInput } from '@/lib/shared/parseBRL';
 import { plural } from '@/lib/shared/plural';

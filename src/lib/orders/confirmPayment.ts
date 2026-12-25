@@ -7,14 +7,14 @@ import { buildConfirmed } from '@/lib/email/orderStatusEmails';
 import { sendEmail } from '@/lib/email/send';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { orderStockLines } from '@/lib/inventory/orderStockLines';
-import { revalidateOrderStock } from '@/lib/inventory/revalidarEstoque';
+import { revalidateOrderStock } from '@/lib/inventory/revalidateStock';
 import { orderStockLog } from '@/lib/inventory/stockHistory';
 import { autoIssueNfe } from '@/lib/nfe/service';
-import { cpfOwnerRef, writeOwnerInTx } from '@/lib/orders/cpfDono';
-import { costsRef, paidOutside } from '@/lib/orders/custosInternos';
-import { timelineOnOrder } from '@/lib/orders/gravarTimeline';
+import { cpfOwnerRef, writeOwnerInTx } from '@/lib/orders/cpfOwner';
+import { costsRef, paidOutside } from '@/lib/orders/internalCosts';
 import { cancelOrdersReplacedBy } from '@/lib/orders/replacedOrder';
 import { storeOrderRisk } from '@/lib/orders/risk';
+import { timelineOnOrder } from '@/lib/orders/writeTimeline';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { recordShippingCollected } from '@/lib/shipping/shippingLedger';
@@ -188,7 +188,7 @@ export async function confirmOrderPaid(
       const invRefs = lines.map(line => adminDb.collection('inventory').doc(line.sku));
       const invSnaps = invRefs.length > 0 ? await tx.getAll(...invRefs) : [];
       // Primeiro pedido pago com este CPF: a conta vira a dona dele
-      // (lib/orders/cpfDono.ts). Lido aqui, antes das escritas.
+      // (lib/orders/cpfOwner.ts). Lido aqui, antes das escritas.
       // cpfHash: o mesmo campo de ORDER_CPF_FIELD (couponUsage.ts).
       const cpfHash = typeof data.cpfHash === 'string' && data.cpfHash ? data.cpfHash : null;
       const buyer = typeof data.userId === 'string' && data.userId ? data.userId : null;
