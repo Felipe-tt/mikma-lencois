@@ -18,7 +18,7 @@ export const CARD_FEE_INSTALLMENTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as 
 type CardPctKey = `abacateFeeCardPct${(typeof CARD_FEE_INSTALLMENTS)[number]}x`;
 export const cardPctKey = (n: number) => `abacateFeeCardPct${n}x` as CardPctKey;
 
-type GatewayFeeSettings = {
+export type GatewayFeeSettings = {
   abacateFeePixCents: number;
   abacateFeePixInPrice: boolean;
   abacateFeeCardFixedCents: number;

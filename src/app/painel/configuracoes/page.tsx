@@ -963,7 +963,7 @@ export default function ConfiguracoesPage() {
                 ).map(([value, label]) => {
                   const on = (settings.sitePriceRounding ?? 'exato') === value;
                   const example = sitePriceCents(9900, {
-                    ...siteRuleFrom(settings as unknown as Record<string, unknown>),
+                    ...siteRuleFrom(settings),
                     rounding: value,
                   });
                   return (

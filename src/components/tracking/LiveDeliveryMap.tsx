@@ -1,6 +1,7 @@
 'use client';
 import type { Map as MlMap, Marker as MlMarker, StyleSpecification, GeoJSONSource } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
+
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 type Ml = typeof import('maplibre-gl');

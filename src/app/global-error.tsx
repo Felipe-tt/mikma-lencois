@@ -1,6 +1,7 @@
 'use client';
 import { ErrorScreen } from '@/components/ErrorScreen';
 import { fontSans, fontDisplay } from '@/lib/fonts';
+
 import './globals.css';
 
 // Só chega aqui erro do layout raiz: os da loja e do painel param no

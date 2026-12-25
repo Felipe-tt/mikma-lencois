@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
 import { useEffect, useRef, useState, ViewTransition } from 'react';
+
 import 'photoswipe/style.css';
 
 // productId: liga a foto grande à foto do cartão do produto (transição).

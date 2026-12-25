@@ -210,7 +210,7 @@ export interface Order {
     courierLat?: number; // Posição ao vivo do entregador (atualizada a cada courier_update)
     courierLng?: number;
     courierLocationAt?: string; // ISO, quando essa posição foi recebida
-    routePoints?: Array<{ lat: number; lng: number }>; // rota loja→cliente (calculada 1x quando o motoboy é atribuído)
+    routePoints?: Array<{ lat: number; lng: number }>; // rota da loja até o cliente (calculada 1x quando o motoboy é atribuído)
     pickupPoint?: { lat: number; lng: number }; // onde a Uber coleta (loja)
     dropoffPoint?: { lat: number; lng: number }; // onde a Uber entrega (cliente)
     courierCar?: string; // marca e modelo ("Toyota Prius")

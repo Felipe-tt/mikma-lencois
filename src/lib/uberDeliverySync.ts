@@ -35,8 +35,8 @@ const STATUS_MAP: Record<string, string> = {
   pickup_complete: 'shipped', // entregador saiu com o pacote
   dropoff: 'shipped', // entregador a caminho do cliente
   delivered: 'delivered',
-  canceled: 'preparing', // cancelado → volta para "preparando"
-  returned: 'preparing', // devolvido → volta para "preparando"
+  canceled: 'preparing', // cancelado: volta para "preparando"
+  returned: 'preparing', // devolvido: volta para "preparando"
 };
 
 const STATUS_NOTE: Record<string, string> = {

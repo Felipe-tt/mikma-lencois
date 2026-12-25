@@ -8,8 +8,6 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { getFirestore } from 'firebase-admin/firestore';
 import type { Messaging } from 'firebase-admin/messaging';
 import { getMessaging } from 'firebase-admin/messaging';
-
-// Storage admin
 import { getStorage as getAdminStorage } from 'firebase-admin/storage';
 
 import { envPrivateKey } from './signer';

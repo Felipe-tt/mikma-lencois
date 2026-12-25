@@ -1,18 +1,17 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import { startTransition, useEffect, useRef, useState, ViewTransition } from 'react';
 
 import { ProductCard } from '@/components/product/ProductCard';
 import { BackLink } from '@/components/ui/BackLink';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Rolling } from '@/components/ui/Rolling';
-import './favoritos.css';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { setReturnTo } from '@/lib/auth/returnTo';
-
-import { useRouter } from 'next/navigation';
-
 import { useWishlist } from '@/lib/hooks/useWishlist';
 import type { Product } from '@/types';
+
+import './favoritos.css';
 
 export default function FavoritosPage() {
   const { user, loading } = useAuth();

@@ -1,14 +1,3 @@
-import { createHmac, timingSafeEqual } from 'crypto';
-
-import { FieldValue } from 'firebase-admin/firestore';
-import type { NextRequest } from 'next/server';
-import { NextResponse } from 'next/server';
-
-import { readBodyBytes } from '@/lib/body';
-import { adminDb } from '@/lib/firebase/admin';
-import { rateLimitRetryAfter, rateLimit } from '@/lib/rateLimit';
-import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
-import { tooManyRequests, getClientIp } from '@/lib/security';
 /**
  * POST /api/shipping/uber-webhook
  * Recebe eventos do Uber Direct e sincroniza o pedido no Firestore.
@@ -24,6 +13,17 @@ import { tooManyRequests, getClientIp } from '@/lib/security';
  * do Uber e atualize a env var no Cloud Run.
  */
 
+import { createHmac, timingSafeEqual } from 'crypto';
+
+import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { readBodyBytes } from '@/lib/body';
+import { adminDb } from '@/lib/firebase/admin';
+import { rateLimitRetryAfter, rateLimit } from '@/lib/rateLimit';
+import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
+import { tooManyRequests, getClientIp } from '@/lib/security';
 import { uberDirectWebhookSecret, uberPincode, uberReturnId } from '@/lib/uber-direct';
 import {
   applyUberStatus,
