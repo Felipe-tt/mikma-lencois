@@ -1,0 +1,134 @@
+import { useMemo, useState, useRef } from 'react';
+
+import { useBuscaAtalho } from '@/components/painel/BuscaAtalho';
+import { useAuth } from '@/components/providers/AuthContext';
+import { variantLabel } from '@/lib/catalog/variantLabel';
+import { useClientValue } from '@/lib/hooks/useClientOnly';
+import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
+import { writeLocal } from '@/lib/platform/safeStorage';
+import { foldText } from '@/lib/shared/text';
+
+import { type InventoryItem, VISAO_KEY, type Principal, lerVisao } from './stockShared';
+
+// Itens, busca, visão escolhida, filtros, aviso de baixo e grupos por produto.
+export function useStockState() {
+  const { user } = useAuth();
+  const { items, loading, loadError } = useInventoryItems<InventoryItem>('estoque');
+  const [search, setSearch] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  useBuscaAtalho(searchRef);
+  const [mode, setMode] = useState<'dia' | 'contagem'>('dia');
+  const visaoSalva = useClientValue(lerVisao, 'mapa');
+  const [visaoEscolhida, setVisaoEscolhida] = useState<Principal | null>(null);
+  const principal = visaoEscolhida ?? visaoSalva;
+  const [emLista, setEmLista] = useState(false);
+  const subview: Principal | 'lista' = emLista ? 'lista' : principal;
+  function setSubview(v: Principal | 'lista') {
+    if (v === 'lista') {
+      setEmLista(true);
+      return;
+    }
+    setEmLista(false);
+    setVisaoEscolhida(v);
+    writeLocal(VISAO_KEY, v);
+  }
+
+  // Modo dia-a-dia: qual item tem um formulário de ação aberto
+  const [actionFor, setActionFor] = useState<{ id: string; kind: 'venda' | 'entrada' | 'correcao' } | null>(null);
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [thresholdDraft, setThresholdDraft] = useState<Record<string, number>>({});
+  const [onlyLow, setOnlyLow] = useState(false);
+
+  // Modo contagem geral
+  const [countDraft, setCountDraft] = useState<Record<string, number>>({});
+  const [savingCount, setSavingCount] = useState(false);
+
+  const [toast, setToast] = useState<{ msg: string; onUndo?: () => void } | null>(null);
+
+  function showToast(msg: string, onUndo?: () => void) {
+    // Um objeto novo por aviso: duas vendas seguidas têm o mesmo texto e,
+    // comparando só o texto, a contagem da primeira fechava a segunda.
+    setToast({ msg, onUndo });
+  }
+
+  const available = (item: InventoryItem) => item.quantity - item.reserved;
+  const isLow = (item: InventoryItem) => available(item) <= item.lowStockThreshold;
+  const filtered = items
+    .filter(i => {
+      if (!search) return true;
+      const q = foldText(search);
+      return (
+        foldText(i.productName || '').includes(q) ||
+        foldText(variantLabel(i.variant)).includes(q) ||
+        foldText(i.sku || '').includes(q)
+      );
+    })
+    .filter(i => !onlyLow || isLow(i));
+  const lowCount = items.filter(isLow).length;
+  const lowItems = items.filter(isLow);
+  const lowProductNames = Array.from(new Set(lowItems.map(i => i.productName || i.productId)));
+  const lowNames =
+    lowProductNames.slice(0, 2).join(', ') +
+    (lowProductNames.length > 2 ? ` e mais ${lowProductNames.length - 2}` : '');
+
+  // Agrupa por produto (uma linha de várias variações fica muito mais fácil de escanear assim)
+  const groups = useMemo(() => {
+    const map = new Map<string, InventoryItem[]>();
+    for (const item of filtered) {
+      const key = item.productId || item.productName || item.id;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(item);
+    }
+    return Array.from(map.entries())
+      .map(([productId, list]) => ({ productId, productName: list[0]?.productName || productId, list }))
+      .sort((a, b) => a.productName.localeCompare(b.productName));
+  }, [filtered]);
+
+  return {
+    user,
+    items,
+    loading,
+    loadError,
+    search,
+    setSearch,
+    searchRef,
+    mode,
+    setMode,
+    visaoSalva,
+    visaoEscolhida,
+    setVisaoEscolhida,
+    principal,
+    emLista,
+    setEmLista,
+    subview,
+    setSubview,
+    actionFor,
+    setActionFor,
+    submittingId,
+    setSubmittingId,
+    expandedId,
+    setExpandedId,
+    thresholdDraft,
+    setThresholdDraft,
+    onlyLow,
+    setOnlyLow,
+    countDraft,
+    setCountDraft,
+    savingCount,
+    setSavingCount,
+    toast,
+    setToast,
+    showToast,
+    available,
+    isLow,
+    filtered,
+    lowCount,
+    lowItems,
+    lowProductNames,
+    lowNames,
+    groups,
+  };
+}
+
+export type StockState = ReturnType<typeof useStockState>;

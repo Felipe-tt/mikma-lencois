@@ -1,0 +1,38 @@
+import { IconAlert } from '@/components/ui/Icon';
+
+import type { StockModel } from './stockModel';
+
+// Aviso de estoque baixo antes da grade, com o atalho para a lista.
+export function LowStockAlert({ f }: { f: StockModel }) {
+  const { mode, subview, setSubview, onlyLow, setOnlyLow, lowCount, lowNames } = f;
+  return (
+    <>
+      {/* Aviso de estoque baixo ANTES da grade, com os nomes e um atalho pra
+          lista filtrada: antes ficava no fim da página dizendo "destacados em
+          amarelo abaixo", mas a grade de fotos não destaca nada. */}
+      {mode === 'dia' && lowCount > 0 && (
+        <div className="border mb-5 flex items-start gap-3 rounded-xl border-amber-200 bg-amber-50 px-4 py-3 sm:items-center">
+          <IconAlert size={18} className="mt-0.5 shrink-0 text-amber-600 sm:mt-0" />
+          <p className="min-w-0 flex-1 text-[15px] text-amber-800 sm:text-[13px]">
+            <strong>
+              {lowCount} {lowCount === 1 ? 'item está' : 'itens estão'} quase acabando:
+            </strong>{' '}
+            {lowNames}
+          </p>
+          {!(subview === 'lista' && onlyLow) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSubview('lista');
+                setOnlyLow(true);
+              }}
+              className="-my-2 -mr-2 inline-flex min-h-11 shrink-0 items-center px-2 text-[15px] font-semibold text-amber-800 underline underline-offset-2 transition-colors hover:text-amber-900 sm:text-[13px]"
+            >
+              Ver quais
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
