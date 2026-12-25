@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { Bipar } from '@/components/painel/pecas/Bipar';
-import { Etiquetar, type EtiquetarInicio } from '@/components/painel/pecas/Etiquetar';
-import { Inventario } from '@/components/painel/pecas/Inventario';
+import { ScanOut } from '@/components/painel/pecas/Bipar';
+import { LabelPieces, type LabelStart } from '@/components/painel/pecas/Etiquetar';
+import { StockTake } from '@/components/painel/pecas/Inventario';
 import { IconArrowLeft, IconListCheck, IconPrint, IconCamera } from '@/components/ui/Icon';
 import { SegmentPill } from '@/components/ui/SegmentPill';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
@@ -24,7 +24,7 @@ function readLabelTab() {
 export default function PiecesPage() {
   const urlSku = useClientValue(readLabelTab, null);
   const [chosenTab, setTab] = useState<Tab | null>(null);
-  const [chosenStart, setStart] = useState<EtiquetarInicio | null | undefined>(undefined);
+  const [chosenStart, setStart] = useState<LabelStart | null | undefined>(undefined);
   const tab = chosenTab ?? (urlSku ? 'etiquetar' : 'bipar');
   const initialTab =
     chosenStart !== undefined ? chosenStart : urlSku ? { sku: urlSku, quantidade: 1, existente: true } : null;
@@ -69,10 +69,10 @@ export default function PiecesPage() {
           );
         })}
       </div>
-      {tab === 'bipar' && <Bipar />}
-      {tab === 'etiquetar' && <Etiquetar key={initialTab?.sku ?? ''} inicio={initialTab} />}
+      {tab === 'bipar' && <ScanOut />}
+      {tab === 'etiquetar' && <LabelPieces key={initialTab?.sku ?? ''} inicio={initialTab} />}
       {tab === 'inventario' && (
-        <Inventario
+        <StockTake
           onEtiquetar={(sku, quantity) => {
             setStart({ sku, quantidade: Math.min(200, quantity), existente: true });
             setTab('etiquetar');

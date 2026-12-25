@@ -13,14 +13,14 @@ import { plural } from '@/lib/shared/plural';
 import { foldText } from '@/lib/shared/text';
 
 /** Primeira foto de cada produto, buscada uma vez por aba aberta. */
-const fotos = new Map<string, Promise<string>>();
-function buscarFoto(productId: string): Promise<string> {
-  let p = fotos.get(productId);
+const photoCache = new Map<string, Promise<string>>();
+function fetchPhoto(productId: string): Promise<string> {
+  let p = photoCache.get(productId);
   if (!p) {
     p = getDoc(doc(db, 'products', productId))
       .then(d => (d.exists() ? ((d.data().images as string[] | undefined)?.[0] ?? '') : ''))
       .catch(() => '');
-    fotos.set(productId, p);
+    photoCache.set(productId, p);
   }
   return p;
 }
@@ -29,7 +29,7 @@ function buscarFoto(productId: string): Promise<string> {
  * Miniatura da foto do produto. Tocar abre a foto grande: estampas
  * diferentes têm o mesmo nome, e só a foto mostra qual é qual.
  */
-export function FotoProduto({
+export function ProductPhoto({
   productId,
   src,
   nome,
@@ -42,24 +42,24 @@ export function FotoProduto({
   detalhe?: string;
   tamanho?: 'md' | 'lg';
 }) {
-  const [buscada, setBuscada] = useState<{ id: string; url: string } | null>(null);
-  const [aberta, setAberta] = useState(false);
+  const [fetched, setFetched] = useState<{ id: string; url: string } | null>(null);
+  const [zoomed, setZoomed] = useState(false);
   useEffect(() => {
     if (src !== undefined || !productId) return;
     let vivo = true;
-    buscarFoto(productId).then(url => {
-      if (vivo) setBuscada({ id: productId, url });
+    fetchPhoto(productId).then(url => {
+      if (vivo) setFetched({ id: productId, url });
     });
     return () => {
       vivo = false;
     };
   }, [productId, src]);
-  const url = src ?? (buscada && buscada.id === productId ? buscada.url : '');
-  const caixa = tamanho === 'lg' ? 'h-20 w-20' : 'h-14 w-14';
+  const url = src ?? (fetched && fetched.id === productId ? fetched.url : '');
+  const box = tamanho === 'lg' ? 'h-20 w-20' : 'h-14 w-14';
 
   if (!url) {
     return (
-      <span className={`${caixa} flex shrink-0 items-center justify-center rounded-xl bg-warm text-faint`}>
+      <span className={`${box} flex shrink-0 items-center justify-center rounded-xl bg-warm text-faint`}>
         <IconImage size={20} />
       </span>
     );
@@ -68,15 +68,15 @@ export function FotoProduto({
     <>
       <button
         type="button"
-        onClick={() => setAberta(true)}
+        onClick={() => setZoomed(true)}
         aria-label={`Ampliar a foto: ${nome}`}
-        className={`${caixa} relative shrink-0 overflow-hidden rounded-xl bg-warm ring-1 ring-mist transition-transform active:scale-95`}
+        className={`${box} relative shrink-0 overflow-hidden rounded-xl bg-warm ring-1 ring-mist transition-transform active:scale-95`}
       >
         <Thumb src={url} sizes={tamanho === 'lg' ? '80px' : '56px'} />
       </button>
-      {aberta && (
-        <Overlay onClose={() => setAberta(false)} label={`Foto: ${nome}`} className="w-full max-w-md">
-          {fechar => (
+      {zoomed && (
+        <Overlay onClose={() => setZoomed(false)} label={`Foto: ${nome}`} className="w-full max-w-md">
+          {closeDialog => (
             <div className="bg-paper overflow-hidden rounded-3xl shadow-2xl">
               <div className="relative aspect-[4/3] w-full bg-warm">
                 <Thumb src={url} alt={nome} sizes="(max-width: 480px) 100vw, 448px" className="object-contain" />
@@ -88,7 +88,7 @@ export function FotoProduto({
                 </div>
                 <button
                   type="button"
-                  onClick={fechar}
+                  onClick={closeDialog}
                   className="h-14 rounded-full bg-ink text-[16px] font-semibold text-paper active:scale-[.98]"
                 >
                   Fechar
@@ -103,13 +103,13 @@ export function FotoProduto({
 }
 
 /** "Casal · Malha · Branco" em tamanho ("Casal") e o resto ("Malha · Branco"). */
-export function partesVariacao(variacao: string): { tamanho: string; resto: string } {
-  const [tamanho = '', ...resto] = variacao.split(' · ');
-  return { tamanho, resto: resto.join(' · ') };
+export function variantParts(variant: string): { tamanho: string; resto: string } {
+  const [size = '', ...rest] = variant.split(' · ');
+  return { tamanho: size, resto: rest.join(' · ') };
 }
 
 /** O tamanho num selo preto, como na etiqueta impressa. */
-export function SeloTamanho({ tamanho, claro = false }: { tamanho: string; claro?: boolean }) {
+export function SizeBadge({ tamanho, claro = false }: { tamanho: string; claro?: boolean }) {
   if (!tamanho) return null;
   return (
     <span
@@ -121,7 +121,7 @@ export function SeloTamanho({ tamanho, claro = false }: { tamanho: string; claro
 }
 
 /** Uma peça na lista: selo do tamanho, produto, resto da variação e o código. */
-export function LinhaPeca({
+export function PieceRow({
   peca,
   detalhe,
   acao,
@@ -132,14 +132,14 @@ export function LinhaPeca({
   acao?: { rotulo: string; onClick: () => void };
   className?: string;
 }) {
-  const { tamanho, resto } = partesVariacao(peca.variacao);
+  const { tamanho, resto } = variantParts(peca.variacao);
   return (
     <li className={`flex items-center gap-3 py-3 ${className}`}>
-      <FotoProduto productId={peca.productId} nome={peca.produto} detalhe={peca.variacao} />
+      <ProductPhoto productId={peca.productId} nome={peca.produto} detalhe={peca.variacao} />
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-[15.5px] leading-tight font-semibold text-ink">{peca.produto}</p>
         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[15px] text-mid sm:text-[13.5px]">
-          <SeloTamanho tamanho={tamanho} />
+          <SizeBadge tamanho={tamanho} />
           {resto}
         </p>
         <p className="mt-1 text-[15px] text-faint sm:text-[13px]">
@@ -162,7 +162,7 @@ export function LinhaPeca({
 }
 
 /** Aviso do resultado de uma leitura ou ação, com ícone. */
-export function Aviso({ tipo, texto }: { tipo: 'ok' | 'erro'; texto: string }) {
+export function Notice({ tipo, texto }: { tipo: 'ok' | 'erro'; texto: string }) {
   const ok = tipo === 'ok';
   return (
     <p
@@ -180,7 +180,7 @@ export function Aviso({ tipo, texto }: { tipo: 'ok' | 'erro'; texto: string }) {
 }
 
 /** Escolha entre poucas opções, em pílulas (no lugar de um select). */
-export function Pilulas<T extends string>({
+export function Pills<T extends string>({
   rotulo,
   opcoes,
   valor,
@@ -216,7 +216,7 @@ export function Pilulas<T extends string>({
 }
 
 /** Variação do estoque como as telas de etiqueta usam. */
-export interface ItemVariacao {
+export interface VariantItem {
   id: string;
   productId: string;
   productName?: string;
@@ -226,23 +226,23 @@ export interface ItemVariacao {
 }
 
 /** Uma variação com foto, nome, selo do tamanho e quantas peças há. */
-export function CartaoVariacao({
+export function VariantCard({
   item,
   ativo = false,
   onEscolher,
 }: {
-  item: ItemVariacao;
+  item: VariantItem;
   ativo?: boolean;
   onEscolher?: () => void;
 }) {
-  const nome = item.productName ?? item.productId;
-  const variacao = variantLabel(item.variant);
-  const { tamanho, resto } = partesVariacao(variacao);
+  const displayName = item.productName ?? item.productId;
+  const variant = variantLabel(item.variant);
+  const { tamanho, resto } = variantParts(variant);
   return (
     <div
       className={`flex items-center gap-3 rounded-2xl border-2 p-2.5 transition-[background-color,border-color] ${ativo ? 'border-ink bg-warm' : 'border-mist bg-paper'}`}
     >
-      <FotoProduto src={item.productImage ?? ''} nome={nome} detalhe={variacao} tamanho="lg" />
+      <ProductPhoto src={item.productImage ?? ''} nome={displayName} detalhe={variant} tamanho="lg" />
       <button
         type="button"
         onClick={onEscolher}
@@ -250,9 +250,9 @@ export function CartaoVariacao({
         aria-pressed={ativo}
         className="flex min-w-0 flex-1 flex-col items-start gap-1.5 self-stretch py-1 text-left disabled:cursor-default"
       >
-        <span className="line-clamp-2 text-[15.5px] leading-tight font-semibold text-ink">{nome}</span>
+        <span className="line-clamp-2 text-[15.5px] leading-tight font-semibold text-ink">{displayName}</span>
         <span className="flex flex-wrap items-center gap-1.5 text-[15px] text-mid sm:text-[13.5px]">
-          <SeloTamanho tamanho={tamanho} />
+          <SizeBadge tamanho={tamanho} />
           {resto}
         </span>
         {item.quantity !== undefined && (
@@ -275,22 +275,20 @@ export function CartaoVariacao({
  * uma grade de fotos grandes. Estampas diferentes têm o mesmo nome, então
  * quem decide é a foto.
  */
-export function EscolherVariacao({
+export function ChooseVariant({
   itens,
   titulo,
   onEscolher,
   onFechar,
 }: {
-  itens: ItemVariacao[];
+  itens: VariantItem[];
   titulo: string;
   onEscolher: (id: string) => void;
   onFechar: () => void;
 }) {
-  const [busca, setBusca] = useState('');
-  const q = foldText(busca.trim());
-  const lista = q
-    ? itens.filter(i => foldText(`${i.productName ?? ''} ${variantLabel(i.variant)}`).includes(q))
-    : itens;
+  const [search, setSearch] = useState('');
+  const q = foldText(search.trim());
+  const list = q ? itens.filter(i => foldText(`${i.productName ?? ''} ${variantLabel(i.variant)}`).includes(q)) : itens;
   return (
     <Overlay
       onClose={onFechar}
@@ -298,7 +296,7 @@ export function EscolherVariacao({
       label={titulo}
       className="bg-paper flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl shadow-2xl sm:mb-4 sm:rounded-3xl"
     >
-      {fechar => (
+      {closeDialog => (
         <>
           <div className="border-mist flex flex-col gap-3 border-b px-4 pt-3 pb-4">
             <span aria-hidden="true" className="mx-auto h-1.5 w-12 rounded-full bg-mist sm:hidden" />
@@ -306,7 +304,7 @@ export function EscolherVariacao({
               <h2 className="font-display text-[22px] leading-tight text-ink">{titulo}</h2>
               <button
                 type="button"
-                onClick={fechar}
+                onClick={closeDialog}
                 aria-label="Fechar"
                 className="-mr-1 flex h-12 w-12 items-center justify-center rounded-full text-mid hover:bg-warm hover:text-ink"
               >
@@ -319,8 +317,8 @@ export function EscolherVariacao({
                 className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-faint"
               />
               <input
-                value={busca}
-                onChange={e => setBusca(e.target.value)}
+                value={search}
+                onChange={e => setSearch(e.target.value)}
                 placeholder="Procurar pelo nome"
                 type="search"
                 aria-label="Procurar pelo nome"
@@ -329,18 +327,18 @@ export function EscolherVariacao({
             </div>
           </div>
           <div className="overflow-y-auto overscroll-contain p-3">
-            {lista.length ? (
+            {list.length ? (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {lista.map(i => {
-                  const nome = i.productName ?? i.productId;
-                  const { tamanho, resto } = partesVariacao(variantLabel(i.variant));
+                {list.map(i => {
+                  const displayName = i.productName ?? i.productId;
+                  const { tamanho, resto } = variantParts(variantLabel(i.variant));
                   return (
                     <li key={i.id}>
                       <button
                         type="button"
                         onClick={() => {
                           onEscolher(i.id);
-                          fechar();
+                          closeDialog();
                         }}
                         className="border-mist bg-paper group flex h-full w-full flex-col overflow-hidden rounded-2xl border-2 text-left transition-[border-color,scale] hover:border-ink active:scale-[.98]"
                       >
@@ -353,12 +351,12 @@ export function EscolherVariacao({
                             </span>
                           )}
                           <span className="absolute top-2 left-2">
-                            <SeloTamanho tamanho={tamanho} claro />
+                            <SizeBadge tamanho={tamanho} claro />
                           </span>
                         </span>
                         <span className="flex flex-1 flex-col gap-1 p-2.5">
                           <span className="line-clamp-2 text-[15px] leading-tight font-semibold text-ink sm:text-[14.5px]">
-                            {nome}
+                            {displayName}
                           </span>
                           {resto && <span className="line-clamp-1 text-[15px] text-mid sm:text-[13px]">{resto}</span>}
                           {i.quantity !== undefined && (

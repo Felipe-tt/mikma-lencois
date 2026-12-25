@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { LabelScanner, type ScanResult } from '@/components/painel/LeitorEtiqueta';
-import { Aviso, FotoProduto } from '@/components/painel/pecas/PecasUi';
+import { Notice, ProductPhoto } from '@/components/painel/pecas/PecasUi';
 import { IconBox, IconCamera, IconCheck, IconX } from '@/components/ui/Icon';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { bipe } from '@/lib/inventory/bipe';
@@ -168,7 +168,7 @@ export function PackagePieces({ order }: { order: Pick<Order, 'id' | 'status' | 
         <ul className="divide-y divide-mist">
           {rows.map(l => (
             <li key={l.sku} className="flex items-center gap-3 py-3">
-              <FotoProduto productId={l.productId} src={l.image || undefined} nome={l.nome} detalhe={l.detalhe} />
+              <ProductPhoto productId={l.productId} src={l.image || undefined} nome={l.nome} detalhe={l.detalhe} />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 block text-[15px] leading-tight font-semibold text-ink">{l.nome}</span>
                 <span className="mt-0.5 block truncate text-[15px] text-mid sm:text-[13.5px]">{l.detalhe}</span>
@@ -206,7 +206,7 @@ export function PackagePieces({ order }: { order: Pick<Order, 'id' | 'status' | 
           </div>
         )}
 
-        {notice && <Aviso key={result?.n} {...notice} />}
+        {notice && <Notice key={result?.n} {...notice} />}
 
         {/* Sem a lista carregada, bipar mostraria contagem errada. */}
         {packing &&
