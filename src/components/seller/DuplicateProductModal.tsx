@@ -15,7 +15,7 @@ import { Overlay } from '@/components/ui/Overlay';
 import { Thumb } from '@/components/ui/Thumb';
 import { db } from '@/lib/firebase/db';
 import { withStorePrice } from '@/lib/productInternal';
-import { loadInternalStorePrices } from '@/lib/productInternalClient';
+import { loadInternalStorePrices } from '@/lib/productInternal.client';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';

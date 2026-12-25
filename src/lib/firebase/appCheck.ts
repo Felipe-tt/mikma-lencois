@@ -1,7 +1,7 @@
 import { initializeAppCheck, CustomProvider } from 'firebase/app-check';
 
 import app from '@/lib/firebase/client';
-import { getRecaptchaToken } from '@/lib/recaptcha-client';
+import { getRecaptchaToken } from '@/lib/recaptcha.client';
 
 /**
  * App Check: cada pedido do navegador ao Firestore e ao Storage leva uma

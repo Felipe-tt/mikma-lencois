@@ -11,7 +11,7 @@ vi.mock('@simplewebauthn/browser', () => ({
   WebAuthnAbortService: { cancelCeremony: vi.fn() },
 }));
 
-const { PasskeyDeviceError, passkeyCancelled, passkeyErrorText, signInWithPasskey } = await import('./passkeyClient');
+const { PasskeyDeviceError, passkeyCancelled, passkeyErrorText, signInWithPasskey } = await import('./passkey.client');
 
 function fetchOk(body: unknown, ok = true) {
   vi.stubGlobal(

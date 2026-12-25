@@ -8,7 +8,7 @@ import {
   passkeyErrorText,
   passkeySupported,
   type PasskeySummary,
-} from '@/lib/auth/passkeyClient';
+} from '@/lib/auth/passkey.client';
 import { callApi } from '@/lib/callApi';
 
 const noopSubscribe = () => () => {};

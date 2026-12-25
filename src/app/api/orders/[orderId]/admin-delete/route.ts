@@ -7,7 +7,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { custosRef } from '@/lib/orders/custosInternos';
 import { orderStockLines } from '@/lib/orderStockLines';
-import { liberarPecasDoPedido } from '@/lib/pecasServer';
+import { liberarPecasDoPedido } from '@/lib/pecas.server';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { custosTrocaRef } from '@/lib/returns/custosTroca';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';

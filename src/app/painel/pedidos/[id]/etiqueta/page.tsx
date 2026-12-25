@@ -10,7 +10,7 @@ import { carrierNameVendor, isCorreios } from '@/lib/carriers';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
-import { fetchCustomerPii } from '@/lib/piiClient';
+import { fetchCustomerPii } from '@/lib/pii.client';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';

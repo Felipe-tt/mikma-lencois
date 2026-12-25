@@ -5,7 +5,7 @@ vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/f
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: vi.fn() }));
 
 const { reads, resetDb, seed } = await import('@/app/api/__tests__/fakeFirestore');
-const { conferirInventario } = await import('./pecasServer');
+const { conferirInventario } = await import('./pecas.server');
 
 const peca = (codigo: string, status: string, orderId?: string) =>
   seed(`pecas/${codigo}`, {

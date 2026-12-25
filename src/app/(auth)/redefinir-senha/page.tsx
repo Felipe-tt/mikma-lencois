@@ -8,7 +8,7 @@ import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { BrandLogo } from '@/components/BrandLogo';
 import { IconAlert } from '@/components/ui/Icon';
-import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
+import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
 import { userMessage } from '@/lib/userMessage';

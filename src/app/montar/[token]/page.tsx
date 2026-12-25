@@ -11,7 +11,7 @@ import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaCho
 import { Toast } from '@/components/ui/Toast';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { lineAvailable } from '@/lib/cartLine';
-import { loadCatalog } from '@/lib/catalogClient';
+import { loadCatalog } from '@/lib/catalog.client';
 import { db } from '@/lib/firebase/db';
 import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';

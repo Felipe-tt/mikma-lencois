@@ -13,7 +13,7 @@ import { Overlay } from '@/components/ui/Overlay';
 import { applyPriceChange, currentStorePrice, type BulkChanges, type PriceChange } from '@/lib/bulkProducts';
 import { auth } from '@/lib/firebase/client';
 import { withStorePrice } from '@/lib/productInternal';
-import { loadInternalStorePrices } from '@/lib/productInternalClient';
+import { loadInternalStorePrices } from '@/lib/productInternal.client';
 import { sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
 import { formatCurrency, parseBrlToCents } from '@/lib/utils/format';
 import type { Product } from '@/types';

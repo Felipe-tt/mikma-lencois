@@ -58,7 +58,7 @@ import {
   type CustosInternos,
 } from '@/lib/orders/custosInternos';
 import { juntarTimeline } from '@/lib/orders/timelineInterna';
-import { fetchCustomerPii } from '@/lib/piiClient';
+import { fetchCustomerPii } from '@/lib/pii.client';
 import { plural } from '@/lib/plural';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { formatCurrency, formatQuando as quando } from '@/lib/utils/format';

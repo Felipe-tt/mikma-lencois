@@ -22,7 +22,7 @@ import {
   passkeyErrorText,
   passkeySupported,
   signInWithPasskey,
-} from '@/lib/auth/passkeyClient';
+} from '@/lib/auth/passkey.client';
 import { callApi } from '@/lib/callApi';
 import { auth } from '@/lib/firebase/client';
 

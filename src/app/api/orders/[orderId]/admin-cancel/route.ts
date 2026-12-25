@@ -12,7 +12,7 @@ import { handleNfeOnOrderCancel } from '@/lib/nfe/service';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { anotarTimeline, timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { orderStockLines } from '@/lib/orderStockLines';
-import { liberarPecasDoPedido } from '@/lib/pecasServer';
+import { liberarPecasDoPedido } from '@/lib/pecas.server';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { requireStaff, validateBody, limitPerMinute } from '@/lib/security';
 import { recordShippingCollected } from '@/lib/shippingLedger';

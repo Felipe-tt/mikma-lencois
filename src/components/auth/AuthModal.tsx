@@ -11,14 +11,14 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
 import { IconAlert } from '@/components/ui/Icon';
 import { useAuthModal } from '@/lib/auth/AuthModalContext';
-import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
+import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { retypePassword } from '@/lib/auth/retypePassword';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
 import { useOverlay } from '@/lib/hooks/useOverlay';
 import { readPendingPurchase } from '@/lib/pendingPurchase';
-import { getRecaptchaToken } from '@/lib/recaptcha-client';
+import { getRecaptchaToken } from '@/lib/recaptcha.client';
 import { useFlash } from '@/lib/useFlash';
 import { userMessage } from '@/lib/userMessage';
 import {

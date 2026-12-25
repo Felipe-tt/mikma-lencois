@@ -2,7 +2,7 @@
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useEffect } from 'react';
 
-import { readLoginTicket } from '@/lib/auth/loginTicketClient';
+import { readLoginTicket } from '@/lib/auth/loginTicket.client';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
 

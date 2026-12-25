@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { requestGuestAccess } from '@/lib/auth/guestAccessClient';
+import { requestGuestAccess } from '@/lib/auth/guestAccess.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { userMessage } from '@/lib/userMessage';
 

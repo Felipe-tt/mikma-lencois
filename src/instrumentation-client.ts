@@ -26,7 +26,7 @@ if (dsn && typeof window !== 'undefined') {
   window.addEventListener('unhandledrejection', onRejection);
 
   const start = () =>
-    import('@/lib/sentryClient')
+    import('@/lib/sentry.client')
       .then(Sentry => {
         Sentry.init({
           dsn,

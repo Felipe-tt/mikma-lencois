@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { useAuth } from '@/lib/auth/AuthContext';
-import { enablePush, getPushPermissionState, pushOffAfterLogout } from '@/lib/firebase/messaging-client';
+import { enablePush, getPushPermissionState, pushOffAfterLogout } from '@/lib/firebase/messaging.client';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { readLocal, writeLocal } from '@/lib/safeStorage';
 

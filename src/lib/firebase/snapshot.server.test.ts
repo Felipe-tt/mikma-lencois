@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { aguardaServidor, ESPERA_SERVIDOR } from './snapshotServidor';
+import { aguardaServidor, ESPERA_SERVIDOR } from './snapshot.server';
 
 describe('aguardaServidor', () => {
   it('vazio do cache espera; vazio confirmado pelo servidor é a resposta', () => {

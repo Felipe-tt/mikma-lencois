@@ -8,7 +8,7 @@ import { BackLink } from '@/components/ui/BackLink';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { deleteSavedCard, fetchSavedCards, updateSavedCard, type SavedCard } from '@/lib/savedCardsClient';
+import { deleteSavedCard, fetchSavedCards, updateSavedCard, type SavedCard } from '@/lib/savedCards.client';
 import { userMessage } from '@/lib/userMessage';
 
 /**

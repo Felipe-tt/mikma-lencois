@@ -3,7 +3,7 @@ import type { IdTokenResult, User } from 'firebase/auth';
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
 
-import { forgetLoginTicket, readLoginTicket } from '@/lib/auth/loginTicketClient';
+import { forgetLoginTicket, readLoginTicket } from '@/lib/auth/loginTicket.client';
 
 // O SDK do Auth baixa depois da página montar, não junto com ela: o
 // cabeçalho só precisa dele para mostrar a conta, e ninguém espera por isso.
@@ -92,7 +92,7 @@ async function trustPasswordLogin(firebaseUser: User, tokenResult: IdTokenResult
     // Rede travada não segura a conta: desiste em 8 s.
     const signal =
       typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(8000) : undefined;
-    // O ticket que a checagem deu a esta aba (lib/auth/loginTicketClient).
+    // O ticket que a checagem deu a esta aba (lib/auth/loginTicket.client).
     const res = await fetch('/api/auth/trust', {
       method: 'POST',
       headers: { Authorization: `Bearer ${tokenResult.token}`, 'Content-Type': 'application/json' },
@@ -236,7 +236,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user && (user.role === 'seller' || user.role === 'admin')) {
       const getIdToken = user.getIdToken;
       await Promise.race([
-        import('@/lib/firebase/messaging-client').then(m => m.disablePush(getIdToken)).catch(() => {}),
+        import('@/lib/firebase/messaging.client').then(m => m.disablePush(getIdToken)).catch(() => {}),
         new Promise(r => setTimeout(r, 4000)),
       ]);
     }

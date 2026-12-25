@@ -12,7 +12,7 @@ vi.mock('@/lib/uberDirect', () => ({ uberCancelDelivery }));
 const recomputeShippingLedger = vi.fn(async () => {});
 vi.mock('@/lib/shippingLedger', () => ({ recomputeShippingLedger }));
 const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/pecasServer', () => ({ liberarPecasDoPedido }));
+vi.mock('@/lib/pecas.server', () => ({ liberarPecasDoPedido }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
 const { POST } = await import('./route');
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { loadCatalog, resetCatalogCache } from './catalogClient';
+import { loadCatalog, resetCatalogCache } from './catalog.client';
 
 const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as Response;
 

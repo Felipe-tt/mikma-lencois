@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { disablePush, pushOffAfterLogout, PUSH_OFF_KEY } from './messaging-client';
+import { disablePush, pushOffAfterLogout, PUSH_OFF_KEY } from './messaging.client';
 
 const fcm = vi.hoisted(() => ({
   getToken: vi.fn(async () => 'tok_aparelho_compartilhado_123456'),

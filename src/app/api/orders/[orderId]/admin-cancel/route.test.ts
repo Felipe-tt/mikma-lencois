@@ -19,7 +19,7 @@ const notifyOrderCancelled = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderCancelled }));
 vi.mock('@/lib/abacatepayApi', () => ({ archiveOrderProduct: vi.fn(async () => {}) }));
 const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/pecasServer', () => ({ liberarPecasDoPedido }));
+vi.mock('@/lib/pecas.server', () => ({ liberarPecasDoPedido }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
 const { POST } = await import('./route');
 

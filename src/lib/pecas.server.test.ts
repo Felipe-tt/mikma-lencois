@@ -55,7 +55,7 @@ vi.mock('@/lib/firebase/admin', () => {
   };
 });
 
-const { saidaPecas, desfazerSaida, PecaErro } = await import('./pecasServer');
+const { saidaPecas, desfazerSaida, PecaErro } = await import('./pecas.server');
 
 function peca(codigo: string, sku = 'p1_v1') {
   db.docs.set(`pecas/${codigo}`, {

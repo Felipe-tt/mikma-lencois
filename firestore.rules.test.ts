@@ -252,7 +252,7 @@ describe('products/{productId}', () => {
     const snap = await assertSucceeds(getDocs(query(collection(anon, 'products'), where('active', '==', true))));
     expect(snap.docs.map(d => d.id)).toEqual(['p1']);
     // Por id com `in`, a consulta é recusada inteira se um deles estiver
-    // fora do catálogo: carrinho e checkout leem um a um (shopProductsClient).
+    // fora do catálogo: carrinho e checkout leem um a um (lib/shopProducts.client).
     await assertFails(
       getDocs(
         query(collection(anon, 'products'), where(documentId(), 'in', ['p1', 'off']), where('active', '==', true)),

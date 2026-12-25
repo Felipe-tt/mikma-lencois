@@ -60,7 +60,7 @@ import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { parseBRL, centsToInput, maskBRL } from '@/lib/parseBRL';
 import { PRODUCT_DRAFT_KEY } from '@/lib/productDraft';
 import { productInternalPath, savedStorePrice } from '@/lib/productInternal';
-import { loadInternalStorePrices } from '@/lib/productInternalClient';
+import { loadInternalStorePrices } from '@/lib/productInternal.client';
 import {
   CATEGORIES,
   SIZES,
