@@ -1,5 +1,5 @@
 'use client';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import React, { useEffect, useRef, useState } from 'react';
 
 import { BusinessHoursEditor } from '@/components/painel/BusinessHoursEditor';
@@ -33,6 +33,7 @@ import { parseBusinessHours, serializeBusinessHours } from '@/lib/business-hours
 import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
 import { isGoogleUrl } from '@/lib/googleProfile';
+import { loadStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep } from '@/lib/masks';
 import { CATIV_SN, NFE_DEFAULTS, percent } from '@/lib/nfe/config';
@@ -161,9 +162,9 @@ export default function ConfiguracoesPage() {
   useUnsavedGuard(dirty && !saving);
 
   useEffect(() => {
-    getDoc(doc(db, 'settings', 'store'))
-      .then(snap => {
-        const merged = snap.exists() ? withStoreDefaults(snap.data()) : STORE_DEFAULTS;
+    loadStoreSettings()
+      .then(data => {
+        const merged = data ? withStoreDefaults(data) : STORE_DEFAULTS;
         savedRef.current = merged;
         setSavedSnapshot(merged);
         setSettings(merged);

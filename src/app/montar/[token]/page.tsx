@@ -14,6 +14,7 @@ import { lineAvailable } from '@/lib/cartLine';
 import { loadCatalog } from '@/lib/catalogClient';
 import { db } from '@/lib/firebase/db';
 import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
+import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/packageContents';
 import { fetchPublicSettings } from '@/lib/publicSettings';
 import { lineKey, restoreOp, VIEWER_TTL_MS } from '@/lib/sharedCart';
@@ -89,7 +90,14 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   const [category, setCategory] = useState('');
   const [threshold, setThreshold] = useState(0);
   // Tabela de medidas das Configurações (o que vem no pacote de cada tamanho).
-  const [sizeTable, setSizeTable] = useState<{ lines: PackageLine[]; note: string }>({ lines: [], note: '' });
+  // Com os padrões, como na página do produto (tabela nunca editada = a padrão).
+  const store = useStoreSettings();
+  const sizeTable = useMemo<{ lines: PackageLine[]; note: string }>(() => {
+    if (store.status !== 'ready') return { lines: [], note: '' };
+    const d = withStoreDefaults(store.data);
+    const t = parseTable(d.sizeGuideColumns, d.sizeGuideRows);
+    return { lines: packageContents(t.columns, t.rows), note: d.sizeGuideNote ?? '' };
+  }, [store]);
   // Produto que acabou de entrar pelo + do card (mostra o ✓ por um instante).
   const [tab, setTab] = useState<Tab>('carrinho');
   const [justAdded, setJustAdded] = useState<string | null>(null);
@@ -124,14 +132,6 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   useEffect(() => {
     fetchCatalog();
     void fetchPublicSettings().then(d => setThreshold(Math.max(0, Number(d.freeShippingThresholdCents) || 0)));
-    getDoc(doc(db, 'settings', 'store'))
-      .then(snap => {
-        // Com os padrões, como na página do produto (tabela nunca editada = a padrão).
-        const d = withStoreDefaults(snap.data());
-        const t = parseTable(d.sizeGuideColumns, d.sizeGuideRows);
-        setSizeTable({ lines: packageContents(t.columns, t.rows), note: d.sizeGuideNote ?? '' });
-      })
-      .catch(() => {});
     const t = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(t);
   }, []);

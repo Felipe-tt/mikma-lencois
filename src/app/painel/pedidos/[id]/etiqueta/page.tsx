@@ -9,10 +9,10 @@ import { IconArrowRight, IconPrint } from '@/components/ui/Icon';
 import { carrierNameVendor, isCorreios } from '@/lib/carriers';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
+import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { fetchCustomerPii } from '@/lib/piiClient';
 import { SIZE_LABEL } from '@/lib/productOptions';
-import type { StoreSettings } from '@/lib/store-settings';
-import { STORE_DEFAULTS } from '@/lib/store-settings';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order, User } from '@/types';
 
@@ -38,8 +38,9 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
   const { id } = use(params);
   const [order, setOrder] = useState<Order | null>(null);
   const [customer, setCustomer] = useState<User | null>(null);
-  const [settings, setSettings] = useState<StoreSettings>(STORE_DEFAULTS);
-  const [loading, setLoading] = useState(true);
+  const store = useStoreSettings();
+  const settings: StoreSettings = { ...STORE_DEFAULTS, ...store.data };
+  const [loadingOrder, setLoadingOrder] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
@@ -56,13 +57,13 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
         // CPF e telefone vêm da API (criptografados no banco, ver lib/piiCrypto.ts).
         const pii = auth.currentUser ? await fetchCustomerPii(auth.currentUser, o.userId).catch(() => null) : null;
         if (uSnap.exists()) setCustomer({ ...uSnap.data(), ...(pii ?? {}) } as User);
-        const sSnap = await getDoc(doc(db, 'settings', 'store'));
-        if (sSnap.exists()) setSettings({ ...STORE_DEFAULTS, ...sSnap.data() } as StoreSettings);
       } finally {
-        setLoading(false);
+        setLoadingOrder(false);
       }
     })();
   }, [id]);
+  // A folha só aparece com o endereço da loja, sem trocar o remetente depois.
+  const loading = loadingOrder || (!notFound && store.status === 'loading');
 
   // Esqueleto com o desenho da folha (barra de cima + folha branca), em vez
   // de uma linha de texto que depois "virava" a página inteira.
