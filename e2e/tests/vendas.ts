@@ -1,6 +1,8 @@
 import { FieldPath, Timestamp } from 'firebase-admin/firestore';
 
 import { db } from './db';
+import { resumoVendas, STATUS_PAGOS, type PedidoRelatorio } from '../../src/lib/orders/relatorio';
+import { pedidosDoPeriodo, periodoAtual } from '../../src/lib/orders/vendasPeriodo';
 
 /**
  * Vendas de mentira para o Início do painel: pedidos pagos espalhados por
@@ -199,4 +201,18 @@ export async function apagarVendas() {
     lotes.push(lote.commit());
   }
   await Promise.all(lotes);
+}
+
+/**
+ * Total do mês como a tela calcula, lendo TODOS os pedidos pagos do banco:
+ * outros testes da rodada também criam pedidos pagos hoje.
+ */
+export async function totaisDoMesNoBanco(): Promise<{ totalDoMes: number; pedidosDoMes: number }> {
+  const snap = await db()
+    .collection('orders')
+    .where('status', 'in', [...STATUS_PAGOS])
+    .get();
+  const pedidos = snap.docs.map(d => ({ id: d.id, ...d.data() }) as unknown as PedidoRelatorio);
+  const resumo = resumoVendas(pedidosDoPeriodo(pedidos, periodoAtual(new Date())));
+  return { totalDoMes: resumo.revenue, pedidosDoMes: resumo.orders };
 }

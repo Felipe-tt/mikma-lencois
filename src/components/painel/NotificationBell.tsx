@@ -177,7 +177,8 @@ export function NotificationBell() {
         onClick={toggleOpen}
         aria-label={
           unread.length > 0
-            ? `Notificações, ${unread.length} não lida${unread.length === 1 ? '' : 's'}`
+            ? // O nome repete o número do selo (9+), senão o leitor de tela fala outro número do que aparece.
+              `Notificações, ${unread.length > 9 ? '9+' : unread.length} não lida${unread.length === 1 ? '' : 's'}`
             : 'Notificações'
         }
         aria-expanded={open}

@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 
 import { forgetPasskeys } from './db';
 import { prepare, staffLogin } from './helpers';
-import { apagarVendas, semearVendas } from './vendas';
+import { apagarVendas, semearVendas, totaisDoMesNoBanco } from './vendas';
 
 /**
  * Vendas no Início do painel com muitos pedidos pagos em vários meses: o
@@ -31,12 +31,9 @@ const hojeBr = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America
 const reais = (c: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(c / 100).replace(/\s/g, ' ');
 
-let totalDoMes = 0;
-let pedidosDoMes = 0;
-
 test.beforeAll(async () => {
   await apagarVendas();
-  ({ totalDoMes, pedidosDoMes } = await semearVendas('muitas'));
+  await semearVendas('muitas');
 });
 test.afterAll(async () => {
   await apagarVendas();
@@ -62,6 +59,7 @@ test('Início mostra as vendas do mês, anda pelos meses e pelo ano', async ({ p
   const anoDoAnterior = mes === 1 ? ano - 1 : ano;
 
   await expect(vendas.getByText(new RegExp(`^${nomeMes} até agora$`, 'i'))).toBeVisible();
+  const { totalDoMes, pedidosDoMes } = await totaisDoMesNoBanco();
   await expect.poll(async () => (await vendas.textContent())?.replace(/\s/g, ' ')).toContain(reais(totalDoMes));
   await expect(vendas).toContainText(`${pedidosDoMes} pedidos pagos.`);
   await expect(vendas.getByRole('complementary', { name: new RegExp(`Destaques de ${nomeMes}`, 'i') })).toContainText(
