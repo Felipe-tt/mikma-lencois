@@ -8,8 +8,8 @@ import type { Order } from '@/types';
  * cotação devolve tem que chegar ao e-mail com o nome certo, nunca o
  * genérico "Transportadora".
  */
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 
 const { deliveryFields } = await import('@/lib/orders/placeOrder');
 const { buildShipped } = await import('./orderStatusEmails');

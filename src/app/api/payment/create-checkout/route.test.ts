@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 import { cardInstallmentTotalCents } from '@/lib/orderPricing';
 import { rateLimit } from '@/lib/rateLimit';
 import { STORE_DEFAULTS } from '@/lib/storeSettings';
+import { apiReq, paths, read, resetDb, seed } from '@/test/fakeFirestore';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 vi.mock('@/lib/settings', async () => {

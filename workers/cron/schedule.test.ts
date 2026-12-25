@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { backupDue, dueJobs, healthDue, JOBS } from '../../../workers/cron/schedule.mjs';
+import { backupDue, dueJobs, healthDue, JOBS } from './schedule.mjs';
 
 const at = (h: number, m: number) => new Date(Date.UTC(2026, 9, 28, h, m));
 

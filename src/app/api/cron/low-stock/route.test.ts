@@ -1,12 +1,12 @@
 import { NextRequest } from 'next/server';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { seed, read, resetDb, FakeDocRef } from '@/app/api/__tests__/fakeFirestore';
+import { seed, read, resetDb, FakeDocRef } from '@/test/fakeFirestore';
 
 import { GET } from './route';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/honeytoken', () => ({ ensureHoneyDoc: async () => {} }));
 const notifySeller = vi.fn(async (_p: { title: string; body: string }) => {});
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: (p: { title: string; body: string }) => notifySeller(p) }));

@@ -1,12 +1,12 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { resetDb, seed } from '@/test/fakeFirestore';
 
 const saved: Array<{ path: string; bytes: number; opts: unknown }> = [];
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => ({
-  ...(await import('@/app/api/__tests__/fakeFirestore')).adminModule,
+  ...(await import('@/test/fakeFirestore')).adminModule,
   adminStorage: {
     bucket: () => ({
       file: (path: string) => ({

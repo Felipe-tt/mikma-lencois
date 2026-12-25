@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Webhook da Uber fora de ordem não volta a corrida nem repete avisos. */
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn() }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn() }));
 vi.mock('@/lib/email/deliveryStatusEmail', () => ({ notifyCustomerDeliveryStatus: vi.fn() }));
@@ -13,7 +13,7 @@ vi.mock('@/lib/uberDirect', () => ({ uberGetDelivery: vi.fn(), uberPincode: vi.f
 vi.mock('@/lib/uberProof', () => ({ saveUberProof: vi.fn() }));
 vi.mock('@/lib/shippingLedger', () => ({ recordShippingSpent: vi.fn(async () => {}) }));
 
-const { adminDb, read, resetDb, seed } = await import('@/app/api/__tests__/fakeFirestore');
+const { adminDb, read, resetDb, seed } = await import('@/test/fakeFirestore');
 const { applyUberStatus, regressao } = await import('./uberDeliverySync');
 const { notifyCustomerDeliveryStatus } = await import('@/lib/email/deliveryStatusEmail');
 

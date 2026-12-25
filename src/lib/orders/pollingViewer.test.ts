@@ -1,11 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiReq, resetDb, seed, TOKENS } from '@/app/api/__tests__/fakeFirestore';
+import { apiReq, resetDb, seed, TOKENS } from '@/test/fakeFirestore';
 
 import { pollingViewer } from './pollingViewer';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 
 const AUTH_TIME = Math.floor(Date.now() / 1000);
 TOKENS['senha-direta'] = { uid: 'cliente9', auth_time: AUTH_TIME, firebase: { sign_in_provider: 'password' } };

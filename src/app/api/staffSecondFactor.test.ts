@@ -14,7 +14,7 @@ const API = join(process.cwd(), 'src/app/api');
 function routes(dir: string): string[] {
   return readdirSync(dir).flatMap(name => {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) return name === '__tests__' ? [] : routes(p);
+    if (statSync(p).isDirectory()) return routes(p);
     return name === 'route.ts' ? [p] : [];
   });
 }

@@ -1,6 +1,6 @@
 /**
  * Decide se dá para voltar o site para a versão anterior (App Hosting).
- * Puro, para ser testado (src/lib/ops/rollbackDecision.test.ts).
+ * Puro, para ser testado (scripts/lib/rollback-decision.test.ts).
  *
  * Regras de segurança:
  * - só volta se a versão no ar é recente (deploy há menos de MAX_AGE): se o

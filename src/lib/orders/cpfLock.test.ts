@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { reads, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { reads, resetDb, seed } from '@/test/fakeFirestore';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 const { hasEverPaidOrder } = await import('./cpfLock');
 
 describe('hasEverPaidOrder', () => {
@@ -42,7 +42,7 @@ describe('hasEverPaidOrder sem o índice novo ainda', () => {
   beforeEach(() => resetDb());
 
   it('índice sendo criado (FAILED_PRECONDITION): lê os encerrados como antes', async () => {
-    const { FakeQuery } = await import('@/app/api/__tests__/fakeFirestore');
+    const { FakeQuery } = await import('@/test/fakeFirestore');
     const orderBy = vi.spyOn(FakeQuery.prototype, 'orderBy').mockImplementation(() => {
       throw Object.assign(new Error('index'), { code: 9 });
     });

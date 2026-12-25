@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pickMissing, productKey, recreatedBy, storagePaths } from '../../../scripts/lib/restaurar-produtos.mjs';
+import { pickMissing, productKey, recreatedBy, storagePaths } from './restaurar-produtos.mjs';
 
 const foto = (p: string) =>
   `https://firebasestorage.googleapis.com/v0/b/x.appspot.com/o/${encodeURIComponent(p)}?alt=media&token=t`;

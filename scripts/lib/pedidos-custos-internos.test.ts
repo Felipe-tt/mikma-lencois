@@ -4,12 +4,7 @@ import { customerCancelReason, customerTimeline, eventoParaPedido } from '@/lib/
 import { comCustosInternos, pagoPorFora, type CustosInternos } from '@/lib/orders/custosInternos';
 import { juntarTimeline, type EventoTimeline } from '@/lib/orders/timelineInterna';
 
-import {
-  APAGAR,
-  eventoParaPedido as copia,
-  migrarPedido,
-  semMudanca,
-} from '../../../scripts/lib/pedidos-custos-internos.mjs';
+import { APAGAR, eventoParaPedido as copia, migrarPedido, semMudanca } from './pedidos-custos-internos.mjs';
 
 type Doc = Record<string, unknown>;
 const clone = <T>(v: T): T => structuredClone(v);

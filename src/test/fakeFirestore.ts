@@ -2,8 +2,8 @@
  * Firestore e Auth do Admin SDK em memória, para os testes de rota.
  *
  * Uso no teste:
- *   vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
- *   vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+ *   vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+ *   vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
  *
  * Cobre o que as rotas usam: doc/collection, get/set/update/create/delete,
  * where('=='/'in')/orderBy/limit/select, collectionGroup, getAll, add,

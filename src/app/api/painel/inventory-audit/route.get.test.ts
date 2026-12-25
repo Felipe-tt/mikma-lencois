@@ -1,14 +1,14 @@
 import { NextRequest } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/security', () => ({
   verifyAuth: async () => ({ ok: true, decoded: { uid: 'seller1' } }),
   limitPerMinute: async () => null,
 }));
 
-const { reads, resetDb, seed } = await import('@/app/api/__tests__/fakeFirestore');
+const { reads, resetDb, seed } = await import('@/test/fakeFirestore');
 const { GET } = await import('./route');
 
 describe('auditoria de estoque: leitura', () => {

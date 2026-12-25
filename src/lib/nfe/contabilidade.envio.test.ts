@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 const sendEmail = vi.fn(async (..._args: unknown[]) => ({}));
 vi.mock('@/lib/email', () => ({ sendEmail: (...a: unknown[]) => sendEmail(...a) }));
 vi.mock('@/lib/adminEmails', () => ({ adminEmails: async () => ['dona@mikma.com.br'] }));
 
-const { read, resetDb, seed } = await import('@/app/api/__tests__/fakeFirestore');
+const { read, resetDb, seed } = await import('@/test/fakeFirestore');
 const { runContabil } = await import('./contabilidade');
 type Config = Parameters<typeof runContabil>[0];
 

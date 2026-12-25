@@ -2,10 +2,10 @@ import { createCipheriv, hkdfSync, randomBytes } from 'crypto';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 
-const { resetDb, seed } = await import('@/app/api/__tests__/fakeFirestore');
+const { resetDb, seed } = await import('@/test/fakeFirestore');
 const { loadCertificate } = await import('./certificate');
 
 const SECRET = 'segredo-de-teste-do-certificado';

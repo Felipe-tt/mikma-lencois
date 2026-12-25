@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 
 import { savedStorePrice } from '@/lib/productInternal';
 
-import { migrarProduto, semMudanca } from '../../../scripts/lib/produtos-preco-interno.mjs';
+import { migrarProduto, semMudanca } from './produtos-preco-interno.mjs';
 
 describe('migração do preço da loja para o interno', () => {
   it('leva o storePrice do produto para o interno e apaga do produto', () => {

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiReq, paths, resetDb } from '@/app/api/__tests__/fakeFirestore';
 import { rateLimit } from '@/lib/rateLimit';
+import { apiReq, paths, resetDb } from '@/test/fakeFirestore';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => {
-  const fake = await import('@/app/api/__tests__/fakeFirestore');
+  const fake = await import('@/test/fakeFirestore');
   return { ...fake.adminModule, adminAuth: { ...fake.adminAuth, getUserByEmail } };
 });
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));

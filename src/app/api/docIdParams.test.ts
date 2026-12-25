@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { apiReq, read, resetDb, seed } from '@/test/fakeFirestore';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 
 /**
@@ -13,7 +13,7 @@ vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimi
  * de ler ou gravar. As de fora desta lista já validam o formato do jeito
  * delas (token, uid, código do cartão) ou respondem 404 (produtos).
  */
-const routes = import.meta.glob<Record<string, unknown>>('../**/route.ts');
+const routes = import.meta.glob<Record<string, unknown>>('./**/route.ts');
 const PROPRIA = [
   '/cart/shared/',
   '/user/cards/',

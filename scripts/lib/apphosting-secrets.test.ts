@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, it, expect } from 'vitest';
 
-import { secretNames, missingBindings, REQUIRED_BINDINGS } from '../../../scripts/lib/apphosting-secrets.mjs';
+import { secretNames, missingBindings, REQUIRED_BINDINGS } from './apphosting-secrets.mjs';
 
 describe('secretNames', () => {
   it('lê os secrets do apphosting.yaml de verdade', () => {

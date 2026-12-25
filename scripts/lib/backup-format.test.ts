@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  collectDocs,
-  decodeValue,
-  encodeValue,
-  open,
-  seal,
-  SKIP_COLLECTIONS,
-} from '../../../scripts/lib/backup-format.mjs';
+import { collectDocs, decodeValue, encodeValue, open, seal, SKIP_COLLECTIONS } from './backup-format.mjs';
 
 const KEY = 'senha-de-teste-bem-longa-123';
 // Cada seal/open roda o scrypt de verdade (N=2^15): ~0,1 s livre, mais de 1 s

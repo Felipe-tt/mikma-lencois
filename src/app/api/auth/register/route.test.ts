@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { read, resetDb, seed } from '@/test/fakeFirestore';
 
 const createUser = vi.fn(async (u: { email: string }) => ({
   uid: 'novo1',
@@ -9,9 +9,9 @@ const createUser = vi.fn(async (u: { email: string }) => ({
   tokensValidAfterTime: new Date().toUTCString(),
   providerData: [],
 }));
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => {
-  const fake = await import('@/app/api/__tests__/fakeFirestore');
+  const fake = await import('@/test/fakeFirestore');
   return { adminDb: fake.adminDb, adminAuth: { createUser, setCustomUserClaims: vi.fn(async () => undefined) } };
 });
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));

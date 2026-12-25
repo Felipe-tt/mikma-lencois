@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { decideRollback, AUTO_PREFIX } from '../../../scripts/lib/rollback-decision.mjs';
+import { decideRollback, AUTO_PREFIX } from './rollback-decision.mjs';
 
 const B = 'projects/p/locations/l/backends/b';
 const now = Date.parse('2026-10-28T12:00:00Z');
