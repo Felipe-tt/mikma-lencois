@@ -183,6 +183,19 @@ html.dark {
   [role='button'] {
     -webkit-tap-highlight-color: transparent;
   }
+  /* Sem o realce cinza, link de texto, item de menu, cartão de produto e
+     botão só de texto não davam sinal nenhum enquanto o dedo estava em
+     cima: a pessoa tocava de novo achando que não pegou. Quem não tem
+     estado de toque próprio (active:*, .btn-*) fica um pouco mais claro
+     na hora, como no sistema. Só opacidade, então vale também com menos
+     movimento. O painel tem os próprios estados e fica de fora. */
+  :where(a[href], button, summary, [role='button'], label:has(> input:is([type='radio'], [type='checkbox']))):where(
+      :active
+    ):where(
+      :not(:disabled, [aria-disabled='true'], [aria-busy='true'], [class*='active:'], [class*='btn'], .painel-scope *)
+    ) {
+    opacity: 0.7;
+  }
   ::selection {
     background: rgb(var(--c-clay) / 0.22);
   }
