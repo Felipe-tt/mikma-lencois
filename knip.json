@@ -17,6 +17,6 @@
     "*.ts"
   ],
   "ignoreExportsUsedInFile": false,
-  "ignoreDependencies": ["node-gyp", "xsd-schema-validator", "axe-core", "axios", "libxmljs2", "libphonenumber-js"],
+  "ignoreDependencies": ["node-gyp", "xsd-schema-validator", "axe-core", "axios", "libxmljs2"],
   "ignoreBinaries": ["gcloud", "funzip"]
 }
