@@ -61,7 +61,7 @@ function NfeBlock({
   return (
     <div className="border-b border-warm py-3 last:border-0">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <p className="text-[13px] font-semibold text-ink sm:text-[12px]">
+        <p className="text-[15px] font-semibold text-ink sm:text-[12px]">
           {test ? 'Nota de teste (homologação, sem valor fiscal)' : 'Nota fiscal'}
         </p>
         {rec && (
@@ -73,10 +73,10 @@ function NfeBlock({
         )}
       </div>
       {rec?.numero && (
-        <p className="mb-2 text-[13px] text-mid sm:text-[12px]">
+        <p className="mb-2 text-[15px] text-mid sm:text-[12px]">
           Nº {rec.numero} · série {rec.serie}
           {rec.chave && rec.status === 'autorizada' && (
-            <span className="mt-0.5 block font-mono text-[13px] break-all text-faint sm:text-[12px]">{rec.chave}</span>
+            <span className="mt-0.5 block font-mono text-sm break-all text-faint sm:text-[12px]">{rec.chave}</span>
           )}
         </p>
       )}
@@ -88,12 +88,12 @@ function NfeBlock({
         </p>
       )}
       {rec?.xmlPendente && (
-        <p className="mb-2 text-[13px] text-faint sm:text-[12px]">
+        <p className="mb-2 text-[15px] text-faint sm:text-[12px]">
           Autorizada pela consulta à SEFAZ: o XML pode ser baixado no portal nacional da NF-e com a chave.
         </p>
       )}
       {!rec && !test && !PAID.has(order.status) && (
-        <p className="mb-2 text-[13px] text-faint sm:text-[12px]">Sai depois do pagamento.</p>
+        <p className="mb-2 text-[15px] text-faint sm:text-[12px]">Sai depois do pagamento.</p>
       )}
       <div className="flex flex-wrap gap-2">
         {canEmit && (

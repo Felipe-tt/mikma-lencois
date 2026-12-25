@@ -222,7 +222,7 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
                 <span className="text-center text-base font-semibold">
                   {captured.length > 0 ? 'Tirar mais uma' : 'Tirar foto'}
                 </span>
-                <span className="text-center text-[13px] text-white/70 sm:text-xs">Aponte para o produto</span>
+                <span className="text-center text-sm text-white/70 sm:text-xs">Aponte para o produto</span>
               </div>
             </label>
 

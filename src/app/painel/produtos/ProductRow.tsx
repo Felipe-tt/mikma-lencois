@@ -88,7 +88,7 @@ export function ProductRow({
       </div>
 
       {/* Category, desktop */}
-      <span className="hidden truncate text-[13px] text-mid sm:text-[12px] lg:block">{p.category}</span>
+      <span className="hidden truncate text-sm text-mid sm:text-[12px] lg:block">{p.category}</span>
 
       {/* Price, desktop */}
       <span className="font-display hidden text-right text-[15px] text-ink sm:text-sm lg:block">
@@ -101,7 +101,7 @@ export function ProductRow({
           onClick={onToggleActive}
           disabled={isBusy}
           aria-label={`${p.active ? 'Visível' : 'Oculto'}: ${p.name}, ${p.active ? 'toque para esconder da loja' : 'toque para mostrar na loja'}`}
-          className={`border min-h-7 px-2.5 py-1 text-[13px] font-bold transition-colors disabled:cursor-wait disabled:opacity-50 sm:text-[12px] ${p.active ? 'border-clay-l text-clay hover:bg-clay hover:text-paper' : 'border-mist text-faint hover:bg-warm'} rounded-full`}
+          className={`border min-h-7 px-2.5 py-1 text-sm font-bold transition-colors disabled:cursor-wait disabled:opacity-50 sm:text-[12px] ${p.active ? 'border-clay-l text-clay hover:bg-clay hover:text-paper' : 'border-mist text-faint hover:bg-warm'} rounded-full`}
         >
           {busyAction === 'visivel' ? '…' : p.active ? 'Visível' : 'Oculto'}
         </button>

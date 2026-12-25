@@ -154,11 +154,11 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
             <li key={f.uid} className="border border-mist flex items-center justify-between gap-3 rounded-xl px-4 py-3">
               <span className="text-[15px] text-ink sm:text-[13.5px]">
                 {f.displayName || 'App autenticador'}
-                <span className="block text-[13px] text-faint sm:text-[12px]">
+                <span className="block text-sm text-faint sm:text-[12px]">
                   Ligado em {formatDate(f.enrollmentTime)}
                 </span>
                 {!approved.includes(f.uid) && !(Date.parse(f.enrollmentTime) < TOTP_CUTOFF_MS) && (
-                  <span className="block text-[13px] font-medium text-red-700 sm:text-[12px]">
+                  <span className="block text-sm font-medium text-red-700 sm:text-[12px]">
                     Não aprovado: não vale para entrar. Se não foi você, desligue e troque a senha.
                   </span>
                 )}

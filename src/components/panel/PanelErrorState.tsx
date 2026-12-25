@@ -31,7 +31,7 @@ export function PanelErrorState({
         <IconAlert size={20} />
       </span>
       <p className="text-[15px] font-medium text-ink sm:text-[13px]">{message}</p>
-      <p className="mt-1 max-w-[42ch] text-[13px] text-faint sm:text-[12px]">{hint}</p>
+      <p className="mt-1 max-w-[42ch] text-[15px] text-faint sm:text-[12px]">{hint}</p>
       <button
         onClick={onRetry ?? (() => window.location.reload())}
         className="btn-outline mt-4 px-4 py-2 text-[15px] sm:text-[12px]"

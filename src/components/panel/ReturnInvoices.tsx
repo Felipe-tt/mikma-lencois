@@ -138,7 +138,7 @@ export function ReturnInvoices({ orderId }: { orderId: string }) {
           {error}
         </p>
       )}
-      <p className="text-[13px] text-faint sm:text-[12px]">
+      <p className="text-[15px] text-faint sm:text-[12px]">
         Nota de entrada das peças devolvidas, com referência à nota da venda. CFOP e CSOSN em Configurações, Nota
         fiscal.
       </p>

@@ -19,7 +19,7 @@ export function ProductPhotosField({ f }: { f: ProductFormModel }) {
               className="border border-mist aspect-square w-full rounded-xl object-cover sm:h-20"
             />
             {i === 0 ? (
-              <span className="flex min-h-12 items-center justify-center text-[13px] font-semibold text-ink sm:min-h-0 sm:text-[12px]">
+              <span className="flex min-h-12 items-center justify-center text-sm font-semibold text-ink sm:min-h-0 sm:text-[12px]">
                 Capa
               </span>
             ) : (

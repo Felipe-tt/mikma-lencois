@@ -25,7 +25,7 @@ export function PaymentCard({ f }: { f: OrderPageModel }) {
       {order.payment.abacateSandbox && (
         <div className="border -mt-1 mb-2.5 flex items-center gap-1.5 rounded-md border-amber-200 bg-amber-50 px-2.5 py-1.5">
           <span className="text-[15px] font-bold text-amber-700 sm:text-[13px]">Pagamento de teste</span>
-          <span className="text-[13px] text-amber-600 sm:text-[12px]">· AbacatePay Dev Mode, nenhum valor real</span>
+          <span className="text-sm text-amber-600 sm:text-[12px]">· AbacatePay Dev Mode, nenhum valor real</span>
         </div>
       )}
       {/* Status do PAGAMENTO, não do pedido: "A caminho" aqui confundia. */}

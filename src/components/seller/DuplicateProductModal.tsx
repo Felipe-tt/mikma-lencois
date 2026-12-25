@@ -54,7 +54,7 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
             <h2 id="duplicate-title" className="mb-2 text-[17px] font-bold text-ink sm:text-[14px]">
               Duplicar produto existente
             </h2>
-            <p className="mb-3 text-[13px] text-faint sm:text-[11px]">
+            <p className="mb-3 text-[15px] text-faint sm:text-[11px]">
               Copia nome, categoria, tamanho, tecidos, peso e especificações. Fotos, cores e estoque ficam em branco pra
               você preencher.
             </p>
@@ -105,7 +105,7 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-medium text-ink sm:text-[13px]">{p.name}</p>
-                    <p className="truncate text-[13px] text-faint sm:text-[11px]">
+                    <p className="truncate text-sm text-faint sm:text-[11px]">
                       {p.category}
                       {p.variants?.[0]?.size && ` · ${SIZE_LABEL[p.variants[0].size] ?? p.variants[0].size}`}
                       {' · '}

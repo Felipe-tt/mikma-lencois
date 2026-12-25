@@ -328,22 +328,18 @@ export default function MaintenancePage() {
                       )}
 
                       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
-                        {entry.uid && (
-                          <span className="font-mono text-[13px] text-faint sm:text-[12px]">{entry.ip}</span>
-                        )}
-                        {device && <span className="text-[13px] text-faint sm:text-[12px]">{device}</span>}
-                        {entry.platform && (
-                          <span className="text-[13px] text-faint sm:text-[12px]">{entry.platform}</span>
-                        )}
+                        {entry.uid && <span className="font-mono text-sm text-faint sm:text-[12px]">{entry.ip}</span>}
+                        {device && <span className="text-sm text-faint sm:text-[12px]">{device}</span>}
+                        {entry.platform && <span className="text-sm text-faint sm:text-[12px]">{entry.platform}</span>}
                       </div>
 
                       {entry.requestedPath && (
-                        <p className="mt-0.5 truncate text-[13px] text-faint sm:text-[12px]">
+                        <p className="mt-0.5 truncate text-sm text-faint sm:text-[12px]">
                           Tentou acessar: <span className="font-mono">{entry.requestedPath}</span>
                         </p>
                       )}
 
-                      <p className="mt-0.5 text-[13px] text-faint sm:text-[12px]">
+                      <p className="mt-0.5 text-sm text-faint sm:text-[12px]">
                         Entrou: {formatDateTime(entry.enteredAt)}
                         {entry.released && entry.releasedAt && (
                           <span> · Liberado: {formatDateTime(entry.releasedAt)}</span>
@@ -355,7 +351,7 @@ export default function MaintenancePage() {
                           <summary className="cursor-pointer text-[15px] text-faint select-none sm:text-[12px]">
                             Mais detalhes
                           </summary>
-                          <div className="border-mist mt-1 space-y-0.5 border-l pl-2 text-[13px] text-faint sm:text-[12px]">
+                          <div className="border-mist mt-1 space-y-0.5 border-l pl-2 text-sm text-faint sm:text-[12px]">
                             <p className="break-all">
                               <strong>User-Agent:</strong> {entry.userAgent}
                             </p>
@@ -383,7 +379,7 @@ export default function MaintenancePage() {
                       {releasing === (entry.uid ?? entry.ip) ? '…' : 'Liberar'}
                     </button>
                   ) : (
-                    <span className="flex shrink-0 items-center gap-0.5 text-[13px] font-semibold text-green-700 sm:text-[12px]">
+                    <span className="flex shrink-0 items-center gap-0.5 text-sm font-semibold text-green-700 sm:text-[12px]">
                       <IconCheck size={10} />
                       Liberado
                     </span>

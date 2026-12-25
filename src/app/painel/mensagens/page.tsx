@@ -56,7 +56,7 @@ export default function PanelMessages() {
             <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
               <IconMessages size={32} className="mx-auto mb-3 text-mist" />
               <p className="text-[15px] font-semibold text-ink sm:text-[14px]">Selecione uma conversa</p>
-              <p className="text-[13px] text-faint sm:text-[12px]">As mensagens aparecem aqui.</p>
+              <p className="text-[15px] text-faint sm:text-[12px]">As mensagens aparecem aqui.</p>
             </div>
           )}
         </div>

@@ -305,7 +305,7 @@ export function NewSaleSheet({
         </div>
 
         {soldToday > 0 && (
-          <p className="-mb-1 flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700 sm:text-[12px] dark:text-emerald-500">
+          <p className="-mb-1 flex items-center gap-1.5 text-[15px] font-semibold text-emerald-700 sm:text-[12px] dark:text-emerald-500">
             <IconReceipt size={13} /> {soldToday} {soldToday === 1 ? 'peça vendida' : 'peças vendidas'} hoje
           </p>
         )}
@@ -323,7 +323,7 @@ export function NewSaleSheet({
             />
           </div>
           <div className="border border-mist bg-white flex shrink-0 items-center rounded-xl dark:bg-warm">
-            <span className="flex items-center pr-1 pl-2.5 text-[13px] leading-tight text-faint sm:text-[12px]">
+            <span className="flex items-center pr-1 pl-2.5 text-sm leading-tight text-faint sm:text-[12px]">
               Fotos por linha
             </span>
             {(isMobile ? COL_OPTIONS_MOBILE : COL_OPTIONS_DESKTOP).map(n => (
@@ -346,7 +346,7 @@ export function NewSaleSheet({
       {/* Grid */}
       <div className={embedded ? 'py-4' : 'flex-1 overflow-y-auto px-4 py-4'}>
         {filteredItems.length === 0 ? (
-          <p className="py-10 text-center text-[13px] text-faint sm:text-[12px]">Nenhum produto encontrado.</p>
+          <p className="py-10 text-center text-[15px] text-faint sm:text-[12px]">Nenhum produto encontrado.</p>
         ) : (
           <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}>
             {filteredItems.map(item => (

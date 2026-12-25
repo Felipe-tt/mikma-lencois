@@ -59,7 +59,7 @@ export function ProductWizard({ f }: { f: ProductFormModel }) {
                   )}
                 </div>
                 <div className="px-2.5 pt-2.5 pb-3">
-                  <p className="mb-1.5 line-clamp-2 min-h-[2.4em] text-[13px] leading-snug font-medium text-ink sm:text-[10.5px]">
+                  <p className="mb-1.5 line-clamp-2 min-h-[2.4em] text-sm leading-snug font-medium text-ink sm:text-[10.5px]">
                     {name || 'Nome do produto'}
                   </p>
                   <p className="font-display text-[1.125rem] leading-none font-normal tracking-[-0.01em] text-ink sm:text-[0.95rem]">

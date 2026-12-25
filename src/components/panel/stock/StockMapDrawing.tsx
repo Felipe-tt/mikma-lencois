@@ -236,7 +236,7 @@ export function Stack({
       >
         <div className="relative flex h-[132px] w-full max-w-[104px] flex-col-reverse items-stretch">
           {layers === 0 ? (
-            <div className="border mb-0.5 flex h-7 items-center justify-center rounded-lg border-dashed border-faint-l text-[13px] font-semibold text-faint sm:text-[12px]">
+            <div className="border mb-0.5 flex h-7 items-center justify-center rounded-lg border-dashed border-faint-l text-sm font-semibold text-faint sm:text-[12px]">
               Acabou
             </div>
           ) : (
@@ -269,13 +269,13 @@ export function Stack({
         {/* Espaços: no flex não aparecem, mas separam as palavras no texto lido. */}{' '}
         <span className="mt-2 flex items-baseline gap-1">
           <span className={`font-display text-[26px] leading-none ${n === 0 ? 'text-faint' : 'text-ink'}`}>{n}</span>{' '}
-          <span className="text-[13px] text-faint sm:text-[12px]">{n === 1 ? 'peça' : 'peças'}</span>
+          <span className="text-sm text-faint sm:text-[12px]">{n === 1 ? 'peça' : 'peças'}</span>
         </span>{' '}
         <span className="mt-1 line-clamp-2 max-w-full text-center text-[15px] leading-tight font-semibold text-ink sm:text-[12.5px]">
           {titulo}
         </span>{' '}
         {sub && (
-          <span className="mt-0.5 line-clamp-2 max-w-full text-center text-[13px] leading-tight text-faint sm:text-[12px]">
+          <span className="mt-0.5 line-clamp-2 max-w-full text-center text-sm leading-tight text-faint sm:text-[12px]">
             {sub}
           </span>
         )}{' '}

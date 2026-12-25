@@ -53,7 +53,7 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
           <p className={`tabular-nums text-xl font-bold ${low ? 'text-amber-600' : 'text-ink'}`}>
             <Rolling value={avail}>{avail.toLocaleString('pt-BR')}</Rolling>
           </p>
-          <p className="mt-1 text-[13px] text-faint sm:text-[12px]">para vender</p>
+          <p className="mt-1 text-sm text-faint sm:text-[12px]">para vender</p>
         </div>
         <IconChevronDown
           size={14}
@@ -95,7 +95,7 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
         <div className="border-mist flex flex-col gap-3.5 border-t border-dashed px-4 pt-3.5 pb-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-white border border-mist rounded-xl px-3 py-2.5 text-center dark:bg-warm">
-              <p className="mb-1 text-[13px] leading-tight font-semibold text-faint sm:text-[12px]">
+              <p className="mb-1 text-sm leading-tight font-semibold text-faint sm:text-[12px]">
                 Separadas para pedidos
               </p>
               <p className="text-lg font-bold text-mid">{item.reserved}</p>
@@ -193,10 +193,10 @@ export function StockItemCard({ f, item }: { f: StockModel; item: InventoryItem 
             </div>
             <div className="flex flex-col gap-1.5">
               {history.length === 0 ? (
-                <p className="text-[13px] text-faint sm:text-[12px]">Nada mudou nesta peça ainda.</p>
+                <p className="text-[15px] text-faint sm:text-[12px]">Nada mudou nesta peça ainda.</p>
               ) : (
                 history.map((m, i) => (
-                  <div key={i} className="flex items-center justify-between text-[13px] sm:text-[12px]">
+                  <div key={i} className="flex items-center justify-between text-sm sm:text-[12px]">
                     <span
                       className={
                         m.type === 'out' ? 'text-red-600' : m.type === 'adjust' ? 'text-faint' : 'text-emerald-700'

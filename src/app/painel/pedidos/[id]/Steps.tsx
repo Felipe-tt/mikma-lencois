@@ -28,7 +28,7 @@ export function Steps({ status }: { status: Order['status'] }) {
               />
             )}
             <span
-              className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-bold sm:text-[12px] ${
+              className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold sm:text-[12px] ${
                 done
                   ? 'bg-clay text-paper'
                   : isNow

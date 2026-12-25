@@ -188,7 +188,7 @@ export function PackagePieces({ order }: { order: Pick<Order, 'id' | 'status' | 
             {pieces!.map(p => (
               <span
                 key={p.codigo}
-                className="inline-flex items-center gap-1 rounded-full bg-warm py-1 pr-1 pl-2.5 font-mono text-[13px] tracking-wide text-ink sm:text-[12px]"
+                className="inline-flex items-center gap-1 rounded-full bg-warm py-1 pr-1 pl-2.5 font-mono text-sm tracking-wide text-ink sm:text-[12px]"
               >
                 {readableCode(p.codigo)}
                 {packing && (

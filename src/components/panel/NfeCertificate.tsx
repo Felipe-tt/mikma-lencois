@@ -93,11 +93,11 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
   return (
     <div className="flex flex-col gap-3">
       {info === undefined ? (
-        <p className="text-[13px] text-faint sm:text-[12px]">Carregando…</p>
+        <p className="text-[15px] text-faint sm:text-[12px]">Carregando…</p>
       ) : info ? (
         <div className="border border-mist rounded-lg px-3 py-2.5">
           <p className="text-[15px] font-semibold text-ink sm:text-[13px]">{info.titular}</p>
-          <p className="text-[13px] text-mid sm:text-[12px]">
+          <p className="text-[15px] text-mid sm:text-[12px]">
             {info.cnpj ? `CNPJ ${info.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')} · ` : ''}
             válido até {fmt(info.validTo)}
           </p>
@@ -110,7 +110,7 @@ export function NfeCertificate({ user }: { user: { getIdToken: () => Promise<str
           )}
         </div>
       ) : (
-        <p className="text-[13px] text-faint sm:text-[12px]">
+        <p className="text-[15px] text-faint sm:text-[12px]">
           Nenhum certificado importado: as notas fiscais não são geradas.
         </p>
       )}

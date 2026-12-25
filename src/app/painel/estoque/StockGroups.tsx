@@ -16,7 +16,7 @@ export function StockGroups({ f }: { f: StockModel }) {
           {group.list.length > 1 && (
             <div className="mb-2 flex items-baseline justify-between gap-3 px-0.5">
               <p className="min-w-0 text-[15px] font-bold text-ink sm:text-[13px]">{group.productName}</p>
-              <p className="tabular-nums shrink-0 text-[13px] whitespace-nowrap text-faint sm:text-[12px]">
+              <p className="tabular-nums shrink-0 text-sm whitespace-nowrap text-faint sm:text-[12px]">
                 {group.list.length} opções ·{' '}
                 {(() => {
                   const n = group.list.reduce((s, i) => s + available(i), 0);

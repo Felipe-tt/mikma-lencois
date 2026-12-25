@@ -19,7 +19,7 @@ export function CountRow({ f, item, idx }: { f: StockModel; item: InventoryItem;
         <p className="text-[15px] leading-snug font-semibold text-ink sm:text-[14px]">{item.productName}</p>
         <p className="text-[15px] text-faint sm:text-[12px]">{variantLabel(item.variant)}</p>
         {changed && (
-          <p className="mt-0.5 text-[13px] font-semibold text-clay-d sm:text-[12px] dark:text-clay">
+          <p className="mt-0.5 text-sm font-semibold text-clay-d sm:text-[12px] dark:text-clay">
             Antes: {item.quantity.toLocaleString('pt-BR')}
           </p>
         )}

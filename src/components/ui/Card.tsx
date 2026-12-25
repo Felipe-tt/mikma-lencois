@@ -43,7 +43,7 @@ export function Card({
         <div className="flex items-center gap-2.5 px-5 pt-4 pb-1">
           {IconComp && <IconComp size={16} className="shrink-0 text-clay" />}
           <h2 className="font-sans text-[15px] font-semibold text-ink">{title}</h2>
-          {aside && <span className="ml-auto text-[13px] text-faint sm:text-[12px]">{aside}</span>}
+          {aside && <span className="ml-auto text-sm text-faint sm:text-[12px]">{aside}</span>}
         </div>
         <div className="px-5 pb-3">{children}</div>
       </section>

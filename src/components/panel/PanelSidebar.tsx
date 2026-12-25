@@ -253,7 +253,7 @@ export function PanelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => voi
       >
         {editing && (
           <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-clay/10 px-3 py-2">
-            <span className="text-[13px] font-medium text-ink lg:text-[12px]">Arraste para mudar a ordem</span>
+            <span className="text-sm font-medium text-ink lg:text-[12px]">Arraste para mudar a ordem</span>
             <span className="flex gap-1">
               <button
                 type="button"
@@ -319,15 +319,13 @@ export function PanelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => voi
                     <span className="flex items-center gap-2 text-[15px] leading-tight font-semibold lg:text-[13px]">
                       {label}
                       {href === '/painel/mensagens' && unreadCount > 0 && (
-                        <span className="rounded-full bg-clay px-1.5 py-0.5 text-[13px] leading-none font-bold text-paper lg:text-[12px]">
+                        <span className="rounded-full bg-clay px-1.5 py-0.5 text-sm leading-none font-bold text-paper lg:text-[12px]">
                           {unreadLabel(unreadCount)}
                           <span className="sr-only"> não lidas</span>
                         </span>
                       )}
                     </span>
-                    <span className="truncate text-[13px] leading-tight text-mid lg:text-[12px] lg:text-faint">
-                      {desc}
-                    </span>
+                    <span className="truncate text-sm leading-tight text-mid lg:text-[12px] lg:text-faint">{desc}</span>
                   </span>
                   {editing && (
                     <svg
@@ -356,8 +354,8 @@ export function PanelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => voi
           (Segurança) em telas de 900px de altura. */}
       <div className="space-y-1 border-mist/70 px-3 pt-2 pb-4 lg:border-t lg:pb-3">
         <div className="mb-2 rounded-xl bg-warm/60 px-3 py-2.5 lg:mb-1 lg:flex lg:items-baseline lg:gap-1 lg:bg-transparent lg:px-3 lg:py-1">
-          <p className="mb-0.5 shrink-0 text-[13px] text-faint lg:mb-0 lg:text-[12px]">Você entrou como</p>
-          <p className="truncate text-[13px] font-medium text-ink lg:text-[12px]" title={user?.email ?? undefined}>
+          <p className="mb-0.5 shrink-0 text-sm text-faint lg:mb-0 lg:text-[12px]">Você entrou como</p>
+          <p className="truncate text-sm font-medium text-ink lg:text-[12px]" title={user?.email ?? undefined}>
             {user?.email}
           </p>
         </div>

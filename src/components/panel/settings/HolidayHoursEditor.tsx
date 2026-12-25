@@ -179,7 +179,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
               <div
                 role="radiogroup"
                 aria-label="Como escolher os dias"
-                className="bg-paper flex rounded-full p-0.5 text-[13px] font-semibold sm:text-[12px]"
+                className="bg-paper flex rounded-full p-0.5 text-sm font-semibold sm:text-[12px]"
               >
                 {[
                   { v: true, l: 'Período' },
@@ -204,7 +204,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
               </div>
             </div>
 
-            <p className="px-3 pt-2.5 text-[13px] text-faint sm:text-[12px]">
+            <p className="px-3 pt-2.5 text-[15px] text-faint sm:text-[12px]">
               {rangeMode
                 ? anchor
                   ? `Agora toque no último dia (começa em ${dm(anchor)}).`
@@ -218,7 +218,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                 <span
                   key={i}
                   aria-hidden="true"
-                  className="pb-1 text-center text-[13px] font-bold tracking-[0.1em] text-faint sm:text-[12px]"
+                  className="pb-1 text-center text-sm font-bold tracking-[0.1em] text-faint sm:text-[12px]"
                 >
                   {w}
                 </span>
@@ -241,7 +241,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
 
             <div
               aria-hidden="true"
-              className="flex flex-wrap gap-x-4 gap-y-1 px-3 pb-3 text-[13px] text-faint sm:text-[12px]"
+              className="flex flex-wrap gap-x-4 gap-y-1 px-3 pb-3 text-sm text-faint sm:text-[12px]"
             >
               <span className="flex items-center gap-1.5">
                 <span className="border fda-pausa h-3 w-3 rounded-[3px] border-clay/30" />
@@ -252,14 +252,14 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                 Horário especial
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="text-[13px] font-medium sm:text-[12px]">7h15</span>abre às (normal)
+                <span className="text-sm font-medium sm:text-[12px]">7h15</span>abre às (normal)
               </span>
             </div>
 
             {/* O que fazer com os dias escolhidos */}
             {selected.length > 0 && !(rangeMode && anchor) && (
               <div className="border-mist border-t bg-paper/60 px-3 py-3">
-                <p className="text-[13px] font-semibold text-ink sm:text-[12.5px]">
+                <p className="text-[15px] font-semibold text-ink sm:text-[12.5px]">
                   {selected.length === 1
                     ? `${WEEK[weekdayOf(selected[0])]} ${dm(selected[0])}`
                     : `${selected.length} dias`}
@@ -344,7 +344,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                       <span className="text-[15px] font-semibold text-ink sm:text-[13px]">
                         {g.from === g.to ? `${WEEK[weekdayOf(g.from)]} ${dm(g.from)}` : `${dm(g.from)} a ${dm(g.to)}`}
                       </span>
-                      <span className="text-[13px] text-mid sm:text-[12.5px]">
+                      <span className="text-sm text-mid sm:text-[12.5px]">
                         {' '}
                         · {rangesText(g.hours)}
                         {g.dates.length > 2 ? ` (${g.dates.length} dias)` : ''}
@@ -368,7 +368,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
               </ul>
             </div>
           ) : (
-            <p className="text-[13px] text-faint sm:text-[12px]">
+            <p className="text-[15px] text-faint sm:text-[12px]">
               Nenhum dia marcado ainda. Os outros dias seguem o horário de funcionamento normal.
             </p>
           )}

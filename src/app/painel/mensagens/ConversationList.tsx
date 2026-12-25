@@ -52,7 +52,7 @@ export function ConversationList({ f }: { f: Mailbox }) {
                 <div className="mb-1 flex items-center gap-2">
                   {/* Avatar inicial */}
                   <div
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold sm:text-[12px] ${
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold sm:text-[12px] ${
                       selectedId === conv.id ? 'bg-paper/20 text-paper' : 'bg-mist text-mid'
                     }`}
                   >
@@ -66,7 +66,7 @@ export function ConversationList({ f }: { f: Mailbox }) {
                     {conv.customerName || conv.customerEmail}
                   </span>
                   {conv.unread && (
-                    <span className="shrink-0 rounded-full bg-clay px-2 py-0.5 text-[13px] font-semibold text-paper sm:text-[12px]">
+                    <span className="shrink-0 rounded-full bg-clay px-2 py-0.5 text-sm font-semibold text-paper sm:text-[12px]">
                       Nova
                     </span>
                   )}
@@ -79,7 +79,7 @@ export function ConversationList({ f }: { f: Mailbox }) {
                   {conv.lastMessagePreview || '-'}
                 </p>
                 <p
-                  className={`mt-1 pl-9 text-[13px] sm:text-[12px] ${
+                  className={`mt-1 pl-9 text-sm sm:text-[12px] ${
                     selectedId === conv.id ? 'text-paper/60' : 'text-faint'
                   }`}
                 >

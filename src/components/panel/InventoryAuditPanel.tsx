@@ -120,7 +120,7 @@ export function InventoryAuditPanel() {
       )}
 
       {fixed && (
-        <p className="border mt-3 rounded-lg border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-700 sm:text-[12px]">
+        <p className="border mt-3 rounded-lg border-emerald-200 bg-emerald-50 px-3 py-2 text-[15px] text-emerald-700 sm:text-[12px]">
           {plural(fixed.corrected, 'reserva corrigida', 'reservas corrigidas')}.
           {fixed.skipped > 0 &&
             ` ${plural(fixed.skipped, 'pulada porque mudou', 'puladas porque mudaram')} durante a correção, rode de novo para conferir.`}
@@ -162,7 +162,7 @@ export function InventoryAuditPanel() {
                 {result.skuMismatches.slice(0, 8).map(m => (
                   <div
                     key={m.sku}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-warm px-3 py-2 text-[13px] sm:text-[12px]"
+                    className="flex items-center justify-between gap-3 rounded-lg bg-warm px-3 py-2 text-sm sm:text-[12px]"
                   >
                     <span className="truncate font-mono text-faint">{m.sku}</span>
                     <span className="tabular-nums shrink-0 text-mid">
@@ -174,7 +174,7 @@ export function InventoryAuditPanel() {
                   </div>
                 ))}
                 {result.skuMismatches.length > 8 && (
-                  <p className="px-1 text-[13px] text-faint sm:text-[12px]">
+                  <p className="px-1 text-[15px] text-faint sm:text-[12px]">
                     e mais {result.skuMismatches.length - 8}…
                   </p>
                 )}
@@ -192,7 +192,7 @@ export function InventoryAuditPanel() {
 
           {result.summary.suspiciousCancellationCount > 0 && (
             <div className="border-mist mt-4 border-t pt-3">
-              <p className="border rounded-lg border-amber-200 bg-amber-50 px-3 py-2 text-[13px] leading-relaxed text-amber-800 sm:text-[12px]">
+              <p className="border rounded-lg border-amber-200 bg-amber-50 px-3 py-2 text-[15px] leading-relaxed text-amber-800 sm:text-[12px]">
                 <strong>
                   {result.summary.suspiciousCancellationCount === 1
                     ? '1 pedido cancelado que consta como pago.'

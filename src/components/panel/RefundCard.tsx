@@ -100,7 +100,7 @@ export function RefundCard({
         <p className="tabular-nums text-[20px] leading-tight font-bold text-emerald-900">
           {formatCurrency(current.cents)}
         </p>
-        <p className="text-[13px] text-emerald-800 sm:text-[12px]">
+        <p className="text-[15px] text-emerald-800 sm:text-[12px]">
           {methodLabel}
           {current.at
             ? ` · ${new Date(current.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE })}`
