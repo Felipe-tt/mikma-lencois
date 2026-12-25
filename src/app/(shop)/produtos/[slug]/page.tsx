@@ -10,7 +10,7 @@ import { ProductCarousel } from '@/components/product/ProductCarousel';
 import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductReviews } from '@/components/product/ProductReviews';
 import { TrackViewItem } from '@/components/product/TrackViewItem';
-import { PackageIcon, PixIcon, TruckIcon } from '@/components/product/TrustIcons';
+import { PackageIcon, PixSealIcon, TruckIcon } from '@/components/product/TrustIcons';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { toPublicReview } from '@/lib/catalog/reviews';
@@ -435,7 +435,7 @@ export default async function ProductPage({ params }: Props) {
                             aria-hidden="true"
                             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-clay/10 text-clay"
                           >
-                            {i === 0 ? <TruckIcon /> : i === 1 ? <PackageIcon /> : <PixIcon />}
+                            {i === 0 ? <TruckIcon /> : i === 1 ? <PackageIcon /> : <PixSealIcon />}
                           </span>
                           <span className="min-w-0 break-words">{text}</span>
                         </li>

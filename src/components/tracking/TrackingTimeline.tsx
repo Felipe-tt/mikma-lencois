@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 
 import type { TrackingResult } from '@/app/api/tracking/[code]/route';
-import { IconAlert, IconArrowRight, IconCheck, IconClock, IconPin, IconTruck } from '@/components/ui/Icon';
+import { IconAlert, IconArrowRight, IconCheck, IconClock, IconPin, IconTruck, IconPackage } from '@/components/ui/Icon';
 import { auth } from '@/lib/firebase/client';
 import { userMessage } from '@/lib/platform/userMessage';
 import { TIME_ZONE } from '@/lib/utils/format';
@@ -36,13 +36,7 @@ function StatusIcon({ status, active }: { status: string; active: boolean }) {
     return <IconTruck className={cls} {...base} />;
   }
   if (s.includes('postado') || s.includes('coletado')) {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
-        <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-        <line x1="12" y1="22.08" x2="12" y2="12" />
-      </svg>
-    );
+    return <IconPackage className={cls} {...base} />;
   }
   if (s.includes('triagem') || s.includes('encaminhado') || s.includes('transferência')) {
     return (

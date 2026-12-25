@@ -1,27 +1,13 @@
-import { IconTruck } from '@/components/ui/Icon';
+import { IconTruck, IconPackage } from '@/components/ui/Icon';
 // Ícones dos três selos de confiança da página do produto (e da prévia no painel).
 export function TruckIcon() {
   return <IconTruck size={15} strokeWidth={1.6} strokeLinejoin="miter" />;
 }
 export function PackageIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    >
-      <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
-      <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-      <line x1="12" y1="22.08" x2="12" y2="12" />
-    </svg>
-  );
+  return <IconPackage size={15} strokeWidth={1.6} strokeLinejoin="miter" />;
 }
-export function PixIcon() {
+// Selo "pagamento PIX" (quadro com +); a marca do Pix é o ui/PixIcon.
+export function PixSealIcon() {
   return (
     <svg
       aria-hidden="true"

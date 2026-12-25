@@ -31,6 +31,8 @@ import {
   IconX,
   IconArrowRightShort,
   IconCheckDraw,
+  IconCube,
+  IconPackage,
 } from '@/components/ui/Icon';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
@@ -78,13 +80,7 @@ function StepIcon({ status, active }: { status: OrderStatus; active: boolean }) 
     return <IconCard className={cls} {...base} />;
   }
   if (status === 'preparing') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
-        <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-        <line x1="12" y1="22.08" x2="12" y2="12" />
-      </svg>
-    );
+    return <IconPackage className={cls} {...base} />;
   }
   if (status === 'shipped') {
     return <IconTruck className={cls} {...base} />;
@@ -124,11 +120,7 @@ function TimelineIcon({ status }: { status: string }) {
     return <IconX className={cls} {...base} />;
   }
   if (status === 'preparing') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
-      </svg>
-    );
+    return <IconCube className={cls} {...base} />;
   }
   if (status === 'shipped') {
     return <IconTruck className={cls} {...base} />;

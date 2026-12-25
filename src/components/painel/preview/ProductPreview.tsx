@@ -1,7 +1,7 @@
 'use client';
 
 import { SizeMeasures } from '@/components/product/SizeMeasures';
-import { PackageIcon, PixIcon, TruckIcon } from '@/components/product/TrustIcons';
+import { PackageIcon, PixSealIcon, TruckIcon } from '@/components/product/TrustIcons';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 import { packageContents, parseTable } from '@/lib/shipping/packageContents';
 
@@ -16,7 +16,7 @@ export function ProductTrustPreview({ s }: { s: StoreSettings }) {
   const items = [
     { text: s.productTrust1 || 'Entrega local em Blumenau em até 1h', Icon: TruckIcon },
     { text: s.productTrust2 || 'Frete para todo o Brasil com rastreio', Icon: PackageIcon },
-    { text: s.productTrust3 || 'Pagamento PIX com confirmação imediata', Icon: PixIcon },
+    { text: s.productTrust3 || 'Pagamento PIX com confirmação imediata', Icon: PixSealIcon },
   ];
 
   return (

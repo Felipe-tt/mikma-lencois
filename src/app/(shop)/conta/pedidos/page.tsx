@@ -11,7 +11,7 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { IconAlert, IconArrowRightShort, IconCheckDraw } from '@/components/ui/Icon';
+import { IconAlert, IconArrowRightShort, IconCheckDraw, IconFile } from '@/components/ui/Icon';
 import { OrdersListSkeleton } from '@/components/ui/Skeleton';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
@@ -229,21 +229,7 @@ export default function PedidosPage() {
             <OrdersListSkeleton />
           ) : orders.length === 0 ? (
             <EmptyState
-              icon={
-                <svg
-                  aria-hidden="true"
-                  width="40"
-                  height="40"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                >
-                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                </svg>
-              }
+              icon={<IconFile size={40} strokeWidth={1.2} strokeLinejoin="miter" />}
               title="Nenhum pedido ainda"
               description="Quando você fizer uma compra, ela vai aparecer aqui."
               actions={[{ label: 'Ver produtos', href: '/produtos' }]}

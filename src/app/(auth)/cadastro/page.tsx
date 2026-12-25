@@ -10,7 +10,7 @@ import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useAuth } from '@/components/providers/AuthContext';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
-import { IconAlert, IconArrowRight, IconCheck, IconCheckCircle } from '@/components/ui/Icon';
+import { IconAlert, IconArrowRight, IconCheck, IconCheckCircle, IconEnvelope } from '@/components/ui/Icon';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { consumeReturnTo } from '@/lib/auth/returnTo';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
@@ -425,19 +425,13 @@ function RegisterContent() {
             {step === 'awaiting' && (
               <>
                 <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-clay/10">
-                  <svg
-                    aria-hidden="true"
-                    width="30"
-                    height="30"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
+                  <IconEnvelope
+                    size={30}
+                    strokeWidth={1.5}
+                    strokeLinecap="butt"
+                    strokeLinejoin="miter"
                     className="text-clay"
-                  >
-                    <path d="M22 6l-10 7L2 6" />
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                  </svg>
+                  />
                 </div>
                 <h1 className="font-display mb-2 text-center text-[2rem] font-normal text-ink">Veja seu e-mail</h1>
                 <p className="mb-8 text-center text-[14px] leading-relaxed text-mid">

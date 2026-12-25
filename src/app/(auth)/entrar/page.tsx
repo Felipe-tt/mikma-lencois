@@ -11,7 +11,7 @@ import { PasswordInput } from '@/components/auth/PasswordInput';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useAuth } from '@/components/providers/AuthContext';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
-import { IconAlert, IconLock, IconX } from '@/components/ui/Icon';
+import { IconAlert, IconLock, IconX, IconEnvelope } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/returnTo';
@@ -145,19 +145,13 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
           {step === 'sent' && (
             <div role="status" className="animate-fade-in">
               <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
-                <svg
-                  aria-hidden="true"
-                  width="26"
-                  height="26"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
+                <IconEnvelope
+                  size={26}
+                  strokeWidth={1.5}
+                  strokeLinecap="butt"
+                  strokeLinejoin="miter"
                   className="text-clay"
-                >
-                  <path d="M22 6l-10 7L2 6" />
-                  <rect x="2" y="4" width="20" height="16" rx="2" />
-                </svg>
+                />
               </div>
               <p id="forgot-title" className="font-display mb-1 text-xl text-ink">
                 Veja seu e-mail

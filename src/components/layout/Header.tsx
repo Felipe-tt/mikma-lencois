@@ -8,7 +8,7 @@ import { LinhaDeLuzes } from '@/components/christmas/NatalDecor';
 import { useWhatsApp, WhatsAppIcon } from '@/components/contact/WhatsApp';
 import { useAuth } from '@/components/providers/AuthContext';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { IconCheck, IconProducts, IconSearch, IconArrowRightShort, IconClose } from '@/components/ui/Icon';
+import { IconCheck, IconProducts, IconSearch, IconArrowRightShort, IconClose, IconHeart } from '@/components/ui/Icon';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { NavLink } from '@/components/ui/NavLink';
 import { WithPathname } from '@/components/ui/Pathname';
@@ -392,19 +392,7 @@ function HeaderView({
                 className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`}
                 aria-label="Favoritos"
               >
-                <svg
-                  aria-hidden="true"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z" />
-                </svg>
+                <IconHeart size={18} strokeWidth={1.7} />
               </NavLink>
             )}
 

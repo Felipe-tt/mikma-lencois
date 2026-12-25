@@ -9,7 +9,7 @@ import { PasswordInput } from '@/components/auth/PasswordInput';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useAuthModal } from '@/components/providers/AuthModalContext';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
-import { IconAlert, IconLock, IconX } from '@/components/ui/Icon';
+import { IconAlert, IconLock, IconX, IconEnvelope } from '@/components/ui/Icon';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { retypePassword } from '@/lib/auth/retypePassword';
@@ -592,19 +592,13 @@ export function AuthModal() {
             {signupStep === 'awaiting' && (
               <>
                 <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
-                  <svg
-                    aria-hidden="true"
-                    width="26"
-                    height="26"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
+                  <IconEnvelope
+                    size={26}
+                    strokeWidth={1.5}
+                    strokeLinecap="butt"
+                    strokeLinejoin="miter"
                     className="text-clay"
-                  >
-                    <path d="M22 6l-10 7L2 6" />
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                  </svg>
+                  />
                 </div>
                 <h2 className="font-display mb-2 text-center text-[1.5rem] font-normal text-ink">Veja seu e-mail</h2>
                 <p className="mb-5 text-center text-[13px] leading-relaxed text-mid">
@@ -711,19 +705,13 @@ export function AuthModal() {
             {forgotStep === 'sent' && (
               <>
                 <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
-                  <svg
-                    aria-hidden="true"
-                    width="26"
-                    height="26"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
+                  <IconEnvelope
+                    size={26}
+                    strokeWidth={1.5}
+                    strokeLinecap="butt"
+                    strokeLinejoin="miter"
                     className="text-clay"
-                  >
-                    <path d="M22 6l-10 7L2 6" />
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                  </svg>
+                  />
                 </div>
                 <h2 className="font-display mb-2 text-[1.5rem] font-normal text-ink">Veja seu e-mail</h2>
                 <p className="mb-6 text-[13px] leading-relaxed text-mid">
