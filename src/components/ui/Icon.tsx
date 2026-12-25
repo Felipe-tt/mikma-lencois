@@ -23,6 +23,24 @@ const base = (paths: React.ReactNode, size = 16) => {
   return Icon;
 };
 
+/** Ícone cheio (fill, sem traço), na grade do viewBox dado. */
+const solid = (paths: React.ReactNode, viewBox = '0 0 24 24') => {
+  const Icon = ({ size: s = 16, ...props }: IconProps) => (
+    <svg
+      width={s}
+      height={s}
+      viewBox={viewBox}
+      fill="currentColor"
+      aria-hidden={props['aria-label'] ? undefined : true}
+      {...props}
+    >
+      {paths}
+    </svg>
+  );
+  Icon.displayName = 'Icon';
+  return Icon;
+};
+
 // Navigation
 export const IconHome = base(
   <>
@@ -338,9 +356,87 @@ export const IconLock = base(
     <path d="M7 11V7a5 5 0 0110 0v4" />
   </>,
 );
+export const IconChevronDown = base(<path d="M6 9l6 6 6-6" />);
 export const IconArrowLeft = base(
   <>
     <line x1="19" y1="12" x2="5" y2="12" />
     <polyline points="12 19 5 12 12 5" />
+  </>,
+);
+
+// Setas e divisas de navegação
+export const IconArrowRightShort = base(<path d="M5 12h14M13 6l6 6-6 6" />);
+export const IconArrowLong = base(<path d="M17 8l4 4m0 0l-4 4m4-4H3" />);
+export const IconArrowUpRight = base(<path d="M7 17L17 7M8 7h9v9" />);
+export const IconChevronRight = base(<path d="M9 18l6-6-6-6" />);
+export const IconChevronLeft = base(<path d="M15 18l-6-6 6-6" />);
+
+// Confirmações. IconCheckDraw é o IconCheck que se desenha ao aparecer (.check-draw).
+export const IconCheckDraw = base(<polyline className="check-draw" points="20 6 9 17 4 12" />);
+export const IconCheckCircle = base(
+  <>
+    <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
+    <polyline points="22 4 12 14.01 9 11.01" />
+  </>,
+);
+export const IconCheckSmall = base(<path d="M5 12l5 5 9-10" />);
+
+// Fechar num traço só: no cruzamento a tinta não soma, como nas duas linhas do IconX.
+export const IconClose = base(<path d="M18 6L6 18M6 6l12 12" />);
+export const IconPlus = base(<path d="M12 5v14M5 12h14" />);
+
+// Objetos
+export const IconEnvelope = base(
+  <>
+    <path d="M22 6l-10 7L2 6" />
+    <rect x="2" y="4" width="20" height="16" rx="2" />
+  </>,
+);
+// Caixa fechada (IconBox é a mesma caixa com a tampa aberta de lado).
+export const IconPackage = base(
+  <>
+    <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+    <line x1="12" y1="22.08" x2="12" y2="12" />
+  </>,
+);
+export const IconCube = base(
+  <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />,
+);
+export const IconFile = base(
+  <>
+    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+    <polyline points="14 2 14 8 20 8" />
+  </>,
+);
+export const IconHeart = base(
+  <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z" />,
+);
+
+// Cheios: pintados com fill, sem traço.
+export const IconAlertSolid = solid(
+  <path
+    fillRule="evenodd"
+    d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+    clipRule="evenodd"
+  />,
+  '0 0 20 20',
+);
+export const IconDot = solid(<circle cx="12" cy="12" r="4" />);
+export const IconStarSolid = solid(
+  <path d="M12 2.5l2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.8 7.1-.7z" />,
+);
+
+// Mostrar e ocultar senha
+export const IconEye = base(
+  <>
+    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" />
+    <circle cx="12" cy="12" r="3" />
+  </>,
+);
+export const IconEyeOff = base(
+  <>
+    <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" />
+    <line x1="1" y1="1" x2="23" y2="23" />
   </>,
 );

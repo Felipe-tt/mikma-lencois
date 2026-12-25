@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useState } from 'react';
 
-import { IconX } from '@/components/ui/Icon';
+import { IconX, IconChevronLeft, IconCheckSmall } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 
 /**
@@ -47,7 +47,7 @@ export function FronhaChooser({ options, value, onChange, fronhaCount, defaultIm
   return (
     <>
       <div className={`flex items-center gap-3 ${compact ? '' : 'border border-mist bg-paper rounded-2xl p-3'}`}>
-        <Thumb option={chosen} fallback={defaultImage} size={thumb} />
+        <FronhaSwatch option={chosen} fallback={defaultImage} size={thumb} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[10.5px] font-semibold tracking-[0.14em] text-faint uppercase">
             {one ? 'Fronha do jogo' : `${fronhaCount} fronhas do jogo`}
@@ -84,7 +84,8 @@ export function FronhaChooser({ options, value, onChange, fronhaCount, defaultIm
   );
 }
 
-function Thumb({ option, fallback, size }: { option?: FronhaOption; fallback?: string; size: number }) {
+/** Quadradinho da fronha: a foto da estampa ou, sem foto, a cor dela. */
+function FronhaSwatch({ option, fallback, size }: { option?: FronhaOption; fallback?: string; size: number }) {
   const src = option?.image ?? (option ? undefined : fallback);
   return (
     <span
@@ -152,23 +153,7 @@ function FronhaDialog({
                 aria-label={zoom ? 'Voltar para as estampas' : 'Fechar'}
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warm text-ink hover:bg-mist"
               >
-                {zoom ? (
-                  <svg
-                    aria-hidden="true"
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M15 6l-6 6 6 6" />
-                  </svg>
-                ) : (
-                  <IconX size={18} />
-                )}
+                {zoom ? <IconChevronLeft size={18} strokeWidth={2} /> : <IconX size={18} />}
               </button>
             </div>
 
@@ -281,18 +266,7 @@ function Tile({
               aria-hidden="true"
               className="absolute top-2 left-2 flex h-6 w-6 items-center justify-center rounded-full bg-clay text-paper shadow-sm"
             >
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M5 12l5 5 9-10" />
-              </svg>
+              <IconCheckSmall size={13} strokeWidth={3} />
             </span>
           )}
           {!available && (

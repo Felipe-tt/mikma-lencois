@@ -1,4 +1,4 @@
-import { IconAlert, IconShield } from '@/components/ui/Icon';
+import { IconAlert, IconShield, IconCheckCircle } from '@/components/ui/Icon';
 
 const RING = 'border mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full';
 
@@ -10,19 +10,13 @@ export function AuthStatusIcon({ tone }: { tone: 'success' | 'error' | 'shield' 
   if (tone === 'success') {
     return (
       <div className={`${RING} border-green-100 bg-green-50`}>
-        <svg
-          aria-hidden="true"
-          width="40"
-          height="40"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
+        <IconCheckCircle
+          size={40}
+          strokeWidth={1.5}
+          strokeLinecap="butt"
+          strokeLinejoin="miter"
           className="text-green-500"
-        >
-          <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
-          <polyline points="22 4 12 14.01 9 11.01" />
-        </svg>
+        />
       </div>
     );
   }

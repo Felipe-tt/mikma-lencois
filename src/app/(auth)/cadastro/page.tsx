@@ -10,7 +10,15 @@ import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useAuth } from '@/components/providers/AuthContext';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
-import { IconAlert } from '@/components/ui/Icon';
+import {
+  IconAlert,
+  IconArrowRight,
+  IconCheck,
+  IconCheckCircle,
+  IconEnvelope,
+  IconEye,
+  IconEyeOff,
+} from '@/components/ui/Icon';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { consumeReturnTo } from '@/lib/auth/returnTo';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
@@ -289,23 +297,7 @@ function RegisterContent() {
                           : 'border border-mist-d text-mid'
                     }`}
                   >
-                    {n < stepNum ? (
-                      <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    ) : (
-                      n
-                    )}
+                    {n < stepNum ? <IconCheck size={12} strokeWidth={3} /> : n}
                   </div>
                   <p
                     className={`text-[11px] whitespace-nowrap sm:text-xs ${n === stepNum ? 'font-medium text-ink' : 'text-faint'}`}
@@ -422,21 +414,7 @@ function RegisterContent() {
                       </>
                     ) : (
                       <>
-                        Continuar{' '}
-                        <svg
-                          aria-hidden="true"
-                          width="13"
-                          height="13"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <line x1="5" y1="12" x2="19" y2="12" />
-                          <polyline points="12 5 19 12 12 19" />
-                        </svg>
+                        Continuar <IconArrowRight size={13} strokeWidth={2.5} />
                       </>
                     )}
                   </button>
@@ -455,19 +433,13 @@ function RegisterContent() {
             {step === 'awaiting' && (
               <>
                 <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-clay/10">
-                  <svg
-                    aria-hidden="true"
-                    width="30"
-                    height="30"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
+                  <IconEnvelope
+                    size={30}
+                    strokeWidth={1.5}
+                    strokeLinecap="butt"
+                    strokeLinejoin="miter"
                     className="text-clay"
-                  >
-                    <path d="M22 6l-10 7L2 6" />
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                  </svg>
+                  />
                 </div>
                 <h1 className="font-display mb-2 text-center text-[2rem] font-normal text-ink">Veja seu e-mail</h1>
                 <p className="mb-8 text-center text-[14px] leading-relaxed text-mid">
@@ -518,19 +490,13 @@ function RegisterContent() {
             {step === 'password' && (
               <>
                 <div className="border mb-6 flex items-center gap-3 rounded-xl border-green-200 bg-green-50 p-3">
-                  <svg
-                    aria-hidden="true"
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
+                  <IconCheckCircle
+                    size={18}
+                    strokeWidth={2}
+                    strokeLinecap="butt"
+                    strokeLinejoin="miter"
                     className="shrink-0 text-green-600"
-                  >
-                    <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
-                    <polyline points="22 4 12 14.01 9 11.01" />
-                  </svg>
+                  />
                   <p className="text-sm font-medium text-green-700">E-mail confirmado! Agora crie sua senha.</p>
                 </div>
 
@@ -567,27 +533,11 @@ function RegisterContent() {
                         aria-label={showPass ? 'Ocultar senha' : 'Mostrar senha'}
                         className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-faint transition-[color,transform] duration-150 hover:text-ink active:scale-90"
                       >
-                        <svg
-                          aria-hidden="true"
-                          width="18"
-                          height="18"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                        >
-                          {showPass ? (
-                            <>
-                              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" />
-                              <circle cx="12" cy="12" r="3" />
-                            </>
-                          ) : (
-                            <>
-                              <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24" />
-                              <line x1="1" y1="1" x2="23" y2="23" />
-                            </>
-                          )}
-                        </svg>
+                        {showPass ? (
+                          <IconEye size={18} strokeWidth={1.5} strokeLinecap="butt" strokeLinejoin="miter" />
+                        ) : (
+                          <IconEyeOff size={18} strokeWidth={1.5} strokeLinecap="butt" strokeLinejoin="miter" />
+                        )}
                       </button>
                     </div>
                     <FieldError id="err-password" msg={fieldErrors.password} />
@@ -617,19 +567,7 @@ function RegisterContent() {
                     <FieldError id="err-confirm" msg={fieldErrors.confirm} />
                     {confirm && password === confirm && (
                       <p className="mt-1.5 flex animate-fade-in items-center gap-1 text-xs text-green-700">
-                        <svg
-                          aria-hidden="true"
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
+                        <IconCheck size={12} strokeWidth={2.5} />
                         Senhas iguais
                       </p>
                     )}

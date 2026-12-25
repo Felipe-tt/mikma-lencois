@@ -20,6 +20,21 @@ import { BackLink } from '@/components/ui/BackLink';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
+import {
+  IconArrowRight,
+  IconCard,
+  IconCheck,
+  IconClock,
+  IconInfo,
+  IconProducts,
+  IconTruck,
+  IconX,
+  IconArrowRightShort,
+  IconCheckDraw,
+  IconCube,
+  IconPackage,
+  IconDot,
+} from '@/components/ui/Icon';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccess.client';
@@ -60,46 +75,19 @@ function StepIcon({ status, active }: { status: OrderStatus; active: boolean }) 
     'aria-hidden': true,
   };
   if (status === 'pending_payment') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <circle cx="12" cy="12" r="10" />
-        <polyline points="12 6 12 12 16 14" />
-      </svg>
-    );
+    return <IconClock className={cls} {...base} />;
   }
   if (status === 'paid') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <rect x="1" y="4" width="22" height="16" rx="2" />
-        <line x1="1" y1="10" x2="23" y2="10" />
-      </svg>
-    );
+    return <IconCard className={cls} {...base} />;
   }
   if (status === 'preparing') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
-        <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-        <line x1="12" y1="22.08" x2="12" y2="12" />
-      </svg>
-    );
+    return <IconPackage className={cls} {...base} />;
   }
   if (status === 'shipped') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <rect x="1" y="3" width="15" height="13" />
-        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
-        <circle cx="5.5" cy="18.5" r="2.5" />
-        <circle cx="18.5" cy="18.5" r="2.5" />
-      </svg>
-    );
+    return <IconTruck className={cls} {...base} />;
   }
   if (status === 'delivered') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <polyline points="20 6 9 17 4 12" />
-      </svg>
-    );
+    return <IconCheck className={cls} {...base} />;
   }
   return null;
 }
@@ -118,84 +106,33 @@ function TimelineIcon({ status }: { status: string }) {
   };
   const cls = 'w-4 h-4';
   if (status === 'created') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
-        <line x1="3" y1="6" x2="21" y2="6" />
-        <path d="M16 10a4 4 0 01-8 0" />
-      </svg>
-    );
+    return <IconProducts className={cls} {...base} />;
   }
   if (status === 'payment_initiated' || status === 'pending_payment') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <circle cx="12" cy="12" r="10" />
-        <polyline points="12 6 12 12 16 14" />
-      </svg>
-    );
+    return <IconClock className={cls} {...base} />;
   }
   if (status === 'payment_confirmed' || status === 'paid') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <rect x="1" y="4" width="22" height="16" rx="2" />
-        <line x1="1" y1="10" x2="23" y2="10" />
-      </svg>
-    );
+    return <IconCard className={cls} {...base} />;
   }
   if (status === 'payment_expired') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <circle cx="12" cy="12" r="10" />
-        <line x1="12" y1="8" x2="12" y2="12" />
-        <line x1="12" y1="16" x2="12.01" y2="16" />
-      </svg>
-    );
+    return <IconInfo className={cls} {...base} />;
   }
   if (status === 'payment_failed') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <line x1="18" y1="6" x2="6" y2="18" />
-        <line x1="6" y1="6" x2="18" y2="18" />
-      </svg>
-    );
+    return <IconX className={cls} {...base} />;
   }
   if (status === 'preparing') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
-      </svg>
-    );
+    return <IconCube className={cls} {...base} />;
   }
   if (status === 'shipped') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <rect x="1" y="3" width="15" height="13" />
-        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
-        <circle cx="5.5" cy="18.5" r="2.5" />
-        <circle cx="18.5" cy="18.5" r="2.5" />
-      </svg>
-    );
+    return <IconTruck className={cls} {...base} />;
   }
   if (status === 'delivered') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <polyline points="20 6 9 17 4 12" />
-      </svg>
-    );
+    return <IconCheck className={cls} {...base} />;
   }
   if (status === 'cancelled') {
-    return (
-      <svg viewBox="0 0 24 24" className={cls} {...base}>
-        <line x1="18" y1="6" x2="6" y2="18" />
-        <line x1="6" y1="6" x2="18" y2="18" />
-      </svg>
-    );
+    return <IconX className={cls} {...base} />;
   }
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={cls} fill="currentColor">
-      <circle cx="12" cy="12" r="4" />
-    </svg>
-  );
+  return <IconDot className={cls} />;
 }
 
 // Mesma paleta usada na timeline do painel (TIMELINE_TONE em
@@ -684,18 +621,7 @@ export default function OrderDetailPage() {
                     }`}
                   >
                     {i < currentStep || (i === currentStep && order.status === 'delivered') ? (
-                      <svg
-                        aria-hidden="true"
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
+                      <IconCheck size={12} strokeWidth={3} strokeLinejoin="miter" />
                     ) : (
                       <StepIcon status={step.status} active={i === currentStep} />
                     )}
@@ -955,19 +881,11 @@ export default function OrderDetailPage() {
                 const row =
                   'group flex items-center justify-between rounded-xl px-3 py-3 -mx-3 text-[13.5px] text-ink hover:bg-warm transition-colors';
                 const arrow = (
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    aria-hidden="true"
+                  <IconArrowRightShort
+                    size={14}
+                    strokeLinejoin="miter"
                     className="text-faint transition-transform duration-200 group-hover:translate-x-0.5"
-                  >
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                  </svg>
+                  />
                 );
                 return (
                   <section className="border border-mist rounded-2xl p-5">
@@ -1027,21 +945,11 @@ export default function OrderDetailPage() {
                       >
                         Rastrear
                         <span className="sr-only">(abre em outra aba)</span>
-                        <svg
-                          aria-hidden="true"
-                          width="11"
-                          height="11"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
+                        <IconArrowRight
+                          size={11}
+                          strokeWidth={2.5}
                           className="transition-transform duration-150 group-hover:translate-x-0.5"
-                        >
-                          <line x1="5" y1="12" x2="19" y2="12" />
-                          <polyline points="12 5 19 12 12 19" />
-                        </svg>
+                        />
                       </a>
                     )}
                   </div>
@@ -1190,22 +1098,7 @@ function CopyCode({ code }: { code: string }) {
         }}
         className="border inline-flex h-11 items-center gap-1.5 rounded-full border-mist-d px-4 text-[12.5px] font-medium text-ink transition-[border-color,background-color,transform] duration-150 hover:border-ink hover:bg-warm/60 active:scale-[0.97] sm:h-9 sm:px-3.5"
       >
-        {state === 'copied' && (
-          <svg
-            aria-hidden="true"
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="text-emerald-700"
-          >
-            <polyline className="check-draw" points="20 6 9 17 4 12" />
-          </svg>
-        )}
+        {state === 'copied' && <IconCheckDraw size={12} strokeWidth={3} className="text-emerald-700" />}
         <SwapText
           show={state === 'copied' ? 'Copiado' : state === 'failed' ? 'Copie à mão' : 'Copiar'}
           options={['Copiar', 'Copiado', 'Copie à mão']}

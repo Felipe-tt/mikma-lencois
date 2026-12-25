@@ -11,7 +11,7 @@ import { PasswordInput } from '@/components/auth/PasswordInput';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useAuth } from '@/components/providers/AuthContext';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
-import { IconAlert } from '@/components/ui/Icon';
+import { IconAlert, IconLock, IconX, IconEnvelope } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/returnTo';
@@ -86,18 +86,7 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
             aria-label="Fechar"
             className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
           >
-            <svg
-              aria-hidden="true"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
+            <IconX size={20} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
           </button>
 
           {step === 'email' && (
@@ -156,19 +145,13 @@ function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; 
           {step === 'sent' && (
             <div role="status" className="animate-fade-in">
               <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
-                <svg
-                  aria-hidden="true"
-                  width="26"
-                  height="26"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
+                <IconEnvelope
+                  size={26}
+                  strokeWidth={1.5}
+                  strokeLinecap="butt"
+                  strokeLinejoin="miter"
                   className="text-clay"
-                >
-                  <path d="M22 6l-10 7L2 6" />
-                  <rect x="2" y="4" width="20" height="16" rx="2" />
-                </svg>
+                />
               </div>
               <p id="forgot-title" className="font-display mb-1 text-xl text-ink">
                 Veja seu e-mail
@@ -362,20 +345,7 @@ export default function LoginPage() {
 
             {returnReason && (
               <p className="mb-5 inline-flex animate-fade-in items-center gap-2 rounded-full bg-clay/10 px-3.5 py-1.5 text-[12.5px] font-medium text-clay">
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect x="3" y="11" width="18" height="11" rx="2" />
-                  <path d="M7 11V7a5 5 0 0110 0v4" />
-                </svg>
+                <IconLock size={13} strokeWidth={2} />
                 {returnReason}
               </p>
             )}

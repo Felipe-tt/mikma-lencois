@@ -1,3 +1,4 @@
+import { IconEnvelope } from '@/components/ui/Icon';
 /**
  * Cartão "Confirme por e-mail" enquanto o login espera o clique no link
  * (o andamento vem de useLoginChallengePoll). Usado no AuthModal e em /entrar.
@@ -6,19 +7,7 @@ export function LoginChallengeWaiting({ email, onCancel }: { email: string; onCa
   return (
     <div className="border border-mist animate-fade-in rounded-2xl bg-warm px-6 py-8 text-center">
       <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-clay/10">
-        <svg
-          aria-hidden="true"
-          width="26"
-          height="26"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className="text-clay"
-        >
-          <path d="M22 6l-10 7L2 6" />
-          <rect x="2" y="4" width="20" height="16" rx="2" />
-        </svg>
+        <IconEnvelope size={26} strokeWidth={1.5} strokeLinecap="butt" strokeLinejoin="miter" className="text-clay" />
       </div>
       <p className="font-display mb-1 text-xl text-ink">Confirme por e-mail</p>
       <p className="mb-6 text-sm leading-relaxed text-mid">

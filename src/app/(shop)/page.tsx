@@ -7,6 +7,7 @@ import { ChristmasHero } from '@/components/christmas/ChristmasHero';
 import { FimDeAno } from '@/components/christmas/FimDeAno';
 import { NeveAcumulada } from '@/components/christmas/NatalDecor';
 import { ProductCard } from '@/components/product/ProductCard';
+import { IconClock, IconShield, IconTruck, IconArrowRightShort } from '@/components/ui/Icon';
 import { getCatalog } from '@/lib/catalog/catalog';
 import { pickFeatured } from '@/lib/catalog/featuredPicks';
 import { parseHolidayHours } from '@/lib/content/businessHours';
@@ -117,19 +118,7 @@ export default async function HomePage() {
                     className="bg-paper inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[14px] font-semibold text-ink transition-[background-color,transform] duration-200 hover:bg-warm active:scale-[0.98]"
                   >
                     Ver produtos
-                    <svg
-                      aria-hidden="true"
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M5 12h14M13 6l6 6-6 6" />
-                    </svg>
+                    <IconArrowRightShort size={15} strokeWidth={2} />
                   </Link>
                   <Link
                     href="/sobre"
@@ -159,40 +148,8 @@ export default async function HomePage() {
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className="shrink-0 text-mid">
-                        {i === 0 && (
-                          <svg
-                            aria-hidden="true"
-                            width="15"
-                            height="15"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <circle cx="12" cy="12" r="10" />
-                            <polyline points="12 6 12 12 16 14" />
-                          </svg>
-                        )}
-                        {i === 1 && (
-                          <svg
-                            aria-hidden="true"
-                            width="15"
-                            height="15"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <rect x="1" y="3" width="15" height="13" />
-                            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
-                            <circle cx="5.5" cy="18.5" r="2.5" />
-                            <circle cx="18.5" cy="18.5" r="2.5" />
-                          </svg>
-                        )}
+                        {i === 0 && <IconClock size={15} strokeWidth={1.6} />}
+                        {i === 1 && <IconTruck size={15} strokeWidth={1.6} />}
                         {i === 2 && (
                           <svg
                             aria-hidden="true"
@@ -209,21 +166,7 @@ export default async function HomePage() {
                             <line x1="2" y1="10" x2="22" y2="10" />
                           </svg>
                         )}
-                        {i === 3 && (
-                          <svg
-                            aria-hidden="true"
-                            width="15"
-                            height="15"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                          </svg>
-                        )}
+                        {i === 3 && <IconShield size={15} strokeWidth={1.6} />}
                       </span>
                       <span className="text-[12px] leading-snug font-medium tracking-[0.02em] text-ink/80">{t}</span>
                     </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { IconArrowLong } from '@/components/ui/Icon';
 import { parseBusinessHours, getOpenStatus, groupConsecutiveDays } from '@/lib/content/businessHours';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 
@@ -163,16 +164,7 @@ export function SobrePreview({ s }: { s: StoreSettings }) {
 
             <div className="flex items-center justify-between bg-ink px-4 py-3 text-paper">
               <span className="text-[12px] font-semibold">{whatsappLabel}</span>
-              <svg
-                aria-hidden="true"
-                className="h-3.5 w-3.5 opacity-60"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
+              <IconArrowLong strokeWidth={2} className="h-3.5 w-3.5 opacity-60" />
             </div>
           </div>
         </div>

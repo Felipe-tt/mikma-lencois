@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
+import { IconStarSolid } from '@/components/ui/Icon';
 import { addToSummary, type ReviewSummary } from '@/lib/catalog/reviewSummary';
 import type { PublicReview } from '@/lib/catalog/types';
 import { loadFirestore } from '@/lib/firebase/lazyDb';
@@ -231,18 +232,13 @@ export function ProductReviews({ productId, initialReviews, initialSummary }: Pr
                       aria-label={`${n} estrela${n > 1 ? 's' : ''}`}
                       className="p-[9px] transition-[scale] duration-150 active:scale-90"
                     >
-                      <svg
-                        aria-hidden="true"
-                        width="26"
-                        height="26"
-                        viewBox="0 0 24 24"
+                      <IconStarSolid
+                        size={26}
                         fill={(hoverRating || rating) >= n ? '#b45744' : 'none'}
                         stroke={(hoverRating || rating) >= n ? '#b45744' : 'currentColor'}
                         strokeWidth="1.5"
                         className="text-mist-d transition-colors duration-150"
-                      >
-                        <path d="M12 2.5l2.9 6.6 7.1.7-5.4 4.8 1.6 7-6.2-3.7-6.2 3.7 1.6-7-5.4-4.8 7.1-.7z" />
-                      </svg>
+                      />
                     </button>
                   ))}
                 </div>

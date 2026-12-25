@@ -20,6 +20,7 @@ import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { UberDeliveryProof, UberRefunds } from '@/components/tracking/UberDeliveryProof';
 import { UberReturnCard, UberCostCard, UberRefundRequest } from '@/components/tracking/UberPanelCards';
 import { UberTracking } from '@/components/tracking/UberTracking';
+import { Card } from '@/components/ui/Card';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import {
@@ -29,7 +30,6 @@ import {
   IconMaintenance,
   IconUser,
   IconCard,
-  IconPin,
   IconClock,
   IconHourglass,
   IconCheck,
@@ -39,7 +39,9 @@ import {
   IconX,
   IconPrint,
   IconExchange,
+  IconChevronDown,
 } from '@/components/ui/Icon';
+import { InfoRow } from '@/components/ui/InfoRow';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
@@ -198,71 +200,8 @@ function formatDateTime(value: unknown): string {
 
 /** Seta dos blocos que abrem e fecham. O "⌄" de texto ficava alto, fora do
  *  centro da linha, e cada fonte desenhava de um jeito. */
-function Chevron({ className = '' }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={`text-faint transition-transform duration-200 ease-out group-open:rotate-180 motion-reduce:transition-none ${className}`}
-    >
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  );
-}
-
-function Row({ label, value, mono }: { label: string; value?: string | null; mono?: boolean }) {
-  if (!value) return null;
-  return (
-    <div className="flex items-start justify-between gap-4 border-b border-warm py-2.5 last:border-0">
-      <span className="shrink-0 text-[15px] text-faint sm:text-[13px]">{label}</span>
-      <span
-        className={`text-right text-[15px] text-ink sm:text-[14px] ${mono ? 'font-mono text-[13px] break-all sm:text-[12px]' : 'font-medium'}`}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-const CARD_ICONS: Record<string, React.FC<{ size?: number; className?: string }>> = {
-  user: IconUser,
-  card: IconCard,
-  pin: IconPin,
-  truck: IconTruck,
-  clock: IconClock,
-  box: IconProducts,
-};
-
-function Card({
-  title,
-  icon,
-  hint,
-  children,
-}: {
-  title: string;
-  icon: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  const IconComp = CARD_ICONS[icon];
-  return (
-    <section className="bg-paper border border-mist overflow-hidden rounded-2xl">
-      <div className="flex items-center gap-2.5 px-5 pt-4 pb-1">
-        {IconComp && <IconComp size={16} className="shrink-0 text-clay" />}
-        <h2 className="font-sans text-[15px] font-semibold text-ink">{title}</h2>
-        {hint && <span className="ml-auto text-[13px] text-faint sm:text-[12px]">{hint}</span>}
-      </div>
-      <div className="px-5 pb-3">{children}</div>
-    </section>
-  );
-}
+const SETA =
+  'text-faint transition-transform duration-200 ease-out group-open:rotate-180 motion-reduce:transition-none';
 
 // Caminho normal de um pedido, do pagamento à entrega.
 const PASSOS: Array<{ status: Order['status']; label: string }> = [
@@ -1018,7 +957,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   // Pagamento: mesmo card, renderizado antes do Cliente quando o pedido
   // ainda espera pagamento (é o que a vendedora precisa ver primeiro).
   const paymentCard = (
-    <Card title="Pagamento" icon="card">
+    <Card variant="ficha" title="Pagamento" icon={IconCard}>
       {order.payment.abacateSandbox && (
         <div className="border -mt-1 mb-2.5 flex items-center gap-1.5 rounded-md border-amber-200 bg-amber-50 px-2.5 py-1.5">
           <span className="text-[15px] font-bold text-amber-700 sm:text-[13px]">Pagamento de teste</span>
@@ -1026,7 +965,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         </div>
       )}
       {/* Status do PAGAMENTO, não do pedido: "A caminho" aqui confundia. */}
-      <Row
+      <InfoRow
         label="Situação"
         value={
           order.payment.paidAt
@@ -1040,7 +979,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                   : 'Aguardando pagamento'
         }
       />
-      <Row
+      <InfoRow
         label="Como pagou"
         value={
           order.payment.method === 'card'
@@ -1050,7 +989,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
             : 'PIX'
         }
       />
-      <Row label="Quando" value={order.payment.paidAt ? quando(order.payment.paidAt) : null} />
+      <InfoRow label="Quando" value={order.payment.paidAt ? quando(order.payment.paidAt) : null} />
       {/* Mesma conta da página do pedido do cliente: produtos + frete - descontos = total. */}
       <div className="border-b border-warm py-2.5">
         {(() => {
@@ -1846,9 +1785,10 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
 
         {/* ── Itens: o que pegar na prateleira, com foto grande e a quantidade em destaque ── */}
         <Card
+          variant="ficha"
           title={order.status === 'paid' || order.status === 'preparing' ? 'O que separar' : 'Peças do pedido'}
-          icon="box"
-          hint={plural(pecas, 'peça', 'peças')}
+          icon={IconProducts}
+          aside={plural(pecas, 'peça', 'peças')}
         >
           <ul className="divide-y divide-mist">
             {order.items.map((item, i) => {
@@ -1904,7 +1844,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         <PecasDoPacote order={order} />
 
         {/* ── Para quem vai: cliente e endereço juntos, como na etiqueta do pacote ── */}
-        <Card title={isPickupOrder ? 'Quem vai buscar' : 'Para quem vai'} icon="user">
+        <Card variant="ficha" title={isPickupOrder ? 'Quem vai buscar' : 'Para quem vai'} icon={IconUser}>
           <div className="py-2">
             <p className="text-[16px] font-semibold text-ink">
               {customer?.name || (order as Order & { customerName?: string }).customerName || 'Cliente'}
@@ -1958,33 +1898,33 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           <details className="group border-t border-warm">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[15px] font-medium text-mid sm:text-[13px]">
               Mais dados do cliente
-              <Chevron />
+              <IconChevronDown size={14} strokeWidth={2} className={SETA} />
             </summary>
             {customer ? (
               <>
-                <Row label="E-mail" value={customer.email} />
+                <InfoRow label="E-mail" value={customer.email} />
                 {/* Comprou sem cadastro: não tem senha. Para ver o pedido em
                     outro aparelho, usa "Receber link por e-mail" na página dele. */}
-                <Row
+                <InfoRow
                   label="Cadastro"
                   value={(customer as { guest?: boolean }).guest ? 'Sem cadastro (link de acesso por e-mail)' : null}
                 />
-                <Row
+                <InfoRow
                   label="CPF"
                   value={
                     customer.cpf ? customer.cpf : piiFailed ? 'Indisponível agora, tente mais tarde' : 'Não informado'
                   }
                 />
-                <Row label="Cliente desde" value={formatDateTime(customer.createdAt)} />
+                <InfoRow label="Cliente desde" value={formatDateTime(customer.createdAt)} />
                 {isPickupOrder && (
-                  <Row
+                  <InfoRow
                     label="Endereço cadastrado"
                     value={`${order.address.street}, ${order.address.number}, ${order.address.city}/${order.address.state}`}
                   />
                 )}
               </>
             ) : (
-              <Row label="ID do cliente" value={order.userId} mono />
+              <InfoRow label="ID do cliente" value={order.userId} mono />
             )}
           </details>
         </Card>
@@ -1997,16 +1937,16 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           (order.delivery.dispatchedAt ||
             order.delivery.estimatedDelivery ||
             (order.delivery.trackingCode && order.status !== 'shipped')) && (
-            <Card title="Entrega" icon="truck">
-              <Row
+            <Card variant="ficha" title="Entrega" icon={IconTruck}>
+              <InfoRow
                 label="Transportadora"
                 value={order.delivery.carrier ? carrierNameVendor(order.delivery.carrier) : 'Não definida'}
               />
-              <Row
+              <InfoRow
                 label="Despachado em"
                 value={order.delivery.dispatchedAt ? quando(order.delivery.dispatchedAt) : null}
               />
-              <Row
+              <InfoRow
                 label="Previsão"
                 value={order.delivery.estimatedDelivery ? formatDateTime(order.delivery.estimatedDelivery) : null}
               />
@@ -2088,7 +2028,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
                 {timelineLabel(timeline[0].status, order)}, {quando(timeline[0].at)}
               </span>
             )}
-            <Chevron className="shrink-0" />
+            <IconChevronDown size={14} strokeWidth={2} className={`${SETA} shrink-0`} />
           </summary>
           <div className="px-5 pt-1 pb-4">
             {timeline.length === 0 ? (
@@ -2138,14 +2078,14 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-5 py-3 select-none">
             <IconMaintenance size={15} className="shrink-0 text-faint" />
             <span className="text-[15px] font-medium text-mid sm:text-[13px]">Informações técnicas</span>
-            <Chevron className="ml-auto" />
+            <IconChevronDown size={14} strokeWidth={2} className={`${SETA} ml-auto`} />
           </summary>
           <div className="px-5 py-1">
-            <Row label="ID do pedido" value={order.id} mono />
-            <Row label="ID do cliente" value={order.userId} mono />
-            {order.payment.method === 'pix' && <Row label="ID da transação" value={order.payment.txId} mono />}
-            <Row label="Criado em" value={formatDateTime(order.createdAt)} />
-            <Row label="Última atualização" value={order.updatedAt ? formatDateTime(order.updatedAt) : null} />
+            <InfoRow label="ID do pedido" value={order.id} mono />
+            <InfoRow label="ID do cliente" value={order.userId} mono />
+            {order.payment.method === 'pix' && <InfoRow label="ID da transação" value={order.payment.txId} mono />}
+            <InfoRow label="Criado em" value={formatDateTime(order.createdAt)} />
+            <InfoRow label="Última atualização" value={order.updatedAt ? formatDateTime(order.updatedAt) : null} />
           </div>
         </details>
 

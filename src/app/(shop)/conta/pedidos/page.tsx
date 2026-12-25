@@ -11,7 +11,7 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { IconAlert } from '@/components/ui/Icon';
+import { IconAlert, IconArrowRightShort, IconCheckDraw, IconFile } from '@/components/ui/Icon';
 import { OrdersListSkeleton } from '@/components/ui/Skeleton';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
@@ -229,21 +229,7 @@ export default function PedidosPage() {
             <OrdersListSkeleton />
           ) : orders.length === 0 ? (
             <EmptyState
-              icon={
-                <svg
-                  aria-hidden="true"
-                  width="40"
-                  height="40"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                >
-                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                </svg>
-              }
+              icon={<IconFile size={40} strokeWidth={1.2} strokeLinejoin="miter" />}
               title="Nenhum pedido ainda"
               description="Quando você fizer uma compra, ela vai aparecer aqui."
               actions={[{ label: 'Ver produtos', href: '/produtos' }]}
@@ -364,21 +350,7 @@ export default function PedidosPage() {
                         aria-label={`Copiar código de rastreio ${order.delivery.trackingCode}`}
                         className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 px-2 text-[11px] font-semibold text-clay transition-colors hover:text-clay-d"
                       >
-                        {copiedId === order.id && (
-                          <svg
-                            aria-hidden="true"
-                            width="11"
-                            height="11"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="3"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <polyline className="check-draw" points="20 6 9 17 4 12" />
-                          </svg>
-                        )}
+                        {copiedId === order.id && <IconCheckDraw size={11} strokeWidth={3} />}
                         <SwapText show={copiedId === order.id ? 'Copiado' : 'Copiar'} options={['Copiar', 'Copiado']} />
                       </button>
                     </div>
@@ -438,20 +410,11 @@ export default function PedidosPage() {
                       className="group inline-flex min-h-11 items-center gap-1 text-xs font-medium text-mid transition-colors hover:text-clay"
                     >
                       Ver detalhes
-                      <svg
-                        aria-hidden="true"
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
+                      <IconArrowRightShort
+                        size={12}
+                        strokeWidth={2}
                         className="transition-transform duration-150 group-hover:translate-x-0.5"
-                      >
-                        <path d="M5 12h14M13 6l6 6-6 6" />
-                      </svg>
+                      />
                     </Link>
                   </div>
                 </div>
@@ -493,19 +456,11 @@ export default function PedidosPage() {
                     className="group -mx-3 flex items-center justify-between rounded-xl px-3 py-2.5 text-[13.5px] text-ink transition-colors hover:bg-paper"
                   >
                     {l.label}
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      aria-hidden="true"
+                    <IconArrowRightShort
+                      size={14}
+                      strokeLinejoin="miter"
                       className="text-faint transition-transform duration-200 group-hover:translate-x-0.5"
-                    >
-                      <path d="M5 12h14M13 6l6 6-6 6" />
-                    </svg>
+                    />
                   </Link>
                 </li>
               ))}

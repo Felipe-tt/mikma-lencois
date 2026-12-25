@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { IconCheckSmall } from '@/components/ui/Icon';
 import { LEGAL_PAGES, LEGAL_UPDATED_LABEL, type StoreIdentity } from '@/lib/content/legal';
 
 import { LegalToc } from './LegalToc';
@@ -120,20 +121,7 @@ export function LegalPage({
                 <ul className="flex flex-col gap-3">
                   {summary.map((it, k) => (
                     <li key={k} className="flex gap-3 text-[15px] leading-relaxed text-ink/85">
-                      <svg
-                        aria-hidden="true"
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="mt-[3px] shrink-0 text-clay"
-                      >
-                        <path d="M5 12l5 5 9-10" />
-                      </svg>
+                      <IconCheckSmall size={18} strokeWidth={2} className="mt-[3px] shrink-0 text-clay" />
                       <span>{it}</span>
                     </li>
                   ))}

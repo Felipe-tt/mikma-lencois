@@ -9,6 +9,7 @@ import { ProductSheet } from '@/components/cart/ProductSheet';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
 import { useAuth } from '@/components/providers/AuthContext';
+import { IconCheck, IconPlus } from '@/components/ui/Icon';
 import { Toast } from '@/components/ui/Toast';
 import { lineAvailable } from '@/lib/cart/cartLine';
 import { VIEWER_TTL_MS } from '@/lib/cart/constants';
@@ -389,19 +390,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
         <div className="container-shop flex min-h-[calc(100dvh-4rem)] items-center justify-center py-12">
           <div className="w-full max-w-sm animate-fade-up text-center">
             <span className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-clay text-paper">
-              <svg
-                aria-hidden="true"
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+              <IconCheck size={28} strokeWidth={2.2} />
             </span>
             <h1 className="font-display text-3xl leading-tight text-ink sm:text-4xl">
               {owner ?? 'Quem compartilhou'} finalizou o pedido
@@ -810,34 +799,9 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
                   className={`absolute top-1.5 right-1.5 flex h-11 w-11 items-center justify-center rounded-full shadow-sm transition-colors disabled:opacity-50 ${justAdded === p.id ? 'bg-clay text-paper' : 'bg-paper/95 text-ink hover:bg-ink hover:text-paper'}`}
                 >
                   {justAdded === p.id ? (
-                    <svg
-                      key="ok"
-                      aria-hidden="true"
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="animate-badge-bump"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
+                    <IconCheck size={15} strokeWidth={2.6} key="ok" className="animate-badge-bump" />
                   ) : (
-                    <svg
-                      aria-hidden="true"
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                    >
-                      <path d="M12 5v14M5 12h14" />
-                    </svg>
+                    <IconPlus size={15} strokeWidth={2.2} strokeLinejoin="miter" />
                   )}
                 </button>
               </li>

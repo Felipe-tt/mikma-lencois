@@ -7,7 +7,7 @@ import { MensagensSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { IconMail, IconMessages, IconAlert, IconTrash } from '@/components/ui/Icon';
+import { IconMail, IconMessages, IconAlert, IconTrash, IconChevronDown, IconFile } from '@/components/ui/Icon';
 import { attachmentLabel, attachmentPath } from '@/lib/email/attachments';
 import { db } from '@/lib/firebase/db';
 import { useClientValue, useMediaQuery } from '@/lib/hooks/useClientOnly';
@@ -515,18 +515,11 @@ function ConversationThread({
           }`}
         >
           Mais opções
-          <svg
-            aria-hidden="true"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+          <IconChevronDown
+            size={14}
+            strokeWidth={2}
             className={`transition-transform duration-200 motion-reduce:transition-none ${showOptions ? 'rotate-180' : ''}`}
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
-          </svg>
+          />
         </button>
       </div>
 
@@ -885,19 +878,7 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
               rel="noopener noreferrer"
               className="border border-mist bg-white flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-mid transition-colors hover:bg-warm sm:text-[12px] dark:bg-warm"
             >
-              <svg
-                aria-hidden="true"
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              >
-                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-              </svg>
+              <IconFile size={12} strokeWidth={2} strokeLinejoin="miter" />
               <span className="truncate">{attachmentLabel(att.filename)}</span>
             </a>
           ))}

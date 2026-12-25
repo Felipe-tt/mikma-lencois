@@ -35,6 +35,8 @@ import {
   IconX,
   IconCamera,
   IconPrint,
+  IconChevronDown,
+  IconSearch,
 } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
 import { SegmentPill } from '@/components/ui/SegmentPill';
@@ -666,20 +668,11 @@ export default function EstoquePage() {
           {items.length > 0 && (
             <div className="mb-4 flex items-center gap-3">
               <div className="relative flex-1">
-                <svg
-                  aria-hidden="true"
+                <IconSearch
+                  size={14}
+                  strokeLinejoin="miter"
                   className="absolute top-1/2 left-3 -translate-y-1/2 text-faint"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
+                />
                 <input
                   ref={searchRef}
                   type="search"
@@ -883,20 +876,11 @@ export default function EstoquePage() {
                               </p>
                               <p className="mt-1 text-[13px] text-faint sm:text-[12px]">para vender</p>
                             </div>
-                            <svg
-                              aria-hidden="true"
+                            <IconChevronDown
+                              size={14}
+                              strokeWidth={2}
                               className={`shrink-0 text-faint transition-transform ${expanded ? 'rotate-180' : ''}`}
-                              width="14"
-                              height="14"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <polyline points="6 9 12 15 18 9" />
-                            </svg>
+                            />
                           </button>
 
                           {/* Ações rápidas -- 1 toque cobre o caso mais comum (vender/repor 1 unidade) */}

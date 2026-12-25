@@ -10,12 +10,11 @@ import { FooterPreview } from '@/components/painel/preview/FooterPreview';
 import { HeroPreview, FeaturedPreview, CtaPreview } from '@/components/painel/preview/HomePreview';
 import { ProductTrustPreview, SizeGuidePreview } from '@/components/painel/preview/ProductPreview';
 import { SobrePreview } from '@/components/painel/preview/SobrePreview';
-import { PreviewModal } from '@/components/painel/PreviewModal';
+import { PreviewModal, PreviewButton } from '@/components/painel/PreviewModal';
 import { GatewayFeesCard } from '@/components/painel/settings/GatewayFeesCard';
 import { HolidayHoursEditor } from '@/components/painel/settings/HolidayHoursEditor';
 import {
   CARD_ICON_MAP,
-  Card,
   Row,
   Divider,
   Info,
@@ -28,6 +27,26 @@ import {
 } from '@/components/painel/settings/SettingsFields';
 import { TeamPanel } from '@/components/painel/settings/TeamPanel';
 import { useAuth } from '@/components/providers/AuthContext';
+import { Card } from '@/components/ui/Card';
+import {
+  IconBell,
+  IconBolt,
+  IconBox,
+  IconCard,
+  IconCheck,
+  IconClock,
+  IconEdit,
+  IconGift,
+  IconImage,
+  IconPhone,
+  IconPin,
+  IconReceipt,
+  IconRuler,
+  IconShield,
+  IconTrend,
+  IconTruck,
+  IconChevronDown,
+} from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
 import { parseBusinessHours, serializeBusinessHours } from '@/lib/content/businessHours';
@@ -108,18 +127,11 @@ function MaisOpcoes({ desc, children }: { desc: string; children: React.ReactNod
           <span className="block text-[15px] font-bold text-ink">Mais opções</span>
           <span className="mt-0.5 block text-[15px] leading-snug text-mid sm:text-[13px]">{desc}</span>
         </span>
-        <svg
-          aria-hidden="true"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
+        <IconChevronDown
+          size={18}
+          strokeWidth={2}
           className="shrink-0 text-mid transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
-        </svg>
+        />
       </summary>
       <div className="flex flex-col gap-5 pt-5">{children}</div>
     </details>
@@ -417,7 +429,8 @@ export default function ConfiguracoesPage() {
       {tab === 'loja' && (
         <div className="flex flex-col gap-5">
           <Card
-            icon="clock"
+            variant="painel"
+            icon={IconClock}
             title="Pausar as vendas (férias)"
             desc="Para quando a loja não puder atender, como nas férias ou numa viagem. O site continua no ar e o cliente pode olhar os produtos, mas ninguém consegue pagar."
           >
@@ -450,10 +463,11 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card
-            icon="clock"
+            variant="painel"
+            icon={IconClock}
             title="Horário de funcionamento"
             desc="Os dias e horas em que a loja abre. O cliente vê no site se a loja está aberta agora."
-            onPreview={() => setPreview('sobre')}
+            aside={<PreviewButton onClick={() => setPreview('sobre')} />}
           >
             <BusinessHoursEditor
               value={parseBusinessHours(settings.businessHours)}
@@ -479,7 +493,8 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card
-            icon="gift"
+            variant="painel"
+            icon={IconGift}
             title="Modo Natal e fim de ano"
             desc="Deixa o site com cara de Natal: detalhes em vermelho, contagem para o Natal no topo e o banner de Natal na página inicial. Aqui também fica o horário especial das festas."
           >
@@ -499,10 +514,11 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card
-            icon="edit"
+            variant="painel"
+            icon={IconEdit}
             title="Dados da loja"
             desc="Nome, CNPJ e razão social, como aparecem no rodapé do site e na nota fiscal"
-            onPreview={() => setPreview('footer')}
+            aside={<PreviewButton onClick={() => setPreview('footer')} />}
           >
             <F
               label="Nome da loja"
@@ -563,10 +579,11 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card
-            icon="pin"
+            variant="painel"
+            icon={IconPin}
             title="Endereço da loja"
             desc="Onde fica a loja física. Aparece no site e vai nas etiquetas de envio."
-            onPreview={() => setPreview('sobre')}
+            aside={<PreviewButton onClick={() => setPreview('sobre')} />}
           >
             <Row>
               <F
@@ -632,10 +649,11 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card
-            icon="phone"
+            variant="painel"
+            icon={IconPhone}
             title="Contato"
             desc="Como o cliente fala com a loja: WhatsApp, e-mail e redes. Aparece no site."
-            onPreview={() => setPreview('footer')}
+            aside={<PreviewButton onClick={() => setPreview('footer')} />}
           >
             <F
               label="WhatsApp"
@@ -726,10 +744,11 @@ export default function ConfiguracoesPage() {
       {tab === 'vitrine' && (
         <div className="flex flex-col gap-5">
           <Card
-            icon="megaphone"
+            variant="painel"
+            icon={IconBell}
             title="Faixa de aviso no topo do site"
             desc="Uma frase curta numa faixa bem no alto de todas as páginas. Boa para avisar promoção ou frete grátis."
-            onPreview={() => setPreview('hero')}
+            aside={<PreviewButton onClick={() => setPreview('hero')} />}
           >
             <F
               label="Texto da faixa"
@@ -741,10 +760,11 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card
-            icon="frame"
+            variant="painel"
+            icon={IconImage}
             title="Frase grande da página inicial"
             desc="A primeira coisa que o cliente lê ao abrir o site. São 3 linhas; a do meio fica em laranja."
-            onPreview={() => setPreview('hero')}
+            aside={<PreviewButton onClick={() => setPreview('hero')} />}
           >
             <F
               label="Linha 1"
@@ -770,10 +790,11 @@ export default function ConfiguracoesPage() {
 
           <MaisOpcoes desc="Frases embaixo do banner, título dos destaques, fim da página inicial e página Sobre nós. Quase nunca precisa mexer.">
             <Card
-              icon="check"
+              variant="painel"
+              icon={IconCheck}
               title="Frases embaixo do banner"
               desc="4 frases curtas logo abaixo da frase grande. Dizem por que vale comprar aqui."
-              onPreview={() => setPreview('hero')}
+              aside={<PreviewButton onClick={() => setPreview('hero')} />}
             >
               {[1, 2, 3, 4].map(n => (
                 <F
@@ -799,10 +820,11 @@ export default function ConfiguracoesPage() {
             </Card>
 
             <Card
-              icon="trend"
+              variant="painel"
+              icon={IconTrend}
               title="Título dos produtos em destaque"
               desc="O nome que aparece em cima dos produtos em destaque, na página inicial."
-              onPreview={() => setPreview('featured')}
+              aside={<PreviewButton onClick={() => setPreview('featured')} />}
             >
               <F
                 label="Título"
@@ -814,10 +836,11 @@ export default function ConfiguracoesPage() {
             </Card>
 
             <Card
-              icon="bolt"
+              variant="painel"
+              icon={IconBolt}
               title="Fim da página inicial"
               desc="A faixa escura no fim da página inicial: uma frase e dois botões. Um leva para os produtos, o outro para a página Sobre nós."
-              onPreview={() => setPreview('cta')}
+              aside={<PreviewButton onClick={() => setPreview('cta')} />}
             >
               <F
                 label="Linha 1 da frase"
@@ -848,10 +871,11 @@ export default function ConfiguracoesPage() {
             </Card>
 
             <Card
-              icon="book"
+              variant="painel"
+              icon={IconShield}
               title="Página Sobre nós"
               desc="A página onde o cliente conhece a história da loja."
-              onPreview={() => setPreview('sobre')}
+              aside={<PreviewButton onClick={() => setPreview('sobre')} />}
             >
               <Row>
                 <F
@@ -937,7 +961,8 @@ export default function ConfiguracoesPage() {
       {tab === 'produto' && (
         <div className="flex flex-col gap-5">
           <Card
-            icon="tag"
+            variant="painel"
+            icon={IconReceipt}
             title="Preço no site"
             desc="No cadastro você digita o preço da loja física. O site cobra esse preço mais o acréscimo daqui, para cobrir troca e frete das vendas pela internet."
           >
@@ -999,10 +1024,11 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card
-            icon="ruler"
+            variant="painel"
+            icon={IconRuler}
             title="Medidas da embalagem"
             desc="As medidas do cartão que vai dentro de cada pacote. O cliente vê na página do produto, embaixo do tamanho que escolhe."
-            onPreview={() => setPreview('sizeguide')}
+            aside={<PreviewButton onClick={() => setPreview('sizeguide')} />}
           >
             <Info>
               Copie do cartão da embalagem: o <strong>lençol</strong> em largura × comprimento × altura (ex.: 88 × 188 ×
@@ -1057,10 +1083,11 @@ export default function ConfiguracoesPage() {
 
           <MaisOpcoes desc="Frases de garantia no produto e taxas do pagamento. Quase nunca precisa mexer.">
             <Card
-              icon="shield"
+              variant="painel"
+              icon={IconShield}
               title="Frases de garantia no produto"
               desc="3 frases curtas que aparecem na página de cada produto, embaixo do botão de comprar."
-              onPreview={() => setPreview('trust')}
+              aside={<PreviewButton onClick={() => setPreview('trust')} />}
             >
               <F
                 label="Frase 1"
@@ -1104,7 +1131,8 @@ export default function ConfiguracoesPage() {
       {tab === 'entrega' && (
         <div className="flex flex-col gap-5">
           <Card
-            icon="gift"
+            variant="painel"
+            icon={IconGift}
             title="Frete grátis"
             desc="Pedidos a partir desse valor não pagam frete. Use 0 para não dar frete grátis."
           >
@@ -1124,7 +1152,8 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card
-            icon="timer"
+            variant="painel"
+            icon={IconClock}
             title="Horário para enviar no mesmo dia"
             desc="Pedido pago até esse horário sai hoje. Depois dele, sai no próximo dia útil."
           >
@@ -1145,7 +1174,8 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card
-            icon="tag"
+            variant="painel"
+            icon={IconReceipt}
             title="Desconto no PIX"
             desc="Quem paga com PIX ganha um desconto, a partir de um valor de pedido. Valor mínimo 0 deixa sem desconto."
           >
@@ -1179,7 +1209,8 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card
-            icon="card"
+            variant="painel"
+            icon={IconCard}
             title="Pagamento no cartão"
             desc="Valor mínimo do pedido para o cliente poder pagar com cartão de crédito."
           >
@@ -1195,7 +1226,8 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card
-            icon="bell"
+            variant="painel"
+            icon={IconBell}
             title="Aviso de estoque acabando"
             desc='Com poucas peças, o site mostra "Últimas unidades" no produto.'
           >
@@ -1209,7 +1241,8 @@ export default function ConfiguracoesPage() {
           </Card>
 
           <Card
-            icon="entrega"
+            variant="painel"
+            icon={IconTruck}
             title="De onde saem os pacotes"
             desc="O CEP de onde você envia. O site usa para calcular o frete e o prazo."
           >
@@ -1265,7 +1298,8 @@ export default function ConfiguracoesPage() {
 
           <MaisOpcoes desc="Teste de pagamento, Uber, limite do frete grátis. Quase nunca precisa mexer.">
             <Card
-              icon="shield"
+              variant="painel"
+              icon={IconShield}
               title="Limite de prejuízo do frete grátis"
               desc="Se o frete grátis começar a dar muito prejuízo, o site desliga ele sozinho"
             >
@@ -1323,7 +1357,8 @@ export default function ConfiguracoesPage() {
             </Card>
 
             <Card
-              icon="shield"
+              variant="painel"
+              icon={IconShield}
               title="Regras da entrega pela Uber"
               desc="O que o entregador precisa fazer ao entregar. Vale para as próximas corridas."
             >
@@ -1382,7 +1417,8 @@ export default function ConfiguracoesPage() {
             </Card>
 
             <Card
-              icon="shield"
+              variant="painel"
+              icon={IconShield}
               title="Diferença de preço da Uber"
               desc="Na hora de chamar o motoboy, a Uber refaz o preço. Se subir mais que isso, o site pede sua confirmação antes"
             >
@@ -1414,7 +1450,8 @@ export default function ConfiguracoesPage() {
             </Card>
 
             <Card
-              icon="produto"
+              variant="painel"
+              icon={IconBox}
               title="Teste das entregas da Uber"
               desc="Só para testar o site. Ligado, nenhum motoboy é chamado de verdade"
             >
@@ -1429,7 +1466,8 @@ export default function ConfiguracoesPage() {
             </Card>
 
             <Card
-              icon="produto"
+              variant="painel"
+              icon={IconBox}
               title="Teste dos pagamentos"
               desc="Só para testar o site. Ligado, nenhum PIX ou cartão é cobrado de verdade"
             >
@@ -1465,7 +1503,8 @@ export default function ConfiguracoesPage() {
             {/* Segurança do estoque: só o admin grava (firestore.rules). */}
             {isAdmin && (
               <Card
-                icon="shield"
+                variant="painel"
+                icon={IconShield}
                 title="Peças reservadas por cliente"
                 desc="Pedido não pago segura o estoque até pagar ou vencer. Este teto impede que um cliente trave a loja sem pagar"
               >
@@ -1489,7 +1528,8 @@ export default function ConfiguracoesPage() {
       {tab === 'fiscal' && isAdmin && (
         <div className="flex flex-col gap-5">
           <Card
-            icon="shield"
+            variant="painel"
+            icon={IconShield}
             title="Nota fiscal (NF-e)"
             desc="Emitida direto na SEFAZ com o certificado digital da loja, sem mensalidade. Sem certificado, nenhuma nota é gerada"
           >

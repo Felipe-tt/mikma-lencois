@@ -47,7 +47,7 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { useAuth } from '@/components/providers/AuthContext';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { IconAlert } from '@/components/ui/Icon';
+import { IconAlert, IconCamera, IconCheck, IconX, IconChevronRight } from '@/components/ui/Icon';
 import { Stepper } from '@/components/ui/Stepper';
 import { colorKey, formatColorName, matchColorName, sortBySimilarity } from '@/lib/catalog/colorNameMatch';
 import { hexToColorName, sampleDominantColor, TEXTILE_COLORS } from '@/lib/catalog/colorNames';
@@ -1229,18 +1229,7 @@ export default function ProductForm({ initial }: Props) {
             >
               {/* Círculo de 28px, área de toque de 40px. */}
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur-sm transition-[background-color,transform] duration-150 group-hover/rm:bg-red-600 group-active/rm:scale-90">
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  aria-hidden="true"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <IconX size={13} strokeWidth={2.5} strokeLinecap="butt" strokeLinejoin="miter" />
               </span>
             </button>
           </div>
@@ -1252,19 +1241,7 @@ export default function ProductForm({ initial }: Props) {
           onClick={() => setShowCamera(true)}
           className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-clay/40 text-clay-d transition-colors hover:border-clay dark:text-clay ${images.length === 0 ? 'h-32 w-full bg-clay/[0.04]' : 'aspect-square w-full sm:h-20 sm:w-20'}`}
         >
-          <svg
-            aria-hidden="true"
-            width={images.length === 0 ? 30 : 22}
-            height={images.length === 0 ? 30 : 22}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          >
-            <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
-            <circle cx="12" cy="13" r="4" />
-          </svg>
+          <IconCamera size={images.length === 0 ? 30 : 22} strokeWidth={1.6} strokeLinejoin="miter" />
           <span
             className={
               images.length === 0
@@ -1497,18 +1474,13 @@ export default function ProductForm({ initial }: Props) {
         aria-expanded={moreOpen}
         className="flex min-h-11 items-center gap-1.5 self-start text-[15px] font-semibold text-clay transition-colors hover:text-clay-d sm:text-[12.5px]"
       >
-        <svg
-          aria-hidden="true"
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
+        <IconChevronRight
+          size={13}
+          strokeWidth={2}
+          strokeLinecap="butt"
+          strokeLinejoin="miter"
           className={`transition-transform duration-200 ease-out ${moreOpen ? 'rotate-90' : ''}`}
-        >
-          <path d="M9 18l6-6-6-6" />
-        </svg>
+        />
         <span className="text-left">
           {moreOpen ? 'Menos campos' : 'Mais campos'}
           {!moreOpen && (
@@ -1624,18 +1596,7 @@ export default function ProductForm({ initial }: Props) {
                 className="-my-1 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-red-400 transition-colors hover:bg-red-50 hover:text-red-600"
                 aria-label={`Remover ${r.fabric}`}
               >
-                <svg
-                  aria-hidden="true"
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <IconX size={15} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
               </button>
             </div>
           )}
@@ -1708,17 +1669,7 @@ export default function ProductForm({ initial }: Props) {
     return (
       <div className="mx-auto flex max-w-xl flex-col items-center gap-5 px-4 pt-6 pb-24 text-center sm:px-0">
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-clay/10 text-clay motion-safe:animate-scale-in">
-          <svg
-            width="30"
-            height="30"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            aria-hidden="true"
-          >
-            <path d="M20 6L9 17l-5-5" />
-          </svg>
+          <IconCheck size={30} strokeWidth={2.5} strokeLinecap="butt" strokeLinejoin="miter" />
         </div>
         <div>
           <h2 className="font-display text-2xl text-ink">{created.active ? 'Produto publicado!' : 'Produto salvo!'}</h2>
@@ -1893,20 +1844,12 @@ export default function ProductForm({ initial }: Props) {
             {/* ── Aviso: variações removidas que ainda têm estoque ── */}
             {isEdit && orphanedWithStock.length > 0 && (
               <div className="border -mt-2 flex items-start gap-2.5 rounded-[4px] border-amber-300 bg-amber-50 px-4 py-3">
-                <svg
-                  aria-hidden="true"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
+                <IconAlert
+                  strokeWidth={2}
+                  strokeLinecap="butt"
+                  strokeLinejoin="miter"
                   className="mt-0.5 shrink-0 text-amber-600"
-                >
-                  <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-                  <line x1="12" y1="9" x2="12" y2="13" />
-                  <line x1="12" y1="17" x2="12.01" y2="17" />
-                </svg>
+                />
                 <p className="text-[15px] leading-relaxed text-amber-800 sm:text-[12px]">
                   {orphanedWithStock.length === 1
                     ? 'Uma variação removida ainda tem estoque cadastrado.'
@@ -1985,17 +1928,7 @@ export default function ProductForm({ initial }: Props) {
       {successToast && (
         <div role="status" className="fixed top-[calc(env(safe-area-inset-top)+1rem)] left-1/2 z-50 -translate-x-1/2">
           <div className="flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[15px] font-medium text-paper shadow-lg motion-safe:animate-fade-down sm:text-[13px]">
-            <svg
-              aria-hidden="true"
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-            >
-              <path d="M20 6L9 17l-5-5" />
-            </svg>
+            <IconCheck size={15} strokeWidth={2.5} strokeLinecap="butt" strokeLinejoin="miter" />
             {successToast}
           </div>
         </div>

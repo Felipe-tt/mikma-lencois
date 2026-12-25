@@ -30,6 +30,18 @@ import { useAuthModal } from '@/components/providers/AuthModalContext';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { Field, FieldError } from '@/components/ui/Field';
+import {
+  IconChevronDown,
+  IconCard,
+  IconCheck,
+  IconHome,
+  IconLock,
+  IconTruck,
+  IconCheckDraw,
+  IconAlertSolid,
+} from '@/components/ui/Icon';
+import { PixIcon } from '@/components/ui/PixIcon';
 import { Rolling } from '@/components/ui/Rolling';
 import { Select } from '@/components/ui/Select';
 import { CheckoutSkeleton } from '@/components/ui/Skeleton';
@@ -106,20 +118,7 @@ const phoneMask = (v: string) => maskPhone(phoneDigits(v));
 function CarrierIcon({ carrier }: { carrier: string }) {
   const cls = 'w-4 h-4 shrink-0';
   if (carrier === 'pickup') {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        className={cls}
-      >
-        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-        <polyline points="9 22 9 12 15 12 15 22" />
-      </svg>
-    );
+    return <IconHome strokeLinejoin="miter" className={cls} />;
   }
   if (carrier === 'uber_direct') {
     return (
@@ -143,40 +142,10 @@ function CarrierIcon({ carrier }: { carrier: string }) {
     );
   }
   if (carrier.startsWith('jadlog')) {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        className={cls}
-      >
-        <rect x="1" y="3" width="15" height="13" />
-        <path d="M16 8h4l3 3v5h-7V8z" />
-        <circle cx="5.5" cy="18.5" r="2.5" />
-        <circle cx="18.5" cy="18.5" r="2.5" />
-      </svg>
-    );
+    return <IconTruck strokeLinejoin="miter" className={cls} />;
   }
   // correios_pac, correios_sedex, outros
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      className={cls}
-    >
-      <rect x="1" y="3" width="15" height="13" />
-      <path d="M16 8h4l3 3v5h-7V8z" />
-      <circle cx="5.5" cy="18.5" r="2.5" />
-      <circle cx="18.5" cy="18.5" r="2.5" />
-    </svg>
-  );
+  return <IconTruck strokeLinejoin="miter" className={cls} />;
 }
 
 const TAG: Record<string, { label: string; cls: string }> = {
@@ -184,45 +153,11 @@ const TAG: Record<string, { label: string; cls: string }> = {
   economico: { label: 'Econômico', cls: 'bg-clay/10 text-clay' },
 };
 
-// ── Field components ─────────────────────────────────────────────────────────
-function Label({ children, optional, htmlFor }: { children: React.ReactNode; optional?: boolean; htmlFor?: string }) {
-  return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-semibold tracking-[0.03em] text-mid">
-      {children}
-      {optional && <span className="ml-1.5 font-normal text-faint">opcional</span>}
-    </label>
-  );
-}
-/**
- * Erro do campo: abre e fecha a linha em 160 ms. Antes ele sumia de estalo
- * no instante em que o campo ficava certo (ainda digitando) e tudo abaixo
- * subia de uma vez, debaixo do dedo. A mensagem fica até a linha fechar.
- */
-function Err({ msg, id }: { msg?: string; id?: string }) {
-  const [last, setLast] = useState(msg);
-  if (msg && msg !== last) setLast(msg);
-  return (
-    <div
-      aria-hidden={!msg || undefined}
-      className={`grid transition-[grid-template-rows,opacity] duration-160 ease-(--ease-standard) motion-reduce:transition-none ${msg ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
-    >
-      <div className="min-h-0 overflow-hidden">
-        <p id={msg ? id : undefined} className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-red-600">
-          <svg aria-hidden="true" width="10" height="10" viewBox="0 0 20 20" fill="currentColor">
-            <path
-              fillRule="evenodd"
-              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-              clipRule="evenodd"
-            />
-          </svg>
-          {last}
-        </p>
-      </div>
-    </div>
-  );
-}
+// ── Campo do checkout ─────────────────────────────────────────────────────────
 function Input({
   id,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
   value,
   onChange,
   onBlur,
@@ -242,6 +177,8 @@ function Input({
   mask,
 }: {
   id?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
   value: string;
   onChange: (v: string) => void;
   onBlur?: () => void;
@@ -273,8 +210,8 @@ function Input({
         name={id}
         type={type}
         value={value}
-        aria-invalid={hasError || undefined}
-        aria-describedby={hasError && id ? `${id}-err` : undefined}
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
         required={required}
         disabled={disabled}
         readOnly={readOnly}
@@ -296,19 +233,12 @@ function Input({
         } read-only:!bg-warm/60 read-only:text-mid disabled:bg-paper disabled:text-faint`}
       />
       {valid && (
-        <svg
-          aria-hidden="true"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
+        <IconCheckDraw
+          size={14}
+          strokeWidth={2.5}
+          strokeLinejoin="miter"
           className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-emerald-500"
-        >
-          <polyline className="check-draw" points="20 6 9 17 4 12" />
-        </svg>
+        />
       )}
     </div>
   );
@@ -348,22 +278,7 @@ function Section({
             done && !open ? 'bg-clay text-paper' : open ? 'bg-ink text-paper' : 'border-mist border-2 text-faint'
           }`}
         >
-          {done && !open ? (
-            <svg
-              aria-hidden="true"
-              width="11"
-              height="11"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-            >
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          ) : (
-            num
-          )}
+          {done && !open ? <IconCheck size={11} strokeWidth={3} strokeLinejoin="miter" /> : num}
         </span>
         <div className="min-w-0 flex-1">
           <h2
@@ -1344,19 +1259,12 @@ export default function CheckoutPage() {
       >
         <span className="flex items-center gap-2 text-[13px] font-semibold text-ink">
           {summaryOpen ? 'Ocultar resumo' : 'Ver resumo'}
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            aria-hidden="true"
+          <IconChevronDown
+            size={12}
+            strokeWidth={2.5}
+            strokeLinejoin="miter"
             className={`text-faint transition-transform duration-300 motion-reduce:transition-none ${summaryOpen ? 'rotate-180' : ''}`}
-          >
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
+          />
         </span>
         <span className="tabular-nums text-[13px] text-mid">
           {totalItems} {totalItems === 1 ? 'item' : 'itens'} ·{' '}
@@ -1525,20 +1433,7 @@ export default function CheckoutPage() {
                 role="alert"
                 className="border flex animate-fade-in scroll-mt-36 items-start gap-3 rounded-2xl border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-700"
               >
-                <svg
-                  aria-hidden="true"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  className="mt-px shrink-0 text-red-500"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-                    clipRule="evenodd"
-                  />
-                </svg>
+                <IconAlertSolid viewBox="0 0 24 24" className="mt-px shrink-0 text-red-500" />
                 {apiError}
               </div>
             )}
@@ -1555,20 +1450,20 @@ export default function CheckoutPage() {
                 .join(' · ')}
             >
               <div className="flex flex-col gap-4">
-                <div>
-                  <Label htmlFor="co-name">Nome completo</Label>
-                  <Input
-                    id="co-name"
-                    value={customer.name}
-                    onChange={v => setCustomer(c => ({ ...c, name: v }))}
-                    placeholder="Como consta no documento"
-                    required
-                    hasError={!!shownErrors.name}
-                    autoComplete="name"
-                    autoCapitalize="words"
-                  />
-                  <Err id="co-name-err" msg={shownErrors.name} />
-                </div>
+                <Field variant="loja" id="co-name" label="Nome completo" error={shownErrors.name}>
+                  {f => (
+                    <Input
+                      {...f}
+                      value={customer.name}
+                      onChange={v => setCustomer(c => ({ ...c, name: v }))}
+                      placeholder="Como consta no documento"
+                      required
+                      hasError={!!shownErrors.name}
+                      autoComplete="name"
+                      autoCapitalize="words"
+                    />
+                  )}
+                </Field>
                 {isGuest && (
                   <p className="-mb-1 text-[12px] text-faint">
                     Comprando sem cadastro.{' '}
@@ -1598,83 +1493,97 @@ export default function CheckoutPage() {
                   </p>
                 )}
                 {isGuest && (
-                  <div>
-                    <Label htmlFor="co-email">E-mail</Label>
-                    <Input
-                      id="co-email"
-                      value={customer.email}
-                      onChange={v => setCustomer(c => ({ ...c, email: v }))}
-                      type="email"
-                      placeholder="seu@email.com"
-                      required
-                      hasError={!!shownErrors.email}
-                      isValid={EMAIL_RE.test(customer.email.trim())}
-                      autoComplete="email"
-                      spellCheck={false}
-                    />
-                    <Err id="co-email-err" msg={shownErrors.email} />
-                    {/* Convidado com e-mail errado fica sem comprovante, sem
+                  <Field
+                    variant="loja"
+                    id="co-email"
+                    label="E-mail"
+                    error={shownErrors.email}
+                    extra={
+                      <>
+                        {/* Convidado com e-mail errado fica sem comprovante, sem
                         andamento e sem o link de acesso ao pedido. */}
-                    {!shownErrors.email && emailSuggestion && (
-                      <p className="mt-1.5 text-[12px] text-mid">
-                        Você quis dizer{' '}
-                        <button
-                          type="button"
-                          onClick={() => setCustomer(c => ({ ...c, email: emailSuggestion }))}
-                          className="font-medium text-clay underline underline-offset-2"
-                        >
-                          {emailSuggestion}
-                        </button>
-                        ?
-                      </p>
+                        {!shownErrors.email && emailSuggestion && (
+                          <p className="mt-1.5 text-[12px] text-mid">
+                            Você quis dizer{' '}
+                            <button
+                              type="button"
+                              onClick={() => setCustomer(c => ({ ...c, email: emailSuggestion }))}
+                              className="font-medium text-clay underline underline-offset-2"
+                            >
+                              {emailSuggestion}
+                            </button>
+                            ?
+                          </p>
+                        )}
+                        {!shownErrors.email && (
+                          <p className="mt-1.5 text-[11.5px] text-faint">
+                            Para o comprovante e o acompanhamento do pedido.
+                          </p>
+                        )}
+                      </>
+                    }
+                  >
+                    {f => (
+                      <Input
+                        {...f}
+                        value={customer.email}
+                        onChange={v => setCustomer(c => ({ ...c, email: v }))}
+                        type="email"
+                        placeholder="seu@email.com"
+                        required
+                        hasError={!!shownErrors.email}
+                        isValid={EMAIL_RE.test(customer.email.trim())}
+                        autoComplete="email"
+                        spellCheck={false}
+                      />
                     )}
-                    {!shownErrors.email && (
-                      <p className="mt-1.5 text-[11.5px] text-faint">
-                        Para o comprovante e o acompanhamento do pedido.
-                      </p>
-                    )}
-                  </div>
+                  </Field>
                 )}
                 <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
-                  <div>
-                    <Label htmlFor="co-cpf">CPF</Label>
-                    <Input
-                      id="co-cpf"
-                      value={customer.cpf}
-                      onChange={v => {
-                        if (!cpfLocked) setCustomer(c => ({ ...c, cpf: maskCpf(v) }));
-                      }}
-                      inputMode="numeric"
-                      placeholder="000.000.000-00"
-                      readOnly={cpfLocked}
-                      mask={maskCpf}
-                      required
-                      hasError={!!shownErrors.cpf}
-                      isValid={isValidCpf(customer.cpf)}
-                      autoComplete="off"
-                    />
-                    <Err id="co-cpf-err" msg={shownErrors.cpf} />
-                    {cpfLocked && !shownErrors.cpf && <CpfLockedHint />}
-                  </div>
-                  <div>
-                    <Label htmlFor="co-phone">Celular / WhatsApp</Label>
-                    {/* Sem maxLength nos campos com máscara: cortava o valor colado
-                        com espaços ou +55 antes da máscara (que já limita). */}
-                    <Input
-                      id="co-phone"
-                      value={customer.phone}
-                      onChange={v => setCustomer(c => ({ ...c, phone: maskPhone(phoneDigits(v)) }))}
-                      type="tel"
-                      placeholder="(47) 99999-0000"
-                      mask={phoneMask}
-                      enterKeyHint={isGuest ? 'next' : 'go'}
-                      required
-                      hasError={!!shownErrors.phone}
-                      isValid={isValidPhone(customer.phone)}
-                      autoComplete="tel-national"
-                    />
-                    <Err id="co-phone-err" msg={shownErrors.phone} />
-                  </div>
+                  <Field
+                    variant="loja"
+                    id="co-cpf"
+                    label="CPF"
+                    error={shownErrors.cpf}
+                    extra={cpfLocked && !shownErrors.cpf && <CpfLockedHint />}
+                  >
+                    {f => (
+                      <Input
+                        {...f}
+                        value={customer.cpf}
+                        onChange={v => {
+                          if (!cpfLocked) setCustomer(c => ({ ...c, cpf: maskCpf(v) }));
+                        }}
+                        inputMode="numeric"
+                        placeholder="000.000.000-00"
+                        readOnly={cpfLocked}
+                        mask={maskCpf}
+                        required
+                        hasError={!!shownErrors.cpf}
+                        isValid={isValidCpf(customer.cpf)}
+                        autoComplete="off"
+                      />
+                    )}
+                  </Field>
+                  {/* Sem maxLength nos campos com máscara: cortava o valor colado
+                      com espaços ou +55 antes da máscara (que já limita). */}
+                  <Field variant="loja" id="co-phone" label="Celular / WhatsApp" error={shownErrors.phone}>
+                    {f => (
+                      <Input
+                        {...f}
+                        value={customer.phone}
+                        onChange={v => setCustomer(c => ({ ...c, phone: maskPhone(phoneDigits(v)) }))}
+                        type="tel"
+                        placeholder="(47) 99999-0000"
+                        mask={phoneMask}
+                        enterKeyHint={isGuest ? 'next' : 'go'}
+                        required
+                        hasError={!!shownErrors.phone}
+                        isValid={isValidPhone(customer.phone)}
+                        autoComplete="tel-national"
+                      />
+                    )}
+                  </Field>
                 </div>
                 {isGuest && (
                   <div>
@@ -1700,7 +1609,7 @@ export default function CheckoutPage() {
                         .
                       </span>
                     </label>
-                    <Err id="co-terms-err" msg={shownErrors.terms} />
+                    <FieldError id="co-terms-err" msg={shownErrors.terms} />
                   </div>
                 )}
                 <button
@@ -1724,128 +1633,136 @@ export default function CheckoutPage() {
             >
               <div className="flex flex-col gap-4">
                 {/* CEP */}
-                <div>
-                  <Label htmlFor="co-cep">CEP</Label>
-                  <div className="relative">
-                    <Input
-                      id="co-cep"
-                      value={addr.cep}
-                      onChange={v => {
-                        const masked = maskCep(v);
-                        setAddr(a => ({ ...a, cep: masked }));
-                        setCepMiss('');
-                        if (onlyDigits(masked).length === 8) lookupCep(masked);
-                      }}
-                      inputMode="numeric"
-                      placeholder="00000-000"
-                      mask={maskCep}
-                      required
-                      hasError={!!shownErrors.cep}
-                      isValid={isValidCep(addr.cep)}
-                      autoComplete="postal-code"
-                    />
-                    {(cepLoading || shippingLoading) && (
-                      // spinner-dark: o claro (do botão escuro) sumia no campo branco. Fica
-                      // à esquerda do ✓ do CEP válido, sem os dois um sobre o outro.
-                      <span
-                        className="pointer-events-none absolute top-1/2 right-9 flex -translate-y-1/2"
-                        aria-hidden="true"
-                      >
-                        <span className="spinner-dark" />
-                      </span>
-                    )}
-                  </div>
-                  <Err id="co-cep-err" msg={shownErrors.cep} />
-                  {!shownErrors.cep && cepMiss && cepMiss === onlyDigits(addr.cep) && (
-                    <p role="status" className="mt-1.5 animate-fade-in text-[12px] text-mid">
-                      Não achamos esse CEP. Confira os números ou preencha o endereço abaixo.
-                    </p>
+                <Field
+                  variant="loja"
+                  id="co-cep"
+                  label="CEP"
+                  error={shownErrors.cep}
+                  extra={
+                    !shownErrors.cep &&
+                    cepMiss &&
+                    cepMiss === onlyDigits(addr.cep) && (
+                      <p role="status" className="mt-1.5 animate-fade-in text-[12px] text-mid">
+                        Não achamos esse CEP. Confira os números ou preencha o endereço abaixo.
+                      </p>
+                    )
+                  }
+                >
+                  {f => (
+                    <div className="relative">
+                      <Input
+                        {...f}
+                        value={addr.cep}
+                        onChange={v => {
+                          const masked = maskCep(v);
+                          setAddr(a => ({ ...a, cep: masked }));
+                          setCepMiss('');
+                          if (onlyDigits(masked).length === 8) lookupCep(masked);
+                        }}
+                        inputMode="numeric"
+                        placeholder="00000-000"
+                        mask={maskCep}
+                        required
+                        hasError={!!shownErrors.cep}
+                        isValid={isValidCep(addr.cep)}
+                        autoComplete="postal-code"
+                      />
+                      {(cepLoading || shippingLoading) && (
+                        // spinner-dark: o claro (do botão escuro) sumia no campo branco. Fica
+                        // à esquerda do ✓ do CEP válido, sem os dois um sobre o outro.
+                        <span
+                          className="pointer-events-none absolute top-1/2 right-9 flex -translate-y-1/2"
+                          aria-hidden="true"
+                        >
+                          <span className="spinner-dark" />
+                        </span>
+                      )}
+                    </div>
                   )}
-                </div>
+                </Field>
                 {/* Rua */}
-                <div>
-                  <Label htmlFor="co-street">Logradouro</Label>
-                  <Input
-                    id="co-street"
-                    value={addr.street}
-                    onChange={v => setAddr(a => ({ ...a, street: v }))}
-                    placeholder="Rua, Avenida, Travessa…"
-                    required
-                    hasError={!!shownErrors.street}
-                    autoComplete="address-line1"
-                    autoCapitalize="words"
-                  />
-                  <Err id="co-street-err" msg={shownErrors.street} />
-                </div>
-                {/* Número + Complemento */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label htmlFor="co-number">Número</Label>
+                <Field variant="loja" id="co-street" label="Logradouro" error={shownErrors.street}>
+                  {f => (
                     <Input
-                      id="co-number"
-                      value={addr.number}
-                      onChange={v => setAddr(a => ({ ...a, number: v }))}
-                      placeholder="123 ou S/N"
+                      {...f}
+                      value={addr.street}
+                      onChange={v => setAddr(a => ({ ...a, street: v }))}
+                      placeholder="Rua, Avenida, Travessa…"
                       required
-                      hasError={!!shownErrors.number}
-                      autoComplete="off"
-                    />
-                    <Err id="co-number-err" msg={shownErrors.number} />
-                  </div>
-                  <div>
-                    <Label optional htmlFor="co-complement">
-                      Complemento
-                    </Label>
-                    <Input
-                      id="co-complement"
-                      value={addr.complement ?? ''}
-                      onChange={v => setAddr(a => ({ ...a, complement: v }))}
-                      placeholder="Apto, bloco…"
-                      autoComplete="address-line3"
-                    />
-                  </div>
-                </div>
-                {/* Bairro */}
-                <div>
-                  <Label htmlFor="co-neighborhood">Bairro</Label>
-                  <Input
-                    id="co-neighborhood"
-                    value={addr.neighborhood}
-                    onChange={v => setAddr(a => ({ ...a, neighborhood: v }))}
-                    required
-                    hasError={!!shownErrors.neighborhood}
-                    autoComplete="address-level3"
-                    autoCapitalize="words"
-                  />
-                  <Err id="co-neighborhood-err" msg={shownErrors.neighborhood} />
-                </div>
-                {/* Cidade + UF */}
-                <div className="grid grid-cols-[1fr_96px] gap-3">
-                  <div>
-                    <Label htmlFor="co-city">Cidade</Label>
-                    <Input
-                      id="co-city"
-                      value={addr.city}
-                      onChange={v => setAddr(a => ({ ...a, city: v }))}
-                      required
-                      hasError={!!shownErrors.city}
-                      autoComplete="address-level2"
+                      hasError={!!shownErrors.street}
+                      autoComplete="address-line1"
                       autoCapitalize="words"
                     />
-                    <Err id="co-city-err" msg={shownErrors.city} />
-                  </div>
-                  <div>
-                    <Label htmlFor="co-state">UF</Label>
-                    <Select
-                      triggerId="co-state"
-                      name="state"
-                      value={addr.state}
-                      onChange={v => setAddr(a => ({ ...a, state: v }))}
-                      options={[{ value: '', label: '--' }, ...BR_STATES.map(uf => ({ value: uf, label: uf }))]}
-                      triggerClassName={`w-full border px-3 py-3 text-sm bg-white dark:bg-warm focus:outline-none focus:ring-2 transition-[border-color,box-shadow] flex items-center justify-between gap-2 rounded-xl cursor-pointer ${shownErrors.state ? 'border-red-400 focus:ring-red-100' : 'border-mist hover:border-ink/20 focus:border-ink/40 focus:ring-ink/5'}`}
+                  )}
+                </Field>
+                {/* Número + Complemento */}
+                <div className="grid grid-cols-2 gap-3">
+                  <Field variant="loja" id="co-number" label="Número" error={shownErrors.number}>
+                    {f => (
+                      <Input
+                        {...f}
+                        value={addr.number}
+                        onChange={v => setAddr(a => ({ ...a, number: v }))}
+                        placeholder="123 ou S/N"
+                        required
+                        hasError={!!shownErrors.number}
+                        autoComplete="off"
+                      />
+                    )}
+                  </Field>
+                  <Field variant="loja" id="co-complement" label="Complemento" optional>
+                    {f => (
+                      <Input
+                        {...f}
+                        value={addr.complement ?? ''}
+                        onChange={v => setAddr(a => ({ ...a, complement: v }))}
+                        placeholder="Apto, bloco…"
+                        autoComplete="address-line3"
+                      />
+                    )}
+                  </Field>
+                </div>
+                {/* Bairro */}
+                <Field variant="loja" id="co-neighborhood" label="Bairro" error={shownErrors.neighborhood}>
+                  {f => (
+                    <Input
+                      {...f}
+                      value={addr.neighborhood}
+                      onChange={v => setAddr(a => ({ ...a, neighborhood: v }))}
+                      required
+                      hasError={!!shownErrors.neighborhood}
+                      autoComplete="address-level3"
+                      autoCapitalize="words"
                     />
-                    <Err id="co-state-err" msg={shownErrors.state} />
-                  </div>
+                  )}
+                </Field>
+                {/* Cidade + UF */}
+                <div className="grid grid-cols-[1fr_96px] gap-3">
+                  <Field variant="loja" id="co-city" label="Cidade" error={shownErrors.city}>
+                    {f => (
+                      <Input
+                        {...f}
+                        value={addr.city}
+                        onChange={v => setAddr(a => ({ ...a, city: v }))}
+                        required
+                        hasError={!!shownErrors.city}
+                        autoComplete="address-level2"
+                        autoCapitalize="words"
+                      />
+                    )}
+                  </Field>
+                  <Field variant="loja" id="co-state" label="UF" error={shownErrors.state}>
+                    {f => (
+                      <Select
+                        triggerId={f.id}
+                        name="state"
+                        value={addr.state}
+                        onChange={v => setAddr(a => ({ ...a, state: v }))}
+                        options={[{ value: '', label: '--' }, ...BR_STATES.map(uf => ({ value: uf, label: uf }))]}
+                        triggerClassName={`w-full border px-3 py-3 text-sm bg-white dark:bg-warm focus:outline-none focus:ring-2 transition-[border-color,box-shadow] flex items-center justify-between gap-2 rounded-xl cursor-pointer ${shownErrors.state ? 'border-red-400 focus:ring-red-100' : 'border-mist hover:border-ink/20 focus:border-ink/40 focus:ring-ink/5'}`}
+                      />
+                    )}
+                  </Field>
                 </div>
                 <button
                   type="button"
@@ -1990,9 +1907,7 @@ export default function CheckoutPage() {
                         )}
                       </span>
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#32BCAD]/10">
-                        <svg aria-hidden="true" viewBox="0 0 512 512" className="h-5 w-5 fill-[#32BCAD]">
-                          <path d="M242.4 292.5C247.8 287.1 257.1 287.1 262.5 292.5L339.5 369.5C353.7 383.7 372.6 391.5 392.6 391.5H407.7L310.6 488.6C280.3 518.1 231.1 518.1 200.8 488.6L103.3 391.2H112.6C132.6 391.2 151.5 383.4 165.7 369.2L242.4 292.5zM262.5 218.9C256.1 224.4 247.9 224.5 242.4 218.9L165.7 142.2C151.5 127.1 132.6 120.2 112.6 120.2H103.3L200.7 22.76C231.1-7.586 280.3-7.586 310.6 22.76L407.8 119.9H392.6C372.6 119.9 353.7 127.7 339.5 141.9L262.5 218.9zM112.6 142.7C126.4 142.7 139.1 148.3 149.7 158.1L226.4 234.8C233.6 241.1 243 245.6 252.5 245.6C261.9 245.6 271.3 241.1 278.5 234.8L355.5 157.8C365.3 148.1 378.8 142.5 392.6 142.5H430.3L488.6 200.8C518.9 231.1 518.9 280.3 488.6 310.6L430.3 368.9H392.6C378.8 368.9 365.3 363.3 355.5 353.5L278.5 276.5C264.6 262.6 240.3 262.6 226.4 276.6L149.7 353.2C139.1 363 126.4 368.6 112.6 368.6H80.78L22.76 310.6C-7.586 280.3-7.586 231.1 22.76 200.8L80.78 142.7H112.6z" />
-                        </svg>
+                        <PixIcon className="h-5 w-5" />
                       </div>
                       <div className="flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -2064,19 +1979,7 @@ export default function CheckoutPage() {
                               )}
                             </span>
                             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist">
-                              <svg
-                                aria-hidden="true"
-                                width="16"
-                                height="16"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="#705A48"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                              >
-                                <rect x="1" y="4" width="22" height="16" rx="2" />
-                                <line x1="1" y1="10" x2="23" y2="10" />
-                              </svg>
+                              <IconCard stroke="#705A48" strokeLinejoin="miter" />
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
@@ -2242,20 +2145,7 @@ export default function CheckoutPage() {
                                 </div>
                                 {savedChosen && (
                                   <p className="mt-2 flex items-center gap-1.5 text-[11px] text-faint">
-                                    <svg
-                                      aria-hidden="true"
-                                      width="11"
-                                      height="11"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="2.2"
-                                      strokeLinecap="round"
-                                      className="shrink-0"
-                                    >
-                                      <rect x="3" y="11" width="18" height="11" rx="2" />
-                                      <path d="M7 11V7a5 5 0 0110 0v4" />
-                                    </svg>
+                                    <IconLock size={11} strokeWidth={2.2} strokeLinejoin="miter" className="shrink-0" />
                                     <span>
                                       Cobrado no cartão salvo, sem digitar de novo.{' '}
                                       <Link
@@ -2301,20 +2191,7 @@ export default function CheckoutPage() {
                                   </label>
                                 )}
                                 <p className="mt-2 flex items-center gap-1.5 text-[11px] text-faint">
-                                  <svg
-                                    aria-hidden="true"
-                                    width="11"
-                                    height="11"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2.2"
-                                    strokeLinecap="round"
-                                    className="shrink-0"
-                                  >
-                                    <rect x="3" y="11" width="18" height="11" rx="2" />
-                                    <path d="M7 11V7a5 5 0 0110 0v4" />
-                                  </svg>
+                                  <IconLock size={11} strokeWidth={2.2} strokeLinejoin="miter" className="shrink-0" />
                                   Pagamento seguro e criptografado. Os dados do cartão não passam pela Mikma.
                                 </p>
                               </div>
@@ -2450,38 +2327,12 @@ export default function CheckoutPage() {
                         'Preencha os dados do cartão'
                       ) : payMethod === 'credit' ? (
                         <>
-                          <svg
-                            aria-hidden="true"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            className="opacity-80"
-                          >
-                            <rect x="1" y="4" width="22" height="16" rx="2" />
-                            <line x1="1" y1="10" x2="23" y2="10" />
-                          </svg>
+                          <IconCard strokeWidth={2.5} strokeLinejoin="miter" className="opacity-80" />
                           Pagar {formatCurrency(total)} com cartão
                         </>
                       ) : (
                         <>
-                          <svg
-                            aria-hidden="true"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            className="opacity-80"
-                          >
-                            <rect x="3" y="11" width="18" height="11" rx="2" />
-                            <path d="M7 11V7a5 5 0 0110 0v4" />
-                          </svg>
+                          <IconLock strokeWidth={2.5} strokeLinejoin="miter" className="opacity-80" />
                           Pagar {formatCurrency(total)} com PIX
                         </>
                       )
@@ -2531,35 +2382,11 @@ export default function CheckoutPage() {
               {/* Info objetiva, prazo e política */}
               <div className="border-mist flex flex-col gap-2 border-t px-5 pt-4 pb-5">
                 <div className="flex items-center gap-2 text-[11px] text-faint">
-                  <svg
-                    aria-hidden="true"
-                    width="11"
-                    height="11"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    className="shrink-0"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
+                  <IconCheck size={11} strokeWidth={2} strokeLinejoin="miter" className="shrink-0" />
                   Troca e devolução em até 7 dias
                 </div>
                 <div className="flex items-center gap-2 text-[11px] text-faint">
-                  <svg
-                    aria-hidden="true"
-                    width="11"
-                    height="11"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    className="shrink-0"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
+                  <IconCheck size={11} strokeWidth={2} strokeLinejoin="miter" className="shrink-0" />
                   PIX confirmado em segundos
                 </div>
               </div>
@@ -2579,21 +2406,7 @@ function Crumb({ state, label }: { state: 'done' | 'active' | 'pending'; label: 
       aria-current={state === 'active' ? 'step' : undefined}
       className={`flex shrink-0 items-center gap-1.5 transition-opacity duration-200 ${state === 'pending' ? 'opacity-40' : ''}`}
     >
-      {state === 'done' && (
-        <svg
-          aria-hidden="true"
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          className="text-emerald-700"
-        >
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
-      )}
+      {state === 'done' && <IconCheck size={12} strokeWidth={3} strokeLinejoin="miter" className="text-emerald-700" />}
       <span
         className={`text-xs font-semibold transition-colors duration-200 ${state === 'active' ? 'text-ink' : 'text-faint'}`}
       >

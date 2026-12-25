@@ -8,6 +8,7 @@ import { LinhaDeLuzes } from '@/components/christmas/NatalDecor';
 import { useWhatsApp, WhatsAppIcon } from '@/components/contact/WhatsApp';
 import { useAuth } from '@/components/providers/AuthContext';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { IconCheck, IconProducts, IconSearch, IconArrowRightShort, IconClose, IconHeart } from '@/components/ui/Icon';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { NavLink } from '@/components/ui/NavLink';
 import { WithPathname } from '@/components/ui/Pathname';
@@ -249,20 +250,7 @@ function HeaderView({
                 onSubmit={handleSearch}
                 className="border flex h-10 flex-1 items-center gap-2.5 rounded-full border-transparent bg-warm/70 px-4 transition-colors focus-within:border-mist-d focus-within:bg-paper"
               >
-                <svg
-                  aria-hidden="true"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  className="shrink-0 text-faint"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.35-4.35" />
-                </svg>
+                <IconSearch size={14} strokeLinejoin="miter" className="shrink-0 text-faint" />
                 <input
                   ref={searchRef}
                   type="search"
@@ -289,17 +277,7 @@ function HeaderView({
                     aria-label="Limpar busca"
                     className="-mr-1.5 flex h-7 w-7 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-ink"
                   >
-                    <svg
-                      aria-hidden="true"
-                      width="13"
-                      height="13"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="M18 6L6 18M6 6l12 12" />
-                    </svg>
+                    <IconClose size={13} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
                   </button>
                 )}
                 <button type="submit" className="sr-only">
@@ -337,31 +315,16 @@ function HeaderView({
                 aria-hidden="true"
                 className="grid place-items-center [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:transition-[opacity,rotate] [&>svg]:duration-micro [&>svg]:ease-standard"
               >
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
+                <IconClose
+                  size={17}
+                  strokeLinejoin="miter"
                   className={searchOpen ? 'rotate-0 opacity-100' : '-rotate-90 opacity-0 motion-reduce:rotate-0'}
-                >
-                  <path d="M18 6L6 18M6 6l12 12" />
-                </svg>
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
+                />
+                <IconSearch
+                  size={17}
+                  strokeLinejoin="miter"
                   className={searchOpen ? 'rotate-90 opacity-0 motion-reduce:rotate-0' : 'rotate-0 opacity-100'}
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.35-4.35" />
-                </svg>
+                />
               </span>
             </button>
 
@@ -429,19 +392,7 @@ function HeaderView({
                 className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`}
                 aria-label="Favoritos"
               >
-                <svg
-                  aria-hidden="true"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z" />
-                </svg>
+                <IconHeart size={18} strokeWidth={1.7} />
               </NavLink>
             )}
 
@@ -459,21 +410,7 @@ function HeaderView({
               className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${isDark ? 'text-paper/60 hover:text-paper' : 'text-mid hover:bg-warm hover:text-ink'}`}
               aria-label={count > 0 ? `Carrinho, ${count} ${count === 1 ? 'item' : 'itens'}` : 'Carrinho'}
             >
-              <svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <path d="M16 10a4 4 0 01-8 0" />
-              </svg>
+              <IconProducts size={18} strokeWidth={1.7} />
               {count > 0 && (
                 <span
                   key={count}
@@ -500,18 +437,7 @@ function HeaderView({
               <span className="shrink-0 text-[10px] font-medium text-mid">
                 {freeShippingUnlocked ? (
                   <span className="flex items-center gap-1 font-semibold text-clay">
-                    <svg
-                      aria-hidden="true"
-                      width="11"
-                      height="11"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
+                    <IconCheck size={11} strokeWidth={3} strokeLinejoin="miter" />
                     Frete grátis desbloqueado!
                   </span>
                 ) : (
@@ -554,18 +480,7 @@ function HeaderView({
                 onClick={() => setMenuOpen(false)}
                 aria-label="Fechar menu"
               >
-                <svg
-                  aria-hidden="true"
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                >
-                  <path d="M18 6L6 18M6 6l12 12" />
-                </svg>
+                <IconClose size={15} strokeLinejoin="miter" />
               </button>
             </div>
 
@@ -575,20 +490,7 @@ function HeaderView({
                 onSubmit={handleSearch}
                 className="border bg-paper flex h-11 items-center gap-2 rounded-full border-mist-d px-4 transition-colors duration-150 focus-within:border-ink"
               >
-                <svg
-                  aria-hidden="true"
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  className="shrink-0 text-faint"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.35-4.35" />
-                </svg>
+                <IconSearch size={13} strokeLinejoin="miter" className="shrink-0 text-faint" />
                 <input
                   ref={mobileSearchRef}
                   type="search"
@@ -633,20 +535,10 @@ function HeaderView({
                         className={`font-display group flex items-center justify-between py-4 text-[1.6rem] leading-none tracking-[-0.01em] transition-colors ${active ? 'text-clay' : 'text-ink hover:text-clay'}`}
                       >
                         {label}
-                        <svg
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
+                        <IconArrowRightShort
+                          strokeWidth={1.6}
                           className={`shrink-0 transition-[transform,color] duration-200 group-hover:translate-x-0.5 ${active ? 'text-clay' : 'text-faint'}`}
-                        >
-                          <path d="M5 12h14M13 6l6 6-6 6" />
-                        </svg>
+                        />
                       </NavLink>
                     </li>
                   );

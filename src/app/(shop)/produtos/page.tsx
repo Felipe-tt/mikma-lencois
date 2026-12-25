@@ -5,6 +5,7 @@ import { CatalogResults, CategoryTabs, LoadMoreLabel, SizeFilter } from '@/compo
 import { ProductCard } from '@/components/product/ProductCard';
 import { SortSelect } from '@/components/product/SortSelect';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { IconCube } from '@/components/ui/Icon';
 import { getCatalog } from '@/lib/catalog/catalog';
 import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { searchCatalog } from '@/lib/catalog/productSearch';
@@ -261,18 +262,7 @@ export default async function ProdutosPage({ searchParams }: Props) {
                         <path d="m20 20-3.5-3.5" />
                       </svg>
                     ) : (
-                      <svg
-                        aria-hidden="true"
-                        width="40"
-                        height="40"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                      >
-                        <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
-                      </svg>
+                      <IconCube size={40} strokeWidth={1.5} strokeLinejoin="miter" />
                     )
                   }
                   title={search ? `Nada encontrado para “${search}”` : 'Nenhum produto encontrado'}

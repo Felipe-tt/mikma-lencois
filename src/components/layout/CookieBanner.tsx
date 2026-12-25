@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
+import { IconCheck } from '@/components/ui/Icon';
 import { WithPathname } from '@/components/ui/Pathname';
 import {
   HAS_OPTIONAL_COOKIES,
@@ -184,21 +185,7 @@ function CookieBannerView({ pathname }: { pathname: string }) {
 function ChoiceLabel({ on, children }: { on: boolean; children: React.ReactNode }) {
   return (
     <span className="inline-flex items-center justify-center gap-1.5">
-      {on && (
-        <svg
-          aria-hidden="true"
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
-      )}
+      {on && <IconCheck size={13} strokeWidth={2.6} />}
       {children}
     </span>
   );

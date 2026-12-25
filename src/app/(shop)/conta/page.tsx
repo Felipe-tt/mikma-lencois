@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconLogOut, IconUser, IconArrowRightShort } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { auth } from '@/lib/firebase/client';
@@ -69,12 +70,7 @@ const LINKS = [
     href: '/perfil',
     label: 'Meus dados',
     desc: 'Nome, endereço salvo e privacidade',
-    icon: (
-      <svg {...ICON}>
-        <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
-        <circle cx="12" cy="7" r="4" />
-      </svg>
-    ),
+    icon: <IconUser {...ICON} />,
   },
   {
     href: '/trocas-e-devolucoes',
@@ -301,20 +297,7 @@ export default function ContaPage() {
                     </span>
                   )}
                 </span>
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="shrink-0 text-faint transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-ink"
-                >
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
+                <IconArrowRightShort className="shrink-0 text-faint transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-ink" />
               </Link>
             );
           })}
@@ -325,20 +308,7 @@ export default function ContaPage() {
             onClick={logout}
             className="inline-flex h-11 items-center gap-2 rounded-full px-4 text-[13px] text-mid transition-colors hover:bg-warm hover:text-ink"
           >
-            <svg
-              aria-hidden="true"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            >
-              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
+            <IconLogOut size={14} strokeLinejoin="miter" />
             Sair da conta
           </button>
           <button
@@ -416,20 +386,7 @@ function CurrentOrderCard({ order }: { order: Order }) {
       </div>
       <p className="border-mist mt-5 flex items-center justify-between border-t pt-4 text-[13px] font-medium text-ink">
         {pending ? 'Pagar ou ver detalhes' : 'Acompanhar pedido'}
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className="transition-transform duration-200 group-hover:translate-x-0.5"
-        >
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
+        <IconArrowRightShort className="transition-transform duration-200 group-hover:translate-x-0.5" />
       </p>
     </Link>
   );
