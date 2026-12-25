@@ -24,21 +24,21 @@ import { plural } from '@/lib/shared/plural';
 import { diaBr, formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
-import { GraficoDoAno } from './GraficoDoAno';
-import { GraficoDoMes } from './GraficoDoMes';
+import { YearChart } from './GraficoDoAno';
+import { MonthChart } from './GraficoDoMes';
 import {
-  diaPorExtenso,
-  fraseDeComparacao,
-  haQuantoTempo,
-  maiuscula,
-  nomeDoMes,
-  nomeDoPeriodo,
-  pedidosEValor,
-  tituloDoPeriodo,
+  dayInWords,
+  comparisonPhrase,
+  howLongAgo,
+  capitalize,
+  monthName,
+  periodName,
+  ordersAndValue,
+  periodTitle,
 } from './textos';
 
-const LINK_DA_LOJA = process.env.NEXT_PUBLIC_APP_URL || 'https://mikma.com.br';
-const WHATSAPP = `https://wa.me/?text=${encodeURIComponent(`Oi! Os lençóis da Mikma estão aqui, se quiser dar uma olhada: ${LINK_DA_LOJA}`)}`;
+const STORE_LINK = process.env.NEXT_PUBLIC_APP_URL || 'https://mikma.com.br';
+const WHATSAPP = `https://wa.me/?text=${encodeURIComponent(`Oi! Os lençóis da Mikma estão aqui, se quiser dar uma olhada: ${STORE_LINK}`)}`;
 
 interface Props {
   /** Pedidos pagos do mês de hoje, ao vivo (a consulta que a página mantém). */
@@ -54,15 +54,15 @@ interface Props {
  * período anterior, num gráfico simples e em frases. Feito para o mês com
  * pouca ou nenhuma venda, que é o comum: o vazio ainda diz algo útil.
  */
-export function PainelVendas({ aoVivo, dia, hoje }: Props) {
-  const mesAtual = dia.slice(0, 7);
-  const anoAtual = dia.slice(0, 4);
-  const v = useVendasDoPeriodo(aoVivo, mesAtual);
+export function SalesPanel({ aoVivo, dia, hoje }: Props) {
+  const currentMonth = dia.slice(0, 7);
+  const currentYear = dia.slice(0, 4);
+  const v = useVendasDoPeriodo(aoVivo, currentMonth);
 
   // De que lado o período novo entra: o anterior vem da esquerda.
-  const [direcao, setDirecao] = useState({ periodo: v.dados?.periodo, lado: 0 });
-  if (v.dados && direcao.periodo !== v.dados.periodo) {
-    setDirecao({ periodo: v.dados.periodo, lado: direcao.periodo && v.dados.periodo < direcao.periodo ? -1 : 1 });
+  const [direction, setDirection] = useState({ periodo: v.dados?.periodo, lado: 0 });
+  if (v.dados && direction.periodo !== v.dados.periodo) {
+    setDirection({ periodo: v.dados.periodo, lado: direction.periodo && v.dados.periodo < direction.periodo ? -1 : 1 });
   }
 
   if (!v.dados && v.erro) {
@@ -87,34 +87,34 @@ export function PainelVendas({ aoVivo, dia, hoje }: Props) {
   if (!v.dados) return <SalesSkeleton />;
 
   const { periodo } = v.dados;
-  const ano = ehAno(periodo);
-  const ehAtual = periodo === (ano ? anoAtual : mesAtual);
-  const atual = pedidosDoPeriodo(v.dados.atual, periodo);
-  const resumo = resumoVendas(atual);
-  const fatias = vendasPorFatia(atual, periodo);
-  const anterior = deslocarPeriodo(periodo, -1);
-  const fatiasAnteriores = vendasPorFatia(pedidosDoPeriodo(v.dados.anterior, anterior), anterior);
-  const anoPassado =
+  const isYear = ehAno(periodo);
+  const isCurrent = periodo === (isYear ? currentYear : currentMonth);
+  const currentOrders = pedidosDoPeriodo(v.dados.atual, periodo);
+  const summary = resumoVendas(currentOrders);
+  const slices = vendasPorFatia(currentOrders, periodo);
+  const previous = deslocarPeriodo(periodo, -1);
+  const previousSlices = vendasPorFatia(pedidosDoPeriodo(v.dados.anterior, previous), previous);
+  const lastYear =
     v.dados.anoPassado && resumoVendas(pedidosDoPeriodo(v.dados.anoPassado, deslocarPeriodo(periodo, -12)));
-  const comparacao = fraseDeComparacao({
+  const comparison = comparisonPhrase({
     periodo,
-    ehAtual,
+    ehAtual: isCurrent,
     hoje: dia,
-    total: resumo.revenue,
-    anterior: fatiasAnteriores,
-    anoPassado,
+    total: summary.revenue,
+    anterior: previousSlices,
+    anoPassado: lastYear,
   });
 
   // Até onde dá para andar: do mês da primeira venda até hoje.
-  const primeiro = v.mesDoPrimeiroPagamento;
-  const lojaSemVenda = primeiro === null && aoVivo.length === 0;
-  const pedidoAtual = ano ? anoAtual : mesAtual;
-  const podeVoltar = !!primeiro && v.pedido > (ano ? primeiro.slice(0, 4) : primeiro);
-  const podeAvancar = v.pedido < pedidoAtual;
+  const first = v.mesDoPrimeiroPagamento;
+  const noSalesYet = first === null && aoVivo.length === 0;
+  const currentPeriod = isYear ? currentYear : currentMonth;
+  const canGoBack = !!first && v.pedido > (isYear ? first.slice(0, 4) : first);
+  const canGoForward = v.pedido < currentPeriod;
 
-  const ultima = ultimaVenda([...aoVivo, ...v.ultimosPagos]);
-  const posicaoHoje = ano ? Number(dia.slice(5, 7)) - 1 : Number(dia.slice(8, 10)) - 1;
-  const ultimo = ehAtual ? posicaoHoje : fatias.length - 1;
+  const lastSale = ultimaVenda([...aoVivo, ...v.ultimosPagos]);
+  const todayIndex = isYear ? Number(dia.slice(5, 7)) - 1 : Number(dia.slice(8, 10)) - 1;
+  const lastIndex = isCurrent ? todayIndex : slices.length - 1;
 
   return (
     <section aria-labelledby="inicio-vendas" className="mb-8">
@@ -122,7 +122,7 @@ export function PainelVendas({ aoVivo, dia, hoje }: Props) {
         <h2 id="inicio-vendas" className="font-display text-lg font-normal text-ink">
           Vendas
         </h2>
-        {!lojaSemVenda && (
+        {!noSalesYet && (
           <div
             role="group"
             aria-label="Ver vendas por"
@@ -133,23 +133,23 @@ export function PainelVendas({ aoVivo, dia, hoje }: Props) {
                 ['Mês', false],
                 ['Ano', true],
               ] as const
-            ).map(([rotulo, porAno]) => (
+            ).map(([label, byYear]) => (
               <button
-                key={rotulo}
+                key={label}
                 type="button"
-                aria-pressed={ehAno(v.pedido) === porAno}
+                aria-pressed={ehAno(v.pedido) === byYear}
                 onClick={() =>
                   v.irPara(
-                    porAno
+                    byYear
                       ? v.pedido.slice(0, 4)
-                      : v.pedido.slice(0, 4) === anoAtual
-                        ? mesAtual
+                      : v.pedido.slice(0, 4) === currentYear
+                        ? currentMonth
                         : `${v.pedido.slice(0, 4)}-12`,
                   )
                 }
                 className="min-h-10 rounded-lg px-4 text-[15px] font-semibold transition-colors duration-150 aria-pressed:bg-paper aria-pressed:text-ink aria-pressed:shadow-card aria-[pressed=false]:text-mid aria-[pressed=false]:hover:text-ink sm:min-h-8 sm:text-[13px]"
               >
-                {rotulo}
+                {label}
               </button>
             ))}
           </div>
@@ -161,23 +161,28 @@ export function PainelVendas({ aoVivo, dia, hoje }: Props) {
         aria-busy={v.carregando}
       >
         <div className="panel-card min-w-0 p-5 sm:p-6">
-          {!lojaSemVenda && (
+          {!noSalesYet && (
             <div className="-mx-2 -mt-2 mb-3 flex flex-wrap items-center gap-x-1">
-              <SetaPeriodo lado="antes" destino={deslocarPeriodo(v.pedido, -1)} ativo={podeVoltar} irPara={v.irPara} />
+              <PeriodArrow lado="antes" destino={deslocarPeriodo(v.pedido, -1)} ativo={canGoBack} irPara={v.irPara} />
               <p
                 aria-live="polite"
                 className="min-w-0 flex-1 truncate text-center text-[16px] font-semibold text-ink sm:flex-none sm:px-2"
               >
-                {maiuscula(nomeDoPeriodo(v.pedido))}
+                {capitalize(periodName(v.pedido))}
               </p>
-              <SetaPeriodo lado="depois" destino={deslocarPeriodo(v.pedido, 1)} ativo={podeAvancar} irPara={v.irPara} />
-              {v.pedido !== pedidoAtual && (
+              <PeriodArrow
+                lado="depois"
+                destino={deslocarPeriodo(v.pedido, 1)}
+                ativo={canGoForward}
+                irPara={v.irPara}
+              />
+              {v.pedido !== currentPeriod && (
                 <button
                   type="button"
-                  onClick={() => v.irPara(pedidoAtual)}
+                  onClick={() => v.irPara(currentPeriod)}
                   className="min-h-11 w-full rounded-lg px-2 text-[15px] font-semibold text-clay hover:text-clay-d sm:ml-auto sm:w-auto sm:text-[14px]"
                 >
-                  Voltar para {ano ? 'este ano' : 'este mês'}
+                  Voltar para {isYear ? 'este ano' : 'este mês'}
                 </button>
               )}
             </div>
@@ -188,7 +193,7 @@ export function PainelVendas({ aoVivo, dia, hoje }: Props) {
               role="alert"
               className="mb-3 flex flex-wrap items-center gap-x-3 rounded-xl bg-warm px-4 py-2.5 text-[15px] text-ink"
             >
-              Não deu para abrir {nomeDoPeriodo(v.pedido)} agora.
+              Não deu para abrir {periodName(v.pedido)} agora.
               <button
                 type="button"
                 onClick={v.tentarDeNovo}
@@ -201,32 +206,32 @@ export function PainelVendas({ aoVivo, dia, hoje }: Props) {
 
           <div
             key={periodo}
-            className={`transition-[opacity,translate] duration-200 ease-out starting:opacity-0 motion-reduce:starting:translate-x-0 ${direcao.lado < 0 ? 'starting:-translate-x-2' : 'starting:translate-x-2'}`}
+            className={`transition-[opacity,translate] duration-200 ease-out starting:opacity-0 motion-reduce:starting:translate-x-0 ${direction.lado < 0 ? 'starting:-translate-x-2' : 'starting:translate-x-2'}`}
           >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
-                <p className="text-[15px] text-mid">{tituloDoPeriodo(periodo, ehAtual)}</p>
-                {resumo.revenue > 0 ? (
+                <p className="text-[15px] text-mid">{periodTitle(periodo, isCurrent)}</p>
+                {summary.revenue > 0 ? (
                   <p className="font-display mt-1 text-[44px] leading-none text-ink sm:text-[56px]">
-                    <Rolling value={resumo.revenue}>
-                      <Valor centavos={resumo.revenue} />
+                    <Rolling value={summary.revenue}>
+                      <Amount centavos={summary.revenue} />
                     </Rolling>
                   </p>
                 ) : (
                   <p className="font-display mt-2 text-[30px] leading-tight text-ink sm:text-[36px]">
-                    {lojaSemVenda ? 'A primeira venda aparece aqui' : ehAtual ? 'Nenhuma venda ainda' : 'Nenhuma venda'}
+                    {noSalesYet ? 'A primeira venda aparece aqui' : isCurrent ? 'Nenhuma venda ainda' : 'Nenhuma venda'}
                   </p>
                 )}
                 <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-mid">
-                  {resumo.orders > 0 && (
-                    <span className="text-ink">{plural(resumo.orders, 'pedido pago', 'pedidos pagos')}. </span>
+                  {summary.orders > 0 && (
+                    <span className="text-ink">{plural(summary.orders, 'pedido pago', 'pedidos pagos')}. </span>
                   )}
-                  {lojaSemVenda
+                  {noSalesYet
                     ? 'Assim que alguém pagar um pedido, o valor entra aqui na hora, com o gráfico do mês.'
-                    : comparacao}
+                    : comparison}
                 </p>
               </div>
-              {ehAtual && !ano && resumo.revenue > 0 && (
+              {isCurrent && !isYear && summary.revenue > 0 && (
                 <div className="flex shrink-0 items-baseline justify-between gap-3 border-t border-mist/70 pt-3 sm:block sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5 sm:text-right">
                   <p className="text-[15px] text-mid">Hoje</p>
                   <p className="text-right">
@@ -246,22 +251,22 @@ export function PainelVendas({ aoVivo, dia, hoje }: Props) {
             </div>
 
             <div className="mt-8">
-              {ano ? (
-                <GraficoDoAno
-                  fatias={fatias}
-                  anterior={fatiasAnteriores}
+              {isYear ? (
+                <YearChart
+                  fatias={slices}
+                  anterior={previousSlices}
                   ano={periodo}
-                  ultimo={ultimo}
+                  ultimo={lastIndex}
                   onAbrirMes={v.irPara}
                 />
               ) : (
-                <GraficoDoMes
-                  fatias={fatias}
-                  anterior={fatiasAnteriores}
-                  nomeAtual={nomeDoMes(periodo)}
-                  nomeAnterior={nomeDoMes(anterior)}
-                  ultimo={ultimo}
-                  hoje={ehAtual ? posicaoHoje : null}
+                <MonthChart
+                  fatias={slices}
+                  anterior={previousSlices}
+                  nomeAtual={monthName(periodo)}
+                  nomeAnterior={monthName(previous)}
+                  ultimo={lastIndex}
+                  hoje={isCurrent ? todayIndex : null}
                 />
               )}
             </div>
@@ -270,19 +275,19 @@ export function PainelVendas({ aoVivo, dia, hoje }: Props) {
 
         <aside
           key={`lado-${periodo}`}
-          aria-label={`Destaques de ${nomeDoPeriodo(periodo)}`}
+          aria-label={`Destaques de ${periodName(periodo)}`}
           className="panel-card min-w-0 self-start transition-opacity duration-200 starting:opacity-0"
         >
-          <Destaques
-            pedidos={atual}
-            fatias={fatias}
-            resumo={resumo}
+          <Highlights
+            pedidos={currentOrders}
+            fatias={slices}
+            resumo={summary}
             periodo={periodo}
-            ehAtual={ehAtual}
-            ultima={ultima}
+            ehAtual={isCurrent}
+            ultima={lastSale}
             dia={dia}
             // Sem venda no período anterior, a frase de cima já usa o ano passado.
-            anoPassado={fatiasAnteriores.some(f => f.revenue > 0) ? anoPassado : null}
+            anoPassado={previousSlices.some(f => f.revenue > 0) ? lastYear : null}
           />
         </aside>
       </div>
@@ -291,18 +296,18 @@ export function PainelVendas({ aoVivo, dia, hoje }: Props) {
 }
 
 /** "R$ 1.240" grande e ",00" menor: os centavos importam menos. */
-function Valor({ centavos }: { centavos: number }) {
-  const texto = formatCurrency(centavos);
-  const virgula = texto.lastIndexOf(',');
+function Amount({ centavos }: { centavos: number }) {
+  const text = formatCurrency(centavos);
+  const comma = text.lastIndexOf(',');
   return (
     <>
-      {texto.slice(0, virgula)}
-      <span className="align-[0.62em] text-[0.5em]">{texto.slice(virgula)}</span>
+      {text.slice(0, comma)}
+      <span className="align-[0.62em] text-[0.5em]">{text.slice(comma)}</span>
     </>
   );
 }
 
-function SetaPeriodo({
+function PeriodArrow({
   lado,
   destino,
   ativo,
@@ -318,7 +323,7 @@ function SetaPeriodo({
       type="button"
       disabled={!ativo}
       onClick={() => irPara(destino)}
-      aria-label={`Ver ${nomeDoPeriodo(destino)}`}
+      aria-label={`Ver ${periodName(destino)}`}
       className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-mid transition-[background-color,color,scale] duration-150 enabled:hover:bg-warm enabled:hover:text-ink enabled:active:scale-95 disabled:opacity-30"
     >
       <svg
@@ -338,7 +343,7 @@ function SetaPeriodo({
   );
 }
 
-interface DestaquesProps {
+interface HighlightsProps {
   pedidos: Order[];
   fatias: ReturnType<typeof vendasPorFatia>;
   resumo: ResumoVendas;
@@ -354,107 +359,107 @@ interface DestaquesProps {
  * melhor dia, a média e como pagaram. Com pouca venda, entram os dados que
  * ainda ajudam: a última venda, o mesmo mês do ano passado e uma dica.
  */
-function Destaques({ pedidos, fatias, resumo, periodo, ehAtual, ultima, dia, anoPassado }: DestaquesProps) {
-  const ano = ehAno(periodo);
-  const peca = pecaMaisVendida(pedidos);
-  const diasComVenda = fatias.filter(f => f.orders > 0).length;
-  const melhor = diasComVenda >= 2 ? melhorFatia(fatias) : null;
-  const pagamento = resumo.orders >= 2 ? formasDePagamento(pedidos) : null;
-  const poucas = resumo.orders < 3;
-  const diasDesdeUltima = ultima ? diasEntre(new Date(msDaVenda(ultima)), new Date(`${dia}T12:00:00-03:00`)) : null;
-  const nome = nomeDoPeriodo(periodo, !ehAtual);
+function Highlights({ pedidos, fatias, resumo, periodo, ehAtual, ultima, dia, anoPassado }: HighlightsProps) {
+  const isYear = ehAno(periodo);
+  const topPiece = pecaMaisVendida(pedidos);
+  const daysWithSales = fatias.filter(f => f.orders > 0).length;
+  const best = daysWithSales >= 2 ? melhorFatia(fatias) : null;
+  const payment = resumo.orders >= 2 ? formasDePagamento(pedidos) : null;
+  const few = resumo.orders < 3;
+  const daysSinceLast = ultima ? diasEntre(new Date(msDaVenda(ultima)), new Date(`${dia}T12:00:00-03:00`)) : null;
+  const periodLabel = periodName(periodo, !ehAtual);
 
   return (
     <>
       <h3 className="font-display px-5 pt-5 pb-1 text-[17px] text-ink">
-        {resumo.orders > 0 ? `Destaques de ${nome}` : 'Para você saber'}
+        {resumo.orders > 0 ? `Destaques de ${periodLabel}` : 'Para você saber'}
       </h3>
       <ul className="divide-y divide-mist/70">
-        {peca && (
+        {topPiece && (
           <Item
             icone={
-              peca.image ? (
+              topPiece.image ? (
                 <span className="relative block size-12 overflow-hidden rounded-xl bg-warm">
-                  <Thumb src={peca.image} alt="" sizes="48px" />
+                  <Thumb src={topPiece.image} alt="" sizes="48px" />
                 </span>
               ) : (
-                <IconeRedondo>
+                <RoundIcon>
                   <IconProducts size={18} />
-                </IconeRedondo>
+                </RoundIcon>
               )
             }
             rotulo="A peça que mais saiu"
-            titulo={peca.name}
-            frase={`${plural(peca.qty, 'unidade vendida', 'unidades vendidas')}, ${formatCurrency(peca.revenue)}.`}
+            titulo={topPiece.name}
+            frase={`${plural(topPiece.qty, 'unidade vendida', 'unidades vendidas')}, ${formatCurrency(topPiece.revenue)}.`}
           />
         )}
-        {melhor && (
+        {best && (
           <Item
             icone={
-              <IconeRedondo>
+              <RoundIcon>
                 <IconCalendar size={18} />
-              </IconeRedondo>
+              </RoundIcon>
             }
-            rotulo={ano ? 'O melhor mês' : 'O melhor dia'}
-            titulo={ano ? maiuscula(nomeDoMes(melhor.chave)) : maiuscula(diaPorExtenso(melhor.chave))}
-            frase={`${maiuscula(pedidosEValor(melhor.orders, melhor.revenue))}.`}
+            rotulo={isYear ? 'O melhor mês' : 'O melhor dia'}
+            titulo={isYear ? capitalize(monthName(best.chave)) : capitalize(dayInWords(best.chave))}
+            frase={`${capitalize(ordersAndValue(best.orders, best.revenue))}.`}
           />
         )}
         {resumo.orders >= 2 && (
           <Item
             icone={
-              <IconeRedondo>
+              <RoundIcon>
                 <IconReceipt size={18} />
-              </IconeRedondo>
+              </RoundIcon>
             }
             rotulo="Média por pedido"
             titulo={formatCurrency(resumo.avgTicket)}
             frase="É quanto cada cliente gastou, em média."
           />
         )}
-        {pagamento && (
+        {payment && (
           <Item
             icone={
-              <IconeRedondo>
+              <RoundIcon>
                 <IconCard size={18} />
-              </IconeRedondo>
+              </RoundIcon>
             }
             rotulo="Como pagaram"
-            titulo={[pagamento.pix && `${pagamento.pix} no PIX`, pagamento.cartao && `${pagamento.cartao} no cartão`]
+            titulo={[payment.pix && `${payment.pix} no PIX`, payment.cartao && `${payment.cartao} no cartão`]
               .filter(Boolean)
               .join(', ')}
             frase={
-              pagamento.cartao === 0
+              payment.cartao === 0
                 ? 'Todos pagaram no PIX.'
-                : pagamento.pix === 0
+                : payment.pix === 0
                   ? 'Todos pagaram no cartão.'
-                  : pagamento.pix >= pagamento.cartao
+                  : payment.pix >= payment.cartao
                     ? 'A maioria preferiu o PIX.'
                     : 'A maioria preferiu o cartão.'
             }
             extra={
-              pagamento.pix > 0 &&
-              pagamento.cartao > 0 && (
+              payment.pix > 0 &&
+              payment.cartao > 0 && (
                 <span aria-hidden="true" className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded-full">
-                  <span className="rounded-full bg-clay" style={{ flex: pagamento.pix }} />
-                  <span className="rounded-full bg-faint/40" style={{ flex: pagamento.cartao }} />
+                  <span className="rounded-full bg-clay" style={{ flex: payment.pix }} />
+                  <span className="rounded-full bg-faint/40" style={{ flex: payment.cartao }} />
                 </span>
               )
             }
           />
         )}
 
-        {poucas && ultima && diasDesdeUltima !== null && (ehAtual || resumo.orders === 0) && (
+        {few && ultima && daysSinceLast !== null && (ehAtual || resumo.orders === 0) && (
           <li>
             <Link href={`/painel/pedidos/${ultima.id}`} className="panel-row group flex items-center gap-3.5 !py-4">
-              <IconeRedondo>
+              <RoundIcon>
                 <IconProducts size={18} />
-              </IconeRedondo>
+              </RoundIcon>
               <span className="min-w-0 flex-1">
                 <span className="block text-[14px] text-mid">A última venda</span>
                 <span className="block text-[16px] font-semibold text-ink">
-                  {maiuscula(haQuantoTempo(diasDesdeUltima))}
-                  {diasDesdeUltima > 1 ? `, em ${diaPorExtenso(diaBr(new Date(msDaVenda(ultima))), false)}` : ''}
+                  {capitalize(howLongAgo(daysSinceLast))}
+                  {daysSinceLast > 1 ? `, em ${dayInWords(diaBr(new Date(msDaVenda(ultima))), false)}` : ''}
                 </span>
                 <span className="block truncate text-[15px] text-mid">
                   {ultima.items[0]?.productName}
@@ -469,19 +474,19 @@ function Destaques({ pedidos, fatias, resumo, periodo, ehAtual, ultima, dia, ano
             </Link>
           </li>
         )}
-        {poucas && anoPassado && anoPassado.orders > 0 && !ano && (
+        {few && anoPassado && anoPassado.orders > 0 && !isYear && (
           <Item
             icone={
-              <IconeRedondo>
+              <RoundIcon>
                 <IconCalendar size={18} />
-              </IconeRedondo>
+              </RoundIcon>
             }
             rotulo="Um ano atrás"
-            titulo={`${maiuscula(nomeDoPeriodo(deslocarPeriodo(periodo, -12)))}: ${formatCurrency(anoPassado.revenue)}`}
+            titulo={`${capitalize(periodName(deslocarPeriodo(periodo, -12)))}: ${formatCurrency(anoPassado.revenue)}`}
             frase={`${anoPassado.orders === 1 ? 'Foi 1 pedido' : `Foram ${anoPassado.orders} pedidos`} nesse mês.`}
           />
         )}
-        {poucas && ehAtual && (
+        {few && ehAtual && (
           <li className="px-5 py-4">
             <p className="text-[14px] text-mid">Uma ideia</p>
             <p className="mt-0.5 text-[16px] leading-snug text-ink">
@@ -498,15 +503,15 @@ function Destaques({ pedidos, fatias, resumo, periodo, ehAtual, ultima, dia, ano
             </a>
           </li>
         )}
-        {!peca && !(poucas && ehAtual) && !(poucas && ultima) && (
-          <li className="px-5 py-4 text-[15px] text-mid">Nenhuma venda em {nomeDoPeriodo(periodo)}.</li>
+        {!topPiece && !(few && ehAtual) && !(few && ultima) && (
+          <li className="px-5 py-4 text-[15px] text-mid">Nenhuma venda em {periodName(periodo)}.</li>
         )}
       </ul>
     </>
   );
 }
 
-function IconeRedondo({ children }: { children: React.ReactNode }) {
+function RoundIcon({ children }: { children: React.ReactNode }) {
   return (
     <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-warm text-mid">
       {children}

@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { acumulado, type Fatia } from '@/lib/orders/vendasPeriodo';
 import { formatCurrency } from '@/lib/utils/format';
 
-import { topoDaEscala, reaisCurto } from './grafico';
-import { diaPorExtenso, maiuscula, pedidosEValor } from './textos';
+import { scaleTop, shortReais } from './grafico';
+import { dayInWords, capitalize, ordersAndValue } from './textos';
 
 interface Props {
   fatias: Fatia[];
@@ -18,10 +18,10 @@ interface Props {
   hoje: number | null;
 }
 
-const ALTURA = 220;
-const TOPO = 28;
+const HEIGHT = 220;
+const TOP = 28;
 const BASE = 28;
-const DIREITA = 10;
+const RIGHT = 10;
 
 /**
  * Quanto o mês já vendeu, dia a dia, somando: a linha sobe a cada venda e
@@ -31,100 +31,102 @@ const DIREITA = 10;
  *
  * Toque, mouse ou setas do teclado mostram o dia em palavras.
  */
-export function GraficoDoMes({ fatias, anterior, nomeAtual, nomeAnterior, ultimo, hoje }: Props) {
-  const caixa = useRef<HTMLDivElement>(null);
-  const [largura, setLargura] = useState(0);
-  const [foco, setFoco] = useState<number | null>(null);
+export function MonthChart({ fatias, anterior, nomeAtual, nomeAnterior, ultimo, hoje }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [focused, setFocused] = useState<number | null>(null);
 
   useEffect(() => {
-    const el = caixa.current;
+    const el = box.current;
     if (!el) return;
-    const medir = new ResizeObserver(([e]) => setLargura(Math.round(e.contentRect.width)));
-    medir.observe(el);
-    return () => medir.disconnect();
+    const observer = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   const n = fatias.length;
-  const soma = acumulado(fatias).slice(0, ultimo + 1);
-  const somaAnterior = acumulado(anterior).slice(0, n);
-  const topo = topoDaEscala(Math.max(soma.at(-1) ?? 0, somaAnterior.at(-1) ?? 0));
-  const passo = (largura - DIREITA) / Math.max(1, n - 1);
-  const x = (i: number) => i * passo;
-  const y = (v: number) => TOPO + (ALTURA - TOPO - BASE) * (1 - v / topo);
-  const linha = (vs: number[]) => vs.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
-  const area = soma.length ? `${linha(soma)}L${x(soma.length - 1).toFixed(1)},${y(0)}L0,${y(0)}Z` : '';
-  const total = soma.at(-1) ?? 0;
-  const temAnterior = (somaAnterior.at(-1) ?? 0) > 0;
+  const cumulative = acumulado(fatias).slice(0, ultimo + 1);
+  const previousCumulative = acumulado(anterior).slice(0, n);
+  const scaleMax = scaleTop(Math.max(cumulative.at(-1) ?? 0, previousCumulative.at(-1) ?? 0));
+  const step = (width - RIGHT) / Math.max(1, n - 1);
+  const x = (i: number) => i * step;
+  const y = (v: number) => TOP + (HEIGHT - TOP - BASE) * (1 - v / scaleMax);
+  const linePath = (vs: number[]) => vs.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  const area = cumulative.length
+    ? `${linePath(cumulative)}L${x(cumulative.length - 1).toFixed(1)},${y(0)}L0,${y(0)}Z`
+    : '';
+  const total = cumulative.at(-1) ?? 0;
+  const hasPrevious = (previousCumulative.at(-1) ?? 0) > 0;
   // Nada nos dois meses: sem escala de mentira, só a linha de base e o recado.
-  const vazio = total === 0 && !temAnterior;
+  const empty = total === 0 && !hasPrevious;
 
   // Rótulos do eixo: dia 1, a cada 10 dias, o último e "hoje" (os perto
   // de hoje saem para não encostar).
-  const marcas = [0, 9, 19, n - 1].filter(i => hoje === null || Math.abs(i - hoje) > 2);
+  const ticks = [0, 9, 19, n - 1].filter(i => hoje === null || Math.abs(i - hoje) > 2);
 
-  const escolher = (clientX: number) => {
-    const el = caixa.current;
+  const pick = (clientX: number) => {
+    const el = box.current;
     if (!el) return;
-    const i = Math.round((clientX - el.getBoundingClientRect().left) / passo);
-    setFoco(Math.min(ultimo, Math.max(0, i)));
+    const i = Math.round((clientX - el.getBoundingClientRect().left) / step);
+    setFocused(Math.min(ultimo, Math.max(0, i)));
   };
-  const teclas = (e: KeyboardEvent) => {
-    const atual = foco ?? ultimo;
-    const proximo = { ArrowLeft: atual - 1, ArrowRight: atual + 1, Home: 0, End: ultimo }[e.key];
-    if (proximo === undefined) return;
+  const onKeys = (e: KeyboardEvent) => {
+    const current = focused ?? ultimo;
+    const next = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: ultimo }[e.key];
+    if (next === undefined) return;
     e.preventDefault();
-    setFoco(Math.min(ultimo, Math.max(0, proximo)));
+    setFocused(Math.min(ultimo, Math.max(0, next)));
   };
 
-  const textoDoDia = (i: number) => {
+  const dayText = (i: number) => {
     const f = fatias[i];
-    const partes = [
-      `${maiuscula(diaPorExtenso(f.chave))}: ${pedidosEValor(f.orders, f.revenue)}.`,
-      `No mês até aqui: ${formatCurrency(soma[i])}.`,
+    const parts = [
+      `${capitalize(dayInWords(f.chave))}: ${ordersAndValue(f.orders, f.revenue)}.`,
+      `No mês até aqui: ${formatCurrency(cumulative[i])}.`,
     ];
-    if (temAnterior && i < somaAnterior.length) {
-      partes.push(`${maiuscula(nomeAnterior)} até o dia ${i + 1}: ${formatCurrency(somaAnterior[i])}.`);
+    if (hasPrevious && i < previousCumulative.length) {
+      parts.push(`${capitalize(nomeAnterior)} até o dia ${i + 1}: ${formatCurrency(previousCumulative[i])}.`);
     }
-    return partes.join(' ');
+    return parts.join(' ');
   };
-  const diasComVenda = fatias.slice(0, ultimo + 1).filter(f => f.revenue > 0);
+  const daysWithSales = fatias.slice(0, ultimo + 1).filter(f => f.revenue > 0);
 
   return (
     <div>
       <div
-        ref={caixa}
+        ref={box}
         role="slider"
         tabIndex={0}
         aria-label={`Vendas de ${nomeAtual}, dia a dia`}
         aria-valuemin={1}
         aria-valuemax={ultimo + 1}
-        aria-valuenow={(foco ?? ultimo) + 1}
-        aria-valuetext={textoDoDia(foco ?? ultimo)}
-        onKeyDown={teclas}
-        onFocus={() => setFoco(f => f ?? ultimo)}
-        onBlur={() => setFoco(null)}
-        onPointerDown={(e: PointerEvent) => escolher(e.clientX)}
-        onPointerMove={(e: PointerEvent) => (e.pointerType === 'mouse' || e.buttons) && escolher(e.clientX)}
-        onPointerLeave={(e: PointerEvent) => e.pointerType === 'mouse' && setFoco(null)}
+        aria-valuenow={(focused ?? ultimo) + 1}
+        aria-valuetext={dayText(focused ?? ultimo)}
+        onKeyDown={onKeys}
+        onFocus={() => setFocused(f => f ?? ultimo)}
+        onBlur={() => setFocused(null)}
+        onPointerDown={(e: PointerEvent) => pick(e.clientX)}
+        onPointerMove={(e: PointerEvent) => (e.pointerType === 'mouse' || e.buttons) && pick(e.clientX)}
+        onPointerLeave={(e: PointerEvent) => e.pointerType === 'mouse' && setFocused(null)}
         className="relative touch-pan-y rounded-lg outline-offset-4 select-none"
-        style={{ height: ALTURA }}
+        style={{ height: HEIGHT }}
       >
-        {largura > 0 && (
-          <svg width={largura} height={ALTURA} aria-hidden="true" className="block overflow-visible">
-            {!vazio &&
-              [topo, topo / 2].map(v => (
+        {width > 0 && (
+          <svg width={width} height={HEIGHT} aria-hidden="true" className="block overflow-visible">
+            {!empty &&
+              [scaleMax, scaleMax / 2].map(v => (
                 <g key={v}>
-                  <line x1={0} x2={largura} y1={y(v)} y2={y(v)} className="stroke-mist" strokeWidth={1} />
+                  <line x1={0} x2={width} y1={y(v)} y2={y(v)} className="stroke-mist" strokeWidth={1} />
                   <text x={0} y={y(v) - 6} className="fill-faint text-[12px]">
-                    {reaisCurto(v)}
+                    {shortReais(v)}
                   </text>
                 </g>
               ))}
-            <line x1={0} x2={largura} y1={y(0)} y2={y(0)} className="stroke-mist-d" strokeWidth={1} />
+            <line x1={0} x2={width} y1={y(0)} y2={y(0)} className="stroke-mist-d" strokeWidth={1} />
 
-            {temAnterior && (
+            {hasPrevious && (
               <path
-                d={linha(somaAnterior)}
+                d={linePath(previousCumulative)}
                 fill="none"
                 className="stroke-faint/55"
                 strokeWidth={1.5}
@@ -136,7 +138,7 @@ export function GraficoDoMes({ fatias, anterior, nomeAtual, nomeAnterior, ultimo
               <>
                 <path d={area} className="fill-clay/10" />
                 <path
-                  d={linha(soma)}
+                  d={linePath(cumulative)}
                   fill="none"
                   className="stroke-clay"
                   strokeWidth={2}
@@ -153,7 +155,7 @@ export function GraficoDoMes({ fatias, anterior, nomeAtual, nomeAnterior, ultimo
                     <circle
                       key={f.chave}
                       cx={x(i)}
-                      cy={y(soma[i])}
+                      cy={y(cumulative[i])}
                       r={4}
                       className="fill-clay stroke-paper"
                       strokeWidth={2}
@@ -164,11 +166,11 @@ export function GraficoDoMes({ fatias, anterior, nomeAtual, nomeAnterior, ultimo
             {hoje !== null && (
               <line x1={x(hoje)} x2={x(hoje)} y1={y(0)} y2={y(0) + 5} className="stroke-clay" strokeWidth={1.5} />
             )}
-            {marcas.map(i => (
+            {ticks.map(i => (
               <text
                 key={i}
                 x={x(i)}
-                y={ALTURA - 6}
+                y={HEIGHT - 6}
                 textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}
                 className="fill-faint text-[12px]"
               >
@@ -178,7 +180,7 @@ export function GraficoDoMes({ fatias, anterior, nomeAtual, nomeAnterior, ultimo
             {hoje !== null && (
               <text
                 x={x(hoje)}
-                y={ALTURA - 6}
+                y={HEIGHT - 6}
                 textAnchor={hoje > n - 3 ? 'end' : 'middle'}
                 className="fill-clay text-[12px] font-semibold"
               >
@@ -186,67 +188,80 @@ export function GraficoDoMes({ fatias, anterior, nomeAtual, nomeAnterior, ultimo
               </text>
             )}
 
-            {vazio && (
-              <text x={largura / 2} y={y(topo / 4)} textAnchor="middle" className="fill-faint text-[14px]">
+            {empty && (
+              <text x={width / 2} y={y(scaleMax / 4)} textAnchor="middle" className="fill-faint text-[14px]">
                 Cada venda faz a linha subir.
               </text>
             )}
 
-            {foco !== null && (
+            {focused !== null && (
               <g>
-                <line x1={x(foco)} x2={x(foco)} y1={TOPO - 8} y2={y(0)} className="stroke-ink/25" strokeWidth={1} />
-                {temAnterior && foco < somaAnterior.length && (
+                <line
+                  x1={x(focused)}
+                  x2={x(focused)}
+                  y1={TOP - 8}
+                  y2={y(0)}
+                  className="stroke-ink/25"
+                  strokeWidth={1}
+                />
+                {hasPrevious && focused < previousCumulative.length && (
                   <circle
-                    cx={x(foco)}
-                    cy={y(somaAnterior[foco])}
+                    cx={x(focused)}
+                    cy={y(previousCumulative[focused])}
                     r={4}
                     className="fill-faint stroke-paper"
                     strokeWidth={2}
                   />
                 )}
-                <circle cx={x(foco)} cy={y(soma[foco])} r={5} className="fill-clay stroke-paper" strokeWidth={2} />
+                <circle
+                  cx={x(focused)}
+                  cy={y(cumulative[focused])}
+                  r={5}
+                  className="fill-clay stroke-paper"
+                  strokeWidth={2}
+                />
               </g>
             )}
           </svg>
         )}
 
-        {foco !== null && largura > 0 && (
-          <Dica x={x(foco)} largura={largura}>
-            <p className="font-semibold text-ink">{maiuscula(diaPorExtenso(fatias[foco].chave))}</p>
-            <p className="text-ink">{maiuscula(pedidosEValor(fatias[foco].orders, fatias[foco].revenue))}</p>
+        {focused !== null && width > 0 && (
+          <Tooltip x={x(focused)} largura={width}>
+            <p className="font-semibold text-ink">{capitalize(dayInWords(fatias[focused].chave))}</p>
+            <p className="text-ink">{capitalize(ordersAndValue(fatias[focused].orders, fatias[focused].revenue))}</p>
             <p className="mt-1 flex items-center gap-2 text-mid">
               <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-clay" />
-              No mês até aqui: {formatCurrency(soma[foco])}
+              No mês até aqui: {formatCurrency(cumulative[focused])}
             </p>
-            {temAnterior && foco < somaAnterior.length && (
+            {hasPrevious && focused < previousCumulative.length && (
               <p className="flex items-center gap-2 text-mid">
                 <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-faint/60" />
-                {maiuscula(nomeAnterior)} até o dia {foco + 1}: {formatCurrency(somaAnterior[foco])}
+                {capitalize(nomeAnterior)} até o dia {focused + 1}: {formatCurrency(previousCumulative[focused])}
               </p>
             )}
-          </Dica>
+          </Tooltip>
         )}
       </div>
 
-      <Legenda
+      <Legend
         itens={[
           { nome: nomeAtual, classe: 'bg-clay' },
-          ...(temAnterior ? [{ nome: nomeAnterior, classe: 'bg-faint/55' }] : []),
+          ...(hasPrevious ? [{ nome: nomeAnterior, classe: 'bg-faint/55' }] : []),
         ]}
       />
 
       <table className="sr-only">
         <caption>Dias de {nomeAtual} com venda</caption>
         <tbody>
-          {diasComVenda.length === 0 ? (
+          {daysWithSales.length === 0 ? (
             <tr>
               <td>Nenhum dia com venda.</td>
             </tr>
           ) : (
-            diasComVenda.map(f => (
+            daysWithSales.map(f => (
               <tr key={f.chave}>
-                <th scope="row">{diaPorExtenso(f.chave)}</th>
-                <td>{pedidosEValor(f.orders, f.revenue)}</td>
+                <th scope="row">{dayInWords(f.chave)}</th>
+                <td>{ordersAndValue(f.orders, f.revenue)}</td>
               </tr>
             ))
           )}
@@ -257,13 +272,13 @@ export function GraficoDoMes({ fatias, anterior, nomeAtual, nomeAnterior, ultimo
 }
 
 /** Caixinha do dia em cima do gráfico, sem sair pelas bordas. */
-function Dica({ x, largura, children }: { x: number; largura: number; children: React.ReactNode }) {
-  const meia = Math.min(130, largura / 2);
+function Tooltip({ x, largura, children }: { x: number; largura: number; children: React.ReactNode }) {
+  const half = Math.min(130, largura / 2);
   return (
     <div
       aria-hidden="true"
       className="border border-mist bg-paper pointer-events-none absolute top-0 z-10 w-max max-w-[260px] -translate-x-1/2 -translate-y-[calc(100%+6px)] rounded-xl px-3.5 py-2.5 text-[14px] leading-snug shadow-card-hover"
-      style={{ left: Math.min(largura - meia, Math.max(meia, x)) }}
+      style={{ left: Math.min(largura - half, Math.max(half, x)) }}
     >
       {children}
     </div>
@@ -271,7 +286,7 @@ function Dica({ x, largura, children }: { x: number; largura: number; children: 
 }
 
 /** Legenda: o traço com a cor de cada linha e o nome ao lado. */
-export function Legenda({ itens }: { itens: Array<{ nome: string; classe: string; barra?: boolean }> }) {
+export function Legend({ itens }: { itens: Array<{ nome: string; classe: string; barra?: boolean }> }) {
   if (itens.length < 2) return null;
   return (
     <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[14px] text-mid sm:text-[13px]">
@@ -281,7 +296,7 @@ export function Legenda({ itens }: { itens: Array<{ nome: string; classe: string
             aria-hidden="true"
             className={`${i.barra ? 'h-3 w-2.5 rounded-sm' : 'h-0.5 w-4 rounded-full'} ${i.classe}`}
           />
-          {maiuscula(i.nome)}
+          {capitalize(i.nome)}
         </li>
       ))}
     </ul>

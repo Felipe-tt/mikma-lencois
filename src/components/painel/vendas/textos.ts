@@ -4,7 +4,7 @@ import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 
 /** Frases do resumo de vendas do Início, em português do dia a dia. */
 
-const MESES = [
+const MONTHS = [
   'janeiro',
   'fevereiro',
   'março',
@@ -18,46 +18,46 @@ const MESES = [
   'novembro',
   'dezembro',
 ];
-const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const SHORT_MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-export const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "dezembro" a partir de "2026-12" (ou de "2026-12-25"). */
-export const nomeDoMes = (p: string) => MESES[Number(p.slice(5, 7)) - 1];
-export const mesCurto = (p: string) => MESES_CURTOS[Number(p.slice(5, 7)) - 1];
+export const monthName = (p: string) => MONTHS[Number(p.slice(5, 7)) - 1];
+export const shortMonth = (p: string) => SHORT_MONTHS[Number(p.slice(5, 7)) - 1];
 
 /** "dezembro de 2026", "dezembro" ou "2026". */
-export function nomeDoPeriodo(p: Periodo, comAno = true): string {
+export function periodName(p: Periodo, withYear = true): string {
   if (ehAno(p)) return p;
-  return comAno ? `${nomeDoMes(p)} de ${p.slice(0, 4)}` : nomeDoMes(p);
+  return withYear ? `${monthName(p)} de ${p.slice(0, 4)}` : monthName(p);
 }
 
 /** "sexta-feira, 12 de dezembro" (dia em AAAA-MM-DD). */
-export function diaPorExtenso(dia: string, comSemana = true): string {
-  const d = new Date(`${dia}T12:00:00-03:00`);
-  const semana = comSemana ? `${d.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: TIME_ZONE })}, ` : '';
-  return `${semana}${Number(dia.slice(8, 10))} de ${nomeDoMes(dia)}`;
+export function dayInWords(day: string, withWeekday = true): string {
+  const d = new Date(`${day}T12:00:00-03:00`);
+  const weekday = withWeekday ? `${d.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: TIME_ZONE })}, ` : '';
+  return `${weekday}${Number(day.slice(8, 10))} de ${monthName(day)}`;
 }
 
 /** "2 pedidos, R$ 380,00" ou "nenhuma venda". */
-export function pedidosEValor(orders: number, revenue: number): string {
+export function ordersAndValue(orders: number, revenue: number): string {
   if (orders === 0 && revenue === 0) return 'nenhuma venda';
   return orders === 0 ? formatCurrency(revenue) : `${plural(orders, 'pedido', 'pedidos')}, ${formatCurrency(revenue)}`;
 }
 
 /** "Há 12 dias", "Ontem", "Hoje". */
-export function haQuantoTempo(dias: number): string {
-  if (dias <= 0) return 'hoje';
-  if (dias === 1) return 'ontem';
-  return `há ${dias} dias`;
+export function howLongAgo(days: number): string {
+  if (days <= 0) return 'hoje';
+  if (days === 1) return 'ontem';
+  return `há ${days} dias`;
 }
 
 /** Título curto em cima do número grande: "Dezembro até agora", "Em novembro de 2026". */
-export function tituloDoPeriodo(p: Periodo, ehAtual: boolean): string {
-  return ehAtual ? `${maiuscula(nomeDoPeriodo(p, false))} até agora` : `Em ${nomeDoPeriodo(p)}`;
+export function periodTitle(p: Periodo, isCurrent: boolean): string {
+  return isCurrent ? `${capitalize(periodName(p, false))} até agora` : `Em ${periodName(p)}`;
 }
 
-interface Comparacao {
+interface Comparison {
   periodo: Periodo;
   ehAtual: boolean;
   /** Dia de hoje em Brasília (AAAA-MM-DD). */
@@ -75,31 +75,31 @@ interface Comparacao {
  * anterior inteiro, até onde ele tinha chegado nesta altura, ou o mesmo mês
  * do ano passado. Null quando não há com o que comparar.
  */
-export function fraseDeComparacao({ periodo, ehAtual, hoje, total, anterior, anoPassado }: Comparacao): string | null {
-  const ano = ehAno(periodo);
-  const nomeAnterior = nomeDoPeriodo(deslocarPeriodo(periodo, -1), false);
-  const totalAnterior = anterior.reduce((s, f) => s + f.revenue, 0);
-  const doAnoPassado =
-    !ano && anoPassado && anoPassado.revenue > 0
-      ? `Em ${nomeDoPeriodo(deslocarPeriodo(periodo, -12))} foram ${formatCurrency(anoPassado.revenue)} em ${plural(anoPassado.orders, 'pedido', 'pedidos')}.`
+export function comparisonPhrase({ periodo, ehAtual, hoje, total, anterior, anoPassado }: Comparison): string | null {
+  const isYear = ehAno(periodo);
+  const previousName = periodName(deslocarPeriodo(periodo, -1), false);
+  const previousTotal = anterior.reduce((s, f) => s + f.revenue, 0);
+  const fromLastYear =
+    !isYear && anoPassado && anoPassado.revenue > 0
+      ? `Em ${periodName(deslocarPeriodo(periodo, -12))} foram ${formatCurrency(anoPassado.revenue)} em ${plural(anoPassado.orders, 'pedido', 'pedidos')}.`
       : null;
-  if (totalAnterior === 0) return doAnoPassado;
+  if (previousTotal === 0) return fromLastYear;
 
   if (!ehAtual) {
-    const diferenca = total - totalAnterior;
-    if (diferenca === 0) return `O mesmo que ${nomeAnterior}.`;
-    return `${formatCurrency(Math.abs(diferenca))} a ${diferenca > 0 ? 'mais' : 'menos'} que ${nomeAnterior}.`;
+    const difference = total - previousTotal;
+    if (difference === 0) return `O mesmo que ${previousName}.`;
+    return `${formatCurrency(Math.abs(difference))} a ${difference > 0 ? 'mais' : 'menos'} que ${previousName}.`;
   }
 
-  if (total >= totalAnterior && total > 0) {
-    return `Já passou ${nomeAnterior} inteiro, que fechou em ${formatCurrency(totalAnterior)}.`;
+  if (total >= previousTotal && total > 0) {
+    return `Já passou ${previousName} inteiro, que fechou em ${formatCurrency(previousTotal)}.`;
   }
 
   // Até onde o período anterior tinha chegado nesta mesma altura.
-  const posicao = ano ? Number(hoje.slice(5, 7)) : Number(hoje.slice(8, 10));
-  const ateAqui = acumulado(anterior)[Math.min(posicao, anterior.length) - 1] ?? 0;
-  const fechou = `${maiuscula(nomeAnterior)} inteiro fechou em ${formatCurrency(totalAnterior)}.`;
-  if (ateAqui === 0 || ateAqui === totalAnterior) return fechou;
-  const altura = ano ? `até ${nomeDoMes(hoje)}` : `até o dia ${posicao}`;
-  return `Em ${nomeAnterior}, ${altura}, tinham sido ${formatCurrency(ateAqui)}. ${fechou}`;
+  const position = isYear ? Number(hoje.slice(5, 7)) : Number(hoje.slice(8, 10));
+  const untilNow = acumulado(anterior)[Math.min(position, anterior.length) - 1] ?? 0;
+  const closedText = `${capitalize(previousName)} inteiro fechou em ${formatCurrency(previousTotal)}.`;
+  if (untilNow === 0 || untilNow === previousTotal) return closedText;
+  const upTo = isYear ? `até ${monthName(hoje)}` : `até o dia ${position}`;
+  return `Em ${previousName}, ${upTo}, tinham sido ${formatCurrency(untilNow)}. ${closedText}`;
 }

@@ -20,7 +20,7 @@ function parseTimeline(json: string): TimelineItem[] {
 }
 
 /** Espelha src/app/(shop)/sobre/page.tsx */
-export function SobrePreview({ s }: { s: StoreSettings }) {
+export function AboutPreview({ s }: { s: StoreSettings }) {
   const heroLine1 = s.aboutHeroLine1 || s.storeName || 'Mikma Lençóis';
   const heroLine2 = s.aboutHeroLine2 || `em ${s.storeCity || 'Blumenau'}, SC.`;
 
@@ -33,7 +33,7 @@ export function SobrePreview({ s }: { s: StoreSettings }) {
   const timelineTitle = s.aboutTimelineTitle || 'Nossa trajetória';
   const timeline = parseTimeline(s.aboutTimeline);
   const whatsappLabel = s.aboutWhatsappLabel || 'Falar no WhatsApp';
-  const paras = [s.aboutPara1, s.aboutPara2, s.aboutPara3].filter(Boolean) as string[];
+  const paragraphs = [s.aboutPara1, s.aboutPara2, s.aboutPara3].filter(Boolean) as string[];
 
   return (
     <div className="bg-white dark:bg-warm">
@@ -55,11 +55,11 @@ export function SobrePreview({ s }: { s: StoreSettings }) {
         <div className="grid items-start gap-10 lg:grid-cols-[1fr_280px] lg:gap-14">
           {/* Texto + Timeline */}
           <div className="flex flex-col gap-9">
-            {paras.length > 0 && (
+            {paragraphs.length > 0 && (
               <div className="flex flex-col gap-4">
-                {paras.map((para, i) => (
+                {paragraphs.map((paragraph, i) => (
                   <p key={i} className={`leading-relaxed text-mid ${i === 0 ? 'text-[1rem]' : 'text-[13px]'}`}>
-                    {para}
+                    {paragraph}
                   </p>
                 ))}
               </div>
@@ -90,7 +90,7 @@ export function SobrePreview({ s }: { s: StoreSettings }) {
               </div>
             )}
 
-            {paras.length === 0 && timeline.length === 0 && (
+            {paragraphs.length === 0 && timeline.length === 0 && (
               <p className="border border-dashed border-[#E4DED5] py-6 text-center text-[12px] text-faint italic">
                 Nenhum texto ou marco adicionado ainda, preencha ao lado para ver aqui.
               </p>

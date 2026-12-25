@@ -1,4 +1,4 @@
-import { MapaEstoque } from '@/components/painel/estoque/MapaEstoque';
+import { StockMap } from '@/components/painel/estoque/MapaEstoque';
 import { InventoryAuditPanel } from '@/components/painel/InventoryAuditPanel';
 import { NewSaleSheet } from '@/components/painel/NovaVendaSheet';
 
@@ -10,7 +10,7 @@ export function StockViews({ f }: { f: StockModel }) {
   return (
     <>
       {mode === 'dia' && subview === 'mapa' && (
-        <MapaEstoque
+        <StockMap
           items={items}
           onVender={() => {
             setSubview('grade');

@@ -1,7 +1,7 @@
 import { FooterPreview } from '@/components/painel/preview/FooterPreview';
 import { HeroPreview, FeaturedPreview, CtaPreview } from '@/components/painel/preview/HomePreview';
 import { ProductTrustPreview, SizeGuidePreview } from '@/components/painel/preview/ProductPreview';
-import { SobrePreview } from '@/components/painel/preview/SobrePreview';
+import { AboutPreview } from '@/components/painel/preview/SobrePreview';
 import { PreviewModal } from '@/components/painel/PreviewModal';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 
@@ -32,7 +32,7 @@ export function SettingsPreviews({
         <FooterPreview s={settings} />
       </PreviewModal>
       <PreviewModal open={preview === 'sobre'} onClose={() => setPreview(null)} title="Sobre nós" routeLabel="/sobre">
-        <SobrePreview s={settings} />
+        <AboutPreview s={settings} />
       </PreviewModal>
       <PreviewModal
         open={preview === 'trust'}

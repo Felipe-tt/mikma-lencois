@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { HomeSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PanelPushOptIn } from '@/components/painel/PainelPushOptIn';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { PainelVendas } from '@/components/painel/vendas/PainelVendas';
+import { SalesPanel } from '@/components/painel/vendas/PainelVendas';
 import { useAuth } from '@/components/providers/AuthContext';
 import { IconBox, IconMoney, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
@@ -305,7 +305,7 @@ export default function PanelDashboard() {
         </section>
       )}
 
-      <PainelVendas aoVivo={monthly} dia={day} hoje={hoje} />
+      <SalesPanel aoVivo={monthly} dia={day} hoje={hoje} />
 
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-display text-lg font-normal text-ink">Últimos pedidos</h2>
