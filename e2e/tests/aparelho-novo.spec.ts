@@ -10,7 +10,7 @@ import { login, prepare } from './helpers';
  * o teste confere o registro do aviso no banco.
  */
 const EMAIL = 'aparelho@e2e.mikma';
-const SENHA = 'senha-e2e-123';
+const PASSWORD = 'senha-e2e-123';
 
 async function uidOf(email: string): Promise<string> {
   const snap = await db().collection('users').where('email', '==', email).limit(1).get();
@@ -23,7 +23,7 @@ const devicesDoc = async (uid: string) => (await db().collection('userDevices').
 /** Espera a troca do login confiável terminar (é ela que registra o aparelho). */
 async function loginAndSettle(page: Page) {
   const trust = page.waitForResponse(r => r.url().endsWith('/api/auth/trust') && r.request().method() === 'POST');
-  await login(page, EMAIL, SENHA);
+  await login(page, EMAIL, PASSWORD);
   expect(await (await trust).json()).toEqual({ trusted: true });
 }
 
@@ -55,7 +55,7 @@ test('o aparelho do cadastro só entra na lista; um aparelho novo gera o aviso, 
   await prepare(other);
   const phone = await other.newPage();
   const trust = phone.waitForResponse(r => r.url().endsWith('/api/auth/trust') && r.request().method() === 'POST');
-  await login(phone, EMAIL, SENHA);
+  await login(phone, EMAIL, PASSWORD);
   expect(await (await trust).json()).toEqual({ trusted: true });
   saved = await devicesDoc(uid);
   expect(saved?.devices).toHaveLength(2);
@@ -79,7 +79,7 @@ test('"Criar senha nova" do aviso abre o Esqueci minha senha, mesmo com a conta 
   await expect(page.getByText('Esqueceu a senha?')).toBeVisible();
   await expect(page.locator('#forgot-email')).toHaveValue('');
 
-  await login(page, EMAIL, SENHA);
+  await login(page, EMAIL, PASSWORD);
   await page.goto('/entrar?esqueci=1');
   // Já com o e-mail da conta: a tela esperou saber quem está conectado, e não
   // mandou para a loja (o que /entrar faz com quem já entrou).
@@ -94,7 +94,7 @@ test('"Criar senha nova" do aviso abre o Esqueci minha senha, mesmo com a conta 
 async function directSignIn(request: APIRequestContext): Promise<string> {
   const auth = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099'}/identitytoolkit.googleapis.com/v1`;
   const res = await request.post(`${auth}/accounts:signInWithPassword?key=e2e-fake-api-key`, {
-    data: { email: EMAIL, password: SENHA, returnSecureToken: true },
+    data: { email: EMAIL, password: PASSWORD, returnSecureToken: true },
   });
   expect(res.ok()).toBe(true);
   return (await res.json()).idToken;
@@ -121,15 +121,15 @@ test('senha certa num aparelho novo, de um país de onde a conta nunca entrou, p
   };
   const from = (country: string) => ({ 'cf-connecting-ip': `198.51.104.${++ip}`, 'cf-ipcountry': country });
   const siteLogin = (ctx: APIRequestContext, country: string) =>
-    ctx.post('/api/auth/login', { headers: from(country), data: { email: EMAIL, password: SENHA } });
+    ctx.post('/api/auth/login', { headers: from(country), data: { email: EMAIL, password: PASSWORD } });
 
   try {
     // A dona entra do Brasil, no celular: o Brasil vira lugar de costume da conta.
-    const celular = await device();
-    const pre = await (await siteLogin(celular, 'BR')).json();
+    const phone = await device();
+    const pre = await (await siteLogin(phone, 'BR')).json();
     expect(pre).toEqual({ ok: true, ticket: expect.any(String) });
-    const token = await directSignIn(celular);
-    const trust = await celular.post('/api/auth/trust', {
+    const token = await directSignIn(phone);
+    const trust = await phone.post('/api/auth/trust', {
       headers: { ...from('BR'), Authorization: `Bearer ${token}` },
       data: { ticket: pre.ticket },
     });

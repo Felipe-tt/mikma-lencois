@@ -21,9 +21,9 @@ test.beforeEach(async ({ context }) => {
   await prepare(context);
 });
 
-async function trocaPedida() {
+async function requestedReturn() {
   const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
-  const agora = new Date().toISOString();
+  const now = new Date().toISOString();
   const orderRef = await db()
     .collection('orders')
     .add({
@@ -34,9 +34,9 @@ async function trocaPedida() {
       items: [item],
       address: user.get('address'),
       totalCents: 28180,
-      delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: agora },
-      payment: { method: 'pix', txId: 'pix_char_troca', paidAt: agora },
-      createdAt: agora,
+      delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: now },
+      payment: { method: 'pix', txId: 'pix_char_troca', paidAt: now },
+      createdAt: now,
       timeline: [],
     });
   const retRef = await db()
@@ -51,7 +51,7 @@ async function trocaPedida() {
       devolverPor: 'loja',
       status: 'solicitada',
       restocked: false,
-      createdAt: agora,
+      createdAt: now,
       createdBy: 'cliente',
     });
   return { orderRef, retRef };
@@ -59,46 +59,46 @@ async function trocaPedida() {
 
 test('equipe conclui a troca só depois de aprovar, e o estoque volta uma vez', async ({ page }) => {
   test.setTimeout(150_000);
-  const pedida = await trocaPedida();
-  const recusada = await trocaPedida();
-  await recusada.retRef.update({ status: 'recusada', motivoRecusa: 'Peças lavadas ou com sinais de uso.' });
-  const antes = await stockOf('p2_v1');
+  const requested = await requestedReturn();
+  const rejected = await requestedReturn();
+  await rejected.retRef.update({ status: 'recusada', motivoRecusa: 'Peças lavadas ou com sinais de uso.' });
+  const before = await stockOf('p2_v1');
 
   await forgetPasskeys(STAFF);
   await staffLogin(page, STAFF, 'senha-e2e-123');
   await page.goto('/painel/trocas');
-  const cartao = (id: string) =>
+  const cardOf = (id: string) =>
     page.locator('div.border', { hasText: `Pedido #${id.slice(-8).toUpperCase()}` }).first();
-  const concluir = /Concluir e repor estoque|Concluir sem repor/;
+  const complete = /Concluir e repor estoque|Concluir sem repor/;
 
   // Recusada: nada para concluir.
-  await expect(cartao(recusada.orderRef.id).getByText(/Motivo da recusa:/)).toBeVisible();
-  await expect(cartao(recusada.orderRef.id).getByRole('button', { name: concluir })).toHaveCount(0);
+  await expect(cardOf(rejected.orderRef.id).getByText(/Motivo da recusa:/)).toBeVisible();
+  await expect(cardOf(rejected.orderRef.id).getByRole('button', { name: complete })).toHaveCount(0);
 
   // Só pedida: aprovar ou recusar, concluir ainda não.
-  const card = cartao(pedida.orderRef.id);
+  const card = cardOf(requested.orderRef.id);
   await expect(card.getByRole('button', { name: 'Aprovar' })).toBeVisible();
-  await expect(card.getByRole('button', { name: concluir })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: complete })).toHaveCount(0);
 
   // Aprovada: aí sim conclui, e o estoque volta uma vez só.
   await card.getByRole('button', { name: 'Aprovar' }).click();
-  await expect.poll(async () => (await pedida.retRef.get()).get('status')).toBe('aprovada');
-  const repor = card.getByRole('button', { name: 'Concluir e repor estoque' });
-  await expect(repor).toBeVisible();
-  await repor.click();
-  await expect.poll(async () => (await pedida.retRef.get()).get('status')).toBe('concluida');
-  expect((await pedida.retRef.get()).get('restocked')).toBe(true);
-  expect(await stockOf('p2_v1')).toBe(antes + 1);
-  await expect(card.getByRole('button', { name: concluir })).toHaveCount(0);
+  await expect.poll(async () => (await requested.retRef.get()).get('status')).toBe('aprovada');
+  const restock = card.getByRole('button', { name: 'Concluir e repor estoque' });
+  await expect(restock).toBeVisible();
+  await restock.click();
+  await expect.poll(async () => (await requested.retRef.get()).get('status')).toBe('concluida');
+  expect((await requested.retRef.get()).get('restocked')).toBe(true);
+  expect(await stockOf('p2_v1')).toBe(before + 1);
+  await expect(card.getByRole('button', { name: complete })).toHaveCount(0);
 
   // A recusada segue como estava.
-  expect((await recusada.retRef.get()).get('status')).toBe('recusada');
+  expect((await rejected.retRef.get()).get('status')).toBe('recusada');
 });
 
 test('pedido sem troca: a página da troca diz que não há, mesmo com o vazio já no cache', async ({ page }) => {
   test.setTimeout(120_000);
   const user = (await db().collection('users').where('email', '==', 'devolve@e2e.mikma').limit(1).get()).docs[0];
-  const agora = new Date().toISOString();
+  const now = new Date().toISOString();
   const orderRef = await db()
     .collection('orders')
     .add({
@@ -109,9 +109,9 @@ test('pedido sem troca: a página da troca diz que não há, mesmo com o vazio j
       items: [item],
       address: user.get('address'),
       totalCents: 28180,
-      delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: agora },
-      payment: { method: 'pix', txId: 'pix_sem_troca', paidAt: agora },
-      createdAt: agora,
+      delivery: { carrier: 'correios_pac', priceCents: 2190, deliveredAt: now },
+      payment: { method: 'pix', txId: 'pix_sem_troca', paidAt: now },
+      createdAt: now,
       timeline: [],
     });
   await login(page, 'devolve@e2e.mikma', 'senha-e2e-123');

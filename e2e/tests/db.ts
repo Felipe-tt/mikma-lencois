@@ -92,14 +92,14 @@ export async function stockOf(sku: string): Promise<number> {
  */
 export async function readOrder(id: string): Promise<StoredOrder> {
   const ref = db().collection('orders').doc(id);
-  const [order, custos] = await Promise.all([ref.get(), ref.collection('interno').doc('custos').get()]);
+  const [order, costs] = await Promise.all([ref.get(), ref.collection('interno').doc('custos').get()]);
   const data = (order.data() ?? {}) as StoredOrder;
-  const { timeline: notas, ...c } = (custos.data() ?? {}) as {
+  const { timeline: notes, ...c } = (costs.data() ?? {}) as {
     realPriceCents?: number;
     shippingCostCents?: number;
     timeline?: StoredOrder['timeline'];
   };
-  const timeline = notas?.length ? [...(data.timeline ?? []), ...notas] : data.timeline;
+  const timeline = notes?.length ? [...(data.timeline ?? []), ...notes] : data.timeline;
   return {
     ...data,
     ...(timeline ? { timeline } : {}),

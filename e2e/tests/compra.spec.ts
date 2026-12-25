@@ -90,10 +90,10 @@ test('estorno da cobrança paga em dobro não estorna o pedido', async ({ page, 
     .collection('orders')
     .doc(orderId)
     .update({ 'payment.duplicateTxIds': ['pix_char_dobro'] });
-  const dobro = await signedWebhook(baseURL!, 'transparent.refunded', {
+  const duplicate = await signedWebhook(baseURL!, 'transparent.refunded', {
     transparent: { id: 'pix_char_dobro', externalId: orderId, status: 'REFUNDED' },
   });
-  expect(dobro.status).toBe(200);
+  expect(duplicate.status).toBe(200);
   let order = await readOrder(orderId);
   expect(order.status).toBe('paid');
   expect(order.payment?.refundStatus).toBeUndefined();
@@ -138,15 +138,15 @@ test('painel estorna a cobrança paga em dobro e o pedido segue pago', async ({ 
   await expect.poll(async () => (await readOrder(orderId)).status).toBe('paid');
 
   // Segunda cobrança do mesmo pedido, paga também: a loja registra o dobro.
-  const segunda = (await (
+  const second = (await (
     await fetch(`${ABACATE}/v2/transparents/create`, {
       method: 'POST',
       headers: { authorization: 'Bearer e2e', 'content-type': 'application/json' },
       body: JSON.stringify({ method: 'PIX', data: { amount: charge.amount, externalId: orderId } }),
     })
   ).json()) as { data: { id: string } };
-  expect((await payPix(baseURL!, segunda.data.id, orderId, charge.amount)).status).toBe(200);
-  await expect.poll(async () => (await readOrder(orderId)).payment?.duplicateTxIds ?? []).toContain(segunda.data.id);
+  expect((await payPix(baseURL!, second.data.id, orderId, charge.amount)).status).toBe(200);
+  await expect.poll(async () => (await readOrder(orderId)).payment?.duplicateTxIds ?? []).toContain(second.data.id);
 
   const staff = await browser.newContext();
   await prepare(staff);
@@ -162,10 +162,10 @@ test('painel estorna a cobrança paga em dobro e o pedido segue pago', async ({ 
   const order = await readOrder(orderId);
   expect(order.status).toBe('paid');
   expect(order.payment?.refundStatus).toBeUndefined();
-  expect(order.payment?.duplicateRefundedTxIds).toContain(segunda.data.id);
+  expect(order.payment?.duplicateRefundedTxIds).toContain(second.data.id);
   // Valor da cobrança a mais guardado para o e-mail da devolução.
-  expect(order.payment?.duplicateCents?.[segunda.data.id]).toBe(charge.amount);
-  expect((await charges()).find(c => c.id === segunda.data.id)?.status).toBe('REFUNDED');
+  expect(order.payment?.duplicateCents?.[second.data.id]).toBe(charge.amount);
+  expect((await charges()).find(c => c.id === second.data.id)?.status).toBe('REFUNDED');
   expect((await charges()).find(c => c.id === charge.id)?.status).toBe('PAID');
   await staff.close();
 });
@@ -253,9 +253,9 @@ test('checkout com PIX: o pedido gravado e a cobrança batem com o carrinho, o e
   await login(page, email, 'senha-e2e-123');
   await addToCart(page, 'p2'); // Lençol Queen, R$ 259,90
   await addToCart(page, 'p4'); // Fronha avulsa, R$ 39,90
-  const reservado = async (sku: string) =>
+  const reservedOf = async (sku: string) =>
     ((await db().collection('inventory').doc(sku).get()).get('reserved') as number | undefined) ?? 0;
-  const antes = { p2: await reservado('p2_v1'), p4: await reservado('p4_v1') };
+  const before = { p2: await reservedOf('p2_v1'), p4: await reservedOf('p4_v1') };
 
   // SEDEX do contrato (simulado): R$ 31,27. Produtos R$ 299,80, total R$ 331,07.
   const payPixButton = await goToPayment(page);
@@ -289,10 +289,10 @@ test('checkout com PIX: o pedido gravado e a cobrança batem com o carrinho, o e
     address: { cep: expect.stringMatching(/^01310-?100$/), number: '8300', city: 'São Paulo', state: 'SP' },
     payment: { method: 'pix' },
   });
-  const itens = (order.items as Array<{ sku: string; quantity: number; unitPrice: number }>)
+  const items = (order.items as Array<{ sku: string; quantity: number; unitPrice: number }>)
     .map(i => ({ sku: i.sku, quantity: i.quantity, unitPrice: i.unitPrice }))
     .sort((a, b) => a.sku.localeCompare(b.sku));
-  expect(itens).toEqual([
+  expect(items).toEqual([
     { sku: 'p2_v1', quantity: 1, unitPrice: 25990 },
     { sku: 'p4_v1', quantity: 1, unitPrice: 3990 },
   ]);
@@ -304,8 +304,8 @@ test('checkout com PIX: o pedido gravado e a cobrança batem com o carrinho, o e
   expect(charge[0].amount).toBe(33107);
 
   // As peças ficam reservadas para este pedido até o PIX vencer ou ser pago.
-  expect(await reservado('p2_v1')).toBe(antes.p2 + 1);
-  expect(await reservado('p4_v1')).toBe(antes.p4 + 1);
+  expect(await reservedOf('p2_v1')).toBe(before.p2 + 1);
+  expect(await reservedOf('p4_v1')).toBe(before.p4 + 1);
 });
 
 test('produto que saiu do catálogo no carrinho aparece indisponível e não deixa seguir', async ({ page }) => {

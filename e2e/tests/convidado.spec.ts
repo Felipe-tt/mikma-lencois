@@ -6,8 +6,8 @@ import { cartOf, db, emptyCart, readOrder } from './db';
 import { charges, payPix, prepare } from './helpers';
 
 /** Link de acesso do convidado, como o e-mail manda (chave de PII dos testes, ver e2e/run.mjs). */
-function guestLink(orderId: string, uid: string, validoPorMs = 60 * 60_000) {
-  const body = `${orderId}.${uid}.${Date.now() + validoPorMs}`;
+function guestLink(orderId: string, uid: string, validForMs = 60 * 60_000) {
+  const body = `${orderId}.${uid}.${Date.now() + validForMs}`;
   const mac = createHmac('sha256', Buffer.alloc(32, 1)).update(`guest-access:${body}`).digest('base64url');
   return `${Buffer.from(body).toString('base64url')}.${mac}`;
 }
@@ -185,12 +185,12 @@ test('convidado avalia o produto do pedido entregue', async ({ page, baseURL }) 
 test('link do convidado adulterado, vencido ou de pedido que está numa conta não abre o pedido', async ({ page }) => {
   test.setTimeout(90_000);
   // Pedido de uma conta com e-mail, direto no banco: o link de convidado não serve para ele.
-  const conta = (await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get()).docs[0];
-  const agora = new Date().toISOString();
+  const account = (await db().collection('users').where('email', '==', 'cliente@e2e.mikma').limit(1).get()).docs[0];
+  const now = new Date().toISOString();
   const orderRef = await db()
     .collection('orders')
     .add({
-      userId: conta.id,
+      userId: account.id,
       status: 'paid',
       customerName: 'Maria Souza',
       customerEmail: 'cliente@e2e.mikma',
@@ -204,26 +204,26 @@ test('link do convidado adulterado, vencido ou de pedido que está numa conta n�
           unitPrice: 3990,
         },
       ],
-      address: conta.get('address'),
+      address: account.get('address'),
       totalCents: 6180,
       delivery: { carrier: 'correios_pac', priceCents: 2190 },
-      payment: { method: 'pix', txId: 'pix_char_link', paidAt: agora },
-      createdAt: agora,
+      payment: { method: 'pix', txId: 'pix_char_link', paidAt: now },
+      createdAt: now,
       timeline: [],
     });
-  const numero = `#${orderRef.id.slice(-8).toUpperCase()}`;
-  async function abre(acesso: string, erro: RegExp) {
-    await page.goto(`/pedidos/${orderRef.id}?acesso=${acesso}`);
+  const orderNumber = `#${orderRef.id.slice(-8).toUpperCase()}`;
+  async function openWith(access: string, error: RegExp) {
+    await page.goto(`/pedidos/${orderRef.id}?acesso=${access}`);
     await expect(page.getByText('Abra o seu pedido')).toBeVisible();
-    await expect(page.getByRole('alert').filter({ hasText: erro })).toBeVisible();
-    await expect(page.getByText(numero)).toHaveCount(0);
+    await expect(page.getByRole('alert').filter({ hasText: error })).toBeVisible();
+    await expect(page.getByText(orderNumber)).toHaveCount(0);
   }
 
   // Assinatura trocada (alguém montou o link na mão).
-  const [corpo] = guestLink(orderRef.id, conta.id).split('.');
-  await abre(`${corpo}.${'A'.repeat(43)}`, /Este link venceu ou não vale mais/);
+  const [body] = guestLink(orderRef.id, account.id).split('.');
+  await openWith(`${body}.${'A'.repeat(43)}`, /Este link venceu ou não vale mais/);
   // Assinatura certa, mas vencido.
-  await abre(guestLink(orderRef.id, conta.id, -60_000), /Este link venceu ou não vale mais/);
+  await openWith(guestLink(orderRef.id, account.id, -60_000), /Este link venceu ou não vale mais/);
   // Assinatura certa e no prazo, mas o pedido é de uma conta com e-mail: entra com a senha.
-  await abre(guestLink(orderRef.id, conta.id), /Este pedido agora está numa conta/);
+  await openWith(guestLink(orderRef.id, account.id), /Este pedido agora está numa conta/);
 });

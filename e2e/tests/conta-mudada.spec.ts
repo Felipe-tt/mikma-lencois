@@ -9,7 +9,7 @@ import { db } from './db';
  */
 const AUTH = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099'}/identitytoolkit.googleapis.com/v1`;
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-mikma';
-const SENHA = 'senha-e2e-123';
+const PASSWORD = 'senha-e2e-123';
 
 let ip = 0;
 const visitor = () => ({ 'x-mikma-edge': 'e2e-edge', 'cf-connecting-ip': `198.51.102.${++ip}` });
@@ -24,7 +24,7 @@ async function uidOf(email: string): Promise<string> {
 async function restore(request: APIRequestContext, uid: string, email: string) {
   const res = await request.post(`${AUTH}/projects/${PROJECT}/accounts:update`, {
     headers: { Authorization: 'Bearer owner' },
-    data: { localId: uid, email, password: SENHA },
+    data: { localId: uid, email, password: PASSWORD },
   });
   expect(res.ok()).toBe(true);
   await db().collection('auth_stamps').doc(uid).delete();
@@ -34,7 +34,7 @@ async function restore(request: APIRequestContext, uid: string, email: string) {
 /** Quem tem a senha entra direto no Firebase e muda a conta por lá. */
 async function changeOutside(request: APIRequestContext, email: string, change: { password?: string; email?: string }) {
   const signIn = await request.post(`${AUTH}/accounts:signInWithPassword?key=e2e-fake-api-key`, {
-    data: { email, password: SENHA, returnSecureToken: true },
+    data: { email, password: PASSWORD, returnSecureToken: true },
   });
   expect(signIn.ok()).toBe(true);
   const res = await request.post(`${AUTH}/accounts:update?key=e2e-fake-api-key`, {
@@ -54,7 +54,7 @@ test('senha trocada direto no Firebase: entrar pelo site com a nova não dá tic
   await restore(request, uid, EMAIL);
   try {
     // A dona entra pelo site: a conta ganha a marca.
-    expect(await (await siteLogin(request, EMAIL, SENHA)).json()).toEqual({ ok: true, ticket: expect.any(String) });
+    expect(await (await siteLogin(request, EMAIL, PASSWORD)).json()).toEqual({ ok: true, ticket: expect.any(String) });
     // O Firebase guarda a hora da mudança em segundos: a troca tem de cair
     // depois do segundo em que a conta foi arrumada acima.
     await new Promise(r => setTimeout(r, 1100));
@@ -72,22 +72,22 @@ test('senha trocada direto no Firebase: entrar pelo site com a nova não dá tic
 
 test('e-mail trocado direto no Firebase: com o e-mail novo não entra nem recebe senha nova', async ({ request }) => {
   const EMAIL = 'troca-email@e2e.mikma';
-  const NOVO = 'invasor-e2e@exemplo.com';
+  const NEW_EMAIL = 'invasor-e2e@exemplo.com';
   const uid = await uidOf(EMAIL);
   await restore(request, uid, EMAIL);
   try {
-    expect(await (await siteLogin(request, EMAIL, SENHA)).json()).toEqual({ ok: true, ticket: expect.any(String) });
-    await changeOutside(request, EMAIL, { email: NOVO });
-    const res = await siteLogin(request, NOVO, SENHA);
+    expect(await (await siteLogin(request, EMAIL, PASSWORD)).json()).toEqual({ ok: true, ticket: expect.any(String) });
+    await changeOutside(request, EMAIL, { email: NEW_EMAIL });
+    const res = await siteLogin(request, NEW_EMAIL, PASSWORD);
     expect(res.status()).toBe(403);
     expect((await res.json()).code).toBe('account_locked');
     // "Esqueci minha senha" com o e-mail novo responde igual, mas não gera link.
-    const reset = await request.post('/api/auth/send-reset', { headers: visitor(), data: { email: NOVO } });
+    const reset = await request.post('/api/auth/send-reset', { headers: visitor(), data: { email: NEW_EMAIL } });
     expect(reset.ok()).toBe(true);
-    expect((await db().collection('password_resets').doc(NOVO).get()).exists).toBe(false);
+    expect((await db().collection('password_resets').doc(NEW_EMAIL).get()).exists).toBe(false);
   } finally {
     await restore(request, uid, EMAIL);
-    await db().collection('password_resets').doc(NOVO).delete();
+    await db().collection('password_resets').doc(NEW_EMAIL).delete();
   }
 });
 
@@ -98,7 +98,7 @@ test('conta sem mudança por fora segue entrando com ticket, e a senha nova pelo
   const uid = await uidOf(EMAIL);
   await restore(request, uid, EMAIL);
   try {
-    expect(await (await siteLogin(request, EMAIL, SENHA)).json()).toEqual({ ok: true, ticket: expect.any(String) });
+    expect(await (await siteLogin(request, EMAIL, PASSWORD)).json()).toEqual({ ok: true, ticket: expect.any(String) });
     // Senha nova pelo "esqueci minha senha" do site (o link que o e-mail traria).
     const token = 'r'.repeat(43);
     await db()
@@ -161,7 +161,7 @@ test('Google de outra pessoa vinculado com a senha da conta não abre a conta', 
   try {
     // Quem tem a senha entra direto e vincula o próprio Google à conta.
     const signIn = await request.post(`${AUTH}/accounts:signInWithPassword?key=e2e-fake-api-key`, {
-      data: { email: EMAIL, password: SENHA, returnSecureToken: true },
+      data: { email: EMAIL, password: PASSWORD, returnSecureToken: true },
     });
     await signInWithGoogle(request, 'google-do-invasor', 'invasor-google@exemplo.com', (await signIn.json()).idToken);
     // Depois entra pelo Google dele, já na conta da pessoa.

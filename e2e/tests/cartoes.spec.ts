@@ -14,7 +14,7 @@ import { cardAddressKey, cardAddressTag, sealCardToken } from '../../src/lib/pay
  */
 
 const EMAIL = 'cartao-salvo@e2e.mikma';
-const SENHA = 'senha-e2e-123';
+const PASSWORD = 'senha-e2e-123';
 // Mesma chave do servidor dos testes (e2e/run.mjs).
 process.env.PII_ENCRYPTION_KEY ??= Buffer.alloc(32, 1).toString('base64');
 
@@ -28,15 +28,15 @@ async function uid(): Promise<string> {
 }
 
 // Endereço do cadastro da conta (e2e/seed.mjs).
-const CASA = cardAddressKey({ cep: '01310100', number: '9100' });
-const OUTRO = cardAddressKey({ cep: '89010000', number: '1' });
+const HOME = cardAddressKey({ cep: '01310100', number: '9100' });
+const OTHER = cardAddressKey({ cep: '89010000', number: '1' });
 const VISA_ID = 'sc_e2eVisa4242aaaaaaaa';
 
 /**
  * Começa com dois cartões: o Visa 4242 (padrão, já pagou em `visaAddress`)
  * e um Master que não vale mais.
  */
-async function seedCards(visaAddress = CASA, extra: Record<string, unknown> = {}) {
+async function seedCards(visaAddress = HOME, extra: Record<string, unknown> = {}) {
   const owner = await uid();
   const old = await db().collection('savedCards').where('uid', '==', owner).get();
   await Promise.all(old.docs.map(d => d.ref.delete()));
@@ -71,7 +71,7 @@ async function seedCards(visaAddress = CASA, extra: Record<string, unknown> = {}
       isDefault: false,
       createdAt: at(60),
       lastUsedAt: at(40),
-      addressTags: [cardAddressTag(owner, CASA)],
+      addressTags: [cardAddressTag(owner, HOME)],
       chargingUntil: null,
     });
 }
@@ -79,7 +79,7 @@ async function seedCards(visaAddress = CASA, extra: Record<string, unknown> = {}
 /** Carrinho com p1, no pagamento com cartão. */
 async function toCardPayment(page: import('@playwright/test').Page) {
   await emptyCart(EMAIL);
-  await login(page, EMAIL, SENHA);
+  await login(page, EMAIL, PASSWORD);
   await addToCart(page, 'p1');
   await goToPayment(page);
   await page.getByRole('radio', { name: /Cartão de crédito/ }).click();
@@ -89,12 +89,12 @@ async function toCardPayment(page: import('@playwright/test').Page) {
 test('compra com o cartão salvo, sem digitar, e o que não vale mais sai da lista', async ({ page }) => {
   test.setTimeout(180_000);
   await seedCards();
-  const pagarCom = await toCardPayment(page);
-  const visa = pagarCom.getByRole('radio', { name: /Visa •••• 4242/ });
-  const master = pagarCom.getByRole('radio', { name: /Mastercard •••• 5454/ });
+  const payWith = await toCardPayment(page);
+  const visa = payWith.getByRole('radio', { name: /Visa •••• 4242/ });
+  const master = payWith.getByRole('radio', { name: /Mastercard •••• 5454/ });
   // O padrão vem escolhido; o cartão nunca aparece inteiro.
   await expect(visa).toHaveAttribute('aria-checked', 'true');
-  await expect(pagarCom.getByRole('radio', { name: 'Usar outro cartão' })).toBeVisible();
+  await expect(payWith.getByRole('radio', { name: 'Usar outro cartão' })).toBeVisible();
   await expect(page.getByText(/Cobrado no cartão salvo/)).toBeVisible();
 
   // Cartão vencido na AbacatePay: some da lista e o cliente escolhe outro.
@@ -135,9 +135,9 @@ test('compra com o cartão salvo, sem digitar, e o que não vale mais sai da lis
 
 test('endereço novo: o cartão salvo não cobra com um toque, pede o cartão digitado', async ({ page }) => {
   test.setTimeout(180_000);
-  await seedCards(OUTRO);
-  const pagarCom = await toCardPayment(page);
-  const visa = pagarCom.getByRole('radio', { name: /Visa •••• 4242/ });
+  await seedCards(OTHER);
+  const payWith = await toCardPayment(page);
+  const visa = payWith.getByRole('radio', { name: /Visa •••• 4242/ });
   await expect(visa).toHaveAttribute('aria-checked', 'true');
   const before = (await charges()).length;
   await page
@@ -145,15 +145,15 @@ test('endereço novo: o cartão salvo não cobra com um toque, pede o cartão di
     .first()
     .click();
   await expect(page.getByText(/Endereço novo: por segurança, digite o cartão/).first()).toBeVisible();
-  await expect(pagarCom.getByRole('radio', { name: 'Usar outro cartão' })).toHaveAttribute('aria-checked', 'true');
+  await expect(payWith.getByRole('radio', { name: 'Usar outro cartão' })).toHaveAttribute('aria-checked', 'true');
   expect((await charges()).length, 'nenhuma cobrança no cartão salvo').toBe(before);
 });
 
 test('uma cobrança por vez no cartão salvo (clique duplo, outra aba)', async ({ page }) => {
   test.setTimeout(180_000);
-  await seedCards(CASA, { chargingUntil: new Date(Date.now() + 60_000).toISOString() });
-  const pagarCom = await toCardPayment(page);
-  await expect(pagarCom.getByRole('radio', { name: /Visa •••• 4242/ })).toHaveAttribute('aria-checked', 'true');
+  await seedCards(HOME, { chargingUntil: new Date(Date.now() + 60_000).toISOString() });
+  const payWith = await toCardPayment(page);
+  await expect(payWith.getByRole('radio', { name: /Visa •••• 4242/ })).toHaveAttribute('aria-checked', 'true');
   const before = (await charges()).length;
   await page
     .getByRole('button', { name: /Pagar .* com cartão/ })
@@ -166,7 +166,7 @@ test('uma cobrança por vez no cartão salvo (clique duplo, outra aba)', async (
 test('Minha conta: renomeia, troca o padrão e remove um cartão', async ({ page }) => {
   test.setTimeout(120_000);
   await seedCards();
-  await login(page, EMAIL, SENHA);
+  await login(page, EMAIL, PASSWORD);
   await page.goto('/conta');
   await page.getByRole('link', { name: /Cartões salvos/ }).click();
   await expect(page.getByRole('heading', { name: 'Cartões salvos' })).toBeVisible();
@@ -178,8 +178,8 @@ test('Minha conta: renomeia, troca o padrão e remove um cartão', async ({ page
 
   // Apelido
   await visa.getByRole('button', { name: /Dar um apelido|Editar apelido/ }).click();
-  const apelido = visa.getByRole('textbox');
-  await apelido.fill('Cartão do dia a dia');
+  const nickname = visa.getByRole('textbox');
+  await nickname.fill('Cartão do dia a dia');
   await visa.getByRole('button', { name: 'Salvar' }).click();
   await expect(visa).toContainText('Cartão do dia a dia');
   await expect

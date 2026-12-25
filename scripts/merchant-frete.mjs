@@ -12,7 +12,7 @@ import { appendFileSync } from 'node:fs';
 
 const ID = process.env.MERCHANT_ID;
 const TOKEN = process.env.MERCHANT_TOKEN;
-const APLICAR = process.env.APLICAR === '1';
+const APPLY = process.env.APLICAR === '1';
 if (!ID || !TOKEN) {
   console.error('Faltam MERCHANT_ID e MERCHANT_TOKEN.');
   process.exit(2);
@@ -43,11 +43,11 @@ async function call(method, path, body) {
   }
   return { ok: res.ok, status: res.status, json };
 }
-const erro = r => `HTTP ${r.status} ${String(r.json.error?.message ?? JSON.stringify(r.json)).slice(0, 400)}`;
+const error = r => `HTTP ${r.status} ${String(r.json.error?.message ?? JSON.stringify(r.json)).slice(0, 400)}`;
 
 // Regiões por estado. A tabela de frete só aceita o código de local do
 // Google (Criteria ID), então os estados vêm da lista oficial de locais.
-const REGIOES = [
+const REGIONS = [
   { id: 'sul', nome: 'Sul', estados: ['parana', 'santa catarina', 'rio grande do sul'] },
   {
     id: 'sudeste',
@@ -57,10 +57,10 @@ const REGIOES = [
   { id: 'demais', nome: 'Demais estados', estados: null }, // todos os outros
 ];
 // Reais por faixa de peso: até 2 kg, de 2 a 5 kg, acima de 5 kg.
-const PRECOS = { sul: [21, 29, 36], sudeste: [27, 41, 50], demais: [37, 56, 70] };
+const PRICES = { sul: [21, 29, 36], sudeste: [27, 41, 50], demais: [37, 56, 70] };
 
 /** Estados do Brasil na lista de locais do Google: [{ id, nome }]. */
-async function estadosDoGoogle() {
+async function googleStates() {
   const page = await (await fetch('https://developers.google.com/google-ads/api/data/geotargets')).text();
   const link = page
     .match(/\/static\/google-ads\/api\/data\/geo\/geotargets-[0-9-]+\.csv(?:\.zip)?/g)
@@ -89,55 +89,55 @@ const norm = s =>
 const micros = n => String(Math.round(n * 1_000_000));
 
 // 1. Como está hoje.
-const atual = await call('GET', '/shippingSettings');
+const current = await call('GET', '/shippingSettings');
 say('## Frete no Merchant Center');
-if (atual.ok) {
-  const servicos = atual.json.services ?? [];
+if (current.ok) {
+  const services = current.json.services ?? [];
   say(
-    servicos.length
-      ? `Hoje: ${servicos.map(s => `${s.serviceName || 'sem nome'} (${s.active ? 'ativo' : 'inativo'})`).join(', ')}.`
+    services.length
+      ? `Hoje: ${services.map(s => `${s.serviceName || 'sem nome'} (${s.active ? 'ativo' : 'inativo'})`).join(', ')}.`
       : 'Hoje: nenhum serviço de frete.',
   );
-} else if (atual.status === 404) say('Hoje: nenhum frete configurado.');
+} else if (current.status === 404) say('Hoje: nenhum frete configurado.');
 else {
-  say(`Não deu para ler o frete: ${erro(atual)}`);
+  say(`Não deu para ler o frete: ${error(current)}`);
   finish(1);
 }
 
 say('');
 say('| Região | até 2 kg | 2 a 5 kg | mais de 5 kg |');
 say('|---|---|---|---|');
-for (const r of REGIOES) say(`| ${r.nome} | ${PRECOS[r.id].map(v => `R$ ${v}`).join(' | ')} |`);
-if (!APLICAR) {
+for (const r of REGIONS) say(`| ${r.nome} | ${PRICES[r.id].map(v => `R$ ${v}`).join(' | ')} |`);
+if (!APPLY) {
   say('');
   say('Só leitura. Para gravar, rode o workflow com frete = gravar.');
   finish(0);
 }
 
 // 2. Estados de cada região.
-let estados;
+let states;
 try {
-  estados = await estadosDoGoogle();
+  states = await googleStates();
 } catch (err) {
   say(`Lista de estados do Google: ${err.message}`);
   finish(1);
 }
-const usados = new Set();
-for (const r of REGIOES.filter(r => r.estados)) {
-  r.ids = estados.filter(e => r.estados.includes(norm(e.nome))).map(e => e.id);
-  r.ids.forEach(id => usados.add(id));
+const used = new Set();
+for (const r of REGIONS.filter(r => r.estados)) {
+  r.ids = states.filter(e => r.estados.includes(norm(e.nome))).map(e => e.id);
+  r.ids.forEach(id => used.add(id));
   if (r.ids.length !== r.estados.length) {
     say(`Região ${r.nome}: achei ${r.ids.length} de ${r.estados.length} estados.`);
     finish(1);
   }
 }
-const demais = REGIOES.find(r => !r.estados);
-demais.ids = estados.filter(e => !usados.has(e.id)).map(e => e.id);
-if (demais.ids.length !== 20) {
-  say(`Demais estados: achei ${demais.ids.length} de 20.`);
+const others = REGIONS.find(r => !r.estados);
+others.ids = states.filter(e => !used.has(e.id)).map(e => e.id);
+if (others.ids.length !== 20) {
+  say(`Demais estados: achei ${others.ids.length} de 20.`);
   finish(1);
 }
-for (const r of REGIOES) say(`${r.nome}: ${r.ids.length} estados.`);
+for (const r of REGIONS) say(`${r.nome}: ${r.ids.length} estados.`);
 
 // Regiões avulsas de tentativas anteriores, sem uso.
 for (const id of ['8001', '8002', '8003']) await call('DELETE', `/regions/${id}`);
@@ -154,7 +154,7 @@ const service = {
     {
       name: 'Por região e peso',
       mainTable: {
-        rowHeaders: { locations: REGIOES.map(r => ({ locationIds: r.ids })) },
+        rowHeaders: { locations: REGIONS.map(r => ({ locationIds: r.ids })) },
         // -1 é "acima disso, sem limite".
         columnHeaders: {
           weights: [
@@ -163,8 +163,8 @@ const service = {
             { amountMicros: '-1', unit: 'KILOGRAM' },
           ],
         },
-        rows: REGIOES.map(r => ({
-          cells: PRECOS[r.id].map(v => ({ flatRate: { amountMicros: micros(v), currencyCode: 'BRL' } })),
+        rows: REGIONS.map(r => ({
+          cells: PRICES[r.id].map(v => ({ flatRate: { amountMicros: micros(v), currencyCode: 'BRL' } })),
         })),
       },
     },
@@ -172,12 +172,12 @@ const service = {
 };
 const body = {
   services: [service],
-  ...(atual.ok ? { warehouses: atual.json.warehouses, etag: atual.json.etag } : { etag: '' }),
+  ...(current.ok ? { warehouses: current.json.warehouses, etag: current.json.etag } : { etag: '' }),
 };
 const res = await call('POST', '/shippingSettings:insert', body);
 say('');
 if (!res.ok) {
-  say(`Gravar o frete: ${erro(res)}`);
+  say(`Gravar o frete: ${error(res)}`);
   finish(1);
 }
 say('Frete gravado no Merchant Center.');

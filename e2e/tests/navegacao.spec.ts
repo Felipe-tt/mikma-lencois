@@ -29,10 +29,10 @@ test('visitante navega pela loja sem erros', async ({ page }) => {
 
 test('rodapé mostra a nota do Google Maps com link para o Google', async ({ page }) => {
   await page.goto('/sobre');
-  const selo = page.getByRole('link', { name: /4,9 de 5, 37 avaliações · Google Maps/ });
-  await expect(selo).toBeVisible();
-  await expect(selo).toHaveAttribute('href', 'https://maps.google.com/?cid=1');
-  await expect(selo).toHaveAttribute('rel', 'noopener noreferrer');
+  const badge = page.getByRole('link', { name: /4,9 de 5, 37 avaliações · Google Maps/ });
+  await expect(badge).toBeVisible();
+  await expect(badge).toHaveAttribute('href', 'https://maps.google.com/?cid=1');
+  await expect(badge).toHaveAttribute('rel', 'noopener noreferrer');
 });
 
 test('páginas de máquina respondem (feed, llms.txt, catálogo, security.txt)', async ({ request }) => {

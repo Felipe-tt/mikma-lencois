@@ -15,23 +15,23 @@ const sizeBlock = (page: Page) => page.getByTestId('medidas').filter({ visible: 
 // lençol Casal, p3 = Jogo King, p4 = fronha avulsa; cada produto tem um tamanho).
 test('a compra mostra o que vem no pacote do tamanho escolhido', async ({ page }) => {
   await page.goto('/produtos/p3');
-  const jogo = sizeBlock(page);
-  await expect(jogo.getByText('1 lençol', { exact: true })).toBeVisible();
-  await expect(jogo.getByText(/para colchão de até 40 cm de altura/)).toBeVisible();
-  await expect(jogo.getByText('193 × 198')).toBeVisible();
-  await expect(jogo.getByText('2 Fronhas')).toBeVisible();
-  await expect(jogo.getByText('50 × 70')).toBeVisible();
+  const beddingSet = sizeBlock(page);
+  await expect(beddingSet.getByText('1 lençol', { exact: true })).toBeVisible();
+  await expect(beddingSet.getByText(/para colchão de até 40 cm de altura/)).toBeVisible();
+  await expect(beddingSet.getByText('193 × 198')).toBeVisible();
+  await expect(beddingSet.getByText('2 Fronhas')).toBeVisible();
+  await expect(beddingSet.getByText('50 × 70')).toBeVisible();
 
   await page.goto('/produtos/p1');
-  const lencol = sizeBlock(page);
-  await expect(lencol.getByText('138 × 188')).toBeVisible();
-  await expect(lencol.getByText(/fronha/i)).toHaveCount(0);
+  const sheet = sizeBlock(page);
+  await expect(sheet.getByText('138 × 188')).toBeVisible();
+  await expect(sheet.getByText(/fronha/i)).toHaveCount(0);
 
   await page.goto('/produtos/p4');
-  const fronha = sizeBlock(page);
-  await expect(fronha.getByText('2 Fronhas')).toBeVisible();
-  await expect(fronha.getByText(/lençol/i)).toHaveCount(0);
-  if (shots) await fronha.locator('..').screenshot({ path: `${shots}/compra-fronha.png` });
+  const pillowcase = sizeBlock(page);
+  await expect(pillowcase.getByText('2 Fronhas')).toBeVisible();
+  await expect(pillowcase.getByText(/lençol/i)).toHaveCount(0);
+  if (shots) await pillowcase.locator('..').screenshot({ path: `${shots}/compra-fronha.png` });
 });
 
 test('produto de um tamanho só mostra o tamanho como texto, sem botão de escolha', async ({ page }) => {

@@ -9,19 +9,19 @@ import { prepare, staffLogin } from './helpers';
  * no banco um HTML que a limpeza não deixaria passar (como se ela falhasse):
  * nada dele pode rodar na página da equipe.
  */
-const CONVERSA = 'e2e-html-perigoso';
+const CONVERSATION_ID = 'e2e-html-perigoso';
 
 test.beforeEach(async ({ context }) => {
   await prepare(context);
 });
 test.afterEach(async () => {
-  await db().recursiveDelete(db().collection('conversations').doc(CONVERSA));
+  await db().recursiveDelete(db().collection('conversations').doc(CONVERSATION_ID));
 });
 
 test('e-mail recebido aparece sem rodar script no painel', async ({ page }) => {
   const now = new Date().toISOString();
-  const conversa = db().collection('conversations').doc(CONVERSA);
-  await conversa.set({
+  const conversation = db().collection('conversations').doc(CONVERSATION_ID);
+  await conversation.set({
     customerEmail: 'golpe@e2e.mikma',
     customerName: 'Golpe',
     lastMessagePreview: 'Segue o comprovante',
@@ -33,7 +33,7 @@ test('e-mail recebido aparece sem rodar script no painel', async ({ page }) => {
   // Conversa longa: o e-mail em HTML por último, que só ganha altura depois de carregar.
   await Promise.all(
     Array.from({ length: 8 }, (_, i) =>
-      conversa
+      conversation
         .collection('messages')
         .doc(`t${i}`)
         .set({
@@ -45,7 +45,7 @@ test('e-mail recebido aparece sem rodar script no painel', async ({ page }) => {
         }),
     ),
   );
-  await conversa
+  await conversation
     .collection('messages')
     .doc('m1')
     .set({
@@ -70,23 +70,23 @@ test('e-mail recebido aparece sem rodar script no painel', async ({ page }) => {
 
   await forgetPasskeys('atende@e2e.mikma');
   await staffLogin(page, 'atende@e2e.mikma', 'senha-e2e-123');
-  await page.goto(`/painel/mensagens?c=${CONVERSA}`);
+  await page.goto(`/painel/mensagens?c=${CONVERSATION_ID}`);
 
-  const quadro = page.locator('iframe[title="Conteúdo do e-mail"]');
-  const dentro = page.frameLocator('iframe[title="Conteúdo do e-mail"]');
-  await expect(dentro.getByText('Segue o comprovante')).toBeVisible();
-  expect((await quadro.getAttribute('sandbox'))?.split(' ')).not.toContain('allow-scripts');
+  const frame = page.locator('iframe[title="Conteúdo do e-mail"]');
+  const inner = page.frameLocator('iframe[title="Conteúdo do e-mail"]');
+  await expect(inner.getByText('Segue o comprovante')).toBeVisible();
+  expect((await frame.getAttribute('sandbox'))?.split(' ')).not.toContain('allow-scripts');
   // Aberta pelo link do aviso (?c=), não só pelo clique na lista, vira lida.
-  await expect.poll(async () => (await conversa.get()).data()?.unread).toBe(false);
+  await expect.poll(async () => (await conversation.get()).data()?.unread).toBe(false);
   // A altura acompanha o texto (o quadro não fica cortado nem com 150px fixos).
-  await expect.poll(async () => (await quadro.boundingBox())?.height ?? 0).toBeGreaterThan(40);
+  await expect.poll(async () => (await frame.boundingBox())?.height ?? 0).toBeGreaterThan(40);
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => (window as unknown as { __invadiu?: number }).__invadiu)).toBeUndefined();
 
   // Abre no fim da conversa, mesmo com o quadro crescendo depois de carregar.
-  const conversaRolando = page.locator('div.overflow-y-auto.flex-col').last();
+  const conversationScroller = page.locator('div.overflow-y-auto.flex-col').last();
   await expect
-    .poll(() => conversaRolando.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight))
+    .poll(() => conversationScroller.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight))
     .toBeLessThan(2);
 
   // Nome do anexo sem o caractere que inverte o texto e esconde o .exe.
@@ -94,11 +94,11 @@ test('e-mail recebido aparece sem rodar script no painel', async ({ page }) => {
 
   // Tema do painel vale lá dentro.
   await page.evaluate(() => document.documentElement.classList.add('dark'));
-  await expect(dentro.locator('html')).toHaveClass(/dark/);
+  await expect(inner.locator('html')).toHaveClass(/dark/);
 
   // Link abre em outra aba, fora do quadro; o painel continua onde estava.
-  const [aba] = await Promise.all([page.waitForEvent('popup'), dentro.locator('#link').click()]);
-  await aba.waitForLoadState('domcontentloaded');
-  expect(new URL(aba.url()).pathname).toBe('/sobre');
+  const [tab] = await Promise.all([page.waitForEvent('popup'), inner.locator('#link').click()]);
+  await tab.waitForLoadState('domcontentloaded');
+  expect(new URL(tab.url()).pathname).toBe('/sobre');
   expect(new URL(page.url()).pathname).toBe('/painel/mensagens');
 });

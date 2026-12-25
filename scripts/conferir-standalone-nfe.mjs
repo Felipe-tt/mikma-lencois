@@ -8,31 +8,31 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const raiz = path.resolve('.next/standalone');
-const mods = path.join(raiz, 'node_modules');
-const erros = [];
+const root = path.resolve('.next/standalone');
+const mods = path.join(root, 'node_modules');
+const errors = [];
 
 if (!existsSync(mods)) {
   console.error(`Sem ${mods}: rode o build com NEXT_PRIVATE_STANDALONE=true antes.`);
   process.exit(1);
 }
 
-const require = createRequire(path.join(raiz, 'server.js'));
+const require = createRequire(path.join(root, 'server.js'));
 try {
   const xml = require('libxmljs2');
   xml.parseXml('<ok/>');
 } catch (e) {
-  erros.push(`libxmljs2 não carrega: ${e.message.split('\n')[0]}`);
+  errors.push(`libxmljs2 não carrega: ${e.message.split('\n')[0]}`);
 }
 
 const schemas = path.join(mods, '@nfewizard/shared/resources/schemas');
 const xsd = existsSync(schemas) ? readdirSync(schemas).filter(f => f.endsWith('.xsd')).length : 0;
-if (xsd < 100) erros.push(`só ${xsd} schemas XSD em ${schemas}`);
+if (xsd < 100) errors.push(`só ${xsd} schemas XSD em ${schemas}`);
 
 try {
   await import(pathToFileURL(path.join(mods, 'nfewizard-io/dist/index.mjs')).href);
 } catch (e) {
-  erros.push(`nfewizard-io não carrega: ${e.message.split('\n')[0]}`);
+  errors.push(`nfewizard-io não carrega: ${e.message.split('\n')[0]}`);
 }
 
 // A DANFE (src/lib/nfe/danfe.ts) desenha com o pdfkit e lê o logo do disco.
@@ -40,17 +40,17 @@ try {
   const PDFDocument = require('pdfkit');
   new PDFDocument().font('Helvetica-Bold').end();
 } catch (e) {
-  erros.push(`pdfkit não carrega: ${e.message.split('\n')[0]}`);
+  errors.push(`pdfkit não carrega: ${e.message.split('\n')[0]}`);
 }
-if (!existsSync(path.join(raiz, 'src/lib/nfe/assets/logo-danfe.png'))) erros.push('falta o logo da DANFE');
+if (!existsSync(path.join(root, 'src/lib/nfe/assets/logo-danfe.png'))) errors.push('falta o logo da DANFE');
 // Uma pasta public na cópia enxuta faz o App Hosting pular a cópia da
 // public de verdade: as imagens do site (fachada, logos) somem em produção.
-if (existsSync(path.join(raiz, 'public'))) {
-  erros.push('.next/standalone/public existe: o App Hosting não copiaria as imagens do site');
+if (existsSync(path.join(root, 'public'))) {
+  errors.push('.next/standalone/public existe: o App Hosting não copiaria as imagens do site');
 }
 
-if (erros.length) {
-  console.error('A nota fiscal quebraria em produção:\n- ' + erros.join('\n- '));
+if (errors.length) {
+  console.error('A nota fiscal quebraria em produção:\n- ' + errors.join('\n- '));
   process.exit(1);
 }
 console.log(

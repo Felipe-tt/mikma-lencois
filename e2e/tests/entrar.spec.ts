@@ -12,7 +12,7 @@ import { login, prepare } from './helpers';
  * login que passou pela checagem do site (lib/auth/loginTicket.ts).
  */
 const EMAIL = 'seguro@e2e.mikma';
-const SENHA = 'senha-e2e-123';
+const PASSWORD = 'senha-e2e-123';
 const AUTH = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099'}`;
 
 let ip = 0;
@@ -20,7 +20,7 @@ let ip = 0;
 const visitor = () => ({ 'x-mikma-edge': 'e2e-edge', 'cf-connecting-ip': `198.51.100.${++ip}` });
 
 /** Entra direto no Firebase Auth (emulador), sem passar pelo site. */
-async function directSignIn(request: APIRequestContext, password = SENHA, email = EMAIL): Promise<string> {
+async function directSignIn(request: APIRequestContext, password = PASSWORD, email = EMAIL): Promise<string> {
   const res = await request.post(
     `${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=e2e-fake-api-key`,
     {
@@ -106,7 +106,7 @@ test('ticket tirado com senha errada não vale para a senha certa', async ({ req
 
 test('login que passou pela checagem do site abre o CPF', async ({ request }) => {
   const pre = await (
-    await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: SENHA } })
+    await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: PASSWORD } })
   ).json();
   expect(pre).toEqual({ ok: true, ticket: expect.any(String) });
   const token = await directSignIn(request);
@@ -120,38 +120,38 @@ test('login que passou pela checagem do site abre o CPF', async ({ request }) =>
 });
 
 test('sair de todos os aparelhos corta na hora quem lia o endereço direto no banco', async ({ request }) => {
-  const CONTA = 'sair-todos@e2e.mikma';
-  await forgetTrustedLogins(CONTA);
+  const ACCOUNT = 'sair-todos@e2e.mikma';
+  await forgetTrustedLogins(ACCOUNT);
   // Alguém entrou pela checagem do site com a senha da conta e lê o perfil, com endereço.
   const pre = await (
-    await request.post('/api/auth/login', { headers: visitor(), data: { email: CONTA, password: SENHA } })
+    await request.post('/api/auth/login', { headers: visitor(), data: { email: ACCOUNT, password: PASSWORD } })
   ).json();
-  const outro = await directSignIn(request, SENHA, CONTA);
+  const other = await directSignIn(request, PASSWORD, ACCOUNT);
   expect(
-    await (await request.post('/api/auth/trust', { headers: bearer(outro), data: { ticket: pre.ticket } })).json(),
+    await (await request.post('/api/auth/trust', { headers: bearer(other), data: { ticket: pre.ticket } })).json(),
   ).toEqual({ trusted: true });
-  const antes = await readProfile(request, outro);
-  expect(antes.status()).toBe(200);
-  expect(JSON.stringify(await antes.json())).toContain('Avenida Paulista');
+  const before = await readProfile(request, other);
+  expect(before.status()).toBe(200);
+  expect(JSON.stringify(await before.json())).toContain('Avenida Paulista');
   // A dona, no aparelho dela, sai de todos. O Firebase marca a revogação em
   // segundos: ela cai depois do segundo em que o outro entrou, como na vida real.
   await new Promise(r => setTimeout(r, 1100));
-  const dona = await directSignIn(request, SENHA, CONTA);
-  expect((await request.post('/api/auth/revoke-sessions', { headers: bearer(dona) })).ok()).toBe(true);
+  const owner = await directSignIn(request, PASSWORD, ACCOUNT);
+  expect((await request.post('/api/auth/revoke-sessions', { headers: bearer(owner) })).ok()).toBe(true);
   // O token do outro aparelho só vence em até 1 hora, mas o banco já recusa,
   // e as rotas da API também (token revogado).
-  expect((await readProfile(request, outro)).status()).toBe(403);
-  expect((await request.get('/api/user/pii', { headers: bearer(outro) })).status()).toBe(401);
+  expect((await readProfile(request, other)).status()).toBe(403);
+  expect((await request.get('/api/user/pii', { headers: bearer(other) })).status()).toBe(401);
 });
 
 test('link de confirmação do cadastro: token errado conta tentativa e não confirma; o certo confirma', async ({
   request,
 }) => {
-  const CONTA = 'cadastro-link@e2e.mikma';
-  const ref = db().collection('email_verifications').doc(CONTA);
+  const ACCOUNT = 'cadastro-link@e2e.mikma';
+  const ref = db().collection('email_verifications').doc(ACCOUNT);
   const token = 'v'.repeat(43);
   await ref.set({
-    email: CONTA,
+    email: ACCOUNT,
     name: 'Nina Prado',
     token,
     expiresAt: Date.now() + 15 * 60_000,
@@ -163,12 +163,12 @@ test('link de confirmação do cadastro: token errado conta tentativa e não con
     // Mesmo tamanho, só a última letra diferente.
     const wrong = await request.post('/api/auth/verify-code', {
       headers: visitor(),
-      data: { email: CONTA, token: 'v'.repeat(42) + 'w' },
+      data: { email: ACCOUNT, token: 'v'.repeat(42) + 'w' },
     });
     expect(wrong.status()).toBe(400);
     expect((await ref.get()).get('attempts')).toBe(1);
     expect((await ref.get()).get('verified')).toBe(false);
-    const ok = await request.post('/api/auth/verify-code', { headers: visitor(), data: { email: CONTA, token } });
+    const ok = await request.post('/api/auth/verify-code', { headers: visitor(), data: { email: ACCOUNT, token } });
     expect(await ok.json()).toEqual({ ok: true, name: 'Nina Prado' });
     expect((await ref.get()).get('verified')).toBe(true);
   } finally {
@@ -178,58 +178,61 @@ test('link de confirmação do cadastro: token errado conta tentativa e não con
 
 test('entrando pela tela, o perfil mostra o CPF', async ({ page }) => {
   await prepare(page.context());
-  await login(page, EMAIL, SENHA);
+  await login(page, EMAIL, PASSWORD);
   await page.goto('/perfil');
   await expect(page.getByText('***.704.596-**')).toBeVisible();
 });
 
 test('ticket da dona da conta não serve para quem entra direto com a senha', async ({ request }) => {
   // A dona passa pela checagem; o ticket fica no navegador dela.
-  const dona = await (
-    await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: SENHA } })
+  const owner = await (
+    await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: PASSWORD } })
   ).json();
   // Quem tem a senha entra direto e tenta trocar sem o ticket, ou com um inventado.
-  const intruso = await directSignIn(request);
-  expect(await (await request.post('/api/auth/trust', { headers: bearer(intruso) })).json()).toEqual({
+  const intruder = await directSignIn(request);
+  expect(await (await request.post('/api/auth/trust', { headers: bearer(intruder) })).json()).toEqual({
     trusted: false,
   });
   expect(
     await (
-      await request.post('/api/auth/trust', { headers: bearer(intruso), data: { ticket: 'A'.repeat(43) } })
+      await request.post('/api/auth/trust', { headers: bearer(intruder), data: { ticket: 'A'.repeat(43) } })
     ).json(),
   ).toEqual({ trusted: false });
-  expect((await request.get('/api/user/pii', { headers: bearer(intruso) })).status()).toBe(403);
+  expect((await request.get('/api/user/pii', { headers: bearer(intruder) })).status()).toBe(403);
   // A dona, com o ticket dela, entra normalmente.
-  const dela = await directSignIn(request);
+  const hers = await directSignIn(request);
   expect(
-    await (await request.post('/api/auth/trust', { headers: bearer(dela), data: { ticket: dona.ticket } })).json(),
+    await (await request.post('/api/auth/trust', { headers: bearer(hers), data: { ticket: owner.ticket } })).json(),
   ).toEqual({ trusted: true });
 });
 
 test('senha usada direto no Firebase não cria, não vê nem apaga passkey', async ({ request }) => {
   // Entrar com passkey vale como login confiável: cadastrar uma com a senha
   // vazada pularia a checagem do site.
-  const intruso = await directSignIn(request);
+  const intruder = await directSignIn(request);
   for (const [method, path, data] of [
     ['POST', '/api/auth/passkey/register', { step: 'options' }],
     ['GET', '/api/auth/passkey', undefined],
     ['DELETE', `/api/auth/passkey?id=${'a'.repeat(20)}`, undefined],
   ] as const) {
-    const res = await request.fetch(path, { method, headers: bearer(intruso), data });
+    const res = await request.fetch(path, { method, headers: bearer(intruder), data });
     expect(res.status(), `${method} ${path}`).toBe(403);
     expect((await res.json()).code).toBe('login_check');
   }
   // Quem passou pela checagem do site cria normalmente (recebe o desafio do aparelho).
-  const dona = await (
-    await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: SENHA } })
+  const owner = await (
+    await request.post('/api/auth/login', { headers: visitor(), data: { email: EMAIL, password: PASSWORD } })
   ).json();
-  const dela = await directSignIn(request);
+  const hers = await directSignIn(request);
   expect(
-    await (await request.post('/api/auth/trust', { headers: bearer(dela), data: { ticket: dona.ticket } })).json(),
+    await (await request.post('/api/auth/trust', { headers: bearer(hers), data: { ticket: owner.ticket } })).json(),
   ).toEqual({ trusted: true });
-  const opcoes = await request.post('/api/auth/passkey/register', { headers: bearer(dela), data: { step: 'options' } });
-  expect(opcoes.status()).toBe(200);
-  expect((await opcoes.json()).challengeId).toEqual(expect.any(String));
+  const options = await request.post('/api/auth/passkey/register', {
+    headers: bearer(hers),
+    data: { step: 'options' },
+  });
+  expect(options.status()).toBe(200);
+  expect((await options.json()).challengeId).toEqual(expect.any(String));
 });
 
 test('confirmação por e-mail: o andamento e a entrada são só da aba que pediu', async ({ request }) => {
@@ -271,13 +274,13 @@ test('confirmação por e-mail: o andamento e a entrada são só da aba que pedi
   expect(await status('d'.repeat(43))).toBe(false);
   expect(await status(challenge)).toBe(true);
   // E é a aba que pediu que entra com o login confiável (o id do desafio vira o ticket).
-  const intruso = await directSignIn(request);
-  expect(await (await request.post('/api/auth/trust', { headers: bearer(intruso) })).json()).toEqual({
+  const intruder = await directSignIn(request);
+  expect(await (await request.post('/api/auth/trust', { headers: bearer(intruder) })).json()).toEqual({
     trusted: false,
   });
-  const aba = await directSignIn(request);
+  const tab = await directSignIn(request);
   expect(
-    await (await request.post('/api/auth/trust', { headers: bearer(aba), data: { ticket: challenge } })).json(),
+    await (await request.post('/api/auth/trust', { headers: bearer(tab), data: { ticket: challenge } })).json(),
   ).toEqual({ trusted: true });
   await db().collection('login_challenges').doc(EMAIL).delete();
 });
@@ -343,12 +346,12 @@ test('"Não fui eu" bloqueia a tentativa e já leva a criar senha nova', async (
   await expect(page.getByRole('heading', { name: 'Tentativa bloqueada' })).toBeVisible();
   // A aba que esperava fica sabendo e não entra; o link não confirma mais.
   expect(await challengeStatus(request, challenge)).toEqual({ confirmed: false, denied: true });
-  const depois = await request.post('/api/auth/login-confirm-challenge', {
+  const after = await request.post('/api/auth/login-confirm-challenge', {
     headers: visitor(),
     data: { email: EMAIL, token: linkToken },
   });
-  expect(depois.status()).toBe(400);
-  expect((await depois.json()).error).toContain('bloqueada');
+  expect(after.status()).toBe(400);
+  expect((await after.json()).error).toContain('bloqueada');
   // Quem tentou entrar sabe a senha: o botão abre a tela de senha nova com um link válido.
   await page.getByRole('link', { name: 'Criar senha nova' }).click();
   await expect(page).toHaveURL(/\/redefinir-senha\?email=/);
@@ -359,7 +362,7 @@ test('"Não fui eu" bloqueia a tentativa e já leva a criar senha nova', async (
 
 test('login que perdeu a confiança mostra o aviso e leva para entrar de novo', async ({ page }) => {
   await prepare(page.context());
-  await login(page, EMAIL, SENHA);
+  await login(page, EMAIL, PASSWORD);
   await page.goto('/perfil');
   await expect(page.getByText('***.704.596-**')).toBeVisible();
   await expect(page.getByText('Por segurança, entre de novo')).toHaveCount(0);
