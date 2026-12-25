@@ -10,6 +10,7 @@ import { SizeMeasures, lineForSize } from '@/components/product/SizeMeasures';
 import { StockAlert } from '@/components/product/StockAlert';
 import { useAuth } from '@/components/providers/AuthContext';
 import { useAuthModal } from '@/components/providers/AuthModalContext';
+import { IconPlus } from '@/components/ui/Icon';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { PixIcon } from '@/components/ui/PixIcon';
 import { Rolling } from '@/components/ui/Rolling';
@@ -949,18 +950,7 @@ export function BuyBox({
               <span className="spinner-dark" />
             ) : (
               <>
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
+                <IconPlus size={15} strokeWidth={2.2} strokeLinejoin="miter" />
                 Adicionar
               </>
             )}

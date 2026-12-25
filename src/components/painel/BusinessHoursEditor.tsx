@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { IconAlert, IconCheck } from '@/components/ui/Icon';
+import { IconAlert, IconCheck, IconClose } from '@/components/ui/Icon';
 import {
   WEEKDAYS,
   type WeekdayKey,
@@ -206,17 +206,7 @@ export function BusinessHoursEditor({ value, onChange }: Props) {
                         className="-mx-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
                         aria-label="Remover intervalo"
                       >
-                        <svg
-                          aria-hidden="true"
-                          width="13"
-                          height="13"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <path d="M18 6L6 18M6 6l12 12" />
-                        </svg>
+                        <IconClose size={13} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
                       </button>
                     </div>
                   ))}

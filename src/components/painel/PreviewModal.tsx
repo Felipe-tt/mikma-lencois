@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { IconClose } from '@/components/ui/Icon';
 import { useOverlay } from '@/lib/hooks/useOverlay';
 
 interface Props {
@@ -117,17 +118,7 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
               className="flex h-8 w-8 items-center justify-center rounded-lg text-paper/60 transition-[color,background-color,transform] duration-150 hover:bg-paper/10 hover:text-paper active:scale-90"
               aria-label="Fechar pré-visualização"
             >
-              <svg
-                aria-hidden="true"
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M18 6L6 18M6 6l12 12" />
-              </svg>
+              <IconClose size={15} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
             </button>
           </div>
         </div>

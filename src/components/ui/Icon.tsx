@@ -362,3 +362,7 @@ export const IconCheckCircle = base(
   </>,
 );
 export const IconCheckSmall = base(<path d="M5 12l5 5 9-10" />);
+
+// Fechar num traço só: no cruzamento a tinta não soma, como nas duas linhas do IconX.
+export const IconClose = base(<path d="M18 6L6 18M6 6l12 12" />);
+export const IconPlus = base(<path d="M12 5v14M5 12h14" />);

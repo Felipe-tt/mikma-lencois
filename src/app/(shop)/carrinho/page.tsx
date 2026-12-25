@@ -13,7 +13,7 @@ import { SugestoesVazio } from '@/components/cart/SugestoesVazio';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
 import { useAuth } from '@/components/providers/AuthContext';
-import { IconCheck, IconProducts } from '@/components/ui/Icon';
+import { IconCheck, IconProducts, IconClose } from '@/components/ui/Icon';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { Rolling } from '@/components/ui/Rolling';
 import { CartSkeleton } from '@/components/ui/Skeleton';
@@ -817,18 +817,7 @@ export default function CartPage() {
                       data-remove-index={index}
                       className="absolute top-3.5 -right-2 flex h-11 w-11 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-red-600 sm:hidden"
                     >
-                      <svg
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M18 6L6 18M6 6l12 12" />
-                      </svg>
+                      <IconClose size={13} strokeWidth={2} strokeLinejoin="miter" />
                     </button>
                     <div className="hidden shrink-0 flex-col items-end justify-between sm:flex">
                       <button
@@ -933,18 +922,7 @@ export default function CartPage() {
                       }}
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-ink"
                     >
-                      <svg
-                        aria-hidden="true"
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                      >
-                        <path d="M18 6L6 18M6 6l12 12" />
-                      </svg>
+                      <IconClose strokeWidth={2} strokeLinejoin="miter" />
                     </button>
                   </div>
                   {couponError && (

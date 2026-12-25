@@ -9,7 +9,7 @@ import { ProductSheet } from '@/components/cart/ProductSheet';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
 import { useAuth } from '@/components/providers/AuthContext';
-import { IconCheck } from '@/components/ui/Icon';
+import { IconCheck, IconPlus } from '@/components/ui/Icon';
 import { Toast } from '@/components/ui/Toast';
 import { lineAvailable } from '@/lib/cart/cartLine';
 import { VIEWER_TTL_MS } from '@/lib/cart/constants';
@@ -801,18 +801,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
                   {justAdded === p.id ? (
                     <IconCheck size={15} strokeWidth={2.6} key="ok" className="animate-badge-bump" />
                   ) : (
-                    <svg
-                      aria-hidden="true"
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                    >
-                      <path d="M12 5v14M5 12h14" />
-                    </svg>
+                    <IconPlus size={15} strokeWidth={2.2} strokeLinejoin="miter" />
                   )}
                 </button>
               </li>

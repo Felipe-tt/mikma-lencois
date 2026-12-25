@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 
 import { F, TA, Toggle } from '@/components/painel/settings/SettingsFields';
-import { IconChevronLeft } from '@/components/ui/Icon';
+import { IconChevronLeft, IconClose } from '@/components/ui/Icon';
 import {
   addDays,
   dateIn,
@@ -406,17 +406,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                             onClick={() => setDraft(dr => dr!.filter((_, j) => j !== i))}
                             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-faint transition-colors hover:text-red-600"
                           >
-                            <svg
-                              aria-hidden="true"
-                              width="13"
-                              height="13"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                            >
-                              <path d="M18 6L6 18M6 6l12 12" />
-                            </svg>
+                            <IconClose size={13} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
                           </button>
                         )}
                       </div>

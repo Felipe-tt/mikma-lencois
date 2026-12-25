@@ -20,6 +20,7 @@ import {
   IconStar,
   IconShield,
   IconLogOut,
+  IconClose,
 } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { vibrate } from '@/lib/shared/haptics';
@@ -238,18 +239,7 @@ export function PainelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => vo
               aria-label="Fechar menu"
               className="-mr-1.5 flex h-10 w-10 items-center justify-center rounded-xl text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
             >
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              >
-                <path d="M18 6L6 18M6 6l12 12" />
-              </svg>
+              <IconClose strokeLinejoin="miter" />
             </button>
           )}
         </span>

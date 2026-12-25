@@ -8,7 +8,7 @@ import { LinhaDeLuzes } from '@/components/christmas/NatalDecor';
 import { useWhatsApp, WhatsAppIcon } from '@/components/contact/WhatsApp';
 import { useAuth } from '@/components/providers/AuthContext';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { IconCheck, IconProducts, IconSearch, IconArrowRightShort } from '@/components/ui/Icon';
+import { IconCheck, IconProducts, IconSearch, IconArrowRightShort, IconClose } from '@/components/ui/Icon';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { NavLink } from '@/components/ui/NavLink';
 import { WithPathname } from '@/components/ui/Pathname';
@@ -277,17 +277,7 @@ function HeaderView({
                     aria-label="Limpar busca"
                     className="-mr-1.5 flex h-7 w-7 items-center justify-center rounded-full text-faint transition-colors hover:bg-warm hover:text-ink"
                   >
-                    <svg
-                      aria-hidden="true"
-                      width="13"
-                      height="13"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="M18 6L6 18M6 6l12 12" />
-                    </svg>
+                    <IconClose size={13} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
                   </button>
                 )}
                 <button type="submit" className="sr-only">
@@ -325,18 +315,11 @@ function HeaderView({
                 aria-hidden="true"
                 className="grid place-items-center [&>svg]:col-start-1 [&>svg]:row-start-1 [&>svg]:transition-[opacity,rotate] [&>svg]:duration-micro [&>svg]:ease-standard"
               >
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
+                <IconClose
+                  size={17}
+                  strokeLinejoin="miter"
                   className={searchOpen ? 'rotate-0 opacity-100' : '-rotate-90 opacity-0 motion-reduce:rotate-0'}
-                >
-                  <path d="M18 6L6 18M6 6l12 12" />
-                </svg>
+                />
                 <IconSearch
                   size={17}
                   strokeLinejoin="miter"
@@ -509,18 +492,7 @@ function HeaderView({
                 onClick={() => setMenuOpen(false)}
                 aria-label="Fechar menu"
               >
-                <svg
-                  aria-hidden="true"
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                >
-                  <path d="M18 6L6 18M6 6l12 12" />
-                </svg>
+                <IconClose size={15} strokeLinejoin="miter" />
               </button>
             </div>
 
