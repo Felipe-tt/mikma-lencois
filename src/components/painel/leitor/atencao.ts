@@ -1,4 +1,4 @@
-import type { Caixa } from './janelas';
+import type { Box } from './janelas';
 
 /**
  * Mapa de atenção: onde na imagem há cara de QR. A GPU divide o quadro em
@@ -13,10 +13,10 @@ import type { Caixa } from './janelas';
  * janela ampliada só ali (ver janelas.ts). É o que acha a etiqueta longe
  * fora do meio, que nenhuma janela fixa ampliaria a tempo.
  */
-export const MAPA_W = 160;
-export const MAPA_H = 90;
+export const MAP_W = 160;
+export const MAP_H = 90;
 
-export const MAPA_FS = `#version 300 es
+export const MAP_FS = `#version 300 es
 precision highp float;
 uniform sampler2D t;
 uniform vec2 cel; // tamanho de uma célula, em uv
@@ -48,14 +48,14 @@ void main() {
 }`;
 
 /** Células com nota acima disso contam (0 a 255). */
-const LIMIAR = 110;
+const THRESHOLD = 110;
 /** Grupo maior que isso (em células) é etiqueta perto, que a imagem inteira já lê, ou textura. */
-const MAX_CELULAS_LADO = 12;
+const MAX_CELLS_SIDE = 12;
 /** Quantos focos no máximo por mapa. */
-const MAX_FOCOS = 4;
+const MAX_SPOTS = 4;
 
-interface Foco {
-  caixa: Caixa;
+interface Spot {
+  caixa: Box;
   nota: number;
 }
 
@@ -64,33 +64,33 @@ interface Foco {
  * em pixels do vídeo, do mais forte ao mais fraco. `ignorar`: caixas de
  * etiquetas já lidas e seguidas (não gastam foco).
  */
-export function focosDoMapa(dados: Uint8Array, vw: number, vh: number, ignorar: Caixa[] = []): Foco[] {
-  const W = MAPA_W,
-    H = MAPA_H;
+export function spotsFromMap(data: Uint8Array, vw: number, vh: number, ignore: Box[] = []): Spot[] {
+  const W = MAP_W,
+    H = MAP_H;
   const cw = vw / W,
     ch = vh / H;
-  const visto = new Uint8Array(W * H);
-  const pilha: number[] = [];
-  const out: Foco[] = [];
+  const visited = new Uint8Array(W * H);
+  const stack: number[] = [];
+  const out: Spot[] = [];
   for (let p = 0; p < W * H; p++) {
-    if (visto[p] || dados[p * 4] < LIMIAR) continue;
+    if (visited[p] || data[p * 4] < THRESHOLD) continue;
     let x0 = W,
       y0 = H,
       x1 = -1,
       y1 = -1,
-      nota = 0,
+      score = 0,
       n = 0;
-    visto[p] = 1;
-    pilha.push(p);
-    while (pilha.length) {
-      const c = pilha.pop()!;
+    visited[p] = 1;
+    stack.push(p);
+    while (stack.length) {
+      const c = stack.pop()!;
       const x = c % W,
         y = (c - x) / W;
       x0 = Math.min(x0, x);
       x1 = Math.max(x1, x);
       y0 = Math.min(y0, y);
       y1 = Math.max(y1, y);
-      nota += dados[c * 4];
+      score += data[c * 4];
       n++;
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
@@ -98,38 +98,38 @@ export function focosDoMapa(dados: Uint8Array, vw: number, vh: number, ignorar: 
             ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
           const q = ny * W + nx;
-          if (!visto[q] && dados[q * 4] >= LIMIAR) {
-            visto[q] = 1;
-            pilha.push(q);
+          if (!visited[q] && data[q * 4] >= THRESHOLD) {
+            visited[q] = 1;
+            stack.push(q);
           }
         }
       }
     }
     // Uma célula sozinha é ruído; grande demais é etiqueta perto ou estampa.
-    if (n < 2 || x1 - x0 + 1 > MAX_CELULAS_LADO || y1 - y0 + 1 > MAX_CELULAS_LADO) continue;
-    const caixa = { x: x0 * cw, y: y0 * ch, w: (x1 - x0 + 1) * cw, h: (y1 - y0 + 1) * ch };
-    const cx = caixa.x + caixa.w / 2,
-      cy = caixa.y + caixa.h / 2;
+    if (n < 2 || x1 - x0 + 1 > MAX_CELLS_SIDE || y1 - y0 + 1 > MAX_CELLS_SIDE) continue;
+    const box = { x: x0 * cw, y: y0 * ch, w: (x1 - x0 + 1) * cw, h: (y1 - y0 + 1) * ch };
+    const cx = box.x + box.w / 2,
+      cy = box.y + box.h / 2;
     if (
-      ignorar.some(
+      ignore.some(
         b => cx >= b.x - b.w * 0.25 && cx <= b.x + b.w * 1.25 && cy >= b.y - b.h * 0.25 && cy <= b.y + b.h * 1.25,
       )
     ) {
       continue;
     }
-    out.push({ caixa, nota: nota / 255 });
+    out.push({ caixa: box, nota: score / 255 });
   }
   out.sort((a, b) => b.nota - a.nota);
-  return out.slice(0, MAX_FOCOS);
+  return out.slice(0, MAX_SPOTS);
 }
 
 /** Nitidez média das células com contraste (canal G), de 0 a 1: cai muito quando o quadro borra. Null: imagem lisa demais para dizer. */
-export function nitidez(dados: Uint8Array): number | null {
+export function sharpness(data: Uint8Array): number | null {
   let s = 0,
     n = 0;
-  for (let p = 1; p < dados.length; p += 4) {
-    if (dados[p]) {
-      s += dados[p];
+  for (let p = 1; p < data.length; p += 4) {
+    if (data[p]) {
+      s += data[p];
       n++;
     }
   }

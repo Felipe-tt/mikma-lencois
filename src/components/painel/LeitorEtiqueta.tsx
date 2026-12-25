@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { IconArrowRight, IconCamera } from '@/components/ui/Icon';
 import { lerCodigo } from '@/lib/inventory/pecas';
 
-import { degrauAbaixo, nivelDoAparelho, perfilDo } from './leitor/aparelho';
-import { Cena, type TipoRetorno } from './leitor/cena';
-import { criarLeitor, type Leitor } from './leitor/detector';
-import { vigiarLuz } from './leitor/luz';
+import { stepBelow, deviceTier, profileFor } from './leitor/aparelho';
+import { Scene, type FeedbackKind } from './leitor/cena';
+import { createScanner, type Scanner } from './leitor/detector';
+import { watchLight } from './leitor/luz';
 
 /** A mesma etiqueta só conta de novo depois de sair da frente da câmera e voltar, e não antes disso. */
 const REPEAT_MS = 2500;
@@ -21,7 +21,7 @@ const LEFT_MS = 1200;
  * fica com a sua cor). `n` muda a cada leitura.
  */
 export interface ScanResult {
-  tipo: TipoRetorno;
+  tipo: FeedbackKind;
   n: number;
   texto?: string;
   codigo?: string;
@@ -81,7 +81,7 @@ export function LabelScanner({
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const scene = useRef<Cena | null>(null);
+  const scene = useRef<Scene | null>(null);
   const track = useRef<MediaStreamTrack | null>(null);
   const recent = useRef(new Map<string, number>());
   const seen = useRef(new Map<string, number>());
@@ -97,7 +97,7 @@ export function LabelScanner({
   const [zoom, setZoom] = useState<{ min: number; max: number; step: number; atual: number } | null>(null);
   /** `?leitor=debug` na página: mostra quantas leituras por segundo, tempo de cada uma e onde achou. */
   const [diag, setDiag] = useState('');
-  const scannerRef = useRef<Leitor | null>(null);
+  const scannerRef = useRef<Scanner | null>(null);
   const focusRestore = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** A luz acende sozinha no escuro; se a pessoa apagar, não acende de novo. */
   const turnedOffByHand = useRef(false);
@@ -148,7 +148,7 @@ export function LabelScanner({
   useEffect(() => {
     let stopped = false;
     let stream: MediaStream | null = null;
-    let scanner: Leitor | null = null;
+    let scanner: Scanner | null = null;
     let stopLight: (() => void) | undefined;
 
     async function start() {
@@ -186,12 +186,12 @@ export function LabelScanner({
       // aparelho (Chrome no Android) lê por janelas (leitor/motor.ts) e tira
       // proveito de mais pixels; o jsQR roda na CPU e fica com menos. Nunca
       // 4K: no celular fraco a câmera, a GPU e a tela travariam juntas.
-      const profile = perfilDo(nivelDoAparelho());
+      const profile = profileFor(deviceTier());
       const hasNative = 'BarcodeDetector' in globalThis;
       const resJsqr = profile.nivel === 'fraco' ? { w: 960, h: 720 } : { w: 1280, h: 960 };
       const res = hasNative ? profile.camera : resJsqr;
       const [l, s] = await Promise.all([
-        criarLeitor(profile),
+        createScanner(profile),
         navigator.mediaDevices
           .getUserMedia({
             video: {
@@ -259,10 +259,10 @@ export function LabelScanner({
       }
       const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
       if (canvas.current) {
-        scene.current = new Cena(canvas.current, v, reducedMotion, { dpr: profile.dpr, fps: profile.fpsCena });
+        scene.current = new Scene(canvas.current, v, reducedMotion, { dpr: profile.dpr, fps: profile.fpsCena });
       }
       // Escuro: acende a luz sozinho (o leitor não pede nada a ninguém).
-      stopLight = vigiarLuz(v, t, darkNow => {
+      stopLight = watchLight(v, t, darkNow => {
         if (!darkNow || !caps.torch || turnedOffByHand.current || torchRef.current) return;
         t.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] })
           .then(() => {
@@ -293,7 +293,7 @@ export function LabelScanner({
           // Leitura lenta demais para este celular: a câmera desce um degrau.
           baixar: () => {
             const st = t.getSettings?.() ?? {};
-            const d = degrauAbaixo(st.width ?? v.videoWidth, st.height ?? v.videoHeight);
+            const d = stepBelow(st.width ?? v.videoWidth, st.height ?? v.videoHeight);
             if (d) {
               t.applyConstraints({
                 width: { ideal: d.w },

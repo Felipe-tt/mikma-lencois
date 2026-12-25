@@ -1,7 +1,7 @@
-import { dormir, Orcamento, perfilDo, type Perfil } from './aparelho';
-import { janelaJsqr, paraVideo, type Janela } from './janelas';
-import { aquecer, fonteVideo, iniciarMotor, type Estatistica, type NativoCtor } from './motor';
-import { vigiarMovimento } from './movimento';
+import { sleep, Budget, profileFor, type DeviceProfile } from './aparelho';
+import { jsqrWindow, toVideo, type ScanWindow } from './janelas';
+import { warmUp, videoSource, startEngine, type Stats, type NativeCtor } from './motor';
+import { watchMotion } from './movimento';
 
 /**
  * Acha QR codes num <video> e devolve o texto e os quatro cantos (em
@@ -10,38 +10,38 @@ import { vigiarMovimento } from './movimento';
  * motor de janelas (motor.ts) num worker; sem ele (iPhone, Firefox), o jsQR
  * num worker.
  */
-export interface Ponto {
+export interface Point {
   x: number;
   y: number;
 }
-export interface Achado {
+export interface Detection {
   texto: string;
-  cantos: Ponto[];
+  cantos: Point[];
 }
 /** Pedidos do motor à câmera (ver motor.ts). */
-interface OpcoesLeitor {
+interface ScannerOptions {
   baixar?: () => void;
-  aoFocar?: (p: Ponto) => void;
-  aoAmpliar?: (p: Ponto) => void;
+  aoFocar?: (p: Point) => void;
+  aoAmpliar?: (p: Point) => void;
 }
 
-export interface Leitor {
+export interface Scanner {
   /** true: leitor do aparelho, que aguenta vídeo em 4K. */
   nativo: boolean;
   /** Começa a ler; `aoAchar` é chamado a cada passada, com o que ela achou (pode vir vazio). */
-  iniciar(video: HTMLVideoElement, aoAchar: (a: Achado[]) => void, opts?: OpcoesLeitor): void;
+  iniciar(video: HTMLVideoElement, onFound: (a: Detection[]) => void, opts?: ScannerOptions): void;
   /** Para de ler sem fechar a câmera nem o leitor (aba escondida, página salvando); `false` volta. */
   pausar(p: boolean): void;
-  estatistica(): Estatistica | null;
+  estatistica(): Stats | null;
   fechar(): void;
 }
 
-function nativoCtor(): NativoCtor | undefined {
-  return (globalThis as unknown as { BarcodeDetector?: NativoCtor }).BarcodeDetector;
+function nativeCtor(): NativeCtor | undefined {
+  return (globalThis as unknown as { BarcodeDetector?: NativeCtor }).BarcodeDetector;
 }
 
 type Rvfc = (cb: () => void) => number;
-const rvfcDe = (v: HTMLVideoElement) =>
+const rvfcOf = (v: HTMLVideoElement) =>
   (v as HTMLVideoElement & { requestVideoFrameCallback?: Rvfc }).requestVideoFrameCallback?.bind(v);
 
 /**
@@ -49,7 +49,7 @@ const rvfcDe = (v: HTMLVideoElement) =>
  * cópia). Precisa do BarcodeDetector e do OffscreenCanvas dentro do worker;
  * se o worker não responder pronto em 4 s, fica com o motor na página.
  */
-async function leitorEmWorker(perfil: Perfil): Promise<(Leitor & { aoCair(f: () => void): void }) | null> {
+async function workerScanner(profile: DeviceProfile): Promise<(Scanner & { aoCair(f: () => void): void }) | null> {
   if (typeof Worker === 'undefined' || typeof VideoFrame === 'undefined') return null;
   let worker: Worker;
   try {
@@ -69,41 +69,41 @@ async function leitorEmWorker(perfil: Perfil): Promise<(Leitor & { aoCair(f: () 
       clearTimeout(t);
       resolve(false);
     };
-    worker.postMessage({ tipo: 'iniciar', perfil });
+    worker.postMessage({ tipo: 'iniciar', perfil: profile });
   });
   if (!ok) {
     worker.terminate();
     return null;
   }
 
-  let parar = false;
-  let pausado = false;
-  let est: Estatistica | null = null;
-  let mov: ReturnType<typeof vigiarMovimento> | null = null;
+  let stopped = false;
+  let paused = false;
+  let est: Stats | null = null;
+  let mov: ReturnType<typeof watchMotion> | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let caiu: (() => void) | null = null;
+  let onCrash: (() => void) | null = null;
   return {
     nativo: true,
     aoCair(f) {
-      caiu = f;
+      onCrash = f;
     },
-    iniciar(video, aoAchar, opts) {
-      mov = vigiarMovimento();
+    iniciar(video, onFound, opts) {
+      mov = watchMotion();
       // O worker morreu no meio (GPU perdida, falta de memória): quem chamou troca pelo motor na página.
       worker.onerror = () => {
-        if (!parar) caiu?.();
+        if (!stopped) onCrash?.();
       };
-      worker.onmessage = (e: MessageEvent<{ tipo: string; achados?: Achado[]; est?: Estatistica; p?: Ponto }>) => {
+      worker.onmessage = (e: MessageEvent<{ tipo: string; achados?: Detection[]; est?: Stats; p?: Point }>) => {
         const m = e.data;
-        if (m.tipo === 'achados' && m.achados && !parar) aoAchar(m.achados);
+        if (m.tipo === 'achados' && m.achados && !stopped) onFound(m.achados);
         else if (m.tipo === 'estatistica') est = m.est ?? null;
         else if (m.tipo === 'baixar') opts?.baixar?.();
         else if (m.tipo === 'focar' && m.p) opts?.aoFocar?.(m.p);
         else if (m.tipo === 'ampliar' && m.p) opts?.aoAmpliar?.(m.p);
-        else if (m.tipo === 'semTrilha' && !parar) {
+        else if (m.tipo === 'semTrilha' && !stopped) {
           clearInterval(timer);
           timer = undefined;
-          enviar();
+          send();
         }
       };
       // Melhor caminho: a câmera manda os quadros direto ao worker.
@@ -114,62 +114,62 @@ async function leitorEmWorker(perfil: Perfil): Promise<(Leitor & { aoCair(f: () 
           };
         }
       ).MediaStreamTrackProcessor;
-      const trilha = (video.srcObject as MediaStream | null)?.getVideoTracks?.()[0];
-      let mandouTrilha = false;
-      if (Proc && trilha) {
+      const track = (video.srcObject as MediaStream | null)?.getVideoTracks?.()[0];
+      let sentTrack = false;
+      if (Proc && track) {
         try {
-          const { readable } = new Proc({ track: trilha, maxBufferSize: 1 });
+          const { readable } = new Proc({ track, maxBufferSize: 1 });
           worker.postMessage({ tipo: 'trilha', quadros: readable, retrato: video.videoHeight > video.videoWidth }, [
             readable,
           ]);
-          mandouTrilha = true;
+          sentTrack = true;
         } catch {
           /* sem stream transferível: vai pelo <video> */
         }
       }
-      let ultimoMov = false;
-      if (mandouTrilha) {
+      let lastMoving = false;
+      if (sentTrack) {
         timer = setInterval(() => {
           const m = mov?.movendo() ?? false;
-          if (m !== ultimoMov) {
-            ultimoMov = m;
+          if (m !== lastMoving) {
+            lastMoving = m;
             worker.postMessage({ tipo: 'movendo', movendo: m });
           }
         }, 50);
       }
 
-      const rvfc = rvfcDe(video);
-      let ultimo = -1;
-      const enviar = () => {
-        if (parar) return;
+      const rvfc = rvfcOf(video);
+      let last = -1;
+      const send = () => {
+        if (stopped) return;
         // Sem requestVideoFrameCallback, o mesmo quadro não vai duas vezes.
         if (
-          !pausado &&
+          !paused &&
           video.readyState >= 2 &&
           video.videoWidth &&
-          (rvfc !== undefined || video.currentTime !== ultimo)
+          (rvfc !== undefined || video.currentTime !== last)
         ) {
-          ultimo = video.currentTime;
+          last = video.currentTime;
           try {
-            const quadro = new VideoFrame(video);
-            worker.postMessage({ tipo: 'quadro', quadro, movendo: mov?.movendo() ?? false }, [quadro]);
+            const frame = new VideoFrame(video);
+            worker.postMessage({ tipo: 'quadro', quadro: frame, movendo: mov?.movendo() ?? false }, [frame]);
           } catch {
             /* quadro ainda não pronto */
           }
         }
-        if (rvfc) rvfc(enviar);
-        else timer = setTimeout(enviar, 33);
+        if (rvfc) rvfc(send);
+        else timer = setTimeout(send, 33);
       };
-      if (!mandouTrilha) enviar();
+      if (!sentTrack) send();
     },
     estatistica: () => est,
     pausar(p) {
-      if (p === pausado || parar) return;
-      pausado = p;
+      if (p === paused || stopped) return;
+      paused = p;
       worker.postMessage({ tipo: 'pausar', pausado: p });
     },
     fechar() {
-      parar = true;
+      stopped = true;
       clearTimeout(timer);
       clearInterval(timer);
       mov?.parar();
@@ -180,80 +180,80 @@ async function leitorEmWorker(perfil: Perfil): Promise<(Leitor & { aoCair(f: () 
 }
 
 /** O motor na própria página (Android sem o leitor dentro do worker). */
-async function leitorNaPagina(perfil: Perfil): Promise<Leitor | null> {
-  const Ctor = nativoCtor();
+async function pageScanner(profile: DeviceProfile): Promise<Scanner | null> {
+  const Ctor = nativeCtor();
   if (!Ctor) return null;
   try {
-    const formatos = await Ctor.getSupportedFormats?.();
-    if (formatos && !formatos.includes('qr_code')) return null;
-    const leitores = await aquecer(Ctor, perfil.leitores);
-    let motor: ReturnType<typeof iniciarMotor> | null = null;
-    let fonte: ReturnType<typeof fonteVideo> | null = null;
-    let mov: ReturnType<typeof vigiarMovimento> | null = null;
-    const soltar = () => {
-      motor?.parar();
-      fonte?.parar();
+    const formats = await Ctor.getSupportedFormats?.();
+    if (formats && !formats.includes('qr_code')) return null;
+    const detectors = await warmUp(Ctor, profile.leitores);
+    let engine: ReturnType<typeof startEngine> | null = null;
+    let source: ReturnType<typeof videoSource> | null = null;
+    let mov: ReturnType<typeof watchMotion> | null = null;
+    const release = () => {
+      engine?.parar();
+      source?.parar();
       mov?.parar();
-      motor = null;
-      fonte = null;
+      engine = null;
+      source = null;
       mov = null;
     };
     return {
       nativo: true,
-      iniciar(video, aoAchar, opts) {
-        soltar();
-        fonte = fonteVideo(video);
-        mov = vigiarMovimento();
+      iniciar(video, onFound, opts) {
+        release();
+        source = videoSource(video);
+        mov = watchMotion();
         const m = mov;
-        motor = iniciarMotor(leitores, fonte, aoAchar, { ...opts, perfil, movendo: () => m.movendo() });
+        engine = startEngine(detectors, source, onFound, { ...opts, perfil: profile, movendo: () => m.movendo() });
       },
-      pausar: p => motor?.pausar(p),
-      estatistica: () => motor?.estatistica() ?? null,
-      fechar: soltar,
+      pausar: p => engine?.pausar(p),
+      estatistica: () => engine?.estatistica() ?? null,
+      fechar: release,
     };
   } catch {
     return null;
   }
 }
 
-async function leitorNativo(perfil: Perfil): Promise<Leitor | null> {
-  if (!nativoCtor()) return null;
-  const w = await leitorEmWorker(perfil);
-  if (!w) return leitorNaPagina(perfil);
-  let atual: Leitor = w;
-  let fechado = false;
-  let pausado = false;
+async function nativeScanner(profile: DeviceProfile): Promise<Scanner | null> {
+  if (!nativeCtor()) return null;
+  const w = await workerScanner(profile);
+  if (!w) return pageScanner(profile);
+  let current: Scanner = w;
+  let isClosed = false;
+  let paused = false;
   return {
     nativo: true,
-    iniciar(video, aoAchar, opts) {
+    iniciar(video, onFound, opts) {
       w.aoCair(async () => {
         w.fechar();
-        const p = await leitorNaPagina(perfil);
+        const p = await pageScanner(profile);
         if (!p) return;
-        if (fechado) {
+        if (isClosed) {
           p.fechar();
           return;
         }
-        atual = p;
-        p.iniciar(video, aoAchar, opts);
-        p.pausar(pausado);
+        current = p;
+        p.iniciar(video, onFound, opts);
+        p.pausar(paused);
       });
-      w.iniciar(video, aoAchar, opts);
+      w.iniciar(video, onFound, opts);
     },
     pausar(p) {
-      pausado = p;
-      atual.pausar(p);
+      paused = p;
+      current.pausar(p);
     },
-    estatistica: () => atual.estatistica(),
+    estatistica: () => current.estatistica(),
     fechar() {
-      fechado = true;
-      atual.fechar();
+      isClosed = true;
+      current.fechar();
     },
   };
 }
 
 /** Lado maior da imagem mandada ao jsQR: menor lê mais rápido, maior pega etiqueta longe. */
-const LADO_JSQR = { fraco: 560, medio: 720, forte: 720 } as const;
+const JSQR_SIDE = { fraco: 560, medio: 720, forte: 720 } as const;
 
 /**
  * jsQR num worker. A página só embrulha o quadro da câmera (VideoFrame,
@@ -263,7 +263,7 @@ const LADO_JSQR = { fraco: 560, medio: 720, forte: 720 } as const;
  * fraco ler sem parar trava a câmera. Navegador sem OffscreenCanvas no
  * worker: tira os pixels aqui, do jeito antigo.
  */
-function leitorWorker(perfil: Perfil): Leitor | null {
+function jsqrWorkerScanner(profile: DeviceProfile): Scanner | null {
   if (typeof Worker === 'undefined') return null;
   let worker: Worker;
   try {
@@ -271,61 +271,61 @@ function leitorWorker(perfil: Perfil): Leitor | null {
   } catch {
     return null;
   }
-  let tela: HTMLCanvasElement | null = null;
+  let canvas: HTMLCanvasElement | null = null;
   let ctx: CanvasRenderingContext2D | null = null;
-  let porQuadro = typeof VideoFrame !== 'undefined';
-  let porBitmap = typeof createImageBitmap === 'function';
+  let viaFrame = typeof VideoFrame !== 'undefined';
+  let viaBitmap = typeof createImageBitmap === 'function';
   let seq = 0;
-  let vez = 0;
-  let parar = false;
-  let pausado = false;
-  let acordar: (() => void) | null = null;
+  let turn = 0;
+  let stopped = false;
+  let paused = false;
+  let wake: (() => void) | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const orcamento = new Orcamento(perfil.ocupacao, Math.min(perfil.maxPorS, 15));
-  const lado = LADO_JSQR[perfil.nivel];
-  const espera = new Map<number, (r: { achado: Achado | null; semCanvas?: boolean }) => void>();
-  worker.onmessage = (e: MessageEvent<{ id: number; achado: Achado | null; semCanvas?: boolean }>) => {
-    espera.get(e.data.id)?.(e.data);
-    espera.delete(e.data.id);
+  const budget = new Budget(profile.ocupacao, Math.min(profile.maxPorS, 15));
+  const side = JSQR_SIDE[profile.nivel];
+  const waiting = new Map<number, (r: { achado: Detection | null; semCanvas?: boolean }) => void>();
+  worker.onmessage = (e: MessageEvent<{ id: number; achado: Detection | null; semCanvas?: boolean }>) => {
+    waiting.get(e.data.id)?.(e.data);
+    waiting.delete(e.data.id);
   };
-  function pedir(msg: object, transferir: Transferable[]) {
+  function request(msg: object, transfer: Transferable[]) {
     const id = ++seq;
-    return new Promise<{ achado: Achado | null; semCanvas?: boolean }>(resolve => {
-      espera.set(id, resolve);
-      worker.postMessage({ id, ...msg }, transferir);
+    return new Promise<{ achado: Detection | null; semCanvas?: boolean }>(resolve => {
+      waiting.set(id, resolve);
+      worker.postMessage({ id, ...msg }, transfer);
     });
   }
-  async function porPixels(video: HTMLVideoElement, j: Janela) {
-    if (!tela) {
-      tela = document.createElement('canvas');
-      ctx = tela.getContext('2d', { willReadFrequently: true });
+  async function viaPixels(video: HTMLVideoElement, j: ScanWindow) {
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      ctx = canvas.getContext('2d', { willReadFrequently: true });
     }
     if (!ctx) return { achado: null };
-    if (tela.width !== j.ow) tela.width = j.ow;
-    if (tela.height !== j.oh) tela.height = j.oh;
+    if (canvas.width !== j.ow) canvas.width = j.ow;
+    if (canvas.height !== j.oh) canvas.height = j.oh;
     ctx.drawImage(video, j.x, j.y, j.w, j.h, 0, 0, j.ow, j.oh);
     const pixels = ctx.getImageData(0, 0, j.ow, j.oh).data.buffer;
-    return pedir({ largura: j.ow, altura: j.oh, pixels }, [pixels]);
+    return request({ largura: j.ow, altura: j.oh, pixels }, [pixels]);
   }
-  async function ler(video: HTMLVideoElement): Promise<Achado[]> {
+  async function read(video: HTMLVideoElement): Promise<Detection[]> {
     const vw = video.videoWidth,
       vh = video.videoHeight;
     if (!vw || !vh) return [];
-    const j = janelaJsqr(vez++, vw, vh, lado);
-    let r: { achado: Achado | null; semCanvas?: boolean } | null = null;
-    if (porQuadro) {
+    const j = jsqrWindow(turn++, vw, vh, side);
+    let r: { achado: Detection | null; semCanvas?: boolean } | null = null;
+    if (viaFrame) {
       try {
-        const quadro = new VideoFrame(video);
-        r = await pedir({ quadro, j: { x: j.x, y: j.y, w: j.w, h: j.h, ow: j.ow, oh: j.oh } }, [quadro]);
+        const frame = new VideoFrame(video);
+        r = await request({ quadro: frame, j: { x: j.x, y: j.y, w: j.w, h: j.h, ow: j.ow, oh: j.oh } }, [frame]);
         if (r.semCanvas) {
-          porQuadro = false;
+          viaFrame = false;
           r = null;
         }
       } catch {
-        porQuadro = false;
+        viaFrame = false;
       }
     }
-    if (!r && porBitmap) {
+    if (!r && viaBitmap) {
       try {
         const bitmap = await createImageBitmap(video, j.x, j.y, j.w, j.h, {
           resizeWidth: j.ow,
@@ -335,77 +335,77 @@ function leitorWorker(perfil: Perfil): Leitor | null {
         if (bitmap.width !== j.ow || bitmap.height !== j.oh) {
           // Navegador que ignora o tamanho pedido: o worker leria a imagem cheia.
           bitmap.close();
-          porBitmap = false;
+          viaBitmap = false;
         } else {
-          r = await pedir({ bitmap }, [bitmap]);
+          r = await request({ bitmap }, [bitmap]);
           if (r.semCanvas) {
-            porBitmap = false;
+            viaBitmap = false;
             r = null;
           }
         }
       } catch {
-        porBitmap = false;
+        viaBitmap = false;
       }
     }
-    if (!r) r = await porPixels(video, j);
+    if (!r) r = await viaPixels(video, j);
     const a = r.achado;
-    return a ? [{ texto: a.texto, cantos: a.cantos.map(p => paraVideo(j, p)) }] : [];
+    return a ? [{ texto: a.texto, cantos: a.cantos.map(p => toVideo(j, p)) }] : [];
   }
   return {
     nativo: false,
-    iniciar(video, aoAchar) {
-      const rvfc = rvfcDe(video);
-      const proximoQuadro = () =>
+    iniciar(video, onFound) {
+      const rvfc = rvfcOf(video);
+      const nextFrame = () =>
         new Promise<void>(r => {
           if (rvfc) rvfc(() => r());
           else timer = setTimeout(r, 33);
         });
-      const laco = async () => {
-        while (!parar) {
-          if (pausado || document.hidden) {
+      const loop = async () => {
+        while (!stopped) {
+          if (paused || document.hidden) {
             await new Promise<void>(r => {
-              acordar = r;
+              wake = r;
               timer = setTimeout(r, 500);
             });
             continue;
           }
-          await proximoQuadro();
-          if (parar || pausado) continue;
+          await nextFrame();
+          if (stopped || paused) continue;
           if (video.readyState < 2) continue;
           const t0 = performance.now();
           try {
-            aoAchar(await ler(video));
+            onFound(await read(video));
           } catch {
             /* quadro ruim */
           }
           const ms = performance.now() - t0;
-          orcamento.registrar(ms);
-          const folga = orcamento.espera(ms);
-          if (folga > 0 && !parar) await dormir(folga);
+          budget.registrar(ms);
+          const slack = budget.espera(ms);
+          if (slack > 0 && !stopped) await sleep(slack);
         }
       };
-      void laco();
+      void loop();
     },
     pausar(p) {
-      pausado = p;
+      paused = p;
       if (!p) {
-        acordar?.();
-        acordar = null;
+        wake?.();
+        wake = null;
       }
     },
     estatistica: () => null,
     fechar() {
-      parar = true;
+      stopped = true;
       clearTimeout(timer);
-      acordar?.();
+      wake?.();
       worker.terminate();
-      for (const r of espera.values()) r({ achado: null });
-      espera.clear();
+      for (const r of waiting.values()) r({ achado: null });
+      waiting.clear();
     },
   };
 }
 
 /** O leitor do aparelho (num worker, se der) ou o jsQR, com o ritmo do aparelho. */
-export async function criarLeitor(perfil: Perfil = perfilDo('medio')): Promise<Leitor | null> {
-  return (await leitorNativo(perfil)) ?? leitorWorker(perfil);
+export async function createScanner(profile: DeviceProfile = profileFor('medio')): Promise<Scanner | null> {
+  return (await nativeScanner(profile)) ?? jsqrWorkerScanner(profile);
 }

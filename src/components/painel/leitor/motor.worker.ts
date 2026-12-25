@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
-import type { Perfil } from './aparelho';
-import { aquecer, iniciarMotor, type Fonte, type NativoCtor } from './motor';
-import type { Quadro } from './recorte';
+import type { DeviceProfile } from './aparelho';
+import { warmUp, startEngine, type FrameSource, type NativeCtor } from './motor';
+import type { Frame } from './recorte';
 
 /**
  * O motor de leitura (motor.ts) fora da página. A página só manda cada
@@ -12,81 +12,81 @@ import type { Quadro } from './recorte';
  * Mensagens recebidas: `iniciar` ({ perfil }), `quadro` ({ quadro, movendo }), `pausar`, `parar`.
  * Enviadas: `pronto` ({ ok }), `achados`, `estatistica`, `baixar`, `focar`, `ampliar`.
  */
-type Entrada =
-  | { tipo: 'iniciar'; perfil?: Perfil }
+type Incoming =
+  | { tipo: 'iniciar'; perfil?: DeviceProfile }
   | { tipo: 'quadro'; quadro: VideoFrame; movendo: boolean }
   | { tipo: 'trilha'; quadros: ReadableStream<VideoFrame>; retrato: boolean }
   | { tipo: 'movendo'; movendo: boolean }
   | { tipo: 'pausar'; pausado: boolean }
   | { tipo: 'parar' };
 
-const eu = self as unknown as DedicatedWorkerGlobalScope;
+const scope = self as unknown as DedicatedWorkerGlobalScope;
 
-let atual: { q: Quadro; usos: number; trocado: boolean } | null = null;
+let current: { q: Frame; usos: number; trocado: boolean } | null = null;
 let n = 0;
-let movendo = false;
-let acordar: Array<() => void> = [];
-let motor: ReturnType<typeof iniciarMotor> | null = null;
+let moving = false;
+let wake: Array<() => void> = [];
+let engine: ReturnType<typeof startEngine> | null = null;
 let timerEst: ReturnType<typeof setInterval> | undefined;
 
-function soltarSeLivre(a: { q: Quadro; usos: number; trocado: boolean }) {
+function releaseIfFree(a: { q: Frame; usos: number; trocado: boolean }) {
   if (a.trocado && a.usos === 0) (a.q.img as VideoFrame).close();
 }
 
-const fonte: Fonte = {
-  atual: () => atual?.q ?? null,
-  esperar: () => new Promise<void>(r => acordar.push(r)),
+const source: FrameSource = {
+  atual: () => current?.q ?? null,
+  esperar: () => new Promise<void>(r => wake.push(r)),
   segurar(q) {
-    const a = atual && atual.q === q ? atual : null;
+    const a = current && current.q === q ? current : null;
     if (!a) return () => undefined;
     a.usos++;
     return () => {
       a.usos--;
-      soltarSeLivre(a);
+      releaseIfFree(a);
     };
   },
 };
 
-async function iniciar(perfil?: Perfil) {
-  const Ctor = (self as unknown as { BarcodeDetector?: NativoCtor }).BarcodeDetector;
+async function start(profile?: DeviceProfile) {
+  const Ctor = (self as unknown as { BarcodeDetector?: NativeCtor }).BarcodeDetector;
   try {
     if (!Ctor || typeof OffscreenCanvas === 'undefined') throw new Error('sem leitor');
-    const formatos = await Ctor.getSupportedFormats?.();
-    if (formatos && !formatos.includes('qr_code')) throw new Error('sem qr');
-    const leitores = await aquecer(Ctor, perfil?.leitores);
-    motor = iniciarMotor(
-      leitores,
-      fonte,
-      achados => {
-        if (achados.length) eu.postMessage({ tipo: 'achados', achados });
+    const formats = await Ctor.getSupportedFormats?.();
+    if (formats && !formats.includes('qr_code')) throw new Error('sem qr');
+    const detectors = await warmUp(Ctor, profile?.leitores);
+    engine = startEngine(
+      detectors,
+      source,
+      found => {
+        if (found.length) scope.postMessage({ tipo: 'achados', achados: found });
       },
       {
-        perfil,
-        movendo: () => movendo,
-        baixar: () => eu.postMessage({ tipo: 'baixar' }),
-        aoFocar: p => eu.postMessage({ tipo: 'focar', p }),
-        aoAmpliar: p => eu.postMessage({ tipo: 'ampliar', p }),
+        perfil: profile,
+        movendo: () => moving,
+        baixar: () => scope.postMessage({ tipo: 'baixar' }),
+        aoFocar: p => scope.postMessage({ tipo: 'focar', p }),
+        aoAmpliar: p => scope.postMessage({ tipo: 'ampliar', p }),
       },
     );
-    timerEst = setInterval(() => eu.postMessage({ tipo: 'estatistica', est: motor?.estatistica() }), 500);
-    eu.postMessage({ tipo: 'pronto', ok: true });
+    timerEst = setInterval(() => scope.postMessage({ tipo: 'estatistica', est: engine?.estatistica() }), 500);
+    scope.postMessage({ tipo: 'pronto', ok: true });
   } catch {
-    eu.postMessage({ tipo: 'pronto', ok: false });
+    scope.postMessage({ tipo: 'pronto', ok: false });
   }
 }
 
-function chegou(quadro: VideoFrame) {
-  if (atual) {
-    atual.trocado = true;
-    soltarSeLivre(atual);
+function arrived(frame: VideoFrame) {
+  if (current) {
+    current.trocado = true;
+    releaseIfFree(current);
   }
-  atual = { q: { img: quadro, w: quadro.displayWidth, h: quadro.displayHeight, n: ++n }, usos: 0, trocado: false };
-  const a = acordar;
-  acordar = [];
+  current = { q: { img: frame, w: frame.displayWidth, h: frame.displayHeight, n: ++n }, usos: 0, trocado: false };
+  const a = wake;
+  wake = [];
   for (const f of a) f();
 }
 
-let lendoTrilha: ReadableStreamDefaultReader<VideoFrame> | null = null;
+let trackReader: ReadableStreamDefaultReader<VideoFrame> | null = null;
 
 /**
  * Os quadros direto da câmera (MediaStreamTrackProcessor), sem passar pela
@@ -94,71 +94,71 @@ let lendoTrilha: ReadableStreamDefaultReader<VideoFrame> | null = null;
  * deitado quando a tela está em pé (o aparelho não girou): devolve para a
  * página mandar do jeito antigo.
  */
-async function lerTrilha(quadros: ReadableStream<VideoFrame>, retrato: boolean) {
-  const r = quadros.getReader();
-  lendoTrilha = r;
-  let primeiro = true;
+async function readTrack(frameStream: ReadableStream<VideoFrame>, portrait: boolean) {
+  const r = frameStream.getReader();
+  trackReader = r;
+  let first = true;
   try {
     for (;;) {
       const { value, done } = await r.read();
       if (done || !value) break;
-      if (lendoTrilha !== r) {
+      if (trackReader !== r) {
         value.close();
         break;
       }
-      if (primeiro) {
-        primeiro = false;
-        const giro = (value as VideoFrame & { rotation?: number }).rotation ?? 0;
-        if (giro !== 0 || value.displayHeight > value.displayWidth !== retrato) {
+      if (first) {
+        first = false;
+        const rotation = (value as VideoFrame & { rotation?: number }).rotation ?? 0;
+        if (rotation !== 0 || value.displayHeight > value.displayWidth !== portrait) {
           value.close();
-          eu.postMessage({ tipo: 'semTrilha' });
+          scope.postMessage({ tipo: 'semTrilha' });
           break;
         }
       }
-      chegou(value);
+      arrived(value);
     }
   } catch {
-    eu.postMessage({ tipo: 'semTrilha' });
+    scope.postMessage({ tipo: 'semTrilha' });
   } finally {
     r.cancel().catch(() => undefined);
-    if (lendoTrilha === r) lendoTrilha = null;
+    if (trackReader === r) trackReader = null;
   }
 }
 
-eu.onmessage = (e: MessageEvent<Entrada>) => {
+scope.onmessage = (e: MessageEvent<Incoming>) => {
   const m = e.data;
   if (m.tipo === 'iniciar') {
-    void iniciar(m.perfil);
+    void start(m.perfil);
     return;
   }
   if (m.tipo === 'pausar') {
-    motor?.pausar(m.pausado);
+    engine?.pausar(m.pausado);
     return;
   }
   if (m.tipo === 'quadro') {
-    movendo = m.movendo;
-    chegou(m.quadro);
+    moving = m.movendo;
+    arrived(m.quadro);
     return;
   }
   if (m.tipo === 'movendo') {
-    movendo = m.movendo;
+    moving = m.movendo;
     return;
   }
   if (m.tipo === 'trilha') {
-    void lerTrilha(m.quadros, m.retrato);
+    void readTrack(m.quadros, m.retrato);
     return;
   }
   if (m.tipo === 'parar') {
-    lendoTrilha = null;
-    motor?.parar();
-    motor = null;
+    trackReader = null;
+    engine?.parar();
+    engine = null;
     clearInterval(timerEst);
-    if (atual) {
-      atual.trocado = true;
-      soltarSeLivre(atual);
-      atual = null;
+    if (current) {
+      current.trocado = true;
+      releaseIfFree(current);
+      current = null;
     }
-    for (const f of acordar) f();
-    acordar = [];
+    for (const f of wake) f();
+    wake = [];
   }
 };

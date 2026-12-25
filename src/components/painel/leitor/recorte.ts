@@ -1,5 +1,5 @@
-import { MAPA_FS, MAPA_H, MAPA_W } from './atencao';
-import type { Janela } from './janelas';
+import { MAP_FS, MAP_H, MAP_W } from './atencao';
+import type { ScanWindow } from './janelas';
 
 /**
  * Tira de um quadro do vídeo a imagem de uma janela (recorte + escala) e,
@@ -15,18 +15,18 @@ import type { Janela } from './janelas';
  * de contraste do canvas 2D no lugar do realce.
  */
 /** Um quadro da câmera: o <video> (na página) ou um VideoFrame (no worker). `n` muda a cada quadro novo. */
-export interface Quadro {
+export interface Frame {
   img: HTMLVideoElement | VideoFrame;
   w: number;
   h: number;
   n: number;
 }
 
-export interface Recorte {
+export interface Cropper {
   /** A textura só sobe quando `q.n` muda; várias janelas do mesmo quadro saem dela. */
-  tirar(q: Quadro, j: Janela): Promise<ImageBitmap>;
+  tirar(q: Frame, j: ScanWindow): Promise<ImageBitmap>;
   /** Mapa de atenção do quadro (ver atencao.ts), MAPA_W x MAPA_H em RGBA; null sem GPU. */
-  mapa(q: Quadro): Uint8Array | null;
+  mapa(q: Frame): Uint8Array | null;
   fechar(): void;
 }
 
@@ -75,18 +75,18 @@ void main() {
   o = vec4(v, v, v, 1.);
 }`;
 
-type Tela = OffscreenCanvas | HTMLCanvasElement;
-function novaTela(): Tela {
+type Surface = OffscreenCanvas | HTMLCanvasElement;
+function newSurface(): Surface {
   return typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(2, 2) : document.createElement('canvas');
 }
-function bitmapDe(tela: Tela): Promise<ImageBitmap> {
-  if ('transferToImageBitmap' in tela) return Promise.resolve(tela.transferToImageBitmap());
-  return createImageBitmap(tela);
+function bitmapOf(canvas: Surface): Promise<ImageBitmap> {
+  if ('transferToImageBitmap' in canvas) return Promise.resolve(canvas.transferToImageBitmap());
+  return createImageBitmap(canvas);
 }
 
-function recorteGl(): Recorte | null {
-  const tela = novaTela();
-  const gl = tela.getContext('webgl2', {
+function glCropper(): Cropper | null {
+  const canvas = newSurface();
+  const gl = canvas.getContext('webgl2', {
     alpha: false,
     antialias: false,
     depth: false,
@@ -95,8 +95,8 @@ function recorteGl(): Recorte | null {
     powerPreference: 'high-performance',
   }) as WebGL2RenderingContext | null;
   if (!gl) return null;
-  const sh = (tipo: number, src: string) => {
-    const s = gl.createShader(tipo)!;
+  const sh = (kind: number, src: string) => {
+    const s = gl.createShader(kind)!;
     gl.shaderSource(s, src);
     gl.compileShader(s);
     return s;
@@ -121,13 +121,13 @@ function recorteGl(): Recorte | null {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   const uR = gl.getUniformLocation(prog, 'r');
   const uPx = gl.getUniformLocation(prog, 'px');
-  const uRealce = gl.getUniformLocation(prog, 'realce');
-  const uReduz = gl.getUniformLocation(prog, 'reduz');
-  let subiu = -1,
+  const uEnhance = gl.getUniformLocation(prog, 'realce');
+  const uReduce = gl.getUniformLocation(prog, 'reduz');
+  let uploaded = -1,
     tw = 0,
     th = 0;
-  const subir = (q: Quadro) => {
-    if (subiu === q.n && tw === q.w && th === q.h) return;
+  const upload = (q: Frame) => {
+    if (uploaded === q.n && tw === q.w && th === q.h) return;
     if (tw !== q.w || th !== q.h) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, q.img);
       tw = q.w;
@@ -135,64 +135,64 @@ function recorteGl(): Recorte | null {
     } else {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, q.img);
     }
-    subiu = q.n;
+    uploaded = q.n;
   };
 
   // Mapa de atenção: outro programa, desenhado numa textura pequena e lido de volta.
-  const progMapa = gl.createProgram()!;
-  gl.attachShader(progMapa, sh(gl.VERTEX_SHADER, VS));
-  gl.attachShader(progMapa, sh(gl.FRAGMENT_SHADER, MAPA_FS));
-  gl.linkProgram(progMapa);
-  const mapaOk = !!gl.getProgramParameter(progMapa, gl.LINK_STATUS);
-  const uCel = gl.getUniformLocation(progMapa, 'cel');
-  const uRM = gl.getUniformLocation(progMapa, 'r');
-  const texMapa = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texMapa);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MAPA_W, MAPA_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  const mapProgram = gl.createProgram()!;
+  gl.attachShader(mapProgram, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(mapProgram, sh(gl.FRAGMENT_SHADER, MAP_FS));
+  gl.linkProgram(mapProgram);
+  const mapOk = !!gl.getProgramParameter(mapProgram, gl.LINK_STATUS);
+  const uCell = gl.getUniformLocation(mapProgram, 'cel');
+  const uRM = gl.getUniformLocation(mapProgram, 'r');
+  const mapTexture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, mapTexture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MAP_W, MAP_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   const fbo = gl.createFramebuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texMapa, 0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, mapTexture, 0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.bindTexture(gl.TEXTURE_2D, tex);
-  const lidos = new Uint8Array(MAPA_W * MAPA_H * 4);
+  const readBuf = new Uint8Array(MAP_W * MAP_H * 4);
 
   return {
     mapa(q) {
-      if (!mapaOk || gl.isContextLost()) return null;
-      subir(q);
-      gl.useProgram(progMapa);
+      if (!mapOk || gl.isContextLost()) return null;
+      upload(q);
+      gl.useProgram(mapProgram);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-      gl.viewport(0, 0, MAPA_W, MAPA_H);
+      gl.viewport(0, 0, MAP_W, MAP_H);
       gl.uniform4f(uRM, 0, 0, 1, 1);
-      gl.uniform2f(uCel, 1 / MAPA_W, 1 / MAPA_H);
+      gl.uniform2f(uCell, 1 / MAP_W, 1 / MAP_H);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      gl.readPixels(0, 0, MAPA_W, MAPA_H, gl.RGBA, gl.UNSIGNED_BYTE, lidos);
+      gl.readPixels(0, 0, MAP_W, MAP_H, gl.RGBA, gl.UNSIGNED_BYTE, readBuf);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.useProgram(prog);
-      return lidos;
+      return readBuf;
     },
     async tirar(q, j) {
       if (gl.isContextLost()) throw new Error('gl perdido');
       const vw = q.w,
         vh = q.h;
-      subir(q);
-      if (tela.width !== j.ow) tela.width = j.ow;
-      if (tela.height !== j.oh) tela.height = j.oh;
+      upload(q);
+      if (canvas.width !== j.ow) canvas.width = j.ow;
+      if (canvas.height !== j.oh) canvas.height = j.oh;
       gl.viewport(0, 0, j.ow, j.oh);
       gl.uniform4f(uR, j.x / vw, j.y / vh, j.w / vw, j.h / vh);
       gl.uniform2f(uPx, j.w / vw / j.ow, j.h / vh / j.oh);
-      gl.uniform1f(uRealce, j.realce ? 1 : 0);
-      gl.uniform1f(uReduz, j.w / j.ow);
+      gl.uniform1f(uEnhance, j.realce ? 1 : 0);
+      gl.uniform1f(uReduce, j.w / j.ow);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      return bitmapDe(tela);
+      return bitmapOf(canvas);
     },
     fechar() {
       gl.deleteTexture(tex);
-      gl.deleteTexture(texMapa);
+      gl.deleteTexture(mapTexture);
       gl.deleteFramebuffer(fbo);
-      gl.deleteProgram(progMapa);
+      gl.deleteProgram(mapProgram);
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
       (gl.getExtension('WEBGL_lose_context') as { loseContext(): void } | null)?.loseContext();
@@ -200,9 +200,9 @@ function recorteGl(): Recorte | null {
   };
 }
 
-export function recorte2d(): Recorte {
-  const tela = novaTela();
-  const ctx = tela.getContext('2d') as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null;
+export function recorte2d(): Cropper {
+  const canvas = newSurface();
+  const ctx = canvas.getContext('2d') as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null;
   return {
     async tirar(q, j) {
       if (!j.realce || !ctx) {
@@ -212,11 +212,11 @@ export function recorte2d(): Recorte {
           resizeQuality: 'medium',
         });
       }
-      if (tela.width !== j.ow) tela.width = j.ow;
-      if (tela.height !== j.oh) tela.height = j.oh;
+      if (canvas.width !== j.ow) canvas.width = j.ow;
+      if (canvas.height !== j.oh) canvas.height = j.oh;
       ctx.filter = 'grayscale(1) contrast(1.8)';
       ctx.drawImage(q.img, j.x, j.y, j.w, j.h, 0, 0, j.ow, j.oh);
-      return bitmapDe(tela);
+      return bitmapOf(canvas);
     },
     mapa: () => null,
     fechar() {
@@ -225,9 +225,9 @@ export function recorte2d(): Recorte {
   };
 }
 
-export function criarRecorte(): Recorte {
+export function createCropper(): Cropper {
   try {
-    return recorteGl() ?? recorte2d();
+    return glCropper() ?? recorte2d();
   } catch {
     return recorte2d();
   }

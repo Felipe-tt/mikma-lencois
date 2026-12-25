@@ -11,10 +11,10 @@
  * - depois, o tempo de cada leitura manda (Orcamento): se ela demora, a
  *   próxima espera mais; se continua lenta, a câmera desce um degrau.
  */
-export type Nivel = 'fraco' | 'medio' | 'forte';
+export type DeviceTier = 'fraco' | 'medio' | 'forte';
 
-export interface Perfil {
-  nivel: Nivel;
+export interface DeviceProfile {
+  nivel: DeviceTier;
   /** Resolução pedida à câmera (4:3, o formato do sensor). */
   camera: { w: number; h: number };
   /** Leitores do aparelho em paralelo, no máximo (o motor prova se o segundo ajuda). */
@@ -32,19 +32,19 @@ export interface Perfil {
 }
 
 /** Degraus de resolução da câmera, do maior ao menor. */
-export const DEGRAUS: ReadonlyArray<{ w: number; h: number }> = [
+export const STEPS: ReadonlyArray<{ w: number; h: number }> = [
   { w: 1920, h: 1440 },
   { w: 1280, h: 960 },
   { w: 960, h: 720 },
 ];
 
-const PERFIS: Record<Nivel, Omit<Perfil, 'nivel'>> = {
-  forte: { camera: DEGRAUS[0], leitores: 2, ocupacao: 0.9, maxPorS: 40, mapaMs: 120, dpr: 2, fpsCena: 60 },
-  medio: { camera: DEGRAUS[1], leitores: 2, ocupacao: 0.6, maxPorS: 16, mapaMs: 180, dpr: 2, fpsCena: 60 },
-  fraco: { camera: DEGRAUS[2], leitores: 1, ocupacao: 0.4, maxPorS: 8, mapaMs: 300, dpr: 1.5, fpsCena: 30 },
+const PROFILES: Record<DeviceTier, Omit<DeviceProfile, 'nivel'>> = {
+  forte: { camera: STEPS[0], leitores: 2, ocupacao: 0.9, maxPorS: 40, mapaMs: 120, dpr: 2, fpsCena: 60 },
+  medio: { camera: STEPS[1], leitores: 2, ocupacao: 0.6, maxPorS: 16, mapaMs: 180, dpr: 2, fpsCena: 60 },
+  fraco: { camera: STEPS[2], leitores: 1, ocupacao: 0.4, maxPorS: 8, mapaMs: 300, dpr: 1.5, fpsCena: 30 },
 };
 
-interface Pistas {
+interface Hints {
   hardwareConcurrency?: number;
   deviceMemory?: number;
 }
@@ -54,22 +54,22 @@ interface Pistas {
  * Celular barato também tem 8 núcleos, então a memória pesa mais. Sem
  * pista nenhuma (iPhone, Firefox), fica no médio.
  */
-export function nivelDoAparelho(p: Pistas = typeof navigator !== 'undefined' ? (navigator as Pistas) : {}): Nivel {
-  const nucleos = p.hardwareConcurrency;
-  const memoria = p.deviceMemory;
-  if ((memoria !== undefined && memoria <= 2) || (nucleos !== undefined && nucleos <= 4)) return 'fraco';
-  if (memoria === undefined || memoria <= 4) return 'medio';
+export function deviceTier(p: Hints = typeof navigator !== 'undefined' ? (navigator as Hints) : {}): DeviceTier {
+  const cores = p.hardwareConcurrency;
+  const memory = p.deviceMemory;
+  if ((memory !== undefined && memory <= 2) || (cores !== undefined && cores <= 4)) return 'fraco';
+  if (memory === undefined || memory <= 4) return 'medio';
   return 'forte';
 }
 
-export function perfilDo(nivel: Nivel): Perfil {
-  return { nivel, ...PERFIS[nivel] };
+export function profileFor(tier: DeviceTier): DeviceProfile {
+  return { nivel: tier, ...PROFILES[tier] };
 }
 
 /** Próximo degrau de resolução abaixo do quadro atual (null: já está no menor). */
-export function degrauAbaixo(w: number, h: number): { w: number; h: number } | null {
-  const maior = Math.max(w, h);
-  return DEGRAUS.find(d => d.w < maior - 8) ?? null;
+export function stepBelow(w: number, h: number): { w: number; h: number } | null {
+  const longest = Math.max(w, h);
+  return STEPS.find(d => d.w < longest - 8) ?? null;
 }
 
 /**
@@ -78,11 +78,11 @@ export function degrauAbaixo(w: number, h: number): { w: number; h: number } | n
  * o leitor não ocupar mais que `ocupacao` do tempo. Leitura lenta espaça a
  * próxima sozinha; leitura rápida quase não espera.
  */
-export class Orcamento {
+export class Budget {
   private media = 0;
   constructor(
-    private ocupacao: number,
-    private maxPorS: number,
+    private occupancy: number,
+    private maxPerSecond: number,
   ) {}
 
   registrar(ms: number) {
@@ -95,11 +95,11 @@ export class Orcamento {
   }
 
   /** Espera (ms) depois de uma leitura que levou `ms`; `paralelos`: leitores lendo juntos (dividem o `maxPorS`). */
-  espera(ms: number, paralelos = 1): number {
-    const porTaxa = (paralelos * 1000) / this.maxPorS - ms;
-    const porOcupacao = this.ocupacao >= 1 ? 0 : Math.max(ms, this.media) * (1 / this.ocupacao - 1);
-    return Math.max(0, Math.round(Math.max(porTaxa, porOcupacao)));
+  espera(ms: number, parallel = 1): number {
+    const byRate = (parallel * 1000) / this.maxPerSecond - ms;
+    const byOccupancy = this.occupancy >= 1 ? 0 : Math.max(ms, this.media) * (1 / this.occupancy - 1);
+    return Math.max(0, Math.round(Math.max(byRate, byOccupancy)));
   }
 }
 
-export const dormir = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
+export const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));

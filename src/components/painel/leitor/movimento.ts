@@ -3,20 +3,20 @@
  * sai borrado e não vale gastar as janelas caras nele. Fica "mexendo" até
  * 150 ms depois de parar, o tempo da câmera estabilizar.
  */
-const LIMITE_GRAUS_S = 70;
-const SEGURA_MS = 150;
+const LIMIT_DEG_S = 70;
+const HOLD_MS = 150;
 
-export function vigiarMovimento(): { movendo(): boolean; parar(): void } {
-  let ate = 0;
-  const aoMexer = (e: DeviceMotionEvent) => {
+export function watchMotion(): { movendo(): boolean; parar(): void } {
+  let until = 0;
+  const onMotion = (e: DeviceMotionEvent) => {
     const r = e.rotationRate;
     if (!r) return;
     const v = Math.hypot(r.alpha ?? 0, r.beta ?? 0, r.gamma ?? 0);
-    if (v > LIMITE_GRAUS_S) ate = e.timeStamp + SEGURA_MS;
+    if (v > LIMIT_DEG_S) until = e.timeStamp + HOLD_MS;
   };
-  if (typeof window !== 'undefined' && 'DeviceMotionEvent' in window) window.addEventListener('devicemotion', aoMexer);
+  if (typeof window !== 'undefined' && 'DeviceMotionEvent' in window) window.addEventListener('devicemotion', onMotion);
   return {
-    movendo: () => performance.now() < ate,
-    parar: () => window.removeEventListener('devicemotion', aoMexer),
+    movendo: () => performance.now() < until,
+    parar: () => window.removeEventListener('devicemotion', onMotion),
   };
 }
