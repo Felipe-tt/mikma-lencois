@@ -19,7 +19,14 @@ export function AddedModal({ f }: { f: BuyBoxModel }) {
     closeAdded,
     added,
     shownCartCount,
+    pixDiscountThresholdCents,
+    pixDiscountPct,
   } = f;
+  // O preço do carrinho é o do PIX; a página mostrou o do cartão em destaque.
+  // Sem dizer qual é, o valor parecia ter mudado ao adicionar. Com o desconto
+  // extra do PIX alcançado o valor final é outro: aí fica sem rótulo.
+  const pixExtra = pixDiscountPct > 0 && pixDiscountThresholdCents > 0;
+  const isPixPrice = !pixExtra || product.price * addedQty < pixDiscountThresholdCents;
   return (
     <>
       {/* ── Modal: item adicionado ── */}
@@ -79,6 +86,7 @@ export function AddedModal({ f }: { f: BuyBoxModel }) {
                     {note && <p className="mt-0.5 truncate text-[12px] text-mid">{note}</p>}
                     <p className="tabular-nums mt-1 text-[12.5px] text-ink">
                       {addedQty} × {formatCurrency(product.price)}
+                      {isPixPrice && <span className="text-mid"> no PIX</span>}
                     </p>
                   </div>
                 </div>

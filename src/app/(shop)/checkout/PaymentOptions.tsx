@@ -47,7 +47,7 @@ export function PaymentOptions({ f }: { f: CheckoutModel }) {
     <>
       {/* Pagamento */}
       <div>
-        <p className="mb-3 text-xs font-bold tracking-[0.05em] text-mid uppercase">Forma de pagamento</p>
+        <p className="mb-3 text-[13px] font-semibold text-ink">Forma de pagamento</p>
         <div
           role="radiogroup"
           aria-label="Forma de pagamento"

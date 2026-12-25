@@ -1,3 +1,4 @@
+import { WhatsAppInline } from '@/components/contact/WhatsApp';
 import { estimatedDate } from '@/lib/shipping/deliveryDate';
 import { formatCurrency } from '@/lib/utils/format';
 
@@ -22,7 +23,7 @@ export function ShippingOptions({ f }: { f: CheckoutModel }) {
     <>
       {/* Opções de frete */}
       <div>
-        <p className="mb-3 text-xs font-bold tracking-[0.05em] text-mid uppercase">Opção de entrega</p>
+        <p className="mb-3 text-[13px] font-semibold text-ink">Opção de entrega</p>
         {shippingLoading ? (
           // Mesmo tamanho da lista que vem (três opções, em geral):
           // antes era uma linha só e o pagamento pulava para baixo.
@@ -95,7 +96,7 @@ export function ShippingOptions({ f }: { f: CheckoutModel }) {
                       <span className="text-[13px] font-semibold text-ink">{opt.label}</span>
                       {opt.tag && opt.tag !== 'local' && (
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-[0.06em] whitespace-nowrap uppercase ${TAG[opt.tag]?.cls}`}
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${TAG[opt.tag]?.cls}`}
                         >
                           {TAG[opt.tag]?.label}
                         </span>
@@ -122,7 +123,21 @@ export function ShippingOptions({ f }: { f: CheckoutModel }) {
             })}
           </div>
         ) : step === 3 ? (
-          <p className="text-sm text-faint">Nenhuma opção de entrega disponível para o CEP informado.</p>
+          // Sem opção: diz o que fazer em vez de parar aqui.
+          <div className="border border-mist rounded-2xl px-4 py-3.5 text-[13px] leading-relaxed text-mid">
+            <p className="font-semibold text-ink">
+              Não achamos entrega para o CEP <span className="whitespace-nowrap">{addr.cep}</span>.
+            </p>
+            <p className="mt-1">
+              Confira o CEP no endereço acima (toque em Editar). Se estiver certo, fale com a gente que combinamos a
+              entrega.
+            </p>
+            <WhatsAppInline
+              label="Combinar pelo WhatsApp"
+              className="mt-2.5 text-[13px] font-semibold text-ink"
+              message={`Olá! Estou comprando no site da Mikma e não apareceu entrega para o CEP ${addr.cep}.`}
+            />
+          </div>
         ) : null}
       </div>
     </>
