@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { MAPA_H, MAPA_W, focosDoMapa, nitidez } from './atencao';
 
 function mapa(quentes: Array<[number, number, number?]>, g = 0) {

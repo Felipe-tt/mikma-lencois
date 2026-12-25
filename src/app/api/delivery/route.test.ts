@@ -1,5 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { adminAuth } from '@/lib/firebase/admin';
+import { uberDirectConfigured, uberQuote, uberCreateDelivery, uberCancelDelivery } from '@/lib/uber-direct';
+
+import { POST, DELETE } from './route';
 
 // ── Firestore em memória (mesmo padrão do teste de update-status) ──────────
 const orders: Record<string, Record<string, unknown>> = {};
@@ -127,10 +132,6 @@ vi.mock('@/lib/uber-direct', () => ({
   uberCreateRejectedStatus: () => null,
   uberErrorMessage: (e: unknown) => String(e),
 }));
-
-import { adminAuth } from '@/lib/firebase/admin';
-import { uberDirectConfigured, uberQuote, uberCreateDelivery, uberCancelDelivery } from '@/lib/uber-direct';
-import { POST, DELETE } from './route';
 
 function req(method: 'POST' | 'DELETE', body: unknown, token = 'valid-token') {
   return new NextRequest('https://mikma.com.br/api/delivery', {

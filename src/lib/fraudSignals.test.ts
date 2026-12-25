@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { assessRisk, computeFraudSignals, isDisposableEmail, normalizeAddressKey, RISK_HIGH } from './fraudSignals';
+
 import type { Address } from '@/types';
+
+import { assessRisk, computeFraudSignals, isDisposableEmail, normalizeAddressKey, RISK_HIGH } from './fraudSignals';
 
 const addr = (overrides: Partial<Address> = {}): Address => ({
   cep: '89050-000',
@@ -150,8 +152,9 @@ describe('assessRisk', () => {
     expect(r.level).toBe('alto');
     expect(r.score).toBeGreaterThanOrEqual(RISK_HIGH);
     const reasons = r.signals.map(s => s.reason).join(' | ');
-    for (const p of [/Mesmo endereço/, /cartões recusados/, /Conta criada minutos antes/, /temporário/])
+    for (const p of [/Mesmo endereço/, /cartões recusados/, /Conta criada minutos antes/, /temporário/]) {
       expect(reasons).toMatch(p);
+    }
   });
 
   it('conta nova ou convidado só contam em compra de valor alto, e retirada não conta conta nova', () => {

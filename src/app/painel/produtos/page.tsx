@@ -1,28 +1,33 @@
 'use client';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { IconAlert, IconSearch, IconProducts } from '@/components/ui/Icon';
-
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
 import { collection, query, orderBy, onSnapshot, doc, getDoc } from 'firebase/firestore';
-import { auth } from '@/lib/firebase/client';
-import { db } from '@/lib/firebase/db';
-import type { Product } from '@/types';
-import { formatCurrency } from '@/lib/utils/format';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { readDraftName } from '@/lib/productDraft';
-import { useClientValue } from '@/lib/hooks/useClientOnly';
-import { CATEGORIES, SIZES, SIZE_LABEL } from '@/lib/productOptions';
-import { siteRuleFrom, type SitePriceRule } from '@/lib/sitePrice';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
+import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { BulkEditModal } from '@/components/seller/BulkEditModal';
 import { Checkbox } from '@/components/ui/Checkbox';
-import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconAlert, IconSearch, IconProducts } from '@/components/ui/Icon';
+import { auth } from '@/lib/firebase/client';
+import { db } from '@/lib/firebase/db';
+import { useClientValue } from '@/lib/hooks/useClientOnly';
+import { readDraftName } from '@/lib/productDraft';
+import { CATEGORIES, SIZES, SIZE_LABEL } from '@/lib/productOptions';
+import { siteRuleFrom, type SitePriceRule } from '@/lib/sitePrice';
+import { formatCurrency } from '@/lib/utils/format';
+import type { Product } from '@/types';
 
 // Onde a lista estava ao abrir um produto: na volta do "Editar", a tela
 // continua no mesmo ponto (antes voltava para o topo), com a mesma busca.
 const RETURN_KEY = 'painel-produtos-volta';
-type ReturnState = { y: number; search: string; cat: string; size: string };
+interface ReturnState {
+  y: number;
+  search: string;
+  cat: string;
+  size: string;
+}
 
 function readReturn(): ReturnState | null {
   try {
@@ -241,16 +246,17 @@ export default function PainelProdutosPage() {
     });
   }
 
-  if (loadError)
+  if (loadError) {
     return (
       <div className="mx-auto max-w-6xl">
         <PanelErrorState onRetry={() => window.location.reload()} />
       </div>
     );
+  }
 
   // Mesmo desenho da tela pronta (texto, busca, botões, filtros e linhas),
   // para nada pular quando a lista chega.
-  if (loading)
+  if (loading) {
     return (
       <div className="mx-auto max-w-6xl" aria-busy="true" aria-label="Carregando produtos">
         <div className="mb-6">
@@ -287,6 +293,7 @@ export default function PainelProdutosPage() {
         </div>
       </div>
     );
+  }
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -487,7 +494,7 @@ export default function PainelProdutosPage() {
           {/* Header */}
           <div className="border-mist hidden grid-cols-[20px_44px_minmax(0,1fr)_96px_88px_88px_auto] gap-4 border-b bg-warm px-4 py-3 lg:grid">
             <span aria-hidden="true" />
-            <span className="text-[13px] font-bold text-faint sm:text-[12px]"></span>
+            <span className="text-[13px] font-bold text-faint sm:text-[12px]" />
             <span className="text-[13px] font-bold text-faint sm:text-[12px]">Produto</span>
             <span className="text-[13px] font-bold text-faint sm:text-[12px]">Categoria</span>
             <span className="text-right text-[13px] font-bold text-faint sm:text-[12px]">Preço</span>

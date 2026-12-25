@@ -25,7 +25,7 @@ export function saldoDaTroca(devolvidosCents: number, novosCents: number, freteC
   return novosCents - devolvidosCents + freteCents;
 }
 
-const somaItens = (items: { unitPrice: number; quantity: number }[]) =>
+const somaItens = (items: Array<{ unitPrice: number; quantity: number }>) =>
   items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
 
 /** Confere as peças novas no catálogo (ativas, variante existe) e monta os itens do pedido. */
@@ -120,7 +120,7 @@ interface CalculoTroca {
 interface PedidoDaTroca {
   address?: { cep?: string } | null;
   delivery?: { carrier?: string | null; priceCents?: number | null } | null;
-  items?: { unitPrice: number; quantity: number }[];
+  items?: Array<{ unitPrice: number; quantity: number }>;
   productsCents?: number;
   discountCents?: number;
   totalCents?: number;
@@ -177,9 +177,9 @@ async function comCreditoDaTroca(order: PedidoDaTroca): Promise<PedidoDaTroca> {
     adminDb.collection('orders').doc(t.origemOrderId).get(),
   ]);
   const o = origem.data() as PedidoDaTroca | undefined;
-  const r = ret.data() as { items?: { sku: string; quantity: number }[]; saldoCents?: number } | undefined;
+  const r = ret.data() as { items?: Array<{ sku: string; quantity: number }>; saldoCents?: number } | undefined;
   if (!o || !r?.items) return order;
-  const precos = (o.items ?? []) as { sku?: string; unitPrice: number }[];
+  const precos = (o.items ?? []) as Array<{ sku?: string; unitPrice: number }>;
   const devolvidosCents = r.items.reduce(
     (s, i) => s + (precos.find(b => b.sku === i.sku)?.unitPrice ?? 0) * i.quantity,
     0,
@@ -190,7 +190,7 @@ async function comCreditoDaTroca(order: PedidoDaTroca): Promise<PedidoDaTroca> {
 /** Tudo da peça nova de uma vez: itens, frete e saldo. */
 export async function calcularTroca(
   order: PedidoDaTroca,
-  devolvidos: { unitPrice: number; quantity: number }[],
+  devolvidos: Array<{ unitPrice: number; quantity: number }>,
   escolhidos: NovoEscolhido[],
   defeito: boolean,
   settings: StoreSettings,
@@ -205,8 +205,9 @@ export async function calcularTroca(
     r.pesoKg,
     settings,
   );
-  if (!frete)
+  if (!frete) {
     return { ok: false, error: 'Não conseguimos calcular o frete do novo envio agora. Tente de novo em instantes.' };
+  }
   const freteCents = defeito ? 0 : frete.priceCents;
   const devolvidosCents = somaItens(devolvidos);
   let saldoCents = saldoDaTroca(devolvidosCents, novosCents, freteCents);

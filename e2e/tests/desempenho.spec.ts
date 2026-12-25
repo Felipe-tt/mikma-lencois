@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+
 import { prepare } from './helpers';
 
 /**
@@ -47,7 +48,7 @@ async function measure(page: Page, path: string) {
       for (const e of l.getEntries()) w.__lcp = e.startTime;
     }).observe({ type: 'largest-contentful-paint', buffered: true });
     new PerformanceObserver(l => {
-      for (const e of l.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
+      for (const e of l.getEntries() as Array<PerformanceEntry & { value: number; hadRecentInput: boolean }>) {
         if (!e.hadRecentInput) w.__cls += e.value;
       }
     }).observe({ type: 'layout-shift', buffered: true });

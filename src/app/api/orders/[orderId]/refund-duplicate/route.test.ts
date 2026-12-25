@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -8,8 +10,6 @@ const refundCharge = vi.fn(async (..._a: unknown[]): Promise<RefundResult> => ({
 vi.mock('@/lib/abacatepayApi', () => ({ refundCharge }));
 const notifyDuplicateRefunded = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyDuplicateRefunded }));
-
-import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 const refund = (body: unknown = { chargeId: 'pix_dup' }, token: string | null = 'vendedor') =>

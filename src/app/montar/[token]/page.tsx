@@ -1,26 +1,27 @@
 'use client';
-import Image from 'next/image';
-import { MontarSkeleton } from '@/components/cart/MontarSkeleton';
-import { use, useEffect, useMemo, useState } from 'react';
 import { doc, getDoc, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
-import { formatCurrency } from '@/lib/utils/format';
-import { variantLabel } from '@/lib/variantLabel';
-import { lineKey, restoreOp, VIEWER_TTL_MS } from '@/lib/sharedCart';
-import { lineAvailable } from '@/lib/cartLine';
-import type { Cart, CartItem, Product } from '@/types';
+import Image from 'next/image';
+import { use, useEffect, useMemo, useState } from 'react';
+
+import { MontarSkeleton } from '@/components/cart/MontarSkeleton';
+import { Avatar, ChatBox, LikeButton, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
 import { ProductSheet } from '@/components/cart/ProductSheet';
-import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
 import { SwapNote } from '@/components/cart/SwapNote';
+import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
+import { Toast } from '@/components/ui/Toast';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { lineAvailable } from '@/lib/cartLine';
+import { loadCatalog } from '@/lib/catalogClient';
+import { db } from '@/lib/firebase/db';
 import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
 import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/packageContents';
-import { withStoreDefaults } from '@/lib/store-settings';
-import { Avatar, ChatBox, LikeButton, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { foldText } from '@/lib/text';
 import { fetchPublicSettings } from '@/lib/publicSettings';
-import { loadCatalog } from '@/lib/catalogClient';
-import { Toast } from '@/components/ui/Toast';
+import { lineKey, restoreOp, VIEWER_TTL_MS } from '@/lib/sharedCart';
+import { withStoreDefaults } from '@/lib/store-settings';
+import { foldText } from '@/lib/text';
+import { formatCurrency } from '@/lib/utils/format';
+import { variantLabel } from '@/lib/variantLabel';
+import type { Cart, CartItem, Product } from '@/types';
 
 type Status = 'loading' | 'ok' | 'off';
 type Tab = 'produtos' | 'carrinho' | 'recados';
@@ -327,47 +328,45 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
   }
 
   const header = (
-    <>
-      <header className="border-mist bg-paper shrink-0 border-b">
-        <div className="flex h-14 items-center gap-3 px-4 md:px-6">
-          <Image
-            src="/logo-clay.png"
-            alt="Mikma Lençóis"
-            width={76}
-            height={28}
-            className="h-7 w-auto shrink-0"
-            priority
-          />
-          {live && (
-            <>
-              <span className="h-6 w-px shrink-0 bg-mist" aria-hidden="true" />
-              <div className="min-w-0 flex-1 leading-tight">
-                <p className="text-[10px] font-bold tracking-[0.18em] whitespace-nowrap text-faint uppercase">
-                  Montando junto
-                </p>
-                <h1 className="font-display truncate text-[17px] text-ink">
-                  {owner ? `Carrinho de ${owner}` : 'Carrinho compartilhado'}
-                </h1>
-              </div>
-              <span className="shrink-0">
-                <OnlineStack people={online} max={2} />
+    <header className="border-mist bg-paper shrink-0 border-b">
+      <div className="flex h-14 items-center gap-3 px-4 md:px-6">
+        <Image
+          src="/logo-clay.png"
+          alt="Mikma Lençóis"
+          width={76}
+          height={28}
+          className="h-7 w-auto shrink-0"
+          priority
+        />
+        {live && (
+          <>
+            <span className="h-6 w-px shrink-0 bg-mist" aria-hidden="true" />
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="text-[10px] font-bold tracking-[0.18em] whitespace-nowrap text-faint uppercase">
+                Montando junto
+              </p>
+              <h1 className="font-display truncate text-[17px] text-ink">
+                {owner ? `Carrinho de ${owner}` : 'Carrinho compartilhado'}
+              </h1>
+            </div>
+            <span className="shrink-0">
+              <OnlineStack people={online} max={2} />
+            </span>
+            <span className="hidden shrink-0 items-center gap-1.5 text-[11px] font-semibold text-mid sm:inline-flex">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-60" />
+                <span className="relative h-2 w-2 rounded-full bg-emerald-500" />
               </span>
-              <span className="hidden shrink-0 items-center gap-1.5 text-[11px] font-semibold text-mid sm:inline-flex">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-60" />
-                  <span className="relative h-2 w-2 rounded-full bg-emerald-500" />
-                </span>
-                Ao vivo
-              </span>
-            </>
-          )}
-        </div>
-      </header>
-    </>
+              Ao vivo
+            </span>
+          </>
+        )}
+      </div>
+    </header>
   );
 
   if (status === 'loading') return <MontarSkeleton />;
-  if (status === 'off')
+  if (status === 'off') {
     return (
       <>
         {header}
@@ -379,9 +378,10 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
         </div>
       </>
     );
+  }
 
   // Pedido pago: o link fica só com a confirmação.
-  if (share?.paidAt)
+  if (share?.paidAt) {
     return (
       <>
         {header}
@@ -422,10 +422,11 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
         </div>
       </>
     );
+  }
 
   // Porta de entrada: antes de ver o carrinho, a pessoa diz o nome. Tudo
   // que ela fizer nesta sessão (histórico, "por Ana", online) usa esse nome.
-  if (!name)
+  if (!name) {
     return (
       <>
         {header}
@@ -490,6 +491,7 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
         </div>
       </>
     );
+  }
 
   const tabBtn = (t: Tab, label: string, badge?: number) => (
     <button
@@ -799,8 +801,9 @@ export default function MontarJuntoPage({ params }: { params: Promise<{ token: s
                       setPicking(p);
                       return;
                     }
-                    if (await send(`quick:${p.id}`, { op: 'add', productId: p.id, variantId: p.variants[0].id }))
+                    if (await send(`quick:${p.id}`, { op: 'add', productId: p.id, variantId: p.variants[0].id })) {
                       setJustAdded(p.id);
+                    }
                   }}
                   aria-label={p.variants.length === 1 ? `Adicionar ${p.name}` : `Escolher opção de ${p.name}`}
                   className={`absolute top-1.5 right-1.5 flex h-11 w-11 items-center justify-center rounded-full shadow-sm transition-colors disabled:opacity-50 ${justAdded === p.id ? 'bg-clay text-paper' : 'bg-paper/95 text-ink hover:bg-ink hover:text-paper'}`}

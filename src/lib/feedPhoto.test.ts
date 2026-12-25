@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { feedPhoto, fetchFeedPhoto, isFeedPhotoUrl } from './feedPhoto';
 
 describe('feedPhoto', () => {
@@ -43,8 +44,9 @@ describe('fetchFeedPhoto', () => {
       'https://firebasestorage.googleapis.com/v0/b/outro-bucket/o/a.webp',
       'https://evil.example/a.jpg',
       'nada',
-    ])
+    ]) {
       expect(isFeedPhotoUrl(bad), bad).toBe(false);
+    }
   });
 
   it('não busca endereço fora da lista', async () => {

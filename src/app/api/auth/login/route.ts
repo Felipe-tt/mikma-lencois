@@ -1,24 +1,26 @@
-import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
-import { checkRecaptchaScore } from '@/lib/recaptcha';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+
+import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
+import { checkAccountByEmail } from '@/lib/auth/authStamp';
+import { hashTicket, issueLoginTicket } from '@/lib/auth/loginTicket';
+import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
 import { generateActionToken } from '@/lib/auth-token';
+import { readJson } from '@/lib/body';
 import { sendEmail } from '@/lib/email';
 import { loginChallengeEmail, type LoginChallengeInfo } from '@/lib/email/loginChallengeEmail';
-import { deviceLabel } from '@/lib/passkeys';
-import { passwordLeaked } from '@/lib/leakedCredentials';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { HONEY_LOGIN_EMAILS, triggerHoneytoken } from '@/lib/honeytoken';
-import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
-import { hashTicket, issueLoginTicket } from '@/lib/auth/loginTicket';
-import { checkAccountByEmail } from '@/lib/auth/authStamp';
-import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
+import { passwordLeaked } from '@/lib/leakedCredentials';
+import { deviceLabel } from '@/lib/passkeys';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { checkRecaptchaScore } from '@/lib/recaptcha';
+import { requestCountry, requestPlace } from '@/lib/requestPlace';
+import { getClientIp, tooManyRequests } from '@/lib/security';
 import { DEVICE_COOKIE } from '@/lib/staffDevices';
 import { unusualLoginPlace } from '@/lib/userDevices';
-import { requestCountry, requestPlace } from '@/lib/requestPlace';
-import { readJson } from '@/lib/body';
 
 const schema = z.object({
   email: z.string().email().max(256),
@@ -58,8 +60,9 @@ export async function POST(req: NextRequest) {
     // de outra (8 tentativas erradas com o e-mail dela). O limite por IP
     // acima continua segurando força bruta.
     const emailKey = `login:email:${ip}:${emailLower}`;
-    if (!(await rateLimit(emailKey, 8, 15 * 60 * 1000)))
+    if (!(await rateLimit(emailKey, 8, 15 * 60 * 1000))) {
       return tooManyRequests(rateLimitRetryAfter(emailKey), 'Muitas tentativas.');
+    }
 
     let outcome = await checkRecaptchaScore(recaptchaToken, 'login');
     // Senha que já apareceu em vazamento público (a Cloudflare compara e
@@ -81,8 +84,9 @@ export async function POST(req: NextRequest) {
     const check = await checkPasswordServerSide(emailLower, password);
     // Mesma mensagem genérica de sempre: não revela se foi a senha ou o e-mail.
     // Conta desativada também: antes caía em 'unavailable' e recebia ok:true.
-    if (check === 'wrong' || check === 'disabled')
+    if (check === 'wrong' || check === 'disabled') {
       return NextResponse.json({ error: 'E-mail ou senha incorretos.' }, { status: 400 });
+    }
     if (check === 'unavailable') {
       if (outcome === 'challenge') {
         return NextResponse.json(
@@ -140,11 +144,12 @@ export async function POST(req: NextRequest) {
     // senha trocada fora do site. A senha já foi conferida, então o e-mail
     // só sai para a dona da conta, nunca para quem errou o endereço.
     const challengeKey = `login-challenge:email:${emailLower}`;
-    if (!(await rateLimit(challengeKey, 3, 15 * 60 * 1000)))
+    if (!(await rateLimit(challengeKey, 3, 15 * 60 * 1000))) {
       return tooManyRequests(
         rateLimitRetryAfter(challengeKey),
         'Muitas tentativas de confirmação. Aguarde alguns minutos.',
       );
+    }
 
     const token = generateActionToken();
     // Id do desafio: só esta aba recebe. Consulta o andamento com ele e, depois

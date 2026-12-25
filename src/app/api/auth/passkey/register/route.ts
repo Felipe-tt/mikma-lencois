@@ -1,13 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getClientIp, verifyAuth, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { listPasskeys, PasskeyError, registerPasskey, registrationOptions } from '@/lib/passkeys';
-import { hasSecondFactor, type MfaClaims } from '@/lib/staffMfa';
-import { notifyPasskeyAdded } from '@/lib/staffDevices';
-import { adminDb } from '@/lib/firebase/admin';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
-import { requestPlace } from '@/lib/requestPlace';
 import { readJson } from '@/lib/body';
+import { adminDb } from '@/lib/firebase/admin';
+import { listPasskeys, PasskeyError, registerPasskey, registrationOptions } from '@/lib/passkeys';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { requestPlace } from '@/lib/requestPlace';
+import { getClientIp, verifyAuth, tooManyRequests } from '@/lib/security';
+import { notifyPasskeyAdded } from '@/lib/staffDevices';
+import { hasSecondFactor, type MfaClaims } from '@/lib/staffMfa';
 
 /**
  * Cadastro de passkey pela conta logada, em dois passos no mesmo endereço:
@@ -21,11 +23,12 @@ export async function POST(req: NextRequest) {
   if (!email || firebase?.sign_in_provider === 'anonymous') {
     return NextResponse.json({ error: 'Entre com sua conta para criar uma passkey.' }, { status: 403 });
   }
-  if (!(await rateLimit(`passkey-register:${uid}`, 10, 10 * 60_000)))
+  if (!(await rateLimit(`passkey-register:${uid}`, 10, 10 * 60_000))) {
     return tooManyRequests(
       rateLimitRetryAfter(`passkey-register:${uid}`),
       'Muitas tentativas. Aguarde alguns minutos.',
     );
+  }
   // Entrar com passkey vale como login confiável. Sem esta trava, quem tem só
   // a senha entrava direto no Firebase (pulando a checagem do site),
   // cadastrava a própria passkey e, entrando por ela, abria CPF, endereço,

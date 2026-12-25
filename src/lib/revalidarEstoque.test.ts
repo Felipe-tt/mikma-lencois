@@ -5,8 +5,11 @@ vi.mock('next/cache', () => ({ revalidateTag: (...a: unknown[]) => revalidateTag
 const after = vi.fn();
 vi.mock('next/server', () => ({ after: (...a: unknown[]) => after(...a) }));
 
-type Variante = { sku: string; inStock: boolean };
-let catalogo: { id: string; variants: Variante[] }[] = [];
+interface Variante {
+  sku: string;
+  inStock: boolean;
+}
+let catalogo: Array<{ id: string; variants: Variante[] }> = [];
 let banco: Record<string, { quantity?: number; reserved?: number }> = {};
 const getAll = vi.fn();
 vi.mock('@/lib/agentCatalog', () => ({

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { senderAuthFrom } from './senderAuth';
 
 const AR = 'Authentication-Results';

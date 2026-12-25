@@ -30,11 +30,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+
 import { useOverlay } from '@/lib/hooks/useOverlay';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-type ConfirmOptions = {
+interface ConfirmOptions {
   /** Texto principal, a pergunta ou aviso */
   message: string;
   /** Subtexto opcional, menor, abaixo do message */
@@ -57,19 +58,19 @@ type ConfirmOptions = {
    * Equivale a um alert(), para avisos sem decisão.
    */
   alertOnly?: boolean;
-};
+}
 
-type ConfirmResult = {
+interface ConfirmResult {
   confirmed: boolean;
   value?: string;
-};
+}
 
 // ── Singleton de módulo ────────────────────────────────────────────────────────
 
-type PendingDialog = {
+interface PendingDialog {
   options: ConfirmOptions;
   resolve: (result: ConfirmResult) => void;
-};
+}
 
 let pushPending: ((pending: PendingDialog) => void) | null = null;
 

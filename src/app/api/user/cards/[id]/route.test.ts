@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TOKENS, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -10,7 +12,6 @@ vi.mock('@/lib/auth/loginTicket', () => ({
 }));
 vi.mock('@/lib/settings', () => ({ getSettings: vi.fn(async () => ({ abacatePaySandboxMode: false })) }));
 
-import { TOKENS, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { PATCH, DELETE } = await import('./route');
 
 const ID = 'sc_' + 'c'.repeat(20);

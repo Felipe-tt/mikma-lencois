@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { DEGRAUS, degrauAbaixo, nivelDoAparelho, Orcamento, perfilDo } from './aparelho';
 
 describe('leitor se ajusta ao celular', () => {

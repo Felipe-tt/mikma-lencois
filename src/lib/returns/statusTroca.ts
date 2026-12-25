@@ -14,8 +14,9 @@ const ORIGEM: Partial<Record<ReturnStatus, ReturnStatus>> = {
 
 /** Mensagem para a equipe quando a mudança não vale, ou null. */
 export function bloqueioStatusTroca(atual: ReturnStatus | undefined, nova: ReturnStatus): string | null {
-  if (atual === nova)
+  if (atual === nova) {
     return nova === 'concluida' ? 'Essa troca já tinha sido concluída.' : 'Essa troca já estava com esse status.';
+  }
   const origem = ORIGEM[nova];
   if (!origem || atual === origem) return null;
   if (nova === 'concluida') return 'Aprove a troca antes de concluir.';

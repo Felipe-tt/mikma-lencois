@@ -80,12 +80,13 @@ async function turnstileToken(siteKey: string, action: string): Promise<string> 
       ts.execute(id);
     });
   } finally {
-    if (id)
+    if (id) {
       try {
         ts.remove(id);
       } catch {
         /* já removido */
       }
+    }
     box.remove();
   }
 }

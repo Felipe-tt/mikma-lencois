@@ -1,9 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { NextRequest, NextResponse } from 'next/server';
+
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { verifyAuth, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyAuth, tooManyRequests } from '@/lib/security';
 import { SHARE_DAYS } from '@/lib/sharedCart';
 
 type Tx = Parameters<Parameters<typeof adminDb.runTransaction>[0]>[0];
@@ -25,8 +28,9 @@ export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req);
   if (!auth.ok) return auth.response;
   const uid = auth.decoded.uid;
-  if (!(await rateLimit(`cart-share:${uid}`, 10, 60 * 60_000)))
+  if (!(await rateLimit(`cart-share:${uid}`, 10, 60 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`cart-share:${uid}`), 'Muitos links criados. Tente mais tarde.');
+  }
   const token = randomBytes(16).toString('base64url');
   const expiresAt = Timestamp.fromMillis(Date.now() + SHARE_DAYS * 86_400_000);
   const cartRef = adminDb.collection('carts').doc(uid);

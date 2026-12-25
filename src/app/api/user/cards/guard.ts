@@ -1,12 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
 import type { DecodedIdToken } from 'firebase-admin/auth';
-import { adminDb } from '@/lib/firebase/admin';
-import { tooManyRequests, verifyAuth } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { adminDb } from '@/lib/firebase/admin';
 import { isGuestToken } from '@/lib/guestAccess';
-import { getSettings } from '@/lib/settings';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { cardEnv, type CardEnv } from '@/lib/savedCards';
+import { tooManyRequests, verifyAuth } from '@/lib/security';
+import { getSettings } from '@/lib/settings';
 
 /**
  * Porta das rotas de cartões salvos: login conferido e confiável (com a
@@ -22,8 +24,9 @@ export async function cardsCaller(
   if (!auth.ok) return auth.response;
   const untrusted = await requireTrustedLogin(adminDb, auth.decoded);
   if (untrusted) return untrusted;
-  if (isGuestToken(auth.decoded))
+  if (isGuestToken(auth.decoded)) {
     return NextResponse.json({ error: 'Crie uma conta para salvar cartões.' }, { status: 403 });
+  }
   const key = `${limit.name}:${auth.decoded.uid}`;
   if (!(await rateLimit(key, limit.max, 10 * 60 * 1000))) return tooManyRequests(rateLimitRetryAfter(key));
   const settings = await getSettings();

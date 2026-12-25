@@ -1,14 +1,16 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { callApi } from '@/lib/callApi';
-import { plural } from '@/lib/plural';
-import { bipe } from '@/lib/bipe';
-import { codigoLegivel, MOTIVO_SAIDA_LABEL, type Peca } from '@/lib/pecas';
+
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
-import { IconCheck } from '@/components/ui/Icon';
-import { Rolling } from '@/components/ui/Rolling';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconCheck } from '@/components/ui/Icon';
+import { Rolling } from '@/components/ui/Rolling';
+import { bipe } from '@/lib/bipe';
+import { callApi } from '@/lib/callApi';
+import { codigoLegivel, MOTIVO_SAIDA_LABEL, type Peca } from '@/lib/pecas';
+import { plural } from '@/lib/plural';
+
 import { botaoPrincipal, tituloPasso } from './estilos';
 import { Aviso, LinhaPeca, Pilulas } from './ui';
 

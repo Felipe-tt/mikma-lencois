@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { accountEmailChangedEmail, maskEmail } from './accountEmailChangedEmail';
 
 describe('aviso de e-mail trocado fora do site', () => {

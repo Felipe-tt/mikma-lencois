@@ -1,7 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Order = { id: string; items: Array<{ productId: string; sku: string; quantity: number }> };
+interface Order {
+  id: string;
+  items: Array<{ productId: string; sku: string; quantity: number }>;
+}
 const state = vi.hoisted(() => ({
   reserved: 0,
   pending: [] as Order[],

@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+
 import { db } from '@/lib/firebase/db';
 import { formatCurrency, formatDateTime } from '@/lib/utils/format';
 
@@ -52,14 +53,14 @@ export function DinheiroDevolvido({
     [order.id],
   );
 
-  const linhas: {
+  const linhas: Array<{
     key: string;
     cents: number;
     titulo: string;
     detalhe: string;
     tom: 'ok' | 'andamento' | 'erro';
     comprovante?: string;
-  }[] = [];
+  }> = [];
   // Estorno do cancelamento (o de devolução aparece pela própria devolução).
   if (order.payment.refundStatus === 'done' && !order.payment.refundForReturn) {
     linhas.push({
@@ -74,7 +75,7 @@ export function DinheiroDevolvido({
     const e = d.estorno;
     if (!e) continue;
     const titulo = d.type === 'troca' ? 'Diferença da troca' : 'Devolução';
-    if (e.status === 'feito')
+    if (e.status === 'feito') {
       linhas.push({
         key: d.id,
         cents: e.cents,
@@ -83,9 +84,9 @@ export function DinheiroDevolvido({
         tom: 'ok',
         comprovante: e.receiptUrl,
       });
-    else if (e.status === 'processando')
+    } else if (e.status === 'processando') {
       linhas.push({ key: d.id, cents: e.cents, titulo, detalhe: 'em andamento na AbacatePay', tom: 'andamento' });
-    else
+    } else {
       linhas.push({
         key: d.id,
         cents: e.cents,
@@ -93,6 +94,7 @@ export function DinheiroDevolvido({
         detalhe: 'o banco recusou o PIX: devolva por fora em Trocas',
         tom: 'erro',
       });
+    }
   }
   if (!linhas.length) return null;
   const total = linhas.filter(l => l.tom === 'ok').reduce((s, l) => s + l.cents, 0);

@@ -1,9 +1,11 @@
 'use client';
-import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import type { Order } from '@/types';
+import { useEffect, useState } from 'react';
+
 import { courierCarColor, courierVehicleLabel } from '@/lib/carriers';
 import { maskPhone } from '@/lib/masks';
+import type { Order } from '@/types';
+
 import type { DeliveryPhase } from './LiveDeliveryMap';
 
 const LiveDeliveryMap = dynamic(() => import('./LiveDeliveryMap').then(m => m.LiveDeliveryMap), {

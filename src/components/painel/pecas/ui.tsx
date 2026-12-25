@@ -1,15 +1,16 @@
 'use client';
-import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+
+import { IconAlert, IconCheck, IconImage, IconSearch, IconX } from '@/components/ui/Icon';
+import { Overlay } from '@/components/ui/Overlay';
+import { SegmentPill } from '@/components/ui/SegmentPill';
+import { Thumb } from '@/components/ui/Thumb';
 import { db } from '@/lib/firebase/db';
 import { codigoLegivel, type Peca } from '@/lib/pecas';
 import { plural } from '@/lib/plural';
 import { foldText } from '@/lib/text';
 import { variantLabel } from '@/lib/variantLabel';
-import { IconAlert, IconCheck, IconImage, IconSearch, IconX } from '@/components/ui/Icon';
-import { Overlay } from '@/components/ui/Overlay';
-import { Thumb } from '@/components/ui/Thumb';
-import { SegmentPill } from '@/components/ui/SegmentPill';
 
 /** Primeira foto de cada produto, buscada uma vez por aba aberta. */
 const fotos = new Map<string, Promise<string>>();
@@ -215,14 +216,14 @@ export function Pilulas<T extends string>({
 }
 
 /** Variação do estoque como as telas de etiqueta usam. */
-export type ItemVariacao = {
+export interface ItemVariacao {
   id: string;
   productId: string;
   productName?: string;
   productImage?: string;
   quantity?: number;
   variant: { size: string; fabric: string; color: string; colorName?: string };
-};
+}
 
 /** Uma variação com foto, nome, selo do tamanho e quantas peças há. */
 export function CartaoVariacao({

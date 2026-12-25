@@ -1,5 +1,6 @@
 'use client';
 import { useRef } from 'react';
+
 import { OnPathnameChange } from '@/components/ui/Pathname';
 
 // Entrada suave a cada troca de rota. Usa a Web Animations API em vez de

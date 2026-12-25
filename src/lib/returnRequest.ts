@@ -5,8 +5,8 @@
  *    peças sem lavar e sem usar;
  *  - defeito: até 90 dias (CDC art. 26).
  */
-import type { Order } from '@/types';
 import { isBusinessDay } from '@/lib/deliveryDate';
+import type { Order } from '@/types';
 
 const DIAS_TROCA = 7;
 const DIAS_DEFEITO = 90;
@@ -65,11 +65,12 @@ export function returnWindow(order: Pick<Order, 'status' | 'delivery' | 'created
   const defeitoAte = fimDoPrazo(d, DIAS_DEFEITO);
   // Defeito que só aparece com o uso conta de quando foi percebido (CDC,
   // art. 26, § 3º): passado o prazo do site, o atendimento resolve.
-  if (now.getTime() > defeitoAte.getTime())
+  if (now.getTime() > defeitoAte.getTime()) {
     return {
       ok: false,
       reason: `Pelo site, defeito vale até ${DIAS_DEFEITO} dias depois da entrega. Se o defeito só apareceu agora, fale com a gente pelo WhatsApp.`,
     };
+  }
   return { ok: true, troca: now.getTime() <= trocaAte.getTime(), trocaAte, defeitoAte };
 }
 
@@ -108,11 +109,12 @@ export function motivoFinal(
   const t = texto.trim();
   if (!motivo) return { ok: false, error: 'Escolha o motivo.' };
   if (!(MOTIVOS[tipo] as readonly string[]).includes(motivo)) return { ok: false, error: 'Motivo inválido.' };
-  if (motivoPedeTexto(motivo) && t.length < 10)
+  if (motivoPedeTexto(motivo) && t.length < 10) {
     return {
       ok: false,
       error: tipo === 'defeito' ? 'Conte qual é o defeito.' : 'Conte em poucas palavras o que aconteceu.',
     };
+  }
   return { ok: true, reason: motivoPedeTexto(motivo) ? t : t ? `${motivo}: ${t}` : motivo };
 }
 
@@ -122,7 +124,10 @@ export function motivoFinal(
  */
 export type DevolverPor = 'correios' | 'uber' | 'loja';
 
-type ComEntrega = { delivery?: { carrier?: string | null } | null; selectedShipping?: { carrier?: string } };
+interface ComEntrega {
+  delivery?: { carrier?: string | null } | null;
+  selectedShipping?: { carrier?: string };
+}
 
 export function devolucaoPadrao(order: ComEntrega): DevolverPor {
   const carrier = order.delivery?.carrier ?? order.selectedShipping?.carrier;

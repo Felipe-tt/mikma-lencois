@@ -1,15 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
+import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
+import { checkAuthStamp } from '@/lib/auth/authStamp';
+import { generateActionToken } from '@/lib/auth-token';
+import { readJson } from '@/lib/body';
+import { sendEmail } from '@/lib/email';
+import { actionButtonEmailHtml } from '@/lib/email-templates';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
-import { sendEmail } from '@/lib/email';
-import { generateActionToken } from '@/lib/auth-token';
-import { actionButtonEmailHtml } from '@/lib/email-templates';
 import { verifyRecaptcha } from '@/lib/recaptcha';
-import { checkAuthStamp } from '@/lib/auth/authStamp';
-import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
-import { readJson } from '@/lib/body';
+import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
 
 const schema = z.object({
   email: z.string().email().max(256).toLowerCase(),
@@ -42,11 +44,12 @@ export async function POST(req: NextRequest) {
 
   // Teto GLOBAL de envios por hora, independente de IP. É a defesa contra
   // spam/phishing em massa a partir do domínio da loja caso o IP seja forjado.
-  if (!(await rateLimit('send-reset:global', 150, 60 * 60 * 1000)))
+  if (!(await rateLimit('send-reset:global', 150, 60 * 60 * 1000))) {
     return tooManyRequests(
       rateLimitRetryAfter('send-reset:global'),
       'Estamos com muitos pedidos agora. Tente novamente em alguns minutos.',
     );
+  }
 
   const ipKey = `send-reset:ip:${ip}`;
   if (!(await rateLimit(ipKey, 3, 15 * 60 * 1000))) {

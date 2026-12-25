@@ -44,7 +44,7 @@ interface CouponResult {
 }
 
 /** Soma preço unitário × quantidade de cada item, o "subtotal" antes de qualquer desconto/frete. */
-export function computeProductsCents(items: { unitPrice: number; quantity: number }[]): number {
+export function computeProductsCents(items: Array<{ unitPrice: number; quantity: number }>): number {
   return items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
 }
 
@@ -201,7 +201,11 @@ export function computeCardTotalCents(args: {
 /** Até quantas parcelas o cartão é sem juros (mesmo total que à vista). */
 export const SEM_JUROS_PARCELAS = 3;
 
-type CardArgs = { productsCents: number; couponDiscountCents: number; shippingCents: number };
+interface CardArgs {
+  productsCents: number;
+  couponDiscountCents: number;
+  shippingCents: number;
+}
 
 /** Parcelas sem juros que este pedido pode ter (1 quando não parcela). */
 export function semJurosParcelas(args: CardArgs): number {

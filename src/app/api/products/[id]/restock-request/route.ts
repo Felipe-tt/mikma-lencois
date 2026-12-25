@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
 import { adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 import { RESTOCK_REQUESTS, restockRequestId } from '@/lib/restockRequests';
+import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 
 const emailSchema = z.string().trim().toLowerCase().email().max(200);
 // Letras com acento valem: os produtos antigos têm variação "casal_algodão",

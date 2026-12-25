@@ -1,11 +1,12 @@
+import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
-import type { Auth } from 'firebase-admin/auth';
-import { piiPatch } from '@/lib/piiCrypto';
-import { deleteConversation } from '@/lib/email/deleteConversation';
-import type { StoredFiles } from '@/lib/storageFiles';
+
 import { DRAFT_IMAGE_PATH_RE } from '@/lib/catalogDraft';
+import { deleteConversation } from '@/lib/email/deleteConversation';
+import { piiPatch } from '@/lib/piiCrypto';
 import { custosTrocaRef } from '@/lib/returns/custosTroca';
+import type { StoredFiles } from '@/lib/storageFiles';
 
 /**
  * Prazos de retenção (LGPD), os mesmos da Política de Privacidade:

@@ -1,11 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
+import { isManualDispatch, isValidTrackingCodeFor, normalizeTrackingCode, type CarrierKey } from '@/lib/carriers';
+import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
-import { isManualDispatch, isValidTrackingCodeFor, normalizeTrackingCode, type CarrierKey } from '@/lib/carriers';
-import { invalidDocId, isDocId } from '@/lib/docId';
 
 const bodySchema = z.object({
   trackingCode: z.string().trim().min(1).max(60),
@@ -56,11 +58,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   });
 
   if (result === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
-  if (result === 'NOT_SHIPPED')
+  if (result === 'NOT_SHIPPED') {
     return NextResponse.json({ error: 'Só dá pra corrigir o código de um pedido já enviado.' }, { status: 409 });
-  if (result === 'NOT_MANUAL')
+  }
+  if (result === 'NOT_MANUAL') {
     return NextResponse.json({ error: 'Esta entrega não usa código de rastreio.' }, { status: 400 });
-  if (result === 'INVALID')
+  }
+  if (result === 'INVALID') {
     return NextResponse.json({ error: 'Código de rastreio inválido para esta transportadora.' }, { status: 400 });
+  }
   return NextResponse.json({ ok: true, trackingCode: code });
 }

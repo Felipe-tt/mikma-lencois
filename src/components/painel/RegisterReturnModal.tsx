@@ -1,14 +1,15 @@
 'use client';
-import { useState } from 'react';
 import { addDoc, collection } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
-import { useAuth } from '@/lib/auth/AuthContext';
-import type { Order, ReturnItem, ReturnType } from '@/types';
+import { useState } from 'react';
+
 import { IconX } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { callApi } from '@/lib/callApi';
+import { db } from '@/lib/firebase/db';
 import { devolucaoPadrao, opcoesDevolucao, type DevolverPor } from '@/lib/returnRequest';
 import { staffActor } from '@/lib/staffActor';
-import { callApi } from '@/lib/callApi';
+import type { Order, ReturnItem, ReturnType } from '@/types';
 
 export const CAMINHO_LABEL: Record<DevolverPor, string> = {
   correios: 'Correios',

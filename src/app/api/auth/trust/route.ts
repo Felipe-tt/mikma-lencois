@@ -1,9 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import type { DecodedIdToken } from 'firebase-admin/auth';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/security';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import {
   TICKET_TTL_MS,
   hashTicket,
@@ -12,11 +11,14 @@ import {
   needsTicket,
   trustLogin,
 } from '@/lib/auth/loginTicket';
+import { readJson } from '@/lib/body';
+import { emailEnabled, sendEmail } from '@/lib/email';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { requestCountry, requestPlace } from '@/lib/requestPlace';
+import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/security';
 import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, newDeviceId } from '@/lib/staffDevices';
 import { customerLoginVia, isDeviceId, noteCustomerLogin } from '@/lib/userDevices';
-import { requestCountry, requestPlace } from '@/lib/requestPlace';
-import { emailEnabled, sendEmail } from '@/lib/email';
-import { readJson } from '@/lib/body';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://mikma.com.br';
 

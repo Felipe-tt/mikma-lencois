@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+
+import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { callApi } from '@/lib/callApi';
 import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import type { Order } from '@/types';
-import { callApi } from '@/lib/callApi';
-import { BusyLabel } from '@/components/ui/BusyLabel';
 
 /**
  * "Desistir da compra" no pedido pago que ainda não chegou (CDC, art. 49;

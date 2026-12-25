@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+
 import { GA_ID, META_PIXEL_ID } from '@/lib/analytics';
 
 /**
@@ -24,7 +25,11 @@ export const OPEN_PREFERENCES_EVENT = 'mikma:cookie-preferences';
 /** Sem GA nem Pixel configurados, não há nada opcional a consentir. */
 export const HAS_OPTIONAL_COOKIES = Boolean(GA_ID || META_PIXEL_ID);
 
-type Stored = { v: number; analytics: boolean; at: number };
+interface Stored {
+  v: number;
+  analytics: boolean;
+  at: number;
+}
 
 /** Interpreta o valor salvo. Qualquer coisa inválida ou vencida vira 'unset'. */
 export function parseConsent(raw: string | null, now: number = Date.now()): ConsentStatus {

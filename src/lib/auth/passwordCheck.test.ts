@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { checkPasswordServerSide } from './passwordCheck';
 
 function reply(status: number, body: unknown) {

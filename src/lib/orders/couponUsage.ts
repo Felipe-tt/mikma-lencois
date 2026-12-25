@@ -1,8 +1,9 @@
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue, type Transaction } from 'firebase-admin/firestore';
+
+import { adminDb } from '@/lib/firebase/admin';
 import type { CouponCustomerUsage } from '@/lib/orderPricing';
-import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
 import { donasDosCpfs } from '@/lib/orders/cpfDono';
+import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
 
 /** Status de pedido que contam como compra paga (para "só na primeira compra"). */
 const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'];
@@ -179,8 +180,9 @@ export async function releaseCouponUse(couponCode: string | null | undefined, ui
       const keys = ((customerSnap?.get('chaves') as unknown[] | undefined) ?? []).filter(isCpfKey);
       const keyRefs = keys.map(k => couponCustomerRef(couponCode, k));
       const keySnaps = await Promise.all(keyRefs.map(r => tx.get(r)));
-      if (((snap.data()!.usedCount as number | undefined) ?? 0) > 0)
+      if (((snap.data()!.usedCount as number | undefined) ?? 0) > 0) {
         tx.update(ref, { usedCount: FieldValue.increment(-1) });
+      }
       if (customerRef && ((customerSnap?.get('usos') as number | undefined) ?? 0) > 0) {
         tx.update(customerRef, { usos: FieldValue.increment(-1), updatedAt: FieldValue.serverTimestamp() });
       }
@@ -210,7 +212,7 @@ export async function moveCouponUsage(code: string, fromUid: string, toUid: stri
       if (!snap.exists) return;
       const chaves = ((snap.get('chaves') as unknown[] | undefined) ?? []).filter(isCpfKey);
       // A chave do CPF já conta esses usos: só a conta muda de dono.
-      if (usos > 0)
+      if (usos > 0) {
         tx.set(
           to,
           {
@@ -220,6 +222,7 @@ export async function moveCouponUsage(code: string, fromUid: string, toUid: stri
           },
           { merge: true },
         );
+      }
       tx.delete(from);
     });
   } catch (err) {

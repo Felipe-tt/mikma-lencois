@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
 import { createHmac } from 'crypto';
+
+import { describe, it, expect } from 'vitest';
+
 import { verifyAbacateWebhook, ABACATEPAY_PUBLIC_HMAC_KEY } from './abacatepayWebhook';
 
 const body = JSON.stringify({ event: 'transparent.completed', data: { transparent: { id: 'pix_char_1' } } });

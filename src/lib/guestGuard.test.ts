@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
 import type { DecodedIdToken } from 'firebase-admin/auth';
+import { describe, expect, it, vi } from 'vitest';
+
+import { GUEST_MAX_UNITS, guardGuestPayment, guestUnitsBlock, isUnverifiedAccount } from './guestGuard';
 
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {
@@ -9,8 +11,6 @@ vi.mock('@/lib/firebase/admin', () => ({
 }));
 const allow = vi.fn(async (..._args: unknown[]) => true);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: (...a: unknown[]) => allow(...a), rateLimitRetryAfter: () => 1000 }));
-
-import { GUEST_MAX_UNITS, guardGuestPayment, guestUnitsBlock, isUnverifiedAccount } from './guestGuard';
 
 const tok = (firebase: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
   ({ uid: 'u1', firebase, ...extra }) as unknown as DecodedIdToken;

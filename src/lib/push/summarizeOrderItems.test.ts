@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { summarizeOrderItems } from './summarizeOrderItems';
 
 describe('summarizeOrderItems', () => {

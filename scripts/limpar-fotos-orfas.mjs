@@ -16,6 +16,7 @@
  * Precisa de NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET no ambiente.
  */
 import { readFileSync } from 'node:fs';
+
 import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';

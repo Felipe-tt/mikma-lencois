@@ -1,7 +1,7 @@
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { sendEmail, emailEnabled } from '@/lib/email';
-import { deliveryStatusEmailHtml } from '@/lib/email-templates';
 import { BASE_URL, CONTACT_EMAIL, STORE_NAME } from '@/lib/email/layout';
+import { deliveryStatusEmailHtml } from '@/lib/email-templates';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 
 interface OrderLike {

@@ -1,13 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
-import { sendEmail } from '@/lib/email';
-import { requireTrustedUser, limitPerMinute } from '@/lib/security';
-import { buildDelivered } from '@/lib/email/orderStatusEmails';
-import type { Order, User } from '@/types';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { sendEmail } from '@/lib/email';
+import { CONTACT_EMAIL } from '@/lib/email/layout';
+import { buildDelivered } from '@/lib/email/orderStatusEmails';
+import { adminDb } from '@/lib/firebase/admin';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { requireTrustedUser, limitPerMinute } from '@/lib/security';
+import type { Order, User } from '@/types';
 
 /**
  * POST /api/orders/[orderId]/confirm-received

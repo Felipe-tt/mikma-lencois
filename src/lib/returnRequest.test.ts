@@ -1,6 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { TROCA_FORA_DO_PRAZO, fimDoPrazo, returnWindow } from './returnRequest';
+
 import type { Order } from '@/types';
+
+import {
+  TROCA_FORA_DO_PRAZO,
+  fimDoPrazo,
+  returnWindow,
+  devolucaoPadrao,
+  motivoFinal,
+  opcoesDevolucao,
+} from './returnRequest';
 
 const order = (status: string, deliveredAt?: string) =>
   ({
@@ -66,8 +75,6 @@ describe('returnWindow', () => {
     expect(TROCA_FORA_DO_PRAZO).toMatch(/Defeito/);
   });
 });
-
-import { devolucaoPadrao, motivoFinal, opcoesDevolucao } from './returnRequest';
 
 describe('motivoFinal', () => {
   it('motivo pronto basta, texto é opcional', () => {

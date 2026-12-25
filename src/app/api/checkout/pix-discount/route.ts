@@ -1,7 +1,8 @@
 import { NextResponse, connection } from 'next/server';
-import { getSettings } from '@/lib/settings';
-import { cardMinCents } from '@/lib/orderPricing';
+
 import { publicCardFees } from '@/lib/gatewayFees';
+import { cardMinCents } from '@/lib/orderPricing';
+import { getSettings } from '@/lib/settings';
 
 export async function GET() {
   await connection(); // na hora, não no build (o build não lê o banco)

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { googleUrl, isGoogleUrl } from './googleProfile';
 
 describe('links do perfil no Google', () => {
@@ -9,8 +10,9 @@ describe('links do perfil no Google', () => {
       'https://www.google.com/maps/place/Mikma',
       'https://search.google.com/local/writereview?placeid=abc',
       'https://www.google.com.br/maps/place/Mikma',
-    ])
+    ]) {
       expect(isGoogleUrl(u)).toBe(true);
+    }
   });
 
   it('recusa link que não é do Google ou sem https', () => {

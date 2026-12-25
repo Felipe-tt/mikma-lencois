@@ -1,17 +1,19 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { callApi } from '@/lib/callApi';
-import { plural } from '@/lib/plural';
-import { bipe } from '@/lib/bipe';
-import { variantLabel } from '@/lib/variantLabel';
-import { codigoLegivel, type Peca } from '@/lib/pecas';
-import { avisoFalhas, enviarEmLotes } from '@/lib/lotesPecas';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
+
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
 import { useInventoryItems } from '@/components/painel/useInventoryItems';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCheck, IconInfo, IconListCheck, IconSearch, IconStore } from '@/components/ui/Icon';
-import { botaoPrincipal, botaoSecundario, caixa, tituloPasso } from './estilos';
+import { bipe } from '@/lib/bipe';
+import { callApi } from '@/lib/callApi';
+import { avisoFalhas, enviarEmLotes } from '@/lib/lotesPecas';
+import { codigoLegivel, type Peca } from '@/lib/pecas';
+import { plural } from '@/lib/plural';
+import { variantLabel } from '@/lib/variantLabel';
+
 import { STATUS_LABEL } from './Bipar';
+import { botaoPrincipal, botaoSecundario, caixa, tituloPasso } from './estilos';
 import {
   Aviso,
   CartaoVariacao,

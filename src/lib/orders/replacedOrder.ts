@@ -1,7 +1,8 @@
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import { releaseCouponUse } from '@/lib/orders/couponUsage';
+
 import { shortOrderId } from '@/lib/email/layout';
+import { adminDb } from '@/lib/firebase/admin';
+import { releaseCouponUse } from '@/lib/orders/couponUsage';
 
 /**
  * Pedido refeito: o PIX vence, os itens continuam no carrinho, e o cliente
@@ -13,7 +14,11 @@ import { shortOrderId } from '@/lib/email/layout';
 
 const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'];
 
-type OrderLike = { userId?: unknown; createdAt?: unknown; items?: unknown };
+interface OrderLike {
+  userId?: unknown;
+  createdAt?: unknown;
+  items?: unknown;
+}
 
 const millis = (v: unknown): number => {
   if (typeof v === 'string') return Date.parse(v);

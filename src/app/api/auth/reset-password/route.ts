@@ -1,16 +1,19 @@
 import { timingSafeEqual } from 'crypto';
-import { checkPassword } from '@/lib/validation/password';
-import { NextRequest, NextResponse } from 'next/server';
+
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
-import { forgetTrustedLogins, issueLoginTicket } from '@/lib/auth/loginTicket';
-import { checkAuthStamp, restampAccount } from '@/lib/auth/authStamp';
+
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
+import { checkAuthStamp, restampAccount } from '@/lib/auth/authStamp';
+import { forgetTrustedLogins, issueLoginTicket } from '@/lib/auth/loginTicket';
 import { readJson } from '@/lib/body';
 import { emailEnabled, sendEmail } from '@/lib/email';
 import { passwordChangedEmail } from '@/lib/email/accountNoticeEmails';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
+import { checkPassword } from '@/lib/validation/password';
 
 const verifySchema = z.object({
   email: z.string().email().max(256).toLowerCase(),
@@ -32,8 +35,9 @@ function sameToken(stored: unknown, given: string): boolean {
 export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
   const ipKey = `reset-verify:${ip}`;
-  if (!(await rateLimit(ipKey, 10, 15 * 60 * 1000)))
+  if (!(await rateLimit(ipKey, 10, 15 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(ipKey), 'Muitas tentativas.');
+  }
 
   const { searchParams } = new URL(req.url);
   const parsed = verifySchema.safeParse({

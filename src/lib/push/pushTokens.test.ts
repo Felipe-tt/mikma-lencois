@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { pickLatestPerDevice, pushDeviceKey, tokensToReplace } from './pushTokens';
 
 describe('tokens de push por aparelho', () => {

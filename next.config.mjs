@@ -1,5 +1,6 @@
-import { withSentryConfig } from '@sentry/nextjs/config';
 import { fileURLToPath } from 'node:url';
+
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 // Identifica este build no navegador e no servidor (ver /api/version e
 // lib/chunkErrorReload.ts): uma aba aberta antes de um deploy que quebra ao

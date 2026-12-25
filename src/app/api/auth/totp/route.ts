@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { readJson } from '@/lib/body';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { requestPlace } from '@/lib/requestPlace';
+import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/security';
 import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staffMfa';
 import { approveEnrolledTotp, reviewSecondFactor, startTotpIntent } from '@/lib/staffTotp';
 
@@ -23,8 +25,9 @@ export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'], allowWithoutSecondFactor: step !== 'intent' });
   if (!auth.ok) return auth.response;
   const { uid } = auth.decoded;
-  if (!(await rateLimit(`totp:${uid}`, 20, 10 * 60_000)))
+  if (!(await rateLimit(`totp:${uid}`, 20, 10 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`totp:${uid}`), 'Muitas tentativas. Aguarde alguns minutos.');
+  }
   const info = { ip: getClientIp(req), userAgent: req.headers.get('user-agent'), place: requestPlace(req.headers) };
 
   try {

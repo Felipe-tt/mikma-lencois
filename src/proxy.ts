@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staffSession';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { cspReportUrl } from '@/lib/cspReport';
+import { edgeHtmlCache } from '@/lib/edgeCache';
 import { cameThroughEdge, clientIpFromHeaders } from '@/lib/ip';
 import { maintenanceDocId, maintenanceExemptPath, pathOnly } from '@/lib/maintenanceQueue';
-import { edgeHtmlCache } from '@/lib/edgeCache';
 import { SCRIPT_ORIGINS, isCheckoutPath } from '@/lib/scriptOrigins';
-import { cspReportUrl } from '@/lib/cspReport';
+import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staffSession';
 
 // Firebase Emulator Suite em desenvolvimento local e nos testes E2E, que
 // rodam o build de produção com a CSP valendo (ver lib/firebase/client.ts).

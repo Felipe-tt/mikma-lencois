@@ -1,14 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { clientIpFromHeaders, isPlausibleIp } from '@/lib/ip';
-export { isPlausibleIp };
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import type { DecodedIdToken } from 'firebase-admin/auth';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { z, type ZodType, type ZodError } from 'zod';
-import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staffMfa';
+
+import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { BodyTooLargeError, readBodyText } from '@/lib/body';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { clientIpFromHeaders, isPlausibleIp } from '@/lib/ip';
 import { plural } from '@/lib/plural';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staffMfa';
+
+export { isPlausibleIp };
 
 /** Extrai o IP real do cliente.
  *
@@ -167,8 +170,9 @@ export async function limitPerMinute(
   error = 'Muitas tentativas. Aguarde um pouco.',
 ): Promise<NextResponse | null> {
   const key = `${name}:${uid}`;
-  if ((await rateLimit(key, n, 60_000)) && (await rateLimit(`${name}-ip:${getClientIp(req)}`, 2 * n, 60_000)))
+  if ((await rateLimit(key, n, 60_000)) && (await rateLimit(`${name}-ip:${getClientIp(req)}`, 2 * n, 60_000))) {
     return null;
+  }
   return tooManyRequests(rateLimitRetryAfter(key), error);
 }
 

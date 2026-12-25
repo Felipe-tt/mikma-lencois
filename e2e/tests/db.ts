@@ -38,8 +38,9 @@ export async function forgetTrustedLogins(email: string) {
 /** Carrinho vazio: uma tentativa anterior do mesmo teste pode ter deixado item. */
 export async function emptyCart(email: string) {
   const uid = await uidOf(email);
-  if (uid)
+  if (uid) {
     await db().collection('carts').doc(uid).set({ items: [], couponCode: null, updatedAt: new Date().toISOString() });
+  }
 }
 
 /** SKUs (e quantidades) no carrinho da conta. */

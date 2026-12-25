@@ -1,9 +1,18 @@
-import { initializeApp, getApps, cert, applicationDefault, App } from 'firebase-admin/app';
+import type { App } from 'firebase-admin/app';
+import { initializeApp, getApps, cert, applicationDefault } from 'firebase-admin/app';
+import type { AppCheck } from 'firebase-admin/app-check';
+import { getAppCheck } from 'firebase-admin/app-check';
+import type { Auth } from 'firebase-admin/auth';
+import { getAuth } from 'firebase-admin/auth';
+import type { Firestore } from 'firebase-admin/firestore';
+import { getFirestore } from 'firebase-admin/firestore';
+import type { Messaging } from 'firebase-admin/messaging';
+import { getMessaging } from 'firebase-admin/messaging';
+
+// Storage admin
+import { getStorage as getAdminStorage } from 'firebase-admin/storage';
+
 import { envPrivateKey } from './signer';
-import { getFirestore, Firestore } from 'firebase-admin/firestore';
-import { getAuth, Auth } from 'firebase-admin/auth';
-import { getMessaging, Messaging } from 'firebase-admin/messaging';
-import { getAppCheck, AppCheck } from 'firebase-admin/app-check';
 
 // Evita MaxListenersExceededWarning do Firebase Admin em SSR
 if (typeof process !== 'undefined' && process.setMaxListeners) {
@@ -62,9 +71,6 @@ export function getAdminMessaging(): Messaging {
 export function getAdminAppCheck(): AppCheck {
   return getAppCheck(getAdminApp());
 }
-
-// Storage admin
-import { getStorage as getAdminStorage } from 'firebase-admin/storage';
 
 export const adminStorage = {
   bucket: () => getAdminStorage(getAdminApp()).bucket(),

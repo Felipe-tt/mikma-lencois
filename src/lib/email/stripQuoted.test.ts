@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { stripQuotedHtml } from './stripQuoted';
 
 describe('histórico citado do e-mail recebido', () => {

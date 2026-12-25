@@ -1,10 +1,10 @@
 import * as Sentry from '@sentry/nextjs';
 import { FieldValue } from 'firebase-admin/firestore';
+
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { assessRisk, type OrderRisk, type RiskAssessment } from '@/lib/fraudSignals';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
-import { assessRisk, type OrderRisk, type RiskAssessment } from '@/lib/fraudSignals';
-
 import { notifySeller } from '@/lib/push/notifySeller';
 import type { Order } from '@/types';
 
@@ -61,8 +61,9 @@ export async function assessOrderRisk(orderId: string): Promise<RiskAssessment |
     adminAuth.getUser(uid).catch(() => null),
   ]);
   const seen = new Map<string, Order>();
-  for (const qs of [byAddress, byIp])
+  for (const qs of [byAddress, byIp]) {
     for (const d of qs?.docs ?? []) seen.set(d.id, { id: d.id, ...d.data() } as Order);
+  }
 
   // CPF criptografado: compara pelo HMAC (cpfHash) e, enquanto houver perfis
   // antigos em claro, também pelo campo cpf (ver lib/piiCrypto.ts).

@@ -1,22 +1,29 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
-import { requireAdmin, getClientIp, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { orderStockLines } from '@/lib/orderStockLines';
-import { orderCode } from '@/lib/stockHistory';
-import { releaseCouponUse } from '@/lib/orders/couponUsage';
-import { uberCancelDelivery } from '@/lib/uber-direct';
-import { recomputeShippingLedger } from '@/lib/shipping-ledger';
-import { liberarPecasDoPedido } from '@/lib/pecasServer';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { custosRef } from '@/lib/orders/custosInternos';
-import { custosTrocaRef } from '@/lib/returns/custosTroca';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { adminDb } from '@/lib/firebase/admin';
+import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import { custosRef } from '@/lib/orders/custosInternos';
+import { orderStockLines } from '@/lib/orderStockLines';
+import { liberarPecasDoPedido } from '@/lib/pecasServer';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { custosTrocaRef } from '@/lib/returns/custosTroca';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { requireAdmin, getClientIp, tooManyRequests } from '@/lib/security';
+import { recomputeShippingLedger } from '@/lib/shipping-ledger';
+import { orderCode } from '@/lib/stockHistory';
+import { uberCancelDelivery } from '@/lib/uber-direct';
 
 const PAID_ACTIVE = new Set(['paid', 'preparing', 'shipped']);
 
-type StockEntry = { order?: string; source?: string; type?: 'in' | 'out'; quantity?: number };
+interface StockEntry {
+  order?: string;
+  source?: string;
+  type?: 'in' | 'out';
+  quantity?: number;
+}
 
 /**
  * POST /api/orders/[orderId]/admin-delete
@@ -116,11 +123,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
     if (message === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado.' }, { status: 404 });
-    if (message === 'DISPATCHING')
+    if (message === 'DISPATCHING') {
       return NextResponse.json(
         { error: 'O pedido está sendo despachado pela Uber agora. Aguarde alguns segundos e tente de novo.' },
         { status: 409 },
       );
+    }
     console.error('[admin-delete]', err);
     return NextResponse.json({ error: 'Não foi possível apagar o pedido. Tente de novo.' }, { status: 500 });
   }

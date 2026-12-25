@@ -1,8 +1,4 @@
 'use client';
-import { TrocasListSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { plural } from '@/lib/plural';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import {
   collection,
   onSnapshot,
@@ -17,27 +13,32 @@ import {
   orderBy,
   limit,
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { auth } from '@/lib/firebase/client';
-import { callApi } from '@/lib/callApi';
-import type { ReturnRequest, ReturnStatus } from '@/types';
-import { expandStockLines } from '@/lib/orderStockLines';
-import { bloqueioStatusTroca } from '@/lib/returns/statusTroca';
-import { formatCurrency, formatDateTime } from '@/lib/utils/format';
-import { IconExchange, IconCheck, IconX, IconBox } from '@/components/ui/Icon';
-import { staffActor } from '@/lib/staffActor';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { ReversaCard, type ReversaView } from '@/components/painel/ReversaCard';
-import { ColetaUberCard, LojaCard, type ColetaUberView } from '@/components/painel/ColetaCards';
-import { CAMINHO_LABEL } from '@/components/painel/RegisterReturnModal';
-import { EstornoCard, pedirEstorno, type EstornoView } from '@/components/painel/EstornoCard';
-import { RecusaForm } from '@/components/painel/RecusaForm';
-import { Toast } from '@/components/ui/Toast';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { ColetaUberCard, LojaCard, type ColetaUberView } from '@/components/painel/ColetaCards';
+import { EstornoCard, pedirEstorno, type EstornoView } from '@/components/painel/EstornoCard';
+import { TrocasListSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { RecusaForm } from '@/components/painel/RecusaForm';
+import { CAMINHO_LABEL } from '@/components/painel/RegisterReturnModal';
+import { ReversaCard, type ReversaView } from '@/components/painel/ReversaCard';
 import { BusyLabel } from '@/components/ui/BusyLabel';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconExchange, IconCheck, IconX, IconBox } from '@/components/ui/Icon';
+import { Toast } from '@/components/ui/Toast';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { avisarEstoque } from '@/lib/avisarEstoque';
+import { callApi } from '@/lib/callApi';
+import { auth } from '@/lib/firebase/client';
+import { db } from '@/lib/firebase/db';
+import { expandStockLines } from '@/lib/orderStockLines';
+import { plural } from '@/lib/plural';
+import { bloqueioStatusTroca } from '@/lib/returns/statusTroca';
+import { staffActor } from '@/lib/staffActor';
+import { formatCurrency, formatDateTime } from '@/lib/utils/format';
+import type { ReturnRequest, ReturnStatus } from '@/types';
 
 const STATUS_LABEL: Record<ReturnStatus, string> = {
   solicitada: 'Nova, falta responder',
@@ -54,8 +55,9 @@ function proximoPasso(r: ReturnRequest & Extras): string {
   const tipo = r.type === 'troca' ? 'trocar' : 'devolver';
   if (r.status === 'solicitada') return `O cliente quer ${tipo}. Leia o motivo e toque em Aprovar ou Recusar.`;
   if (r.status === 'aprovada') {
-    if (r.devolverPor === 'loja' && !r.recebidaEm)
+    if (r.devolverPor === 'loja' && !r.recebidaEm) {
       return 'Esperando o cliente trazer as peças na loja. Quando chegarem, toque em "Recebi as peças na loja".';
+    }
     if (r.recebidaEm) return 'As peças chegaram. Confira se estão boas e conclua aqui embaixo.';
     return 'Esperando as peças voltarem. Quando chegarem, confira e conclua aqui embaixo.';
   }
@@ -70,7 +72,7 @@ const STATUS_BADGE: Record<ReturnStatus, string> = {
   recusada: 'bg-red-50 text-red-700 border-red-200',
   concluida: 'bg-emerald-50 text-emerald-700 border-emerald-200',
 };
-const FILTERS: { key: ReturnStatus | 'todas'; label: string }[] = [
+const FILTERS: Array<{ key: ReturnStatus | 'todas'; label: string }> = [
   { key: 'todas', label: 'Todas' },
   { key: 'solicitada', label: 'Para responder' },
   { key: 'aprovada', label: 'Aprovadas' },
@@ -78,17 +80,21 @@ const FILTERS: { key: ReturnStatus | 'todas'; label: string }[] = [
   { key: 'recusada', label: 'Recusadas' },
 ];
 
-type Extras = {
+interface Extras {
   devolverPor?: 'correios' | 'uber' | 'loja';
   reversa?: ReversaView;
   coletaUber?: ColetaUberView;
   recebidaEm?: string;
   estorno?: EstornoView;
-  novos?: { productName: string; quantity: number; variant: { size: string; colorName?: string; color?: string } }[];
+  novos?: Array<{
+    productName: string;
+    quantity: number;
+    variant: { size: string; colorName?: string; color?: string };
+  }>;
   saldoCents?: number;
   freteCents?: number;
   reenvioOrderId?: string;
-};
+}
 const extras = (r: ReturnRequest) => r as ReturnRequest & Extras;
 const DEVOLVE: Record<string, string> = {
   correios: 'volta pelos Correios',
@@ -185,9 +191,9 @@ export default function TrocasPage() {
     try {
       if (!auth.currentUser) return;
       const { res, data } = await callApi(`/api/painel/trocas/${r.id}/avisar`, { method: 'POST' });
-      if (data.result === 'sem-email')
+      if (data.result === 'sem-email') {
         showToast('Atualizado. O cliente não tem e-mail cadastrado para receber o aviso.');
-      else if (!res.ok) showToast('Atualizado, mas o e-mail para o cliente não saiu agora.');
+      } else if (!res.ok) showToast('Atualizado, mas o e-mail para o cliente não saiu agora.');
     } catch {
       /* sem conexão: o status já mudou, o aviso fica para depois */
     }
@@ -547,11 +553,12 @@ export default function TrocasPage() {
                         aria-checked={atual}
                         disabled={busyId === r.id}
                         onClick={() => {
-                          if (!atual)
+                          if (!atual) {
                             void updateDoc(doc(db, 'returns', r.id), {
                               devolverPor: v,
                               updatedAt: serverTimestamp(),
                             }).catch(() => showToast('Não deu pra mudar agora.'));
+                          }
                         }}
                         className={`border min-h-11 rounded-full px-4 text-[15px] transition-colors sm:text-[14px] ${atual ? 'border-ink bg-ink font-semibold text-paper' : 'border-mist-d text-ink hover:border-ink'}`}
                       >

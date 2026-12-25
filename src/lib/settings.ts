@@ -1,9 +1,10 @@
 import { cacheLife, cacheTag } from 'next/cache';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/store-settings';
-import { serialize } from '@/lib/utils/serialize';
 import { pauseNotice, type PauseSettings } from '@/lib/salesPause';
 import { freeShippingSuspended, getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
+import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/store-settings';
+import { serialize } from '@/lib/utils/serialize';
 
 let cached: StoreSettings | null = null;
 let cachedAt = 0;

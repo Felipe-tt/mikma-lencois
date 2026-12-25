@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { matchMattressSize, lookupAlias, parseMattressWidthsFromSizeGuide } from './mattressSizeMatch';
 
 // Fallback padrão: as medidas do cartão da embalagem.

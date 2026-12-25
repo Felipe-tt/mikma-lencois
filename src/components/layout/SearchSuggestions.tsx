@@ -2,10 +2,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+
 import { loadCatalog } from '@/lib/catalogClient';
+import { foldText } from '@/lib/text';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
-import { foldText } from '@/lib/text';
 
 /**
  * Sugestões enquanto a pessoa digita na busca do cabeçalho: produtos que
@@ -141,7 +142,7 @@ function Highlight({ text, words }: { text: string; words: string[] }) {
     if (!w) continue;
     for (let i = hay.indexOf(w); i >= 0; i = hay.indexOf(w, i + w.length)) on.fill(true, i, i + w.length);
   }
-  const parts: { t: string; on: boolean }[] = [];
+  const parts: Array<{ t: string; on: boolean }> = [];
   chars.forEach((ch, i) => {
     const last = parts[parts.length - 1];
     if (last && last.on === on[i]) last.t += ch;

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 // confirmDialog devolve { confirmed, value }, um objeto: `if (!ok)` nunca

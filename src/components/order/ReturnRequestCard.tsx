@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+
+import { BusyLabel } from '@/components/ui/BusyLabel';
+import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
 import {
   MOTIVOS,
@@ -14,10 +17,9 @@ import {
   type DevolverPor,
 } from '@/lib/returnRequest';
 import { formatCurrency } from '@/lib/utils/format';
-import { NovasPecas, type Cotacao, type NovaEscolhida } from './NovasPecas';
 import type { Order, ReturnRequest } from '@/types';
-import { callApi } from '@/lib/callApi';
-import { BusyLabel } from '@/components/ui/BusyLabel';
+
+import { NovasPecas, type Cotacao, type NovaEscolhida } from './NovasPecas';
 
 type Devolucao = ReturnRequest & {
   defeito?: boolean;
@@ -83,7 +85,7 @@ export function ReturnRequestCard({
   const [error, setError] = useState('');
   const [semUso, setSemUso] = useState(false);
   // path: já enviada (um novo envio depois de um erro não sobe de novo).
-  const [fotos, setFotos] = useState<{ blob: Blob; url: string; path?: string }[]>([]);
+  const [fotos, setFotos] = useState<Array<{ blob: Blob; url: string; path?: string }>>([]);
   const [lendoFoto, setLendoFoto] = useState(false);
   const [por, setPor] = useState<DevolverPor>(() => devolucaoPadrao(order));
   const [troca, setTroca] = useState<{ novos: NovaEscolhida[]; cotacao: Cotacao | null; pronto: boolean }>({
@@ -98,7 +100,7 @@ export function ReturnRequestCard({
     setError('');
     try {
       const { compressPhoto } = await import('@/lib/images/compressPhoto');
-      const novas: { blob: Blob; url: string }[] = [];
+      const novas: Array<{ blob: Blob; url: string }> = [];
       for (const f of files.slice(0, 4 - fotos.length)) {
         if (!f.type.startsWith('image/')) continue;
         const blob = await compressPhoto(f);
@@ -128,8 +130,9 @@ export function ReturnRequestCard({
           body: f.blob,
         });
         const data = (await res.json().catch(() => ({}))) as { path?: string; error?: string };
-        if (!res.ok || !data.path)
+        if (!res.ok || !data.path) {
           throw new Error(data.error || 'Não deu para enviar as fotos. Confira a conexão e tente de novo.');
+        }
         return { ...f, path: data.path };
       }),
     );

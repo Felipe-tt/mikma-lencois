@@ -3,6 +3,7 @@
  * Um get por produto: o documento interno fica embaixo de cada produto.
  */
 import { doc, getDoc } from 'firebase/firestore';
+
 import { db } from '@/lib/firebase/db';
 import { productInternalPath } from '@/lib/productInternal';
 

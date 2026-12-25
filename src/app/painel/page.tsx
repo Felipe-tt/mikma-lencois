@@ -1,17 +1,18 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { db } from '@/lib/firebase/db';
 import { collection, query, orderBy, limit, where, onSnapshot, Timestamp } from 'firebase/firestore';
-import type { Order } from '@/types';
-import { diaBr, formatCurrency, formatQuando, inicioDoMesBr } from '@/lib/utils/format';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+
 import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { IconBox, IconMoney, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
+import { PainelPushOptIn } from '@/components/painel/PainelPushOptIn';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { IconBox, IconMoney, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { PainelPushOptIn } from '@/components/painel/PainelPushOptIn';
+import { db } from '@/lib/firebase/db';
 import { STATUS_PAGOS, vendasHojeEMes } from '@/lib/orders/relatorio';
+import { diaBr, formatCurrency, formatQuando, inicioDoMesBr } from '@/lib/utils/format';
+import type { Order } from '@/types';
 
 const BADGE: Record<string, string> = {
   pending_payment: 'badge-pending',
@@ -174,10 +175,11 @@ export default function PainelDashboard() {
 
   // Sem isso, uma falha de rede/permissão mostrava a tela zerada como se
   // não houvesse nenhuma venda.
-  if (loadError)
+  if (loadError) {
     return (
       <PanelErrorState message="Não foi possível carregar o resumo da loja." onRetry={() => window.location.reload()} />
     );
+  }
   if (recent === null || monthly === null || pending === null || refunds === null) return <InicioSkeleton />;
 
   // Mesma conta dos Relatórios (resumoVendas): sem pedido de teste, troca
@@ -195,7 +197,7 @@ export default function PainelDashboard() {
   // Ordem pelo que a pessoa precisa fazer primeiro: separar e despachar são
   // o dia a dia; aguardando pagamento vem por último porque não pede nada.
   const tarefas: Tarefa[] = [];
-  if (needAction > 0)
+  if (needAction > 0) {
     tarefas.push({
       key: 'separar',
       tone: 'primary',
@@ -204,7 +206,8 @@ export default function PainelDashboard() {
       title: `${needAction} ${needAction === 1 ? 'pedido para separar' : 'pedidos para separar'}`,
       text: needAction === 1 ? 'Já foi pago. Separe as peças e embale.' : 'Já foram pagos. Separe as peças e embale.',
     });
-  if (readyToShip > 0)
+  }
+  if (readyToShip > 0) {
     tarefas.push({
       key: 'despachar',
       tone: 'neutral',
@@ -213,7 +216,8 @@ export default function PainelDashboard() {
       title: `${readyToShip} ${readyToShip === 1 ? 'pacote pronto para enviar' : 'pacotes prontos para enviar'}`,
       text: 'Poste nos Correios ou chame o motoboy e marque no pedido.',
     });
-  if (refunds.length > 0)
+  }
+  if (refunds.length > 0) {
     tarefas.push({
       key: 'estorno',
       tone: 'danger',
@@ -225,7 +229,8 @@ export default function PainelDashboard() {
           ? 'O pedido foi cancelado depois de pago.'
           : 'Os pedidos foram cancelados depois de pagos.',
     });
-  if (awaitingReturn.length > 0)
+  }
+  if (awaitingReturn.length > 0) {
     tarefas.push({
       key: 'voltando',
       tone: 'warning',
@@ -235,7 +240,8 @@ export default function PainelDashboard() {
       title: `${awaitingReturn.length} ${awaitingReturn.length === 1 ? 'pacote cancelado está voltando' : 'pacotes cancelados estão voltando'}`,
       text: 'Quando chegar, abra o pedido e devolva as peças ao estoque.',
     });
-  if (waiting > 0)
+  }
+  if (waiting > 0) {
     tarefas.push({
       key: 'aguardando',
       tone: 'quiet',
@@ -244,6 +250,7 @@ export default function PainelDashboard() {
       title: `${waiting} ${waiting === 1 ? 'pedido esperando o pagamento' : 'pedidos esperando o pagamento'}`,
       text: 'O cliente ainda não pagou. Não precisa fazer nada.',
     });
+  }
   const pedemAcao = tarefas.filter(t => t.tone !== 'quiet').length;
 
   // Dois números por período, em frase: os 4 cartões de antes repetiam

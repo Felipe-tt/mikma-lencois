@@ -1,38 +1,39 @@
 'use client';
-import { variantLabel } from '@/lib/variantLabel';
-import { startNavigation } from '@/components/ui/NavigationProgress';
+import { doc, onSnapshot, runTransaction, updateDoc } from 'firebase/firestore';
 import Image from 'next/image';
-import { cardMinCents, computePixDiscountCents, interestFreeHint } from '@/lib/orderPricing';
-import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+
+import { CartShipping } from '@/components/cart/CartShipping';
+import { MontarJunto } from '@/components/cart/MontarJunto';
+import { LikeButton } from '@/components/cart/montarUi';
+import { ReservedUnitsNotice } from '@/components/cart/ReservedUnitsNotice';
+import { SugestoesVazio } from '@/components/cart/SugestoesVazio';
 import { SwapNote } from '@/components/cart/SwapNote';
+import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
+import { startNavigation } from '@/components/ui/NavigationProgress';
+import { Rolling } from '@/components/ui/Rolling';
+import { CartSkeleton } from '@/components/ui/Skeleton';
 import { SwipeToDismiss } from '@/components/ui/SwipeToDismiss';
 import { Toast } from '@/components/ui/Toast';
-import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import { doc, onSnapshot, runTransaction, updateDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { formatCurrency } from '@/lib/utils/format';
-import { Rolling } from '@/components/ui/Rolling';
-import { useRouter } from 'next/navigation';
-import type { Cart, CartItem, Product } from '@/types';
-import { lineAvailable } from '@/lib/cartLine';
-import { CartSkeleton } from '@/components/ui/Skeleton';
-import { getStockUrgency } from '@/lib/stockUrgency';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { MontarJunto } from '@/components/cart/MontarJunto';
-import { SugestoesVazio } from '@/components/cart/SugestoesVazio';
-import { LOG_MAX, lineKey as cartLineKey, swapFieldsFrom, withSwappedLine } from '@/lib/sharedCart';
-import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
-import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
-import { LikeButton } from '@/components/cart/montarUi';
-import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
-import { readShopProducts } from '@/lib/shopProductsClient';
-import { loadCatalog } from '@/lib/catalogClient';
-import { CartShipping } from '@/components/cart/CartShipping';
-import { fetchPublicSettings } from '@/lib/publicSettings';
-import { ReservedUnitsNotice } from '@/components/cart/ReservedUnitsNotice';
 import { callApi } from '@/lib/callApi';
+import { lineAvailable } from '@/lib/cartLine';
+import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
+import { loadCatalog } from '@/lib/catalogClient';
+import { db } from '@/lib/firebase/db';
+import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
+import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
+import { cardMinCents, computePixDiscountCents, interestFreeHint } from '@/lib/orderPricing';
+import { fetchPublicSettings } from '@/lib/publicSettings';
+import { LOG_MAX, lineKey as cartLineKey, swapFieldsFrom, withSwappedLine } from '@/lib/sharedCart';
+import { readShopProducts } from '@/lib/shopProductsClient';
+import { getStockUrgency } from '@/lib/stockUrgency';
+import { formatCurrency } from '@/lib/utils/format';
+import { variantLabel } from '@/lib/variantLabel';
+import type { Cart, CartItem, Product } from '@/types';
 
 export default function CartPage() {
   // 0 = loja sem frete grátis. Antes começava em R$ 250 e só trocava se a
@@ -108,8 +109,9 @@ export default function CartPage() {
     fetch('/api/checkout/pix-discount')
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
-        if (d)
+        if (d) {
           setPixRule({ thresholdCents: Number(d.pixDiscountThresholdCents) || 0, pct: Number(d.pixDiscountPct) || 0 });
+        }
         if (d?.cardFees) setCardFees(publicCardFees(d.cardFees));
         if (typeof d?.cardMinCents === 'number') setCardMin(d.cardMinCents);
       })
@@ -480,7 +482,7 @@ export default function CartPage() {
     </Toast>
   );
 
-  if (cartError)
+  if (cartError) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-12 text-center">
         <p className="font-display mb-2 text-2xl text-ink">Não conseguimos abrir seu carrinho</p>
@@ -492,8 +494,9 @@ export default function CartPage() {
         </button>
       </div>
     );
+  }
 
-  if (items.length === 0)
+  if (items.length === 0) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
         <div className="border border-mist mb-6 flex h-16 w-16 items-center justify-center rounded-full">
@@ -547,6 +550,7 @@ export default function CartPage() {
         {undoBar}
       </div>
     );
+  }
 
   return (
     <div className="bg-paper min-h-screen">
@@ -739,8 +743,9 @@ export default function CartPage() {
                       )}
                       {(() => {
                         const product = productMap[item.productId];
-                        if (product?.category !== 'Jogos de cama' || fronhas.length === 0)
+                        if (product?.category !== 'Jogos de cama' || fronhas.length === 0) {
                           return <SwapNote note={item.note} image={item.swapImage} />;
+                        }
                         const size = { fronhaCount: product.fronhaCount, variantSize: product.variants?.[0]?.size };
                         // A fronha precisa cobrir todos os jogos da linha (mesma conta do servidor).
                         const perUnit = swapPairsPerUnit(size);
@@ -780,10 +785,11 @@ export default function CartPage() {
                         // Com fronha trocada, conta também o estoque dela: sem isso o
                         // checkout travava sem dizer qual linha estava em falta.
                         const avail = lineAvailable(item, stockMap, items);
-                        if (avail === 0)
+                        if (avail === 0) {
                           return (
                             <p className="text-xs font-semibold text-red-600">Fora de estoque, remova do carrinho</p>
                           );
+                        }
                         if (avail !== undefined && avail < item.quantity) {
                           return (
                             <p className="text-xs font-semibold text-red-600">

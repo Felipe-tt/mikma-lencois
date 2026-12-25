@@ -1,20 +1,20 @@
 'use client';
-import { IconMail, IconMessages, IconAlert, IconTrash } from '@/components/ui/Icon';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useClientValue, useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, doc, updateDoc, limit } from 'firebase/firestore';
-import { callApi } from '@/lib/callApi';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { EmailHtmlFrame } from '@/components/painel/EmailHtmlFrame';
+import { MensagensSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { BusyLabel } from '@/components/ui/BusyLabel';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconMail, IconMessages, IconAlert, IconTrash } from '@/components/ui/Icon';
+import { callApi } from '@/lib/callApi';
+import { attachmentLabel, attachmentPath } from '@/lib/email/attachments';
 import { db } from '@/lib/firebase/db';
+import { useClientValue, useMediaQuery } from '@/lib/hooks/useClientOnly';
+import { escapeHtml, htmlToText } from '@/lib/html';
 import { formatTsDateTime } from '@/lib/utils/format';
 import type { EmailMessage, EmailAttachment, Conversation } from '@/types';
-import { MensagensSkeleton } from '@/components/painel/PainelAreaSkeletons';
-import { escapeHtml, htmlToText } from '@/lib/html';
-import { attachmentLabel, attachmentPath } from '@/lib/email/attachments';
-import { EmailHtmlFrame } from '@/components/painel/EmailHtmlFrame';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
 
 const PAGE = 30;
 
@@ -145,10 +145,11 @@ export default function PainelMensagens() {
     setReadError('');
   }
 
-  if (loadError)
+  if (loadError) {
     return (
       <PanelErrorState message="Não foi possível carregar as mensagens." onRetry={() => window.location.reload()} />
     );
+  }
   if (loading) return <MensagensSkeleton />;
 
   return (
@@ -700,8 +701,8 @@ function ConversationThread({
  * logada consegue o endereço (storage.rules). Anexo antigo, ainda sem o
  * endereço privado, usa a URL pública de antes até a limpeza diária fechar.
  */
-function useAttachmentUrls(attachments: EmailAttachment[]): (string | null)[] {
-  const [urls, setUrls] = useState<(string | null)[]>([]);
+function useAttachmentUrls(attachments: EmailAttachment[]): Array<string | null> {
+  const [urls, setUrls] = useState<Array<string | null>>([]);
   const key = attachments.map(a => a.path ?? a.url ?? '').join('|');
   useEffect(() => {
     if (!key) return;
@@ -757,8 +758,9 @@ function FetchAttachments({ convId, msgId }: { convId: string; msgId: string }) 
       setState('error');
     }
   }
-  if (state === 'none')
+  if (state === 'none') {
     return <span className="text-[13px] text-faint sm:text-[12px]">Este e-mail não tem anexos.</span>;
+  }
   return (
     <span className="flex flex-wrap items-center gap-x-2 text-[13px] sm:text-[12px]">
       <button

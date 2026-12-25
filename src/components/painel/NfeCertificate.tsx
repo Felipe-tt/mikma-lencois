@@ -1,10 +1,16 @@
 'use client';
 import { useEffect, useId, useState } from 'react';
-import { useNow } from '@/lib/hooks/useClientOnly';
+
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { callApi } from '@/lib/callApi';
+import { useNow } from '@/lib/hooks/useClientOnly';
 
-type CertInfo = { titular: string; cnpj: string | null; validFrom: string; validTo: string };
+interface CertInfo {
+  titular: string;
+  cnpj: string | null;
+  validFrom: string;
+  validTo: string;
+}
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 
 /**

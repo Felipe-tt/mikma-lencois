@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Doc = Record<string, unknown>;
 const orders: Record<string, Doc> = {};
@@ -33,7 +33,7 @@ vi.mock('@/lib/firebase/admin', () => ({
         col === 'orders' ? ref(id) : { get: async () => ({ data: () => ({ email: `${id}@x.com`, name: 'Ana' }) }) },
     }),
     runTransaction: async (fn: (tx: unknown) => Promise<unknown>) => {
-      const writes: [string, Doc][] = [];
+      const writes: Array<[string, Doc]> = [];
       const out = await fn({
         get: async (r: { id: string }) => ({ exists: !!orders[r.id], data: () => orders[r.id] }),
         update: (r: { id: string }, v: Doc) => {

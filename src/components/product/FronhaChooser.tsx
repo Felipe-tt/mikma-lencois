@@ -2,8 +2,9 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-import { Overlay } from '@/components/ui/Overlay';
+
 import { IconX } from '@/components/ui/Icon';
+import { Overlay } from '@/components/ui/Overlay';
 
 /**
  * Troca da fronha de um jogo de cama, igual na página do produto e no
@@ -336,12 +337,12 @@ function Tile({
  * para dizer qual é qual (a foto mostra a diferença).
  */
 export function fronhaOptionsFrom(
-  fronhas: {
+  fronhas: Array<{
     id: string;
     name: string;
     images?: string[];
-    variants: { id: string; color?: string; colorName?: string }[];
-  }[],
+    variants: Array<{ id: string; color?: string; colorName?: string }>;
+  }>,
   freeStock: (sku: string) => number,
   pairsPerUnit: number,
 ): FronhaOption[] {

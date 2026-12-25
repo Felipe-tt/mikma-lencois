@@ -6,7 +6,7 @@ export interface ReviewSummary {
   distribution: [number, number, number, number, number];
 }
 
-export function summarizeReviews(reviews: { rating: number }[]): ReviewSummary {
+export function summarizeReviews(reviews: Array<{ rating: number }>): ReviewSummary {
   const distribution: ReviewSummary['distribution'] = [0, 0, 0, 0, 0];
   let sum = 0;
   for (const r of reviews) {

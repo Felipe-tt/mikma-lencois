@@ -11,9 +11,11 @@
  * do Storage (soft delete, 7 dias por padrão) quando ainda estão lá.
  */
 import { readFileSync } from 'node:fs';
+
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, Timestamp, GeoPoint } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
+
 import { decodeValue, open } from './lib/backup-format.mjs';
 import { pickMissing, recreatedBy, storagePaths } from './lib/restaurar-produtos.mjs';
 

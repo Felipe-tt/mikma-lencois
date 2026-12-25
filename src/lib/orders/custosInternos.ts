@@ -13,6 +13,7 @@
  * Sem acesso ao banco: serve ao servidor (Admin SDK) e ao painel.
  */
 import type { DocumentReference } from 'firebase-admin/firestore';
+
 import type { Order } from '@/types';
 
 export const CUSTOS_COLLECTION = 'interno';
@@ -39,7 +40,7 @@ export interface CustosInternos {
   uberRefundRequests?: NonNullable<Delivery['uberRefundRequests']>;
   uberRefunds?: NonNullable<Delivery['uberRefunds']>;
   /** Eventos do histórico com as notas da equipe (lib/orders/gravarTimeline.ts). */
-  timeline?: { status: string; at: string; note?: string }[];
+  timeline?: Array<{ status: string; at: string; note?: string }>;
   /** Pagamento marcado por fora: quem marcou e a observação. */
   confirmedManuallyBy?: string;
   confirmedManuallyNote?: string;

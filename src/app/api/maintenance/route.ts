@@ -1,11 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, tooManyRequests, validateBody } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { maintenanceActionSchema } from './schema';
 import { maintenanceDocId } from '@/lib/maintenanceQueue';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { requireStaff, tooManyRequests, validateBody } from '@/lib/security';
 import { staffName } from '@/lib/staffName';
+
+import { maintenanceActionSchema } from './schema';
 
 // Validação simples de IPv4/IPv6, evita que um valor arbitrário em
 // body.ip vire parte de um ID de documento no Firestore sem checagem

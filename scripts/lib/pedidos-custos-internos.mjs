@@ -79,11 +79,12 @@ const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 function chave(v) {
   if (v && typeof v === 'object' && typeof v.toMillis === 'function') return `ts:${v.toMillis()}`;
   if (Array.isArray(v)) return `[${v.map(chave).join(',')}]`;
-  if (isObj(v))
+  if (isObj(v)) {
     return `{${Object.keys(v)
       .sort()
       .map(k => `${JSON.stringify(k)}:${chave(v[k])}`)
       .join(',')}}`;
+  }
   return JSON.stringify(v) ?? 'undefined';
 }
 const semRepetir = lista => {
@@ -192,8 +193,9 @@ export function migrarPedido(pedido, custosAtual) {
     }
     if (d.uberQuoteId !== undefined) apagar('delivery.uberQuoteId');
   }
-  if (isObj(pedido?.selectedShipping) && pedido.selectedShipping.quoteId !== undefined)
+  if (isObj(pedido?.selectedShipping) && pedido.selectedShipping.quoteId !== undefined) {
     apagar('selectedShipping.quoteId');
+  }
 
   const p = isObj(pedido?.payment) ? pedido.payment : null;
   if (p && (temValor(p.confirmedManuallyBy) || temValor(p.confirmedManuallyNote))) {

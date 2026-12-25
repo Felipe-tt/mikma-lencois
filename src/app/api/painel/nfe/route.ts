@@ -1,12 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { requireAdmin, validateBody, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getSettings } from '@/lib/settings';
-import { nfeConfigFrom } from '@/lib/nfe/config';
 import { CertificateError, certificateInfo, removeCertificate, saveCertificate } from '@/lib/nfe/certificate';
+import { nfeConfigFrom } from '@/lib/nfe/config';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { requireAdmin, validateBody, tooManyRequests } from '@/lib/security';
+import { getSettings } from '@/lib/settings';
 
 /**
  * Certificado digital A1 da nota fiscal (só admin).
@@ -34,8 +36,9 @@ const bodySchema = z.object({
 export async function POST(req: NextRequest) {
   const who = await requireAdmin(req);
   if (who instanceof NextResponse) return who;
-  if (!(await rateLimit(`nfe-cert:${who.uid}`, 10, 60 * 60_000)))
+  if (!(await rateLimit(`nfe-cert:${who.uid}`, 10, 60 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`nfe-cert:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
+  }
   // O teto padrão (8 KB) recusava o .pfx em base64 antes do schema.
   const parsed = await validateBody(req, bodySchema, 150_000);
   if (!parsed.ok) return parsed.response;

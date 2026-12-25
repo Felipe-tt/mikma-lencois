@@ -1,12 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import { notifySeller } from '@/lib/push/notifySeller';
-import { notifyInApp } from '@/lib/push/notifyInApp';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { hexToColorName } from '@/lib/colorNames';
-import { SIZE_LABEL } from '@/lib/productOptions';
-import { ensureHoneyDoc } from '@/lib/honeytoken';
 import { cronUnauthorized } from '@/lib/cronAuth';
+import { adminDb } from '@/lib/firebase/admin';
+import { ensureHoneyDoc } from '@/lib/honeytoken';
+import { SIZE_LABEL } from '@/lib/productOptions';
+import { notifyInApp } from '@/lib/push/notifyInApp';
+import { notifySeller } from '@/lib/push/notifySeller';
 
 // Antes: uma notificação por SKU, repetida a cada 24h e a cada venda que
 // baixava o estoque, inclusive de madrugada. Agora:

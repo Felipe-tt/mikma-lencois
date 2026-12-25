@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TOKENS, adminAuth, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -8,8 +10,6 @@ vi.mock('@/lib/passkeys', () => ({ listPasskeys: async () => passkeys, deviceLab
 vi.mock('@/lib/adminEmails', () => ({ adminEmails: async () => ['dona@example.com'] }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email', () => ({ sendEmail }));
-
-import { TOKENS, adminAuth, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 const { verifyAuth } = await import('@/lib/security');
 const { clearTotpCache } = await import('@/lib/staffTotp');

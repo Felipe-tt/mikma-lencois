@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+
+import { describe, it, expect } from 'vitest';
+
 import { secretNames, missingBindings, REQUIRED_BINDINGS } from '../../../scripts/lib/apphosting-secrets.mjs';
 
 describe('secretNames', () => {

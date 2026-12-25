@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { escolhaInicial, variacaoAoTrocarProduto, variacaoEfetiva } from './trocaEscolha';
 
 describe('escolhaInicial', () => {

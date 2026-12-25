@@ -1,12 +1,13 @@
 'use client';
-import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Overlay } from '@/components/ui/Overlay';
+import { useMemo, useState } from 'react';
+
 import { IconAlert, IconEdit, IconPlusCircle, IconPrint } from '@/components/ui/Icon';
+import { Overlay } from '@/components/ui/Overlay';
 import { plural } from '@/lib/plural';
 
-export type MapaItem = {
+export interface MapaItem {
   id: string;
   productId: string;
   productName?: string;
@@ -17,11 +18,11 @@ export type MapaItem = {
   quantity: number;
   reserved: number;
   lowStockThreshold: number;
-};
+}
 
 type Aba = 'berco' | 'solteiro' | 'casal' | 'queen' | 'king' | 'fronhas';
 
-const ABAS: { id: Aba; label: string }[] = [
+const ABAS: Array<{ id: Aba; label: string }> = [
   { id: 'berco', label: 'Berço' },
   { id: 'solteiro', label: 'Solteiro' },
   { id: 'casal', label: 'Casal' },

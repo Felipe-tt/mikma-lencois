@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import type { PublicCardFees } from '@/lib/gatewayFees';
-import { BuyBox } from './BuyBox';
-import { FronhaChooser, fronhaOptionsFrom } from './FronhaChooser';
+
 import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
+import type { PublicCardFees } from '@/lib/gatewayFees';
 import type { PackageLine } from '@/lib/packageContents';
 import type { Product, InventoryItem } from '@/types';
+
+import { BuyBox } from './BuyBox';
+import { FronhaChooser, fronhaOptionsFrom } from './FronhaChooser';
 
 interface Props {
   product: Product; // o Jogo de Cama sendo visto

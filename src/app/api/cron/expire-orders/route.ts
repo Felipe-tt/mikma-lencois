@@ -1,16 +1,18 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { syncOrderPayment } from '@/lib/orders/syncPayment';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import { sendEmail } from '@/lib/email';
-import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
-import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
-import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
-import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout';
-import { paidReplacement } from '@/lib/orders/replacedOrder';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { cronUnauthorized } from '@/lib/cronAuth';
+import { sendEmail } from '@/lib/email';
+import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout';
+import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
+import { paidReplacement } from '@/lib/orders/replacedOrder';
+import { syncOrderPayment } from '@/lib/orders/syncPayment';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 // ── Timings ────────────────────────────────────────────────────────────────────

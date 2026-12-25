@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { login, prepare } from './helpers';
+
 import { db, readOrder } from './db';
+import { login, prepare } from './helpers';
 
 /**
  * Diálogos de confirmação da página do pedido: "Cancelar" fecha o diálogo e

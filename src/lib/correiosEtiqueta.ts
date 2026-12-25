@@ -4,10 +4,7 @@
  * pedidos. Só servidor (Admin SDK).
  */
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
-import { getSettings } from '@/lib/settings';
-import { shippingBlockReason } from '@/lib/orders/shippingBlock';
-import { unitWeightKg } from '@/lib/shipping-pricing';
+
 import {
   buildPrePostagem,
   cancelPrePostagem,
@@ -17,6 +14,10 @@ import {
   remetenteFrom,
   type PrePostagemInfo,
 } from '@/lib/correiosPrepostagem';
+import { adminDb } from '@/lib/firebase/admin';
+import { shippingBlockReason } from '@/lib/orders/shippingBlock';
+import { getSettings } from '@/lib/settings';
+import { unitWeightKg } from '@/lib/shipping-pricing';
 import type { Order } from '@/types';
 
 type OrderWithLabel = Order & {
@@ -76,8 +77,9 @@ export async function generateLabel(orderId: string, coleta: boolean): Promise<P
     const pre = (await loadOrder(orderId)).order?.delivery?.prePostagem;
     if (pre) return pre;
   }
-  if (locked === 'gerando')
+  if (locked === 'gerando') {
     throw new CorreiosError('A etiqueta deste pedido já está sendo gerada. Aguarde alguns segundos.', 409);
+  }
   if (locked === 'status') throw new CorreiosError(PEDIDO_MUDOU, 409);
 
   let created: Awaited<ReturnType<typeof createPrePostagem>>;

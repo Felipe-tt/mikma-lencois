@@ -1,20 +1,24 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { conversationIdFor } from '@/lib/email/conversationId';
-import { emailFromHeader, nameFromHeader } from '@/lib/email/address';
-import { stripQuotedHtml } from '@/lib/email/stripQuoted';
+import { createHash } from 'node:crypto';
+
+import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { Webhook } from 'svix';
+
+import { readBodyText } from '@/lib/body';
 import { getResend } from '@/lib/email';
-import { adminDb } from '@/lib/firebase/admin';
+import { emailFromHeader, nameFromHeader } from '@/lib/email/address';
+import { conversationIdFor } from '@/lib/email/conversationId';
 import { saveInboundAttachments } from '@/lib/email/inboundAttachments';
 import { sanitizeInboundHtml } from '@/lib/email/sanitize';
-import { FieldValue } from 'firebase-admin/firestore';
+import { senderAuthFrom } from '@/lib/email/senderAuth';
+import { stripQuotedHtml } from '@/lib/email/stripQuoted';
+import { adminDb } from '@/lib/firebase/admin';
+import { notifySeller } from '@/lib/push/notifySeller';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/security';
+
 import { resendEventSchema } from './schema';
-import { readBodyText } from '@/lib/body';
-import { notifySeller } from '@/lib/push/notifySeller';
-import { createHash } from 'node:crypto';
-import { senderAuthFrom } from '@/lib/email/senderAuth';
 
 interface ResendInboundEvent {
   type: string;

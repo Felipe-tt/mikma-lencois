@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { actionButtonEmailHtml, deliveryStatusEmailHtml } from './email-templates';
 
 describe('e-mails de ação e de entrega', () => {

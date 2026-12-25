@@ -1,15 +1,16 @@
 'use client';
 import { useEffect, useId, useState } from 'react';
+
 import { callApi } from '@/lib/callApi';
 
-type Resumo = {
+interface Resumo {
   email: string;
   tokenMonth: string | null;
   lastSentAt: number | null;
   filledMonth: string | null;
   filledAt: number | null;
-  history: { month: string; ibs: string; cbs: string; at: number }[];
-};
+  history: Array<{ month: string; ibs: string; cbs: string; at: number }>;
+}
 const data = (ms: number) => new Date(ms).toLocaleDateString('pt-BR');
 const mes = (m: string) => {
   const [y, mm] = m.split('-');

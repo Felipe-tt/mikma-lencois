@@ -1,10 +1,11 @@
 import type { UserRecord } from 'firebase-admin/auth';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { deviceLabel, listPasskeys } from '@/lib/passkeys';
-import { securityRecipients } from '@/lib/staffDevices';
+
 import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/html';
+import { deviceLabel, listPasskeys } from '@/lib/passkeys';
+import { securityRecipients } from '@/lib/staffDevices';
 import {
   APPROVED_FACTORS_CLAIM,
   TOTP_CUTOFF_MS,
@@ -110,8 +111,9 @@ export async function reviewSecondFactor(decoded: Decoded, info: RequestInfo): P
       ok = true;
     }
   }
-  if (!ok)
+  if (!ok) {
     await alertUnapproved(decoded, factorId, info).catch(err => console.error('[staffTotp] alerta falhou:', err));
+  }
   cache.set(key, { ok, until: Date.now() + (ok ? OK_TTL_MS : DENY_TTL_MS) });
   return ok;
 }

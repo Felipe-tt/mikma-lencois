@@ -1,20 +1,22 @@
 'use client';
-import { useAuth } from '@/lib/auth/AuthContext';
+import { collection, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { collection, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
+
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { Thumb } from '@/components/ui/Thumb';
+import { toAddress, streetLine, cityLine } from '@/lib/address';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { setReturnTo } from '@/lib/auth/returnTo';
+import { callApi } from '@/lib/callApi';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useWishlist } from '@/lib/hooks/useWishlist';
 import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
-import { ContaSkeleton } from './ContaSkeleton';
-import { setReturnTo } from '@/lib/auth/returnTo';
 import type { Address, Order, OrderStatus } from '@/types';
-import { toAddress, streetLine, cityLine } from '@/lib/address';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { Thumb } from '@/components/ui/Thumb';
-import { callApi } from '@/lib/callApi';
+
+import { ContaSkeleton } from './ContaSkeleton';
 
 const ICON = {
   width: 20,
@@ -90,7 +92,7 @@ const LINKS = [
 ];
 
 // Etapas mostradas no cartão do pedido em andamento.
-const STEPS: { key: OrderStatus; label: string }[] = [
+const STEPS: Array<{ key: OrderStatus; label: string }> = [
   { key: 'paid', label: 'Pago' },
   { key: 'preparing', label: 'Em preparo' },
   { key: 'shipped', label: 'A caminho' },

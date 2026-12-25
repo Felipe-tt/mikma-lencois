@@ -8,8 +8,10 @@
  * contra o emulador (FIRESTORE_EMULATOR_HOST).
  */
 import { readFileSync } from 'node:fs';
+
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, Timestamp, GeoPoint } from 'firebase-admin/firestore';
+
 import { decodeValue, open } from './lib/backup-format.mjs';
 
 const [file, ...flags] = process.argv.slice(2);

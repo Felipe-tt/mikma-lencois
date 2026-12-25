@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { createCheckoutSchema } from './schema';
+
 import { cardFieldsErrorMessage } from '@/components/checkout/CardFields';
+
+import { createCheckoutSchema } from './schema';
 
 const base = {
   address: {

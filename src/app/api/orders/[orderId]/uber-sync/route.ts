@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { pollingViewer } from '@/lib/orders/pollingViewer';
 import { rateLimit } from '@/lib/rateLimit';
 import { syncUberDelivery } from '@/lib/uberDeliverySync';
-import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * POST /api/orders/[orderId]/uber-sync

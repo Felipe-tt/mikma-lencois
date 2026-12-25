@@ -1,10 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { timingSafeEqual } from 'node:crypto';
+
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
+import { hashTicket } from '@/lib/auth/loginTicket';
 import { adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, tooManyRequests } from '@/lib/security';
-import { timingSafeEqual } from 'node:crypto';
-import { hashTicket } from '@/lib/auth/loginTicket';
 
 const schema = z.object({
   email: z.string().email().max(256).toLowerCase(),
@@ -22,8 +25,9 @@ const schema = z.object({
  */
 export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
-  if (!(await rateLimit(`login-challenge-status:${ip}`, 60, 5 * 60 * 1000)))
+  if (!(await rateLimit(`login-challenge-status:${ip}`, 60, 5 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(`login-challenge-status:${ip}`), 'Muitas tentativas.');
+  }
 
   const { searchParams } = new URL(req.url);
   const parsed = schema.safeParse({
@@ -38,8 +42,9 @@ export async function GET(req: NextRequest) {
   const data = snap.data()!;
   const expected = Buffer.from(String(data.challengeHash ?? ''));
   const given = Buffer.from(hashTicket(parsed.data.challenge));
-  if (expected.length !== given.length || !timingSafeEqual(expected, given))
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) {
     return NextResponse.json({ confirmed: false });
+  }
   // A dona da conta clicou em "Não fui eu" no e-mail.
   if (data.denied === true) return NextResponse.json({ confirmed: false, denied: true });
   if (Date.now() > data.expiresAt) return NextResponse.json({ confirmed: false, expired: true });

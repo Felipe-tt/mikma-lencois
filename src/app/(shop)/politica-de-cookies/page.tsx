@@ -1,9 +1,10 @@
-import { shareMeta } from '@/lib/seo';
 import type { ReactNode } from 'react';
-import { getStoreSettings } from '@/lib/settings';
-import { storeIdentity } from '@/lib/legal';
+
 import { CookiePreferencesButton } from '@/components/layout/CookiePreferencesButton';
 import { LegalPage, A, B, Table, clause, contactClause, type LegalSection } from '@/components/legal/LegalPage';
+import { storeIdentity } from '@/lib/legal';
+import { shareMeta } from '@/lib/seo';
+import { getStoreSettings } from '@/lib/settings';
 
 export const metadata = {
   title: 'Política de Cookies',

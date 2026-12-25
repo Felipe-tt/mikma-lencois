@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -10,8 +12,6 @@ class InsufficientStockError extends Error {
 }
 const confirmOrderPaid = vi.fn(async (..._a: unknown[]) => true);
 vi.mock('@/lib/orders/confirmPayment', () => ({ confirmOrderPaid, InsufficientStockError }));
-
-import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 const markPaid = (body: unknown, token: string | null = 'vendedor') =>

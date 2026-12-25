@@ -48,7 +48,7 @@ function normalize(s: string): string {
 export function parseMattressWidthsFromSizeGuide(sizeGuideRowsJson: string | undefined | null): MattressWidthMap {
   const map: MattressWidthMap = { ...FALLBACK_WIDTHS };
   try {
-    const rows: Record<string, string>[] = JSON.parse(sizeGuideRowsJson || '[]');
+    const rows: Array<Record<string, string>> = JSON.parse(sizeGuideRowsJson || '[]');
     for (const row of rows) {
       const nameField = row['Tamanho'] ?? Object.values(row)[0];
       if (!nameField) continue;

@@ -19,11 +19,13 @@ const json = (body, status = 200) =>
 export async function melhorEnvioMock(url, init = {}) {
   const u = new URL(url);
   if (u.pathname !== '/api/v2/me/shipment/calculate') return json({ message: 'Rota não simulada' }, 404);
-  if (new Headers(init.headers).get('authorization') !== `Bearer ${MELHOR_ENVIO_E2E.token}`)
+  if (new Headers(init.headers).get('authorization') !== `Bearer ${MELHOR_ENVIO_E2E.token}`) {
     return json({ message: 'Unauthenticated.' }, 401);
+  }
   const body = JSON.parse(init.body ?? '{}');
   const cep = v => /^\d{8}$/.test(String(v ?? ''));
-  if (!cep(body.from?.postal_code) || !cep(body.to?.postal_code) || !(body.package?.weight > 0))
+  if (!cep(body.from?.postal_code) || !cep(body.to?.postal_code) || !(body.package?.weight > 0)) {
     return json({ message: 'Dados inválidos' }, 422);
+  }
   return json(MELHOR_ENVIO_E2E.servicos);
 }

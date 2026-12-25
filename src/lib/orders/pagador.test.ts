@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { pagadorCompleto, pagadorDoCadastro } from './pagador';
 
 describe('pagadorDoCadastro', () => {

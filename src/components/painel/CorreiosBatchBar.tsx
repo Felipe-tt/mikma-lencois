@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { auth } from '@/lib/firebase/client';
+
 import { IconTruck } from '@/components/ui/Icon';
-import type { Order } from '@/types';
 import { callApi } from '@/lib/callApi';
+import { auth } from '@/lib/firebase/client';
+import type { Order } from '@/types';
 
 type WithLabel = Order & { delivery: Order['delivery'] & { prePostagem?: { codigoObjeto: string } } };
 

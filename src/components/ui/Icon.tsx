@@ -1,4 +1,4 @@
-import { SVGProps } from 'react';
+import type { SVGProps } from 'react';
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
@@ -38,15 +38,9 @@ export const IconOrders = base(
   </>,
 );
 export const IconStar = base(
-  <>
-    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-  </>,
+  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />,
 );
-export const IconMessages = base(
-  <>
-    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
-  </>,
-);
+export const IconMessages = base(<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />);
 export const IconProducts = base(
   <>
     <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
@@ -84,9 +78,7 @@ export const IconSettings = base(
   </>,
 );
 export const IconMaintenance = base(
-  <>
-    <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" />
-  </>,
+  <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" />,
 );
 
 // Status & actions
@@ -249,9 +241,7 @@ export const IconBell = base(
   </>,
 );
 export const IconPhone = base(
-  <>
-    <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 11a19.79 19.79 0 01-3.07-8.67A2 2 0 012 .18h3.09a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 14.92z" />
-  </>,
+  <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 11a19.79 19.79 0 01-3.07-8.67A2 2 0 012 .18h3.09a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 14.92z" />,
 );
 export const IconEdit = base(
   <>
@@ -266,11 +256,7 @@ export const IconImage = base(
     <polyline points="21 15 16 10 5 21" />
   </>,
 );
-export const IconShield = base(
-  <>
-    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-  </>,
-);
+export const IconShield = base(<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />);
 export const IconRuler = base(
   <>
     <path d="M21 3H3v18h18V3z" />
@@ -310,11 +296,7 @@ export const IconLogOut = base(
     <line x1="21" y1="12" x2="9" y2="12" />
   </>,
 );
-export const IconBolt = base(
-  <>
-    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-  </>,
-);
+export const IconBolt = base(<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />);
 export const IconMobile = base(
   <>
     <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />

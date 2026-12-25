@@ -1,7 +1,7 @@
 'use client';
 
-import { useNow } from '@/lib/hooks/useClientOnly';
 import { parseBusinessHours, getOpenStatus, groupConsecutiveDays } from '@/lib/business-hours';
+import { useNow } from '@/lib/hooks/useClientOnly';
 
 interface Props {
   businessHours: string;

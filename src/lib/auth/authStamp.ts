@@ -62,8 +62,9 @@ export async function checkAuthStamp(db: Firestore, user: Account, emailOnRecord
   }
   const stampEmail = lower(snap.get('email'));
   if (stampEmail && stampEmail !== email) return { status: 'emailChanged', email: stampEmail };
-  if (timeOf(user.tokensValidAfterTime) > timeOf(snap.get('validAfter')))
+  if (timeOf(user.tokensValidAfterTime) > timeOf(snap.get('validAfter'))) {
     return { status: 'changed', email: stampEmail || email };
+  }
   return { status: 'ok' };
 }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import {
   collectDocs,
   decodeValue,
@@ -78,12 +79,16 @@ describe('formato do backup do Firestore', () => {
   it('coleções descartáveis ficam de fora, as da loja não', () => {
     expect(SKIP_COLLECTIONS.has('password_resets')).toBe(true);
     expect(SKIP_COLLECTIONS.has('webauthnChallenges')).toBe(true);
-    for (const c of ['orders', 'products', 'users', 'secureConfig', 'inventory', 'passkeys'])
+    for (const c of ['orders', 'products', 'users', 'secureConfig', 'inventory', 'passkeys']) {
       expect(SKIP_COLLECTIONS.has(c)).toBe(false);
+    }
   });
 
   it('lê subcoleção de documento fantasma (notifications/seller/items)', async () => {
-    type Col = { id: string; docs: { id: string; data?: object; subs?: Col[] }[] };
+    interface Col {
+      id: string;
+      docs: Array<{ id: string; data?: object; subs?: Col[] }>;
+    }
     const listed: string[] = [];
     const col = (c: Col, parent = ''): object => {
       const path = parent ? `${parent}/${c.id}` : c.id;

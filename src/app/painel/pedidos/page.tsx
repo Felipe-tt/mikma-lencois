@@ -1,22 +1,21 @@
 'use client';
-import React from 'react';
-
-import { useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react';
-import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { collection, query, orderBy, onSnapshot, where, limit } from 'firebase/firestore';
-import { callApi } from '@/lib/callApi';
-import { db } from '@/lib/firebase/db';
-import { diaBr, formatCurrency, formatQuando } from '@/lib/utils/format';
-import type { Order } from '@/types';
+import Link from 'next/link';
+import React, { useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react';
+
+import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
+import { CorreiosBatchBar } from '@/components/painel/CorreiosBatchBar';
 import { PedidosSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { BusyLabel } from '@/components/ui/BusyLabel';
-import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
-import { CorreiosBatchBar } from '@/components/painel/CorreiosBatchBar';
-import Link from 'next/link';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { Toast } from '@/components/ui/Toast';
 import { IconAlert, IconBox, IconTruck, IconCheck, IconHourglass, IconX, IconSearch } from '@/components/ui/Icon';
+import { Toast } from '@/components/ui/Toast';
+import { callApi } from '@/lib/callApi';
+import { db } from '@/lib/firebase/db';
+import { useClientValue } from '@/lib/hooks/useClientOnly';
+import { diaBr, formatCurrency, formatQuando } from '@/lib/utils/format';
+import type { Order } from '@/types';
 
 const STATUS_LABEL: Record<string, string> = {
   pending_payment: 'Esperando pagamento',
@@ -38,7 +37,11 @@ const BADGE: Record<string, string> = {
   cancelled: 'badge-cancelled bg-warm',
 };
 
-const FILTERS: { id: string; label: string; Icon?: React.FC<React.SVGProps<SVGSVGElement> & { size?: number }> }[] = [
+const FILTERS: Array<{
+  id: string;
+  label: string;
+  Icon?: React.FC<React.SVGProps<SVGSVGElement> & { size?: number }>;
+}> = [
   { id: 'todos', label: 'Todos' },
   { id: 'enviar', label: 'Para enviar', Icon: IconBox },
   { id: 'shipped', label: 'A caminho', Icon: IconTruck },
@@ -169,8 +172,9 @@ export default function PainelPedidos() {
     for (const o of page) byId.set(o.id, o);
     if (filter === 'todos' || filter === 'enviar' || ACTIVE_STATUSES.includes(filter)) {
       for (const o of active) {
-        if (filter === 'todos' || o.status === filter || (filter === 'enviar' && PARA_ENVIAR.includes(o.status)))
+        if (filter === 'todos' || o.status === filter || (filter === 'enviar' && PARA_ENVIAR.includes(o.status))) {
           byId.set(o.id, o);
+        }
       }
     }
     const ts = (o: Order) => {
@@ -343,7 +347,7 @@ export default function PainelPedidos() {
   // aparelho) não some de estalo: fica no lugar enquanto esmaece e encolhe
   // um pouco, e só então sai. Troca de aba, busca ou lista nova chegando do
   // servidor não animam nada.
-  const [saindo, setSaindo] = useState<{ order: Order; index: number }[]>([]);
+  const [saindo, setSaindo] = useState<Array<{ order: Order; index: number }>>([]);
   const anterior = useRef<{ chave: string; lista: Order[] }>({ chave: '', lista: [] });
   useLayoutEffect(() => {
     const chave = `${shownFilter}|${filter}|${search}`;

@@ -19,7 +19,7 @@ vi.mock('@/lib/firebase/admin', () => {
     data: () => orders[id],
     get: (f: string) => orders[id]?.[f],
   });
-  const query = (filters: [string, string, unknown][] = [], lim = Infinity) => ({
+  const query = (filters: Array<[string, string, unknown]> = [], lim = Infinity) => ({
     where: (f: string, op: string, v: unknown) => query([...filters, [f, op, v]], lim),
     limit: (n: number) => query(filters, n),
     get: async () => {

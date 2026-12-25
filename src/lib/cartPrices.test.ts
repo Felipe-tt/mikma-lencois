@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { cartProductKey, withCurrentPrices } from './cartPrices';
+
 import type { CartItem } from '@/types';
+
+import { cartProductKey, withCurrentPrices } from './cartPrices';
 
 const item = (productId: string, unitPrice: number, sku = `${productId}_v1`): CartItem => ({
   productId,

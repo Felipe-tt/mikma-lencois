@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
 import { checkCorreiosContrato, parseReais, quoteCorreiosContrato, resetCorreiosToken } from './correiosContrato';
 
 const pkg = { weightKg: 1.5, heightCm: 20, widthCm: 40, lengthCm: 50 };
@@ -38,11 +39,12 @@ describe('quoteCorreiosContrato', () => {
     const urls: string[] = [];
     const f = vi.fn(async (url: string) => {
       urls.push(url);
-      if (url.includes('/token/'))
+      if (url.includes('/token/')) {
         return json(
           { token: 't', expiraEm: '2099-01-01T10:00:00', cartaoPostagem: { contrato: '9912490489', dr: 68 } },
           201,
         );
+      }
       if (url.includes('/preco/')) return json({ pcFinal: url.includes('03298') ? '24,07' : '37,69' });
       return json({ prazoEntrega: url.includes('03298') ? 5 : 1 });
     });
@@ -72,10 +74,12 @@ describe('quoteCorreiosContrato', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.includes('/token/'))
+        if (url.includes('/token/')) {
           return json({ token: 't', expiraEm: '2099-01-01T10:00:00', cartaoPostagem: { contrato: '1', dr: 1 } }, 201);
-        if (url.includes('/preco/'))
+        }
+        if (url.includes('/preco/')) {
           return url.includes('03220') ? json({ msgs: ['erro'] }, 400) : json({ pcFinal: '30,00' });
+        }
         return json({ prazoEntrega: 4 });
       }),
     );

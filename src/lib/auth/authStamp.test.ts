@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import type { Firestore } from 'firebase-admin/firestore';
+import { describe, expect, it } from 'vitest';
+
 import { checkAuthStamp, saveAuthStamp } from './authStamp';
 
 type Data = Record<string, unknown>;

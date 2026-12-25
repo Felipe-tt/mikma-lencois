@@ -1,5 +1,9 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+import { seed, read, resetDb, FakeDocRef } from '@/app/api/__tests__/fakeFirestore';
+
+import { GET } from './route';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -7,9 +11,6 @@ vi.mock('@/lib/honeytoken', () => ({ ensureHoneyDoc: async () => {} }));
 const notifySeller = vi.fn(async (_p: { title: string; body: string }) => {});
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: (p: { title: string; body: string }) => notifySeller(p) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: async () => {} }));
-
-import { seed, read, resetDb, FakeDocRef } from '@/app/api/__tests__/fakeFirestore';
-import { GET } from './route';
 
 const req = () =>
   new NextRequest('https://mikma.com.br/api/cron/low-stock', { headers: { 'x-cron-secret': 'segredo' } });

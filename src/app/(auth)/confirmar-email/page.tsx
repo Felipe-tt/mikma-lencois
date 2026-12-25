@@ -1,10 +1,11 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { useEffect, useState, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState, Suspense } from 'react';
+
 import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import { BrandLogo } from '@/components/BrandLogo';
+import { userMessage } from '@/lib/userMessage';
 
 function ConfirmContent() {
   const router = useRouter();

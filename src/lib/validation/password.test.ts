@@ -1,5 +1,7 @@
-import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { createHash } from 'node:crypto';
+
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
+
 import { checkPassword } from './password';
 
 const sha1 = (s: string) => createHash('sha1').update(s).digest('hex').toUpperCase();

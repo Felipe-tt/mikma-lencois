@@ -1,11 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
-import { LEGAL_VERSION } from '@/lib/legal';
-import { verifyRecaptcha } from '@/lib/recaptcha';
 import { isGuestToken } from '@/lib/guestAccess';
+import { LEGAL_VERSION } from '@/lib/legal';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyRecaptcha } from '@/lib/recaptcha';
+import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 
 const schema = z.object({
   email: z.string().trim().toLowerCase().email().max(200),

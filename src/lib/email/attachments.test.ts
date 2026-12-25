@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { attachmentLabel, attachmentPath, isInlineImage } from './attachments';
 
 describe('anexos de e-mail', () => {

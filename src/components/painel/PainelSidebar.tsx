@@ -1,11 +1,10 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
-import { BrandLogo } from '@/components/BrandLogo';
-import { usePathname } from 'next/navigation';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { collection, query, where, limit, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { BrandLogo } from '@/components/BrandLogo';
 import {
   IconHome,
   IconOrders,
@@ -20,10 +19,13 @@ import {
   IconStar,
   IconShield,
 } from '@/components/ui/Icon';
-import { NotificationBell } from './NotificationBell';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { db } from '@/lib/firebase/db';
+import { vibrate } from '@/lib/haptics';
 import { applyNavOrder, moveItem } from '@/lib/navOrder';
 import { getStaffPrefs, setStaffPref } from '@/lib/staffPrefs';
-import { vibrate } from '@/lib/haptics';
+
+import { NotificationBell } from './NotificationBell';
 
 // Segurar um item do menu por 2s entra no modo de reorganizar; aí é só
 // arrastar para cima ou para baixo. A ordem fica salva na conta (vale em

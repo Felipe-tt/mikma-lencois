@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -31,8 +33,6 @@ vi.mock('@/lib/uber-direct', () => ({
   uberCreateRejectedStatus: () => null,
   uberErrorMessage: () => 'erro',
 }));
-
-import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST, DELETE } = await import('./route');
 
 const params = { params: Promise.resolve({ returnId: 'r1' }) };

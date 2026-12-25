@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
+import { describe, expect, it } from 'vitest';
+
 import { edgeHtmlCache } from './edgeCache';
 
 const req = (url: string, init: { method?: string; headers?: Record<string, string> } = {}) =>

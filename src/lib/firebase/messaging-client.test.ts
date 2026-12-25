@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+import { disablePush, pushOffAfterLogout, PUSH_OFF_KEY } from './messaging-client';
+
 const fcm = vi.hoisted(() => ({
   getToken: vi.fn(async () => 'tok_aparelho_compartilhado_123456'),
   deleteToken: vi.fn(async () => true),
@@ -11,8 +13,6 @@ vi.mock('firebase/messaging', () => ({
   deleteToken: fcm.deleteToken,
 }));
 vi.mock('@/lib/firebase/client', () => ({ default: {} }));
-
-import { disablePush, pushOffAfterLogout, PUSH_OFF_KEY } from './messaging-client';
 
 let store: Map<string, string>;
 let fetchMock: ReturnType<typeof vi.fn>;

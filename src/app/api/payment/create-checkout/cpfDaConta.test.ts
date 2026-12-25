@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { cpfDaConta, pagadorDaConta } from './cpfDaConta';
 
 describe('cpfDaConta', () => {

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta, RAPID_CONFIRM_THRESHOLD } from './inventoryTap';
 
 describe('nextTapDelta', () => {

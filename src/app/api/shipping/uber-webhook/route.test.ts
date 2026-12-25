@@ -1,6 +1,9 @@
 import { createHmac } from 'node:crypto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -25,8 +28,6 @@ vi.mock('@/lib/uberDeliverySync', () => ({
 }));
 const aplicarStatusColeta = vi.fn(async (..._a: unknown[]) => false);
 vi.mock('@/lib/returns/coletaUber', () => ({ aplicarStatusColeta }));
-
-import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 function hook(body: unknown, { secret = 'seg-prod', signature }: { secret?: string; signature?: string } = {}) {

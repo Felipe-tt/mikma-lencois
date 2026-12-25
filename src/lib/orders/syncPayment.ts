@@ -1,5 +1,5 @@
-import { adminDb } from '@/lib/firebase/admin';
 import { checkPixStatus, getCheckoutStatus, getTransparent } from '@/lib/abacatepayApi';
+import { adminDb } from '@/lib/firebase/admin';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { expirePixOrder } from '@/lib/orders/expirePixOrder';
 
@@ -30,8 +30,9 @@ export async function syncOrderPayment(orderId: string): Promise<SyncResult> {
     const res = await checkPixStatus(payment.txId, sandbox);
     if (!res.ok) {
       // 401 = chave sem a permissão de leitura de cobranças transparentes.
-      if (res.status === 401)
+      if (res.status === 401) {
         console.warn('[syncOrderPayment] chave da AbacatePay sem permissão para /transparents/check');
+      }
       return 'error';
     }
     const status = res.data.status;

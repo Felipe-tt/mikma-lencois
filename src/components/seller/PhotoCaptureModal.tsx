@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
+
 import { vibrate } from '@/lib/haptics';
+import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
 
 interface Props {
-  onDone: (photos: { dataUrl: string; blob: Blob }[]) => void;
+  onDone: (photos: Array<{ dataUrl: string; blob: Blob }>) => void;
   onClose: () => void;
 }
 
@@ -98,7 +99,7 @@ export function PhotoCaptureModal({ onDone, onClose }: Props) {
   const galleryRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [captured, setCaptured] = useState<{ dataUrl: string; blob: Blob }[]>([]);
+  const [captured, setCaptured] = useState<Array<{ dataUrl: string; blob: Blob }>>([]);
   const viewportHeight = useFullscreenOverlay();
 
   useEffect(() => {

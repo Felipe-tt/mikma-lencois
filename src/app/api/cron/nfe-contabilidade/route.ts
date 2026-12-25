@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { cronUnauthorized } from '@/lib/cronAuth';
-import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom } from '@/lib/nfe/config';
 import { runContabil } from '@/lib/nfe/contabilidade';
+import { getSettings } from '@/lib/settings';
 
 /**
  * GET /api/cron/nfe-contabilidade (uma vez por dia): no começo do mês manda

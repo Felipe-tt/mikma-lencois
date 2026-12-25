@@ -1,12 +1,15 @@
 import { randomInt } from 'node:crypto';
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb, adminStorage } from '@/lib/firebase/admin';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { BodyTooLargeError, readBodyBytes } from '@/lib/body';
-import { returnWindow } from '@/lib/returnRequest';
-import { privateFileMetadata } from '@/lib/storageFiles';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { adminDb, adminStorage } from '@/lib/firebase/admin';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { returnWindow } from '@/lib/returnRequest';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
+import { privateFileMetadata } from '@/lib/storageFiles';
 import type { Order } from '@/types';
 
 /** Teto de cada foto (o navegador já reduz para 1600 px em JPEG). */

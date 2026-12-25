@@ -1,7 +1,9 @@
-import { test, expect, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test';
-import { ABACATE, addToCart, charges, goToPayment, login, payPix, prepare, staffLogin } from './helpers';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+
+import { test, expect, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test';
+
 import { db, emptyCart, forgetPasskeys, rawOrder, readOrder, stockOf } from './db';
+import { ABACATE, addToCart, charges, goToPayment, login, payPix, prepare, staffLogin } from './helpers';
 
 /**
  * Venda pelos Correios do começo ao fim, com o contrato e o Melhor Envio
@@ -451,11 +453,12 @@ test('desistir da compra: o cliente pede pelo site, a loja cancela e devolve o d
   if (process.env.E2E_SHOTS) await page.screenshot({ path: 'test-results/desistir-confirmar.png' });
   await page.getByRole('dialog').getByRole('button', { name: 'Desistir da compra' }).click();
   await expect(page.getByText('Você pediu para desistir', { exact: true })).toBeVisible();
-  if (process.env.E2E_SHOTS)
+  if (process.env.E2E_SHOTS) {
     await page
       .getByRole('status')
       .filter({ hasText: 'Você pediu para desistir' })
       .screenshot({ path: 'test-results/desistir-pedido.png' });
+  }
   expect((await orderRef.get()).get('cancelRequest')).toEqual({ at: expect.any(String) });
 
   // Desistiu por engano: mantém o pedido; depois desiste de novo.
@@ -804,7 +807,7 @@ test('devolução: a equipe confere as peças e o dinheiro volta pela AbacatePay
   await expect(card.getByText(/R\$\s?421,80/)).toBeVisible();
   expect((await orderRef.get()).get('payment.refundStatus')).toBe('done');
   expect((await retRef.get()).get('estorno')).toMatchObject({ status: 'feito', cents: 42180, via: 'abacatepay' });
-  expect(((await charges()) as { id: string; status: string }[]).find(c => c.id === charge.id)?.status).toBe(
+  expect(((await charges()) as Array<{ id: string; status: string }>).find(c => c.id === charge.id)?.status).toBe(
     'REFUNDED',
   );
   await staff.close();
@@ -870,7 +873,7 @@ test('devolução de parte do pedido: a AbacatePay manda PIX no CPF do cliente',
   if (process.env.E2E_SHOTS) await dinheiro.screenshot({ path: 'test-results/dinheiro-devolvido.png' });
   const estorno = (await retRef.get()).get('estorno');
   expect(estorno).toMatchObject({ status: 'feito', cents: 39990, via: 'pix' });
-  const pix = ((await charges()) as unknown as { id: string; pixKey?: string; amount: number }[]).find(
+  const pix = ((await charges()) as unknown as Array<{ id: string; pixKey?: string; amount: number }>).find(
     c => c.id === estorno.transferId,
   );
   // R$ 0,80 da taxa do PIX de saída somados: o cliente recebe os R$ 399,90 cheios.

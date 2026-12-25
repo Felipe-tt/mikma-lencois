@@ -13,7 +13,7 @@
  */
 export type Nivel = 'fraco' | 'medio' | 'forte';
 
-export type Perfil = {
+export interface Perfil {
   nivel: Nivel;
   /** Resolução pedida à câmera (4:3, o formato do sensor). */
   camera: { w: number; h: number };
@@ -29,7 +29,7 @@ export type Perfil = {
   dpr: number;
   /** Quadros por segundo do desenho por cima da câmera. */
   fpsCena: number;
-};
+}
 
 /** Degraus de resolução da câmera, do maior ao menor. */
 export const DEGRAUS: ReadonlyArray<{ w: number; h: number }> = [
@@ -44,7 +44,10 @@ const PERFIS: Record<Nivel, Omit<Perfil, 'nivel'>> = {
   fraco: { camera: DEGRAUS[2], leitores: 1, ocupacao: 0.4, maxPorS: 8, mapaMs: 300, dpr: 1.5, fpsCena: 30 },
 };
 
-export type Pistas = { hardwareConcurrency?: number; deviceMemory?: number };
+export interface Pistas {
+  hardwareConcurrency?: number;
+  deviceMemory?: number;
+}
 
 /**
  * Nível pela memória (GB, o Chrome arredonda e para em 8) e pelos núcleos.

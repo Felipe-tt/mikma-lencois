@@ -1,4 +1,5 @@
 import { isValidCpf, isValidCep } from '@/lib/masks';
+
 import type { NfeConfig } from './config';
 
 /**
@@ -269,11 +270,11 @@ export interface BuildOptions {
 
 /** O IBS/CBS de cada item (por SKU) de uma nota montada por buildNfe, para a devolução espelhar. */
 export function ibsCbsDaNota(nfe: unknown): Map<string, IbsCbsSN | null> {
-  type G = {
+  interface G {
     CST?: unknown;
     cClassTrib?: unknown;
     gTribSN?: { gIBSSN?: { pIBSSN?: unknown }; gCBSSN?: { pCBSSN?: unknown } };
-  };
+  }
   const det = (nfe as { NFe?: { infNFe?: { det?: unknown } } } | null)?.NFe?.infNFe?.det;
   const items = (Array.isArray(det) ? det : det ? [det] : []) as Array<{
     prod?: { cProd?: unknown };
@@ -371,19 +372,22 @@ export function nfeProblems(
   if (!config.ie) problems.push('inscrição estadual (configurações)');
   if (!UF_CODE[config.ufEmitente]) problems.push('UF da loja (configurações)');
   if (!/^\d{7}$/.test(config.codMunicipio)) problems.push('código IBGE do município da loja (configurações)');
-  if (!clean(config.logradouro, 60) || !clean(config.bairro, 60) || config.cep.length !== 8)
+  if (!clean(config.logradouro, 60) || !clean(config.bairro, 60) || config.cep.length !== 8) {
     problems.push('endereço completo da loja (configurações)');
+  }
   if (!/^\d{8}$/.test(config.ncm)) problems.push('NCM (8 dígitos, configurações)');
   // A nota usa os grupos de ICMS do Simples (CSOSN): regime normal não sai daqui.
-  if (config.crt !== 1 && config.crt !== 4)
+  if (config.crt !== 1 && config.crt !== 4) {
     problems.push(
       `regime tributário CRT ${config.crt} (configurações): o site só emite para Simples Nacional (1) ou MEI (4)`,
     );
+  }
   // Responsável técnico: obrigatório em SC (rejeição 972), com o telefone da loja.
-  if (!/^\d{10,14}$/.test(config.telefone))
+  if (!/^\d{10,14}$/.test(config.telefone)) {
     problems.push(
       'telefone da loja com DDD (configurações, aba Minha loja), exigido pela SEFAZ no responsável técnico',
     );
+  }
   if (rtcSimples(config, dhEmi) && !opts.espelho && (config.pIBSSN == null || config.pCBSSN == null)) {
     problems.push(
       'alíquotas efetivas do IBS e da CBS do Simples (configurações, reforma tributária), passadas pela contabilidade',
@@ -393,11 +397,13 @@ export function nfeProblems(
   const items = (order.items ?? []).filter(i => i.quantity > 0);
   if (items.length === 0) problems.push('pedido sem itens');
   if (items.length > 990) problems.push('pedido com itens demais para uma nota');
-  if (items.some(i => !Number.isInteger(i.unitPrice) || i.unitPrice <= 0 || !Number.isInteger(i.quantity)))
+  if (items.some(i => !Number.isInteger(i.unitPrice) || i.unitPrice <= 0 || !Number.isInteger(i.quantity))) {
     problems.push('item com preço ou quantidade inválidos');
+  }
   const a = amounts(order);
-  if (typeof order.productsCents === 'number' && order.productsCents !== a.productsCents)
+  if (typeof order.productsCents === 'number' && order.productsCents !== a.productsCents) {
     problems.push('soma dos itens diferente do valor de produtos do pedido');
+  }
   if (a.discountCents > a.productsCents) problems.push('desconto maior que o valor dos produtos');
   if (a.otherCents < 0) problems.push('total do pedido menor que produtos − desconto + frete');
   return problems;

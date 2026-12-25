@@ -1,11 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ZodType } from 'zod';
 
+import { POST } from './route';
+
 // Trocas já gravadas no banco e as que outra requisição grava "no meio".
-let gravadas: Record<string, unknown>[] = [];
-let gravadasNoMeio: Record<string, unknown>[] = [];
-const criadas: Record<string, unknown>[] = [];
+let gravadas: Array<Record<string, unknown>> = [];
+let gravadasNoMeio: Array<Record<string, unknown>> = [];
+const criadas: Array<Record<string, unknown>> = [];
 
 const order = {
   userId: 'u1',
@@ -15,7 +17,7 @@ const order = {
   items: [{ sku: 'p_v', productId: 'p', productName: 'Lençol', quantity: 1, unitPrice: 10000 }],
 };
 
-const query = (docs: () => Record<string, unknown>[]) => ({
+const query = (docs: () => Array<Record<string, unknown>>) => ({
   get: async () => {
     const list = docs();
     return { size: list.length, docs: list.map(d => ({ get: (k: string) => d[k] })) };
@@ -58,8 +60,6 @@ vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) 
 vi.mock('@/lib/returns/avisarCliente', () => ({ avisarCliente: vi.fn(async () => {}) }));
 vi.mock('@/lib/settings', () => ({ getSettings: async () => ({}) }));
 vi.mock('@/lib/returns/reenvio', () => ({ calcularTroca: vi.fn() }));
-
-import { POST } from './route';
 
 const pedir = () =>
   POST(

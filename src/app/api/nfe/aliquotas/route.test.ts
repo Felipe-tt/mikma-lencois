@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Banco de mentira: settings/store e nfePrivado/contabilidade.
 const db = vi.hoisted(() => ({ docs: {} as Record<string, Record<string, unknown>>, mails: [] as string[] }));
@@ -15,7 +15,7 @@ vi.mock('@/lib/firebase/admin', () => {
     adminDb: {
       collection: (c: string) => ({ doc: (d: string) => ({ path: `${c}/${d}`, ...ref(`${c}/${d}`) }) }),
       batch: () => {
-        const ops: [string, Record<string, unknown>][] = [];
+        const ops: Array<[string, Record<string, unknown>]> = [];
         return {
           set: (r: { path: string }, v: Record<string, unknown>) => {
             ops.push([r.path, v]);

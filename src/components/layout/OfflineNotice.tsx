@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+
 import { Toast } from '@/components/ui/Toast';
 
 type Estado = 'online' | 'offline' | 'voltou';

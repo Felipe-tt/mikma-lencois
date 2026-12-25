@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+
 import type { SharedCartEdit } from '@/types';
 
 // Peças visuais do "Montar junto", usadas pelo dono (carrinho) e por quem
@@ -41,7 +42,7 @@ export function Avatar({ name, size = 28, ring = true }: { name: string; size?: 
 }
 
 /** Quem está online: bolinhas sobrepostas e o texto pra leitor de tela. */
-export function OnlineStack({ people, max = 5 }: { people: { name: string; owner?: boolean }[]; max?: number }) {
+export function OnlineStack({ people, max = 5 }: { people: Array<{ name: string; owner?: boolean }>; max?: number }) {
   if (people.length === 0) return null;
   const label = people.map(p => (p.owner ? `${p.name} (quem compartilhou)` : p.name)).join(', ');
   return (
@@ -243,7 +244,7 @@ export function LikeButton({ names, me, onToggle }: { names: string[]; me: strin
  * Com a aba em segundo plano, conta as novidades (mudanças e recados de
  * outras pessoas) no título: "(2) Carrinho de Maria". Some ao voltar.
  */
-export function useTabBadge(events: { at: number; by: string }[], me: string) {
+export function useTabBadge(events: Array<{ at: number; by: string }>, me: string) {
   const hiddenSince = useRef<number | null>(null);
   useEffect(() => {
     const strip = () => document.title.replace(/^\(\d+\) /, '');

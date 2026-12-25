@@ -1,5 +1,7 @@
 'use client';
-import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+
 import { useAuth } from './AuthContext';
 
 type Mode = 'login' | 'signup' | 'forgot';

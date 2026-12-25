@@ -1,27 +1,35 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
-import { withPii } from '@/lib/piiCrypto';
 import { FieldValue } from 'firebase-admin/firestore';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireTrustedUser, getClientIp, tooManyRequests } from '@/lib/security';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { sanitizePixDescription } from '@/lib/abacatepay';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
+import { invalidDocId, isDocId } from '@/lib/docId';
 import { StockError } from '@/lib/errors';
-import { getPauseNoticeNow, getSettings } from '@/lib/settings';
-import { RESERVED_UNITS_CODE, maxReservedUnits, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
-import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
-import { orderCpfHash } from '@/lib/orders/placeOrder';
+import { adminDb } from '@/lib/firebase/admin';
 import { ORDER_CPF_FIELD } from '@/lib/orders/couponUsage';
 import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
-import { ABACATEPAY_BASE, abacatePayKey, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
-import { revalidarEstoque } from '@/lib/revalidarEstoque';
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
+import { orderCpfHash } from '@/lib/orders/placeOrder';
+import { RESERVED_UNITS_CODE, maxReservedUnits, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
+import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
+import { expandStockLines } from '@/lib/orderStockLines';
+import { withPii } from '@/lib/piiCrypto';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { revalidarEstoque } from '@/lib/revalidarEstoque';
+import { requireTrustedUser, getClientIp, tooManyRequests } from '@/lib/security';
+import { getPauseNoticeNow, getSettings } from '@/lib/settings';
 
 /** Mesmo prazo do cron expire-orders: depois disso o pedido é cancelado. */
 const ORDER_PAYMENT_WINDOW_MS = 48 * 60 * 60 * 1000;
 
-type StockItem = { productId: string; sku: string; quantity: number; swapSku?: string; swapQtyPerUnit?: number };
+interface StockItem {
+  productId: string;
+  sku: string;
+  quantity: number;
+  swapSku?: string;
+  swapQtyPerUnit?: number;
+}
 
 /** Passaria do teto de peças reservadas por cliente (ver reservedUnits). */
 class ReservedUnitsError extends Error {}

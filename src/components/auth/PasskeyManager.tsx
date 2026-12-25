@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+
 import { useAuth } from '@/lib/auth/AuthContext';
 import {
   createPasskey,
@@ -59,8 +60,9 @@ export function PasskeyManager() {
       setList(l => [...(l ?? []), pk]);
       setMsg({ ok: true, text: 'Passkey criada. Da próxima vez, é só escolher ela ao entrar.' });
     } catch (err) {
-      if (!passkeyCancelled(err))
+      if (!passkeyCancelled(err)) {
         setMsg({ ok: false, text: passkeyErrorText(err, 'Não foi possível criar a passkey.') });
+      }
     } finally {
       setBusy(null);
     }

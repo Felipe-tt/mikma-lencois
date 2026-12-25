@@ -1,7 +1,9 @@
-import { test, expect, type APIRequestContext } from '@playwright/test';
-import { login, prepare } from './helpers';
-import { db, forgetTrustedLogins } from './db';
 import { createHash } from 'node:crypto';
+
+import { test, expect, type APIRequestContext } from '@playwright/test';
+
+import { db, forgetTrustedLogins } from './db';
+import { login, prepare } from './helpers';
 
 /**
  * Senha vazada não abre o CPF. O Firebase Auth aceita a senha direto, com a

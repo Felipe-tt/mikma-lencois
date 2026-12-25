@@ -1,20 +1,23 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
 import { multiFactor, TotpMultiFactorGenerator, type MultiFactorInfo, type TotpSecret } from 'firebase/auth';
-import { auth } from '@/lib/firebase/client';
+import { useCallback, useEffect, useState } from 'react';
+
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { callApi } from '@/lib/callApi';
+import { auth } from '@/lib/firebase/client';
 import { TOTP_CUTOFF_MS, approvedFactorIds } from '@/lib/staffMfa';
 
 const errCode = (e: unknown) => (e as { code?: string } | null)?.code ?? '';
 
 function friendly(e: unknown): string {
   const c = errCode(e);
-  if (c === 'auth/requires-recent-login')
+  if (c === 'auth/requires-recent-login') {
     return 'Por segurança, saia e entre de novo antes de mexer na verificação em duas etapas.';
+  }
   if (c === 'auth/invalid-verification-code') return 'Código incorreto. Confira no app e tente de novo.';
-  if (c === 'auth/operation-not-allowed')
+  if (c === 'auth/operation-not-allowed') {
     return 'A verificação por app ainda não foi ligada no Firebase. Avise o admin.';
+  }
   if (c === 'auth/unverified-email') return 'Confirme seu e-mail antes de ligar a verificação em duas etapas.';
   return 'Não foi possível concluir. Tente de novo.';
 }

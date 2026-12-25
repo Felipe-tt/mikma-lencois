@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { withStoreDefaults, STORE_DEFAULTS } from './store-settings';
 
 describe('withStoreDefaults', () => {

@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TOKENS, apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -29,9 +32,6 @@ vi.mock('@/lib/orders/gatewayFeeWatch', () => ({ watchPixFee: vi.fn(async () => 
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock('@/lib/email', () => ({ sendEmail, emailEnabled: () => true }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
-
-import { TOKENS, apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
 const { POST } = await import('./route');
 
 const ADDRESS = {
@@ -184,8 +184,9 @@ describe('POST /api/payment/create-pix', () => {
   });
 
   it('teto de pedidos aguardando pagamento: 409 sem cobrar', async () => {
-    for (const id of ['a', 'b', 'c'])
+    for (const id of ['a', 'b', 'c']) {
       seed(`orders/${id}`, { userId: 'cliente1', status: 'pending_payment', payment: { method: 'card' } });
+    }
     expect((await createPix()).status).toBe(409);
     expect(fetchMock).not.toHaveBeenCalled();
   });

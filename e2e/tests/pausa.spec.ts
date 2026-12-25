@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+
 import { login, prepare } from './helpers';
 
 const db = () => getFirestore(getApps()[0] ?? initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-mikma' }));

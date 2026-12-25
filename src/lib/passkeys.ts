@@ -1,4 +1,5 @@
 import { randomBytes } from 'crypto';
+
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -9,6 +10,7 @@ import {
   type RegistrationResponseJSON,
 } from '@simplewebauthn/server';
 import { isoBase64URL } from '@simplewebauthn/server/helpers';
+
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
 /**
@@ -152,8 +154,9 @@ export function deviceLabel(userAgent: string | null): string {
 
 export async function registrationOptions(user: { uid: string; email: string; name?: string }) {
   const existing = await listPasskeys(user.uid);
-  if (existing.length >= MAX_PASSKEYS)
+  if (existing.length >= MAX_PASSKEYS) {
     throw new PasskeyError(`Limite de ${MAX_PASSKEYS} passkeys. Remova uma para criar outra.`);
+  }
   const { rpID, rpName } = relyingParty();
   const options = await generateRegistrationOptions({
     rpName,

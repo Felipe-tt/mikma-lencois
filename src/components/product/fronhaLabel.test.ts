@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+
 vi.mock('next/image', () => ({ default: () => null }));
 vi.mock('./BuyBox', () => ({ BuyBox: () => null }));
 const { fronhaLabel } = await import('./JogoDeCamaBuyBox');

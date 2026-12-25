@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { extractBearer } from '@/lib/security';
 import { hasSecondFactor } from '@/lib/staffMfa';
 

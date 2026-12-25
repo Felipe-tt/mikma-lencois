@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
+
 import { test, expect, devices, type Page } from '@playwright/test';
-import { prepare, staffLogin } from './helpers';
+
 import { db, forgetPasskeys } from './db';
+import { prepare, staffLogin } from './helpers';
 
 /**
  * Acessibilidade (axe, WCAG 2.1 A/AA e boas práticas) e erros nas páginas
@@ -61,7 +63,7 @@ const COMPUTADOR = {
   deviceScaleFactor: 1,
   userAgent: devices['Desktop Chrome'].userAgent,
 };
-const VARIACOES: { nome: string; tema: Tema; tela?: typeof COMPUTADOR }[] = [
+const VARIACOES: Array<{ nome: string; tema: Tema; tela?: typeof COMPUTADOR }> = [
   { nome: 'celular, tema claro', tema: 'claro' },
   { nome: 'celular, tema escuro', tema: 'escuro' },
   { nome: 'computador, tema claro', tema: 'claro', tela: COMPUTADOR },
@@ -122,8 +124,9 @@ async function check(page: Page, baseURL: string, paths: string[], wait: number,
   });
   page.on('pageerror', e => problems.push(`${current} [js] ${String(e).slice(0, 200)}`));
   page.on('response', r => {
-    if (r.status() >= 400 && r.url().startsWith(baseURL) && !r.url().includes('/api/app-check'))
+    if (r.status() >= 400 && r.url().startsWith(baseURL) && !r.url().includes('/api/app-check')) {
       problems.push(`${current} [http ${r.status()}] ${r.url().replace(baseURL, '')}`);
+    }
   });
   for (const path of paths) {
     current = path;
@@ -138,7 +141,7 @@ async function check(page: Page, baseURL: string, paths: string[], wait: number,
         runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
       });
       return r.violations.map(
-        (v: { id: string; impact: string; help: string; nodes: { target: string[] }[] }) =>
+        (v: { id: string; impact: string; help: string; nodes: Array<{ target: string[] }> }) =>
           `[${v.impact}] ${v.id}: ${v.help} (${v.nodes
             .slice(0, 2)
             .map(n => n.target.join(' '))

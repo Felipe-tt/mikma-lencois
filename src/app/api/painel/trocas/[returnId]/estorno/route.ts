@@ -1,12 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
+import { getPixTransfer, refundCharge, sendPixTransfer } from '@/lib/abacatepayApi';
+import { invalidDocId, isDocId } from '@/lib/docId';
+import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
+import { logErroPagamento } from '@/lib/erroPagamento';
 import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { readPii } from '@/lib/piiCrypto';
-import { getPixTransfer, refundCharge, sendPixTransfer } from '@/lib/abacatepayApi';
-import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import {
@@ -17,11 +20,10 @@ import {
   valorDaDevolucao,
   type PedidoParaEstorno,
 } from '@/lib/returns/estorno';
-import type { ReturnRequest } from '@/types';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { staffName } from '@/lib/staffName';
 import { formatCurrency } from '@/lib/utils/format';
-import { invalidDocId, isDocId } from '@/lib/docId';
-import { logErroPagamento } from '@/lib/erroPagamento';
+import type { ReturnRequest } from '@/types';
 
 /**
  * Dinheiro de uma devolução (ou da sobra de uma troca por peça mais barata),
@@ -37,7 +39,7 @@ import { logErroPagamento } from '@/lib/erroPagamento';
 const schema = z.object({ modo: z.enum(['abacatepay', 'fora']) });
 
 type Via = 'abacatepay' | 'pix' | 'fora';
-type Estorno = {
+interface Estorno {
   status: 'processando' | 'feito' | 'falhou';
   cents: number;
   via?: Via;
@@ -48,7 +50,7 @@ type Estorno = {
   receiptUrl?: string;
   sandbox?: boolean;
   motivo?: string;
-};
+}
 type Devolucao = ReturnRequest & { estorno?: Estorno; saldoCents?: number; pixTentativas?: number };
 
 async function staff(req: NextRequest): Promise<{ uid: string; quem: string } | NextResponse> {
@@ -78,12 +80,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     if (!snap.exists) return { error: 'Devolução não encontrada', status: 404 } as const;
     const d = { id: snap.id, ...snap.data() } as Devolucao;
     const trocaComSobra = d.type === 'troca' && (d.saldoCents ?? 0) < 0;
-    if (d.type !== 'devolucao' && !trocaComSobra)
+    if (d.type !== 'devolucao' && !trocaComSobra) {
       return { error: 'Esta troca não tem dinheiro a devolver.', status: 400 } as const;
-    if (d.status !== 'concluida')
+    }
+    if (d.status !== 'concluida') {
       return { error: 'Confirme que as peças chegaram (concluir) antes de devolver o dinheiro.', status: 409 } as const;
-    if (d.estorno?.status === 'feito')
+    }
+    if (d.estorno?.status === 'feito') {
       return { error: 'O dinheiro desta devolução já foi devolvido.', status: 409 } as const;
+    }
     if (d.estorno?.status === 'processando' && Date.now() - (d.estorno.claimAt ?? 0) < 5 * 60_000) {
       return { error: 'Já existe uma devolução de dinheiro em andamento.', status: 409 } as const;
     }
@@ -129,8 +134,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
         status: 409,
       } as const;
     }
-    if (modo === 'fora')
+    if (modo === 'fora') {
       return { d, order, orderRef, valor, via: 'fora' as Via, cobranca: null, tentativa: 0 } as const;
+    }
 
     const cobranca = cobrancaAbacate(order.payment);
     const estornoTotal = valor.inteira && !trocaComSobra && cobranca.ok && order.payment?.refundStatus !== 'done';
@@ -177,7 +183,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     const c = claim.cobranca;
     const result = await refundCharge(c.kind, c.chargeId, `Devolução do pedido #${short}`, c.sandbox);
     if (!result.ok) {
-      if (result.status === 0)
+      if (result.status === 0) {
         return NextResponse.json(
           {
             error:
@@ -185,12 +191,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
           },
           { status: 504 },
         );
+      }
       await liberar();
-      if (result.status === 401)
+      if (result.status === 401) {
         return NextResponse.json(
           { error: 'A chave da AbacatePay não tem permissão de estorno. Ative a permissão de reembolso na chave.' },
           { status: 502 },
         );
+      }
       logErroPagamento('estorno', result.status, result.error);
       return NextResponse.json(
         { error: 'O estorno não foi aceito agora. Tente de novo daqui a pouco ou devolva por fora e registre.' },
@@ -225,7 +233,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       sandbox,
     );
     if (!result.ok) {
-      if (result.status === 0)
+      if (result.status === 0) {
         return NextResponse.json(
           {
             error:
@@ -233,12 +241,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
           },
           { status: 504 },
         );
+      }
       await liberar();
-      if (result.status === 429)
+      if (result.status === 429) {
         return NextResponse.json(
           { error: 'A AbacatePay envia um PIX a cada 30 segundos. Tente de novo em instantes.' },
           { status: 429 },
         );
+      }
       logErroPagamento('estorno-pix', result.status, result.error);
       return NextResponse.json(
         {
@@ -256,10 +266,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       );
     }
     // Aprende a taxa cobrada para as próximas devoluções.
-    if (result.data.platformFee !== taxa && taxaPixSaida(result.data.platformFee) === result.data.platformFee)
+    if (result.data.platformFee !== taxa && taxaPixSaida(result.data.platformFee) === result.data.platformFee) {
       await storeRef()
         .set({ abacatePixFeeCents: result.data.platformFee }, { merge: true })
         .catch(() => {});
+    }
     extra = {
       transferId: result.data.id,
       ...(result.data.receiptUrl ? { receiptUrl: result.data.receiptUrl } : {}),

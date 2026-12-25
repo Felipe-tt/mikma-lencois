@@ -38,11 +38,11 @@ vi.mock('@/lib/firebase/admin', () => {
   const apply = (path: string, patch: Record<string, unknown>, merge: boolean) => {
     const cur: Record<string, unknown> = merge ? { ...(db.docs.get(path) ?? {}) } : {};
     for (const [k, v] of Object.entries(patch)) {
-      if (v && typeof v === 'object' && '__inc' in v)
+      if (v && typeof v === 'object' && '__inc' in v) {
         cur[k] = ((cur[k] as number | undefined) ?? 0) + (v as { __inc: number }).__inc;
-      else if (v && typeof v === 'object' && '__union' in v)
+      } else if (v && typeof v === 'object' && '__union' in v) {
         cur[k] = [...new Set([...((cur[k] as unknown[] | undefined) ?? []), ...(v as { __union: unknown[] }).__union])];
-      else cur[k] = v;
+      } else cur[k] = v;
     }
     db.docs.set(path, cur);
   };

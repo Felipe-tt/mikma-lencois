@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { gerarDanfe } from './danfe';
 
 const CHAVE = '42261212345678000190550010000000011000000019';

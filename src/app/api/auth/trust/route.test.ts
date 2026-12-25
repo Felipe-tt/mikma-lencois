@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Firestore } from 'firebase-admin/firestore';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TOKENS, adminAuth, adminDb, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -8,9 +12,6 @@ vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock('@/lib/email', () => ({ sendEmail, emailEnabled: () => true }));
 
-import { TOKENS, adminAuth, adminDb, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
-import type { Firestore } from 'firebase-admin/firestore';
 const { issueLoginTicket } = await import('@/lib/auth/loginTicket');
 const { DEVICE_COOKIE } = await import('@/lib/staffDevices');
 const { POST } = await import('./route');

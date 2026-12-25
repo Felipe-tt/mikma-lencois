@@ -1,7 +1,7 @@
 import { callApi } from '@/lib/callApi';
 
 /** Cartão salvo como o navegador vê (o cardToken fica no servidor). */
-export type SavedCard = {
+export interface SavedCard {
   id: string;
   brand: string;
   lastFour: string;
@@ -9,7 +9,7 @@ export type SavedCard = {
   isDefault: boolean;
   createdAt: string;
   lastUsedAt: string | null;
-};
+}
 
 export async function fetchSavedCards(): Promise<SavedCard[]> {
   const { res, data } = await callApi<{ cards?: SavedCard[] }>('/api/user/cards');

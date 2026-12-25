@@ -1,8 +1,9 @@
 'use client';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import React, { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth/AuthContext';
+
 import { Card, Info } from '@/components/painel/settings/fields';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
 
 /* ── Equipe (admin only) ──────────────────────────────────────────────────
@@ -10,14 +11,19 @@ import { callApi } from '@/lib/callApi';
  * login/cadastro no site pelo menos uma vez). A autorização de verdade é
  * sempre checada no servidor via custom claim, esta tela é só a interface.
  */
-type TeamMember = { uid: string; email: string; displayName: string | null; role: 'seller' | 'admin' };
-type SearchUser = {
+interface TeamMember {
+  uid: string;
+  email: string;
+  displayName: string | null;
+  role: 'seller' | 'admin';
+}
+interface SearchUser {
   uid: string;
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
   role: string;
-};
+}
 
 export function TeamPanel() {
   const { user } = useAuth();

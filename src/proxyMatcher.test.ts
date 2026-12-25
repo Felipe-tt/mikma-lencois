@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
-// Mesma conversão que o Next faz do matcher no build.
 import * as staticInfo from 'next/dist/build/analysis/get-page-static-info';
+import { describe, expect, it } from 'vitest';
+
+// Mesma conversão que o Next faz do matcher no build.
 import { config } from '@/proxy';
 
-type Matchers = (matcher: string[], nextConfig: object) => { regexp: string }[];
+type Matchers = (matcher: string[], nextConfig: object) => Array<{ regexp: string }>;
 const { getMiddlewareMatchers } = staticInfo as unknown as { getMiddlewareMatchers: Matchers };
 const regexps = getMiddlewareMatchers(config.matcher, {}).map(m => new RegExp(m.regexp));
 const passa = (path: string) => regexps.some(r => r.test(path));

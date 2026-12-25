@@ -22,12 +22,6 @@
  *    Conferir) e termina numa tela de sucesso; a edição é uma página só.
  */
 
-import { useState, useEffect, useRef } from 'react';
-import { parseBRL, centsToInput, maskBRL } from '@/lib/parseBRL';
-import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   doc,
   updateDoc,
@@ -43,17 +37,30 @@ import {
   getDocs,
   type DocumentReference,
 } from 'firebase/firestore';
+import { getDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, useEffect, useRef } from 'react';
+
+import { BrandLogo } from '@/components/BrandLogo';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconAlert } from '@/components/ui/Icon';
+import { Stepper } from '@/components/ui/Stepper';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { callApi } from '@/lib/callApi';
+import { colorKey, formatColorName, matchColorName, sortBySimilarity } from '@/lib/colorNameMatch';
+import { hexToColorName, sampleDominantColor, TEXTILE_COLORS } from '@/lib/colorNames';
 import { db } from '@/lib/firebase/db';
 import { storage } from '@/lib/firebase/storage';
-import type { Product } from '@/types';
+import { vibrate } from '@/lib/haptics';
+import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
+import { parseBRL, centsToInput, maskBRL } from '@/lib/parseBRL';
+import { PRODUCT_DRAFT_KEY } from '@/lib/productDraft';
 import { productInternalPath, savedStorePrice } from '@/lib/productInternal';
 import { loadInternalStorePrices } from '@/lib/productInternalClient';
-import { hexToColorName, sampleDominantColor, TEXTILE_COLORS } from '@/lib/colorNames';
-import { colorKey, formatColorName, matchColorName, sortBySimilarity } from '@/lib/colorNameMatch';
-import { ColorNameField, type ColorCheck } from './ColorNameField';
-import { PhotoCaptureModal } from './PhotoCaptureModal';
-import { siteRuleFrom, sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
 import {
   CATEGORIES,
   SIZES,
@@ -65,22 +72,17 @@ import {
   suggestProductDescription,
   type Size,
 } from '@/lib/productOptions';
-import { callApi } from '@/lib/callApi';
-import { variacoesRemovidas, type EstoqueVariacao } from '@/lib/variacoesRemovidas';
+import { siteRuleFrom, sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
+import { staffActor } from '@/lib/staffActor';
+import { getStaffPrefs, setStaffPref } from '@/lib/staffPrefs';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
 import { formatProductName } from '@/lib/textFormat';
 import { formatCurrency } from '@/lib/utils/format';
-import { BrandLogo } from '@/components/BrandLogo';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { getStaffPrefs, setStaffPref } from '@/lib/staffPrefs';
-import { getDoc } from 'firebase/firestore';
-import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
-import { IconAlert } from '@/components/ui/Icon';
-import { Stepper } from '@/components/ui/Stepper';
-import { PRODUCT_DRAFT_KEY } from '@/lib/productDraft';
-import { vibrate } from '@/lib/haptics';
-import { staffActor } from '@/lib/staffActor';
-import { Checkbox } from '@/components/ui/Checkbox';
+import { variacoesRemovidas, type EstoqueVariacao } from '@/lib/variacoesRemovidas';
+import type { Product } from '@/types';
+
+import { ColorNameField, type ColorCheck } from './ColorNameField';
+import { PhotoCaptureModal } from './PhotoCaptureModal';
 
 // Rolagem suave só para quem não pediu menos movimento no aparelho.
 const suave = (): ScrollBehavior =>
@@ -101,21 +103,30 @@ const DuplicateProductModal = dynamic(() => import('./DuplicateProductModal').th
   ssr: false,
 });
 
-type Props = {
+interface Props {
   initial?: Partial<Product> & { id?: string };
-};
+}
 
 function makeVariantId(size: string, fabric: string) {
   // SKU usa apenas size+fabric, cor não inclusa para evitar quebrar inventário ao trocar foto
   return `${size}_${fabric}`.toLowerCase().replace(/\s+/g, '_');
 }
 
-type ImgEntry = { dataUrl: string; blob?: Blob; url?: string };
-type FabricRow = { fabric: string; color: string; colorName: string; qty: number };
+interface ImgEntry {
+  dataUrl: string;
+  blob?: Blob;
+  url?: string;
+}
+interface FabricRow {
+  fabric: string;
+  color: string;
+  colorName: string;
+  qty: number;
+}
 
 const DRAFT_KEY = PRODUCT_DRAFT_KEY;
 
-type DraftShape = {
+interface DraftShape {
   name: string;
   nameEditedManually: boolean;
   description: string;
@@ -136,7 +147,7 @@ type DraftShape = {
   images: string[]; // só dataUrl, blob é reconstruído a partir daqui
   rows: FabricRow[];
   savedAt: number;
-};
+}
 
 const defaultFronhas = (size: string) => (size === 'solteiro' || size === 'berco' ? 1 : 2);
 
@@ -318,8 +329,9 @@ export default function ProductForm({ initial }: Props) {
     getDoc(doc(db, 'settings', 'store'))
       .then(snap => {
         const data = snap.exists() ? snap.data() : {};
-        if (data.defaultWeightsBySize)
+        if (data.defaultWeightsBySize) {
           setDefaultWeightsBySize({ ...STORE_DEFAULTS.defaultWeightsBySize, ...data.defaultWeightsBySize });
+        }
       })
       .catch(() => {});
   }, []);
@@ -425,7 +437,7 @@ export default function ProductForm({ initial }: Props) {
         const byKey = new Map<string, string>();
         snap.forEach(d => {
           if (d.id === initial?.id) return;
-          for (const v of (d.data().variants ?? []) as { colorName?: string }[]) {
+          for (const v of (d.data().variants ?? []) as Array<{ colorName?: string }>) {
             const n = v.colorName?.trim();
             if (n && !byKey.has(colorKey(n))) byKey.set(colorKey(n), formatColorName(n));
           }
@@ -712,7 +724,7 @@ export default function ProductForm({ initial }: Props) {
   }
 
   const priceInputRef = useRef<HTMLInputElement>(null);
-  function handlePhotosCaptured(photos: { dataUrl: string; blob: Blob }[]) {
+  function handlePhotosCaptured(photos: Array<{ dataUrl: string; blob: Blob }>) {
     const isFirstPhoto = images.length === 0;
     setImages(prev => [...prev, ...photos]);
     if (isFirstPhoto) {
@@ -740,11 +752,12 @@ export default function ProductForm({ initial }: Props) {
       // o que sobra é o preço. Só faz isso na primeira foto: se a pessoa já
       // tá preenchendo o resto e volta pra adicionar mais uma foto depois,
       // puxar o foco de volta seria mais irritante que útil.
-      if (isEdit)
+      if (isEdit) {
         setTimeout(() => {
           priceInputRef.current?.focus();
           priceInputRef.current?.scrollIntoView({ behavior: suave(), block: 'center' });
         }, 350);
+      }
     }
   }
 
@@ -803,16 +816,18 @@ export default function ProductForm({ initial }: Props) {
     : [];
 
   function goNext() {
-    if (wizardStep === 1 && images.length === 0)
+    if (wizardStep === 1 && images.length === 0) {
       return failField('fotos', 'Tire pelo menos uma foto do produto.', 'prod-fotos');
+    }
     if (wizardStep === 3) {
       if (!name.trim()) return failField('nome', 'Escreva o nome do produto.', 'prod-nome');
-      if (!priceValid)
+      if (!priceValid) {
         return failField(
           'preco',
           price ? 'Preço inválido. Digite o valor, por exemplo 8990 para R$ 89,90.' : 'Digite o preço de venda.',
           'prod-preco',
         );
+      }
       if (colorUnchosen) return failField('cor', 'Escreva o nome da cor.', colorFieldId(rows[0]?.fabric ?? FABRICS[0]));
       if (colorPending) return failField('cor', colorPendingMsg, colorFieldId(rows[0]?.fabric ?? FABRICS[0]));
     }
@@ -835,22 +850,24 @@ export default function ProductForm({ initial }: Props) {
     // Na mesma ordem da tela, de cima para baixo.
     if (images.length === 0) return failField('fotos', 'Tire pelo menos uma foto do produto.', 'prod-fotos');
     if (!name.trim()) return failField('nome', 'Escreva o nome do produto.', 'prod-nome');
-    if (!priceValid)
+    if (!priceValid) {
       return failField(
         'preco',
         price ? 'Preço inválido. Digite só o valor, por exemplo 89,90.' : 'Digite o preço de venda.',
         'prod-preco',
       );
+    }
     if (!weightKgValid) {
       setMoreOpen(true);
       return failField('peso', 'Digite o peso de uma peça em kg, por exemplo 1,2.', 'prod-peso');
     }
-    if (rows.length === 0 || colorUnchosen)
+    if (rows.length === 0 || colorUnchosen) {
       return failField(
         'cor',
         rows.length === 0 ? 'Escolha a cor do produto.' : 'Escreva o nome da cor.',
         colorFieldId(rows[0]?.fabric ?? FABRICS[0]),
       );
+    }
     if (colorPending) return failField('cor', colorPendingMsg, colorFieldId(rows[0]?.fabric ?? FABRICS[0]));
 
     // A confirmação vem antes de qualquer upload ou exclusão: cancelar aqui
@@ -1370,122 +1387,116 @@ export default function ProductForm({ initial }: Props) {
     </>
   );
   const nameBlock = (
-    <>
-      <div>
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <label htmlFor="prod-nome" className="label mb-0">
-            Nome do produto
-          </label>
-          {nameEditedManually && currentNameSuggestion && name !== currentNameSuggestion && (
-            <button
-              type="button"
-              onClick={() => {
-                setName(currentNameSuggestion);
-                setNameEditedManually(false);
-              }}
-              className="-my-2 flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-clay transition-colors hover:text-ink sm:min-h-9 sm:gap-1 sm:text-[11px] sm:font-medium"
-            >
-              <svg
-                aria-hidden="true"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
-                <path d="M21 3v5h-5" />
-                <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
-                <path d="M3 21v-5h5" />
-              </svg>
-              Usar sugestão automática
-            </button>
-          )}
-        </div>
-        <div className="relative">
-          <input
-            id="prod-nome"
-            value={name}
-            onChange={e => {
-              setName(e.target.value);
-              setNameEditedManually(true);
-            }}
-            placeholder="Ex.: Lençol Casal Malha Branco"
-            autoComplete="off"
-            enterKeyHint="next"
-            aria-invalid={fieldError?.field === 'nome'}
-            className={`input ${justAutoUpdated ? 'border-clay/40 bg-clay/[0.06]' : ''} ${fieldError?.field === 'nome' ? 'border-red-400' : ''}`}
-          />
-        </div>
-        {!nameEditedManually && name && (
-          <p className="mt-1 text-[13px] text-faint sm:text-[12.5px]" aria-live="polite">
-            Preenchido sozinho com o tipo e o tamanho. Pode mudar se quiser.
-          </p>
-        )}
-        {fieldErr('nome')}
-      </div>
-    </>
-  );
-  const priceBlock = (
-    <>
-      <div>
-        <label htmlFor="prod-preco" className="label">
-          {priceRule.pct > 0 || (priceRule.feeCents ?? 0) > 0 ? 'Preço na loja' : 'Preço de venda'}
+    <div>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <label htmlFor="prod-nome" className="label mb-0">
+          Nome do produto
         </label>
-        <div className="relative max-w-[14rem]">
-          <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[17px] text-mid">R$</span>
-          <input
-            id="prod-preco"
-            ref={priceInputRef}
-            value={price}
-            onChange={e => setPrice(maskBRL(e.target.value))}
-            placeholder="0,00"
-            inputMode="numeric"
-            aria-invalid={fieldError?.field === 'preco' || (!!price && !priceValid)}
-            className={`input pl-12 text-[18px] ${(price && !priceValid) || fieldError?.field === 'preco' ? 'border-red-400' : ''}`}
-          />
-        </div>
-        {!price && priceSuggestion === null && fieldError?.field !== 'preco' && (
-          <p className="mt-1 text-[13px] text-faint sm:text-[12.5px]">
-            Só os números, sem vírgula: 8990 vira R$ 89,90.
-          </p>
-        )}
-        {price && !priceValid && fieldError?.field !== 'preco' && (
-          <p className="mt-1 text-[15px] text-red-600 sm:text-[11.5px]">
-            Digite o valor, por exemplo 8990 para R$ 89,90.
-          </p>
-        )}
-        {fieldErr('preco')}
-        {(priceRule.pct > 0 || (priceRule.feeCents ?? 0) > 0) && priceValid && (
-          <p className="mt-2 text-[15px] text-mid sm:text-[12.5px]">
-            O cliente paga{' '}
-            <strong className="font-semibold text-ink">
-              {formatCurrency(sitePriceCents(Math.round(parseBRL(price) * 100), priceRule))}
-            </strong>{' '}
-            no site.
-            <span className="mt-0.5 block text-[13px] text-faint sm:mt-0 sm:text-[11.5px]">
-              Já soma{priceRule.pct > 0 ? ` ${String(priceRule.pct).replace('.', ',')}%` : ''}
-              {priceRule.pct > 0 && (priceRule.feeCents ?? 0) > 0 ? ' e' : ''}
-              {(priceRule.feeCents ?? 0) > 0 ? ` ${formatCurrency(priceRule.feeCents ?? 0)} da taxa do PIX` : ''}. Dá
-              para mudar em Configurações.
-            </span>
-          </p>
-        )}
-        {priceSuggestion !== null && !price && (
+        {nameEditedManually && currentNameSuggestion && name !== currentNameSuggestion && (
           <button
             type="button"
-            onClick={() => setPrice(maskBRL(String(priceSuggestion)))}
-            className="border mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border-clay/30 bg-clay/5 px-3.5 py-1.5 text-[15px] font-semibold text-clay transition-[background-color,transform] duration-150 hover:bg-clay/10 active:scale-[0.97] sm:text-[12px]"
+            onClick={() => {
+              setName(currentNameSuggestion);
+              setNameEditedManually(false);
+            }}
+            className="-my-2 flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-clay transition-colors hover:text-ink sm:min-h-9 sm:gap-1 sm:text-[11px] sm:font-medium"
           >
-            Usar {formatCurrency(priceSuggestion)}
-            <span className="font-normal text-faint">· média dos parecidos</span>
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+              <path d="M21 3v5h-5" />
+              <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+              <path d="M3 21v-5h5" />
+            </svg>
+            Usar sugestão automática
           </button>
         )}
       </div>
-    </>
+      <div className="relative">
+        <input
+          id="prod-nome"
+          value={name}
+          onChange={e => {
+            setName(e.target.value);
+            setNameEditedManually(true);
+          }}
+          placeholder="Ex.: Lençol Casal Malha Branco"
+          autoComplete="off"
+          enterKeyHint="next"
+          aria-invalid={fieldError?.field === 'nome'}
+          className={`input ${justAutoUpdated ? 'border-clay/40 bg-clay/[0.06]' : ''} ${fieldError?.field === 'nome' ? 'border-red-400' : ''}`}
+        />
+      </div>
+      {!nameEditedManually && name && (
+        <p className="mt-1 text-[13px] text-faint sm:text-[12.5px]" aria-live="polite">
+          Preenchido sozinho com o tipo e o tamanho. Pode mudar se quiser.
+        </p>
+      )}
+      {fieldErr('nome')}
+    </div>
+  );
+  const priceBlock = (
+    <div>
+      <label htmlFor="prod-preco" className="label">
+        {priceRule.pct > 0 || (priceRule.feeCents ?? 0) > 0 ? 'Preço na loja' : 'Preço de venda'}
+      </label>
+      <div className="relative max-w-[14rem]">
+        <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[17px] text-mid">R$</span>
+        <input
+          id="prod-preco"
+          ref={priceInputRef}
+          value={price}
+          onChange={e => setPrice(maskBRL(e.target.value))}
+          placeholder="0,00"
+          inputMode="numeric"
+          aria-invalid={fieldError?.field === 'preco' || (!!price && !priceValid)}
+          className={`input pl-12 text-[18px] ${(price && !priceValid) || fieldError?.field === 'preco' ? 'border-red-400' : ''}`}
+        />
+      </div>
+      {!price && priceSuggestion === null && fieldError?.field !== 'preco' && (
+        <p className="mt-1 text-[13px] text-faint sm:text-[12.5px]">Só os números, sem vírgula: 8990 vira R$ 89,90.</p>
+      )}
+      {price && !priceValid && fieldError?.field !== 'preco' && (
+        <p className="mt-1 text-[15px] text-red-600 sm:text-[11.5px]">
+          Digite o valor, por exemplo 8990 para R$ 89,90.
+        </p>
+      )}
+      {fieldErr('preco')}
+      {(priceRule.pct > 0 || (priceRule.feeCents ?? 0) > 0) && priceValid && (
+        <p className="mt-2 text-[15px] text-mid sm:text-[12.5px]">
+          O cliente paga{' '}
+          <strong className="font-semibold text-ink">
+            {formatCurrency(sitePriceCents(Math.round(parseBRL(price) * 100), priceRule))}
+          </strong>{' '}
+          no site.
+          <span className="mt-0.5 block text-[13px] text-faint sm:mt-0 sm:text-[11.5px]">
+            Já soma{priceRule.pct > 0 ? ` ${String(priceRule.pct).replace('.', ',')}%` : ''}
+            {priceRule.pct > 0 && (priceRule.feeCents ?? 0) > 0 ? ' e' : ''}
+            {(priceRule.feeCents ?? 0) > 0 ? ` ${formatCurrency(priceRule.feeCents ?? 0)} da taxa do PIX` : ''}. Dá para
+            mudar em Configurações.
+          </span>
+        </p>
+      )}
+      {priceSuggestion !== null && !price && (
+        <button
+          type="button"
+          onClick={() => setPrice(maskBRL(String(priceSuggestion)))}
+          className="border mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border-clay/30 bg-clay/5 px-3.5 py-1.5 text-[15px] font-semibold text-clay transition-[background-color,transform] duration-150 hover:bg-clay/10 active:scale-[0.97] sm:text-[12px]"
+        >
+          Usar {formatCurrency(priceSuggestion)}
+          <span className="font-normal text-faint">· média dos parecidos</span>
+        </button>
+      )}
+    </div>
   );
   const moreBlock = (
     <>
@@ -1613,98 +1624,94 @@ export default function ProductForm({ initial }: Props) {
     </>
   );
   const colorBlock = (
-    <>
-      <div className="flex flex-col gap-2.5">
-        {rows.map(r => (
-          <div key={r.fabric} className="border border-mist flex flex-col gap-3 rounded-xl bg-warm/40 p-3.5">
-            {rows.length > 1 && (
-              <div className="flex items-center justify-between">
-                <span className="text-[15px] font-bold text-ink sm:text-[13px]">{r.fabric}</span>
-                <button
-                  type="button"
-                  onClick={() => toggleFabric(r.fabric)}
-                  className="-my-1 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-red-400 transition-colors hover:bg-red-50 hover:text-red-600"
-                  aria-label={`Remover ${r.fabric}`}
+    <div className="flex flex-col gap-2.5">
+      {rows.map(r => (
+        <div key={r.fabric} className="border border-mist flex flex-col gap-3 rounded-xl bg-warm/40 p-3.5">
+          {rows.length > 1 && (
+            <div className="flex items-center justify-between">
+              <span className="text-[15px] font-bold text-ink sm:text-[13px]">{r.fabric}</span>
+              <button
+                type="button"
+                onClick={() => toggleFabric(r.fabric)}
+                className="-my-1 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-red-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                aria-label={`Remover ${r.fabric}`}
+              >
+                <svg
+                  aria-hidden="true"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
                 >
-                  <svg
-                    aria-hidden="true"
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
-                </button>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto]">
-              <div>
-                <label htmlFor={colorFieldId(r.fabric)} className="label">
-                  Nome da cor
-                </label>
-                <ColorNameField
-                  id={colorFieldId(r.fabric)}
-                  value={r.color}
-                  colorName={r.colorName}
-                  check={colorChecks[rows.indexOf(r)] ?? { state: 'ok' }}
-                  storeColors={sortBySimilarity(r.colorName, storeColors ?? [])}
-                  invalid={fieldError?.field === 'cor'}
-                  onChange={(hex, colorName) => updateRow(r.fabric, { color: hex, colorName })}
-                  onKeepTypo={() => setKeptTypos(cur => new Set(cur).add(colorKey(r.colorName)))}
-                  onConfirmNew={() => setConfirmedNew(cur => new Set(cur).add(colorKey(r.colorName)))}
-                  onBlur={() => {
-                    if (r.colorName.trim()) updateRow(r.fabric, { colorName: finalColorName(r.colorName) });
-                  }}
-                />
-                {fieldErr('cor')}
-              </div>
-
-              {!isEdit && (
-                <div>
-                  <label htmlFor={`prod-estoque-${r.fabric}`} className="label">
-                    Quantas peças você tem
-                  </label>
-                  <Stepper
-                    id={`prod-estoque-${r.fabric}`}
-                    value={r.qty}
-                    min={0}
-                    max={9999}
-                    onChange={n => updateRow(r.fabric, { qty: n })}
-                  />
-                </div>
-              )}
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
             </div>
-            {isEdit && (
-              <p className="text-[15px] text-faint sm:text-[12px]">
-                A quantidade muda na tela{' '}
-                <Link href="/painel/estoque" className="font-semibold text-clay underline underline-offset-2">
-                  Estoque
-                </Link>
-                .
-              </p>
+          )}
+
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_auto]">
+            <div>
+              <label htmlFor={colorFieldId(r.fabric)} className="label">
+                Nome da cor
+              </label>
+              <ColorNameField
+                id={colorFieldId(r.fabric)}
+                value={r.color}
+                colorName={r.colorName}
+                check={colorChecks[rows.indexOf(r)] ?? { state: 'ok' }}
+                storeColors={sortBySimilarity(r.colorName, storeColors ?? [])}
+                invalid={fieldError?.field === 'cor'}
+                onChange={(hex, colorName) => updateRow(r.fabric, { color: hex, colorName })}
+                onKeepTypo={() => setKeptTypos(cur => new Set(cur).add(colorKey(r.colorName)))}
+                onConfirmNew={() => setConfirmedNew(cur => new Set(cur).add(colorKey(r.colorName)))}
+                onBlur={() => {
+                  if (r.colorName.trim()) updateRow(r.fabric, { colorName: finalColorName(r.colorName) });
+                }}
+              />
+              {fieldErr('cor')}
+            </div>
+
+            {!isEdit && (
+              <div>
+                <label htmlFor={`prod-estoque-${r.fabric}`} className="label">
+                  Quantas peças você tem
+                </label>
+                <Stepper
+                  id={`prod-estoque-${r.fabric}`}
+                  value={r.qty}
+                  min={0}
+                  max={9999}
+                  onChange={n => updateRow(r.fabric, { qty: n })}
+                />
+              </div>
             )}
           </div>
-        ))}
-      </div>
-    </>
+          {isEdit && (
+            <p className="text-[15px] text-faint sm:text-[12px]">
+              A quantidade muda na tela{' '}
+              <Link href="/painel/estoque" className="font-semibold text-clay underline underline-offset-2">
+                Estoque
+              </Link>
+              .
+            </p>
+          )}
+        </div>
+      ))}
+    </div>
   );
   const visibilityBlock = (
-    <>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3">
-        <Checkbox checked={active} onChange={e => setActive(e.target.checked)} />
-        <span className="text-[15px] text-mid sm:text-sm">
-          {isEdit ? 'Mostrar na loja' : 'Mostrar na loja assim que salvar'}{' '}
-          <span className="block text-[13px] text-faint sm:text-[11.5px]">
-            {isEdit ? 'Desmarque para esconder sem apagar.' : 'Desmarque se ainda for terminar depois.'}
-          </span>
+    <label className="flex min-h-11 cursor-pointer items-center gap-3">
+      <Checkbox checked={active} onChange={e => setActive(e.target.checked)} />
+      <span className="text-[15px] text-mid sm:text-sm">
+        {isEdit ? 'Mostrar na loja' : 'Mostrar na loja assim que salvar'}{' '}
+        <span className="block text-[13px] text-faint sm:text-[11.5px]">
+          {isEdit ? 'Desmarque para esconder sem apagar.' : 'Desmarque se ainda for terminar depois.'}
         </span>
-      </label>
-    </>
+      </span>
+    </label>
   );
 
   if (created) {

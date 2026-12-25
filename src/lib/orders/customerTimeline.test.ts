@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { customerTimeline, customerCancelReason } from './customerTimeline';
 
 const at = '2026-10-20T15:45:00Z';

@@ -2,8 +2,9 @@
 // qualquer, ficam salvos como rascunho (sem afetar a loja) até alguém
 // terminar de revisar/completar os campos e publicar como produto de verdade.
 import { z } from 'zod';
-import { SIZES } from '@/lib/productOptions';
+
 import { formatColorName } from '@/lib/colorNameMatch';
+import { SIZES } from '@/lib/productOptions';
 
 /** Caminho de imagem de rascunho, como a rota sign-upload gera. */
 export const DRAFT_IMAGE_PATH_RE = /^products\/\d{4}\/\d{2}\/draft_\d+_[a-z0-9]+\.webp$/;
@@ -13,7 +14,7 @@ export const DRAFT_IMAGE_PATH_RE = /^products\/\d{4}\/\d{2}\/draft_\d+_[a-z0-9]+
  * painel): os arquivos delas ficariam órfãos no Storage. Só caminhos de
  * rascunho, nunca algo que ainda esteja na lista nova.
  */
-export function removedDraftImagePaths(before: unknown, after: { path: string }[]): string[] {
+export function removedDraftImagePaths(before: unknown, after: Array<{ path: string }>): string[] {
   const keep = new Set(after.map(i => i.path));
   const old = Array.isArray(before) ? before : [];
   return [

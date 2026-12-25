@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const verifyIdToken = vi.fn();
 vi.mock('@/lib/firebase/admin', () => ({ adminAuth: { verifyIdToken }, adminDb: {} }));

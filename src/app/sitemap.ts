@@ -1,5 +1,6 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 import { cacheLife, cacheTag } from 'next/cache';
+
 import { adminDb } from '@/lib/firebase/admin';
 
 const BASE = 'https://mikma.com.br';

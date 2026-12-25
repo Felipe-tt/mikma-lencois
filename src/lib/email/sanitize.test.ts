@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { sanitizeInboundHtml } from './sanitize';
 
 describe('HTML de e-mail recebido', () => {

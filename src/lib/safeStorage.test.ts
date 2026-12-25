@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { readLocal, writeLocal } from './safeStorage';
 
 describe('safeStorage com os dados do site bloqueados', () => {

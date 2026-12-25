@@ -1,6 +1,7 @@
 'use client';
 
 import { getMessaging, getToken, deleteToken, isSupported } from 'firebase/messaging';
+
 import app from '@/lib/firebase/client';
 import { readLocal, writeLocal } from '@/lib/safeStorage';
 

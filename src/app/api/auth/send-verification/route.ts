@@ -1,17 +1,18 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { adminDb } from '@/lib/firebase/admin';
-import { adminAuth } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
-import { sendEmail } from '@/lib/email';
+
 import { generateActionToken } from '@/lib/auth-token';
-import { actionButtonEmailHtml } from '@/lib/email-templates';
-import { verifyRecaptcha } from '@/lib/recaptcha';
-import { validateName, validateEmail } from '@/lib/validation/signup';
-import { checkEmailDeliverability } from '@/lib/validation/emailDeliverability';
-import { authErrorCode } from '@/lib/firebase/authErrors';
 import { readJson } from '@/lib/body';
+import { sendEmail } from '@/lib/email';
+import { actionButtonEmailHtml } from '@/lib/email-templates';
+import { adminDb, adminAuth } from '@/lib/firebase/admin';
+import { authErrorCode } from '@/lib/firebase/authErrors';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyRecaptcha } from '@/lib/recaptcha';
+import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
+import { checkEmailDeliverability } from '@/lib/validation/emailDeliverability';
+import { validateName, validateEmail } from '@/lib/validation/signup';
 
 const schema = z.object({
   name: z
@@ -46,11 +47,12 @@ export async function POST(req: NextRequest) {
 
   // Teto GLOBAL de envios por hora, independente de IP. É a defesa contra
   // spam/phishing em massa a partir do domínio da loja caso o IP seja forjado.
-  if (!(await rateLimit('send-verify:global', 150, 60 * 60 * 1000)))
+  if (!(await rateLimit('send-verify:global', 150, 60 * 60 * 1000))) {
     return tooManyRequests(
       rateLimitRetryAfter('send-verify:global'),
       'Estamos com muitos pedidos agora. Tente novamente em alguns minutos.',
     );
+  }
 
   // Rate limit: 3 envios por IP por 15 min
   const ipKey = `send-verify:ip:${ip}`;
@@ -82,11 +84,12 @@ export async function POST(req: NextRequest) {
 
   // Rate limit por e-mail também
   const emailKey = `send-verify:email:${email}`;
-  if (!(await rateLimit(emailKey, 3, 15 * 60 * 1000)))
+  if (!(await rateLimit(emailKey, 3, 15 * 60 * 1000))) {
     return tooManyRequests(
       rateLimitRetryAfter(emailKey),
       'Já enviamos um link para este e-mail. Aguarde alguns minutos.',
     );
+  }
 
   // Descartável, domínio sem MX ou caixa inexistente (verificador opcional).
   // Roda depois do rate limit e do reCAPTCHA para bots não gastarem créditos.

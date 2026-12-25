@@ -1,6 +1,8 @@
 import { cameThroughEdge } from '@/lib/ip';
 
-type Headers = { get(name: string): string | null };
+interface Headers {
+  get(name: string): string | null;
+}
 
 /**
  * A Cloudflare manda cidade e região em UTF-8, mas o Node lê header byte a

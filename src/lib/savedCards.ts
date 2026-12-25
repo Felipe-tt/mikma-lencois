@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'crypto';
+
 import type { Firestore } from 'firebase-admin/firestore';
 
 /**
@@ -50,7 +51,11 @@ function subKey(info: string): Buffer {
   return k;
 }
 
-type TokenContext = { id: string; uid: string; env: CardEnv };
+interface TokenContext {
+  id: string;
+  uid: string;
+  env: CardEnv;
+}
 const aad = (c: TokenContext) => Buffer.from(`savedCards/${c.id}|${c.uid}|${c.env}`);
 
 /** Cifra o cardToken amarrado ao documento (id, dono e ambiente). */
@@ -93,7 +98,7 @@ export type CardEnv = 'test' | 'live';
 export const cardEnv = (sandbox: boolean): CardEnv => (sandbox ? 'test' : 'live');
 
 /** O que o cliente vê do cartão (nada que cobre). */
-export type SavedCardView = {
+export interface SavedCardView {
   id: string;
   brand: string;
   lastFour: string;
@@ -101,9 +106,9 @@ export type SavedCardView = {
   isDefault: boolean;
   createdAt: string;
   lastUsedAt: string | null;
-};
+}
 
-type SavedCardDoc = {
+interface SavedCardDoc {
   uid: string;
   env: CardEnv;
   tokenEnc: string;
@@ -117,7 +122,7 @@ type SavedCardDoc = {
   addressTags?: string[];
   /** Cobrança em andamento até esta hora (ISO). */
   chargingUntil?: string | null;
-};
+}
 
 const BRANDS = ['VISA', 'MASTERCARD', 'ELO', 'AMEX', 'HIPERCARD', 'DINERS', 'DISCOVER', 'JCB'] as const;
 

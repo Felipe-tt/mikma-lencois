@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Doc = Record<string, unknown>;
 const orders: Record<string, Doc> = {};
 const tracked: string[][] = [];
 
-function query(col: string, filters: [string, string, unknown][] = [], after?: string, n?: number) {
+function query(col: string, filters: Array<[string, string, unknown]> = [], after?: string, n?: number) {
   const pick = (d: Doc, path: string) => path.split('.').reduce<unknown>((o, k) => (o as Doc | undefined)?.[k], d);
   return {
     where: (f: string, op: string, v: unknown) => query(col, [...filters, [f, op, v]], after, n),
@@ -63,11 +63,12 @@ beforeEach(() => {
 describe('cron correios-rastreio', () => {
   it('acompanha todos os pedidos dos Correios, em páginas, e só eles', async () => {
     // Muitos pedidos de outra transportadora antes (no id) não tiram os dos Correios.
-    for (let i = 0; i < 600; i++)
+    for (let i = 0; i < 600; i++) {
       orders[`a${String(i).padStart(4, '0')}`] = {
         status: 'shipped',
         delivery: { carrier: 'uber_direct', trackingCode: 'X' },
       };
+    }
     for (let i = 0; i < 700; i++) {
       orders[`c${String(i).padStart(4, '0')}`] = {
         status: 'shipped',

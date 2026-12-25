@@ -1,7 +1,7 @@
-import { FABRIC_LABEL } from '@/lib/productOptions';
-import type { Product } from '@/types';
-import { foldText } from '@/lib/text';
 import { editDistance } from '@/lib/editDistance';
+import { FABRIC_LABEL } from '@/lib/productOptions';
+import { foldText } from '@/lib/text';
+import type { Product } from '@/types';
 
 /** Minúsculas e sem acento: "Lençóis" e "lencois" batem. */
 export function normalizeSearch(text: string): string {
@@ -111,12 +111,14 @@ function fieldsOf<T extends Searchable>(p: T, opts?: SearchOptions<T>): Field[] 
 function termScore(term: string, fields: Field[]): number {
   const variants = [term, ...(SYNONYMS[term] ?? [])];
   let best = 0;
-  for (const f of fields)
-    for (const tok of f.tokens)
+  for (const f of fields) {
+    for (const tok of f.tokens) {
       for (const v of variants) {
         const q = matchQuality(v, tok);
         if (q) best = Math.max(best, q * f.weight);
       }
+    }
+  }
   return best;
 }
 

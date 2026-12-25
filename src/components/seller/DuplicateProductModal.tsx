@@ -8,21 +8,22 @@
  * estoque, que são específicas daquele lote/produto.
  */
 
-import { useEffect, useState } from 'react';
-import { Overlay } from '@/components/ui/Overlay';
 import { collection, getDocs, orderBy, query, limit as fbLimit } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+
+import { Overlay } from '@/components/ui/Overlay';
+import { Thumb } from '@/components/ui/Thumb';
 import { db } from '@/lib/firebase/db';
-import type { Product } from '@/types';
 import { withStorePrice } from '@/lib/productInternal';
 import { loadInternalStorePrices } from '@/lib/productInternalClient';
 import { SIZE_LABEL } from '@/lib/productOptions';
-import { Thumb } from '@/components/ui/Thumb';
 import { formatCurrency } from '@/lib/utils/format';
+import type { Product } from '@/types';
 
-type Props = {
+interface Props {
   onPick: (product: Product) => void;
   onClose: () => void;
-};
+}
 
 export function DuplicateProductModal({ onPick, onClose }: Props) {
   const [products, setProducts] = useState<Product[]>([]);

@@ -6,14 +6,14 @@
  * pagamento (create-pix, create-checkout). NUNCA confie num priceCents
  * vindo do navegador: sempre recalcule aqui e use o valor retornado.
  */
+import { nextDispatchWindow, parseBusinessHours } from '@/lib/business-hours';
+import { quoteCorreiosContrato, correiosContratoConfigured } from '@/lib/correiosContrato';
+import { businessDaysUntil } from '@/lib/deliveryDate';
 import { adminDb } from '@/lib/firebase/admin';
 import { freeShippingSuspended } from '@/lib/shipping-ledger';
-import { nextDispatchWindow, parseBusinessHours } from '@/lib/business-hours';
-import { businessDaysUntil } from '@/lib/deliveryDate';
-import { getUberToken, uberQuote, buildUberAddress, uberDirectConfigured } from '@/lib/uber-direct';
-import type { StoreSettings } from '@/lib/store-settings';
-import { quoteCorreiosContrato, correiosContratoConfigured } from '@/lib/correiosContrato';
 import { cachedCarrierQuote } from '@/lib/shippingQuoteCache';
+import type { StoreSettings } from '@/lib/store-settings';
+import { getUberToken, uberQuote, buildUberAddress, uberDirectConfigured } from '@/lib/uber-direct';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -616,12 +616,12 @@ export async function computeShippingOptions(
   const invalidCep = !realQuote && (await cepNotFound(destCep));
   if (invalidCep) deduped = deduped.filter(o => o.carrier === 'pickup');
 
-  if (freeShipping)
+  if (freeShipping) {
     for (const o of deduped) {
       o.realPriceCents = o.priceCents;
       o.priceCents = 0;
     }
-  else for (const o of deduped) o.realPriceCents = o.priceCents;
+  } else for (const o of deduped) o.realPriceCents = o.priceCents;
 
   // Fallback se correios/jadlog não retornaram (sem credenciais configuradas)
   const hasCarrier = deduped.some(o => o.carrier !== 'pickup');

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+
 import { NavigationProgress } from '@/components/ui/NavigationProgress';
 import './globals.css';
 import { Providers } from '@/components/Providers';

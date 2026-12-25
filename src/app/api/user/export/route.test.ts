@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { adminAuth } from '@/lib/firebase/admin';
+import { rateLimit } from '@/lib/rateLimit';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -13,10 +17,6 @@ vi.mock('@/lib/piiCrypto', () => ({
   emailOptOutMac: (label: string, value: string) => `mac-${label}-${value}`,
 }));
 vi.mock('@/lib/savedCards', () => ({ exportSavedCards: async () => [{ brand: 'visa', last4: '4242' }] }));
-
-import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
-import { adminAuth } from '@/lib/firebase/admin';
 const { GET } = await import('./route');
 
 const exportData = (token: string | null = 'cliente') => GET(apiReq('/api/user/export', { method: 'GET', token }));

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import { getCatalog } from '@/lib/catalog';
-import { shareMeta } from '@/lib/seo';
-import type { Product } from '@/types';
+
 import { SizeGuideCalculator } from '@/components/product/SizeGuideCalculator';
-import { getStoreSettings } from '@/lib/settings';
+import { getCatalog } from '@/lib/catalog';
 import { parseMattressWidthsFromSizeGuide } from '@/lib/mattressSizeMatch';
+import { shareMeta } from '@/lib/seo';
+import { getStoreSettings } from '@/lib/settings';
+import type { Product } from '@/types';
 
 async function getActiveProducts(): Promise<Product[]> {
   try {

@@ -7,8 +7,9 @@ import {
   persistentMultipleTabManager,
   memoryLocalCache,
 } from 'firebase/firestore';
-import app, { supportsIndexedDbPersistence } from '@/lib/firebase/client';
+
 import { ensureAppCheck } from '@/lib/firebase/appCheck';
+import app, { supportsIndexedDbPersistence } from '@/lib/firebase/client';
 
 // Antes do primeiro pedido ao banco (ver appCheck.ts).
 ensureAppCheck();

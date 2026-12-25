@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
+import type { Perfil } from './aparelho';
 import { aquecer, iniciarMotor, type Fonte, type NativoCtor } from './motor';
 import type { Quadro } from './recorte';
-import type { Perfil } from './aparelho';
 
 /**
  * O motor de leitura (motor.ts) fora da página. A página só manda cada

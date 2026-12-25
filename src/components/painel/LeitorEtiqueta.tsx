@@ -1,11 +1,13 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { lerCodigo } from '@/lib/pecas';
+
 import { IconArrowRight, IconCamera } from '@/components/ui/Icon';
+import { lerCodigo } from '@/lib/pecas';
+
+import { degrauAbaixo, nivelDoAparelho, perfilDo } from './leitor/aparelho';
+import { Cena, type TipoRetorno } from './leitor/cena';
 import { criarLeitor, type Leitor } from './leitor/detector';
 import { vigiarLuz } from './leitor/luz';
-import { Cena, type TipoRetorno } from './leitor/cena';
-import { degrauAbaixo, nivelDoAparelho, perfilDo } from './leitor/aparelho';
 
 /** A mesma etiqueta só conta de novo depois de sair da frente da câmera e voltar, e não antes disso. */
 const REPETIR_MS = 2500;
@@ -25,7 +27,9 @@ export interface RetornoLeitura {
   codigo?: string;
 }
 
-type Volta = { current: ReturnType<typeof setTimeout> | undefined };
+interface Volta {
+  current: ReturnType<typeof setTimeout> | undefined;
+}
 
 /** Foca a câmera num ponto (fração do vídeo) e, 2,5 s depois, volta ao foco contínuo. */
 function focarCamera(t: MediaStreamTrack, p: { x: number; y: number }, volta: Volta) {
@@ -215,10 +219,11 @@ export function LeitorEtiqueta({
       const t = stream.getVideoTracks()[0];
       if (!leitor?.nativo) {
         // Tinha o BarcodeDetector mas sem QR: o jsQR fica com a imagem menor.
-        if (temNativo)
+        if (temNativo) {
           await t
             .applyConstraints({ width: { ideal: resJsqr.w }, height: { ideal: resJsqr.h }, frameRate: { ideal: 30 } })
             .catch(() => undefined);
+        }
       } else {
         // Pouca luz: a câmera alonga a exposição e cai para 15 quadros por
         // segundo. Pedir no mínimo 24 deixa o vídeo fluido (a lanterna e a
@@ -234,8 +239,9 @@ export function LeitorEtiqueta({
         zoom?: { min: number; max: number; step?: number };
       };
       setTemLanterna(!!caps.torch);
-      if (caps.zoom && caps.zoom.max > caps.zoom.min)
+      if (caps.zoom && caps.zoom.max > caps.zoom.min) {
         setZoom({ min: caps.zoom.min, max: caps.zoom.max, step: caps.zoom.step || 0.1, atual: caps.zoom.min });
+      }
       // Foco contínuo: etiqueta pequena perto da lente fica nítida.
       if (caps.focusMode?.includes('continuous')) {
         t.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(
@@ -286,12 +292,13 @@ export function LeitorEtiqueta({
           baixar: () => {
             const st = t.getSettings?.() ?? {};
             const d = degrauAbaixo(st.width ?? v.videoWidth, st.height ?? v.videoHeight);
-            if (d)
+            if (d) {
               t.applyConstraints({
                 width: { ideal: d.w },
                 height: { ideal: d.h },
                 frameRate: { min: 24, ideal: 30 },
               }).catch(() => undefined);
+            }
           },
           // O motor viu cara de QR que não lê: foca ali, sem ninguém tocar.
           aoFocar: p => focarCamera(t, p, voltaFoco),
@@ -449,16 +456,18 @@ export function LeitorEtiqueta({
   function aoMover(e: React.PointerEvent<HTMLDivElement>) {
     if (!dedos.current.has(e.pointerId)) return;
     dedos.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinca.current && dedos.current.size === 2)
+    if (pinca.current && dedos.current.size === 2) {
       aplicarZoom((pinca.current.z0 * distDedos()) / Math.max(1, pinca.current.d0));
+    }
   }
   function aoSoltar(e: React.PointerEvent<HTMLDivElement>) {
     if (!dedos.current.delete(e.pointerId)) return;
     if (dedos.current.size < 2) pinca.current = null;
     const tq = toque.current;
     toque.current = null;
-    if (!tq || dedos.current.size || e.timeStamp - tq.t > 350 || Math.hypot(e.clientX - tq.x, e.clientY - tq.y) > 12)
+    if (!tq || dedos.current.size || e.timeStamp - tq.t > 350 || Math.hypot(e.clientX - tq.x, e.clientY - tq.y) > 12) {
       return;
+    }
     focarEm(e.currentTarget, e.clientX, e.clientY);
   }
   function focarEm(el: HTMLElement, cx: number, cy: number) {

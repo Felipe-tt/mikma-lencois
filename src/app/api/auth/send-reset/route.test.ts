@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, paths, resetDb } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => {
   const fake = await import('@/app/api/__tests__/fakeFirestore');
@@ -17,9 +20,6 @@ const getUserByEmail = vi.fn(async (email: string) => {
   if (email !== 'maria@example.com') throw Object.assign(new Error('not found'), { code: 'auth/user-not-found' });
   return { uid: 'cliente1', email, displayName: 'Maria Silva', disabled: false };
 });
-
-import { apiReq, paths, resetDb } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
 const { POST, SEND_RESET_MIN_MS } = await import('./route');
 
 /** Roda o POST com relógio falso, avançando até a resposta sair; devolve também quanto tempo ela levou. */

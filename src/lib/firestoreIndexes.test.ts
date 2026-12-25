@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 // O deploy dos índices (deploy.yml) recusa o arquivo inteiro se tiver um
@@ -7,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 // que precisa dele falha em produção com FAILED_PRECONDITION.
 describe('firestore.indexes.json', () => {
   const { indexes } = JSON.parse(readFileSync('firestore.indexes.json', 'utf8')) as {
-    indexes: { collectionGroup: string; fields: { fieldPath: string }[] }[];
+    indexes: Array<{ collectionGroup: string; fields: Array<{ fieldPath: string }> }>;
   };
 
   it('só tem índices compostos (dois campos ou mais)', () => {

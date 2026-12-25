@@ -1,5 +1,14 @@
-import { rateLimitRetryAfter } from '@/lib/rateLimit';
-import { tooManyRequests } from '@/lib/security';
+import { createHmac, timingSafeEqual } from 'crypto';
+
+import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { readBodyBytes } from '@/lib/body';
+import { adminDb } from '@/lib/firebase/admin';
+import { rateLimitRetryAfter, rateLimit } from '@/lib/rateLimit';
+import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
+import { tooManyRequests, getClientIp } from '@/lib/security';
 /**
  * POST /api/shipping/uber-webhook
  * Recebe eventos do Uber Direct e sincroniza o pedido no Firestore.
@@ -15,12 +24,6 @@ import { tooManyRequests } from '@/lib/security';
  * do Uber e atualize a env var no Cloud Run.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { createHmac, timingSafeEqual } from 'crypto';
-import { adminDb } from '@/lib/firebase/admin';
-import { FieldValue } from 'firebase-admin/firestore';
-import { getClientIp } from '@/lib/security';
-import { rateLimit } from '@/lib/rateLimit';
 import { uberDirectWebhookSecret, uberPincode, uberReturnId } from '@/lib/uber-direct';
 import {
   applyUberStatus,
@@ -32,9 +35,8 @@ import {
   applyUberReturnStatus,
   type CourierInfo,
 } from '@/lib/uberDeliverySync';
+
 import { uberWebhookSchema } from './schema';
-import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
-import { readBodyBytes } from '@/lib/body';
 
 function verifySignature(rawBody: Buffer, header: string): boolean {
   // Testa contra os dois secrets configurados (produção e sandbox), o
@@ -71,8 +73,9 @@ export async function POST(req: NextRequest) {
   // Defesa contra flood, a Uber manda poucos eventos por corrida em
   // operação normal; isso só protege contra abuso/DoS na URL pública.
   const ip = getClientIp(req);
-  if (!(await rateLimit(`uber-webhook-ip:${ip}`, 60, 60_000)))
+  if (!(await rateLimit(`uber-webhook-ip:${ip}`, 60, 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`uber-webhook-ip:${ip}`), 'too many requests');
+  }
 
   // Evento da Uber tem poucos KB; corpo gigante é abuso. Sem Content-Length
   // (envio em partes) a leitura para assim que passa do teto.
@@ -152,8 +155,9 @@ export async function POST(req: NextRequest) {
     ) {
       return NextResponse.json({ ok: true });
     }
-    if (eventType !== 'event.courier_update')
+    if (eventType !== 'event.courier_update') {
       console.warn('[uber-webhook] pedido não encontrado para deliveryId:', deliveryId);
+    }
     return NextResponse.json({ ok: true });
   }
 

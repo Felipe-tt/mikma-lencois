@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const createToken = vi.fn(async (_appId: string, _opts: unknown) => ({ token: 'tok', ttlMillis: 43_200_000 }));
 let human = true;

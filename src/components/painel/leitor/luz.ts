@@ -12,7 +12,11 @@
  * página a copiar o quadro inteiro da GPU, e no celular fraco a imagem
  * engasgava duas vezes por segundo.
  */
-type Faixa = { min: number; max: number; step?: number };
+interface Faixa {
+  min: number;
+  max: number;
+  step?: number;
+}
 
 const CLARO = 165;
 const NORMAL = 135;

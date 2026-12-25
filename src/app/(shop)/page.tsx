@@ -1,18 +1,19 @@
-import { getCatalog } from '@/lib/catalog';
-import { pickFeatured } from '@/lib/featuredPicks';
-import { cacheLife, cacheTag } from 'next/cache';
-import { getStoreSettings } from '@/lib/settings';
-import { ProductCard } from '@/components/product/ProductCard';
-import type { Product } from '@/types';
-import Link from 'next/link';
 import type { Metadata } from 'next';
+import { cacheLife, cacheTag } from 'next/cache';
 import Image from 'next/image';
+import Link from 'next/link';
+
 import { ChristmasHero } from '@/components/christmas/ChristmasHero';
 import { FimDeAno } from '@/components/christmas/FimDeAno';
 import { NeveAcumulada } from '@/components/christmas/NatalDecor';
+import { ProductCard } from '@/components/product/ProductCard';
 import { parseHolidayHours } from '@/lib/business-hours';
-import { storeWhatsapp } from '@/lib/whatsapp';
+import { getCatalog } from '@/lib/catalog';
+import { pickFeatured } from '@/lib/featuredPicks';
 import { pauseNotice } from '@/lib/salesPause';
+import { getStoreSettings } from '@/lib/settings';
+import { storeWhatsapp } from '@/lib/whatsapp';
+import type { Product } from '@/types';
 
 // Prerender parcial: a página sai pronta do cache; o catálogo e as
 // configurações vêm de funções 'use cache' que o painel limpa ao salvar.

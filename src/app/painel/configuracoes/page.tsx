@@ -1,31 +1,16 @@
 'use client';
-import { cardMinCents } from '@/lib/orderPricing';
-import { DEFAULT_MAX_RESERVED_UNITS, MAX_RESERVED_UNITS_CAP, maxReservedUnits } from '@/lib/orders/reservedUnits';
-import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import React, { useEffect, useRef, useState } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { CATIV_SN, NFE_DEFAULTS, percent } from '@/lib/nfe/config';
+import React, { useEffect, useRef, useState } from 'react';
+
+import { BusinessHoursEditor } from '@/components/painel/BusinessHoursEditor';
 import { NfeCertificate } from '@/components/painel/NfeCertificate';
 import { NfeContabilidade } from '@/components/painel/NfeContabilidade';
-import { db } from '@/lib/firebase/db';
-import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/store-settings';
-import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
-import { formatCurrency } from '@/lib/utils/format';
-import { PreviewModal } from '@/components/painel/PreviewModal';
-import { Select } from '@/components/ui/Select';
-import { HeroPreview, FeaturedPreview, CtaPreview } from '@/components/painel/preview/HomePreview';
+import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { FooterPreview } from '@/components/painel/preview/FooterPreview';
-import { SobrePreview } from '@/components/painel/preview/SobrePreview';
+import { HeroPreview, FeaturedPreview, CtaPreview } from '@/components/painel/preview/HomePreview';
 import { ProductTrustPreview, SizeGuidePreview } from '@/components/painel/preview/ProductPreview';
-import { BusinessHoursEditor } from '@/components/painel/BusinessHoursEditor';
-import { HolidayHoursEditor } from '@/components/painel/settings/HolidayHoursEditor';
-import { parseBusinessHours, serializeBusinessHours } from '@/lib/business-hours';
-import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep } from '@/lib/masks';
-import { isGoogleUrl } from '@/lib/googleProfile';
-import { STORE_LINK_FIELDS, isValidStoreLink, normalizeStoreLink, storeLinksError } from '@/lib/storeLinks';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { callApi } from '@/lib/callApi';
+import { SobrePreview } from '@/components/painel/preview/SobrePreview';
+import { PreviewModal } from '@/components/painel/PreviewModal';
 import {
   CARD_ICON_MAP,
   Card,
@@ -39,13 +24,29 @@ import {
   TableEditor,
   TimelineEditor,
 } from '@/components/painel/settings/fields';
-import { TeamPanel } from '@/components/painel/settings/TeamPanel';
 import { GatewayFeesCard } from '@/components/painel/settings/GatewayFeesCard';
+import { HolidayHoursEditor } from '@/components/painel/settings/HolidayHoursEditor';
+import { TeamPanel } from '@/components/painel/settings/TeamPanel';
+import { Select } from '@/components/ui/Select';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { parseBusinessHours, serializeBusinessHours } from '@/lib/business-hours';
+import { callApi } from '@/lib/callApi';
+import { db } from '@/lib/firebase/db';
+import { isGoogleUrl } from '@/lib/googleProfile';
+import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
+import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep } from '@/lib/masks';
+import { CATIV_SN, NFE_DEFAULTS, percent } from '@/lib/nfe/config';
+import { cardMinCents } from '@/lib/orderPricing';
+import { DEFAULT_MAX_RESERVED_UNITS, MAX_RESERVED_UNITS_CAP, maxReservedUnits } from '@/lib/orders/reservedUnits';
+import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
+import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/store-settings';
+import { STORE_LINK_FIELDS, isValidStoreLink, normalizeStoreLink, storeLinksError } from '@/lib/storeLinks';
 import { useFlash } from '@/lib/useFlash';
+import { formatCurrency } from '@/lib/utils/format';
 
 type Tab = 'loja' | 'vitrine' | 'produto' | 'entrega' | 'fiscal' | 'equipe';
 
-const TABS: { id: Tab; icon: string; label: string; sub: string }[] = [
+const TABS: Array<{ id: Tab; icon: string; label: string; sub: string }> = [
   { id: 'loja', icon: 'loja', label: 'Minha loja', sub: 'Horário, férias, contato' },
   { id: 'vitrine', icon: 'vitrine', label: 'Vitrine', sub: 'Textos do site' },
   { id: 'produto', icon: 'produto', label: 'Produtos', sub: 'Preço e medidas' },
@@ -72,16 +73,20 @@ const FISCAL_TAB: { id: Tab; icon: string; label: string; sub: string } = {
 // emissão): melhor avisar ao salvar.
 function nfeSettingsError(s: StoreSettings): string {
   const t = (v?: string) => (v ?? '').trim();
-  if (s.nfeCrt !== undefined && s.nfeCrt !== 1 && s.nfeCrt !== 4)
+  if (s.nfeCrt !== undefined && s.nfeCrt !== 1 && s.nfeCrt !== 4) {
     return 'Regime (CRT): o site só emite para 1 (Simples Nacional) ou 4 (MEI).';
-  if (t(s.nfeRtcInicio) && !/^\d{4}-\d{2}-\d{2}$/.test(t(s.nfeRtcInicio)))
+  }
+  if (t(s.nfeRtcInicio) && !/^\d{4}-\d{2}-\d{2}$/.test(t(s.nfeRtcInicio))) {
     return 'Data de início do IBS e da CBS inválida.';
-  if (t(s.nfeCAtivSN) && !CATIV_SN.includes(t(s.nfeCAtivSN)))
+  }
+  if (t(s.nfeCAtivSN) && !CATIV_SN.includes(t(s.nfeCAtivSN))) {
     return `Atividade do Simples (cAtivSN) inválida: use ${CATIV_SN.join(', ')}.`;
+  }
   if (t(s.nfeRtcCst) && !/^\d{3}$/.test(t(s.nfeRtcCst))) return 'O CST do IBS e da CBS precisa ter 3 dígitos.';
-  if (t(s.nfeRtcClassTrib) && !/^\d{6}$/.test(t(s.nfeRtcClassTrib)))
+  if (t(s.nfeRtcClassTrib) && !/^\d{6}$/.test(t(s.nfeRtcClassTrib))) {
     return 'A classificação tributária (cClassTrib) precisa ter 6 dígitos.';
-  const pct: [string | undefined, string][] = [
+  }
+  const pct: Array<[string | undefined, string]> = [
     [s.nfePIBSSN, 'Alíquota do IBS'],
     [s.nfePCBSSN, 'Alíquota da CBS'],
     [s.nfeTributosAprox, 'Percentual de tributos aproximados'],
@@ -172,7 +177,11 @@ export default function ConfiguracoesPage() {
 
   // Abrir lê o saldo gravado; Recalcular relê todos os pedidos (o servidor
   // também refaz 1 vez por dia e ao apagar pedido).
-  type Ledger = { collectedCents: number; spentCents: number; balanceCents: number };
+  interface Ledger {
+    collectedCents: number;
+    spentCents: number;
+    balanceCents: number;
+  }
   useEffect(() => {
     if (!user) return;
     callApi<Ledger>('/api/painel/shipping-ledger')
@@ -335,14 +344,15 @@ export default function ConfiguracoesPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  if (loadError)
+  if (loadError) {
     return (
       <div className="mx-auto max-w-5xl">
         <PanelErrorState onRetry={() => window.location.reload()} />
       </div>
     );
+  }
 
-  if (loading)
+  if (loading) {
     return (
       <div className="mx-auto flex max-w-5xl flex-col gap-3">
         {[1, 2, 3].map(i => (
@@ -350,6 +360,7 @@ export default function ConfiguracoesPage() {
         ))}
       </div>
     );
+  }
 
   // O vendedor vê os valores de dinheiro, mas quem muda é o admin
   // (firestore.rules): avisa antes, em vez de só recusar ao salvar.

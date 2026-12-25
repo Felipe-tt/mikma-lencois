@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { escapeHtml, serializeJsonLd, sanitizeDisplayName, htmlToText } from './html';
 
 describe('escapeHtml', () => {

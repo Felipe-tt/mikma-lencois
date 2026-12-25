@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
@@ -10,8 +12,6 @@ vi.mock('@/lib/nfe/service', () => ({ autoIssueNfe: vi.fn(async () => {}) }));
 vi.mock('@/lib/orders/risk', () => ({ storeOrderRisk: vi.fn(async () => {}) }));
 vi.mock('@/lib/orders/replacedOrder', () => ({ cancelOrdersReplacedBy: vi.fn(async () => {}) }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
-
-import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { cpfDeOutraConta, donaDoCpf, moverDonaDoCpf } = await import('./cpfDono');
 const { couponCustomerUsage } = await import('./couponUsage');
 const { confirmOrderPaid } = await import('./confirmPayment');

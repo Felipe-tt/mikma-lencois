@@ -1,29 +1,30 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { SwapText } from '@/components/ui/SwapText';
-import { BusyLabel } from '@/components/ui/BusyLabel';
-import { useEffect, useLayoutEffect, useState } from 'react';
 import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { BackLink } from '@/components/ui/BackLink';
-import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
-import { carrierName } from '@/lib/carriers';
-import type { Order } from '@/types';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { OrdersListSkeleton } from '@/components/ui/Skeleton';
+import { useRouter } from 'next/navigation';
+import { useEffect, useLayoutEffect, useState } from 'react';
+
 import { PIXModal } from '@/components/checkout/PIXModal';
-import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
-import { setReturnTo } from '@/lib/auth/returnTo';
-import { requestNewPix } from '@/lib/orders/requestNewPix';
-import { hasValidPix } from '@/lib/orders/pendingPayment';
+import { BackLink } from '@/components/ui/BackLink';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { IconAlert } from '@/components/ui/Icon';
+import { OrdersListSkeleton } from '@/components/ui/Skeleton';
+import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { setReturnTo } from '@/lib/auth/returnTo';
 import { callApi } from '@/lib/callApi';
+import { carrierName } from '@/lib/carriers';
+import { db } from '@/lib/firebase/db';
 import { forgetOrdersList, peekOrdersList, rememberOrdersList } from '@/lib/orders/listMemory';
+import { hasValidPix } from '@/lib/orders/pendingPayment';
+import { requestNewPix } from '@/lib/orders/requestNewPix';
+import { userMessage } from '@/lib/userMessage';
+import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
+import type { Order } from '@/types';
 
 const BADGES: Record<string, string> = {
   pending_payment: 'badge-pending',

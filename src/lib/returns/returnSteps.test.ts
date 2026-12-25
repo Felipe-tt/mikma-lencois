@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { diasParaPostar, etapasDaTroca } from './returnSteps';
 
 const base = { createdAt: '2026-11-10T12:00:00Z' };

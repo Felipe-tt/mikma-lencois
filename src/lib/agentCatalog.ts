@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from 'next/cache';
-import { adminDb } from '@/lib/firebase/admin';
+
 import { getCatalog } from '@/lib/catalog';
+import { adminDb } from '@/lib/firebase/admin';
 import { SIZE_LABEL, FABRIC_LABEL, DEFAULT_COMPOSITION } from '@/lib/productOptions';
 
 export const SITE_URL = 'https://mikma.com.br';

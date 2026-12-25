@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { loadCatalog } from '@/lib/catalogClient';
+
 import { ProductCard } from '@/components/product/ProductCard';
 import { ProductCardSkeleton } from '@/components/ui/Skeleton';
+import { loadCatalog } from '@/lib/catalogClient';
 import { pickFeatured } from '@/lib/featuredPicks';
 import type { Product } from '@/types';
 

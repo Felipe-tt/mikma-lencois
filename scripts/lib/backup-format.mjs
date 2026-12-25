@@ -33,10 +33,12 @@ export const SKIP_COLLECTIONS = new Set([
 export function encodeValue(v) {
   if (v === null || v === undefined || typeof v !== 'object') return v;
   if (Array.isArray(v)) return v.map(encodeValue);
-  if (typeof v.toDate === 'function' && 'seconds' in v && 'nanoseconds' in v)
+  if (typeof v.toDate === 'function' && 'seconds' in v && 'nanoseconds' in v) {
     return { __t: 'ts', s: v.seconds, n: v.nanoseconds };
-  if ('latitude' in v && 'longitude' in v && typeof v.isEqual === 'function')
+  }
+  if ('latitude' in v && 'longitude' in v && typeof v.isEqual === 'function') {
     return { __t: 'geo', lat: v.latitude, lng: v.longitude };
+  }
   if (typeof v.path === 'string' && v.firestore) return { __t: 'ref', path: v.path };
   if (Buffer.isBuffer(v) || v instanceof Uint8Array) return { __t: 'bytes', b64: Buffer.from(v).toString('base64') };
   const out = {};
@@ -77,8 +79,9 @@ export async function collectDocs(collections, { skip = SKIP_COLLECTIONS, maxDoc
   async function dump(collection, root) {
     const snap = await collection.get();
     for (const doc of snap.docs) {
-      if (lines.length >= maxDocs)
+      if (lines.length >= maxDocs) {
         throw new Error(`Mais de ${maxDocs} documentos: ajuste BACKUP_MAX_DOCS (custo de leitura)`);
+      }
       lines.push(JSON.stringify({ p: doc.ref.path, d: encodeValue(doc.data()) }));
       counts[root] = (counts[root] ?? 0) + 1;
       for (const sub of await doc.ref.listCollections()) await dump(sub, root);

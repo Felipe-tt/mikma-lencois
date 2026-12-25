@@ -1,5 +1,5 @@
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
+
 import { sendEmail, emailEnabled } from '@/lib/email';
 import {
   BASE_URL,
@@ -12,10 +12,11 @@ import {
   emailSignature,
   shortOrderId,
 } from '@/lib/email/layout';
-import { escapeHtml } from '@/lib/html';
-import { googleUrl } from '@/lib/googleProfile';
 import { isOptedOut, unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { googleUrl } from '@/lib/googleProfile';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { escapeHtml } from '@/lib/html';
 
 /**
  * Lembrete de avaliação: alguns dias depois da entrega, um e-mail só para
@@ -140,7 +141,12 @@ export function reviewReminderEmail(
   return { subject: one ? `Conte o que achou de ${links[0].productName}` : 'O que achou da sua compra?', html, text };
 }
 
-type ItemPedido = { productId?: string; productName?: string; sku?: string; quantity?: number };
+interface ItemPedido {
+  productId?: string;
+  productName?: string;
+  sku?: string;
+  quantity?: number;
+}
 
 /**
  * Produtos que continuam com o cliente: tira os de devolução (não recusada)
@@ -149,7 +155,7 @@ type ItemPedido = { productId?: string; productName?: string; sku?: string; quan
  */
 export function produtosComOCliente(
   items: ItemPedido[],
-  devolucoes: { type?: string; status?: string; items?: { sku?: string; quantity?: number }[] }[],
+  devolucoes: Array<{ type?: string; status?: string; items?: Array<{ sku?: string; quantity?: number }> }>,
 ): Map<string, string> {
   const voltou = new Map<string, number>();
   for (const d of devolucoes) {

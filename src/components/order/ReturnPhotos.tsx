@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
  * cada uma é pedido na hora. Toque abre a foto inteira.
  */
 export function ReturnPhotos({ paths, size = 64 }: { paths?: string[]; size?: number }) {
-  const [urls, setUrls] = useState<(string | null)[] | null>(null);
+  const [urls, setUrls] = useState<Array<string | null> | null>(null);
 
   useEffect(() => {
     if (!paths?.length) return;

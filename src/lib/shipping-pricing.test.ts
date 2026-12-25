@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
-vi.mock('@/lib/uber-direct', () => ({}));
-
+import { resetCorreiosToken } from './correiosContrato';
 import {
   assignRelativeTags,
   computeShippingOptions,
@@ -10,9 +8,11 @@ import {
   unitWeightKg,
   type ShippingOption,
 } from './shipping-pricing';
-import { resetCorreiosToken } from './correiosContrato';
 import { resetShippingQuoteCache } from './shippingQuoteCache';
 import type { StoreSettings } from './store-settings';
+
+vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
+vi.mock('@/lib/uber-direct', () => ({}));
 
 const opt = (carrier: string, priceCents: number, estimatedDays: number, tag?: ShippingOption['tag']): ShippingOption =>
   ({
@@ -98,11 +98,12 @@ describe('computeShippingOptions: contrato dos Correios e Melhor Envio', () => {
       vi.fn(async (input: string | URL) => {
         const url = String(input);
         if (url.includes('viacep.com.br')) return json({ erro: true });
-        if (url.includes('/token/v1/autentica/cartaopostagem'))
+        if (url.includes('/token/v1/autentica/cartaopostagem')) {
           return json(
             { token: 't', expiraEm: '2099-01-01T10:00:00', cartaoPostagem: { contrato: '9912490489', dr: 68 } },
             201,
           );
+        }
         const m = url.match(/api\.correios\.com\.br\/(preco|prazo)\/v1\/nacional\/(\d{5})/);
         if (m) return correios(m[1] as 'preco' | 'prazo', m[2]);
         if (url.includes('melhorenvio.com.br')) return json(melhorEnvio);
@@ -213,11 +214,12 @@ describe('computeShippingOptions: contrato dos Correios e Melhor Envio', () => {
       vi.fn(async (input: string | URL) => {
         const url = String(input);
         if (url.includes('viacep.com.br')) return viacep();
-        if (url.includes('/token/v1/autentica/cartaopostagem'))
+        if (url.includes('/token/v1/autentica/cartaopostagem')) {
           return json(
             { token: 't', expiraEm: '2099-01-01T10:00:00', cartaoPostagem: { contrato: '9912490489', dr: 68 } },
             201,
           );
+        }
         if (url.includes('api.correios.com.br')) return json({ msgs: ['erro'] }, 503);
         if (url.includes('melhorenvio.com.br')) return json({}, 503);
         throw new Error(`chamada não simulada: ${url}`);

@@ -10,7 +10,14 @@ import jsQR from 'jsqr';
  * recortado; sem OffscreenCanvas no worker, os pixels prontos (RGBA).
  * Devolve o texto e os quatro cantos do código, em pixels da janela.
  */
-type Recorte = { x: number; y: number; w: number; h: number; ow: number; oh: number };
+interface Recorte {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  ow: number;
+  oh: number;
+}
 type Pedido =
   | { id: number; quadro: VideoFrame; j: Recorte }
   | { id: number; bitmap: ImageBitmap }

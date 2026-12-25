@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { publicCardFees } from '@/lib/gatewayFees';
 import { interestFreeHint } from '@/lib/orderPricing';
 import { productOfferJsonLd } from '@/lib/seo';
 import { withStoreDefaults } from '@/lib/store-settings';
+
+import { GET } from './route';
 
 const settings = withStoreDefaults({ pixDiscountThresholdCents: 180000, pixDiscountPct: 10 });
 const product = {
@@ -25,8 +28,6 @@ vi.mock('@/lib/agentCatalog', () => ({
   SITE_URL: 'https://mikma.com.br',
 }));
 vi.mock('@/lib/settings', () => ({ getSettings: async () => settings, getPauseNoticeNow: async () => null }));
-
-import { GET } from './route';
 
 describe('preço enviado ao Google', () => {
   // O que a BuyBox mostra em destaque para 1 unidade (preço do cartão).

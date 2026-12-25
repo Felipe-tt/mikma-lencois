@@ -1,12 +1,13 @@
 'use client';
-import { useState } from 'react';
 import Link from 'next/link';
-import { useClientValue } from '@/lib/hooks/useClientOnly';
-import { IconArrowLeft, IconListCheck, IconPrint, IconCamera } from '@/components/ui/Icon';
-import { SegmentPill } from '@/components/ui/SegmentPill';
+import { useState } from 'react';
+
 import { Bipar } from '@/components/painel/pecas/Bipar';
 import { Etiquetar, type EtiquetarInicio } from '@/components/painel/pecas/Etiquetar';
 import { Inventario } from '@/components/painel/pecas/Inventario';
+import { IconArrowLeft, IconListCheck, IconPrint, IconCamera } from '@/components/ui/Icon';
+import { SegmentPill } from '@/components/ui/SegmentPill';
+import { useClientValue } from '@/lib/hooks/useClientOnly';
 
 type Aba = 'bipar' | 'etiquetar' | 'inventario';
 const ABAS: Array<{ id: Aba; nome: string; icone: typeof IconCamera; ajuda: string }> = [

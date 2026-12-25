@@ -4,7 +4,7 @@
 
 export type WeekdayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 
-export const WEEKDAYS: { key: WeekdayKey; label: string; short: string }[] = [
+export const WEEKDAYS: Array<{ key: WeekdayKey; label: string; short: string }> = [
   { key: 'mon', label: 'Segunda-feira', short: 'Seg' },
   { key: 'tue', label: 'Terça-feira', short: 'Ter' },
   { key: 'wed', label: 'Quarta-feira', short: 'Qua' },
@@ -222,8 +222,8 @@ function formatDayRanges(day: DayHours): string {
 }
 
 /** Agrupa dias consecutivos com o mesmo horário, ex: "Seg–Sex: 08:00–18:00" */
-export function groupConsecutiveDays(hours: BusinessHours): { label: string; text: string; ranges: string[] }[] {
-  const groups: { label: string; text: string; ranges: string[] }[] = [];
+export function groupConsecutiveDays(hours: BusinessHours): Array<{ label: string; text: string; ranges: string[] }> {
+  const groups: Array<{ label: string; text: string; ranges: string[] }> = [];
   let i = 0;
   while (i < WEEKDAYS.length) {
     const day = WEEKDAYS[i];
@@ -276,8 +276,9 @@ export function nextDispatchWindow(
       const open = timeToMinutes(r.open);
       const close = timeToMinutes(r.close);
       const start = Math.max(open, minutes);
-      if (close - start >= prepMinutes)
+      if (close - start >= prepMinutes) {
         return { today: true, dayLabel: 'hoje', from: minutes < open ? r.open : null, date };
+      }
     }
   }
   for (let i = 1; i <= lookahead(hours); i++) {
@@ -373,7 +374,7 @@ export function holidayTimeline(hours: BusinessHours, today: string): HolidayTil
   // Hoje entra na fita se faltar até duas semanas para o primeiro dia marcado.
   const start = today < dates[0] && addDays(today, 14) >= dates[0] ? today : dates[0];
 
-  const days: { date: string; hours: DayHours; special: boolean }[] = [];
+  const days: Array<{ date: string; hours: DayHours; special: boolean }> = [];
   for (let d = start; d <= end && days.length < 70; d = addDays(d, 1)) {
     const h = hoursOn(hours, d);
     days.push({ date: d, hours: { closed: h.closed || !h.ranges.length, ranges: h.ranges }, special: h.special });

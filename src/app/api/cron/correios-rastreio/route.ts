@@ -1,14 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldPath } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { deliveredAt, postedAt, trackObjects } from '@/lib/correiosRastro';
-import { advanceOrderStatus, StatusError } from '@/lib/orders/advanceStatus';
-import { notifyInApp } from '@/lib/push/notifyInApp';
-import { avisarCliente } from '@/lib/returns/avisarCliente';
-import { notifySeller } from '@/lib/push/notifySeller';
-import type { Order, ReturnRequest } from '@/types';
 import type { ReversaInfo } from '@/lib/correiosReversa';
 import { cronUnauthorized } from '@/lib/cronAuth';
+import { adminDb } from '@/lib/firebase/admin';
+import { advanceOrderStatus, StatusError } from '@/lib/orders/advanceStatus';
+import { notifyInApp } from '@/lib/push/notifyInApp';
+import { notifySeller } from '@/lib/push/notifySeller';
+import { avisarCliente } from '@/lib/returns/avisarCliente';
+import type { Order, ReturnRequest } from '@/types';
 
 /**
  * Acompanha os pedidos dos Correios pelo rastreio do contrato, sem ninguém
@@ -129,12 +131,13 @@ export async function GET(req: NextRequest) {
     const sro = objects.get(r.reversa!.codigoObjeto.toUpperCase());
     // Postou na agência: a página da troca mostra a etapa "Postada".
     const postou = !r.reversa!.postadoEm && postedAt(sro);
-    if (postou)
+    if (postou) {
       await adminDb
         .collection('returns')
         .doc(r.id)
         .update({ 'reversa.postadoEm': postou })
         .catch(err => console.error('[correios-rastreio] devolução %s:', r.id, err));
+    }
     const chegou = deliveredAt(sro);
     if (!chegou) continue;
     try {

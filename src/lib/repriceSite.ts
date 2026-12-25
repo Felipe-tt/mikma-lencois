@@ -1,8 +1,9 @@
-import { revalidatePath, revalidateTag } from 'next/cache';
 import { FieldPath, FieldValue, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
+import { revalidatePath, revalidateTag } from 'next/cache';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
 import { productInternalPath, savedStorePrice } from '@/lib/productInternal';
+import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
 
 /**
  * Refaz o preço do site de todos os produtos com a regra salva nas
@@ -74,7 +75,7 @@ export async function repriceCarts(newPrice: Map<string, number>): Promise<numbe
   for (;;) {
     const base = adminDb.collection('carts').orderBy(FieldPath.documentId());
     const page = await (last ? base.startAfter(last) : base).limit(CART_PAGE).get();
-    const writes: Promise<number>[] = [];
+    const writes: Array<Promise<number>> = [];
     for (const c of page.docs) {
       const items = (c.data().items ?? []) as Array<{ productId?: string; unitPrice?: number }>;
       let touched = false;

@@ -1,6 +1,9 @@
 import { createHmac } from 'node:crypto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -18,8 +21,6 @@ const notifyDuplicateRefunded = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderRefunded, notifyDuplicateRefunded }));
 const notifySeller = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller }));
-
-import { paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 const SECRET = 'segredo-do-webhook';

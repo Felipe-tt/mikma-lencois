@@ -1,37 +1,27 @@
 'use client';
-import { SIZE_LABEL } from '@/lib/productOptions';
 
-import { plural } from '@/lib/plural';
-import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { DinheiroDevolvido } from '@/components/painel/DinheiroDevolvido';
-import { NotasDevolucao } from '@/components/painel/NotasDevolucao';
-import { FronhaTrocada } from '@/components/painel/FronhaTrocada';
 import { doc, onSnapshot, deleteDoc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { callApi } from '@/lib/callApi';
-import { fetchCustomerPii } from '@/lib/piiClient';
-import { maskCep, maskPhone } from '@/lib/masks';
-import type { Order, User } from '@/types';
-import {
-  CUSTOS_COLLECTION,
-  CUSTOS_DOC,
-  comCustosInternos,
-  pagoPorFora,
-  type CustosInternos,
-} from '@/lib/orders/custosInternos';
-import { juntarTimeline } from '@/lib/orders/timelineInterna';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { CorreiosLabelCard, type PrePostagemView } from '@/components/painel/CorreiosLabelCard';
+import { DinheiroDevolvido } from '@/components/painel/DinheiroDevolvido';
+import { FronhaTrocada } from '@/components/painel/FronhaTrocada';
+import { NfeCard } from '@/components/painel/NfeCard';
+import { NotasDevolucao } from '@/components/painel/NotasDevolucao';
+import { PedidoSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { PecasDoPacote } from '@/components/painel/PecasDoPacote';
+import { RegisterReturnModal } from '@/components/painel/RegisterReturnModal';
+import { RiskCard } from '@/components/painel/RiskCard';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
-import { useUberSync } from '@/components/tracking/useUberSync';
-import { UberTracking } from '@/components/tracking/UberTracking';
 import { UberDeliveryProof, UberRefunds } from '@/components/tracking/UberDeliveryProof';
 import { UberReturnCard, UberCostCard, UberRefundRequest } from '@/components/tracking/UberPanelCards';
-import { toAddress, streetLine } from '@/lib/address';
-
-import { carrierNameVendor, trackingUrl, isCorreios, isManualDispatch, isValidTrackingCodeFor } from '@/lib/carriers';
-import { formatCurrency, formatQuando as quando } from '@/lib/utils/format';
+import { UberTracking } from '@/components/tracking/UberTracking';
+import { useUberSync } from '@/components/tracking/useUberSync';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import {
   IconTruck,
   IconProducts,
@@ -50,18 +40,28 @@ import {
   IconPrint,
   IconExchange,
 } from '@/components/ui/Icon';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
-import { RegisterReturnModal } from '@/components/painel/RegisterReturnModal';
-import { NfeCard } from '@/components/painel/NfeCard';
 import { SwapText } from '@/components/ui/SwapText';
-import { RiskCard } from '@/components/painel/RiskCard';
-import { CorreiosLabelCard, type PrePostagemView } from '@/components/painel/CorreiosLabelCard';
 import { Thumb } from '@/components/ui/Thumb';
-import { PecasDoPacote } from '@/components/painel/PecasDoPacote';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { toAddress, streetLine } from '@/lib/address';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { callApi } from '@/lib/callApi';
+import { carrierNameVendor, trackingUrl, isCorreios, isManualDispatch, isValidTrackingCodeFor } from '@/lib/carriers';
+import { db } from '@/lib/firebase/db';
 import { formatKeepingCaret } from '@/lib/maskInput';
-import { PedidoSkeleton } from '@/components/painel/PainelAreaSkeletons';
+import { maskCep, maskPhone } from '@/lib/masks';
+import {
+  CUSTOS_COLLECTION,
+  CUSTOS_DOC,
+  comCustosInternos,
+  pagoPorFora,
+  type CustosInternos,
+} from '@/lib/orders/custosInternos';
+import { juntarTimeline } from '@/lib/orders/timelineInterna';
+import { fetchCustomerPii } from '@/lib/piiClient';
+import { plural } from '@/lib/plural';
+import { SIZE_LABEL } from '@/lib/productOptions';
+import { formatCurrency, formatQuando as quando } from '@/lib/utils/format';
+import type { Order, User } from '@/types';
 
 const STATUS_LABELS: Record<Order['status'], string> = {
   pending_payment: 'Esperando pagamento',
@@ -399,8 +399,9 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           // Converte qualquer Firestore Timestamp para ISO string
           function normalizeDate(v: unknown): string | undefined {
             if (!v) return undefined;
-            if (typeof v === 'object' && v !== null && 'seconds' in v)
+            if (typeof v === 'object' && v !== null && 'seconds' in v) {
               return new Date((v as { seconds: number }).seconds * 1000).toISOString();
+            }
             if (typeof v === 'string') return v;
             return undefined;
           }
@@ -962,9 +963,10 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
 
   if (loading) return <PedidoSkeleton />;
 
-  if (!order && loadError)
+  if (!order && loadError) {
     return <PanelErrorState message="Não foi possível carregar o pedido." onRetry={() => window.location.reload()} />;
-  if (!order)
+  }
+  if (!order) {
     return (
       <div className="panel-card panel-empty mx-auto max-w-5xl">
         <span className="panel-empty-icon">
@@ -982,6 +984,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
         </Link>
       </div>
     );
+  }
 
   const timeline = [...(order.timeline ?? [])].reverse();
   // Só dígitos, sem o 55 (o cadastro guarda o celular com DDD).

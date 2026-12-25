@@ -1,10 +1,11 @@
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
+
 import { sendEmail } from '@/lib/email';
-import { buildTrocaEmail, type AvisoTroca } from '@/lib/email/returnEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { getSettings } from '@/lib/settings';
+import { buildTrocaEmail, type AvisoTroca } from '@/lib/email/returnEmails';
+import { adminDb } from '@/lib/firebase/admin';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { getSettings } from '@/lib/settings';
 import type { ReturnRequest } from '@/types';
 
 type Devolucao = ReturnRequest & {

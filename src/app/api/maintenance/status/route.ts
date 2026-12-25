@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { getClientIp } from '@/lib/security';
+import { maintenanceDocId } from '@/lib/maintenanceQueue';
 import { rateLimit } from '@/lib/rateLimit';
+import { getClientIp } from '@/lib/security';
 import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staffSession';
 import { staffSessionRevoked } from '@/lib/staffSessionRevoked';
-import { maintenanceDocId } from '@/lib/maintenanceQueue';
 
 // Endpoint público (sem auth) consultado via polling pela página /manutencao
 // (pra saber quando sair de lá sozinha) e pelo MaintenanceGate (fallback

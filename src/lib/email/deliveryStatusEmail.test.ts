@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const users: Record<string, Record<string, unknown>> = {};
-const sent: { to: string; text: string; html?: string }[] = [];
+const sent: Array<{ to: string; text: string; html?: string }> = [];
 
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: { collection: () => ({ doc: (id: string) => ({ get: async () => ({ data: () => users[id] }) }) }) },

@@ -7,6 +7,7 @@
  */
 import { correiosMock } from './correios.mjs';
 import { melhorEnvioMock } from './melhorenvio.mjs';
+
 const original = globalThis.fetch;
 const ABACATE = process.env.E2E_ABACATEPAY_URL || 'http://127.0.0.1:4010';
 

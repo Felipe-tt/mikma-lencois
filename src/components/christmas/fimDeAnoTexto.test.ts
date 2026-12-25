@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
+
 import { parseBusinessHours } from '@/lib/business-hours';
+
 import { holidayNotice } from './fimDeAnoTexto';
 
 // Semana padrão (seg a sex 8h às 18h, sáb 8h às 12h). Fim de ano: dia 24
 // das 8h às 12h e férias de 25/12 a 03/01, volta segunda, 04/01.
 const days: Record<string, unknown> = { '2026-12-24': { closed: false, ranges: [{ open: '08:00', close: '12:00' }] } };
-for (let d = Date.UTC(2026, 11, 25); d <= Date.UTC(2027, 0, 3); d += 86_400_000)
+for (let d = Date.UTC(2026, 11, 25); d <= Date.UTC(2027, 0, 3); d += 86_400_000) {
   days[new Date(d).toISOString().slice(0, 10)] = { closed: true, ranges: [] };
+}
 const hours = parseBusinessHours(undefined, JSON.stringify({ on: true, title: '', note: '', days }));
 const at = (iso: string) => new Date(iso);
 

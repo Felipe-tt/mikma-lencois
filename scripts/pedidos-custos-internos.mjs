@@ -17,6 +17,7 @@
  */
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, FieldPath, FieldValue } from 'firebase-admin/firestore';
+
 import { APAGAR, migrarPedido, semMudanca } from './lib/pedidos-custos-internos.mjs';
 
 const aplicar = process.argv.includes('--aplicar');

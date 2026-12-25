@@ -22,8 +22,9 @@ export function pickMissing(backups, currentIds, only) {
     const ids = new Set();
     for (const x of backup.docs) {
       const id = productIdOf(x.p);
-      if (id && x.p.split('/').length === 2 && !currentIds.has(id) && !picked.has(id) && (!only || only.has(id)))
+      if (id && x.p.split('/').length === 2 && !currentIds.has(id) && !picked.has(id) && (!only || only.has(id))) {
         ids.add(id);
+      }
     }
     for (const id of ids) {
       const docs = backup.docs.filter(

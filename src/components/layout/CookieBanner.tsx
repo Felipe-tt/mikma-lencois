@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { WithPathname } from '@/components/ui/Pathname';
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+
+import { WithPathname } from '@/components/ui/Pathname';
 import { HAS_OPTIONAL_COOKIES, OPEN_PREFERENCES_EVENT, setConsent, useCookieConsent } from '@/lib/cookie-consent';
 
 const SHOW_DELAY_MS = 1500;

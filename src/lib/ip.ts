@@ -14,7 +14,9 @@ export function isPlausibleIp(value: string): boolean {
 /** Header que a Cloudflare injeta (Transform Rule) com o segredo compartilhado. */
 const EDGE_HEADER = 'x-mikma-edge';
 
-type Headers = { get(name: string): string | null };
+interface Headers {
+  get(name: string): string | null;
+}
 
 /** true se a requisição passou pela Cloudflare (header com o segredo certo). */
 export function cameThroughEdge(headers: Headers, secret = process.env.EDGE_SHARED_SECRET): boolean {

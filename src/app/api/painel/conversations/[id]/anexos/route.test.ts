@@ -1,5 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { POST } from './route';
 
 let staff = true;
 let msg: Record<string, unknown> | undefined;
@@ -28,8 +30,6 @@ vi.mock('@/lib/firebase/admin', () => ({
     }),
   },
 }));
-
-import { POST } from './route';
 
 const call = (body: unknown) =>
   POST(

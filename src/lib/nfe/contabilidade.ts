@@ -1,10 +1,13 @@
 import { createHash, randomBytes, timingSafeEqual } from 'crypto';
+
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
-import { sendEmail } from '@/lib/email';
+
 import { adminEmails } from '@/lib/adminEmails';
-import { escapeHtml } from '@/lib/html';
+import { sendEmail } from '@/lib/email';
 import { BASE_URL, emailCta, emailLayout, emailParagraph, emailSignature } from '@/lib/email/layout';
+import { adminDb } from '@/lib/firebase/admin';
+import { escapeHtml } from '@/lib/html';
+
 import { percent, type NfeConfig } from './config';
 
 /**
@@ -39,7 +42,7 @@ export interface ContabilState {
   /** Último mês preenchido pela contabilidade. */
   filledMonth?: string;
   filledAt?: number;
-  history?: { month: string; ibs: string; cbs: string; at: number; by: string }[];
+  history?: Array<{ month: string; ibs: string; cbs: string; at: number; by: string }>;
 }
 
 /** Ano-mês e dia em Brasília (a virada do mês é a de lá, não a UTC). */

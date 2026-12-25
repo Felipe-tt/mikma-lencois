@@ -1,5 +1,4 @@
-import { ProductCardSkeleton } from '@/components/ui/Skeleton';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { ProductCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
 
 // Mesmo desenho da página de produtos (título com a ordem ao lado, abas de
 // categoria, tamanhos e grade). Antes desenhava uma lateral de filtros que

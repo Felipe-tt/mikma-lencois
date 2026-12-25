@@ -1,5 +1,4 @@
-import { ProductCardSkeleton } from '@/components/ui/Skeleton';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { ProductCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
 
 // Espelha o layout atual da home (foto escura em tela cheia com o texto
 // embaixo, faixa de vantagens, título, categorias e grade), que é a rota

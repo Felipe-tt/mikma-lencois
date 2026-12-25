@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { buildTrocaEmail } from './returnEmails';
 
 const base = { type: 'troca' as const, orderId: 'ord_abc12345xyz98765', name: 'Ana' };

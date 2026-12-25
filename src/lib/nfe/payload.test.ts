@@ -1,4 +1,7 @@
+import fc from 'fast-check';
 import { describe, it, expect } from 'vitest';
+
+import { nfeConfigFrom, type NfeConfig } from './config';
 import {
   apportion,
   brasiliaIso,
@@ -13,7 +16,7 @@ import {
   type NfeOrder,
   type NfeIdentity,
 } from './payload';
-import { nfeConfigFrom, type NfeConfig } from './config';
+import { buildNfeDevolucao, ibsCbsDaNota, nfeProblems, pctOf, rtcSimples, valorVendido } from './payload';
 
 const cents = (s: unknown) => Math.round(Number(s ?? 0) * 100);
 const customer = { name: 'Maria da Silva', cpf: '529.982.247-25', email: 'maria@ex.com', phone: '(47) 99999-0000' };
@@ -60,7 +63,10 @@ const ident: NfeIdentity = {
   cMunDest: '4202404',
 };
 
-type Det = { prod: Record<string, string | number>; imposto: Record<string, unknown> };
+interface Det {
+  prod: Record<string, string | number>;
+  imposto: Record<string, unknown>;
+}
 function inf(order: NfeOrder, id: Partial<NfeIdentity> = {}) {
   const { nfe, chave } = buildNfe(order, customer, config, { ...ident, ...id });
   return { chave, inf: (nfe.NFe as { infNFe: Record<string, unknown> }).infNFe as Record<string, any> };
@@ -183,8 +189,9 @@ describe('buildNfe', () => {
     } catch (err) {
       expect(err).toBeInstanceOf(NfeDataError);
       const problems = (err as NfeDataError).problems.join(' | ');
-      for (const p of [/CPF/, /CEP/, /UF do endereço/, /inscrição estadual/, /IBGE da cidade do cliente/])
+      for (const p of [/CPF/, /CEP/, /UF do endereço/, /inscrição estadual/, /IBGE da cidade do cliente/]) {
         expect(problems).toMatch(p);
+      }
     }
   });
 
@@ -261,8 +268,6 @@ describe('brasiliaIso / nfeConfigFrom', () => {
   });
 });
 
-import { buildNfeDevolucao } from './payload';
-
 describe('nota de devolução', () => {
   const refChave = '42261005338341000195550010000001231123456781';
   const dev = (items: NfeOrder['items'], valorCents: number, inteira = false) => {
@@ -299,8 +304,6 @@ describe('nota de devolução', () => {
     expect(cents(n.total.ICMSTot.vNF)).toBe(43813);
   });
 });
-
-import { ibsCbsDaNota, nfeProblems, pctOf, rtcSimples } from './payload';
 
 describe('reforma tributária: Simples Nacional sem regime regular (NT 2026.005)', () => {
   const rtc: NfeConfig = { ...config, rtcInicio: '2027-03-01', pIBSSN: 0.1, pCBSSN: 3.65 };
@@ -463,8 +466,6 @@ describe('devolução espelha o IBS/CBS da nota da venda', () => {
   });
 });
 
-import { valorVendido } from './payload';
-
 describe('valor das peças na nota de devolução da troca', () => {
   const venda: NfeOrder = {
     id: 'ord_troca',
@@ -493,8 +494,6 @@ describe('valor das peças na nota de devolução da troca', () => {
     expect(valorVendido(venda, [{ sku: 'Z', productName: 'Outra', quantity: 1, unitPrice: 3000 }])).toBe(3000);
   });
 });
-
-import fc from 'fast-check';
 
 describe('somas da nota em qualquer pedido', () => {
   // Conferência barata dentro do laço: o expect custa ~3x a montagem da nota.
@@ -536,8 +535,9 @@ describe('somas da nota em qualquer pedido', () => {
         const { inf: x } = inf(order);
         const det = x.det as Det[];
         const tot = x.total.ICMSTot;
-        for (const k of ['vProd', 'vFrete', 'vDesc', 'vOutro'] as const)
+        for (const k of ['vProd', 'vFrete', 'vDesc', 'vOutro'] as const) {
           igual(`soma de ${k}`, itemSum(det, k), cents(tot[k]));
+        }
         igual('vNF', cents(tot.vNF), order.totalCents);
         igual(
           'vNF pela fórmula',
@@ -548,8 +548,9 @@ describe('somas da nota em qualquer pedido', () => {
         det.forEach((d, i) => {
           if (cents(d.prod.vDesc) > cents(d.prod.vProd)) throw new Error(`item ${i}: vDesc maior que vProd`);
           igual(`item ${i}: vProd`, cents(d.prod.vProd), Number(d.prod.qCom) * cents(d.prod.vUnCom));
-          for (const k of ['vFrete', 'vDesc', 'vOutro'])
+          for (const k of ['vFrete', 'vDesc', 'vOutro']) {
             if (cents(d.prod[k]) < 0) throw new Error(`item ${i}: ${k} negativo`);
+          }
           igual(`item ${i}: CFOP`, d.prod.CFOP, p.state === 'SC' ? 5101 : 6107);
         });
       }),

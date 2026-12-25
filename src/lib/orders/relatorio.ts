@@ -13,14 +13,19 @@ import { inicioDoDiaBr, inicioDoMesBr } from '@/lib/utils/format';
  *   da troca inflava "Produtos" e "Descontos (cupons)".
  */
 
-type Item = { productId: string; productName: string; unitPrice: number; quantity: number };
-export type PedidoRelatorio = {
+interface Item {
+  productId: string;
+  productName: string;
+  unitPrice: number;
+  quantity: number;
+}
+export interface PedidoRelatorio {
   items: Item[];
   totalCents: number;
   discountCents?: number;
   payment?: unknown;
   troca?: unknown;
-};
+}
 
 export const ehTeste = (o: { payment?: unknown }) =>
   !!(o.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox;
@@ -48,8 +53,9 @@ export function msDaVenda(o: { payment?: unknown; createdAt?: unknown }): number
   const ms = (v: unknown): number => {
     if (!v) return 0;
     if (typeof v === 'object') {
-      if (typeof (v as { toMillis?: unknown }).toMillis === 'function')
+      if (typeof (v as { toMillis?: unknown }).toMillis === 'function') {
         return (v as { toMillis: () => number }).toMillis();
+      }
       if ('seconds' in v) return Number((v as { seconds: number }).seconds) * 1000 || 0;
       if (v instanceof Date) return v.getTime() || 0;
     }
@@ -91,7 +97,7 @@ export function partesDoPedido(o: PedidoRelatorio): {
   return { produtos: produtosDe(o), frete: resto - taxaCartao, desconto, taxaCartao };
 }
 
-export type ResumoVendas = {
+export interface ResumoVendas {
   revenue: number;
   orders: number;
   avgTicket: number;
@@ -100,8 +106,8 @@ export type ResumoVendas = {
   shippingCents: number;
   discountCents: number;
   cardFeeCents: number;
-  topProducts: { name: string; qty: number; revenue: number }[];
-};
+  topProducts: Array<{ name: string; qty: number; revenue: number }>;
+}
 
 /** Recebe só pedidos pagos (STATUS_PAGOS). Tudo em centavos inteiros. */
 export function resumoVendas(pedidos: PedidoRelatorio[]): ResumoVendas {

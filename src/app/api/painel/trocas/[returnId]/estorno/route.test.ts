@@ -1,11 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ZodType } from 'zod';
+
+import { refundCharge, sendPixTransfer } from '@/lib/abacatepayApi';
+
+import { POST } from './route';
 
 type Doc = Record<string, unknown>;
 const returns: Record<string, Doc> = {};
 const orders: Record<string, Doc> = {};
-const gravados: { col: string; id: string; patch: Doc }[] = [];
+const gravados: Array<{ col: string; id: string; patch: Doc }> = [];
 const loja: Doc = {};
 const cliente = { cpf: '' };
 
@@ -80,9 +84,6 @@ vi.mock('@/lib/abacatepayApi', () => ({ refundCharge: vi.fn(), sendPixTransfer: 
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderRefunded: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
-
-import { POST } from './route';
-import { refundCharge, sendPixTransfer } from '@/lib/abacatepayApi';
 
 const devolucao = (extra: Doc = {}) => ({
   orderId: 'o1',

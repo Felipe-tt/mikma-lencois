@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { prepare, staffLogin } from './helpers';
+
 import { db, forgetPasskeys, stockOf } from './db';
+import { prepare, staffLogin } from './helpers';
 
 // Os testes seguem um depois do outro com as mesmas peças (o primeiro cria).
 test.describe.configure({ mode: 'serial' });

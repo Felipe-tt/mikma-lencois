@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 import { FieldValue } from 'firebase-admin/firestore';
-import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
-import { cancelPrePostagem, CorreiosError, labelPdf } from '@/lib/correiosPrepostagem';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+
 import { generateLabel, loadOrder } from '@/lib/correiosEtiqueta';
+import { cancelPrePostagem, CorreiosError, labelPdf } from '@/lib/correiosPrepostagem';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 
 /**
  * Etiqueta dos Correios pelo contrato, direto do painel (equipe).

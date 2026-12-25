@@ -1,8 +1,9 @@
 'use client';
-import { useState } from 'react';
 import Link from 'next/link';
-import { setReturnTo } from '@/lib/auth/returnTo';
+import { useState } from 'react';
+
 import { requestGuestAccess } from '@/lib/auth/guestAccessClient';
+import { setReturnTo } from '@/lib/auth/returnTo';
 import { userMessage } from '@/lib/userMessage';
 
 /**

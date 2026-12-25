@@ -1,7 +1,9 @@
 'use client';
-import Link, { LinkProps } from 'next/link';
-import { useNavigation } from '@/lib/NavigationContext';
+import type { LinkProps } from 'next/link';
+import Link from 'next/link';
 import React from 'react';
+
+import { useNavigation } from '@/lib/NavigationContext';
 
 type NavLinkProps = LinkProps & {
   children: React.ReactNode;

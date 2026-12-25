@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
 import { verifyRecaptcha, checkRecaptchaScore } from './recaptcha';
 
 const okResponse = (body: object) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) } as Response);

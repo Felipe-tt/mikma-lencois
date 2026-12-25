@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+
+import type { Order } from '@/types';
+
 import {
   addBusinessDays,
   buildCancelled,
@@ -13,7 +16,6 @@ import {
   buildShipped,
   buildWithdrawalReceived,
 } from './orderStatusEmails';
-import type { Order } from '@/types';
 
 const items = [
   {

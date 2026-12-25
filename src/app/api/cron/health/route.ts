@@ -1,13 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
+import { checkCorreiosContrato } from '@/lib/correiosContrato';
+import { remetenteFrom, remetenteProblems } from '@/lib/correiosPrepostagem';
+import { cronUnauthorized } from '@/lib/cronAuth';
 import { adminDb, getAdminAppCheck } from '@/lib/firebase/admin';
 import { envPrivateKey, signRsaSha256Hex } from '@/lib/firebase/signer';
-import { checkCorreiosContrato } from '@/lib/correiosContrato';
 import { packageFor } from '@/lib/shipping-pricing';
 import { shippingQuoteCacheStats } from '@/lib/shippingQuoteCache';
-import { remetenteFrom, remetenteProblems } from '@/lib/correiosPrepostagem';
 import { withStoreDefaults } from '@/lib/store-settings';
-import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
-import { cronUnauthorized } from '@/lib/cronAuth';
 
 /**
  * GET /api/cron/health (com x-cron-secret): saúde do servidor para o

@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
-import type { Order } from '@/types';
-import type { OrderRisk, RiskAssessment } from '@/lib/fraudSignals';
+
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { callApi } from '@/lib/callApi';
+import type { OrderRisk, RiskAssessment } from '@/lib/fraudSignals';
+import type { Order } from '@/types';
 
 /**
  * Detector de golpe no painel do pedido. Mostra a avaliação gravada no

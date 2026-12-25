@@ -41,7 +41,7 @@ describe('custos da Uber fora do pedido', () => {
     expect(await recordUberRefund(ref(), { id: 'r0' })).toBe(false);
     expect(await recordUberRefund(ref(), { id: 'r1', total_uber_refund: 500 })).toBe(true);
     expect(await recordUberRefund(ref(), { id: 'r1', total_uber_refund: 500 })).toBe(false);
-    expect((read(CUSTOS)?.uberRefunds as { id: string }[]).map(r => r.id)).toEqual(['r1']);
+    expect((read(CUSTOS)?.uberRefunds as Array<{ id: string }>).map(r => r.id)).toEqual(['r1']);
     expect((delivery().uberRefunds as unknown[]).length).toBe(1);
   });
 

@@ -1,8 +1,10 @@
-import { addBusinessDays } from '@/lib/deliveryDate';
 import { carrierName, trackingUrl as getTrackingUrl } from '@/lib/carriers';
+import { addBusinessDays } from '@/lib/deliveryDate';
+import type { EmailAttachment } from '@/lib/email';
+import { escapeHtml } from '@/lib/html';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
-import { escapeHtml } from '@/lib/html';
+
 import {
   BASE_URL,
   emailCallout,
@@ -19,9 +21,13 @@ import {
   type EmailItem,
   type EmailMoney,
 } from './layout';
-import type { EmailAttachment } from '@/lib/email';
 
-type EmailPayload = { subject: string; html: string; text: string; attachments?: EmailAttachment[] };
+interface EmailPayload {
+  subject: string;
+  html: string;
+  text: string;
+  attachments?: EmailAttachment[];
+}
 
 const PIX_QR_CID = 'pix-qrcode';
 

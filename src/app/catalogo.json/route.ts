@@ -1,8 +1,9 @@
 import { NextResponse, connection } from 'next/server';
+
 import { getAgentCatalog, SITE_URL } from '@/lib/agentCatalog';
-import { getSettings, getPauseNoticeNow } from '@/lib/settings';
 import { publicCardFees } from '@/lib/gatewayFees';
 import { computePixDiscountCents, listedPriceCents } from '@/lib/orderPricing';
+import { getSettings, getPauseNoticeNow } from '@/lib/settings';
 
 /**
  * Catálogo em JSON para assistentes de compra e buscadores: produtos,

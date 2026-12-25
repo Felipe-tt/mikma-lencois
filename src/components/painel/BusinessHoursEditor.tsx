@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { WEEKDAYS, type WeekdayKey, type BusinessHours, type DayHours, type TimeRange } from '@/lib/business-hours';
+
 import { IconAlert } from '@/components/ui/Icon';
+import { WEEKDAYS, type WeekdayKey, type BusinessHours, type DayHours, type TimeRange } from '@/lib/business-hours';
 import { useFlash } from '@/lib/useFlash';
 
 interface Props {

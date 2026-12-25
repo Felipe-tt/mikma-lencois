@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-vi.mock('@/lib/firebase/admin', () => ({ adminDb: {}, adminAuth: {} }));
+
 import { remainingCartItems } from './confirmPayment';
+
+vi.mock('@/lib/firebase/admin', () => ({ adminDb: {}, adminAuth: {} }));
 
 describe('remainingCartItems', () => {
   it('tira só o que foi comprado', () => {

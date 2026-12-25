@@ -1,16 +1,17 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
-import { catalogIndexing, shareMeta } from '@/lib/seo';
-import { searchCatalog } from '@/lib/productSearch';
-import { getStoreSettings } from '@/lib/settings';
-import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/packageContents';
-import { SIZE_LABEL } from '@/lib/productOptions';
+import Link from 'next/link';
+
+import { CatalogResults, CategoryTabs, LoadMoreLabel, SizeFilter } from '@/components/product/CatalogResults';
 import { ProductCard } from '@/components/product/ProductCard';
 import { SortSelect } from '@/components/product/SortSelect';
-import { CatalogResults, CategoryTabs, LoadMoreLabel, SizeFilter } from '@/components/product/CatalogResults';
 import { EmptyState } from '@/components/ui/EmptyState';
-import type { Product } from '@/types';
 import { getCatalog } from '@/lib/catalog';
+import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/packageContents';
+import { SIZE_LABEL } from '@/lib/productOptions';
+import { searchCatalog } from '@/lib/productSearch';
+import { catalogIndexing, shareMeta } from '@/lib/seo';
+import { getStoreSettings } from '@/lib/settings';
+import type { Product } from '@/types';
 
 interface Props {
   searchParams: Promise<{ categoria?: string; tamanho?: string; q?: string; ordem?: string; pagina?: string }>;
@@ -38,7 +39,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   };
 }
 
-function getCategories(all: Product[]): { name: string; count: number }[] {
+function getCategories(all: Product[]): Array<{ name: string; count: number }> {
   const map: Record<string, number> = {};
   for (const p of all) if (p.category) map[p.category] = (map[p.category] ?? 0) + 1;
   return Object.entries(map)
@@ -63,7 +64,7 @@ function measuresFor(lines: PackageLine[]) {
 const SIZE_ORDER = ['berco', 'solteiro', 'casal', 'queen', 'king'];
 const hasSize = (p: Product, size: string) => (p.variants ?? []).some(v => v.size === size);
 
-function getSizes(all: Product[]): { key: string; label: string; count: number }[] {
+function getSizes(all: Product[]): Array<{ key: string; label: string; count: number }> {
   return SIZE_ORDER.map(key => ({
     key,
     label: SIZE_LABEL[key] ?? key,
@@ -94,10 +95,12 @@ function getProducts(
   const products = found.products;
   const approximate = found.approximate;
   const total = inCat.length;
-  if (ordem === 'preco_asc')
+  if (ordem === 'preco_asc') {
     return { products: [...products].sort((a, b) => a.price - b.price), hasMore, approximate, total };
-  if (ordem === 'preco_desc')
+  }
+  if (ordem === 'preco_desc') {
     return { products: [...products].sort((a, b) => b.price - a.price), hasMore, approximate, total };
+  }
   return { products, hasMore, approximate, total };
 }
 

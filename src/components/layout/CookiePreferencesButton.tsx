@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+
 import { HAS_OPTIONAL_COOKIES, OPEN_PREFERENCES_EVENT } from '@/lib/cookie-consent';
 
 /** Reabre o aviso de cookies para o visitante rever ou mudar a escolha. */

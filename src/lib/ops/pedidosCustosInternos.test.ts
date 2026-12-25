@@ -1,13 +1,15 @@
 import { describe, it, expect } from 'vitest';
+
+import { customerCancelReason, customerTimeline, eventoParaPedido } from '@/lib/orders/customerTimeline';
+import { comCustosInternos, pagoPorFora, type CustosInternos } from '@/lib/orders/custosInternos';
+import { juntarTimeline, type EventoTimeline } from '@/lib/orders/timelineInterna';
+
 import {
   APAGAR,
   eventoParaPedido as copia,
   migrarPedido,
   semMudanca,
 } from '../../../scripts/lib/pedidos-custos-internos.mjs';
-import { customerCancelReason, customerTimeline, eventoParaPedido } from '@/lib/orders/customerTimeline';
-import { comCustosInternos, pagoPorFora, type CustosInternos } from '@/lib/orders/custosInternos';
-import { juntarTimeline, type EventoTimeline } from '@/lib/orders/timelineInterna';
 
 type Doc = Record<string, unknown>;
 const clone = <T>(v: T): T => structuredClone(v);
@@ -106,7 +108,7 @@ const CUSTOS_PARCIAL: CustosInternos = {
   courierCall: { deliveryId: 'del_velha', phone: '+5511900000000' },
 };
 
-const CASOS: [string, Doc, Doc | null][] = [
+const CASOS: Array<[string, Doc, Doc | null]> = [
   ['pedido antigo completo, sem custos', PEDIDO_ANTIGO, null],
   ['pedido antigo com custos parciais', PEDIDO_ANTIGO, CUSTOS_PARCIAL as Doc],
   [
@@ -198,8 +200,9 @@ describe('migração dos custos internos dos pedidos antigos', () => {
       customerCancelReason(antes.timeline as EventoTimeline[]),
     );
     // No pedido só sobra o que eventoParaPedido deixaria.
-    for (const e of depois.timeline as EventoTimeline[])
+    for (const e of depois.timeline as EventoTimeline[]) {
       expect(eventoParaPedido(e)).toEqual({ status: e.status, at: e.at, ...(e.note ? { note: e.note } : {}) });
+    }
 
     // Painel: mesma entrega com custos, mesmo histórico completo, mesmo "pago por fora".
     expect(painel(depois, custosDepois)).toEqual(painel(antes, custos));
@@ -290,10 +293,11 @@ describe('migração dos custos internos dos pedidos antigos', () => {
       'Uber Direct: custo R$ 1',
       'Pacote de volta na loja',
     ];
-    for (const status of ['created', 'paid', 'cancelled', 'shipped', 'refunded', 'desconhecido'])
+    for (const status of ['created', 'paid', 'cancelled', 'shipped', 'refunded', 'desconhecido']) {
       for (const note of notas) {
         const e = { status, at: '2026-01-01T00:00:00.000Z', note };
         expect(copia(e)).toEqual(eventoParaPedido(e));
       }
+    }
   });
 });

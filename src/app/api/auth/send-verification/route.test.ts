@@ -1,5 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { POST } from './route';
 
 const getUserByEmail = vi.fn();
 const setDoc = vi.fn(async (_data?: unknown) => undefined);
@@ -16,8 +18,6 @@ vi.mock('@/lib/auth-token', () => ({ generateActionToken: () => 'tok123' }));
 vi.mock('@/lib/email-templates', () => ({ actionButtonEmailHtml: () => '<p>x</p>' }));
 vi.mock('@/lib/recaptcha', () => ({ verifyRecaptcha: async () => true }));
 vi.mock('@/lib/validation/emailDeliverability', () => ({ checkEmailDeliverability: async () => ({ ok: true }) }));
-
-import { POST } from './route';
 
 const call = (body: unknown) =>
   POST(new NextRequest('http://localhost/api/auth/send-verification', { method: 'POST', body: JSON.stringify(body) }));

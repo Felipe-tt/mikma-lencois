@@ -1,10 +1,11 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useState, Suspense } from 'react';
+
 import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import { BrandLogo } from '@/components/BrandLogo';
+import { userMessage } from '@/lib/userMessage';
 
 type Action = 'confirm' | 'deny';
 

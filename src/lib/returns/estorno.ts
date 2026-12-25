@@ -35,7 +35,7 @@ export interface PedidoParaEstorno {
 
 export function valorDaDevolucao(
   order: PedidoParaEstorno,
-  devolvidos: { sku: string; quantity: number }[],
+  devolvidos: Array<{ sku: string; quantity: number }>,
 ): { cents: number; inteira: boolean } {
   const comprado = new Map<string, number>();
   for (const i of order.items) comprado.set(i.sku, (comprado.get(i.sku) ?? 0) + i.quantity);
@@ -73,7 +73,7 @@ export function cobrancaAbacate(
  */
 export function tetoDoPedido(
   totalCents: number,
-  outras: { estorno?: { status?: string; cents?: number } }[],
+  outras: Array<{ estorno?: { status?: string; cents?: number } }>,
   cents: number,
 ): { ok: true } | { ok: false; restanteCents: number } {
   const devolvido = outras.reduce((s, t) => {

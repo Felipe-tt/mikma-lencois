@@ -1,7 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireStaff, limitPerMinute, validateBody } from '@/lib/security';
+
 import { conferirInventario } from '@/lib/pecasServer';
+import { requireStaff, limitPerMinute, validateBody } from '@/lib/security';
+
 import { codigoSchema, skuSchema } from '../schema';
 
 const schema = z.object({

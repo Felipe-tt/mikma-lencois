@@ -3,8 +3,8 @@
  * API v2 que a loja usa, guarda as cobranças em memória e expõe /__e2e/*
  * para o teste marcar uma cobrança como paga e listar o que foi criado.
  */
-import http from 'node:http';
 import { randomBytes } from 'node:crypto';
+import http from 'node:http';
 
 const charges = new Map();
 const ok = (res, data) => {
@@ -53,8 +53,9 @@ export function startAbacatePayMock(port = 4010) {
         if (body.method === 'CARD') {
           // Cartão salvo (one click buy): como no Modo Teste, o do 4242 é
           // dev_card_4242; outro qualquer não existe nesta loja.
-          if (d.cardToken !== undefined && d.cardToken !== 'dev_card_4242')
+          if (d.cardToken !== undefined && d.cardToken !== 'dev_card_4242') {
             return fail(res, 400, 'Card token not found');
+          }
           const c = {
             id: id('card_'),
             status: 'APPROVED',

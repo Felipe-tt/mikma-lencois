@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { saveAuthStamp } from './authStamp';
 import {
   TICKET_TTL_MS,
   forgetTrustedLogins,
@@ -15,7 +17,6 @@ import {
   trustLogin,
   trustRequiredSinceMs,
 } from './loginTicket';
-import { saveAuthStamp } from './authStamp';
 
 type Data = Record<string, unknown>;
 

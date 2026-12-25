@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
-import { login, prepare } from './helpers';
+
 import { db, forgetTrustedLogins } from './db';
+import { login, prepare } from './helpers';
 
 /**
  * Aviso por e-mail de acesso por aparelho novo (lib/userDevices.ts). O

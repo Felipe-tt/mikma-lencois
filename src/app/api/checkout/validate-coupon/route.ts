@@ -1,12 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb, adminAuth } from '@/lib/firebase/admin';
-import { Coupon } from '@/types';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { validateCoupon } from '@/lib/orderPricing';
-import { getClientIp, tooManyRequests } from '@/lib/security';
-import { couponCustomerUsage } from '@/lib/orders/couponUsage';
+
 import { readJson } from '@/lib/body';
+import { adminDb, adminAuth } from '@/lib/firebase/admin';
+import { validateCoupon } from '@/lib/orderPricing';
+import { couponCustomerUsage } from '@/lib/orders/couponUsage';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/security';
+import type { Coupon } from '@/types';
 
 const schema = z.object({
   code: z

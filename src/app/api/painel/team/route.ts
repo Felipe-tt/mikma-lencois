@@ -1,10 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { restampAccount } from '@/lib/auth/authStamp';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { requireAdmin, validateBody, limitPerMinute } from '@/lib/security';
-import { addMemberSchema, removeMemberSchema } from './schema';
-import { restampAccount } from '@/lib/auth/authStamp';
 import { forgetStaffDevices } from '@/lib/staffDevices';
+
+import { addMemberSchema, removeMemberSchema } from './schema';
 
 // IMPORTANTE: só 'admin' pode gerenciar a equipe, não 'seller'.
 // Se qualquer seller pudesse promover outros sellers, uma única conta

@@ -1,20 +1,18 @@
-import { NextRequest, NextResponse } from 'next/server';
-import * as Sentry from '@sentry/nextjs';
-import { adminDb } from '@/lib/firebase/admin';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { randomBytes } from 'crypto';
-import { validateBody, getClientIp } from '@/lib/security';
-import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
+
+import * as Sentry from '@sentry/nextjs';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abacatepayApi';
+import { adminDb } from '@/lib/firebase/admin';
 import { normalizeAddressKey } from '@/lib/fraudSignals';
-import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
-import { recordCardDecline } from '@/lib/orders/risk';
-import { notifySeller } from '@/lib/push/notifySeller';
-import { notifyInApp } from '@/lib/push/notifyInApp';
-import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
+import { isGuestToken } from '@/lib/guestAccess';
 import { computeCardTotalCents, cardInstallmentTotalCents, cardMinCents, maxInstallments } from '@/lib/orderPricing';
-import { createCheckoutSchema } from './schema';
-import { isSameOrderRequest } from '@/lib/orders/sameOrder';
-import { maxReservedUnits } from '@/lib/orders/reservedUnits';
+import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
+import { pagadorDoCadastro, type Pagador } from '@/lib/orders/pagador';
 import {
   quoteOrder,
   recentPendingOrder,
@@ -23,13 +21,15 @@ import {
   pendingLimitResponse,
   reserveStockAndCreateOrder,
 } from '@/lib/orders/placeOrder';
-import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abacatepayApi';
-import { providerErrorBody } from '@/lib/sentryPrivacy';
-import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
-import { returnOrigin } from './returnOrigin';
-import { pagadorDaConta } from './cpfDaConta';
-import { pagadorDoCadastro, type Pagador } from '@/lib/orders/pagador';
-import { isGuestToken } from '@/lib/guestAccess';
+import { maxReservedUnits } from '@/lib/orders/reservedUnits';
+import { recordCardDecline } from '@/lib/orders/risk';
+import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
+import { isSameOrderRequest } from '@/lib/orders/sameOrder';
+import { notifyInApp } from '@/lib/push/notifyInApp';
+import { notifySeller } from '@/lib/push/notifySeller';
+import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
+import { requestPlace } from '@/lib/requestPlace';
+import { notifyCardSaved } from '@/lib/savedCardAlert';
 import {
   cardAddressKey,
   cardEnv,
@@ -41,9 +41,13 @@ import {
   unlockSavedCard,
   type CardEnv,
 } from '@/lib/savedCards';
-import { notifyCardSaved } from '@/lib/savedCardAlert';
-import { requestPlace } from '@/lib/requestPlace';
+import { validateBody, getClientIp } from '@/lib/security';
+import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { formatCurrency } from '@/lib/utils/format';
+
+import { pagadorDaConta } from './cpfDaConta';
+import { returnOrigin } from './returnOrigin';
+import { createCheckoutSchema } from './schema';
 
 // Ver nota equivalente em create-pix/route.ts.
 
@@ -184,8 +188,9 @@ export async function POST(req: NextRequest) {
     // Cartão no site: nome, CPF e celular da cobrança são os do cadastro
     // (ver pagadorDaConta); o corpo só confere o CPF do token.
     const payer = onSite && customer ? pagadorDaConta(userData, customer.taxId, decoded.email) : null;
-    if (payer && !payer.ok)
+    if (payer && !payer.ok) {
       return NextResponse.json({ error: payer.error, code: payer.code }, { status: payer.status });
+    }
 
     // Uma cobrança por vez no cartão salvo: com o cardToken não há código
     // de uso único, e clique duplo ou duas abas cobrariam duas vezes.
@@ -261,20 +266,22 @@ export async function POST(req: NextRequest) {
     // Best-effort: nunca deve bloquear ou falhar o checkout do cliente.
     // IMPORTANTE: await de propósito, ver nota em create-pix/route.ts
     // sobre CPU throttling do Cloud Run em chamadas fire-and-forget.
-    if (!onSite)
+    if (!onSite) {
       await notifySeller({
         title: 'Pagamento iniciado',
         body: `${summarizeOrderItems(verifiedItems)} · R$ ${(totalCents / 100).toFixed(2)} · ${matchedShipping.label}`,
         url: `/painel/pedidos/${orderId}`,
         data: { orderId, event: 'payment_initiated' },
       });
-    if (!onSite)
+    }
+    if (!onSite) {
       await notifyInApp({
         type: 'payment_initiated',
         message: `Checkout de cartão iniciado: ${summarizeOrderItems(verifiedItems)} · R$ ${(totalCents / 100).toFixed(2)}`,
         orderId,
         url: `/painel/pedidos/${orderId}`,
       });
+    }
 
     if (payer?.ok) {
       // Daqui em diante quem cuida da trava é a cobrança.
@@ -319,8 +326,9 @@ export async function POST(req: NextRequest) {
     const productText = await productRes.text();
     // A resposta inteira só no erro: no sucesso ela traz o pedido descrito e
     // ia para o log a cada compra.
-    if (!productRes.ok)
+    if (!productRes.ok) {
       console.error('AbacatePay product status:', productRes.status, 'body:', productText.slice(0, 1000));
+    }
 
     const abacateProduct = productRes.ok ? parseAbacateData<{ id?: string }>(productText) : null;
     if (!abacateProduct?.id) {
@@ -382,8 +390,9 @@ export async function POST(req: NextRequest) {
 
     const checkText = await checkRes.text();
     // Idem: no sucesso a resposta pode trazer os dados do cliente.
-    if (!checkRes.ok)
+    if (!checkRes.ok) {
       console.error('AbacatePay checkout status:', checkRes.status, 'body:', providerErrorBody(false, checkText));
+    }
 
     const checkout = checkRes.ok ? parseAbacateData<{ id?: string; url?: string }>(checkText) : null;
     if (!checkout?.id || !checkout.url) {
@@ -429,10 +438,12 @@ export async function POST(req: NextRequest) {
 // Mensagens da AbacatePay (docs: Criar cobrança Cartão) para o cliente.
 function cardErrorMessage(error: string): { message: string; code: string } {
   const e = error.toLowerCase();
-  if (e.includes('token'))
+  if (e.includes('token')) {
     return { code: 'TOKEN_EXPIRED', message: 'Os dados do cartão expiraram. Confira e toque em pagar de novo.' };
-  if (e.includes('amount'))
+  }
+  if (e.includes('amount')) {
     return { code: 'AMOUNT_CHANGED', message: 'O valor do pedido mudou. Confira o total e tente de novo.' };
+  }
   if (e.includes('card_transparents') || e.includes('not available')) {
     return {
       code: 'UNAVAILABLE',

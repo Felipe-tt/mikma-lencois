@@ -3,6 +3,7 @@
 // propósito, pra rodar sem quebrar em ambientes de preview/dev que não
 // têm a env var.
 import * as Sentry from '@sentry/nextjs';
+
 import { SENTRY_DATA_COLLECTION } from './src/lib/sentryPrivacy';
 
 Sentry.init({

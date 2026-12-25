@@ -1,52 +1,50 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { SwapText } from '@/components/ui/SwapText';
-import { BusyLabel } from '@/components/ui/BusyLabel';
-import { PixPayBlock, PaidCheck } from '@/components/checkout/PIXModal';
-import { groupConsecutiveDays, parseBusinessHours } from '@/lib/business-hours';
-
-import { useEffect, useRef, useState } from 'react';
-import { useNow } from '@/lib/hooks/useClientOnly';
-import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { BackLink } from '@/components/ui/BackLink';
-import { SwapNote } from '@/components/cart/SwapNote';
-import { ReturnRequestCard } from '@/components/order/ReturnRequestCard';
-import { DesistirCard } from '@/components/order/DesistirCard';
-import { orderBreakdown, type OrderBreakdownInput } from '@/lib/orders/orderBreakdown';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { useAuth } from '@/lib/auth/AuthContext';
-
-import { db } from '@/lib/firebase/db';
-import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshotServidor';
 import { doc, onSnapshot } from 'firebase/firestore';
-import type { Order, OrderStatus } from '@/types';
-import { formatCurrency, formatTs, formatTsDateTime } from '@/lib/utils/format';
-import { carrierName, trackingUrl, isCorreios } from '@/lib/carriers';
-import { OrderPageSkeleton } from '@/components/order/OrderPageSkeleton';
-import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
-import { useUberSync } from '@/components/tracking/useUberSync';
-import { UberTracking } from '@/components/tracking/UberTracking';
-import { UberDeliveryProof } from '@/components/tracking/UberDeliveryProof';
-import { toAddress, streetLine } from '@/lib/address';
-import { customerTimeline, customerCancelReason } from '@/lib/orders/customerTimeline';
-import { variantLabel } from '@/lib/variantLabel';
-import { trackPurchase } from '@/lib/analytics';
-import { requestNewPix, type NewPix } from '@/lib/orders/requestNewPix';
-import { nfeDocUrl } from '@/lib/nfe/links';
-import { setReturnTo } from '@/lib/auth/returnTo';
-import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
-import { PIXModal } from '@/components/checkout/PIXModal';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+
+import { SwapNote } from '@/components/cart/SwapNote';
+import { PixPayBlock, PaidCheck, PIXModal } from '@/components/checkout/PIXModal';
+import { useChristmas } from '@/components/christmas/ChristmasContext';
+import { DesistirCard } from '@/components/order/DesistirCard';
 import { GoogleReviewsOptIn } from '@/components/order/GoogleReviewsOptIn';
 import { GuestOrderAccess } from '@/components/order/GuestOrderAccess';
-import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccessClient';
-import { storeWhatsapp } from '@/lib/whatsapp';
+import { OrderPageSkeleton } from '@/components/order/OrderPageSkeleton';
+import { ReturnRequestCard } from '@/components/order/ReturnRequestCard';
+import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
+import { UberDeliveryProof } from '@/components/tracking/UberDeliveryProof';
+import { UberTracking } from '@/components/tracking/UberTracking';
+import { useUberSync } from '@/components/tracking/useUberSync';
+import { BackLink } from '@/components/ui/BackLink';
+import { BusyLabel } from '@/components/ui/BusyLabel';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
+import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
-import { maskCep } from '@/lib/masks';
-import { fetchPublicSettings } from '@/lib/publicSettings';
+import { toAddress, streetLine } from '@/lib/address';
+import { trackPurchase } from '@/lib/analytics';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccessClient';
+import { setReturnTo } from '@/lib/auth/returnTo';
+import { groupConsecutiveDays, parseBusinessHours } from '@/lib/business-hours';
 import { callApi } from '@/lib/callApi';
+import { carrierName, trackingUrl, isCorreios } from '@/lib/carriers';
+import { db } from '@/lib/firebase/db';
+import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshotServidor';
+import { useNow } from '@/lib/hooks/useClientOnly';
+import { maskCep } from '@/lib/masks';
+import { nfeDocUrl } from '@/lib/nfe/links';
+import { customerTimeline, customerCancelReason } from '@/lib/orders/customerTimeline';
 import { markOrderDetail } from '@/lib/orders/listMemory';
-import { useChristmas } from '@/components/christmas/ChristmasContext';
+import { orderBreakdown, type OrderBreakdownInput } from '@/lib/orders/orderBreakdown';
+import { requestNewPix, type NewPix } from '@/lib/orders/requestNewPix';
+import { fetchPublicSettings } from '@/lib/publicSettings';
+import { userMessage } from '@/lib/userMessage';
+import { formatCurrency, formatTs, formatTsDateTime } from '@/lib/utils/format';
+import { variantLabel } from '@/lib/variantLabel';
+import { storeWhatsapp } from '@/lib/whatsapp';
+import type { Order, OrderStatus } from '@/types';
 
 // ─── Status steps ─────────────────────────────────────────────────────────────
 
@@ -61,21 +59,23 @@ function StepIcon({ status, active }: { status: OrderStatus; active: boolean }) 
     strokeLinejoin: 'round' as const,
     'aria-hidden': true,
   };
-  if (status === 'pending_payment')
+  if (status === 'pending_payment') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <circle cx="12" cy="12" r="10" />
         <polyline points="12 6 12 12 16 14" />
       </svg>
     );
-  if (status === 'paid')
+  }
+  if (status === 'paid') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <rect x="1" y="4" width="22" height="16" rx="2" />
         <line x1="1" y1="10" x2="23" y2="10" />
       </svg>
     );
-  if (status === 'preparing')
+  }
+  if (status === 'preparing') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
@@ -83,7 +83,8 @@ function StepIcon({ status, active }: { status: OrderStatus; active: boolean }) 
         <line x1="12" y1="22.08" x2="12" y2="12" />
       </svg>
     );
-  if (status === 'shipped')
+  }
+  if (status === 'shipped') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <rect x="1" y="3" width="15" height="13" />
@@ -92,12 +93,14 @@ function StepIcon({ status, active }: { status: OrderStatus; active: boolean }) 
         <circle cx="18.5" cy="18.5" r="2.5" />
       </svg>
     );
-  if (status === 'delivered')
+  }
+  if (status === 'delivered') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <polyline points="20 6 9 17 4 12" />
       </svg>
     );
+  }
   return null;
 }
 
@@ -114,7 +117,7 @@ function TimelineIcon({ status }: { status: string }) {
     'aria-hidden': true,
   };
   const cls = 'w-4 h-4';
-  if (status === 'created')
+  if (status === 'created') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
@@ -122,21 +125,24 @@ function TimelineIcon({ status }: { status: string }) {
         <path d="M16 10a4 4 0 01-8 0" />
       </svg>
     );
-  if (status === 'payment_initiated' || status === 'pending_payment')
+  }
+  if (status === 'payment_initiated' || status === 'pending_payment') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <circle cx="12" cy="12" r="10" />
         <polyline points="12 6 12 12 16 14" />
       </svg>
     );
-  if (status === 'payment_confirmed' || status === 'paid')
+  }
+  if (status === 'payment_confirmed' || status === 'paid') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <rect x="1" y="4" width="22" height="16" rx="2" />
         <line x1="1" y1="10" x2="23" y2="10" />
       </svg>
     );
-  if (status === 'payment_expired')
+  }
+  if (status === 'payment_expired') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <circle cx="12" cy="12" r="10" />
@@ -144,20 +150,23 @@ function TimelineIcon({ status }: { status: string }) {
         <line x1="12" y1="16" x2="12.01" y2="16" />
       </svg>
     );
-  if (status === 'payment_failed')
+  }
+  if (status === 'payment_failed') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <line x1="18" y1="6" x2="6" y2="18" />
         <line x1="6" y1="6" x2="18" y2="18" />
       </svg>
     );
-  if (status === 'preparing')
+  }
+  if (status === 'preparing') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
       </svg>
     );
-  if (status === 'shipped')
+  }
+  if (status === 'shipped') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <rect x="1" y="3" width="15" height="13" />
@@ -166,19 +175,22 @@ function TimelineIcon({ status }: { status: string }) {
         <circle cx="18.5" cy="18.5" r="2.5" />
       </svg>
     );
-  if (status === 'delivered')
+  }
+  if (status === 'delivered') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <polyline points="20 6 9 17 4 12" />
       </svg>
     );
-  if (status === 'cancelled')
+  }
+  if (status === 'cancelled') {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <line x1="18" y1="6" x2="6" y2="18" />
         <line x1="6" y1="6" x2="18" y2="18" />
       </svg>
     );
+  }
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className={cls} fill="currentColor">
       <circle cx="12" cy="12" r="4" />
@@ -206,7 +218,7 @@ const TIMELINE_TONE: Record<string, string> = {
 };
 const TIMELINE_TONE_MUTED = 'bg-warm text-faint ring-1 ring-inset ring-mist';
 
-const STATUS_STEPS: { status: OrderStatus; label: string }[] = [
+const STATUS_STEPS: Array<{ status: OrderStatus; label: string }> = [
   { status: 'pending_payment', label: 'Aguardando pagamento' },
   { status: 'paid', label: 'Pagamento confirmado' },
   { status: 'preparing', label: 'Em preparação' },
@@ -257,7 +269,7 @@ export default function OrderDetailPage() {
   const [store, setStore] = useState<{
     address: string;
     city: string;
-    hours: { label: string; text: string }[];
+    hours: Array<{ label: string; text: string }>;
   } | null>(null);
   useEffect(() => {
     fetchPublicSettings()

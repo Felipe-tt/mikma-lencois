@@ -1,7 +1,7 @@
 'use client';
 
-import type { StoreSettings } from '@/lib/store-settings';
 import { parseBusinessHours, getOpenStatus, groupConsecutiveDays } from '@/lib/business-hours';
+import type { StoreSettings } from '@/lib/store-settings';
 
 interface TimelineItem {
   year: string;

@@ -1,16 +1,19 @@
 import { randomBytes } from 'crypto';
-import { NextRequest, NextResponse } from 'next/server';
+
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { requireStaff, limitPerMinute } from '@/lib/security';
-import { expandStockLines } from '@/lib/orderStockLines';
-import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
-import { creditoPagoDaTroca, type FreteReenvio } from '@/lib/returns/reenvio';
-import type { Order, OrderItem, ReturnRequest } from '@/types';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { custosRef } from '@/lib/orders/custosInternos';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { adminDb } from '@/lib/firebase/admin';
+import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
+import { custosRef } from '@/lib/orders/custosInternos';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { expandStockLines } from '@/lib/orderStockLines';
+import { creditoPagoDaTroca, type FreteReenvio } from '@/lib/returns/reenvio';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { requireStaff, limitPerMinute } from '@/lib/security';
+import type { Order, OrderItem, ReturnRequest } from '@/types';
 
 /**
  * Pedido da peça nova de uma troca (equipe).
@@ -22,7 +25,7 @@ import { invalidDocId, isDocId } from '@/lib/docId';
  */
 type Troca = ReturnRequest & {
   defeito?: boolean;
-  novos?: (OrderItem & { no: string })[];
+  novos?: Array<OrderItem & { no: string }>;
   freteNovo?: FreteReenvio;
   freteCents?: number;
   saldoCents?: number;
@@ -48,10 +51,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     if (!snap.exists) return { error: 'Troca não encontrada', status: 404 } as const;
     const t = { id: snap.id, ...snap.data() } as Troca;
     const jaCriado = t.reenvioOrderId;
-    if (jaCriado)
+    if (jaCriado) {
       return { existe: jaCriado, saldo: t.saldoCents ?? 0, short: t.orderId.slice(-8).toUpperCase() } as const;
-    if (t.type !== 'troca' || !t.novos?.length || !t.freteNovo)
+    }
+    if (t.type !== 'troca' || !t.novos?.length || !t.freteNovo) {
       return { error: 'Esta troca não tem peça nova escolhida.', status: 400 } as const;
+    }
     if (t.status !== 'aprovada') return { error: 'Aprove a troca antes.', status: 409 } as const;
     const original = (await tx.get(adminDb.collection('orders').doc(t.orderId))).data() as Order | undefined;
     if (!original) return { error: 'Pedido original não encontrado', status: 404 } as const;
@@ -70,8 +75,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       }
     }
     lines.forEach((l, i) => {
-      if (invSnaps[i].exists)
+      if (invSnaps[i].exists) {
         tx.update(invRefs[i], { reserved: FieldValue.increment(l.quantity), updatedAt: FieldValue.serverTimestamp() });
+      }
     });
 
     const productsCents = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
@@ -150,11 +156,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ re
   if (who instanceof NextResponse) return who;
   const t = (await adminDb.collection('returns').doc(returnId).get()).data() as Troca | undefined;
   if (!t?.reenvioOrderId) return NextResponse.json({ ok: true, nada: true });
-  if (t.status !== 'concluida')
+  if (t.status !== 'concluida') {
     return NextResponse.json(
       { error: 'Conclua a troca (peças conferidas) antes de liberar o envio.' },
       { status: 409 },
     );
+  }
   const ref = adminDb.collection('orders').doc(t.reenvioOrderId);
   const b = adminDb.batch();
   b.update(ref, {

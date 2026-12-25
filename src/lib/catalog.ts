@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from 'next/cache';
+
 import { adminDb } from '@/lib/firebase/admin';
 import { publicProduct } from '@/lib/utils/serialize';
 import type { Product } from '@/types';

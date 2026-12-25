@@ -8,10 +8,10 @@ const db = vi.hoisted(() => ({
   users: {} as Record<string, { cpf?: string }>,
   paid: new Set<string>(),
   /** Pedidos com o CPF (HMAC) gravado neles: { cpfHash, status }. */
-  ordersByCpf: [] as { cpfHash: string; status: string }[],
+  ordersByCpf: [] as Array<{ cpfHash: string; status: string }>,
 }));
 vi.mock('@/lib/firebase/admin', () => {
-  const query = (name: string, filters: [string, unknown][] = [], max = Infinity): unknown => ({
+  const query = (name: string, filters: Array<[string, unknown]> = [], max = Infinity): unknown => ({
     where: (field: string, _op: string, value: unknown) => query(name, [...filters, [field, value]], max),
     limit: (n: number) => query(name, filters, n),
     get: async () => {

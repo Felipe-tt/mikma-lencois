@@ -1,9 +1,10 @@
 'use client';
-import { useEffect, useSyncExternalStore, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { reportError } from '@/lib/errorQueue';
+import { useEffect, useSyncExternalStore, useTransition } from 'react';
+
 import { isChunkError, reloadOnce, reloadIfStale } from '@/lib/chunkErrorReload';
+import { reportError } from '@/lib/errorQueue';
 
 function subscribeOnline(cb: () => void) {
   window.addEventListener('online', cb);
@@ -66,11 +67,12 @@ export function ErrorScreen({
   useEffect(() => {
     const back = () => {
       if (isChunk) reloadOnce();
-      else
+      else {
         startTrying(() => {
           router.refresh();
           reset();
         });
+      }
     };
     window.addEventListener('online', back, { once: true });
     return () => window.removeEventListener('online', back);

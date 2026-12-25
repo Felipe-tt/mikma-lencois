@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { fetchViaCep } from './viaCep';
 
 const reply = (status: number, body: unknown) =>

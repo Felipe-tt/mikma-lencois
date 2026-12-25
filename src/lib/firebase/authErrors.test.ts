@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest';
 import http from 'node:http';
+
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { describe, it, expect } from 'vitest';
+
 import { authErrorCode } from './authErrors';
 
 describe('authErrorCode', () => {

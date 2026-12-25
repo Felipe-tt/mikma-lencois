@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
+import { describe, expect, it, vi } from 'vitest';
 
 const salvo = vi.hoisted(() => ({ bytes: 0, senha: '' }));
 vi.mock('@/lib/firebase/admin', () => ({

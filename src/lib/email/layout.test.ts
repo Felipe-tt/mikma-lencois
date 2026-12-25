@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { emailCta, emailHref, emailLayout, emailSection } from './layout';
 
 const XSS = '<script>alert(1)</script><a href="https://golpe.example">clique</a>';

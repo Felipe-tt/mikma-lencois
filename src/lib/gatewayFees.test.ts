@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { cardFeeFor, cardFeePct, normalizeFees, pixFeeInPriceCents, GATEWAY_FEE_DEFAULTS } from './gatewayFees';
 import { computeCardTotalCents, cardInstallmentTotalCents, interestFreeHint } from './orderPricing';
 import { sitePriceCents, siteRuleFrom } from './sitePrice';

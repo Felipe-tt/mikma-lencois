@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { suggestProductName, suggestProductDescription } from './productOptions';
 
 describe('suggestProductName', () => {

@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { municipioDoCep } from './ibge';
 
 const resposta = (status: number, body: unknown) =>
   new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
-const fetchCom = (...respostas: (Response | Error)[]) => {
+const fetchCom = (...respostas: Array<Response | Error>) => {
   const fn = vi.fn(async () => {
     const r = respostas.shift();
     if (!r || r instanceof Error) throw r ?? new Error('sem resposta');

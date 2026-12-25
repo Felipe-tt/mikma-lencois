@@ -10,6 +10,7 @@
  * quem lê junta os dois com coletaComCustos (o documento novo vale mais).
  */
 import type { DocumentReference } from 'firebase-admin/firestore';
+
 import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/custosInternos';
 
 export { CUSTOS_COLLECTION, CUSTOS_DOC };
@@ -35,7 +36,11 @@ export function custosDaColeta(deliveryId: string, feeCents: number | undefined,
   };
 }
 
-type ColetaBase = { deliveryId?: string; feeCents?: number; sandbox?: boolean };
+interface ColetaBase {
+  deliveryId?: string;
+  feeCents?: number;
+  sandbox?: boolean;
+}
 
 /**
  * Coleta da troca com o custo por cima. Só vale o custo da mesma corrida;
@@ -48,8 +53,9 @@ export function coletaComCustos<C extends ColetaBase>(
   if (!coleta) return undefined;
   if (!custos?.coletaDeliveryId || custos.coletaDeliveryId !== coleta.deliveryId) return coleta;
   const out: C = { ...coleta };
-  if (typeof custos.coletaFeeCents === 'number' && Number.isFinite(custos.coletaFeeCents))
+  if (typeof custos.coletaFeeCents === 'number' && Number.isFinite(custos.coletaFeeCents)) {
     out.feeCents = custos.coletaFeeCents;
+  }
   if (typeof custos.coletaSandbox === 'boolean') out.sandbox = custos.coletaSandbox;
   return out;
 }

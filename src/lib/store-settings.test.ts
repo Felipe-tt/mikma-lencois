@@ -1,5 +1,7 @@
 import { readFileSync } from 'fs';
+
 import { describe, expect, it } from 'vitest';
+
 import { STORE_DEFAULTS, withStoreDefaults } from './store-settings';
 
 describe('origem dos produtos (CDC, art. 31)', () => {

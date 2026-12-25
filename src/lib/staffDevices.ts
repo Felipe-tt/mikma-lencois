@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from 'crypto';
-import { adminDb } from '@/lib/firebase/admin';
+
 import { adminEmails } from '@/lib/adminEmails';
 import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
+import { adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/html';
 import { deviceLabel } from '@/lib/passkeys';
 import { hasSecondFactor, type MfaClaims } from '@/lib/staffMfa';

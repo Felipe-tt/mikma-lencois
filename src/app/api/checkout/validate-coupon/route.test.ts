@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const couponCustomerUsage = vi.fn(async (..._a: unknown[]) => ({ uses: 0, hasPaidOrder: false }));
 vi.mock('@/lib/orders/couponUsage', () => ({ couponCustomerUsage }));
-
-import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
 const { POST } = await import('./route');
 
 const check = (body: unknown, token: string | null = 'cliente') =>

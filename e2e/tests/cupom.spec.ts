@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { addToCart, charges, goToPayment, login, payPix, prepare } from './helpers';
+
 import { db, emptyCart } from './db';
+import { addToCart, charges, goToPayment, login, payPix, prepare } from './helpers';
 
 test.beforeEach(async ({ context }) => {
   await prepare(context);

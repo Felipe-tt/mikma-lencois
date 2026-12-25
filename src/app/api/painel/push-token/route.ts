@@ -1,13 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { verifyAuth, limitPerMinute } from '@/lib/security';
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+
 import { readJson } from '@/lib/body';
+import { isDocId } from '@/lib/docId';
+import { adminDb } from '@/lib/firebase/admin';
+import { pushDeviceKey, tokensToReplace } from '@/lib/push/pushTokens';
+import { verifyAuth, limitPerMinute } from '@/lib/security';
 import { DEVICE_COOKIE } from '@/lib/staffDevices';
 import { isDeviceId } from '@/lib/userDevices';
-import { pushDeviceKey, tokensToReplace } from '@/lib/push/pushTokens';
-import { isDocId } from '@/lib/docId';
 
 // Token do FCM: letras, números, "_", "-" e ":", com folga no tamanho. O
 // token vira id de documento: com "/" ele apontava para uma subcoleção.

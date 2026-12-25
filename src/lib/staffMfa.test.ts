@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { effectiveRole, hasSecondFactor } from './staffMfa';
 
 describe('hasSecondFactor', () => {

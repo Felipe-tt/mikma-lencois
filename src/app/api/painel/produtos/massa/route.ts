@@ -1,13 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, safeJson, limitPerMinute } from '@/lib/security';
-import { siteRuleFrom } from '@/lib/sitePrice';
+
 import { bulkChangesSchema, bulkUpdateFor, MAX_BULK_PRODUCTS, type BulkUpdate } from '@/lib/bulkProducts';
+import { adminDb } from '@/lib/firebase/admin';
 import { productInternalPath, withStorePrice } from '@/lib/productInternal';
 import { repriceCarts } from '@/lib/repriceSite';
 import { revalidateProduct } from '@/lib/revalidateProduct';
+import { requireStaff, safeJson, limitPerMinute } from '@/lib/security';
+import { siteRuleFrom } from '@/lib/sitePrice';
 
 const VALID_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
@@ -54,7 +56,7 @@ export async function POST(req: NextRequest) {
   const rule = siteRuleFrom(settings.data());
   const internals = snaps.splice(ids.length);
 
-  const plans: { ref: FirebaseFirestore.DocumentReference; id: string; update: BulkUpdate }[] = [];
+  const plans: Array<{ ref: FirebaseFirestore.DocumentReference; id: string; update: BulkUpdate }> = [];
   const problems: string[] = [];
   for (const [i, snap] of snaps.entries()) {
     if (!snap.exists) {

@@ -2,9 +2,10 @@
 
 import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+
 import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
 
-type Props = {
+interface Props {
   /** Chamado depois da animação de saída (o pai desmonta o modal aqui). */
   onClose: () => void;
   variant?: 'dialog' | 'responsive' | 'sheet';
@@ -17,7 +18,7 @@ type Props = {
   className?: string;
   /** Recebe `close`, que anima a saída antes de chamar onClose. */
   children: ReactNode | ((close: () => void) => ReactNode);
-};
+}
 
 /**
  * Modal montado direto pelo componente pai ({aberto && <Modal/>}).

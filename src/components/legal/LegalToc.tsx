@@ -15,7 +15,7 @@ import { useEffect, useRef } from 'react';
  * O toque leva até a seção rolando (direto, com "menos movimento") e põe o
  * foco nela, para o Tab seguir dali.
  */
-export function LegalToc({ sections }: { sections: { id: string; title: string }[] }) {
+export function LegalToc({ sections }: { sections: Array<{ id: string; title: string }> }) {
   const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {

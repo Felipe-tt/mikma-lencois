@@ -10,7 +10,7 @@ vi.mock('next/cache', () => ({
   },
 }));
 vi.mock('@/lib/firebase/admin', () => {
-  const query = (col: string, filters: [string, string, unknown][] = [], lim = Infinity) => ({
+  const query = (col: string, filters: Array<[string, string, unknown]> = [], lim = Infinity) => ({
     where: (f: string, op: string, v: unknown) => query(col, [...filters, [f, op, v]], lim),
     limit: (n: number) => query(col, filters, n),
     get: async () => {
@@ -25,7 +25,7 @@ vi.mock('@/lib/firebase/admin', () => {
     adminDb: {
       collection: (col: string) => query(col),
       batch: () => {
-        const dels: { col: string; id: string }[] = [];
+        const dels: Array<{ col: string; id: string }> = [];
         return {
           delete: (ref: { col: string; id: string }) => {
             dels.push(ref);

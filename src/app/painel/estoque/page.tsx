@@ -1,5 +1,26 @@
 'use client';
-import { plural } from '@/lib/plural';
+import {
+  collection,
+  doc,
+  updateDoc,
+  getDocs,
+  query,
+  where,
+  increment,
+  arrayUnion,
+  serverTimestamp,
+  writeBatch,
+} from 'firebase/firestore';
+import Link from 'next/link';
+import { useId, useMemo, useState, useRef } from 'react';
+
+import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
+import { MapaEstoque } from '@/components/painel/estoque/MapaEstoque';
+import { InventoryAuditPanel } from '@/components/painel/InventoryAuditPanel';
+import { NovaVendaSheet } from '@/components/painel/NovaVendaSheet';
+import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { useInventoryItems } from '@/components/painel/useInventoryItems';
+import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import {
   IconAlert,
@@ -15,45 +36,24 @@ import {
   IconCamera,
   IconPrint,
 } from '@/components/ui/Icon';
-import { InventoryAuditPanel } from '@/components/painel/InventoryAuditPanel';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { NovaVendaSheet } from '@/components/painel/NovaVendaSheet';
-import { useInventoryItems } from '@/components/painel/useInventoryItems';
-import { MapaEstoque } from '@/components/painel/estoque/MapaEstoque';
-import { useClientValue } from '@/lib/hooks/useClientOnly';
-import { readLocal, writeLocal } from '@/lib/safeStorage';
-
-import { useId, useMemo, useState, useRef } from 'react';
-import {
-  collection,
-  doc,
-  updateDoc,
-  getDocs,
-  query,
-  where,
-  increment,
-  arrayUnion,
-  serverTimestamp,
-  writeBatch,
-} from 'firebase/firestore';
-import { expandStockLines } from '@/lib/orderStockLines';
-import { db } from '@/lib/firebase/db';
+import { Rolling } from '@/components/ui/Rolling';
+import { SegmentPill } from '@/components/ui/SegmentPill';
+import { SwapText } from '@/components/ui/SwapText';
+import { Toast } from '@/components/ui/Toast';
 import { useAuth } from '@/lib/auth/AuthContext';
-import Link from 'next/link';
-import { staffActor } from '@/lib/staffActor';
-import { variantLabel } from '@/lib/variantLabel';
+import { avisarEstoque } from '@/lib/avisarEstoque';
+import { db } from '@/lib/firebase/db';
+import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
+import { expandStockLines } from '@/lib/orderStockLines';
+import { plural } from '@/lib/plural';
+import { readLocal, writeLocal } from '@/lib/safeStorage';
+import { staffActor } from '@/lib/staffActor';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
 import { foldText } from '@/lib/text';
-import { avisarEstoque } from '@/lib/avisarEstoque';
-import { Toast } from '@/components/ui/Toast';
-import { SegmentPill } from '@/components/ui/SegmentPill';
-import { Rolling } from '@/components/ui/Rolling';
-import { SwapText } from '@/components/ui/SwapText';
-import { BusyLabel } from '@/components/ui/BusyLabel';
-import { DicaAtalho, useBuscaAtalho } from '@/components/painel/BuscaAtalho';
+import { variantLabel } from '@/lib/variantLabel';
 
-type MovementLog = {
+interface MovementLog {
   type: 'in' | 'out' | 'adjust';
   quantity: number;
   reason: string;
@@ -61,8 +61,8 @@ type MovementLog = {
   by?: string;
   saleId?: string;
   source?: OrderStockSource;
-};
-type InventoryItem = {
+}
+interface InventoryItem {
   id: string;
   productId: string;
   productName?: string;
@@ -74,7 +74,7 @@ type InventoryItem = {
   reserved: number;
   lowStockThreshold: number;
   history?: MovementLog[];
-};
+}
 
 // Tela principal escolhida da última vez: o estoque por tamanho (padrão) ou
 // as fotos de vender e registrar chegada, como era antes.
@@ -449,7 +449,7 @@ export default function EstoquePage() {
     }
   }
 
-  if (loading)
+  if (loading) {
     return (
       <div className="flex flex-col gap-2">
         {[1, 2, 3, 4].map(i => (
@@ -457,12 +457,14 @@ export default function EstoquePage() {
         ))}
       </div>
     );
-  if (loadError)
+  }
+  if (loadError) {
     return (
       <div className="mx-auto max-w-6xl">
         <PanelErrorState message="Não foi possível carregar o estoque." />
       </div>
     );
+  }
 
   return (
     <div className="mx-auto max-w-6xl">

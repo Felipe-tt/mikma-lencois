@@ -1,14 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, limitPerMinute } from '@/lib/security';
-import { getSettings } from '@/lib/settings';
 import { withPii } from '@/lib/piiCrypto';
-import { recordShippingSpent } from '@/lib/shipping-ledger';
-import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { productWeights } from '@/lib/productWeights';
+import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { coletaComCustos, custosDaColeta, custosTrocaRef, type CustosTroca } from '@/lib/returns/custosTroca';
 import type { ColetaUber } from '@/lib/returns/returnSteps';
+import { requireStaff, limitPerMinute } from '@/lib/security';
+import { getSettings } from '@/lib/settings';
+import { recordShippingSpent } from '@/lib/shipping-ledger';
 import {
   buildUberAddress,
   formatPhone,
@@ -21,7 +24,6 @@ import {
   uberItemSize,
 } from '@/lib/uber-direct';
 import type { Order, ReturnRequest } from '@/types';
-import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * Entregador da Uber para buscar as peças de uma troca na casa do cliente
@@ -67,33 +69,39 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   const snap = await ref.get();
   if (!snap.exists) return NextResponse.json({ error: 'Troca não encontrada' }, { status: 404 });
   const devolucao = { id: snap.id, ...snap.data() } as Devolucao;
-  if (devolucao.devolverPor !== 'uber')
+  if (devolucao.devolverPor !== 'uber') {
     return NextResponse.json({ error: 'Esta troca não volta pela Uber.' }, { status: 409 });
+  }
   if (devolucao.coletaUber) return NextResponse.json({ coletaUber: await comCustos(ref, devolucao.coletaUber) });
-  if (devolucao.status !== 'aprovada')
+  if (devolucao.status !== 'aprovada') {
     return NextResponse.json({ error: 'Aprove a troca antes de chamar o entregador.' }, { status: 409 });
+  }
 
   const settings = await getSettings();
   const sandbox = !!settings.uberDirectSandboxMode;
-  if (!uberDirectConfigured(sandbox))
+  if (!uberDirectConfigured(sandbox)) {
     return NextResponse.json({ error: 'A Uber ainda não está configurada na loja.' }, { status: 503 });
+  }
 
   const order = {
     id: devolucao.orderId,
     ...(await adminDb.collection('orders').doc(devolucao.orderId).get()).data(),
   } as Order;
   const addr = order.address;
-  if (!addr?.street || !addr?.number)
+  if (!addr?.street || !addr?.number) {
     return NextResponse.json({ error: 'O pedido não tem o endereço completo do cliente.' }, { status: 400 });
-  if (!settings.storeAddress || !settings.storeNumber)
+  }
+  if (!settings.storeAddress || !settings.storeNumber) {
     return NextResponse.json({ error: 'Falta o endereço da loja (Configurações > Loja).' }, { status: 400 });
+  }
   const user = withPii((await adminDb.collection('users').doc(order.userId).get()).data());
   const phone = (user.phone as string | undefined) || '';
-  if (phone.replace(/\D/g, '').length < 10)
+  if (phone.replace(/\D/g, '').length < 10) {
     return NextResponse.json(
       { error: 'O cliente não tem telefone cadastrado. O entregador precisa dele.' },
       { status: 400 },
     );
+  }
 
   // Trava: dois cliques não chamam dois entregadores. Vence em 1 minuto.
   const tentativa = await adminDb.runTransaction(async tx => {
@@ -108,13 +116,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     tx.update(ref, { coletaLock: Date.now(), coletaTentativas: n });
     return n;
   });
-  if (tentativa === 'existe')
+  if (tentativa === 'existe') {
     return NextResponse.json({ coletaUber: await comCustos(ref, (await ref.get()).get('coletaUber') as Coleta) });
-  if (tentativa === 'chamando')
+  }
+  if (tentativa === 'chamando') {
     return NextResponse.json(
       { error: 'O entregador já está sendo chamado. Aguarde alguns segundos.' },
       { status: 409 },
     );
+  }
 
   try {
     const pickupAddress = buildUberAddress({
@@ -193,7 +203,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     await ref
       .update({ coletaLock: FieldValue.delete(), ...(recusa ? { coletaTentativas: FieldValue.increment(1) } : {}) })
       .catch(() => {});
-    if (recusa === 409)
+    if (recusa === 409) {
       return NextResponse.json(
         {
           error:
@@ -201,6 +211,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
         },
         { status: 409 },
       );
+    }
     return fail(err);
   }
 }

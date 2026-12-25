@@ -1,11 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { conversationIdFor } from '@/lib/email/conversationId';
-import { exportSavedCards } from '@/lib/savedCards';
-import { withPii } from '@/lib/piiCrypto';
 import { optedOutAt } from '@/lib/email/unsubscribe';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { withPii } from '@/lib/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { exportSavedCards } from '@/lib/savedCards';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 
 /**
  * O que a loja pagou à transportadora (custo real, cotação no despacho,
@@ -49,8 +51,9 @@ export async function GET(req: NextRequest) {
 
   // Rate limit: 5 exports por usuário por hora
   const key = `export:${uid}`;
-  if (!(await rateLimit(key, 5, 60 * 60 * 1000)))
+  if (!(await rateLimit(key, 5, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
+  }
 
   try {
     // Tudo o que a loja guarda ligado à conta (LGPD, direito de acesso),

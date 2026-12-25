@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { addToCart, login, prepare } from './helpers';
+
 import { db, emptyCart } from './db';
+import { addToCart, login, prepare } from './helpers';
 
 const FIRESTORE = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/demo-mikma/databases/(default)/documents`;
 
@@ -19,8 +20,9 @@ async function createLink(page: Page) {
   // aberto antes some. Espera os itens e tenta de novo se o botão sumir.
   await page.getByRole('link', { name: 'Finalizar compra' }).first().waitFor();
   await expect(async () => {
-    if (!(await criar.isVisible()))
+    if (!(await criar.isVisible())) {
       await page.getByRole('button', { name: 'Montar junto com alguém' }).click({ timeout: 3_000 });
+    }
     await criar.click({ timeout: 3_000 });
   }).toPass({ timeout: 30_000 });
   const href = await painel(page).getByRole('link', { name: 'WhatsApp' }).getAttribute('href');
@@ -98,7 +100,7 @@ test('montar junto: a fronha que a amiga troca aparece para o dono, que também 
   await page.getByRole('radio', { name: 'A que vem no jogo' }).click();
   await expect(page.getByRole('button', { name: 'Trocar a estampa', exact: true })).toBeVisible();
   const uid = (await db().collection('sharedCarts').doc(path.split('/').pop()!).get()).get('uid') as string;
-  const items = (await db().collection('carts').doc(uid).get()).get('items') as { swapSku?: string }[];
+  const items = (await db().collection('carts').doc(uid).get()).get('items') as Array<{ swapSku?: string }>;
   expect(items).toHaveLength(1);
   expect(items[0].swapSku).toBeUndefined();
 });

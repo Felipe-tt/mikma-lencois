@@ -7,6 +7,7 @@ import {
   WebAuthnAbortService,
 } from '@simplewebauthn/browser';
 import { signInWithCustomToken } from 'firebase/auth';
+
 import { auth } from '@/lib/firebase/client';
 
 /** Navegador com passkey (WebAuthn). */
@@ -40,8 +41,9 @@ async function device<T>(fn: () => Promise<T>): Promise<T> {
 /** Texto do erro para o cliente: só a mensagem da loja aparece como veio. */
 export function passkeyErrorText(err: unknown, fallback = 'Não foi possível concluir. Tente de novo.'): string {
   if (err instanceof PasskeyServerError) return err.message;
-  if (err instanceof PasskeyDeviceError)
+  if (err instanceof PasskeyDeviceError) {
     return 'Este aparelho não conseguiu usar a passkey. Tente de novo ou entre com e-mail e senha.';
+  }
   return fallback;
 }
 

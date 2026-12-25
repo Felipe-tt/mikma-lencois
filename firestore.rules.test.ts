@@ -1,4 +1,5 @@
 import { readFileSync } from 'fs';
+
 import {
   initializeTestEnvironment,
   assertFails,
@@ -896,8 +897,9 @@ describe('settings/store: parâmetros de dinheiro e sandbox só o admin altera',
         'https://instagram.com/x"onmouseover="alert(1)',
         'https://instagram.com/<script>',
         `https://instagram.com/${'a'.repeat(600)}`,
-      ])
+      ]) {
         await assertFails(updateDoc(ref, { instagramUrl: bad }));
+      }
       await assertFails(updateDoc(ref, { instagramUrl: 123 }));
       await assertFails(updateDoc(ref, { whatsappUrl: 'https://golpe.example/wa.me/5547' }));
       await assertFails(updateDoc(ref, { whatsappUrl: 'javascript:alert(1)' }));

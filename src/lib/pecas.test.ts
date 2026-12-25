@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { baixaDasPerdidas, codigoLegivel, conteudoQr, lerCodigo, novoCodigo } from './pecas';
 
 describe('pecas: códigos das etiquetas', () => {

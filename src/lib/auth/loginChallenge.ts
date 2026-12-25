@@ -1,10 +1,12 @@
 import { timingSafeEqual } from 'node:crypto';
+
 import type { DocumentData, DocumentReference, Firestore } from 'firebase-admin/firestore';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
+
+import { readJson } from '@/lib/body';
 import { rateLimit } from '@/lib/rateLimit';
 import { getClientIp, tooManyWaitMinutes } from '@/lib/security';
-import { readJson } from '@/lib/body';
 
 /**
  * "Não fui eu" vale por 1 dia: a pessoa pode ler o e-mail horas depois e

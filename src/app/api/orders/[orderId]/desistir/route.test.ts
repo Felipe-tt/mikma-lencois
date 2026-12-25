@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -13,7 +15,6 @@ vi.mock('@/lib/email/cancelledEmail', () => ({ notifyWithdrawalReceived }));
 const notifySeller = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller }));
 
-import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST, DELETE } = await import('./route');
 
 const ctx = { params: Promise.resolve({ orderId: 'pedido1' }) };

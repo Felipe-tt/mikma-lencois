@@ -1,6 +1,8 @@
 'use client';
 import { useRef, useState, useEffect, useCallback } from 'react';
+
 import type { Product } from '@/types';
+
 import { ProductCard } from './ProductCard';
 
 interface Props {

@@ -1,14 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { requireStaff, limitPerMinute } from '@/lib/security';
 import { orderStockLines } from '@/lib/orderStockLines';
-import { orderStockLog } from '@/lib/stockHistory';
-import { staffName } from '@/lib/staffName';
 import { liberarPecasDoPedido } from '@/lib/pecasServer';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { invalidDocId, isDocId } from '@/lib/docId';
+import { requireStaff, limitPerMinute } from '@/lib/security';
+import { staffName } from '@/lib/staffName';
+import { orderStockLog } from '@/lib/stockHistory';
 
 /**
  * POST /api/painel/pedidos/[orderId]/repor-estoque (equipe): o pedido foi
@@ -61,8 +63,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
     if (message === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
-    if (message === 'NOTHING_PENDING')
+    if (message === 'NOTHING_PENDING') {
       return NextResponse.json({ error: 'As peças deste pedido já voltaram ao estoque.' }, { status: 409 });
+    }
     throw err;
   }
   await liberarPecasDoPedido(orderId);

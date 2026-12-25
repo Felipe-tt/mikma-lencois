@@ -1,7 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
+
 import type { DecodedIdToken, UserRecord } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
+
 import { checkAuthStamp } from '@/lib/auth/authStamp';
 import { hasSecondFactor, type MfaClaims } from '@/lib/staffMfa';
 

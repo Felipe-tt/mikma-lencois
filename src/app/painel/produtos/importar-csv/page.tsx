@@ -1,16 +1,17 @@
 'use client';
 
-import { plural } from '@/lib/plural';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { parseBRL, priceInputFromText } from '@/lib/parseBRL';
-import { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Papa from 'papaparse';
-import { auth } from '@/lib/firebase/client';
-import { CATEGORIES, SIZES, SIZE_LABEL, FABRICS } from '@/lib/productOptions';
+import { useState, useRef, useEffect, useCallback } from 'react';
+
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCamera, IconCheck, IconTrash, IconX } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { Thumb } from '@/components/ui/Thumb';
+import { auth } from '@/lib/firebase/client';
+import { parseBRL, priceInputFromText } from '@/lib/parseBRL';
+import { plural } from '@/lib/plural';
+import { CATEGORIES, SIZES, SIZE_LABEL, FABRICS } from '@/lib/productOptions';
 
 // ── Tipos ────────────────────────────────────────────────────────────────
 interface DraftImage {
@@ -249,10 +250,11 @@ export default function ImportarCsvPage() {
     if (!token) throw new Error('Sessão expirada. Atualize a página e entre novamente.');
     const res = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` } });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || data?.error)
+    if (!res.ok || data?.error) {
       throw new Error(
         typeof data?.error === 'string' ? data.error : (data?.error?.formErrors?.[0] ?? `Erro (status ${res.status})`),
       );
+    }
     return data;
   }
 
@@ -454,7 +456,7 @@ export default function ImportarCsvPage() {
           files: webps.map(b => ({ contentType: 'image/webp', sizeBytes: b.size })),
         }),
       })) as {
-        uploads: { signedUrl: string; publicUrl: string; destination: string; headers: Record<string, string> }[];
+        uploads: Array<{ signedUrl: string; publicUrl: string; destination: string; headers: Record<string, string> }>;
       };
 
       const responses = await Promise.all(
@@ -592,7 +594,7 @@ export default function ImportarCsvPage() {
                     <th className="min-w-[90px] p-2">Preço R$</th>
                     <th className="min-w-[80px] p-2">Peso (kg)</th>
                     <th className="min-w-[70px] p-2">Peças</th>
-                    <th className="w-8 p-2"></th>
+                    <th className="w-8 p-2" />
                   </tr>
                 </thead>
                 <tbody>

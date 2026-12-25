@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+import { callApi } from './callApi';
+
 const current: { user: { getIdToken: () => Promise<string> } | null } = { user: null };
 vi.mock('@/lib/firebase/client', () => ({
   auth: {
@@ -8,8 +10,6 @@ vi.mock('@/lib/firebase/client', () => ({
     },
   },
 }));
-
-import { callApi } from './callApi';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);

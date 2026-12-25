@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const calls: Record<string, unknown>[] = [];
+const calls: Array<Record<string, unknown>> = [];
 vi.mock('resend', () => ({
   Resend: class {
     emails = {

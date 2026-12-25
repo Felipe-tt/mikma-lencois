@@ -1,4 +1,5 @@
 import { initializeAppCheck, CustomProvider } from 'firebase/app-check';
+
 import app from '@/lib/firebase/client';
 import { getRecaptchaToken } from '@/lib/recaptcha-client';
 

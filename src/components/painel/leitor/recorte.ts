@@ -1,5 +1,5 @@
-import type { Janela } from './janelas';
 import { MAPA_FS, MAPA_H, MAPA_W } from './atencao';
+import type { Janela } from './janelas';
 
 /**
  * Tira de um quadro do vídeo a imagem de uma janela (recorte + escala) e,
@@ -15,7 +15,12 @@ import { MAPA_FS, MAPA_H, MAPA_W } from './atencao';
  * de contraste do canvas 2D no lugar do realce.
  */
 /** Um quadro da câmera: o <video> (na página) ou um VideoFrame (no worker). `n` muda a cada quadro novo. */
-export type Quadro = { img: HTMLVideoElement | VideoFrame; w: number; h: number; n: number };
+export interface Quadro {
+  img: HTMLVideoElement | VideoFrame;
+  w: number;
+  h: number;
+  n: number;
+}
 
 export interface Recorte {
   /** A textura só sobe quando `q.n` muda; várias janelas do mesmo quadro saem dela. */

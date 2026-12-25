@@ -43,9 +43,9 @@ async function round() {
   const home = await get('/');
   if (blocked(home.status)) add('home', 'inconclusive', `HTTP ${home.status}`);
   else if (home.status !== 200) add('home', 'fail', `HTTP ${home.status} ${home.body.slice(0, 120)}`);
-  else if (!/Mikma/i.test(home.body) || /Application error|Internal Server Error/i.test(home.body))
+  else if (!/Mikma/i.test(home.body) || /Application error|Internal Server Error/i.test(home.body)) {
     add('home', 'fail', 'página sem o conteúdo esperado');
-  else add('home', 'ok', `${home.ms}ms`);
+  } else add('home', 'ok', `${home.ms}ms`);
 
   // Asset JS da home: deploy com chunk faltando quebra o site inteiro no navegador.
   const chunk = home.status === 200 ? home.body.match(/\/_next\/static\/chunks\/[\w.-]+\.js/)?.[0] : null;
@@ -57,18 +57,19 @@ async function round() {
       const fresh = await get(`/?saude=${Date.now()}`);
       const freshChunk = fresh.status === 200 ? fresh.body.match(/\/_next\/static\/chunks\/[\w.-]+\.js/)?.[0] : null;
       const freshJs = freshChunk ? await get(freshChunk) : { status: 0 };
-      if (freshJs.status === 200)
+      if (freshJs.status === 200) {
         add(
           'asset',
           'aviso',
           `${chunk} HTTP 404 no HTML guardado na borda (${home.cache}); direto da origem ${freshChunk} HTTP 200`,
         );
-      else
+      } else {
         add(
           'asset',
           blocked(freshJs.status) ? 'inconclusive' : 'fail',
           `${chunk} HTTP 404; direto da origem ${freshChunk ?? 'sem JS'} HTTP ${freshJs.status}`,
         );
+      }
     } else {
       add(
         'asset',
@@ -175,8 +176,9 @@ console.log(`resultado: ${final}`);
 const esc = s => String(s).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
 for (const c of results.at(-1).checks) {
   if (c.verdict === 'fail') console.log(`::error title=Saúde do site::${esc(`${c.name}: ${c.detail}`)}`);
-  if (c.name === 'login' || c.name === 'cookie')
+  if (c.name === 'login' || c.name === 'cookie') {
     console.log(`::${c.verdict === 'ok' ? 'notice' : 'warning'} title=Saúde do site::${esc(`${c.name}: ${c.detail}`)}`);
+  }
 }
 if (process.env.GITHUB_OUTPUT) {
   const { appendFileSync } = await import('node:fs');

@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
+import { readJson } from '@/lib/body';
 import { adminDb } from '@/lib/firebase/admin';
 import { rateLimit } from '@/lib/rateLimit';
-import { getClientIp, tooManyWaitMinutes } from '@/lib/security';
 import { sameSecret } from '@/lib/sameSecret';
-import { readJson } from '@/lib/body';
+import { getClientIp, tooManyWaitMinutes } from '@/lib/security';
 
 const schema = z.object({
   email: z.string().email().max(256).toLowerCase(),

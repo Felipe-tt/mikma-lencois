@@ -5,9 +5,9 @@
  * Senha fica em ./password (async, usa zxcvbn e Have I Been Pwned).
  * Checagem de entregabilidade do e-mail fica em ./emailDeliverability (so servidor).
  */
-import isEmail from 'validator/lib/isEmail';
-import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { isValidCpf as isValidCpfLib, isValidPhone as isValidBrPhone } from '@brazilian-utils/brazilian-utils';
+import { parsePhoneNumberFromString } from 'libphonenumber-js';
+import isEmail from 'validator/lib/isEmail';
 
 type FieldResult = { ok: true; value: string } | { ok: false; error: string };
 
@@ -98,8 +98,9 @@ export { suggestEmailFix } from './emailTypo';
 export function validatePhone(raw: string): FieldResult {
   if (!raw.trim()) return ok('');
   const parsed = parsePhoneNumberFromString(raw, 'BR');
-  if (!parsed || parsed.country !== 'BR' || !parsed.isValid() || !isValidBrPhone(parsed.nationalNumber))
+  if (!parsed || parsed.country !== 'BR' || !parsed.isValid() || !isValidBrPhone(parsed.nationalNumber)) {
     return fail('Telefone inválido. Use DDD + número.');
+  }
   return ok(parsed.nationalNumber);
 }
 

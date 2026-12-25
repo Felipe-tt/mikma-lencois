@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { issueChallengeTicket } from '@/lib/auth/loginTicket';
-import { readChallengeLinkRequest } from '@/lib/auth/loginChallenge';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { saveAuthStamp } from '@/lib/auth/authStamp';
+import { readChallengeLinkRequest } from '@/lib/auth/loginChallenge';
+import { issueChallengeTicket } from '@/lib/auth/loginTicket';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
 /**
  * "Sim, fui eu", na página do link do e-mail. A página só chama esta rota
@@ -28,8 +30,9 @@ export async function POST(req: NextRequest) {
   // a senha trocada fora do site) passa a valer (lib/auth/authStamp.ts).
   // Só se o e-mail da conta ainda for este.
   const user = await adminAuth.getUserByEmail(email).catch(() => null);
-  if (user && user.email?.toLowerCase() === email)
+  if (user && user.email?.toLowerCase() === email) {
     await saveAuthStamp(adminDb, user).catch(err => console.error('[login-confirm] marca', err));
+  }
   // A senha foi conferida antes do e-mail sair: a aba que espera (e só ela,
   // que tem o id do desafio) entra e o login vale para a conta.
   if (typeof data.challengeHash === 'string') {

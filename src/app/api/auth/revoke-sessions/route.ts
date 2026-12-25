@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { restampAccount } from '@/lib/auth/authStamp';
+import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { verifyAuth } from '@/lib/security';
 import { STAFF_SESSION_COOKIE } from '@/lib/staffSession';
-import { restampAccount } from '@/lib/auth/authStamp';
-import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
 
 /**
  * "Sair de todos os aparelhos": invalida todos os logins da pessoa. As APIs

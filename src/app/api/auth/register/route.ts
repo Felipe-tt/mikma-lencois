@@ -1,20 +1,22 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { rateLimit } from '@/lib/rateLimit';
-import { getClientIp, tooManyWaitMinutes } from '@/lib/security';
-import { verifyRecaptcha } from '@/lib/recaptcha';
-import { LEGAL_VERSION } from '@/lib/legal';
-import { sanitizeDisplayName } from '@/lib/html';
-import { validateEmail, validatePhone, validateCpf } from '@/lib/validation/signup';
-import { piiPatch } from '@/lib/piiCrypto';
-import { checkPassword, PASSWORD_MAX } from '@/lib/validation/password';
-import { issueLoginTicket } from '@/lib/auth/loginTicket';
+
 import { saveAuthStamp } from '@/lib/auth/authStamp';
+import { issueLoginTicket } from '@/lib/auth/loginTicket';
 import { readJson } from '@/lib/body';
-import { sameSecret } from '@/lib/sameSecret';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { sanitizeDisplayName } from '@/lib/html';
+import { LEGAL_VERSION } from '@/lib/legal';
 import { CPF_EM_OUTRA_CONTA, CPF_EM_OUTRA_CONTA_CODE, cpfDeOutraConta } from '@/lib/orders/cpfDono';
+import { piiPatch } from '@/lib/piiCrypto';
+import { rateLimit } from '@/lib/rateLimit';
+import { verifyRecaptcha } from '@/lib/recaptcha';
 import { esperarRespostaMinima } from '@/lib/respostaMinima';
+import { sameSecret } from '@/lib/sameSecret';
+import { getClientIp, tooManyWaitMinutes } from '@/lib/security';
+import { checkPassword, PASSWORD_MAX } from '@/lib/validation/password';
+import { validateEmail, validatePhone, validateCpf } from '@/lib/validation/signup';
 
 /** Piso da conferência do CPF: com ou sem dona, o mesmo tempo. */
 const CPF_CHECK_MIN_MS = 900;
@@ -129,11 +131,12 @@ export async function POST(req: NextRequest) {
     const started = Date.now();
     const deOutra = await cpfDeOutraConta(cpf, '');
     await esperarRespostaMinima(started, CPF_CHECK_MIN_MS);
-    if (deOutra)
+    if (deOutra) {
       return NextResponse.json(
         { error: CPF_EM_OUTRA_CONTA, field: 'cpf', code: CPF_EM_OUTRA_CONTA_CODE },
         { status: 409 },
       );
+    }
   }
 
   try {

@@ -2,6 +2,7 @@
 
 import Link, { useLinkStatus } from 'next/link';
 import { useLayoutEffect, useRef, useState } from 'react';
+
 import { useNavigationPending } from '@/components/ui/NavigationProgress';
 
 /**
@@ -69,7 +70,7 @@ export function CategoryTabs({
   items,
   showCount,
 }: {
-  items: { name: string; href: string; count: number; on: boolean }[];
+  items: Array<{ name: string; href: string; count: number; on: boolean }>;
   showCount: boolean;
 }) {
   const serverOn = items.find(i => i.on)?.name ?? null;
@@ -167,7 +168,7 @@ export function CategoryTabs({
 export function SizeFilter({
   items,
 }: {
-  items: { label: string; href: string; on: boolean; widthCm?: number; pillows?: 1 | 2; caption: string }[];
+  items: Array<{ label: string; href: string; on: boolean; widthCm?: number; pillows?: 1 | 2; caption: string }>;
 }) {
   const serverOn = items.find(i => i.on)?.label ?? null;
   // A lista nova chegou (ou a pessoa voltou pelo navegador): vale a do servidor.

@@ -1,6 +1,6 @@
 'use client';
-import { Suspense, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import { Suspense, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 /*
  * Prerender parcial (cacheComponents): numa rota com parâmetro dinâmico

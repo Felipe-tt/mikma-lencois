@@ -1,4 +1,5 @@
 import { z } from 'zod';
+
 import { lerCodigo } from '@/lib/pecas';
 
 export const skuSchema = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/);

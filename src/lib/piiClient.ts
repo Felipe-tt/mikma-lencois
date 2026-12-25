@@ -8,7 +8,9 @@ interface Pii {
 }
 
 /** Qualquer usuário logado (Firebase ou o do AuthContext). */
-type Signed = { getIdToken(): Promise<string> };
+interface Signed {
+  getIdToken(): Promise<string>;
+}
 
 async function call(user: Signed, path: string, init: RequestInit = {}): Promise<Response> {
   const token = await user.getIdToken();

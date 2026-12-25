@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import axios from 'axios';
 import forge from 'node-forge';
-import { authorize, consult, cancel, danfePdf } from './sefaz';
-import { buildNfe, buildNfeDevolucao, ibsCbsDaNota } from './payload';
-import { nfeConfigFrom } from './config';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+
 import { readCertificate } from './certificate';
+import { nfeConfigFrom } from './config';
+import { buildNfe, buildNfeDevolucao, ibsCbsDaNota } from './payload';
+import { authorize, consult, cancel, danfePdf } from './sefaz';
 
 /**
  * Integração com a nfewizard-io de verdade (geração do XML, assinatura com
@@ -70,7 +71,7 @@ const customer = { name: 'Maria da Silva', cpf: '52998224725', email: 'maria@ex.
 
 type Reply = (body: string, url: string) => string | Error;
 let reply: Reply = () => '';
-const requests: { url: string; body: string }[] = [];
+const requests: Array<{ url: string; body: string }> = [];
 const originalCreate = axios.create;
 
 const soap = (inner: string) =>

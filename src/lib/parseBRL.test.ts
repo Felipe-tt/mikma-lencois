@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { parseBRL, centsToInput, maskBRL, priceInputFromText } from './parseBRL';
 
 describe('parseBRL', () => {

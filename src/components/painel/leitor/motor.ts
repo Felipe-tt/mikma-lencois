@@ -1,8 +1,8 @@
-import { Agenda, type Caixa, type Janela, inteiroPara, paraVideo, pequeno } from './janelas';
-import { criarRecorte, recorte2d, type Quadro, type Recorte } from './recorte';
+import { degrauAbaixo, dormir, Orcamento, perfilDo, type Perfil } from './aparelho';
 import { focosDoMapa, nitidez } from './atencao';
 import type { Achado, Ponto } from './detector';
-import { degrauAbaixo, dormir, Orcamento, perfilDo, type Perfil } from './aparelho';
+import { Agenda, type Caixa, type Janela, inteiroPara, paraVideo, pequeno } from './janelas';
+import { criarRecorte, recorte2d, type Quadro, type Recorte } from './recorte';
 
 /**
  * O leitor rápido, para o Chrome do Android (BarcodeDetector, que usa o ML
@@ -31,15 +31,15 @@ import { degrauAbaixo, dormir, Orcamento, perfilDo, type Perfil } from './aparel
  * - se as passadas continuam lentas, pede para a câmera descer um degrau
  *   de resolução (e de novo, se for preciso).
  */
-type Nativo = {
+interface Nativo {
   detect(
     src: ImageBitmapSource,
   ): Promise<Array<{ rawValue: string; cornerPoints?: Ponto[]; boundingBox?: DOMRectReadOnly }>>;
-};
-export type NativoCtor = {
+}
+export interface NativoCtor {
   new (opts: { formats: string[] }): Nativo;
   getSupportedFormats?: () => Promise<string[]>;
-};
+}
 
 /** Leitores criados (o motor usa 2 ou 3, ver acima). */
 const LEITORES = 2;
@@ -71,7 +71,7 @@ export interface Fonte {
   segurar(q: Quadro): () => void;
 }
 
-export type Estatistica = {
+export interface Estatistica {
   passadas: number;
   porSegundo: number;
   mediaMs: number;
@@ -82,7 +82,7 @@ export type Estatistica = {
   focos: number;
   nitidez: number;
   janelas: Record<string, number>;
-};
+}
 
 function cantosDaCaixa(b: DOMRectReadOnly): Ponto[] {
   return [
@@ -159,7 +159,7 @@ export function fonteVideo(video: HTMLVideoElement): Fonte & { parar(): void } {
   };
 }
 
-export type OpcoesMotor = {
+export interface OpcoesMotor {
   baixar?: () => void;
   movendo?: () => boolean;
   /** Ponto (fração do vídeo, 0 a 1) onde a câmera deve focar. */
@@ -168,7 +168,7 @@ export type OpcoesMotor = {
   aoAmpliar?: (p: { x: number; y: number }) => void;
   /** Ritmo e limites do aparelho (aparelho.ts); sem ele, o do nível médio. */
   perfil?: Perfil;
-};
+}
 
 export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[]) => void, opts: OpcoesMotor = {}) {
   const perfil = opts.perfil ?? perfilDo('medio');
@@ -431,9 +431,9 @@ export function iniciarMotor(todos: Nativo[], fonte: Fonte, aoAchar: (a: Achado[
       lidosRecentes.push({ caixa: cx, em: agora });
       if (lidosRecentes.length > 64) lidosRecentes.shift();
       if (lados.length > 64) lados.shift();
-      if (pequeno(lado, q.w, q.h))
+      if (pequeno(lado, q.w, q.h)) {
         seguidos.set(x.rawValue, { caixa: cx, em: agora, passadaEm: seguidos.get(x.rawValue)?.passadaEm ?? 0 });
-      else seguidos.delete(x.rawValue);
+      } else seguidos.delete(x.rawValue);
     }
     if (achados.length) {
       const nome = j.id.startsWith('seguir:') ? 'seguir' : j.id.replace(/\d(\+?)$/, '$1');

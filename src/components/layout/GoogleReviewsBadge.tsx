@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+
 import { MERCHANT_ID } from '@/components/order/GoogleReviewsOptIn';
 
 /**
@@ -17,8 +18,9 @@ export function GoogleReviewsBadge() {
     if (!el) return;
     const render = () =>
       window.gapi?.load('ratingbadge', () => {
-        if (el.childElementCount === 0)
+        if (el.childElementCount === 0) {
           window.gapi?.ratingbadge?.render(el, { merchant_id: MERCHANT_ID, position: 'INLINE' });
+        }
       });
     const io = new IntersectionObserver(
       entries => {

@@ -1,5 +1,7 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'crypto';
+
 import forge from 'node-forge';
+
 import { adminDb } from '@/lib/firebase/admin';
 
 /**
@@ -54,8 +56,9 @@ export function readCertificate(pfx: Buffer, password: string): CertInfo {
   const certBags = p12.getBags({ bagType: forge.pki.oids.certBag })[forge.pki.oids.certBag] ?? [];
   const keyBags =
     p12.getBags({ bagType: forge.pki.oids.pkcs8ShroudedKeyBag })[forge.pki.oids.pkcs8ShroudedKeyBag] ?? [];
-  if (keyBags.length === 0)
+  if (keyBags.length === 0) {
     throw new CertificateError('O arquivo não tem a chave privada. Exporte o certificado A1 completo (.pfx).');
+  }
   // O certificado da empresa é o que não é de autoridade certificadora.
   const cert =
     certBags.map(b => b.cert).find(c => c && !c.extensions.some(e => e.name === 'basicConstraints' && e.cA)) ??
@@ -74,10 +77,11 @@ export function readCertificate(pfx: Buffer, password: string): CertInfo {
 
 export async function saveCertificate(pfx: Buffer, password: string, expectedCnpj: string): Promise<CertInfo> {
   const info = readCertificate(pfx, password);
-  if (Date.parse(info.validTo) < Date.now())
+  if (Date.parse(info.validTo) < Date.now()) {
     throw new CertificateError(
       `Este certificado venceu em ${new Date(info.validTo).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.`,
     );
+  }
   if (info.cnpj && expectedCnpj && info.cnpj !== expectedCnpj) {
     throw new CertificateError(
       `O certificado é do CNPJ ${info.cnpj}, mas a loja está configurada com ${expectedCnpj}.`,

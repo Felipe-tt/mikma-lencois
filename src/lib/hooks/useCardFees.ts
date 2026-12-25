@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+
 import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
 
 // Uma busca só por página, dividida por todos os cartões de produto.

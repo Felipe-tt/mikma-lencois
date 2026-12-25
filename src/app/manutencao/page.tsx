@@ -1,8 +1,8 @@
-import { getStoreSettings } from '@/lib/settings';
-import { storeWhatsapp } from '@/lib/whatsapp';
-import { storeLink } from '@/lib/storeLinks';
 import { MaintenanceAdminRedirect } from '@/components/layout/MaintenanceAdminRedirect';
 import { MaintenancePoll } from '@/components/layout/MaintenancePoll';
+import { getStoreSettings } from '@/lib/settings';
+import { storeLink } from '@/lib/storeLinks';
+import { storeWhatsapp } from '@/lib/whatsapp';
 
 // Estática (prerender): o conteúdo (Instagram/WhatsApp das configurações)
 // é igual pra todo mundo e vem do cache de getStoreSettings, limpo quando a

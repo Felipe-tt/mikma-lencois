@@ -1,18 +1,20 @@
 'use client';
-import { StaffPriceInsight } from './StaffPriceInsight';
 import Image from 'next/image';
-import { BrandLogo } from '@/components/BrandLogo';
-import type { Product } from '@/types';
-import { FABRIC_SHORT } from '@/lib/productOptions';
-import { formatCurrency } from '@/lib/utils/format';
-import { useState, ViewTransition } from 'react';
-import { useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { useLinkStatus } from 'next/link';
+import { useState, ViewTransition } from 'react';
+
+import { BrandLogo } from '@/components/BrandLogo';
 import { NavLink } from '@/components/ui/NavLink';
-import { useWishlist } from '@/lib/hooks/useWishlist';
 import { useAuthModal } from '@/lib/auth/AuthModalContext';
 import { useCardFees } from '@/lib/hooks/useCardFees';
+import { useMediaQuery } from '@/lib/hooks/useClientOnly';
+import { useWishlist } from '@/lib/hooks/useWishlist';
 import { interestFreeHint } from '@/lib/orderPricing';
+import { FABRIC_SHORT } from '@/lib/productOptions';
+import { formatCurrency } from '@/lib/utils/format';
+import type { Product } from '@/types';
+
+import { StaffPriceInsight } from './StaffPriceInsight';
 
 interface Props {
   product: Product;

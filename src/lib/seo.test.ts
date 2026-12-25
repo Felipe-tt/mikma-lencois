@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { catalogIndexing, reviewsJsonLd, sellableStock } from '@/lib/seo';
 
 describe('catalogIndexing', () => {
@@ -41,7 +42,7 @@ describe('reviewsJsonLd', () => {
     const out = reviewsJsonLd([
       { userName: 'Ana S.', rating: 5, comment: '', createdAt: '2026-01-01T00:00:00.000Z' },
       { userName: 'Bia C.', rating: 4, comment: ' Ótimo ', createdAt: '2026-01-02T00:00:00.000Z' },
-    ]) as { aggregateRating: Record<string, unknown>; review: Record<string, unknown>[] };
+    ]) as { aggregateRating: Record<string, unknown>; review: Array<Record<string, unknown>> };
     expect(out.aggregateRating).toMatchObject({ ratingValue: '4.5', ratingCount: 2 });
     expect(out.aggregateRating).not.toHaveProperty('reviewCount');
     expect(out.review[0]).not.toHaveProperty('reviewBody');

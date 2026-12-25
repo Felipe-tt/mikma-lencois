@@ -15,21 +15,22 @@
  * os tamanhos não alterados.
  */
 
-import { useState } from 'react';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
+import { useState } from 'react';
+
 import { Overlay } from '@/components/ui/Overlay';
+import { db } from '@/lib/firebase/db';
 import { SIZES, SIZE_LABEL } from '@/lib/productOptions';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
 
 // "Único" é o tamanho da fronha avulsa: aqui o nome que a equipe reconhece.
 const weightLabel = (s: string) => (s === 'unico' ? 'Fronha' : SIZE_LABEL[s]);
-import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
 
-type Props = {
+interface Props {
   current: StoreSettings['defaultWeightsBySize'];
   onClose: () => void;
   onSaved: (next: StoreSettings['defaultWeightsBySize']) => void;
-};
+}
 
 export function DefaultWeightsModal({ current, onClose, onSaved }: Props) {
   const [values, setValues] = useState<Record<string, string>>(() => {

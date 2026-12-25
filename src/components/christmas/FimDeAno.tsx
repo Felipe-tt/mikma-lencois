@@ -1,8 +1,10 @@
 'use client';
 
 import { useId, useMemo } from 'react';
-import { useNow } from '@/lib/hooks/useClientOnly';
+
 import { parseBusinessHours, parseHolidayHours, HOLIDAY_TITLE } from '@/lib/business-hours';
+import { useNow } from '@/lib/hooks/useClientOnly';
+
 import { holidayNotice } from './fimDeAnoTexto';
 
 /**
@@ -35,12 +37,13 @@ export function FimDeAno({
   const hours = useMemo(() => parseBusinessHours(businessHours, holidayHours), [businessHours, holidayHours]);
 
   // Antes de montar: o mesmo cartão, com o espaço do texto reservado.
-  if (now === null)
+  if (now === null) {
     return (
       <div aria-hidden="true" className="container-shop pt-6 sm:pt-8">
         <div className="min-h-[320px] rounded-2xl bg-warm/70 sm:min-h-[220px] lg:min-h-[200px]" />
       </div>
     );
+  }
   const notice = holidayNotice(hours, new Date(now), timeZone, salesPaused);
   // Passou a volta das férias: some sozinho.
   if (!notice) return null;

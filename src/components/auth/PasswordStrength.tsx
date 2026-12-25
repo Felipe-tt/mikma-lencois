@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+
 import { checkPassword, PASSWORD_MIN, type PasswordReport } from '@/lib/validation/password';
 
 const STRENGTH_LABELS = ['Muito fraca', 'Fraca', 'Razoável', 'Boa', 'Excelente'];

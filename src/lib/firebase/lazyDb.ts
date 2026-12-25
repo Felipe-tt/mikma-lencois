@@ -26,12 +26,13 @@ export function watchDoc<T>(
   let alive = true;
   loadFirestore()
     .then(({ db, doc, onSnapshot }) => {
-      if (alive)
+      if (alive) {
         unsub = onSnapshot(
           doc(db, ...path),
           snap => onData(snap.data() as T | undefined),
           () => onError?.(),
         );
+      }
     })
     .catch(() => onError?.());
   return () => {

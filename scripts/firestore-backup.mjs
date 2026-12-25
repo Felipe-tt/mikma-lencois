@@ -8,8 +8,10 @@
  * da cota grátis diária do Firestore (50 mil) para o tamanho da loja.
  */
 import { writeFileSync } from 'node:fs';
+
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+
 import { collectDocs, seal } from './lib/backup-format.mjs';
 
 const out = process.argv[2];

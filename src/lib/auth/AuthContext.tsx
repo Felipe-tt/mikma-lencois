@@ -1,6 +1,8 @@
 'use client';
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import type { IdTokenResult, User } from 'firebase/auth';
+import type { ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+
 import { forgetLoginTicket, readLoginTicket } from '@/lib/auth/loginTicketClient';
 
 // O SDK do Auth baixa depois da página montar, não junto com ela: o

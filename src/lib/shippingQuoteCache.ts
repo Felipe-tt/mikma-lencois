@@ -18,6 +18,7 @@
  * identifique o cliente.
  */
 import { createHash } from 'node:crypto';
+
 import { redis, withTimeout } from '@/lib/redis';
 import type { PackageDimensions, ShippingOption } from '@/lib/shipping-pricing';
 
@@ -101,8 +102,9 @@ function sanitize(value: unknown): ShippingOption[] | null {
       !Number.isFinite(estimatedDays) ||
       estimatedDays < 0 ||
       estimatedDays > 120
-    )
+    ) {
       return null;
+    }
     out.push({
       carrier,
       label,

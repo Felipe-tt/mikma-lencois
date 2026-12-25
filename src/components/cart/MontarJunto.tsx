@@ -1,13 +1,14 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import type { Cart } from '@/types';
-import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
 import { doc, runTransaction, updateDoc } from 'firebase/firestore';
+import { useEffect, useRef, useState } from 'react';
+
+import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
+import { callApi } from '@/lib/callApi';
+import { copyText } from '@/lib/clipboard';
 import { db } from '@/lib/firebase/db';
 import { CHAT_MAX, VIEWER_TTL_MS } from '@/lib/sharedCart';
-import { callApi } from '@/lib/callApi';
 import { useFlash } from '@/lib/useFlash';
-import { copyText } from '@/lib/clipboard';
+import type { Cart } from '@/types';
 
 /**
  * "Montar junto": link secreto pra outras pessoas mexerem neste carrinho
@@ -118,7 +119,7 @@ export function MontarJunto({
   const joined = !!share?.joinedAt || othersLog.length > 0 || chat.some(m => m.by !== me);
   const eyebrow = 'font-sans text-xs font-bold tracking-[0.2em] uppercase text-faint';
 
-  if (active)
+  if (active) {
     return (
       <section
         aria-labelledby="montar-junto-titulo"
@@ -225,6 +226,7 @@ export function MontarJunto({
         )}
       </section>
     );
+  }
 
   return (
     <div className="mt-6 text-center">

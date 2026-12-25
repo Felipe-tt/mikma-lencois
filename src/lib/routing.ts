@@ -71,7 +71,7 @@ async function fetchOsrmRoute(
       return null;
     }
     const data = await res.json();
-    const coords: [number, number][] | undefined = data?.routes?.[0]?.geometry?.coordinates;
+    const coords: Array<[number, number]> | undefined = data?.routes?.[0]?.geometry?.coordinates;
     if (!coords || coords.length < 2) return null;
     return coords.map(([lng, lat]) => ({ lat, lng }));
   } catch (err) {
@@ -113,7 +113,7 @@ async function fetchOrsRoute(
     }
 
     const data = await res.json();
-    const coords: [number, number][] | undefined = data?.features?.[0]?.geometry?.coordinates;
+    const coords: Array<[number, number]> | undefined = data?.features?.[0]?.geometry?.coordinates;
     if (!coords || coords.length === 0) return null;
 
     // GeoJSON vem como [lng, lat], Leaflet espera [lat, lng].

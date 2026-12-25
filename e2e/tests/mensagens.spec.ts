@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { prepare, staffLogin } from './helpers';
+
 import { db, forgetPasskeys } from './db';
+import { prepare, staffLogin } from './helpers';
 
 /**
  * E-mail de cliente no painel. O HTML vem de qualquer pessoa: além da

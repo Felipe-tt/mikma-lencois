@@ -1,23 +1,24 @@
-import { formatCurrency } from '@/lib/utils/format';
 import * as Sentry from '@sentry/nextjs';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
+
 import { sendEmail } from '@/lib/email';
+import { CONTACT_EMAIL, type EmailItem } from '@/lib/email/layout';
+import { buildConfirmed } from '@/lib/email/orderStatusEmails';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { autoIssueNfe } from '@/lib/nfe/service';
+import { cpfDonoRef, gravarDonaNaTx } from '@/lib/orders/cpfDono';
+import { custosRef, pagoPorFora } from '@/lib/orders/custosInternos';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { cancelOrdersReplacedBy } from '@/lib/orders/replacedOrder';
+import { storeOrderRisk } from '@/lib/orders/risk';
+import { orderStockLines } from '@/lib/orderStockLines';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { orderStockLines } from '@/lib/orderStockLines';
-import { orderStockLog } from '@/lib/stockHistory';
-import { recordShippingCollected } from '@/lib/shipping-ledger';
-import { buildConfirmed } from '@/lib/email/orderStatusEmails';
-import { CONTACT_EMAIL, type EmailItem } from '@/lib/email/layout';
-import { autoIssueNfe } from '@/lib/nfe/service';
-import { storeOrderRisk } from '@/lib/orders/risk';
-import { cancelOrdersReplacedBy } from '@/lib/orders/replacedOrder';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { custosRef, pagoPorFora } from '@/lib/orders/custosInternos';
-import { cpfDonoRef, gravarDonaNaTx } from '@/lib/orders/cpfDono';
+import { recordShippingCollected } from '@/lib/shipping-ledger';
+import { orderStockLog } from '@/lib/stockHistory';
+import { formatCurrency } from '@/lib/utils/format';
 
 /**
  * Confirmação manual de um PIX expirado sem estoque livre pra cobrir: a
@@ -30,7 +31,10 @@ export class InsufficientStockError extends Error {
   }
 }
 
-type CartLine = { sku: string; quantity: number };
+interface CartLine {
+  sku: string;
+  quantity: number;
+}
 // Pelo SKU: a observação (troca de fronha) é refeita pelo servidor no pedido
 // e pode não bater letra por letra com a do carrinho.
 const lineKey = (i: CartLine) => i.sku;
@@ -345,7 +349,7 @@ export async function confirmOrderPaid(
         share?.token && !share.paidAt
           ? {
               'share.paidAt': Date.now(),
-              'share.paidItems': ((order.items ?? []) as { quantity?: number }[]).reduce(
+              'share.paidItems': ((order.items ?? []) as Array<{ quantity?: number }>).reduce(
                 (a, i) => a + (i.quantity ?? 0),
                 0,
               ),
@@ -399,7 +403,7 @@ export async function confirmOrderPaid(
   const payMethodLabel = (order.payment as { method: string }).method === 'pix' ? 'PIX' : 'Cartão';
   await notifySeller({
     title: manual ? 'Pagamento confirmado manualmente' : 'Pagamento confirmado 🎉',
-    body: `${summarizeOrderItems((order.items ?? []) as { productName: string; quantity: number }[])} · ${formatCurrency(order.totalCents as number)} · ${manual ? 'manual' : payMethodLabel}`,
+    body: `${summarizeOrderItems((order.items ?? []) as Array<{ productName: string; quantity: number }>)} · ${formatCurrency(order.totalCents as number)} · ${manual ? 'manual' : payMethodLabel}`,
     url: `/painel/pedidos/${orderId}`,
     data: { orderId, event: 'payment_confirmed' },
   });

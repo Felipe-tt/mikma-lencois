@@ -30,7 +30,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
   // Lado de onde a foto nova vem (seta, arrasto ou miniatura à frente/atrás).
   const [dir, setDir] = useState<1 | -1>(1);
   const activeRef = useRef(0);
-  const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const layerRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   function goTo(i: number, d?: 1 | -1) {
     if (i === activeRef.current) return;

@@ -10,19 +10,19 @@
  */
 import { describe, it, expect } from 'vitest';
 
-import { addressSchema } from '@/lib/security';
-import { webhookSchema } from '@/app/api/payment/webhook/schema';
+import { dispatchSchema, cancelDeliverySchema } from '@/app/api/delivery/schema';
+import { resendEventSchema } from '@/app/api/email/inbound/schema';
+import { maintenanceActionSchema } from '@/app/api/maintenance/schema';
+import { adminCancelSchema } from '@/app/api/orders/[orderId]/admin-cancel/schema';
+import { updateStatusSchema } from '@/app/api/orders/[orderId]/update-status/schema';
+import { addMemberSchema, removeMemberSchema } from '@/app/api/painel/team/schema';
 import { createCheckoutSchema } from '@/app/api/payment/create-checkout/schema';
 import { createPixSchema } from '@/app/api/payment/create-pix/schema';
+import { webhookSchema } from '@/app/api/payment/webhook/schema';
+import { shippingEstimateSchema } from '@/app/api/products/[id]/shipping-estimate/schema';
 import { quoteSchema } from '@/app/api/shipping/quote/schema';
 import { uberWebhookSchema } from '@/app/api/shipping/uber-webhook/schema';
-import { dispatchSchema, cancelDeliverySchema } from '@/app/api/delivery/schema';
-import { updateStatusSchema } from '@/app/api/orders/[orderId]/update-status/schema';
-import { adminCancelSchema } from '@/app/api/orders/[orderId]/admin-cancel/schema';
-import { addMemberSchema, removeMemberSchema } from '@/app/api/painel/team/schema';
-import { shippingEstimateSchema } from '@/app/api/products/[id]/shipping-estimate/schema';
-import { maintenanceActionSchema } from '@/app/api/maintenance/schema';
-import { resendEventSchema } from '@/app/api/email/inbound/schema';
+import { addressSchema } from '@/lib/security';
 
 const validAddress = {
   cep: '89010-000',

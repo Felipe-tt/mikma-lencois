@@ -8,6 +8,7 @@
  * SITE_DOMAIN (padrão mikma.com.br), DRY_RUN=1 só decide e mostra.
  */
 import { appendFileSync } from 'node:fs';
+
 import { decideRollback, AUTO_PREFIX } from './lib/rollback-decision.mjs';
 
 const API = 'https://firebaseapphosting.googleapis.com/v1beta';
@@ -18,8 +19,9 @@ const DRY = process.env.DRY_RUN === '1';
 
 function out(key, value) {
   console.log(`${key}: ${value}`);
-  if (process.env.GITHUB_OUTPUT)
+  if (process.env.GITHUB_OUTPUT) {
     appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${String(value).replace(/\n/g, ' ')}\n`);
+  }
 }
 
 async function api(path, init = {}) {
@@ -29,8 +31,9 @@ async function api(path, init = {}) {
     signal: AbortSignal.timeout(30_000),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok)
+  if (!res.ok) {
     throw new Error(`${init.method ?? 'GET'} ${path}: HTTP ${res.status} ${JSON.stringify(body).slice(0, 300)}`);
+  }
   return body;
 }
 

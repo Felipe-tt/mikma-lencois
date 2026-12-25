@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TOKENS, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -7,9 +10,6 @@ const getPauseNoticeNow = vi.fn(async (): Promise<string | null> => null);
 const settings = { maxReservedUnitsPerCustomer: 30 };
 vi.mock('@/lib/settings', () => ({ getPauseNoticeNow, getSettings: async () => settings }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
-
-import { TOKENS, apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
 const { POST } = await import('./route');
 
 const regen = (token: string | null = 'cliente', orderId = 'pedido1') =>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { applyPriceChange, bulkChangesSchema, bulkUpdateFor, currentStorePrice } from '@/lib/bulkProducts';
 
 const rule = { pct: 10, rounding: 'exato' as const };

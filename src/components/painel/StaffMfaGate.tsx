@@ -1,18 +1,10 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { useRouter } from 'next/navigation';
-import { auth } from '@/lib/firebase/client';
-import { useAuth } from '@/lib/auth/AuthContext';
-import {
-  createPasskey,
-  passkeyCancelled,
-  passkeyErrorText,
-  passkeySupported,
-  signInWithPasskey,
-} from '@/lib/auth/passkeyClient';
-import { TotpSetup } from '@/components/painel/TotpSetup';
+
 import { BrandLogo } from '@/components/BrandLogo';
+import { TotpSetup } from '@/components/painel/TotpSetup';
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -23,7 +15,16 @@ import {
   IconMobile,
   IconShield,
 } from '@/components/ui/Icon';
+import { useAuth } from '@/lib/auth/AuthContext';
+import {
+  createPasskey,
+  passkeyCancelled,
+  passkeyErrorText,
+  passkeySupported,
+  signInWithPasskey,
+} from '@/lib/auth/passkeyClient';
 import { callApi } from '@/lib/callApi';
+import { auth } from '@/lib/firebase/client';
 
 const noopSubscribe = () => () => {};
 

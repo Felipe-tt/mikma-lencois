@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Doc = Record<string, unknown>;
 const data: Record<string, Record<string, Doc>> = {};
 const authUsers: Record<string, { email?: string; displayName?: string; providerData: unknown[] }> = {};
-const sent: { to: string; subject: string; text: string; html?: string; headers?: Record<string, string> }[] = [];
+const sent: Array<{ to: string; subject: string; text: string; html?: string; headers?: Record<string, string> }> = [];
 let failNext: string | null = null;
 
 const DELETE = Symbol('delete');
@@ -20,7 +20,7 @@ function ref(col: string, id: string) {
     },
   };
 }
-function query(col: string, filters: [string, string, unknown][] = [], page: { after?: string; n?: number } = {}) {
+function query(col: string, filters: Array<[string, string, unknown]> = [], page: { after?: string; n?: number } = {}) {
   const get = (d: Doc, path: string) => path.split('.').reduce<unknown>((o, k) => (o as Doc | undefined)?.[k], d);
   return {
     where: (f: string, op: string, v: unknown) => query(col, [...filters, [f, op, v]], page),
@@ -87,7 +87,7 @@ const { optOutId } = await import('@/lib/email/unsubscribe');
 
 const NOW = new Date('2026-11-04T12:00:00Z');
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86400000);
-const order = (userId: string, deliveredDaysAgo: number, items: [string, string][], extra: Doc = {}) => ({
+const order = (userId: string, deliveredDaysAgo: number, items: Array<[string, string]>, extra: Doc = {}) => ({
   userId,
   status: 'delivered',
   delivery: { deliveredAt: daysAgo(deliveredDaysAgo) },
@@ -223,8 +223,9 @@ describe('lembrete de avaliação', () => {
 
   it('acha o pedido novo depois de mais de uma página de pedidos já lembrados', async () => {
     data.orders = {};
-    for (let i = 0; i < 250; i++)
+    for (let i = 0; i < 250; i++) {
       data.orders[`velho${i}`] = order('ana', 10, [['lencol', 'Lençol']], { reviewReminderAt: 'x' });
+    }
     data.orders.novo = order('ana', 6, [['lencol', 'Lençol Floral']]);
     const r = await sendReviewReminders(NOW);
     expect(r.sent).toBe(1);
@@ -251,7 +252,7 @@ describe('lembrete de avaliação', () => {
 });
 
 describe('lembrete de avaliação e devolução', () => {
-  const comSku = (userId: string, items: [string, string, number][]) => ({
+  const comSku = (userId: string, items: Array<[string, string, number]>) => ({
     userId,
     status: 'delivered',
     delivery: { deliveredAt: daysAgo(6) },

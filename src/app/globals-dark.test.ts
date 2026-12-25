@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -36,8 +37,9 @@ describe('modo escuro das faixas de status', () => {
         for (const m of attr.matchAll(CLASS)) {
           const [token, prop, , shade] = m;
           if (!LIGHT[prop].includes(shade) || attr.includes(`dark:${prop}-`)) continue;
-          if (!new RegExp(`\\.${token.replace('/', '\\\\/')}\\s*[,)]`).test(css))
+          if (!new RegExp(`\\.${token.replace('/', '\\\\/')}\\s*[,)]`).test(css)) {
             missing.add(`${token} (${file.slice(ROOT.length + 1)})`);
+          }
         }
       }
     }

@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
+
 import type { DecodedIdToken, UserRecord } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
-import { deviceLabel } from '@/lib/passkeys';
+
 import { newDeviceEmail } from '@/lib/email/newDeviceEmail';
+import { deviceLabel } from '@/lib/passkeys';
 import { DAY_MS, RETENTION } from '@/lib/retention';
 
 /**
@@ -189,8 +191,9 @@ export async function unusualLoginPlace(
   const snap = await db.collection(COLLECTION).doc(uid).get();
   const devices: Device[] = snap.exists ? ((snap.get('devices') as Device[] | undefined) ?? []) : [];
   const hash = isDeviceId(deviceId) ? hashId(deviceId) : null;
-  if (hash && devices.some(d => d.id === hash && now - Date.parse(d.lastSeen ?? d.firstSeen) < DEVICE_FORGET_MS))
+  if (hash && devices.some(d => d.id === hash && now - Date.parse(d.lastSeen ?? d.firstSeen) < DEVICE_FORGET_MS)) {
     return false;
+  }
   if (country === TOR) return true;
   const countries: string[] = snap.exists ? ((snap.get('countries') as string[] | undefined) ?? []) : [];
   return countries.length > 0 && !countries.includes(country);

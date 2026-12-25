@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse, connection } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
-import { z } from 'zod';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse, connection } from 'next/server';
+import { z } from 'zod';
+
+import { getCatalog } from '@/lib/catalog';
+import { adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema } from '@/lib/security';
-import { getCatalog } from '@/lib/catalog';
 
 const VariantSchema = z.object({
   id: z.string().max(64),

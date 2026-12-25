@@ -8,19 +8,20 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+
 import { Overlay } from '@/components/ui/Overlay';
-import { auth } from '@/lib/firebase/client';
-import { formatCurrency, parseBrlToCents } from '@/lib/utils/format';
-import { sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
 import { applyPriceChange, currentStorePrice, type BulkChanges, type PriceChange } from '@/lib/bulkProducts';
-import type { Product } from '@/types';
+import { auth } from '@/lib/firebase/client';
 import { withStorePrice } from '@/lib/productInternal';
 import { loadInternalStorePrices } from '@/lib/productInternalClient';
+import { sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
+import { formatCurrency, parseBrlToCents } from '@/lib/utils/format';
+import type { Product } from '@/types';
 
 type Action = 'preco' | 'visibilidade' | 'peso';
 type PriceMode = PriceChange['mode'];
 
-const PRICE_MODES: { mode: PriceMode; label: string; hint: string }[] = [
+const PRICE_MODES: Array<{ mode: PriceMode; label: string; hint: string }> = [
   { mode: 'set', label: 'Preço novo', hint: 'Mesmo preço da loja para todos' },
   { mode: 'pct', label: 'Aumentar ou baixar %', hint: 'Ex.: 10 aumenta 10%, -5 baixa 5%' },
   { mode: 'add', label: 'Somar ou tirar R$', hint: 'Ex.: 15 soma R$ 15, -10 tira R$ 10' },
@@ -42,12 +43,12 @@ function priceChangeFrom(mode: PriceMode, raw: string): PriceChange | null {
   return mode === 'pct' ? { mode, pct: n } : { mode, cents: Math.round(n * 100) };
 }
 
-type Props = {
+interface Props {
   products: Product[];
   rule: SitePriceRule;
   onClose: () => void;
   onDone: (message: string) => void;
-};
+}
 
 export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
   const [action, setAction] = useState<Action>('preco');
@@ -120,8 +121,9 @@ export function BulkEditModal({ products, rule, onClose, onDone }: Props) {
         body: JSON.stringify({ ids: products.map(p => p.id), changes }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok)
+      if (!res.ok) {
         throw new Error(typeof data?.error === 'string' ? data.error : `Erro ao salvar (status ${res.status})`);
+      }
       const n = data.updated ?? products.length;
       onDone(`${n} produto${n === 1 ? '' : 's'} alterado${n === 1 ? '' : 's'}.`);
       close();

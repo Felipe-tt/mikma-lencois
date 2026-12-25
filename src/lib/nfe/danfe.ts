@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import PDFDocument from 'pdfkit';
+
 import { XMLParser } from 'fast-xml-parser';
+import PDFDocument from 'pdfkit';
+
 import { code128c } from './code128';
 
 /**
@@ -11,7 +13,9 @@ import { code128c } from './code128';
  */
 
 type Obj = Record<string, unknown>;
-export type DanfeOpcoes = { cancelada?: boolean };
+export interface DanfeOpcoes {
+  cancelada?: boolean;
+}
 
 // ---------- leitura (XML autorizado ou objeto NFe + protocolo) ----------
 
@@ -119,7 +123,12 @@ const COR = { linha: '#333333', rotulo: '#555555', texto: '#000000', fundo: '#f1
 const H = 22; // altura de um campo de uma linha
 
 type Al = 'left' | 'center' | 'right';
-type CampoOp = { al?: Al; tam?: number; negrito?: boolean; fundo?: boolean };
+interface CampoOp {
+  al?: Al;
+  tam?: number;
+  negrito?: boolean;
+  fundo?: boolean;
+}
 
 class Desenho {
   constructor(readonly d: PDFKit.PDFDocument) {}
@@ -566,12 +575,13 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
         cor: COR.marca,
       });
     });
-    if (homolog)
+    if (homolog) {
       D.texto('Emitida em ambiente de homologação', M, meio + 14 + (avisos.length - 1) * 15, L, {
         tam: 10,
         al: 'center',
         cor: '#bdbdbd',
       });
+    }
   }
 
   // ---------- paginação ----------

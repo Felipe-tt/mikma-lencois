@@ -1,6 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { adminDb } from '@/lib/firebase/admin';
 import { listSavedCards } from '@/lib/savedCards';
+
 import { cardsCaller } from './guard';
 
 /** Cartões salvos da conta, no ambiente de pagamento atual (sem o cardToken). */

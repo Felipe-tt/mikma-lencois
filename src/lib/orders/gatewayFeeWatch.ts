@@ -22,8 +22,9 @@ export async function watchPixFee(platformFee: unknown): Promise<void> {
     const now = new Date();
     if (fee === current.abacateFeePixCents) {
       const last = Date.parse(String(data.abacateFeeCheckedAt ?? ''));
-      if (!Number.isFinite(last) || now.getTime() - last > DAY)
+      if (!Number.isFinite(last) || now.getTime() - last > DAY) {
         await ref.set({ abacateFeeCheckedAt: now.toISOString() }, { merge: true });
+      }
       return;
     }
     const day = now.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });

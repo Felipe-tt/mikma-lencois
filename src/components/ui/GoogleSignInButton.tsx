@@ -1,8 +1,9 @@
 'use client';
-import { useState } from 'react';
 import { GoogleAuthProvider, signInWithPopup, browserPopupRedirectResolver } from 'firebase/auth';
-import { auth } from '@/lib/firebase/client';
+import { useState } from 'react';
+
 import { withSecondFactor } from '@/lib/auth/secondFactor';
+import { auth } from '@/lib/firebase/client';
 
 interface Props {
   onError?: (msg: string) => void;

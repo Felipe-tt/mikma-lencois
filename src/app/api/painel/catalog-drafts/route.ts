@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { verifyAuth, tooManyRequests, safeJson } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+
 import { CatalogDraftSchema } from '@/lib/catalogDraft';
+import { adminDb } from '@/lib/firebase/admin';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyAuth, tooManyRequests, safeJson } from '@/lib/security';
 
 // Lista todos os rascunhos (qualquer seller/admin pode ver e continuar
 // trabalhando neles, não é "por dono", já que a loja é gerida em conjunto).

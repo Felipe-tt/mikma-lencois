@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+
 import { parseConsent, trackingCookieDomains, CONSENT_VERSION, CONSENT_TTL_MS } from './cookie-consent';
 
 const NOW = 1_800_000_000_000;

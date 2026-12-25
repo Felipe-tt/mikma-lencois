@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+
 import { applyNavOrder, moveItem } from './navOrder';
 
 const NAV = ['/a', '/b', '/c', '/d'].map(href => ({ href }));
-const hrefs = (l: { href: string }[]) => l.map(i => i.href);
+const hrefs = (l: Array<{ href: string }>) => l.map(i => i.href);
 
 describe('applyNavOrder', () => {
   it('sem ordem salva, mantém o padrão', () => {

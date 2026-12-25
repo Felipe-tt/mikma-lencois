@@ -1,7 +1,8 @@
 import type { DocumentSnapshot, Transaction } from 'firebase-admin/firestore';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { cpfBlindIndex } from '@/lib/piiCrypto';
 import { hasEverPaidOrder } from '@/lib/orders/cpfLock';
+import { cpfBlindIndex } from '@/lib/piiCrypto';
 
 /**
  * Dono do CPF: cpfDono/{cpfHash} { uid }. A primeira conta que paga um

@@ -1,11 +1,11 @@
 import { auth } from '@/lib/firebase/client';
 
-export type NewPix = {
+export interface NewPix {
   qrCode: string;
   copyPaste: string;
   expiresAt?: string;
   totalCents: number;
-};
+}
 
 /** Gera um novo PIX pra um pedido aguardando pagamento ou com PIX expirado. */
 export async function requestNewPix(orderId: string): Promise<NewPix> {

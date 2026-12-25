@@ -53,7 +53,7 @@ export const LEGAL_PAGES = [
   { href: '/trocas-e-devolucoes', label: 'Trocas e Devoluções' },
 ] as const;
 
-export type StoreIdentity = {
+export interface StoreIdentity {
   name: string;
   /** Razão social (nome empresarial), quando diferente do nome da loja. */
   legalName: string;
@@ -64,7 +64,7 @@ export type StoreIdentity = {
   email: string;
   phone: string;
   whatsappUrl: string;
-};
+}
 
 /** 14 dígitos viram 00.000.000/0000-00; outro formato fica como veio. */
 function formatCnpj(v: string): string {

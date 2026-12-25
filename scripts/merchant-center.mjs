@@ -44,8 +44,9 @@ async function call(method, path, body) {
 const reg = await call('POST', `/accounts/v1/accounts/${ID}/developerRegistration:registerGcp`, {});
 if (reg.ok) say('Projeto registrado na conta do Merchant Center.');
 else if (/already/i.test(JSON.stringify(reg.json))) say('Projeto já registrado na conta.');
-else
+else {
   say(`Registro do projeto: HTTP ${reg.status} ${JSON.stringify(reg.json.error?.message ?? reg.json).slice(0, 300)}`);
+}
 
 // 2. Avisos da conta (ex.: site não verificado, política de frete).
 const issues = await call('GET', `/accounts/v1/accounts/${ID}/issues?pageSize=100&languageCode=pt-BR`);
@@ -53,9 +54,11 @@ say('');
 say('## Avisos da conta');
 if (!issues.ok) say(`Não deu para ler (HTTP ${issues.status}): ${issues.json.error?.message ?? ''}`);
 else if (!issues.json.accountIssues?.length) say('Nenhum aviso.');
-else
-  for (const i of issues.json.accountIssues)
+else {
+  for (const i of issues.json.accountIssues) {
     say(`- [${i.severity ?? '?'}] ${i.title}${i.detail ? `: ${i.detail}` : ''}`);
+  }
+}
 
 // 3. Produtos, com status por destino e problemas.
 const products = [];

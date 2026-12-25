@@ -1,7 +1,12 @@
 import { cacheLife, cacheTag } from 'next/cache';
+
 import { adminDb } from '@/lib/firebase/admin';
 
-export type GoogleRating = { rating: number; count: number; url: string };
+export interface GoogleRating {
+  rating: number;
+  count: number;
+  url: string;
+}
 
 /** Dado do Google guardado há mais que isso não aparece (termos da Places API: até 30 dias). */
 const MAX_AGE_MS = 30 * 86_400_000;

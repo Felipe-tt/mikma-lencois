@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useMediaQuery } from '@/lib/hooks/useClientOnly';
+
 import { useAuth } from '@/lib/auth/AuthContext';
-import { formatCurrency } from '@/lib/utils/format';
-import { sitePriceCents, type SitePriceRounding } from '@/lib/sitePrice';
 import { callApi } from '@/lib/callApi';
+import { useMediaQuery } from '@/lib/hooks/useClientOnly';
+import { sitePriceCents, type SitePriceRounding } from '@/lib/sitePrice';
+import { formatCurrency } from '@/lib/utils/format';
 
 /**
  * Preço com raio-x para a equipe: passando o mouse (ou tocando no celular)

@@ -1,7 +1,8 @@
 'use client';
-import { Suspense, useEffect, useRef, useState } from 'react';
-import Script from 'next/script';
 import { usePathname, useSearchParams } from 'next/navigation';
+import Script from 'next/script';
+import { Suspense, useEffect, useRef, useState } from 'react';
+
 import { GA_ID, META_PIXEL_ID, hasSensitiveParams, trackPageView } from '@/lib/analytics';
 import { useCookieConsent } from '@/lib/cookie-consent';
 
@@ -80,9 +81,8 @@ function TrackingScripts() {
           endereço inteiro); quem conta é o RouteChangeTracker, que pula os
           links com e-mail ou token. Sem isso cada página saía em dobro. */}
       {META_PIXEL_ID && (
-        <>
-          <Script id="meta-pixel-init" strategy="afterInteractive">
-            {`
+        <Script id="meta-pixel-init" strategy="afterInteractive">
+          {`
               !function(f,b,e,v,n,t,s)
               {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
               n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -95,8 +95,7 @@ function TrackingScripts() {
               fbq('init', '${META_PIXEL_ID}');
               fbq('track', 'PageView');
             `}
-          </Script>
-        </>
+        </Script>
       )}
 
       <RouteChangeTracker />

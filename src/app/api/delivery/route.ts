@@ -7,21 +7,26 @@
  * Correios e Jadlog são postados na agência e marcados como despachados
  * pelo painel informando o código de rastreio (update-status).
  */
+
+import { FieldValue } from 'firebase-admin/firestore';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+import { sendEmail } from '@/lib/email';
+import { CONTACT_EMAIL } from '@/lib/email/layout';
+import { buildDelivered } from '@/lib/email/orderStatusEmails';
+import { adminDb } from '@/lib/firebase/admin';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { withPii } from '@/lib/piiCrypto';
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
-import { FieldValue } from 'firebase-admin/firestore';
+import { productWeights } from '@/lib/productWeights';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, requireStaff, tooManyRequests, validateBody } from '@/lib/security';
-import type { Order } from '@/types';
-import { sendEmail } from '@/lib/email';
-import { buildDelivered } from '@/lib/email/orderStatusEmails';
-import { CONTACT_EMAIL } from '@/lib/email/layout';
-
-import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
 import { recordShippingSpent } from '@/lib/shipping-ledger';
-import { dispatchSchema, cancelDeliverySchema } from './schema';
+import { staffName } from '@/lib/staffName';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
 import {
   uberCreateDelivery,
   uberCancelDelivery,
@@ -35,13 +40,11 @@ import {
   uberDropoffRules,
   uberItemSize,
 } from '@/lib/uber-direct';
-import { productWeights } from '@/lib/productWeights';
-import { staffName } from '@/lib/staffName';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
-import { formatCurrency } from '@/lib/utils/format';
-import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { limparCorridaUber } from '@/lib/uberRideReset';
+import { formatCurrency } from '@/lib/utils/format';
+import type { Order } from '@/types';
+
+import { dispatchSchema, cancelDeliverySchema } from './schema';
 
 async function getStoreSettings(): Promise<StoreSettings> {
   const snap = await adminDb.collection('settings').doc('store').get();
@@ -111,8 +114,9 @@ export async function POST(req: NextRequest) {
         });
         return true;
       });
-      if (ok === 'despachado')
+      if (ok === 'despachado') {
         return NextResponse.json({ error: 'Este pedido já foi despachado. Atualize a página.' }, { status: 409 });
+      }
       if (ok !== true) return NextResponse.json({ error: ok }, { status: 409 });
 
       // E-mail de entregue (best-effort, o pedido já foi atualizado).

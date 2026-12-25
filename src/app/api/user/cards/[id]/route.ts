@@ -1,8 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { adminDb } from '@/lib/firebase/admin';
+
 import { readJson } from '@/lib/body';
+import { adminDb } from '@/lib/firebase/admin';
 import { deleteSavedCard, isCardId, updateSavedCard } from '@/lib/savedCards';
+
 import { cardsCaller } from '../guard';
 
 const notFound = () => NextResponse.json({ error: 'Cartão não encontrado.' }, { status: 404 });

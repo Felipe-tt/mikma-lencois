@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { cardInstallmentTotalCents } from '@/lib/orderPricing';
+import { rateLimit } from '@/lib/rateLimit';
+import { STORE_DEFAULTS } from '@/lib/store-settings';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -33,11 +38,6 @@ vi.mock('@/lib/abacatepayApi', async () => ({
   ...(await vi.importActual<object>('@/lib/abacatepayApi')),
   createCardCharge,
 }));
-
-import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
-import { STORE_DEFAULTS } from '@/lib/store-settings';
-import { cardInstallmentTotalCents } from '@/lib/orderPricing';
 const { POST } = await import('./route');
 
 const ADDRESS = {
@@ -65,8 +65,9 @@ const defaultFetch = async (url: unknown, ..._a: unknown[]) => {
   const u = String(url);
   if (u.endsWith('/products/create')) return Response.json({ data: { id: 'prod_abacate_1' } });
   if (u.endsWith('/customers/create')) return Response.json({ data: { id: 'cust_1' } });
-  if (u.endsWith('/checkouts/create'))
+  if (u.endsWith('/checkouts/create')) {
     return Response.json({ data: { id: 'bill_1', url: 'https://pay.example.com/bill_1' } });
+  }
   return Response.json({ data: {} });
 };
 const fetchMock = vi.fn(defaultFetch);

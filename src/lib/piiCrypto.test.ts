@@ -1,5 +1,6 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { randomBytes } from 'crypto';
+
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 const DELETE = Symbol('delete');
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DELETE } }));

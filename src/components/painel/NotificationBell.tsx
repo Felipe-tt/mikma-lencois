@@ -1,10 +1,9 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { useHydrated } from '@/lib/hooks/useClientOnly';
-import { createPortal } from 'react-dom';
-import { useRouter } from 'next/navigation';
 import { collection, query, orderBy, limit, onSnapshot, doc, updateDoc, writeBatch } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+
 import {
   IconCard,
   IconMoney,
@@ -15,8 +14,10 @@ import {
   IconBell,
   IconMail,
 } from '@/components/ui/Icon';
+import { db } from '@/lib/firebase/db';
+import { useHydrated } from '@/lib/hooks/useClientOnly';
 
-type Notification = {
+interface Notification {
   id: string;
   type: string;
   message: string;
@@ -24,7 +25,7 @@ type Notification = {
   orderId?: string;
   read: boolean;
   createdAt: { toMillis: () => number } | null;
-};
+}
 
 // Mesma paleta pastel usada nos badges de status do pedido (ver
 // TIMELINE_TONE em painel/pedidos/[id]/page.tsx e .badge-* em
@@ -92,8 +93,9 @@ export function NotificationBell() {
         !panelRef.current.contains(e.target as Node) &&
         btnRef.current &&
         !btnRef.current.contains(e.target as Node)
-      )
+      ) {
         setOpen(false);
+      }
     }
     document.addEventListener('mousedown', onClickOutside);
     return () => document.removeEventListener('mousedown', onClickOutside);

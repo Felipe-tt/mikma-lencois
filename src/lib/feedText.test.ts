@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { feedDescription, feedTitle } from './feedText';
 
 describe('título do feed do Google', () => {

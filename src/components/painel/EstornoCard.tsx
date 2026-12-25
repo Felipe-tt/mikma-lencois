@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
-import { auth } from '@/lib/firebase/client';
+import { useEffect, useState } from 'react';
+
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { callApi } from '@/lib/callApi';
+import { auth } from '@/lib/firebase/client';
+import { db } from '@/lib/firebase/db';
 import { cobrancaAbacate, valorDaDevolucao, type PedidoParaEstorno } from '@/lib/returns/estorno';
 import { formatCurrency } from '@/lib/utils/format';
-import { callApi } from '@/lib/callApi';
 
 export interface EstornoView {
   status: 'processando' | 'feito' | 'falhou';
@@ -57,7 +58,7 @@ export function EstornoCard({
 }: {
   returnId: string;
   orderId: string;
-  items: { sku: string; quantity: number }[];
+  items: Array<{ sku: string; quantity: number }>;
   estorno?: EstornoView;
   /** Troca por peça mais barata: valor que sobra para devolver. */
   diferencaCents?: number;

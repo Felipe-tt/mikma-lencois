@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { normalizeSearch, searchCatalog, searchProducts } from './productSearch';
 
 const base = { description: '', tags: [] as string[], variants: [] as never[] };

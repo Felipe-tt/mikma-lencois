@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getClientIp, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { authenticate, authenticationOptions, PasskeyError } from '@/lib/passkeys';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { readJson } from '@/lib/body';
+import { authenticate, authenticationOptions, PasskeyError } from '@/lib/passkeys';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/security';
 
 /**
  * Entrar com passkey, em dois passos: { step: 'options' } devolve o

@@ -1,18 +1,20 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+
+import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { useInventoryItems } from '@/components/painel/useInventoryItems';
+import { IconCheck, IconPrint, IconSearch } from '@/components/ui/Icon';
 import { callApi } from '@/lib/callApi';
-import { plural } from '@/lib/plural';
-import { codigoLegivel, type Peca } from '@/lib/pecas';
 import { desenharEtiqueta } from '@/lib/etiquetaPeca';
 import { bluetoothDisponivel, impressoraConectada, imprimirEtiquetas } from '@/lib/niimbot';
-import { useInventoryItems } from '@/components/painel/useInventoryItems';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { IconCheck, IconPrint, IconSearch } from '@/components/ui/Icon';
+import { codigoLegivel, type Peca } from '@/lib/pecas';
+import { plural } from '@/lib/plural';
+
 import { botaoPrincipal, botaoSecundario, caixa, tituloPasso } from './estilos';
 import { Aviso, CartaoVariacao, EscolherVariacao, Pilulas } from './ui';
 
-type Item = {
+interface Item {
   id: string;
   productId: string;
   productName?: string;
@@ -20,7 +22,7 @@ type Item = {
   variant: { size: string; fabric: string; color: string; colorName?: string };
   quantity: number;
   productImage?: string;
-};
+}
 
 /** Vem do inventário: etiquetar as peças dessa variação que estão sem etiqueta. */
 export interface EtiquetarInicio {

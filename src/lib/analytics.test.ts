@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { hasSensitiveParams } from './analytics';
 
 describe('hasSensitiveParams', () => {

@@ -1,7 +1,8 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import type { CartItem, Product } from '@/types';
-import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
+
 import { unitsOfSku } from '@/lib/cartLine';
+import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
+import type { CartItem, Product } from '@/types';
 
 /**
  * Carrinho compartilhado ("Montar junto"): o dono gera um link secreto e
@@ -42,7 +43,10 @@ export function withMember(
 /** Teto da lista de online: cada id novo é um campo a mais no carrinho do dono. */
 export const VIEWERS_MAX = 30;
 
-type Viewer = { name?: string; at: number };
+interface Viewer {
+  name?: string;
+  at: number;
+}
 
 /**
  * Lista de quem está com o link aberto: tira quem não manda sinal há
@@ -103,7 +107,12 @@ async function activeProduct(db: Firestore, id: string): Promise<Product | null>
   return p && p.active !== false ? p : null;
 }
 
-export type SwapFields = { note: string; swapSku: string; swapQtyPerUnit: number; swapImage?: string };
+export interface SwapFields {
+  note: string;
+  swapSku: string;
+  swapQtyPerUnit: number;
+  swapImage?: string;
+}
 
 /**
  * Campos da troca de fronha de um jogo de cama a partir dos produtos (o
@@ -147,8 +156,9 @@ async function swapFields(db: Firestore, main: Product, swapSku: string): Promis
   if (main.category !== 'Jogos de cama') return { error: 'Esse item não tem troca de fronha.' };
   const [fid, vid] = swapSku.split('_');
   const fronha = await activeProduct(db, fid ?? '');
-  if (fronha?.category !== 'Fronhas' || !fronha.variants?.some(v => v.id === vid))
+  if (fronha?.category !== 'Fronhas' || !fronha.variants?.some(v => v.id === vid)) {
     return { error: 'Fronha indisponível.' };
+  }
   return swapFieldsFrom(main, fronha, swapSku);
 }
 
@@ -168,8 +178,9 @@ async function overStock(
   for (const sku of skus) {
     const need = unitsOfSku(after, sku);
     if (need <= unitsOfSku(before, sku)) continue;
-    if (need > (await available(db, sku)))
+    if (need > (await available(db, sku))) {
       return { error: sku === mainSku ? 'Sem mais unidades em estoque.' : 'Essa fronha está sem estoque.' };
+    }
   }
   return null;
 }
@@ -218,8 +229,9 @@ export async function applySharedOp(
   if (!current) return { error: 'Esse item já saiu do carrinho.' };
 
   if (o.op === 'qty') {
-    if (!Number.isInteger(o.quantity) || o.quantity < 0 || o.quantity > MAX_SHARED_QTY)
+    if (!Number.isInteger(o.quantity) || o.quantity < 0 || o.quantity > MAX_SHARED_QTY) {
       return { error: 'Quantidade inválida.' };
+    }
     if (o.quantity === 0) return { items: items.filter(i => i !== current), text: `tirou ${current.productName}` };
     if (o.quantity > current.quantity) {
       // Produto desativado ou variação apagada depois de entrar: só diminui ou tira.

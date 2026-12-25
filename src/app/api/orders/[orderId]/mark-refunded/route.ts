@@ -1,12 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
+import { invalidDocId, isDocId } from '@/lib/docId';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
 import { staffName } from '@/lib/staffName';
-import { invalidDocId, isDocId } from '@/lib/docId';
 
 const bodySchema = z.object({
   note: z.string().trim().max(300).optional(),
@@ -63,8 +65,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   if (result === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   if (result === 'ALREADY') return NextResponse.json({ error: 'O estorno já foi registrado.' }, { status: 409 });
-  if (result === 'NOTHING')
+  if (result === 'NOTHING') {
     return NextResponse.json({ error: 'Este pedido não tem valor a estornar.' }, { status: 400 });
+  }
   // Cliente fica sabendo que o dinheiro voltou (o cancelamento só dizia "será devolvido").
   if (refunded) await notifyOrderRefunded(orderId, refunded, false);
   return NextResponse.json({ ok: true });

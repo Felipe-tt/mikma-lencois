@@ -1,14 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
-import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
-import { releaseCouponUse } from '@/lib/orders/couponUsage';
-import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
+import { adminDb } from '@/lib/firebase/admin';
+import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
@@ -9,8 +11,6 @@ vi.mock('@/lib/correiosRastro', () => ({
   timelineEvents: () => [{ date: '01/12/2026', time: '10:00', location: 'Blumenau', status: 'Postado' }],
   expectedDelivery: () => null,
 }));
-
-import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { GET } = await import('./route');
 
 const track = (code: string, token: string | null = null) =>

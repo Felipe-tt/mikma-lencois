@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { sanitizeSwaps, getFronhaCount, type ProductLookup } from './fronhaSwap';
 
 const jogoQueen: ProductLookup = {

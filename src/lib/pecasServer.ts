@@ -1,10 +1,11 @@
 import { FieldValue, type DocumentReference, type Transaction } from 'firebase-admin/firestore';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { variantLabel } from '@/lib/variantLabel';
-import { baixaDasPerdidas, MOTIVO_SAIDA_LABEL, novoCodigo, type MotivoSaida, type Peca } from '@/lib/pecas';
 import { orderStockLines } from '@/lib/orderStockLines';
+import { baixaDasPerdidas, MOTIVO_SAIDA_LABEL, novoCodigo, type MotivoSaida, type Peca } from '@/lib/pecas';
 import { plural } from '@/lib/plural';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
+import { variantLabel } from '@/lib/variantLabel';
 
 /**
  * Operações das peças etiquetadas (ver lib/pecas.ts). Cada uma roda numa
@@ -91,8 +92,9 @@ export async function entradaPecas(sku: string, quantidade: number, existente: b
         .size;
       const faltam = naLoja - etiquetadas;
       if (faltam <= 0) throw new PecaErro('Todas as peças desta variação no estoque já têm etiqueta.');
-      if (quantidade > faltam)
+      if (quantidade > faltam) {
         throw new PecaErro(`Só ${faltam} peça${faltam === 1 ? '' : 's'} desta variação ainda sem etiqueta.`);
+      }
     }
     const novas: Peca[] = Array.from({ length: quantidade }, () => ({
       codigo: novoCodigo(),
@@ -161,8 +163,9 @@ async function pagasNaPrateleira(skus: string[]): Promise<Map<string, number>> {
   const abertos: string[] = [];
   for (const o of pedidos.docs) {
     abertos.push(o.id);
-    for (const l of orderStockLines(o.data().items))
+    for (const l of orderStockLines(o.data().items)) {
       if (quer.has(l.sku)) m.set(l.sku, (m.get(l.sku) ?? 0) + l.quantity);
+    }
   }
   // Só as peças dos pedidos abertos: a peça bipada fica com status
   // 'pedido' depois do envio, então ler todas as 'pedido' crescia com cada
@@ -361,13 +364,16 @@ export async function ligarPecaAoPedido(orderId: string, codigo: string, por: st
   return adminDb.runTransaction(async tx => {
     const order = await tx.get(orderRef);
     if (!order.exists) throw new PecaErro('Pedido não encontrado.', 404);
-    if (!EMBALANDO.has(order.data()!.status))
+    if (!EMBALANDO.has(order.data()!.status)) {
       throw new PecaErro('Só dá para bipar peças de pedido pago que ainda não saiu da loja.');
+    }
     const [{ ref, peca }] = await lerPecas(tx, [codigo]);
-    if (peca.status === 'pedido' && peca.pedido?.orderId === orderId)
+    if (peca.status === 'pedido' && peca.pedido?.orderId === orderId) {
       throw new PecaErro('Essa peça já está neste pacote.');
-    if (peca.status !== 'estoque')
+    }
+    if (peca.status !== 'estoque') {
       throw new PecaErro(`Essa peça ${peca.status === 'pedido' ? 'já está em outro pedido' : 'já saiu do estoque'}.`);
+    }
     const linha = orderStockLines(order.data()!.items).find(l => l.sku === peca.sku);
     if (!linha) throw new PecaErro(`Peça errada: este pedido não tem ${peca.produto} (${peca.variacao}).`);
     const ja = (
@@ -379,10 +385,11 @@ export async function ligarPecaAoPedido(orderId: string, codigo: string, por: st
           .select(),
       )
     ).size;
-    if (ja >= linha.quantity)
+    if (ja >= linha.quantity) {
       throw new PecaErro(
         `Este pedido só tem ${plural(linha.quantity, 'peça', 'peças')} de ${peca.produto} (${peca.variacao}), e já foram bipadas.`,
       );
+    }
     const nova: Peca = { ...peca, status: 'pedido', pedido: { orderId, em, por } };
     tx.update(ref, { status: 'pedido', pedido: nova.pedido });
     return nova;
@@ -397,8 +404,9 @@ export async function soltarPecaDoPedido(orderId: string, codigo: string): Promi
     if (!order.exists) throw new PecaErro('Pedido não encontrado.', 404);
     if (!EMBALANDO.has(order.data()!.status)) throw new PecaErro('O pedido já saiu da loja: as peças ficam com ele.');
     const [{ ref, peca }] = await lerPecas(tx, [codigo]);
-    if (peca.status !== 'pedido' || peca.pedido?.orderId !== orderId)
+    if (peca.status !== 'pedido' || peca.pedido?.orderId !== orderId) {
       throw new PecaErro('Essa peça não está neste pacote.');
+    }
     tx.update(ref, { status: 'estoque', pedido: FieldValue.delete() });
   });
 }

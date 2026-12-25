@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { aguardaServidor, ESPERA_SERVIDOR } from './snapshotServidor';
 
 describe('aguardaServidor', () => {

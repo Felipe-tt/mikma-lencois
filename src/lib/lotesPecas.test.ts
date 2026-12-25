@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { avisoFalhas, enviarEmLotes } from './lotesPecas';
 
 const codigos = Array.from({ length: 5 }, (_, i) => `ABCD000${i}`);

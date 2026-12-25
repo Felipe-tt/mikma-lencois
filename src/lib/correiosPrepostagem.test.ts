@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
-vi.mock('@/lib/uber-direct', () => ({}));
+import type { Order } from '@/types';
 
+import { resetCorreiosToken } from './correiosContrato';
 import {
   buildPrePostagem,
   cancelPrePostagem,
@@ -15,8 +15,9 @@ import {
   type Remetente,
 } from './correiosPrepostagem';
 import { withStoreDefaults } from './store-settings';
-import { resetCorreiosToken } from './correiosContrato';
-import type { Order } from '@/types';
+
+vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
+vi.mock('@/lib/uber-direct', () => ({}));
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

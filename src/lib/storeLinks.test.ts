@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
+
 import { STORE_LINK_PATTERNS, isValidStoreLink, normalizeStoreLink, storeLink, storeLinksError } from './storeLinks';
 
 describe('links da loja nas Configurações', () => {
@@ -16,8 +18,9 @@ describe('links da loja nas Configurações', () => {
       'https://instagram.com/<script>',
       'https://instagram.com/a b',
       `https://instagram.com/${'a'.repeat(600)}`,
-    ])
+    ]) {
       expect(isValidStoreLink('instagramUrl', bad), bad).toBe(false);
+    }
     expect(isValidStoreLink('whatsappUrl', 'https://golpe.example/wa.me/5547')).toBe(false);
     expect(isValidStoreLink('googleReviewUrl', 'https://google.com.golpe.example/r')).toBe(false);
     expect(isValidStoreLink('googleBusinessUrl', 'http://maps.app.goo.gl/x')).toBe(false);

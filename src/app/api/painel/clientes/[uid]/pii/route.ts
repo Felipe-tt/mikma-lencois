@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { getClientIp, verifyAuth, tooManyRequests } from '@/lib/security';
 import { readPii } from '@/lib/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { getClientIp, verifyAuth, tooManyRequests } from '@/lib/security';
 import { notifyPiiScan } from '@/lib/staffDevices';
 
 const HOUR = 60 * 60 * 1000;

@@ -1,11 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
-import { z } from 'zod';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireTrustedUser, getClientIp, safeJson, tooManyRequests, verifyAuth } from '@/lib/security';
-import { sanitizeDisplayName } from '@/lib/html';
 import { revalidateTag } from 'next/cache';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+
+import { adminDb } from '@/lib/firebase/admin';
+import { sanitizeDisplayName } from '@/lib/html';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { publicReviewId, shortReviewerName } from '@/lib/reviews';
+import { requireTrustedUser, getClientIp, safeJson, tooManyRequests, verifyAuth } from '@/lib/security';
 
 const schema = z.object({
   orderId: z.string().min(1).max(128),
@@ -51,7 +53,7 @@ export async function POST(req: NextRequest) {
     if (order.status !== 'delivered') {
       return NextResponse.json({ error: 'Só é possível avaliar produtos de pedidos já entregues' }, { status: 400 });
     }
-    const items: { productId: string }[] = order.items ?? [];
+    const items: Array<{ productId: string }> = order.items ?? [];
     if (!items.some(it => it.productId === productId)) {
       return NextResponse.json({ error: 'Este produto não faz parte deste pedido' }, { status: 400 });
     }

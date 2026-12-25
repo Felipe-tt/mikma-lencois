@@ -12,8 +12,8 @@
 import { correiosBearer, dropCorreiosToken } from '@/lib/correiosContrato';
 import { correiosFetch } from '@/lib/correiosFetch';
 import { packageFor } from '@/lib/shipping-pricing';
-import type { Address, Order } from '@/types';
 import type { StoreSettings } from '@/lib/store-settings';
+import type { Address, Order } from '@/types';
 
 const API = 'https://api.correios.com.br/prepostagem/v1/prepostagens';
 
@@ -95,8 +95,9 @@ export function remetenteProblems(remetente: Remetente): string[] {
   const r = remetente.endereco;
   if (cut(remetente.nome, 50).length < 3) problems.push('Falta o nome da loja (Configurações > Loja).');
   if (digits(remetente.cnpj).length !== 14) problems.push('Falta o CNPJ da loja (Configurações > Loja).');
-  if (digits(r.cep).length !== 8 || !r.street || !r.neighborhood || !r.city || !r.state)
+  if (digits(r.cep).length !== 8 || !r.street || !r.neighborhood || !r.city || !r.state) {
     problems.push('Falta o endereço completo da loja (Configurações > Loja): é dele que os Correios coletam.');
+  }
   return problems;
 }
 
@@ -108,8 +109,9 @@ export function prePostagemProblems(
   if (!SERVICO_CORREIOS[order.delivery?.carrier ?? '']) problems.push('Este pedido não é por PAC ou SEDEX.');
   problems.push(...remetenteProblems(remetente));
   const a = order.address;
-  if (!a || digits(a.cep).length !== 8 || !a.street || !a.neighborhood || !a.city || !a.state)
+  if (!a || digits(a.cep).length !== 8 || !a.street || !a.neighborhood || !a.city || !a.state) {
     problems.push('O endereço de entrega do pedido está incompleto.');
+  }
   if (cut(order.customerName, 50).length < 3) problems.push('Falta o nome do cliente no pedido.');
   if (!order.items?.length) problems.push('O pedido não tem itens.');
   return problems;
@@ -120,7 +122,7 @@ export function prePostagemProblems(
  * valor unitário médio (total pago dividido pela quantidade). `minCents` é o
  * valor mínimo por unidade (a reversa não aceita item de valor 0).
  */
-export function declaracaoItens(items: { nome: string; quantidade: number; valor: number }[], minCents = 0) {
+export function declaracaoItens(items: Array<{ nome: string; quantidade: number; valor: number }>, minCents = 0) {
   const porNome = new Map<string, { quantidade: number; totalCents: number }>();
   for (const i of items) {
     const nome = cut(i.nome, 60).padEnd(2, '.');

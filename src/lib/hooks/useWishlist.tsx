@@ -1,17 +1,18 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { loadFirestore, watchDoc } from '@/lib/firebase/lazyDb';
+
 import { useAuth } from '@/lib/auth/AuthContext';
+import { loadFirestore, watchDoc } from '@/lib/firebase/lazyDb';
 import type { Wishlist } from '@/types';
 
-type WishlistValue = {
+interface WishlistValue {
   productIds: string[];
   isFavorite: (productId: string) => boolean;
   toggle: (productId: string) => Promise<boolean>;
   loading: boolean;
   loggedIn: boolean;
-};
+}
 
 const WishlistContext = createContext<WishlistValue | null>(null);
 

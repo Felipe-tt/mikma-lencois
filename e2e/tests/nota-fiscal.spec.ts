@@ -1,7 +1,9 @@
-import { test, expect } from '@playwright/test';
-import { prepare, staffLogin } from './helpers';
 import { createHash, randomBytes } from 'crypto';
+
+import { test, expect } from '@playwright/test';
+
 import { db, forgetPasskeys } from './db';
+import { prepare, staffLogin } from './helpers';
 
 test.beforeEach(async ({ context }) => {
   await prepare(context);

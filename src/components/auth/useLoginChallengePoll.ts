@@ -1,9 +1,10 @@
 'use client';
-import { useEffect } from 'react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@/lib/firebase/client';
-import { withSecondFactor } from '@/lib/auth/secondFactor';
+import { useEffect } from 'react';
+
 import { readLoginTicket } from '@/lib/auth/loginTicketClient';
+import { withSecondFactor } from '@/lib/auth/secondFactor';
+import { auth } from '@/lib/firebase/client';
 
 const POLL_MS = 3000;
 const GIVE_UP_MS = 10 * 60 * 1000;

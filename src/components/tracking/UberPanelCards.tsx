@@ -1,10 +1,11 @@
 'use client';
 
 import { useId, useState } from 'react';
-import type { Order } from '@/types';
-import { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/uberRefundReasons';
+
 import { uberSpentCents } from '@/lib/uberCost';
+import { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/uberRefundReasons';
 import { parseBrlToCents } from '@/lib/utils/format';
+import type { Order } from '@/types';
 
 type Delivery = Order['delivery'];
 type TokenUser = { getIdToken(): Promise<string> } | null | undefined;
@@ -132,7 +133,7 @@ export function UberCostCard({ delivery }: { delivery: Delivery }) {
   const result = paid - spent;
   const redispatched = !!ret && !!delivery.uberDirectDeliveryId && delivery.uberDirectDeliveryId !== ret.fromDeliveryId;
 
-  const rows: [string, number][] = [['Frete pago pelo cliente', paid]];
+  const rows: Array<[string, number]> = [['Frete pago pelo cliente', paid]];
   if (ret) {
     rows.push(['Ida que voltou', ret.fromFeeCents ?? ret.fromShippingCostCents ?? 0]);
     if (hasReturn) rows.push(['Volta do pacote', ret.feeCents!]);
@@ -184,7 +185,7 @@ export function UberRefundRequest({
 }: {
   orderId: string;
   delivery: Delivery;
-  items: { productName: string; quantity: number }[];
+  items: Array<{ productName: string; quantity: number }>;
   totalCents: number;
   user: TokenUser;
 }) {
@@ -316,7 +317,7 @@ export function UberRefundRequest({
                 <option value="" disabled>
                   Escolha o motivo
                 </option>
-                {(Object.entries(UBER_REFUND_REASONS) as [UberRefundReason, string][]).map(([k, v]) => (
+                {(Object.entries(UBER_REFUND_REASONS) as Array<[UberRefundReason, string]>).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>

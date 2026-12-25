@@ -1,5 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -25,8 +28,6 @@ const esperarRespostaMinima = vi.fn(async (_started: number, _ms: number) => {})
 vi.mock('@/lib/respostaMinima', () => ({ esperarRespostaMinima }));
 process.env.PII_ENCRYPTION_KEY = 'chave-de-teste';
 
-import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
 const { GET, PUT, CPF_CHANGE_MIN_MS } = await import('./route');
 
 const get = (token: string | null = 'cliente') => GET(apiReq('/api/user/pii', { method: 'GET', token }));

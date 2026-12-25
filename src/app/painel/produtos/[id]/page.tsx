@@ -1,12 +1,13 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
+import { use, useEffect, useState } from 'react';
+
 import ProductForm from '@/components/seller/ProductForm';
-import type { Product } from '@/types';
+import { db } from '@/lib/firebase/db';
 import { withStorePrice } from '@/lib/productInternal';
 import { loadInternalStorePrices } from '@/lib/productInternalClient';
+import type { Product } from '@/types';
 
 export default function EditarProdutoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -21,7 +22,7 @@ export default function EditarProdutoPage({ params }: { params: Promise<{ id: st
     });
   }, [id]);
 
-  if (loading)
+  if (loading) {
     return (
       <div className="flex flex-col gap-3">
         {[1, 2, 3, 4].map(i => (
@@ -29,9 +30,11 @@ export default function EditarProdutoPage({ params }: { params: Promise<{ id: st
         ))}
       </div>
     );
+  }
 
-  if (!product)
+  if (!product) {
     return <div className="py-8 text-center text-[15px] text-red-700 sm:text-sm">Produto não encontrado.</div>;
+  }
 
   return (
     <div>

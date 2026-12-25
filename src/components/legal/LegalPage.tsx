@@ -1,18 +1,23 @@
-import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { LegalToc } from './LegalToc';
+import type { ReactNode } from 'react';
+
 import { LEGAL_PAGES, LEGAL_UPDATED_LABEL, type StoreIdentity } from '@/lib/legal';
 
-/** Um parágrafo da seção, com uma lista opcional de tópicos logo abaixo. */
-export type Clause = { text: ReactNode; items?: ReactNode[] };
+import { LegalToc } from './LegalToc';
 
-export type LegalSection = {
+/** Um parágrafo da seção, com uma lista opcional de tópicos logo abaixo. */
+export interface Clause {
+  text: ReactNode;
+  items?: ReactNode[];
+}
+
+export interface LegalSection {
   id: string;
   title: string;
   clauses: Clause[];
   /** Conteúdo extra depois das cláusulas (ex.: tabela). */
   after?: ReactNode;
-};
+}
 
 export const clause = (text: ReactNode, items?: ReactNode[]): Clause => ({ text, items });
 

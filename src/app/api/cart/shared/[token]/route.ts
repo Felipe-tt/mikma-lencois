@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { getClientIp, validateBody, verifyAuth, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { getClientIp, validateBody, verifyAuth, tooManyRequests } from '@/lib/security';
 import {
   activeViewers,
   applySharedOp,
@@ -45,11 +47,12 @@ const schema = z.object({
 export async function POST(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!TOKEN_RE.test(token)) return NextResponse.json({ error: 'Link inválido.' }, { status: 404 });
-  if (!(await rateLimit(`cart-shared:${getClientIp(req)}`, 60, 60_000)))
+  if (!(await rateLimit(`cart-shared:${getClientIp(req)}`, 60, 60_000))) {
     return tooManyRequests(
       rateLimitRetryAfter(`cart-shared:${getClientIp(req)}`),
       'Muitas alterações seguidas. Aguarde um pouco.',
     );
+  }
   const parsed = await validateBody(req, schema);
   if (!parsed.ok) return parsed.response;
   const { by, viewer, change } = parsed.data;

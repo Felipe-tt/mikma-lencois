@@ -1,15 +1,13 @@
 'use client';
 
-import { plural } from '@/lib/plural';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { IconMoney, IconBox, IconReceipt, IconTrophy, IconTruck, IconReports, IconAlert } from '@/components/ui/Icon';
 import { collection, query, where, orderBy, getDocs, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { IconMoney, IconBox, IconReceipt, IconTrophy, IconTruck, IconReports, IconAlert } from '@/components/ui/Icon';
 import { carrierNameVendor, type CarrierKey } from '@/lib/carriers';
-import type { Order } from '@/types';
-import { refundedCents } from '@/lib/orders/refunded';
-import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import { downloadBlob } from '@/lib/download';
+import { db } from '@/lib/firebase/db';
+import { refundedCents } from '@/lib/orders/refunded';
 import {
   csvCell,
   ehTeste,
@@ -22,6 +20,9 @@ import {
   type PeriodoRelatorio,
   type ResumoVendas,
 } from '@/lib/orders/relatorio';
+import { plural } from '@/lib/plural';
+import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
+import type { Order } from '@/types';
 
 type Period = PeriodoRelatorio;
 // Faturamento separado (produtos, frete, descontos): frete é repassado à
@@ -29,12 +30,12 @@ type Period = PeriodoRelatorio;
 // mais do que vende.
 type Stats = ResumoVendas & {
   rows: Order[];
-  byCarrier: { name: string; count: number }[];
+  byCarrier: Array<{ name: string; count: number }>;
 };
 
 // "Este mês" abre primeiro: é a conta que a loja faz (quanto vendeu no mês),
 // a mesma do Início. No celular os meses ficam numa linha e os dias na outra.
-const PERIODS: { id: Period; label: string; arquivo: string; span: string }[] = [
+const PERIODS: Array<{ id: Period; label: string; arquivo: string; span: string }> = [
   { id: 'mes', label: 'Este mês', arquivo: 'este-mes', span: 'col-span-3' },
   { id: 'mesPassado', label: 'Mês passado', arquivo: 'mes-passado', span: 'col-span-3' },
   { id: '7d', label: '7 dias', arquivo: '7-dias', span: 'col-span-2' },

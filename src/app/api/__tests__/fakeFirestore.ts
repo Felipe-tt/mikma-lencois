@@ -14,13 +14,16 @@
  * conferência, só documento. orderBy não ordena, mas
  * deixa de fora o documento sem o campo, como o Firestore faz.
  */
-import { vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { vi } from 'vitest';
 
 type Data = Record<string, unknown>;
 
 const OP = Symbol('fieldValue');
-type FieldOp = { [OP]: 'inc' | 'union' | 'ts' | 'del'; v?: unknown };
+interface FieldOp {
+  [OP]: 'inc' | 'union' | 'ts' | 'del';
+  v?: unknown;
+}
 
 export const FieldValue = {
   increment: (n: number): FieldOp => ({ [OP]: 'inc', v: n }),

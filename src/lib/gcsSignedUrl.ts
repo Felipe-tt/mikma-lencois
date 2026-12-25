@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+
 import { signRsaSha256Hex } from '@/lib/firebase/signer';
 
 /**

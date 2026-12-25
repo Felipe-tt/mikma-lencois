@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { readGuestAccessToken } from '@/lib/guestAccess';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
-import { readGuestAccessToken } from '@/lib/guestAccess';
 
 const schema = z.object({ token: z.string().min(20).max(600) });
 

@@ -3,8 +3,9 @@
  * aleatórias e confere que as funções de segurança nunca deixam passar
  * algo perigoso, não só nos casos que lembramos de escrever à mão.
  */
-import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
 import { escapeHtml, escapeXml, serializeJsonLd } from './html';
 import { effectiveRole, hasSecondFactor } from './staffMfa';
 

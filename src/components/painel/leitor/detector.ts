@@ -1,7 +1,7 @@
-import { aquecer, fonteVideo, iniciarMotor, type Estatistica, type NativoCtor } from './motor';
-import { vigiarMovimento } from './movimento';
 import { dormir, Orcamento, perfilDo, type Perfil } from './aparelho';
 import { janelaJsqr, paraVideo, type Janela } from './janelas';
+import { aquecer, fonteVideo, iniciarMotor, type Estatistica, type NativoCtor } from './motor';
+import { vigiarMovimento } from './movimento';
 
 /**
  * Acha QR codes num <video> e devolve o texto e os quatro cantos (em
@@ -10,10 +10,20 @@ import { janelaJsqr, paraVideo, type Janela } from './janelas';
  * motor de janelas (motor.ts) num worker; sem ele (iPhone, Firefox), o jsQR
  * num worker.
  */
-export type Ponto = { x: number; y: number };
-export type Achado = { texto: string; cantos: Ponto[] };
+export interface Ponto {
+  x: number;
+  y: number;
+}
+export interface Achado {
+  texto: string;
+  cantos: Ponto[];
+}
 /** Pedidos do motor à câmera (ver motor.ts). */
-export type OpcoesLeitor = { baixar?: () => void; aoFocar?: (p: Ponto) => void; aoAmpliar?: (p: Ponto) => void };
+export interface OpcoesLeitor {
+  baixar?: () => void;
+  aoFocar?: (p: Ponto) => void;
+  aoAmpliar?: (p: Ponto) => void;
+}
 
 export interface Leitor {
   /** true: leitor do aparelho, que aguenta vídeo em 4K. */

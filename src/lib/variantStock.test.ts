@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { defaultVariantId, restockVariants, variantStock } from './variantStock';
 
 const inv = (variantId: string, quantity: number, reserved = 0) => ({ sku: `p1_${variantId}`, quantity, reserved });

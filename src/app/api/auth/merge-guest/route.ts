@@ -1,14 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { isGuestToken } from '@/lib/guestAccess';
+import { isValidCpf } from '@/lib/masks';
+import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
+import { cpfDeOutraConta, moverDonaDoCpf } from '@/lib/orders/cpfDono';
+import { cpfBlindIndex, piiPatch, readPii } from '@/lib/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { MAX_CART_ITEM_QUANTITY, MAX_CART_LINES, getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 import type { CartItem } from '@/types';
-import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
-import { cpfBlindIndex, piiPatch, readPii } from '@/lib/piiCrypto';
-import { cpfDeOutraConta, moverDonaDoCpf } from '@/lib/orders/cpfDono';
-import { isValidCpf } from '@/lib/masks';
-import { isGuestToken } from '@/lib/guestAccess';
 
 const schema = z.object({ guestToken: z.string().min(20).max(4096) });
 

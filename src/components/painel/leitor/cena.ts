@@ -30,9 +30,13 @@ const ETIQUETA_MS = 1900;
 const LENDO_MAX_MS = 4000;
 
 type Quad = [Ponto, Ponto, Ponto, Ponto];
-type Retorno = { tipo: TipoRetorno; t0: number; texto: string };
+interface Retorno {
+  tipo: TipoRetorno;
+  t0: number;
+  texto: string;
+}
 /** Um código à vista (ou que acabou de sair), com o desenho e a resposta dele. */
-type Trilha = {
+interface Trilha {
   alvo: Quad; // em pixels do vídeo
   quad: Quad | null; // na tela, suavizado
   valido: boolean;
@@ -40,7 +44,7 @@ type Trilha = {
   vistoEm: number;
   lendoDesde: number | null;
   ret: Retorno | null;
-};
+}
 /** Depois de sumir por esse tempo, o código é esquecido (e a cor dele também). */
 const ESQUECE_MS = 5000;
 
@@ -302,12 +306,12 @@ export class Cena {
     ctx.fillRect(0, 0, this.w, this.h);
     ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
-    if (temCodigo)
+    if (temCodigo) {
       for (const v of vistas) {
         caminhoQuad(ctx, v.quad, clamp(lado(v.quad) * 0.12, 6, 22));
         ctx.fill();
       }
-    else {
+    } else {
       caminhoQuad(ctx, this.mquad, clamp(lado(this.mquad) * 0.12, 6, 22));
       ctx.fill();
     }
@@ -320,12 +324,14 @@ export class Cena {
     for (const v of vistas) {
       this.desenharCodigo(t, v.tr, v.quad);
       const r = v.tr.ret;
-      if (r?.texto && t - r.t0 < ETIQUETA_MS && (!maisNova || r.t0 > maisNova.ret.t0))
+      if (r?.texto && t - r.t0 < ETIQUETA_MS && (!maisNova || r.t0 > maisNova.ret.t0)) {
         maisNova = { quad: v.quad, ret: r };
+      }
     }
     if (maisNova) this.etiqueta(maisNova.quad, maisNova.ret.texto, COR[maisNova.ret.tipo], t - maisNova.ret.t0);
-    else if (vistas.length === 1 && !vistas[0].tr.valido && !vistas[0].tr.ret)
+    else if (vistas.length === 1 && !vistas[0].tr.valido && !vistas[0].tr.ret) {
       this.etiqueta(vistas[0].quad, 'Não é etiqueta da loja', '#a3a3a3', 400);
+    }
     // Várias à vista: um contador discreto em cima.
     const validas = vistas.filter(v => v.tr.valido).length;
     if (validas >= 2) this.contador(validas, vistas.filter(v => v.tr.ret?.tipo === 'ok').length);
@@ -355,8 +361,9 @@ export class Cena {
     const { ctx } = this;
     let quad = this.mquad!;
     const idadeRet = solto ? t - solto.t0 : Infinity;
-    if (solto?.tipo === 'erro' && !this.reduzido && idadeRet < 450)
+    if (solto?.tipo === 'erro' && !this.reduzido && idadeRet < 450) {
       quad = escalar(quad, 1, Math.sin((idadeRet / 1000) * Math.PI * 2 * 9) * 7 * (1 - idadeRet / 450));
+    }
     const forca = solto ? clamp(1 - Math.max(0, idadeRet - (RETORNO_MS - 300)) / 300, 0, 1) : 0;
     const cor = misturar(COR.base, solto ? COR[solto.tipo] : COR.base, forca);
     const raio = clamp(lado(quad) * 0.12, 6, 22);
@@ -390,8 +397,9 @@ export class Cena {
     const ret = tr.ret;
     const idadeRet = ret ? t - ret.t0 : Infinity;
     let quad = base;
-    if (ret?.tipo === 'erro' && !this.reduzido && idadeRet < 450)
+    if (ret?.tipo === 'erro' && !this.reduzido && idadeRet < 450) {
       quad = escalar(quad, 1, Math.sin((idadeRet / 1000) * Math.PI * 2 * 9) * 7 * (1 - idadeRet / 450));
+    }
     const entra = ret ? (this.reduzido ? 1 : clamp(idadeRet / 200, 0, 1)) : 0;
     const invalido = !tr.valido && !ret;
     const cor = misturar(invalido ? '#d4d4d4' : COR.base, ret ? COR[ret.tipo] : COR.base, entra);

@@ -1,29 +1,23 @@
-import { NextRequest, NextResponse } from 'next/server';
-import * as Sentry from '@sentry/nextjs';
-import { adminDb } from '@/lib/firebase/admin';
 import { randomBytes } from 'crypto';
-import { validateBody, getClientIp } from '@/lib/security';
-import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
+
+import * as Sentry from '@sentry/nextjs';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { sanitizePixDescription } from '@/lib/abacatepay';
-import { normalizeAddressKey } from '@/lib/fraudSignals';
-import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
-import { carrierName } from '@/lib/carriers';
-import { notifySeller } from '@/lib/push/notifySeller';
-import { notifyInApp } from '@/lib/push/notifyInApp';
-import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { computePixDiscountCents, computePixTotalCents } from '@/lib/orderPricing';
-import { createPixSchema } from './schema';
-import { watchPixFee } from '@/lib/orders/gatewayFeeWatch';
-import { sendEmail, emailEnabled } from '@/lib/email';
-import { buildPixPending } from '@/lib/email/orderStatusEmails';
-import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { isUnverifiedAccount } from '@/lib/guestGuard';
-import { guestOrderLink } from '@/lib/guestAccess';
-import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
 import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
-import { providerErrorBody } from '@/lib/sentryPrivacy';
-import { isSameOrderRequest } from '@/lib/orders/sameOrder';
-import { maxReservedUnits } from '@/lib/orders/reservedUnits';
+import { carrierName } from '@/lib/carriers';
+import { sendEmail, emailEnabled } from '@/lib/email';
+import { CONTACT_EMAIL } from '@/lib/email/layout';
+import { buildPixPending } from '@/lib/email/orderStatusEmails';
+import { adminDb } from '@/lib/firebase/admin';
+import { normalizeAddressKey } from '@/lib/fraudSignals';
+import { guestOrderLink } from '@/lib/guestAccess';
+import { isUnverifiedAccount } from '@/lib/guestGuard';
+import { computePixDiscountCents, computePixTotalCents } from '@/lib/orderPricing';
+import { watchPixFee } from '@/lib/orders/gatewayFeeWatch';
+import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
+import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
 import {
   quoteOrder,
   recentPendingOrder,
@@ -32,6 +26,16 @@ import {
   pendingLimitResponse,
   reserveStockAndCreateOrder,
 } from '@/lib/orders/placeOrder';
+import { maxReservedUnits } from '@/lib/orders/reservedUnits';
+import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
+import { isSameOrderRequest } from '@/lib/orders/sameOrder';
+import { notifyInApp } from '@/lib/push/notifyInApp';
+import { notifySeller } from '@/lib/push/notifySeller';
+import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
+import { validateBody, getClientIp } from '@/lib/security';
+import { providerErrorBody } from '@/lib/sentryPrivacy';
+
+import { createPixSchema } from './schema';
 
 // Ambiente da AbacatePay é decidido por qual API key é usada (chave de Dev
 // Mode vs produção), não por outra base URL. settings.abacatePaySandboxMode

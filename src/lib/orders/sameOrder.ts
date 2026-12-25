@@ -6,8 +6,12 @@
  * devolvia o pedido antigo, com os itens ou o endereço errados.
  */
 
-type Line = { sku?: unknown; quantity?: unknown; swapSku?: unknown };
-type Addr = {
+interface Line {
+  sku?: unknown;
+  quantity?: unknown;
+  swapSku?: unknown;
+}
+interface Addr {
   cep?: unknown;
   street?: unknown;
   number?: unknown;
@@ -15,7 +19,7 @@ type Addr = {
   neighborhood?: unknown;
   city?: unknown;
   state?: unknown;
-};
+}
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 

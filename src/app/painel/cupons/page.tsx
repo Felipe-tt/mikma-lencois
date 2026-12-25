@@ -1,21 +1,22 @@
 'use client';
-import { formatKeepingCaret } from '@/lib/maskInput';
-import { IconAlert, IconCoupons, IconInfo } from '@/components/ui/Icon';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
 
-import { useEffect, useState } from 'react';
 import { collection, onSnapshot, doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
-import { Select } from '@/components/ui/Select';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { Field } from '@/components/ui/Field';
-import { Checkbox } from '@/components/ui/Checkbox';
-import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
-import { formatCurrency } from '@/lib/utils/format';
-import { couponExpired, couponExpiryDate, type CouponExpiry } from '@/lib/orderPricing';
-import { couponValueToSave, parseCouponAmount, tidyCouponAmount } from '@/lib/couponAmount';
+import { useEffect, useState } from 'react';
 
-type Coupon = {
+import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
+import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { Field } from '@/components/ui/Field';
+import { IconAlert, IconCoupons, IconInfo } from '@/components/ui/Icon';
+import { Select } from '@/components/ui/Select';
+import { couponValueToSave, parseCouponAmount, tidyCouponAmount } from '@/lib/couponAmount';
+import { db } from '@/lib/firebase/db';
+import { formatKeepingCaret } from '@/lib/maskInput';
+import { couponExpired, couponExpiryDate, type CouponExpiry } from '@/lib/orderPricing';
+import { formatCurrency } from '@/lib/utils/format';
+
+interface Coupon {
   id: string;
   code: string;
   type: 'percent' | 'fixed';
@@ -27,10 +28,10 @@ type Coupon = {
   expiresAt?: CouponExpiry;
   maxUsesPerCustomer?: number | null;
   firstPurchaseOnly?: boolean;
-};
+}
 // Os números ficam como texto enquanto a pessoa digita: guardados como
 // Number, apagar o campo virava 0 na hora e o "0" voltava para a tela.
-type FormState = {
+interface FormState {
   code: string;
   type: 'percent' | 'fixed';
   value: string;
@@ -39,7 +40,7 @@ type FormState = {
   expiresAt: string;
   perCustomer: number;
   firstPurchaseOnly: boolean;
-};
+}
 /** perCustomer 0 = sem limite por cliente. Novo cupom: 1 uso por cliente. */
 const EMPTY: FormState = {
   code: '',

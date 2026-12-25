@@ -5,7 +5,7 @@
  * o que a loja não aceita.
  */
 
-const BRANDS: { key: string; name: string; art: React.ReactNode }[] = [
+const BRANDS: Array<{ key: string; name: string; art: React.ReactNode }> = [
   {
     key: 'VISA',
     name: 'Visa',

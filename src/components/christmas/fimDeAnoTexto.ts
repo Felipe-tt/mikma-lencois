@@ -75,7 +75,7 @@ export interface HolidayNotice {
   /** O que acontece com os pedidos do site. */
   orders: string;
   /** Dias marcados fora das férias: horário especial ou fechado. */
-  days: { date: string; label: string; hours: string; closed: boolean }[];
+  days: Array<{ date: string; label: string; hours: string; closed: boolean }>;
   /** Dia da volta das férias, para a folhinha ao lado do texto. */
   back: { date: string; day: number; month: string; weekday: string; ranges: string[] } | null;
 }

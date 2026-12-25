@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { linesForProduct, packageContents, packageLineText, parseTable } from './packageContents';
 
 // As medidas do cartão que vai dentro da embalagem.

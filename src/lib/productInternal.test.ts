@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { productInternalPath, savedStorePrice, withStorePrice } from './productInternal';
+
 import { isPermissionDenied } from './cartPrices';
+import { productInternalPath, savedStorePrice, withStorePrice } from './productInternal';
 
 describe('preço da loja física no interno', () => {
   it('caminho fica embaixo do produto (backup e restauração levam junto)', () => {

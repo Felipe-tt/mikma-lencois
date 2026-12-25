@@ -1,28 +1,29 @@
-import { adminDb } from '@/lib/firebase/admin';
-import { isDocId } from '@/lib/docId';
-import { publicCardFees } from '@/lib/gatewayFees';
-import { notFound } from 'next/navigation';
+import { AggregateField } from 'firebase-admin/firestore';
+import type { Metadata } from 'next';
 import { cacheLife, cacheTag } from 'next/cache';
 import Link from 'next/link';
-import type { Product, InventoryItem, Review } from '@/types';
+import { notFound } from 'next/navigation';
+
 import { BuyBox } from '@/components/product/BuyBox';
 import { JogoDeCamaBuyBox } from '@/components/product/JogoDeCamaBuyBox';
-import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductCarousel } from '@/components/product/ProductCarousel';
+import { ProductGallery } from '@/components/product/ProductGallery';
 import { ProductReviews } from '@/components/product/ProductReviews';
-import { linesForProduct, packageContents, parseTable } from '@/lib/packageContents';
-import { getStoreSettings } from '@/lib/settings';
-import type { Metadata } from 'next';
-import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/seo';
-import { pauseNotice } from '@/lib/salesPause';
-import { serialize, publicProduct } from '@/lib/utils/serialize';
 import { TrackViewItem } from '@/components/product/TrackViewItem';
+import { PackageIcon, PixIcon, TruckIcon } from '@/components/product/TrustIcons';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { isDocId } from '@/lib/docId';
+import { adminDb } from '@/lib/firebase/admin';
+import { publicCardFees } from '@/lib/gatewayFees';
+import { linesForProduct, packageContents, parseTable } from '@/lib/packageContents';
+import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/productOptions';
 import { toPublicReview, type PublicReview } from '@/lib/reviews';
 import { summarizeReviews, type ReviewSummary } from '@/lib/reviewSummary';
-import { AggregateField } from 'firebase-admin/firestore';
-import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/productOptions';
-import { PackageIcon, PixIcon, TruckIcon } from '@/components/product/TrustIcons';
+import { pauseNotice } from '@/lib/salesPause';
+import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/seo';
+import { getStoreSettings } from '@/lib/settings';
+import { serialize, publicProduct } from '@/lib/utils/serialize';
+import type { Product, InventoryItem, Review } from '@/types';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -199,7 +200,7 @@ export default async function ProductPage({ params }: Props) {
   });
   const sizeGuideNote = s.sizeGuideNote || '';
   // Especificações: o tecido é sempre malha; o resto, quando cadastrado.
-  const specRows: { k: string; v: string; clay?: boolean }[] = [
+  const specRows: Array<{ k: string; v: string; clay?: boolean }> = [
     { k: 'Tecido', v: FABRIC_LABEL },
     // Só título de malha (ex.: 30/1); "200" de cadastro de percal antigo não.
     ...(product.yarnCount && /^\d+\/\d+$/.test(product.yarnCount)

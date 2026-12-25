@@ -13,6 +13,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
 import { startAbacatePayMock } from './mocks/abacatepay-server.mjs';
 import { CORREIOS_E2E } from './mocks/correios.mjs';
 import { MELHOR_ENVIO_E2E } from './mocks/melhorenvio.mjs';
@@ -77,8 +78,9 @@ function run(cmd, args, extra = {}) {
 const rules = readFileSync('firestore.rules', 'utf8');
 // Todas as datas de corte (senha e Google).
 const cutoff = /request\.auth\.token\.auth_time < \d+/g;
-if (!rules.match(cutoff)?.length)
+if (!rules.match(cutoff)?.length) {
   throw new Error('firestore.rules: data de corte do login (trustedLogin) não encontrada');
+}
 const rulesRes = await fetch(
   `http://${env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${env.GCLOUD_PROJECT}:securityRules`,
   {

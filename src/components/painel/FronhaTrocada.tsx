@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+
 import { db } from '@/lib/firebase/db';
 import { variantLabel } from '@/lib/variantLabel';
 
@@ -33,15 +34,16 @@ export function FronhaTrocada({
     getDoc(doc(db, 'products', productId))
       .then(s => {
         const p = s.data() as
-          { name?: string; images?: string[]; variants?: (FronhaInfo['variant'] & { id: string })[] } | undefined;
+          { name?: string; images?: string[]; variants?: Array<FronhaInfo['variant'] & { id: string }> } | undefined;
         if (!p) return;
         setInfo({ name: p.name ?? '', image: p.images?.[0], variant: p.variants?.find(v => v.id === variantId) });
       })
       .catch(() => {});
   }, [sku]);
 
-  if (!sku)
+  if (!sku) {
     return item.note ? <p className="mt-1 text-[15px] font-medium text-clay sm:text-[12px]">{item.note}</p> : null;
+  }
   // Estoque da fronha é em pares; o jogo leva swapQtyPerUnit pares por unidade.
   const fronhas = Math.round((item.swapQtyPerUnit ?? 1) * 2 * item.quantity);
   const image = item.swapImage || info?.image;

@@ -54,7 +54,10 @@ const MAX_CELULAS_LADO = 12;
 /** Quantos focos no máximo por mapa. */
 const MAX_FOCOS = 4;
 
-export type Foco = { caixa: Caixa; nota: number };
+export interface Foco {
+  caixa: Caixa;
+  nota: number;
+}
 
 /**
  * Agrupa as células quentes (vizinhança de 8) e devolve os grupos pequenos,
@@ -89,7 +92,7 @@ export function focosDoMapa(dados: Uint8Array, vw: number, vh: number, ignorar: 
       y1 = Math.max(y1, y);
       nota += dados[c * 4];
       n++;
-      for (let dy = -1; dy <= 1; dy++)
+      for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
           const nx = x + dx,
             ny = y + dy;
@@ -100,6 +103,7 @@ export function focosDoMapa(dados: Uint8Array, vw: number, vh: number, ignorar: 
             pilha.push(q);
           }
         }
+      }
     }
     // Uma célula sozinha é ruído; grande demais é etiqueta perto ou estampa.
     if (n < 2 || x1 - x0 + 1 > MAX_CELULAS_LADO || y1 - y0 + 1 > MAX_CELULAS_LADO) continue;
@@ -110,8 +114,9 @@ export function focosDoMapa(dados: Uint8Array, vw: number, vh: number, ignorar: 
       ignorar.some(
         b => cx >= b.x - b.w * 0.25 && cx <= b.x + b.w * 1.25 && cy >= b.y - b.h * 0.25 && cy <= b.y + b.h * 1.25,
       )
-    )
+    ) {
       continue;
+    }
     out.push({ caixa, nota: nota / 255 });
   }
   out.sort((a, b) => b.nota - a.nota);
@@ -122,10 +127,11 @@ export function focosDoMapa(dados: Uint8Array, vw: number, vh: number, ignorar: 
 export function nitidez(dados: Uint8Array): number | null {
   let s = 0,
     n = 0;
-  for (let p = 1; p < dados.length; p += 4)
+  for (let p = 1; p < dados.length; p += 4) {
     if (dados[p]) {
       s += dados[p];
       n++;
     }
+  }
   return n >= 40 ? s / n / 255 : null;
 }

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Banco de mentira com o que merge-guest usa no caminho do mesmo e-mail:
@@ -8,8 +8,8 @@ import { NextRequest } from 'next/server';
 const db = vi.hoisted(() => ({
   users: {} as Record<string, Record<string, unknown>>,
   orders: {} as Record<string, Record<string, unknown>>,
-  updates: [] as { id: string; data: Record<string, unknown> }[],
-  sets: [] as { col: string; id: string; data: Record<string, unknown> }[],
+  updates: [] as Array<{ id: string; data: Record<string, unknown> }>,
+  sets: [] as Array<{ col: string; id: string; data: Record<string, unknown> }>,
   carts: {} as Record<string, Record<string, unknown>>,
   inventory: {} as Record<string, Record<string, unknown>>,
 }));
@@ -25,7 +25,7 @@ vi.mock('@/lib/firebase/admin', () => {
     conta: { uid: 'conta', email: 'ana@exemplo.com', email_verified: true, firebase: { sign_in_provider: 'password' } },
     'convidado-token-aaaaaaaaaaaaaaa': { uid: 'convidado', firebase: { sign_in_provider: 'anonymous' } },
   };
-  const query = (name: string, filters: [string, unknown][] = []) => ({
+  const query = (name: string, filters: Array<[string, unknown]> = []) => ({
     where: (field: string, _op: string, value: unknown) => query(name, [...filters, [field, value]]),
     limit: () => query(name, filters),
     get: async () => {
@@ -189,7 +189,7 @@ describe('merge-guest: carrinho do convidado somado ao da conta', () => {
     image: '',
   });
   const contaCart = () =>
-    db.sets.find(x => x.col === 'carts' && x.id === 'conta')?.data.items as { sku: string; quantity: number }[];
+    db.sets.find(x => x.col === 'carts' && x.id === 'conta')?.data.items as Array<{ sku: string; quantity: number }>;
 
   beforeEach(() => {
     db.updates = [];

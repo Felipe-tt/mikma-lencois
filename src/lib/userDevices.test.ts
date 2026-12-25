@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
+import { describe, expect, it, vi } from 'vitest';
+
 import {
   customerLoginVia,
   forgetUserDevices,
@@ -117,8 +118,9 @@ describe('quem recebe o aviso', () => {
 
   it('id do aparelho só no formato que o servidor gera', () => {
     expect(isDeviceId('AbCdEfGhIjKlMnOpQrStUvWx')).toBe(true);
-    for (const v of ['curto', 'a'.repeat(65), 'tem espaço no meio do id', 'aspas"no;cookie=x123456', undefined, 42])
+    for (const v of ['curto', 'a'.repeat(65), 'tem espaço no meio do id', 'aspas"no;cookie=x123456', undefined, 42]) {
       expect(isDeviceId(v)).toBe(false);
+    }
   });
 });
 
@@ -235,8 +237,9 @@ describe('aviso de acesso por aparelho novo', () => {
   it('guarda no máximo 20 aparelhos, sem o id em claro', async () => {
     const db = fakeDb();
     const { d } = deps();
-    for (let i = 0; i < 25; i++)
+    for (let i = 0; i < 25; i++) {
       await noteCustomerLogin(db, login(), access(`aparelho-${String(i).padStart(2, '0')}-aaaaaaaaaaaa`), d, NOW + i);
+    }
     expect(devicesOf(db)).toHaveLength(20);
     expect(JSON.stringify(db.docs.get('userDevices/u1'))).not.toContain('aparelho-');
   });

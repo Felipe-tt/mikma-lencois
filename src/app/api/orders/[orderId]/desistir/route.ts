@@ -1,13 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { notifyWithdrawalReceived } from '@/lib/email/cancelledEmail';
-import { notifySeller } from '@/lib/push/notifySeller';
-import { withdrawalBlockReason } from '@/lib/orders/withdrawal';
-import { effectiveRole } from '@/lib/staffMfa';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { notifyWithdrawalReceived } from '@/lib/email/cancelledEmail';
+import { adminDb } from '@/lib/firebase/admin';
+import { withdrawalBlockReason } from '@/lib/orders/withdrawal';
+import { notifySeller } from '@/lib/push/notifySeller';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
+import { effectiveRole } from '@/lib/staffMfa';
 
 /**
  * POST /api/orders/[orderId]/desistir
@@ -28,8 +30,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const decoded = await requireTrustedUser(req);
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
-  if (!(await rateLimit(`desistir:${uid}`, 10, 60 * 60_000)))
+  if (!(await rateLimit(`desistir:${uid}`, 10, 60 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`desistir:${uid}`));
+  }
 
   const ref = adminDb.collection('orders').doc(orderId);
   const now = new Date();
@@ -102,8 +105,9 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ o
   const uid = decoded.uid;
   const role = effectiveRole(decoded);
   const staff = role === 'seller' || role === 'admin';
-  if (!(await rateLimit(`desistir:${uid}`, 10, 60 * 60_000)))
+  if (!(await rateLimit(`desistir:${uid}`, 10, 60 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`desistir:${uid}`));
+  }
 
   const ref = adminDb.collection('orders').doc(orderId);
   const at = new Date().toISOString();

@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, limitPerMinute } from '@/lib/security';
-import { confirmOrderPaid, InsufficientStockError } from '@/lib/orders/confirmPayment';
+
 import { readJson } from '@/lib/body';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { adminDb } from '@/lib/firebase/admin';
+import { confirmOrderPaid, InsufficientStockError } from '@/lib/orders/confirmPayment';
+import { requireStaff, limitPerMinute } from '@/lib/security';
 
 const bodySchema = z.object({
   // Como o cliente pagou de fato: obrigatório, fica registrado no pedido e

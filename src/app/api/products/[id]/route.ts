@@ -1,13 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+
 import { isDocId } from '@/lib/docId';
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
-import { FieldValue } from 'firebase-admin/firestore';
-import { z } from 'zod';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema, productImagePath } from '@/lib/security';
-import { revalidateProduct } from '@/lib/revalidateProduct';
-import { publicProduct } from '@/lib/utils/serialize';
 import { productInternalPath } from '@/lib/productInternal';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { revalidateProduct } from '@/lib/revalidateProduct';
+import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema, productImagePath } from '@/lib/security';
+import { publicProduct } from '@/lib/utils/serialize';
 
 // ID de documento simples: barra ou ".." viraria outro caminho no Firestore.
 const VALID_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -21,8 +23,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const data = snap.data()!;
   // Produto inativo/rascunho não é público, só quem tem o link do painel (autenticado) pode ver.
   if (data.active !== true) {
-    if ((await requireStaff(req)) instanceof NextResponse)
+    if ((await requireStaff(req)) instanceof NextResponse) {
       return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
+    }
   }
   // Sem o preço da loja física (só a equipe vê, por /api/painel/preco/[id]).
   return NextResponse.json(publicProduct({ id: snap.id, ...data }));

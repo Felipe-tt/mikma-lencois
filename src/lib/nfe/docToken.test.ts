@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHmac } from 'crypto';
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminAuth: {}, adminDb: {} }));
 vi.mock('@/lib/settings', () => ({ getSettings: async () => ({}) }));

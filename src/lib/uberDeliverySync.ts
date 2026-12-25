@@ -7,20 +7,21 @@
  * aparecem no site mesmo quando um webhook se perde ou atrasa.
  */
 
-import { adminDb } from '@/lib/firebase/admin';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { FieldValue } from 'firebase-admin/firestore';
-import { notifySeller } from '@/lib/push/notifySeller';
-import { notifyInApp } from '@/lib/push/notifyInApp';
-import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
+
 import { notifyCustomerDeliveryStatus } from '@/lib/email/deliveryStatusEmail';
-import { getSettings } from '@/lib/settings';
-import { geocodeCep } from '@/lib/shipping-pricing';
+import { adminDb } from '@/lib/firebase/admin';
+import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { notifyInApp } from '@/lib/push/notifyInApp';
+import { notifySeller } from '@/lib/push/notifySeller';
+import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { fetchRoute, type RoutePoint } from '@/lib/routing';
+import { getSettings } from '@/lib/settings';
+import { recordShippingSpent } from '@/lib/shipping-ledger';
+import { geocodeCep } from '@/lib/shipping-pricing';
 import { uberGetDelivery, uberPincode, uberReturnId } from '@/lib/uber-direct';
 import { saveUberProof } from '@/lib/uberProof';
-import { recordShippingSpent } from '@/lib/shipping-ledger';
-import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 import { limparCorridaUber } from '@/lib/uberRideReset';
 import type { Order } from '@/types';
 
@@ -323,7 +324,7 @@ export async function applyUberStatus(
 
   const pushBuilder = PUSH_ON_STATUS.get(uberStatus);
   if (typeof pushBuilder === 'function') {
-    const items = (order.items ?? []) as { productName: string; quantity: number }[];
+    const items = (order.items ?? []) as Array<{ productName: string; quantity: number }>;
     const { title, body } = pushBuilder(summarizeOrderItems(items));
     // Best-effort, notifySeller nunca lança, só loga falha internamente.
     await notifySeller({
@@ -381,8 +382,9 @@ export function courierUpdate(
   const spot = text(courier?.unmarked_location_description, 200);
   if (spot) update['delivery.courierSpot'] = spot;
   const rating = Number(courier?.rating);
-  if (Number.isFinite(rating) && rating > 0 && rating <= 5)
+  if (Number.isFinite(rating) && rating > 0 && rating <= 5) {
     update['delivery.courierRating'] = Math.round(rating * 10) / 10;
+  }
   if (isCoord(location)) {
     update['delivery.courierLat'] = location.lat;
     update['delivery.courierLng'] = location.lng;
@@ -454,8 +456,9 @@ export async function syncUberDelivery(orderId: string): Promise<string | null> 
       pickupEta: d.pickup_eta,
       dropoffEta: d.dropoff_eta,
     });
-    if (d.tracking_url && d.tracking_url !== order.delivery?.trackingUrl)
+    if (d.tracking_url && d.tracking_url !== order.delivery?.trackingUrl) {
       update['delivery.trackingUrl'] = d.tracking_url;
+    }
     const pin = uberPincode(d);
     if (pin && pin !== order.delivery?.pin) update['delivery.pin'] = pin;
     // Pinos da loja e do cliente exatamente onde a Uber vai coletar e entregar.
@@ -493,13 +496,15 @@ export interface UberRefund {
   uberCents: number;
   /** O que fica por conta da loja devolver ao cliente, em centavos. */
   partnerCents: number;
-  reasons: { reason: string; faultOf?: string; items: string[] }[];
+  reasons: Array<{ reason: string; faultOf?: string; items: string[] }>;
 }
 
 export function parseUberRefund(data: Record<string, unknown> | undefined): UberRefund | null {
   const id = typeof data?.id === 'string' ? data.id.slice(0, 80) : '';
   if (!id) return null;
-  const rows = Array.isArray(data?.refund_order_items) ? (data.refund_order_items as Record<string, unknown>[]) : [];
+  const rows = Array.isArray(data?.refund_order_items)
+    ? (data.refund_order_items as Array<Record<string, unknown>>)
+    : [];
   return {
     id,
     at: typeof data?.created_at === 'string' ? data.created_at.slice(0, 40) : new Date().toISOString(),
@@ -509,7 +514,7 @@ export function parseUberRefund(data: Record<string, unknown> | undefined): Uber
     reasons: rows.slice(0, 20).map(r => ({
       reason: text(r?.reason, 60) ?? 'desconhecido',
       ...(text(r?.party_at_fault, 30) ? { faultOf: text(r?.party_at_fault, 30) } : {}),
-      items: (Array.isArray(r?.refund_items) ? (r.refund_items as { name?: unknown; quantity?: unknown }[]) : [])
+      items: (Array.isArray(r?.refund_items) ? (r.refund_items as Array<{ name?: unknown; quantity?: unknown }>) : [])
         .slice(0, 20)
         .map(i => `${cents(i?.quantity) || 1}x ${text(i?.name, 80) ?? 'item'}`),
     })),
@@ -537,8 +542,9 @@ export async function recordUberRefund(orderRef: DocRef, data: Record<string, un
       (comCustosInternos(order.delivery as Order['delivery'] | undefined, saved).uberRefunds ?? []).some(
         r => r.id === refund.id,
       )
-    )
+    ) {
       return false;
+    }
     tx.set(custos, { uberRefunds: [...(saved?.uberRefunds ?? []), refund].slice(-10) }, { merge: true });
     return true;
   });
@@ -582,7 +588,7 @@ export async function markCourierImminent(orderRef: DocRef, deliveryId: string, 
   });
   if (!order) return false;
   if (field === 'pickupImminentAt') {
-    const items = summarizeOrderItems((order.items ?? []) as { productName: string; quantity: number }[]);
+    const items = summarizeOrderItems((order.items ?? []) as Array<{ productName: string; quantity: number }>);
     const title = 'Motoboy chegando na loja 🛵';
     const body = `Falta 1 minuto. Deixa pronto: ${items}`;
     await notifySeller({
@@ -629,8 +635,9 @@ export async function applyUberReturnStatus(
         note: RETURN_NOTE[uberStatus],
       }),
     };
-    if (trackingUrl && /^https:\/\//.test(trackingUrl))
+    if (trackingUrl && /^https:\/\//.test(trackingUrl)) {
       update['delivery.uberReturn.trackingUrl'] = trackingUrl.slice(0, 300);
+    }
     if (uberStatus === 'delivered') update['delivery.uberReturn.deliveredAt'] = new Date().toISOString();
     tx.update(orderRef, update);
     return cur;
@@ -638,7 +645,7 @@ export async function applyUberReturnStatus(
   if (!order) return false;
 
   if (uberStatus === 'delivered' || uberStatus === 'canceled') {
-    const items = summarizeOrderItems((order.items ?? []) as { productName: string; quantity: number }[]);
+    const items = summarizeOrderItems((order.items ?? []) as Array<{ productName: string; quantity: number }>);
     const title = uberStatus === 'delivered' ? 'Pacote voltou para a loja 📦' : 'Volta do pacote cancelada ⚠️';
     const body =
       uberStatus === 'delivered'
@@ -714,8 +721,9 @@ export async function reconcileUberFees(orderRef: DocRef): Promise<void> {
       if (
         'uberReturnFees' in update &&
         (cur.uberReturn?.id !== ret?.id || typeof cur.uberReturn?.feeCents === 'number')
-      )
+      ) {
         return false;
+      }
       // Custos ficam fora do pedido, que o cliente lê (lib/orders/custosInternos.ts).
       tx.set(custos, update, { merge: true });
       return true;

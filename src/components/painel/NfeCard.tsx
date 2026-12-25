@@ -1,13 +1,14 @@
 'use client';
-import { useState } from 'react';
 import Link from 'next/link';
-import type { Order } from '@/types';
-import type { NfeRecord, NfeStatus } from '@/lib/nfe/types';
+import { useState } from 'react';
+
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconReceipt } from '@/components/ui/Icon';
+import { callApi } from '@/lib/callApi';
 import type { NfeEnvironment } from '@/lib/nfe/config';
 import { nfeDocUrl } from '@/lib/nfe/links';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { callApi } from '@/lib/callApi';
-import { IconReceipt } from '@/components/ui/Icon';
+import type { NfeRecord, NfeStatus } from '@/lib/nfe/types';
+import type { Order } from '@/types';
 
 const STATUS_LABEL: Record<NfeStatus, string> = {
   processando: 'Enviando à SEFAZ',

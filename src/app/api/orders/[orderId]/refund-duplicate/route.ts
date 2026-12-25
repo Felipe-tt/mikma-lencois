@@ -1,14 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
+
+import { refundCharge } from '@/lib/abacatepayApi';
+import { invalidDocId, isDocId } from '@/lib/docId';
+import { notifyDuplicateRefunded } from '@/lib/email/cancelledEmail';
+import { logErroPagamento } from '@/lib/erroPagamento';
 import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
-import { refundCharge } from '@/lib/abacatepayApi';
 import { staffName } from '@/lib/staffName';
-import { notifyDuplicateRefunded } from '@/lib/email/cancelledEmail';
-import { invalidDocId, isDocId } from '@/lib/docId';
-import { logErroPagamento } from '@/lib/erroPagamento';
 
 const bodySchema = z.object({ chargeId: z.string().regex(/^[\w-]{1,100}$/) });
 
@@ -44,10 +46,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       duplicateRefundClaims?: Record<string, number>;
       abacateSandbox?: boolean;
     };
-    if (!(p.duplicateTxIds ?? []).includes(chargeId))
+    if (!(p.duplicateTxIds ?? []).includes(chargeId)) {
       return { error: 'Essa cobrança não é uma cobrança em dobro deste pedido.', status: 400 } as const;
-    if ((p.duplicateRefundedTxIds ?? []).includes(chargeId))
+    }
+    if ((p.duplicateRefundedTxIds ?? []).includes(chargeId)) {
       return { error: 'Essa cobrança já foi estornada.', status: 409 } as const;
+    }
     if (Date.now() - (p.duplicateRefundClaims?.[chargeId] ?? 0) < 5 * 60_000) {
       return { error: 'Já existe um estorno em andamento para essa cobrança.', status: 409 } as const;
     }

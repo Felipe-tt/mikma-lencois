@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { isValidCartQuantity } from './security';
-import { isValidCart, MAX_CART_LINES } from './security';
+
+import { isValidCartQuantity, isValidCart, MAX_CART_LINES } from './security';
 
 describe('isValidCartQuantity', () => {
   it('aceita inteiros positivos dentro do limite', () => {

@@ -2,9 +2,13 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 
-type SelectOption = { value: string; label: string; disabled?: boolean };
+interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
 
-type Props = {
+interface Props {
   value: string;
   onChange: (value: string) => void;
   options: SelectOption[];
@@ -25,7 +29,7 @@ type Props = {
    * "Ordenar", onde "Mais recentes" quebrava em duas linhas.
    */
   fitContentEnd?: boolean;
-};
+}
 
 /**
  * Dropdown com estilo próprio do site (mesmos tokens de cor/borda dos inputs),

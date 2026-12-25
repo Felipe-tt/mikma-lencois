@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { withdrawalBlockReason } from './withdrawal';
+
 import { customerCancelReason, customerTimeline } from './customerTimeline';
+import { withdrawalBlockReason } from './withdrawal';
 
 describe('desistir da compra pelo site', () => {
   it('vale para pedido pago que ainda não chegou', () => {

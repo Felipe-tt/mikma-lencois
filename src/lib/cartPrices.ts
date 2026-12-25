@@ -21,8 +21,9 @@ export function withCurrentPrices(
   const next = items.map(item => {
     const price = prices.get(item.productId);
     if (price === undefined || !Number.isInteger(price) || price <= 0 || price === item.unitPrice) return item;
-    if (!changes.some(c => c.productName === item.productName))
+    if (!changes.some(c => c.productName === item.productName)) {
       changes.push({ productName: item.productName, from: item.unitPrice, to: price });
+    }
     return { ...item, unitPrice: price };
   });
   return changes.length ? { items: next, changes } : null;
@@ -35,7 +36,7 @@ export function withCurrentPrices(
  * "Montar junto" (a cada 45 s por pessoa no link), e cada mudança lia de
  * novo todos os produtos no Firestore.
  */
-export function cartProductKey(items: Pick<CartItem, 'productId'>[]): string {
+export function cartProductKey(items: Array<Pick<CartItem, 'productId'>>): string {
   return Array.from(new Set(items.map(i => i.productId)))
     .sort()
     .join(',');

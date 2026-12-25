@@ -48,7 +48,7 @@ function focusables(panel: HTMLElement) {
   return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(el => el.getClientRects().length > 0);
 }
 
-type BehaviorOptions = {
+interface BehaviorOptions {
   /** Overlay aberto (trava scroll, escuta teclado, prende foco). */
   active: boolean;
   onClose: () => void;
@@ -57,7 +57,7 @@ type BehaviorOptions = {
   initialFocusRef?: RefObject<HTMLElement | null>;
   /** false: Esc não fecha (ex.: alert sem botão de cancelar). */
   dismissible?: boolean;
-};
+}
 
 /** Trava de scroll, Esc e foco, sem cuidar de montar/desmontar. */
 export function useOverlayBehavior({

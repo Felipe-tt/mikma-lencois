@@ -1,4 +1,5 @@
 import { NextResponse, connection } from 'next/server';
+
 import { getSettings } from '@/lib/settings';
 
 // Chave pública (pk_) do abacatepay.js, do mesmo ambiente da chave de API

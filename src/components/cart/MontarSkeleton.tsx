@@ -1,4 +1,5 @@
 import Image from 'next/image';
+
 import { Skeleton } from '@/components/ui/Skeleton';
 
 /** Mesmo desenho da tela do "Montar junto" (cabeçalho, catálogo e carrinho) enquanto ela abre. */

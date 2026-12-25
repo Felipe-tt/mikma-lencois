@@ -45,11 +45,12 @@ function finish(ok, detail) {
   say('');
   say(ok ? '## Tudo certo: token, preço e prazo do contrato' : `## Falhou: ${detail}`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, out.join('\n') + '\n');
-  if (process.env.GITHUB_OUTPUT)
+  if (process.env.GITHUB_OUTPUT) {
     appendFileSync(
       process.env.GITHUB_OUTPUT,
       `verdict=${ok ? 'ok' : 'fail'}\ndetail=${String(detail).replace(/\s+/g, ' ')}\n`,
     );
+  }
   process.exit(ok ? 0 : 1);
 }
 

@@ -1,17 +1,21 @@
 'use client';
-import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+
+import { callApi } from '@/lib/callApi';
+import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
+import { estimatedDate } from '@/lib/deliveryDate';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
-import { maskCep, onlyDigits } from '@/lib/masks';
 import { maskInput } from '@/lib/maskInput';
-import { formatCurrency } from '@/lib/utils/format';
-import { estimatedDate } from '@/lib/deliveryDate';
+import { maskCep, onlyDigits } from '@/lib/masks';
 import type { ShippingOption } from '@/lib/shipping-pricing';
-import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
-import { callApi } from '@/lib/callApi';
+import { formatCurrency } from '@/lib/utils/format';
 
-type Quote = { option: ShippingOption | null; pickup: boolean };
+interface Quote {
+  option: ShippingOption | null;
+  pickup: boolean;
+}
 
 const when = (o: ShippingOption) =>
   o.whenLabel ?? (o.estimatedDays === 0 ? 'Chega hoje' : `Chega até ${estimatedDate(o.estimatedDays)}`);

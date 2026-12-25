@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+import { resetCorreiosToken } from './correiosContrato';
 import {
   deliveredAt,
   expectedDelivery,
@@ -8,7 +10,6 @@ import {
   trackObjects,
   type SroObjeto,
 } from './correiosRastro';
-import { resetCorreiosToken } from './correiosContrato';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

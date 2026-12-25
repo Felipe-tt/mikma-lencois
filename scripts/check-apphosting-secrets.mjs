@@ -1,8 +1,9 @@
 // Confere, sem ler o valor de nenhum secret, se cada secret do
 // apphosting.yaml existe no Secret Manager, tem versão ativa e as
 // permissões que o App Hosting precisa. Uso: node scripts/check-apphosting-secrets.mjs <apphosting.yaml>
-import { readFileSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { readFileSync, appendFileSync } from 'node:fs';
+
 import { secretNames, missingBindings } from './lib/apphosting-secrets.mjs';
 
 const file = process.argv[2] ?? 'apphosting.yaml';

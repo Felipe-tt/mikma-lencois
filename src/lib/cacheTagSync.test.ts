@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+
 import { createSyncedCacheHandler, FIRST_SYNC_WINDOW_MS } from './cacheTagSync.mjs';
 
 function setup(remote: Record<string, number> = {}, opts: { failRead?: boolean; slowRead?: boolean } = {}) {

@@ -7,14 +7,17 @@ vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DELETE 
 const { runRetention, orderCutoffIso, cutoffIso, nfeCutoffIso } = await import('./retention');
 
 type Doc = Record<string, unknown>;
-type Ref = { id: string; delete: () => Promise<void> };
+interface Ref {
+  id: string;
+  delete: () => Promise<void>;
+}
 interface FakeQuery {
   where: (f: string, op: string, v: unknown) => FakeQuery;
   orderBy: (f: string) => FakeQuery;
   select: (...f: string[]) => FakeQuery;
   limit: (n: number) => FakeQuery;
   get: () => Promise<{
-    docs: { id: string; ref: Ref; get: (k: string) => unknown; data: () => Doc }[];
+    docs: Array<{ id: string; ref: Ref; get: (k: string) => unknown; data: () => Doc }>;
     size: number;
     empty: boolean;
   }>;
@@ -53,7 +56,7 @@ function fakeDb(data: Record<string, Record<string, Doc>>) {
   });
   const query = (
     col: string,
-    filters: [string, string, unknown][] = [],
+    filters: Array<[string, string, unknown]> = [],
     order?: string,
     lim = Infinity,
     group = false,
@@ -80,10 +83,11 @@ function fakeDb(data: Record<string, Record<string, Doc>>) {
                   : false;
         }),
       );
-      if (order)
+      if (order) {
         rows = rows
           .filter(([, , d]) => d[order] !== undefined)
           .sort(([, , a], [, , b]) => String(a[order]).localeCompare(String(b[order])));
+      }
       const docs = rows
         .slice(0, lim)
         .map(([path, id, d]) => ({ id, ref: ref(path, id), get: (k: string) => d[k], data: () => d }));
@@ -133,12 +137,12 @@ function fakeFiles() {
 }
 
 function fakeAuth(
-  users: {
+  users: Array<{
     uid: string;
     email?: string;
     providerData: unknown[];
     metadata: { creationTime: string; lastSignInTime?: string };
-  }[],
+  }>,
 ) {
   const deleted: string[] = [];
   return {

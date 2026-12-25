@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+
 import { adminStorage } from '@/lib/firebase/admin';
 
 /** Arquivos do Storage que as limpezas apagam (o real aqui; um falso nos testes). */

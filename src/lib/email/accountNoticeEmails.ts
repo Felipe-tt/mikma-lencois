@@ -10,7 +10,11 @@ import {
 } from '@/lib/email/layout';
 import { escapeHtml } from '@/lib/html';
 
-type Mail = { subject: string; html: string; text: string };
+interface Mail {
+  subject: string;
+  html: string;
+  text: string;
+}
 
 const brasilia = (d: Date) =>
   `${d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })} (horário de Brasília)`;

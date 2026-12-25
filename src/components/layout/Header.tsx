@@ -1,24 +1,25 @@
 'use client';
-import { useWhatsApp, WhatsAppIcon } from '@/components/contact/WhatsApp';
-import { startNavigation } from '@/components/ui/NavigationProgress';
-import { whatsappWithText } from '@/lib/whatsapp';
-import { WithPathname } from '@/components/ui/Pathname';
-import { useState, useEffect, useRef } from 'react';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { useCartCount } from '@/lib/hooks/useCartCount';
-import { useCartTotal } from '@/lib/hooks/useCartTotal';
 import { useRouter } from 'next/navigation';
-import { NavLink } from '@/components/ui/NavLink';
-import { formatCurrency } from '@/lib/utils/format';
-import { ThemeToggle } from '@/components/ThemeToggle';
+import { useState, useEffect, useRef } from 'react';
+
 import { BrandLogo } from '@/components/BrandLogo';
-import { useOverlay } from '@/lib/hooks/useOverlay';
+import { LinhaDeLuzes } from '@/components/christmas/NatalDecor';
+import { useWhatsApp, WhatsAppIcon } from '@/components/contact/WhatsApp';
 import { SearchSuggestions } from '@/components/layout/SearchSuggestions';
-import { CATEGORIES } from '@/lib/productOptions';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { startNavigation } from '@/components/ui/NavigationProgress';
+import { NavLink } from '@/components/ui/NavLink';
+import { WithPathname } from '@/components/ui/Pathname';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { christmasCountdownText } from '@/lib/christmas';
-import { LinhaDeLuzes } from '@/components/christmas/NatalDecor';
+import { useCartCount } from '@/lib/hooks/useCartCount';
+import { useCartTotal } from '@/lib/hooks/useCartTotal';
 import { useNow } from '@/lib/hooks/useClientOnly';
+import { useOverlay } from '@/lib/hooks/useOverlay';
+import { CATEGORIES } from '@/lib/productOptions';
+import { formatCurrency } from '@/lib/utils/format';
+import { whatsappWithText } from '@/lib/whatsapp';
 
 interface Props {
   topbarText?: string;

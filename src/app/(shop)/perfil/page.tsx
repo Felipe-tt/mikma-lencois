@@ -1,30 +1,30 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { BackLink } from '@/components/ui/BackLink';
-
-import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { deleteField, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
-import { auth } from '@/lib/firebase/client';
-import { db } from '@/lib/firebase/db';
-import { fetchMyPii, saveMyPii } from '@/lib/piiClient';
+import { deleteField, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+
+import { PasskeyManager } from '@/components/auth/PasskeyManager';
+import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
+import { BackLink } from '@/components/ui/BackLink';
+import { BusyLabel } from '@/components/ui/BusyLabel';
+import { Select } from '@/components/ui/Select';
+import { PerfilSkeleton } from '@/components/ui/Skeleton';
+import { EMPTY_ADDRESS, toAddress, streetLine } from '@/lib/address';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { PerfilSkeleton } from '@/components/ui/Skeleton';
-import { PasskeyManager } from '@/components/auth/PasskeyManager';
-import { getRecaptchaToken } from '@/lib/recaptcha-client';
-import type { Address } from '@/types';
-import { Select } from '@/components/ui/Select';
-import { EMPTY_ADDRESS, toAddress, streetLine } from '@/lib/address';
-import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCep, isValidPhone, BR_STATES } from '@/lib/masks';
-import { fetchViaCep } from '@/lib/viaCep';
-import { downloadBlob } from '@/lib/download';
 import { callApi } from '@/lib/callApi';
+import { downloadBlob } from '@/lib/download';
+import { auth } from '@/lib/firebase/client';
+import { db } from '@/lib/firebase/db';
 import { maskInput } from '@/lib/maskInput';
-import { BusyLabel } from '@/components/ui/BusyLabel';
+import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCep, isValidPhone, BR_STATES } from '@/lib/masks';
+import { fetchMyPii, saveMyPii } from '@/lib/piiClient';
+import { getRecaptchaToken } from '@/lib/recaptcha-client';
 import { useFlash } from '@/lib/useFlash';
-import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
+import { userMessage } from '@/lib/userMessage';
+import { fetchViaCep } from '@/lib/viaCep';
+import type { Address } from '@/types';
 
 export default function PerfilPage() {
   const { user, userData, loading, logout } = useAuth();

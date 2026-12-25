@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+
 import { useOverlay } from '@/lib/hooks/useOverlay';
 
 interface Props {
@@ -15,7 +16,7 @@ interface Props {
 
 type Viewport = 'desktop' | 'mobile';
 
-const VIEWPORTS: { id: Viewport; label: string; icon: React.ReactNode }[] = [
+const VIEWPORTS: Array<{ id: Viewport; label: string; icon: React.ReactNode }> = [
   {
     id: 'desktop',
     label: 'Desktop',

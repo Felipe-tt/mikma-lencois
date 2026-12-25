@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import {
   DEFAULT_BUSINESS_HOURS,
   addDays,
@@ -58,9 +59,10 @@ describe('nextDispatchWindow', () => {
 describe('horário de fim de ano', () => {
   // Igual ao cartaz da loja: sábados 5, 12 e 19 das 8h30 às 12h30 e férias
   // de 21/12 a 03/01, voltando dia 04/01.
-  const days: Record<string, { closed: boolean; ranges: { open: string; close: string }[] }> = {};
-  for (const d of ['2026-12-05', '2026-12-12', '2026-12-19'])
+  const days: Record<string, { closed: boolean; ranges: Array<{ open: string; close: string }> }> = {};
+  for (const d of ['2026-12-05', '2026-12-12', '2026-12-19']) {
     days[d] = { closed: false, ranges: [{ open: '08:30', close: '12:30' }] };
+  }
   for (let d = '2026-12-21'; d <= '2027-01-03'; d = addDays(d, 1)) days[d] = { closed: true, ranges: [] };
   const json = JSON.stringify({ on: true, title: '', note: '', days });
   const hours = parseBusinessHours(JSON.stringify(DEFAULT_BUSINESS_HOURS), json);

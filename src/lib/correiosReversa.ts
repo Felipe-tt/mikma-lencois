@@ -9,8 +9,8 @@
  * remetente é o cliente (nome, CPF, e-mail e endereço) e o destinatário é
  * a loja. A resposta traz `codigoObjeto` e `emailLogisticaReversaEnviado`.
  */
-import { packageFor } from '@/lib/shipping-pricing';
 import { cut, declaracaoItens, digits, endereco, phoneFields, type Remetente } from '@/lib/correiosPrepostagem';
+import { packageFor } from '@/lib/shipping-pricing';
 import type { Address, Order, ReturnRequest } from '@/types';
 
 export const SERVICO_REVERSO = '03301'; // PAC reverso
@@ -42,13 +42,16 @@ export function reversaProblems(cliente: ClienteReversa, loja: Remetente): strin
   const p: string[] = [];
   if (cut(cliente.nome, 50).length < 3) p.push('Falta o nome do cliente.');
   if (digits(cliente.cpf).length !== 11) p.push('Falta o CPF do cliente (os Correios exigem na devolução).');
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cliente.email))
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cliente.email)) {
     p.push('Falta o e-mail do cliente (é para onde os Correios mandam o código).');
+  }
   const a = cliente.endereco;
-  if (!a || digits(a.cep).length !== 8 || !a.street || !a.neighborhood || !a.city || !a.state)
+  if (!a || digits(a.cep).length !== 8 || !a.street || !a.neighborhood || !a.city || !a.state) {
     p.push('O endereço do cliente no pedido está incompleto.');
-  if (digits(loja.cnpj).length !== 14 || digits(loja.endereco.cep).length !== 8 || !loja.endereco.street)
+  }
+  if (digits(loja.cnpj).length !== 14 || digits(loja.endereco.cep).length !== 8 || !loja.endereco.street) {
     p.push('Faltam o CNPJ ou o endereço da loja (Configurações > Loja).');
+  }
   return p;
 }
 

@@ -1,5 +1,6 @@
-import { adminDb } from '@/lib/firebase/admin';
 import { revalidateTag } from 'next/cache';
+
+import { adminDb } from '@/lib/firebase/admin';
 
 /** Pago e ainda não entregue: a loja precisa do telefone e do endereço. */
 const ORDER_IN_PROGRESS = ['paid', 'preparing', 'shipped'];

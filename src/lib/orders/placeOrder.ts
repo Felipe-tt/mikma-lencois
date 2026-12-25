@@ -1,16 +1,12 @@
-import { NextResponse } from 'next/server';
-import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 import type { DecodedIdToken } from 'firebase-admin/auth';
-import { adminDb } from '@/lib/firebase/admin';
-import { isValidCart } from '@/lib/security';
-import { guestUnitsBlock } from '@/lib/guestGuard';
-import { sanitizeSwaps, type ProductLookup } from '@/lib/fronhaSwap';
-import { expandStockLines } from '@/lib/orderStockLines';
+import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
+import { NextResponse } from 'next/server';
+
 import { StockError } from '@/lib/errors';
+import { adminDb } from '@/lib/firebase/admin';
+import { sanitizeSwaps, type ProductLookup } from '@/lib/fronhaSwap';
+import { guestUnitsBlock } from '@/lib/guestGuard';
 import { computeProductsCents, validateCoupon } from '@/lib/orderPricing';
-import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
-import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
-import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import {
   CPF_KEY_PREFIX,
   ORDER_CPF_FIELD,
@@ -18,12 +14,17 @@ import {
   couponCustomerUsage,
   customerCouponKeys,
 } from '@/lib/orders/couponUsage';
-import type { getSettings } from '@/lib/settings';
-import type { Coupon, ProductVariant } from '@/types';
-import { revalidarEstoque } from '@/lib/revalidarEstoque';
 import { custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { RESERVED_UNITS_CODE, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
+import { expandStockLines } from '@/lib/orderStockLines';
+import { revalidarEstoque } from '@/lib/revalidarEstoque';
+import { isValidCart } from '@/lib/security';
+import type { getSettings } from '@/lib/settings';
+import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
+import type { Coupon, ProductVariant } from '@/types';
 
 /*
  * Passos comuns a create-pix e create-checkout: carrinho conferido no
@@ -34,14 +35,14 @@ import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
 
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 
-type CartLine = {
+interface CartLine {
   sku: string;
   productId: string;
   quantity: number;
   note?: string;
   swapSku?: string;
   swapQtyPerUnit?: number;
-};
+}
 export type VerifiedItem = CartLine & {
   unitPrice: number;
   productName: string;
@@ -49,7 +50,7 @@ export type VerifiedItem = CartLine & {
   image?: string;
   swapImage?: string;
 };
-type ProductInfo = {
+interface ProductInfo {
   price: number;
   name: string;
   weightKg?: number;
@@ -60,7 +61,7 @@ type ProductInfo = {
   colorName?: string;
   variants: ProductVariant[];
   image?: string;
-};
+}
 
 /** Variação do produto que o SKU (productId_variantId) aponta, se ainda existe. */
 function variantOf(prod: ProductInfo | undefined, productId: string, sku: string): ProductVariant | undefined {
@@ -69,7 +70,7 @@ function variantOf(prod: ProductInfo | undefined, productId: string, sku: string
   return prod.variants.find(v => v?.id === variantId);
 }
 
-export type VerifiedCart = {
+export interface VerifiedCart {
   /** Itens com troca de fronha já conferida (base das linhas de estoque). */
   sanitizedItems: CartLine[];
   verifiedItems: VerifiedItem[];
@@ -78,7 +79,7 @@ export type VerifiedCart = {
   totalWeightKg: number;
   /** Código do cupom gravado no carrinho, se tiver formato válido. */
   cartCouponCode: string | null;
-};
+}
 
 const conflict = (error: string) => NextResponse.json({ error }, { status: 409 });
 
@@ -239,13 +240,13 @@ export async function loadVerifiedCart(
  * couponKeys: CPF do cliente (HMAC) que soma o uso, ver customerCouponKeys.
  * needsCpf: cupom limitado por cliente sem CPF no perfil (o pedido para).
  */
-export type CouponQuote = {
+export interface CouponQuote {
   couponDiscountCents: number;
   couponCode: string | null;
   couponPaidBefore: boolean;
   couponKeys?: string[];
   needsCpf?: true;
-};
+}
 
 /** Cupom de primeira compra ou com limite por cliente: conta pelo CPF. */
 export const couponLimitedPerCustomer = (c: Pick<Coupon, 'firstPurchaseOnly' | 'maxUsesPerCustomer'>) =>
@@ -291,10 +292,10 @@ export async function quoteCartCoupon(code: string | null, uid: string, products
 }
 
 type ShippingResult = Awaited<ReturnType<typeof computeShippingOptions>>;
-export type ChosenShipping = {
+export interface ChosenShipping {
   matchedShipping: ShippingResult['options'][number];
   uberSandbox: ShippingResult['uberSandbox'];
-};
+}
 
 /**
  * Frete recalculado do zero (mesma conta de /api/shipping/quote). Do
@@ -507,10 +508,11 @@ export async function reserveStockAndCreateOrder(opts: {
       }
       invSnaps.forEach((snap, i) => {
         // Apagado entre a primeira leitura e a transação.
-        if (!snap.exists)
+        if (!snap.exists) {
           throw new StockError(
             `"${nameOf(i) ?? 'Um item'}" nesta opção não está mais disponível. Remova do carrinho e tente novamente.`,
           );
+        }
         const inv = snap.data()!;
         const available = (inv.quantity ?? 0) - (inv.reserved ?? 0);
         if (available < stockLines[i].quantity) {
@@ -532,8 +534,9 @@ export async function reserveStockAndCreateOrder(opts: {
     });
   } catch (err) {
     if (err instanceof StockError) return conflict(err.message);
-    if (err instanceof ReservedUnitsError)
+    if (err instanceof ReservedUnitsError) {
       return NextResponse.json({ error: err.message, code: RESERVED_UNITS_CODE }, { status: 409 });
+    }
     throw err;
   }
   revalidarEstoque(stockLines.map(l => l.productId));

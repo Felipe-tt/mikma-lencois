@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 
+import { tooManyWaitMinutes } from './security';
+
 const retry = vi.hoisted(() => ({ ms: 0 }));
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => retry.ms }));
-
-import { tooManyWaitMinutes } from './security';
 
 describe('tooManyWaitMinutes', () => {
   it('arredonda os minutos para cima e manda o Retry-After em segundos', async () => {

@@ -1,5 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
 
 const receivingGet = vi.fn();
 const notifySeller = vi.fn(async (..._a: unknown[]) => {});
@@ -18,8 +21,6 @@ vi.mock('@/lib/email/inboundAttachments', () => ({ saveInboundAttachments: async
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60 }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller }));
 
-import { paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
 const { POST } = await import('./route');
 
 const CONV = 'conversations/ana@example.com';

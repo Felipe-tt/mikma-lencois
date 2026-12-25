@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { accountDeletedEmail, passwordChangedEmail } from './accountNoticeEmails';
 
 // 17/12/2026 02:30 UTC = 16/12 23:30 em Brasília.

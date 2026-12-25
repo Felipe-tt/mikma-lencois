@@ -14,6 +14,7 @@
  */
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, FieldPath, FieldValue } from 'firebase-admin/firestore';
+
 import { migrarProduto, semMudanca } from './lib/produtos-preco-interno.mjs';
 
 const aplicar = process.argv.includes('--aplicar');
@@ -38,8 +39,9 @@ async function migrar(ref) {
     if (!p.exists) return false;
     const m = migrarProduto(p.data(), i.exists ? i.data() : null);
     if (semMudanca(m)) return false;
-    if (m.interno.storePrice !== undefined)
+    if (m.interno.storePrice !== undefined) {
       tx.set(iRef, { storePrice: m.interno.storePrice, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    }
     if (m.apagar) tx.update(ref, { storePrice: FieldValue.delete() });
     return true;
   });

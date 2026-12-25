@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { onIdTokenChanged } from 'firebase/auth';
-import { auth } from '@/lib/firebase/client';
-import { useAuth } from '@/lib/auth/AuthContext';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+
 import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { StaffMfaGate } from '@/components/painel/StaffMfaGate';
-import { hasSecondFactor, usedFirebaseSecondFactor, type MfaClaims } from '@/lib/staffMfa';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
+import { auth } from '@/lib/firebase/client';
+import { hasSecondFactor, usedFirebaseSecondFactor, type MfaClaims } from '@/lib/staffMfa';
 
 export function PainelGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -46,8 +47,9 @@ export function PainelGuard({ children }: { children: React.ReactNode }) {
               () => true,
               () => false,
             ))
-          )
+          ) {
             return;
+          }
         }
         setSecondFactor(hasSecondFactor(claims));
       }),

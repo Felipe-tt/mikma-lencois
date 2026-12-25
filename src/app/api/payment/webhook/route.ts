@@ -1,27 +1,31 @@
-import { formatCurrency } from '@/lib/utils/format';
-import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
-import { verifyAbacateWebhook } from '@/lib/abacatepayWebhook';
-import { notifySeller } from '@/lib/push/notifySeller';
-import { adminDb } from '@/lib/firebase/admin';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { FieldValue } from 'firebase-admin/firestore';
-import { getClientIp, tooManyRequests } from '@/lib/security';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { verifyAbacateWebhook } from '@/lib/abacatepayWebhook';
+import { readBodyText } from '@/lib/body';
+import { notifyDuplicateRefunded, notifyOrderRefunded } from '@/lib/email/cancelledEmail';
+import { adminDb } from '@/lib/firebase/admin';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { expirePixOrder } from '@/lib/orders/expirePixOrder';
-import { notifyDuplicateRefunded, notifyOrderRefunded } from '@/lib/email/cancelledEmail';
-import { verifyChargePaid } from '@/lib/orders/verifyCharge';
-import { webhookSchema } from './schema';
-import { readBodyText } from '@/lib/body';
 import { isExtraCharge } from '@/lib/orders/extraCharge';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
+import { verifyChargePaid } from '@/lib/orders/verifyCharge';
+import { notifySeller } from '@/lib/push/notifySeller';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/security';
+import { formatCurrency } from '@/lib/utils/format';
+
+import { webhookSchema } from './schema';
 
 export async function POST(req: NextRequest) {
   // Defesa contra flood, a AbacatePay manda poucos eventos por transação
   // em operação normal; isso só protege contra abuso/DoS na URL pública.
   const ip = getClientIp(req);
-  if (!(await rateLimit(`payment-webhook-ip:${ip}`, 60, 60_000)))
+  if (!(await rateLimit(`payment-webhook-ip:${ip}`, 60, 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`payment-webhook-ip:${ip}`), 'Too many requests');
+  }
 
   // Limite antes da verificação (barato), já na leitura. 64 KB: eventos de
   // checkout trazem itens e cliente; os 8 KB de antes podiam recusar um
@@ -339,8 +343,9 @@ async function markOrderRefunded(orderId: string, chargeId: string, reason?: str
   // painel o pedido já fica "done" antes, então não sai e-mail em dobro.
   await notifyOrderRefunded(orderId, order, true);
   // Cancelado, ou estorno de devolução pedido pelo painel: nada de estranho.
-  if (order.status === 'cancelled' || (order.payment as { refundForReturn?: string } | undefined)?.refundForReturn)
+  if (order.status === 'cancelled' || (order.payment as { refundForReturn?: string } | undefined)?.refundForReturn) {
     return;
+  }
   const code = orderId.slice(-8).toUpperCase();
   await adminDb
     .collection('notifications')

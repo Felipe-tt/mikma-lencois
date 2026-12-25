@@ -1,5 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+import { resetCorreiosToken } from './correiosContrato';
+import { chooseShipping, type VerifiedCart } from './orders/placeOrder';
+import { computeShippingOptions } from './shipping-pricing';
+import {
+  resetShippingQuoteCache,
+  shippingQuoteCacheStats,
+  cachedCarrierQuote,
+  shippingQuoteKey,
+} from './shippingQuoteCache';
+import type { StoreSettings } from './store-settings';
+
 /**
  * Cache das cotações das transportadoras, com Redis falso e fetch falso.
  * O que importa: a mesma cotação não chama a transportadora de novo, mas
@@ -48,17 +59,6 @@ vi.mock('@/lib/shipping-ledger', async orig => ({
   getShippingLedgerBalanceCents: async () => 100_000,
 }));
 
-import { computeShippingOptions } from './shipping-pricing';
-import { resetCorreiosToken } from './correiosContrato';
-import {
-  resetShippingQuoteCache,
-  shippingQuoteCacheStats,
-  cachedCarrierQuote,
-  shippingQuoteKey,
-} from './shippingQuoteCache';
-import { chooseShipping, type VerifiedCart } from './orders/placeOrder';
-import type { StoreSettings } from './store-settings';
-
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const settings = {
@@ -90,14 +90,16 @@ function stubFetch(local = false) {
     'fetch',
     vi.fn(async (input: string | URL) => {
       const url = String(input);
-      if (url.includes('viacep.com.br'))
+      if (url.includes('viacep.com.br')) {
         return local ? json({ logradouro: 'Rua X', localidade: 'Blumenau', uf: 'SC' }) : json({ erro: true });
+      }
       if (url.includes('nominatim')) return json([{ lat: '-26.88', lon: '-49.07' }]);
-      if (url.includes('/token/v1/autentica/cartaopostagem'))
+      if (url.includes('/token/v1/autentica/cartaopostagem')) {
         return json(
           { token: 't', expiraEm: '2099-01-01T10:00:00', cartaoPostagem: { contrato: '9912490489', dr: 68 } },
           201,
         );
+      }
       const m = url.match(/api\.correios\.com\.br\/(preco|prazo)\/v1\/nacional\/(\d{5})/);
       if (m) {
         if (m[1] === 'preco') calls.correios++;
@@ -160,8 +162,9 @@ describe('cache das cotações das transportadoras', () => {
       expect(ex).toBe(6 * 3600);
       expect(key).toMatch(/^frete:v1:(correios|melhorenvio):prod:[0-9a-f]{64}$/);
       expect(key).not.toContain('01310100');
-      for (const o of JSON.parse(value as string))
+      for (const o of JSON.parse(value as string)) {
         expect(Object.keys(o).sort()).toEqual(expect.arrayContaining(['carrier', 'priceCents', 'estimatedDays']));
+      }
       expect(value).not.toContain('realPriceCents');
     }
   });
@@ -260,10 +263,11 @@ describe('cache das cotações das transportadoras', () => {
   it('Redis com lixo na chave: ignora e cota de novo', async () => {
     await quote();
     await sleep(0);
-    for (const k of fake.store.keys())
+    for (const k of fake.store.keys()) {
       fake.store.set(k, {
         value: JSON.stringify([{ carrier: 'correios_pac', label: 'x', priceCents: -1, estimatedDays: 1 }]),
       });
+    }
     resetShippingQuoteCache();
     await quote();
     expect([calls.correios, calls.me]).toEqual([4, 2]);

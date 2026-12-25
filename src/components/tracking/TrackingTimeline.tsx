@@ -1,9 +1,10 @@
 'use client';
 
-import { userMessage } from '@/lib/userMessage';
 import { useEffect, useState, useCallback } from 'react';
+
 import type { TrackingResult } from '@/app/api/tracking/[code]/route';
 import { auth } from '@/lib/firebase/client';
+import { userMessage } from '@/lib/userMessage';
 
 interface Props {
   // Passa trackingCode para Correios (via Link&Track)
@@ -26,13 +27,14 @@ function StatusIcon({ status, active }: { status: string; active: boolean }) {
     'aria-hidden': true,
   };
 
-  if (s.includes('entregue') || s.includes('entrega efetuada'))
+  if (s.includes('entregue') || s.includes('entrega efetuada')) {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <polyline points="20 6 9 17 4 12" />
       </svg>
     );
-  if (s.includes('saiu para entrega') || s.includes('em rota'))
+  }
+  if (s.includes('saiu para entrega') || s.includes('em rota')) {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <rect x="1" y="3" width="15" height="13" />
@@ -41,7 +43,8 @@ function StatusIcon({ status, active }: { status: string; active: boolean }) {
         <circle cx="18.5" cy="18.5" r="2.5" />
       </svg>
     );
-  if (s.includes('postado') || s.includes('coletado'))
+  }
+  if (s.includes('postado') || s.includes('coletado')) {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
@@ -49,7 +52,8 @@ function StatusIcon({ status, active }: { status: string; active: boolean }) {
         <line x1="12" y1="22.08" x2="12" y2="12" />
       </svg>
     );
-  if (s.includes('triagem') || s.includes('encaminhado') || s.includes('transferência'))
+  }
+  if (s.includes('triagem') || s.includes('encaminhado') || s.includes('transferência')) {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <polyline points="23 4 23 10 17 10" />
@@ -57,21 +61,24 @@ function StatusIcon({ status, active }: { status: string; active: boolean }) {
         <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
       </svg>
     );
-  if (s.includes('chegou') || s.includes('recebido'))
+  }
+  if (s.includes('chegou') || s.includes('recebido')) {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
         <circle cx="12" cy="10" r="3" />
       </svg>
     );
-  if (s.includes('aguardando') || s.includes('etiqueta'))
+  }
+  if (s.includes('aguardando') || s.includes('etiqueta')) {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <circle cx="12" cy="12" r="10" />
         <polyline points="12 6 12 12 16 14" />
       </svg>
     );
-  if (s.includes('tentativa') || s.includes('não entregue') || s.includes('ausente'))
+  }
+  if (s.includes('tentativa') || s.includes('não entregue') || s.includes('ausente')) {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
@@ -79,13 +86,15 @@ function StatusIcon({ status, active }: { status: string; active: boolean }) {
         <line x1="12" y1="17" x2="12.01" y2="17" />
       </svg>
     );
-  if (s.includes('devolvido') || s.includes('devolução') || s.includes('cancelado'))
+  }
+  if (s.includes('devolvido') || s.includes('devolução') || s.includes('cancelado')) {
     return (
       <svg viewBox="0 0 24 24" className={cls} {...base}>
         <polyline points="9 14 4 9 9 4" />
         <path d="M20 20v-7a4 4 0 00-4-4H4" />
       </svg>
     );
+  }
   // default dot
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className={cls} fill={active ? 'white' : '#B09C8C'}>
@@ -104,8 +113,9 @@ function statusColor(status: string, isFirst: boolean): string {
     s.includes('ausente') ||
     s.includes('devolvido') ||
     s.includes('cancelado')
-  )
+  ) {
     return 'bg-amber-400';
+  }
   return 'bg-clay';
 }
 
@@ -147,15 +157,16 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
     fetch_();
   }, [fetch_]);
 
-  if (loading)
+  if (loading) {
     return (
       <div className="flex items-center gap-3 py-4">
         <div className="h-4 w-4 animate-spin rounded-full border-2 border-clay-l/30 border-t-clay-l" />
         <span className="text-[13px] text-faint">Buscando atualizações{carrierName ? ` da ${carrierName}` : ''}…</span>
       </div>
     );
+  }
 
-  if (error)
+  if (error) {
     return (
       <div className="flex flex-col gap-2 py-3">
         <p className="text-[13px] text-mid">{error}</p>
@@ -167,6 +178,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
         </button>
       </div>
     );
+  }
 
   // Se não tem eventos mas tem URL externa (ex: Jadlog), mostra link direto
   if (!result || result.events.length === 0) {

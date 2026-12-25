@@ -2,7 +2,7 @@
 // do prazo e o cartão com a página de pagamento já aberta. O checkout avisa
 // de ambos para não gerar outro pedido; "Meus pedidos" muda o texto.
 
-type PendingLike = {
+interface PendingLike {
   id: string;
   status: string;
   totalCents: number;
@@ -12,7 +12,7 @@ type PendingLike = {
     expiresAt?: unknown;
     checkoutUrl?: string;
   } | null;
-};
+}
 
 /** Vencimento do PIX: Timestamp do Firestore ou ISO (pedidos antigos). */
 export function pixExpiry(expiresAt: unknown): Date | null {
@@ -41,8 +41,15 @@ function safeCheckoutUrl(url: unknown): string | null {
   }
 }
 
-export type PendingPix = { id: string; totalCents: number };
-export type PendingCard = { id: string; totalCents: number; checkoutUrl: string };
+export interface PendingPix {
+  id: string;
+  totalCents: number;
+}
+export interface PendingCard {
+  id: string;
+  totalCents: number;
+  checkoutUrl: string;
+}
 
 /** O PIX e o cartão pendentes mais recentes (a lista vem da mais nova). */
 export function findPendingPayments(

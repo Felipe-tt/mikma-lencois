@@ -7,8 +7,8 @@
  *
  *   MERCHANT_ID=5900898574 MERCHANT_TOKEN=... [APLICAR=1] node scripts/merchant-frete.mjs
  */
-import { appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 
 const ID = process.env.MERCHANT_ID;
 const TOKEN = process.env.MERCHANT_TOKEN;

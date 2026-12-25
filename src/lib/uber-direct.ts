@@ -27,7 +27,12 @@ function apiBase(sandbox: boolean): string {
   return sandbox ? 'https://sandbox-api.uber.com/v1' : 'https://api.uber.com/v1';
 }
 
-type UberDirectCreds = { clientId?: string; clientSecret?: string; customerId?: string; webhookSecret?: string };
+interface UberDirectCreds {
+  clientId?: string;
+  clientSecret?: string;
+  customerId?: string;
+  webhookSecret?: string;
+}
 
 // Le do secret consolidado (UBER_DIRECT_CREDS / UBER_DIRECT_SANDBOX_CREDS,
 // 1 JSON por ambiente). As 8 vars separadas antigas (UBER_DIRECT_CLIENT_ID
@@ -300,12 +305,13 @@ export function uberDropoffRules(
   const signature = !!s.uberSignatureRequired;
   const verification: UberDropoffVerificationRequest = {};
   if (s.uberPictureRequired) verification.picture = true;
-  if (signature)
+  if (signature) {
     verification.signature_requirement = {
       enabled: true,
       collect_signer_name: true,
       collect_signer_relationship: false,
     };
+  }
   if (pin) verification.pincode = { enabled: true };
   const leave = s.uberUndeliverableAction === 'leave_at_door' && !pin && !signature;
   return {
@@ -464,7 +470,7 @@ export async function uberCreateDelivery(params: UberCreateParams, sandbox: bool
   return toCreateResult(await res.json());
 }
 
-type UberDeliveryJson = {
+interface UberDeliveryJson {
   id: string;
   tracking_url?: string;
   fee?: number;
@@ -473,7 +479,7 @@ type UberDeliveryJson = {
   dropoff_eta?: string;
   external_id?: string;
   dropoff?: { verification_requirements?: { pincode?: { value?: unknown } } };
-};
+}
 
 function toCreateResult(data: UberDeliveryJson): UberCreateResult {
   return {
@@ -515,7 +521,10 @@ async function findDeliveryByExternalId(
   return null;
 }
 
-type LatLng = { lat?: number; lng?: number };
+interface LatLng {
+  lat?: number;
+  lng?: number;
+}
 
 /** Corrida como a Uber devolve em GET /deliveries/{id} (só o que usamos). */
 interface UberDelivery {
@@ -524,7 +533,7 @@ interface UberDelivery {
   /** Custo da corrida em centavos (o valor final, depois de concluída). */
   fee?: number;
   /** Corrida de volta criada quando ninguém recebe (doc: related_deliveries). */
-  related_deliveries?: { id?: string; relationship?: string }[] | null;
+  related_deliveries?: Array<{ id?: string; relationship?: string }> | null;
   tracking_url?: string;
   pickup_eta?: string;
   dropoff_eta?: string;
@@ -551,7 +560,10 @@ interface UberDelivery {
   };
 }
 
-type UberImage = { image_url?: string; signer_name?: string };
+interface UberImage {
+  image_url?: string;
+  signer_name?: string;
+}
 
 /** O que o entregador registrou na entrega (dropoff.verification). */
 export interface UberDropoffVerification {
@@ -629,7 +641,7 @@ export async function uberCancelDelivery(
 
 /** Id da corrida de volta (ret_...) que a Uber cria quando o pacote não é entregue. */
 export function uberReturnId(
-  d: { related_deliveries?: { id?: unknown; relationship?: unknown }[] | null } | null | undefined,
+  d: { related_deliveries?: Array<{ id?: unknown; relationship?: unknown }> | null } | null | undefined,
 ): string | undefined {
   const r = (Array.isArray(d?.related_deliveries) ? d.related_deliveries : []).find(x => x?.relationship === 'return');
   return typeof r?.id === 'string' && /^ret_[\w-]{4,80}$/.test(r.id) ? r.id : undefined;
@@ -669,8 +681,9 @@ export async function uberSubmitRefund(
     total_refund_amount: { amount: Math.round(p.amountCents) * 1000, currency_code: 'BRL' },
   };
   if (p.notes) body.notes = p.notes.slice(0, 1000);
-  if (p.reason === 'uber_missing_items' && p.items?.length)
+  if (p.reason === 'uber_missing_items' && p.items?.length) {
     body.items_missing = p.items.slice(0, 30).map(i => i.slice(0, 120));
+  }
   const res = await fetch(`${apiBase(sandbox)}/direct/${customerId}/submit_refund`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

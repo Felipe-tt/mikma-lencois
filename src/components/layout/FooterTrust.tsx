@@ -1,7 +1,8 @@
 import Image from 'next/image';
+
+import { GoogleRatingBadge } from '@/components/layout/GoogleRatingBadge';
 import { GoogleReviewsBadge } from '@/components/layout/GoogleReviewsBadge';
 import { TrustpilotWidget } from '@/components/layout/TrustpilotWidget';
-import { GoogleRatingBadge } from '@/components/layout/GoogleRatingBadge';
 import type { GoogleRating } from '@/lib/googleRating';
 
 /**

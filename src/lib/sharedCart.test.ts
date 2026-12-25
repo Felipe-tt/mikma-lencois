@@ -1,6 +1,8 @@
-import { describe, it, expect } from 'vitest';
 import type { Firestore } from 'firebase-admin/firestore';
+import { describe, it, expect } from 'vitest';
+
 import type { CartItem } from '@/types';
+
 import {
   activeViewers,
   applySharedOp,

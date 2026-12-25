@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import { headerText, requestCountry, requestPlace } from './requestPlace';
 
 const edge = (h: Record<string, string>) => new Headers({ 'x-mikma-edge': 'segredo', ...h });

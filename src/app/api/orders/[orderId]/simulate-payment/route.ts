@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, limitPerMinute } from '@/lib/security';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { invalidDocId, isDocId } from '@/lib/docId';
 import { logErroPagamento } from '@/lib/erroPagamento';
+import { adminDb } from '@/lib/firebase/admin';
+import { requireStaff, limitPerMinute } from '@/lib/security';
 
 const ABACATEPAY_BASE = 'https://api.abacatepay.com/v2';
 

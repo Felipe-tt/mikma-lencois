@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+
 import { pickFeatured, weekSeed } from './featuredPicks';
 
 const mk = (id: string, category: string, size: string) => ({ id, category, variants: [{ size }] });

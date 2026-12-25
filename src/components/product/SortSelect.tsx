@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Select } from '@/components/ui/Select';
+import { useState } from 'react';
+
 import { startNavigation } from '@/components/ui/NavigationProgress';
+import { Select } from '@/components/ui/Select';
 
 interface Props {
   current?: string;

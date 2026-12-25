@@ -1,19 +1,20 @@
 'use client';
-import { SIZE_LABEL } from '@/lib/productOptions';
 
-import { use, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
-import { auth } from '@/lib/firebase/client';
-import { fetchCustomerPii } from '@/lib/piiClient';
-import type { Order, User } from '@/types';
+import Link from 'next/link';
+import { use, useEffect, useState } from 'react';
+
 import { FronhaTrocada } from '@/components/painel/FronhaTrocada';
+import { IconArrowRight, IconPrint } from '@/components/ui/Icon';
+import { carrierNameVendor, isCorreios } from '@/lib/carriers';
+import { auth } from '@/lib/firebase/client';
+import { db } from '@/lib/firebase/db';
+import { fetchCustomerPii } from '@/lib/piiClient';
+import { SIZE_LABEL } from '@/lib/productOptions';
 import type { StoreSettings } from '@/lib/store-settings';
 import { STORE_DEFAULTS } from '@/lib/store-settings';
 import { formatCurrency } from '@/lib/utils/format';
-import { carrierNameVendor, isCorreios } from '@/lib/carriers';
-import { IconArrowRight, IconPrint } from '@/components/ui/Icon';
+import type { Order, User } from '@/types';
 
 const STORE_NAME = 'Mikma Lençóis';
 const STORE_ADDRESS = process.env.NEXT_PUBLIC_STORE_ADDRESS || '';
@@ -65,7 +66,7 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
 
   // Esqueleto com o desenho da folha (barra de cima + folha branca), em vez
   // de uma linha de texto que depois "virava" a página inteira.
-  if (loading)
+  if (loading) {
     return (
       <div aria-busy="true" aria-label="Carregando etiqueta" className="max-w-2xl animate-pulse">
         <div className="mb-6 flex items-center justify-between">
@@ -79,6 +80,7 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
         </div>
       </div>
     );
+  }
   if (notFound || !order) {
     return (
       <div className="panel-card panel-empty max-w-2xl">

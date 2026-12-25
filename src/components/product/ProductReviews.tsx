@@ -1,14 +1,16 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
 import { useEffect, useRef, useState } from 'react';
-import { loadFirestore } from '@/lib/firebase/lazyDb';
+
 import { useAuth } from '@/lib/auth/AuthContext';
-import { StarRating } from './StarRating';
-import { formatDate } from '@/lib/utils/format';
-import type { Order } from '@/types';
+import { callApi } from '@/lib/callApi';
+import { loadFirestore } from '@/lib/firebase/lazyDb';
 import type { PublicReview } from '@/lib/reviews';
 import { addToSummary, type ReviewSummary } from '@/lib/reviewSummary';
-import { callApi } from '@/lib/callApi';
+import { userMessage } from '@/lib/userMessage';
+import { formatDate } from '@/lib/utils/format';
+import type { Order } from '@/types';
+
+import { StarRating } from './StarRating';
 
 const PAGE = 6;
 

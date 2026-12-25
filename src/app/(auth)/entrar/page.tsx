@@ -1,26 +1,27 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { auth } from '@/lib/firebase/client';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import Link from 'next/link';
 import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
+
+import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
+import { PasskeySignInButton, usePasskeyAutofill } from '@/components/auth/PasskeySignInButton';
+import { PasswordInput } from '@/components/auth/PasswordInput';
+import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
 import { BrandLogo } from '@/components/BrandLogo';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
-import { PasskeySignInButton, usePasskeyAutofill } from '@/components/auth/PasskeySignInButton';
-import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/returnTo';
-import { Overlay } from '@/components/ui/Overlay';
-import { getRecaptchaToken } from '@/lib/recaptcha-client';
 import { IconAlert } from '@/components/ui/Icon';
-import { PasswordInput } from '@/components/auth/PasswordInput';
-import { withSecondFactor } from '@/lib/auth/secondFactor';
+import { Overlay } from '@/components/ui/Overlay';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
-import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
-import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
-import { useFlash } from '@/lib/useFlash';
+import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/returnTo';
 import { retypePassword } from '@/lib/auth/retypePassword';
+import { withSecondFactor } from '@/lib/auth/secondFactor';
+import { auth } from '@/lib/firebase/client';
+import { getRecaptchaToken } from '@/lib/recaptcha-client';
+import { useFlash } from '@/lib/useFlash';
+import { userMessage } from '@/lib/userMessage';
 
 // ── Modal recuperação de senha ────────────────────────────────────────────────
 function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; onClose: () => void }) {

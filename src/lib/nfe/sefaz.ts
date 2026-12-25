@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import path from 'path';
+
 import type { NfeEnvironment } from './config';
 import { gerarDanfe, type DanfeOpcoes } from './danfe';
 
@@ -50,13 +51,13 @@ const rejeitada = (cStat: string, motivo: string): AuthorizeResult => ({
   ...(rejeicaoPassageira(cStat, motivo) ? { passageira: true } : {}),
 });
 
-type Wizard = {
+interface Wizard {
   NFE_LoadEnvironment(args: { config: unknown }): Promise<void>;
   NFE_Autorizacao(data: unknown): Promise<unknown>;
   NFE_ConsultaProtocolo(chave: string): Promise<Record<string, unknown>>;
   NFE_Cancelamento(data: unknown): Promise<unknown>;
   NFE_Inutilizacao(data: unknown): Promise<unknown>;
-};
+}
 
 async function withWizard<T>(
   env: NfeEnvironment,
@@ -169,8 +170,9 @@ export async function authorize(
       const cStat = text(infProt?.cStat) ?? '';
       const motivo = text(infProt?.xMotivo) ?? '';
       if (cStat === '100' || cStat === '150') {
-        if (text(infProt?.chNFe) && text(infProt?.chNFe) !== chave)
+        if (text(infProt?.chNFe) && text(infProt?.chNFe) !== chave) {
           return { kind: 'incerta', motivo: 'protocolo de outra chave' };
+        }
         const xml = typeof item?.xml === 'string' ? item.xml : undefined;
         return {
           kind: 'autorizada',
@@ -193,11 +195,13 @@ export async function authorize(
     const code = rejectionCode(message);
     // A 539 ("Duplicidade de NF-e, com diferença na Chave de Acesso") vem antes
     // da 204: as duas começam com "Duplicidade de NF-e".
-    if (code === '539' || NUMERO_USADO.test(message))
+    if (code === '539' || NUMERO_USADO.test(message)) {
       return { kind: 'numero_usado', chaveExistente: chaveNoMotivo(message), motivo };
+    }
     if (code === '204' || /duplicidade de nf-?e/i.test(message)) return { kind: 'duplicada' };
-    if ((code && DENEGADA.has(code)) || /uso denegado|denegad/i.test(message))
+    if ((code && DENEGADA.has(code)) || /uso denegado|denegad/i.test(message)) {
       return { kind: 'denegada', cStat: code && DENEGADA.has(code) ? code : '110', motivo };
+    }
     return rejeitada(code ?? '?', motivo);
   }
 }
@@ -218,10 +222,12 @@ export async function consult(
       const protNFe = first(res.protNFe as unknown[]) as Record<string, unknown> | undefined;
       const infProt = first(protNFe?.infProt as unknown[]) as Record<string, unknown> | undefined;
       const protStat = text(infProt?.cStat) ?? cStat;
-      if (protStat === '100' || protStat === '150')
+      if (protStat === '100' || protStat === '150') {
         return { kind: 'autorizada', nProt: text(infProt?.nProt) ?? '', dhRecbto: text(infProt?.dhRecbto), protNFe };
-      if (DENEGADA.has(protStat))
+      }
+      if (DENEGADA.has(protStat)) {
         return { kind: 'denegada', motivo: text(infProt?.xMotivo) ?? text(res.xMotivo) ?? '' };
+      }
       return { kind: 'erro', motivo: `${cStat} ${text(res.xMotivo) ?? ''}`.trim() };
     });
   } catch (err) {
@@ -292,8 +298,9 @@ export async function cancel(
       }),
     );
     const ret = eventoRetorno(res);
-    if (ret && !CANCELAMENTO_OK.has(ret.cStat))
+    if (ret && !CANCELAMENTO_OK.has(ret.cStat)) {
       return { ok: false, motivo: `${ret.cStat} ${ret.motivo}`.trim().slice(0, 500) };
+    }
     return { ok: true };
   } catch (err) {
     return { ok: false, motivo: String((err as Error)?.message ?? err).slice(0, 500) };

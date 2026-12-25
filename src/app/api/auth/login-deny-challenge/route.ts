@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { generateActionToken } from '@/lib/auth-token';
-import { readChallengeLinkRequest, DENY_WINDOW_MS } from '@/lib/auth/loginChallenge';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { restampAccount } from '@/lib/auth/authStamp';
+import { readChallengeLinkRequest, DENY_WINDOW_MS } from '@/lib/auth/loginChallenge';
 import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
+import { generateActionToken } from '@/lib/auth-token';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
 /**
  * "Não fui eu", na página do link do e-mail de confirmação de login.

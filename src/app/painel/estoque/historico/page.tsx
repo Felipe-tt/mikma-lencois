@@ -1,14 +1,15 @@
 'use client';
-import { IconBox } from '@/components/ui/Icon';
-import { variantLabel } from '@/lib/variantLabel';
-import { useMemo, useState } from 'react';
-import { useInventoryItems } from '@/components/painel/useInventoryItems';
 import Link from 'next/link';
-import { Select } from '@/components/ui/Select';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
+import { useMemo, useState } from 'react';
 
-type MovementLog = {
+import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { useInventoryItems } from '@/components/painel/useInventoryItems';
+import { IconBox } from '@/components/ui/Icon';
+import { Select } from '@/components/ui/Select';
+import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
+import { variantLabel } from '@/lib/variantLabel';
+
+interface MovementLog {
   type: 'in' | 'out' | 'adjust';
   quantity: number;
   reason: string;
@@ -16,14 +17,14 @@ type MovementLog = {
   by?: string;
   saleId?: string;
   source?: OrderStockSource;
-};
-type InventoryItem = {
+}
+interface InventoryItem {
   id: string;
   productId: string;
   productName?: string;
   variant: { size: string; fabric: string; color: string; colorName?: string };
   history?: MovementLog[];
-};
+}
 
 type FlatMovement = MovementLog & { itemId: string; productName: string; variantLabel: string };
 
@@ -87,7 +88,7 @@ export default function HistoricoEstoquePage() {
     return { out, inn };
   }, [movements]);
 
-  if (loading)
+  if (loading) {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-2">
         {[1, 2, 3, 4].map(i => (
@@ -95,13 +96,15 @@ export default function HistoricoEstoquePage() {
         ))}
       </div>
     );
+  }
 
-  if (loadError)
+  if (loadError) {
     return (
       <div className="mx-auto max-w-6xl">
         <PanelErrorState message="Não foi possível carregar o histórico." />
       </div>
     );
+  }
 
   return (
     <div className="mx-auto max-w-6xl">

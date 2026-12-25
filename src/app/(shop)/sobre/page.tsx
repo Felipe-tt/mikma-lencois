@@ -1,11 +1,12 @@
+import type { Metadata } from 'next';
+import Image from 'next/image';
+
+import { JsonLd } from '@/components/seo/JsonLd';
+import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
+import { parseBusinessHours, WEEKDAYS } from '@/lib/business-hours';
+import { shareMeta, STORE_SUMMARY } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
 import { storeWhatsapp } from '@/lib/whatsapp';
-import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
-import Image from 'next/image';
-import { JsonLd } from '@/components/seo/JsonLd';
-import { parseBusinessHours, WEEKDAYS } from '@/lib/business-hours';
-import type { Metadata } from 'next';
-import { shareMeta, STORE_SUMMARY } from '@/lib/seo';
 
 // Sem isso a página herdava o título e a descrição da home.
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,7 +37,7 @@ export default async function SobrePage() {
 
   const timelineTitle = s.aboutTimelineTitle || 'Nossa trajetória';
 
-  let timeline: { year: string; label: string; desc: string }[] = [];
+  let timeline: Array<{ year: string; label: string; desc: string }> = [];
   try {
     timeline = JSON.parse(s.aboutTimeline || '[]');
   } catch {}

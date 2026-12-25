@@ -121,8 +121,9 @@ function modulos(padrao: string): string {
 }
 
 export function code128c(digitos: string): string {
-  if (!/^\d+$/.test(digitos) || digitos.length % 2 !== 0)
+  if (!/^\d+$/.test(digitos) || digitos.length % 2 !== 0) {
     throw new Error('Code 128C precisa de um número par de dígitos');
+  }
   const valores = [START_C];
   for (let i = 0; i < digitos.length; i += 2) valores.push(Number(digitos.slice(i, i + 2)));
   const soma = valores.reduce((acc, v, i) => acc + v * (i === 0 ? 1 : i), 0);

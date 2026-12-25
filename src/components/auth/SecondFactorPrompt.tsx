@@ -1,9 +1,14 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+
 import { registerSecondFactorPrompt } from '@/lib/auth/secondFactor';
 
-type Pending = { factor: string; retry: boolean; resolve: (code: string | null) => void };
+interface Pending {
+  factor: string;
+  retry: boolean;
+  resolve: (code: string | null) => void;
+}
 
 /** Janela do código de 6 dígitos da verificação em duas etapas. */
 export function SecondFactorPromptHost() {

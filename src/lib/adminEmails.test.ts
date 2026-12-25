@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: { collection: () => ({ where: () => ({ get: async () => ({ docs: state.team.map(id => ({ id })) }) }) }) },
   adminAuth: {
-    getUsers: async (ids: { uid: string }[]) => ({ users: ids.map(i => state.byUid[i.uid]).filter(Boolean) }),
+    getUsers: async (ids: Array<{ uid: string }>) => ({ users: ids.map(i => state.byUid[i.uid]).filter(Boolean) }),
     listUsers: async (_n: number, token?: string) => {
       const i = token ? Number(token) : 0;
       return { users: state.pages[i] ?? [], pageToken: i + 1 < state.pages.length ? String(i + 1) : undefined };

@@ -1,15 +1,17 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
-import { requireStaff, limitPerMinute } from '@/lib/security';
-import { getSettings } from '@/lib/settings';
-import { readPii } from '@/lib/piiCrypto';
-import { unitWeightKg } from '@/lib/shipping-pricing';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { cancelPrePostagem, createPrePostagem, CorreiosError, remetenteFrom } from '@/lib/correiosPrepostagem';
 import { buildReversa, reversaProblems, type ReversaInfo } from '@/lib/correiosReversa';
-import { avisarCliente } from '@/lib/returns/avisarCliente';
-import type { Order, ReturnRequest } from '@/types';
 import { invalidDocId, isDocId } from '@/lib/docId';
+import { adminDb } from '@/lib/firebase/admin';
+import { readPii } from '@/lib/piiCrypto';
+import { avisarCliente } from '@/lib/returns/avisarCliente';
+import { requireStaff, limitPerMinute } from '@/lib/security';
+import { getSettings } from '@/lib/settings';
+import { unitWeightKg } from '@/lib/shipping-pricing';
+import type { Order, ReturnRequest } from '@/types';
 
 /**
  * Código de devolução dos Correios para uma troca ou devolução (equipe).
@@ -38,8 +40,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   if (!snap.exists) return NextResponse.json({ error: 'Troca não encontrada' }, { status: 404 });
   const devolucao = { id: snap.id, ...snap.data() } as Devolucao;
   if (devolucao.reversa) return NextResponse.json({ reversa: devolucao.reversa });
-  if (devolucao.status !== 'aprovada')
+  if (devolucao.status !== 'aprovada') {
     return NextResponse.json({ error: 'Aprove a troca antes de gerar o código de devolução.' }, { status: 409 });
+  }
 
   const orderSnap = await adminDb.collection('orders').doc(devolucao.orderId).get();
   if (!orderSnap.exists) return NextResponse.json({ error: 'Pedido da troca não encontrado' }, { status: 404 });
@@ -75,8 +78,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     return 'ok';
   });
   if (locked === 'existe') return NextResponse.json({ reversa: (await ref.get()).get('reversa') });
-  if (locked === 'gerando')
+  if (locked === 'gerando') {
     return NextResponse.json({ error: 'O código já está sendo gerado. Aguarde alguns segundos.' }, { status: 409 });
+  }
 
   try {
     const { body, validade } = buildReversa(devolucao, order, cliente, loja, { weightKg });

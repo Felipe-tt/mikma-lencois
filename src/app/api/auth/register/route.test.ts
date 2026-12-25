@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 
 const createUser = vi.fn(async (u: { email: string }) => ({
   uid: 'novo1',
@@ -23,7 +25,6 @@ vi.mock('@/lib/auth/loginTicket', () => ({ issueLoginTicket: async () => 'ticket
 const esperarRespostaMinima = vi.fn(async (_started: number, _ms: number) => {});
 vi.mock('@/lib/respostaMinima', () => ({ esperarRespostaMinima }));
 
-import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 const { cpfBlindIndex } = await import('@/lib/piiCrypto');
 

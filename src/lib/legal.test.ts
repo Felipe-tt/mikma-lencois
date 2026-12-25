@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { LEGAL_PAGES, LEGAL_UPDATED_AT, LEGAL_UPDATED_LABEL, LEGAL_VERSION, storeIdentity } from './legal';
+
 import type { StoreSettings } from '@/lib/store-settings';
+
+import { LEGAL_PAGES, LEGAL_UPDATED_AT, LEGAL_UPDATED_LABEL, LEGAL_VERSION, storeIdentity } from './legal';
 
 describe('dados legais', () => {
   it('ao visitante aparece a data por extenso, sem pular de dia pelo fuso', () => {

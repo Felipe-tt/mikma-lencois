@@ -1,11 +1,13 @@
-export const maxDuration = 30;
-
-import { NextRequest, NextResponse } from 'next/server';
-import { verifyAuth, limitPerMinute } from '@/lib/security';
-import { adminDb } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { adminDb } from '@/lib/firebase/admin';
 import { computeExpectedReserved as sumExpected, findReservedMismatches, type SkuMismatch } from '@/lib/inventoryAudit';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
+import { verifyAuth, limitPerMinute } from '@/lib/security';
+
+export const maxDuration = 30;
 
 interface SuspiciousCancellation {
   orderId: string;

@@ -13,7 +13,7 @@ export const PASSWORD_MAX = 128;
 /** zxcvbn: 0 (trivial) a 4 (muito forte). Abaixo disso a senha e recusada. */
 const PASSWORD_MIN_SCORE = 2;
 
-export type PasswordReport = {
+export interface PasswordReport {
   ok: boolean;
   /** 0 a 4 (zxcvbn). */
   score: number;
@@ -23,7 +23,7 @@ export type PasswordReport = {
   suggestions: string[];
   /** true se a senha aparece em vazamentos conhecidos. */
   pwned: boolean;
-};
+}
 
 type Checker = import('@zxcvbn-ts/core').ZxcvbnFactory;
 let ready: Promise<Checker> | null = null;
@@ -61,20 +61,22 @@ function loadChecker(): Promise<Checker> {
 /** Partes do e-mail e do nome que nao devem aparecer na senha (termos de contexto, NIST 800-63B). */
 function userInputsFrom(email?: string, name?: string): string[] {
   const out: string[] = [];
-  if (email)
+  if (email) {
     out.push(
       ...email
         .toLowerCase()
         .split(/[@._+\-]/)
         .filter(p => p.length >= 3),
     );
-  if (name)
+  }
+  if (name) {
     out.push(
       ...name
         .toLowerCase()
         .split(/\s+/)
         .filter(p => p.length >= 3),
     );
+  }
   return out;
 }
 

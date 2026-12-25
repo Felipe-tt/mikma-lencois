@@ -1,9 +1,9 @@
 'use client';
 
 import { SizeMeasures } from '@/components/product/SizeMeasures';
+import { PackageIcon, PixIcon, TruckIcon } from '@/components/product/TrustIcons';
 import { packageContents, parseTable } from '@/lib/packageContents';
 import type { StoreSettings } from '@/lib/store-settings';
-import { PackageIcon, PixIcon, TruckIcon } from '@/components/product/TrustIcons';
 
 function EmptyTableHint({ label }: { label: string }) {
   return (

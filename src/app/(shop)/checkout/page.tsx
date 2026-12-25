@@ -1,11 +1,4 @@
 'use client';
-import { estimatedDate } from '@/lib/deliveryDate';
-import { WhatsAppInline } from '@/components/contact/WhatsApp';
-import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
-import { userMessage } from '@/lib/userMessage';
-import Link from 'next/link';
-import { Fragment, useEffect, useState, useCallback, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   doc,
   onSnapshot,
@@ -20,32 +13,39 @@ import {
   orderBy,
   limit,
 } from 'firebase/firestore';
-import { readShopProducts } from '@/lib/shopProductsClient';
-import { CHECKOUT_LOCK_MS } from '@/lib/sharedCart';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Fragment, useEffect, useState, useCallback, useRef } from 'react';
+
+import { ReservedUnitsNotice } from '@/components/cart/ReservedUnitsNotice';
+import { SwapNote } from '@/components/cart/SwapNote';
+import { BrandMark, CardBrands, brandName } from '@/components/checkout/CardBrands';
+import { CardFields, cardFieldsErrorMessage, type CardFieldsHandle } from '@/components/checkout/CardFields';
+import { PIXModal } from '@/components/checkout/PIXModal';
+import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
+import { WhatsAppInline } from '@/components/contact/WhatsApp';
+import { BusyLabel } from '@/components/ui/BusyLabel';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { Rolling } from '@/components/ui/Rolling';
+import { Select } from '@/components/ui/Select';
+import { CheckoutSkeleton } from '@/components/ui/Skeleton';
+import { toAddress, streetLine, cityLine } from '@/lib/address';
+import { trackBeginCheckout } from '@/lib/analytics';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { useAuthModal } from '@/lib/auth/AuthModalContext';
+import { callApi } from '@/lib/callApi';
+import { readTypedCep } from '@/lib/cartCep';
+import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
+import { estimatedDate } from '@/lib/deliveryDate';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { ESPERA_SERVIDOR } from '@/lib/firebase/snapshotServidor';
-import { fetchMyPii, saveMyPii } from '@/lib/piiClient';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { useAuthModal } from '@/lib/auth/AuthModalContext';
-import { SIZE_LABEL } from '@/lib/productOptions';
-import { formatCurrency } from '@/lib/utils/format';
-import { Rolling } from '@/components/ui/Rolling';
-import type { Cart, CartItem, Address, Order } from '@/types';
-import { PIXModal } from '@/components/checkout/PIXModal';
-import { BrandMark, CardBrands, brandName } from '@/components/checkout/CardBrands';
-import { Checkbox } from '@/components/ui/Checkbox';
-import { fetchSavedCards, type SavedCard } from '@/lib/savedCardsClient';
-import { isCheckoutPath } from '@/lib/scriptOrigins';
-import { CardFields, cardFieldsErrorMessage, type CardFieldsHandle } from '@/components/checkout/CardFields';
-import { CheckoutSkeleton } from '@/components/ui/Skeleton';
-import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCpf, isValidPhone, isValidCep, BR_STATES } from '@/lib/masks';
-import { Select } from '@/components/ui/Select';
-import type { ShippingOption } from '@/lib/shipping-pricing';
-import Image from 'next/image';
-import { SwapNote } from '@/components/cart/SwapNote';
-import { trackBeginCheckout } from '@/lib/analytics';
 import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
+import { LEGAL_VERSION } from '@/lib/legal';
+import { maskInput } from '@/lib/maskInput';
+import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCpf, isValidPhone, isValidCep, BR_STATES } from '@/lib/masks';
 import {
   computePixTotalCents,
   computePixDiscountCents,
@@ -57,20 +57,21 @@ import {
   effectiveMonthlyRate,
   annualRate,
 } from '@/lib/orderPricing';
-import { toAddress, streetLine, cityLine } from '@/lib/address';
-import { LEGAL_VERSION } from '@/lib/legal';
+import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
+import { fetchMyPii, saveMyPii } from '@/lib/piiClient';
+import { SIZE_LABEL } from '@/lib/productOptions';
+import { fetchPublicSettings } from '@/lib/publicSettings';
 import { getRecaptchaToken } from '@/lib/recaptcha-client';
-import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
-import { readTypedCep } from '@/lib/cartCep';
+import { fetchSavedCards, type SavedCard } from '@/lib/savedCardsClient';
+import { isCheckoutPath } from '@/lib/scriptOrigins';
+import { CHECKOUT_LOCK_MS } from '@/lib/sharedCart';
+import type { ShippingOption } from '@/lib/shipping-pricing';
+import { readShopProducts } from '@/lib/shopProductsClient';
+import { userMessage } from '@/lib/userMessage';
+import { formatCurrency } from '@/lib/utils/format';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
 import { fetchViaCep } from '@/lib/viaCep';
-import { fetchPublicSettings } from '@/lib/publicSettings';
-import { ReservedUnitsNotice } from '@/components/cart/ReservedUnitsNotice';
-import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { callApi } from '@/lib/callApi';
-import { maskInput } from '@/lib/maskInput';
-import { BusyLabel } from '@/components/ui/BusyLabel';
+import type { Cart, CartItem, Address, Order } from '@/types';
 
 interface CustomerData {
   name: string;
@@ -95,7 +96,7 @@ const phoneMask = (v: string) => maskPhone(phoneDigits(v));
 // ── Carrier icon ─────────────────────────────────────────────────────────────
 function CarrierIcon({ carrier }: { carrier: string }) {
   const cls = 'w-4 h-4 shrink-0';
-  if (carrier === 'pickup')
+  if (carrier === 'pickup') {
     return (
       <svg
         aria-hidden="true"
@@ -110,7 +111,8 @@ function CarrierIcon({ carrier }: { carrier: string }) {
         <polyline points="9 22 9 12 15 12 15 22" />
       </svg>
     );
-  if (carrier === 'uber_direct')
+  }
+  if (carrier === 'uber_direct') {
     return (
       /* moto / scooter icon */
       <svg
@@ -130,7 +132,8 @@ function CarrierIcon({ carrier }: { carrier: string }) {
         <path d="M6 9h9" />
       </svg>
     );
-  if (carrier.startsWith('jadlog'))
+  }
+  if (carrier.startsWith('jadlog')) {
     return (
       <svg
         aria-hidden="true"
@@ -147,6 +150,7 @@ function CarrierIcon({ carrier }: { carrier: string }) {
         <circle cx="18.5" cy="18.5" r="2.5" />
       </svg>
     );
+  }
   // correios_pac, correios_sedex, outros
   return (
     <svg
@@ -636,7 +640,7 @@ export default function CheckoutPage() {
           setAddr(a => (a.cep ? a : { ...a, cep: maskCep(typed) }));
           fetchViaCep(typed)
             .then(v => {
-              if (v)
+              if (v) {
                 setAddr(a =>
                   onlyDigits(a.cep) !== typed
                     ? a
@@ -648,6 +652,7 @@ export default function CheckoutPage() {
                         state: a.state || v.state,
                       },
                 );
+              }
             })
             .catch(() => {
               /* ViaCEP fora: a pessoa completa à mão */
@@ -775,7 +780,7 @@ export default function CheckoutPage() {
       const d = await fetchViaCep(c);
       // Só aplica se o CEP no campo ainda é este: a resposta de um CEP
       // digitado antes não sobrescreve o endereço do atual.
-      if (d)
+      if (d) {
         setAddr(a =>
           onlyDigits(a.cep) !== c
             ? a
@@ -787,14 +792,15 @@ export default function CheckoutPage() {
                 state: d.state || a.state,
               },
         );
-      else setCepMiss(c);
+      } else setCepMiss(c);
       // Rua achada: o foco segue para o número, que é o que falta, se a
       // pessoa ainda está no CEP (não puxa quem já foi para outro campo).
-      if (d?.street)
+      if (d?.street) {
         requestAnimationFrame(() => {
           const num = document.getElementById('co-number') as HTMLInputElement | null;
           if (num && !num.value && document.activeElement?.id === 'co-cep') num.focus();
         });
+      }
     } catch {
       // ViaCEP fora do ar ou sem internet: a pessoa preenche o endereço à mão.
     } finally {
@@ -1216,7 +1222,7 @@ export default function CheckoutPage() {
   }, [user, cartCoupon, subtotal, refreshTick]);
 
   if (loading || cartLoading) return <CheckoutSkeleton />;
-  if (pixData)
+  if (pixData) {
     return (
       <PIXModal
         qrCode={pixData.qrCode}
@@ -1228,6 +1234,7 @@ export default function CheckoutPage() {
         onClose={() => router.replace(`/pedidos/${pixData.orderId}`)}
       />
     );
+  }
 
   const itemRows = items.map(item => (
     <div key={item.note ? `${item.sku}::${item.note}` : item.sku} className="flex items-start gap-4">

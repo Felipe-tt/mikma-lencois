@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
-import { escapeHtml } from '@/lib/html';
+
 import { emailLayout, emailParagraph, emailSignature } from '@/lib/email/layout';
+import { escapeHtml } from '@/lib/html';
 
 let _resend: Resend | null = null;
 export function getResend(): Resend {

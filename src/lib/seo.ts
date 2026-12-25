@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+
 import type { PublicCardFees } from '@/lib/gatewayFees';
 import { listedPriceCents } from '@/lib/orderPricing';
 
@@ -72,7 +73,7 @@ export function shareMeta(opts: {
   title: string;
   description?: string;
   path: string;
-  images?: { url: string; alt?: string; width?: number; height?: number }[];
+  images?: Array<{ url: string; alt?: string; width?: number; height?: number }>;
 }): Pick<Metadata, 'openGraph' | 'twitter'> {
   const title = `${opts.title} · ${SITE_NAME}`;
   const images = opts.images && opts.images.length > 0 ? opts.images : baseOpenGraph.images;
@@ -106,7 +107,7 @@ export function catalogIndexing(opts: { categoria?: string; q?: string; categori
 export function sellableStock(
   productId: string,
   variantIds: string[],
-  inventory: { sku: string; quantity: number; reserved: number }[],
+  inventory: Array<{ sku: string; quantity: number; reserved: number }>,
 ): number {
   const skus = new Set(variantIds.map(v => `${productId}_${v}`));
   return inventory
@@ -121,7 +122,7 @@ export function sellableStock(
  */
 // summary: total e média de todas (a lista pode vir cortada nas mais recentes).
 export function reviewsJsonLd(
-  reviews: { userName: string; rating: number; comment?: string; createdAt: string }[],
+  reviews: Array<{ userName: string; rating: number; comment?: string; createdAt: string }>,
   summary?: { count: number; average: number },
 ): Record<string, unknown> {
   if (reviews.length === 0) return {};

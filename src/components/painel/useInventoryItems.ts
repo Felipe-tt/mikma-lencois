@@ -1,15 +1,16 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
 import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
+import { useEffect, useRef, useState } from 'react';
+
 import { db } from '@/lib/firebase/db';
 
-type InventoryDoc = {
+interface InventoryDoc {
   id: string;
   productId: string;
   productName?: string;
   sku?: string;
   variant: { size: string; fabric: string; color: string; colorName?: string };
-};
+}
 
 /**
  * Estoque ao vivo para as telas do painel, com o nome do produto e o nome
@@ -42,10 +43,10 @@ export function useInventoryItems<T extends InventoryDoc>(tag: string) {
               nameCache.current[pid] = pdoc.exists() ? (pdoc.data().name as string) : pid;
               imageCache.current[pid] = pdoc.exists() ? ((pdoc.data().images as string[] | undefined)?.[0] ?? '') : '';
               categoryCache.current[pid] = pdoc.exists() ? String(pdoc.data().category ?? '') : '';
-              for (const v of (pdoc.exists() ? (pdoc.data().variants ?? []) : []) as {
+              for (const v of (pdoc.exists() ? (pdoc.data().variants ?? []) : []) as Array<{
                 id?: string;
                 colorName?: string;
-              }[]) {
+              }>) {
                 if (v.id && v.colorName) colorCache.current[`${pid}_${v.id}`] = v.colorName;
               }
             }),

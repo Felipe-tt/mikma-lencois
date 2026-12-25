@@ -1,7 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { getAdminAppCheck } from '@/lib/firebase/admin';
-import { verifyRecaptcha } from '@/lib/recaptcha';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { verifyRecaptcha } from '@/lib/recaptcha';
 import { getClientIp, safeJson, tooManyRequests } from '@/lib/security';
 
 /**

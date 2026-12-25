@@ -1,40 +1,41 @@
 'use client';
-import { estimatedDate } from '@/lib/deliveryDate';
-import { StaffPriceInsight } from './StaffPriceInsight';
-import { startNavigation } from '@/components/ui/NavigationProgress';
-import { WhatsAppInline } from '@/components/contact/WhatsApp';
-
-import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
-import { Rolling } from '@/components/ui/Rolling';
-import Link from 'next/link';
-import { formatColorName } from '@/lib/colorNameMatch';
 import Image from 'next/image';
-import { createPortal } from 'react-dom';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { loadFirestore } from '@/lib/firebase/lazyDb';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { interestFreeHint } from '@/lib/orderPricing';
-import type { PublicCardFees } from '@/lib/gatewayFees';
-import { formatCurrency } from '@/lib/utils/format';
-import { SIZE_LABEL } from '@/lib/productOptions';
-import type { Product, InventoryItem, ProductVariant, CartItem } from '@/types';
-import { getStockUrgency } from '@/lib/stockUrgency';
-import { defaultVariantId, restockVariants, variantStock } from '@/lib/variantStock';
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+
+import { WhatsAppInline } from '@/components/contact/WhatsApp';
+import { SizeMeasures, lineForSize } from '@/components/product/SizeMeasures';
 import { StockAlert } from '@/components/product/StockAlert';
+import { startNavigation } from '@/components/ui/NavigationProgress';
+import { Rolling } from '@/components/ui/Rolling';
 import { trackAddToCart } from '@/lib/analytics';
-import { useOverlay } from '@/lib/hooks/useOverlay';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { useAuthModal } from '@/lib/auth/AuthModalContext';
+import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
+import { formatColorName } from '@/lib/colorNameMatch';
+import { estimatedDate } from '@/lib/deliveryDate';
+import { loadFirestore } from '@/lib/firebase/lazyDb';
+import type { PublicCardFees } from '@/lib/gatewayFees';
 import { useCartCount } from '@/lib/hooks/useCartCount';
+import { useOverlay } from '@/lib/hooks/useOverlay';
+import { maskCep, onlyDigits } from '@/lib/masks';
+import { interestFreeHint } from '@/lib/orderPricing';
+import type { PackageLine } from '@/lib/packageContents';
 import {
   savePendingPurchase,
   readPendingPurchase,
   clearPendingPurchase,
   type PendingPurchase,
 } from '@/lib/pendingPurchase';
-import { SizeMeasures, lineForSize } from '@/components/product/SizeMeasures';
-import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
-import type { PackageLine } from '@/lib/packageContents';
-import { maskCep, onlyDigits } from '@/lib/masks';
+import { SIZE_LABEL } from '@/lib/productOptions';
+import { getStockUrgency } from '@/lib/stockUrgency';
+import { formatCurrency } from '@/lib/utils/format';
+import { defaultVariantId, restockVariants, variantStock } from '@/lib/variantStock';
+import type { Product, InventoryItem, ProductVariant, CartItem } from '@/types';
+
+import { StaffPriceInsight } from './StaffPriceInsight';
 
 interface Props {
   product: Product;

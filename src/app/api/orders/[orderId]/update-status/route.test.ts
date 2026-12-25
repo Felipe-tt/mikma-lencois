@@ -1,5 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { sendEmail } from '@/lib/email';
+import { adminAuth } from '@/lib/firebase/admin';
+
+import { POST } from './route';
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 // Doc do Firestore em memória, simples o suficiente pra esse teste: um mapa
@@ -96,10 +101,6 @@ vi.mock('@/lib/firebase/admin', () => ({
 vi.mock('@/lib/email', () => ({
   sendEmail: vi.fn(async () => ({ ok: true })),
 }));
-
-import { adminAuth } from '@/lib/firebase/admin';
-import { sendEmail } from '@/lib/email';
-import { POST } from './route';
 
 function req(body: unknown, token = 'valid-token') {
   return new NextRequest('https://mikma.com.br/api/orders/order-1/update-status', {

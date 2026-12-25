@@ -1,5 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { apiReq, read, resetDb, seed, paths } from '@/app/api/__tests__/fakeFirestore';
+import { rateLimit } from '@/lib/rateLimit';
+import { publicReviewId } from '@/lib/reviews';
+
+import { DELETE, POST } from './route';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
@@ -10,11 +16,6 @@ vi.mock('@/lib/auth/loginTicket', () => ({
 }));
 const revalidateTag = vi.fn();
 vi.mock('next/cache', () => ({ revalidateTag: (...a: unknown[]) => revalidateTag(...a) }));
-
-import { apiReq, read, resetDb, seed, paths } from '@/app/api/__tests__/fakeFirestore';
-import { rateLimit } from '@/lib/rateLimit';
-import { publicReviewId } from '@/lib/reviews';
-import { DELETE, POST } from './route';
 
 const post = (body: unknown, token: string | null = 'cliente') => POST(apiReq('/api/reviews', { token, body }));
 const del = (id: string | null, token: string | null = 'vendedor') =>

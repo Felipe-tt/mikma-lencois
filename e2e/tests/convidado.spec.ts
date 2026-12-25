@@ -1,7 +1,9 @@
 import { createHmac } from 'node:crypto';
+
 import { test, expect } from '@playwright/test';
-import { charges, payPix, prepare } from './helpers';
+
 import { cartOf, db, emptyCart, readOrder } from './db';
+import { charges, payPix, prepare } from './helpers';
 
 /** Link de acesso do convidado, como o e-mail manda (chave de PII dos testes, ver e2e/run.mjs). */
 function guestLink(orderId: string, uid: string, validoPorMs = 60 * 60_000) {

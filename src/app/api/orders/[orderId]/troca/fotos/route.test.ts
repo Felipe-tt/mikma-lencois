@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const saved: { path: string; bytes: number; opts: unknown }[] = [];
+import { resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
+const saved: Array<{ path: string; bytes: number; opts: unknown }> = [];
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => ({
   ...(await import('@/app/api/__tests__/fakeFirestore')).adminModule,
@@ -20,7 +22,6 @@ const rateLimit = vi.fn(async (..._a: unknown[]) => permitido);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit, rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@/lib/auth/loginTicket', () => ({ requireTrustedLogin: async () => null }));
 
-import { resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);

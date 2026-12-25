@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
-
 import { paths, read, reads, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 import { comCustosInternos, type CustosInternos } from '@/lib/orders/custosInternos';
+
+vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 const { ledgerFromOrders, recomputeShippingLedger } = await import('./shipping-ledger');
 
 type Order = Parameters<typeof ledgerFromOrders>[0][number];

@@ -1,8 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Data = Record<string, unknown>;
-type Doc = { id: string; data: () => Data; ref: { update: (d: Data) => Promise<void> } };
+interface Doc {
+  id: string;
+  data: () => Data;
+  ref: { update: (d: Data) => Promise<void> };
+}
 const DELETE = Symbol('delete');
 const state = vi.hoisted(() => ({
   orders: new Map<string, Record<string, unknown>>(),

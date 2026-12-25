@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+
+import { F, TA, Toggle } from '@/components/painel/settings/fields';
 import {
   addDays,
   dateIn,
@@ -15,7 +17,6 @@ import {
   type HolidayHours,
   type TimeRange,
 } from '@/lib/business-hours';
-import { F, TA, Toggle } from '@/components/painel/settings/fields';
 
 /**
  * Horário de fim de ano (card "Modo Natal" do painel). Um calendário do mês:
@@ -130,12 +131,12 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
 
   // Grade do mês: começa no domingo da primeira semana.
   const first = `${month}-01`;
-  const cells: (string | null)[] = Array.from({ length: weekdayOf(first) }, () => null);
+  const cells: Array<string | null> = Array.from({ length: weekdayOf(first) }, () => null);
   for (let d = first; monthOf(d) === month; d = addDays(d, 1)) cells.push(d);
 
   // Resumo: dias marcados seguidos com o mesmo horário viram uma linha.
   const groups = useMemo(() => {
-    const out: { from: string; to: string; hours: DayHours; dates: string[] }[] = [];
+    const out: Array<{ from: string; to: string; hours: DayHours; dates: string[] }> = [];
     for (const d of Object.keys(h.days).sort()) {
       const last = out[out.length - 1];
       if (last && addDays(last.to, 1) === d && sameHours(last.hours, h.days[d])) {

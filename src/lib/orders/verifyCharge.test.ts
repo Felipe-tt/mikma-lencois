@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+import { verifyChargePaid } from './verifyCharge';
+
 const api = vi.hoisted(() => ({ checkPixStatus: vi.fn(), getCheckoutStatus: vi.fn(), getTransparent: vi.fn() }));
 vi.mock('@/lib/abacatepayApi', () => api);
-import { verifyChargePaid } from './verifyCharge';
 
 const ok = (data: object) => ({ ok: true, data });
 beforeEach(() => {

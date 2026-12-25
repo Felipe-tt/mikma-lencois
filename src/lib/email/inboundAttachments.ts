@@ -1,8 +1,9 @@
 import type { Resend } from 'resend';
-import { adminStorage } from '@/lib/firebase/admin';
-import { privateFileMetadata } from '@/lib/storageFiles';
+
 import { isInlineImage } from '@/lib/email/attachments';
+import { adminStorage } from '@/lib/firebase/admin';
 import { rateLimit } from '@/lib/rateLimit';
+import { privateFileMetadata } from '@/lib/storageFiles';
 import type { EmailAttachment } from '@/types';
 
 /** Anexo maior que isso não é guardado (e-mail de atendimento não precisa). */
@@ -33,8 +34,9 @@ async function uploadToStorage(
 ): Promise<{ path: string; inline: boolean }> {
   const res = await fetch(downloadUrl, { signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`Falha ao baixar anexo ${filename}: ${res.status}`);
-  if (Number(res.headers.get('content-length') ?? 0) > MAX_ATTACHMENT_BYTES)
+  if (Number(res.headers.get('content-length') ?? 0) > MAX_ATTACHMENT_BYTES) {
     throw new Error(`Anexo grande demais: ${filename}`);
+  }
   const buffer = Buffer.from(await res.arrayBuffer());
   if (buffer.length > MAX_ATTACHMENT_BYTES) throw new Error(`Anexo grande demais: ${filename}`);
   const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
@@ -66,7 +68,7 @@ export async function saveInboundAttachments(
   rawHtml: string,
   { cotaDiaria = false }: { cotaDiaria?: boolean } = {},
 ): Promise<{ ok: boolean; attachments: EmailAttachment[] }> {
-  let list: { filename?: string; content_type: string; content_id?: string; download_url?: string }[];
+  let list: Array<{ filename?: string; content_type: string; content_id?: string; download_url?: string }>;
   try {
     const { data, error } = await resend.emails.receiving.attachments.list({ emailId });
     if (error || !Array.isArray(data?.data)) {

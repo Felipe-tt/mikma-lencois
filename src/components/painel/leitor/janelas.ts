@@ -15,7 +15,7 @@
  * As com `realce` passam antes por um filtro na GPU (contraste local e
  * nitidez), que salva etiqueta com reflexo, sombra ou pouco contraste.
  */
-export type Janela = {
+export interface Janela {
   id: string;
   /** Recorte, em pixels do vídeo. */
   x: number;
@@ -26,9 +26,14 @@ export type Janela = {
   ow: number;
   oh: number;
   realce: boolean;
-};
+}
 
-export type Caixa = { x: number; y: number; w: number; h: number };
+export interface Caixa {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 /** Lado maior da imagem mandada ao leitor: acima disso ele fica lento (é o Full HD de antes). */
 export const SAIDA_MAX = 1920;
@@ -165,14 +170,14 @@ const CICLO = [
   'inteiro+',
 ] as const;
 
-export type Ajustes = {
+export interface Ajustes {
   /** Celular mexendo rápido: quadro borrado, só vale a passada barata da imagem inteira. */
   movendo?: boolean;
   /** Lado maior da passada `inteiro` (ver inteiroPara). */
   inteiroMax?: number;
   /** Onde o mapa de atenção viu cara de QR ainda não lido. */
   focos?: Caixa[];
-};
+}
 
 export class Agenda {
   private i = 0;

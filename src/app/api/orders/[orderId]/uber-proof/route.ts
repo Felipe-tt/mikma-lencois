@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { pollingViewer } from '@/lib/orders/pollingViewer';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { tooManyRequests } from '@/lib/security';
-import { invalidDocId, isDocId } from '@/lib/docId';
 
 /**
  * GET /api/orders/[orderId]/uber-proof
@@ -23,8 +25,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orde
 
   const order = (await adminDb.collection('orders').doc(orderId).get()).data();
   if (!order) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
-  if (!viewer.staff && order.userId !== viewer.uid)
+  if (!viewer.staff && order.userId !== viewer.uid) {
     return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  }
 
   const path = order.delivery?.proof?.picture;
   if (typeof path !== 'string' || !path.startsWith(`entregas-uber/${orderId}/`)) {

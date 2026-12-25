@@ -18,7 +18,11 @@ vi.mock('@/lib/firebase/admin', () => {
     const d = db.docs.get(r.path);
     return { id: r.id, exists: !!d, data: () => (d ? structuredClone(d) : undefined) };
   };
-  type Op = { op: string; n?: number; v?: unknown[] };
+  interface Op {
+    op: string;
+    n?: number;
+    v?: unknown[];
+  }
   const aplicar = (path: string, data: Record<string, unknown>) => {
     const atual = { ...(db.docs.get(path) ?? {}) };
     for (const [k, val] of Object.entries(data)) {

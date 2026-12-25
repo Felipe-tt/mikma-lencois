@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+
 import { BusyLabel } from '@/components/ui/BusyLabel';
 
 /** Motivos prontos para recusar; o texto do vendedor completa (obrigatório). */

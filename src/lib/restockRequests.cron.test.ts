@@ -32,7 +32,7 @@ function snap(path: string) {
   const data = db.get(path);
   return { id: path.split('/').pop()!, ref: ref(path), exists: !!data, data: () => (data ? { ...data } : undefined) };
 }
-function query(col: string, filters: [string, string, unknown][] = [], max = Infinity): unknown {
+function query(col: string, filters: Array<[string, string, unknown]> = [], max = Infinity): unknown {
   return {
     where: (f: string, op: string, v: unknown) => query(col, [...filters, [f, op, v]], max),
     select: () => query(col, filters, max),

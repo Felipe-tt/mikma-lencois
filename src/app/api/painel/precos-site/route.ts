@@ -1,6 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { verifyAuth, limitPerMinute } from '@/lib/security';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { repriceSite } from '@/lib/repriceSite';
+import { verifyAuth, limitPerMinute } from '@/lib/security';
 
 /**
  * POST /api/painel/precos-site

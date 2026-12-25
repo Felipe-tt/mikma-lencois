@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { pickMissing, productKey, recreatedBy, storagePaths } from '../../../scripts/lib/restaurar-produtos.mjs';
 
 const foto = (p: string) =>

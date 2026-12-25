@@ -53,11 +53,12 @@ function bySizeRoundRobin<T extends Pickable>(items: T[], seed: number): T[] {
   }
   const queues = shuffled([...groups.keys()].sort(), seed).map(k => shuffled(groups.get(k)!, seed + k.length));
   const out: T[] = [];
-  while (queues.some(q => q.length))
+  while (queues.some(q => q.length)) {
     for (const q of queues) {
       const p = q.shift();
       if (p) out.push(p);
     }
+  }
   return out;
 }
 

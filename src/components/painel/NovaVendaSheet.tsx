@@ -1,9 +1,8 @@
 'use client';
-import { plural } from '@/lib/plural';
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { doc, getDoc, writeBatch, increment, arrayUnion, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
-import { useAuth } from '@/lib/auth/AuthContext';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import {
   IconBox,
   IconCheck,
@@ -13,21 +12,23 @@ import {
   IconMinusCircle,
   IconPlusCircle,
 } from '@/components/ui/Icon';
-import { variantLabel } from '@/lib/variantLabel';
-import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import type { MovementLog } from '@/types';
-import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/inventoryTap';
+import { Thumb } from '@/components/ui/Thumb';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { avisarEstoque } from '@/lib/avisarEstoque';
+import { db } from '@/lib/firebase/db';
+import { vibrate } from '@/lib/haptics';
 import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
+import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
+import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/inventoryTap';
+import { plural } from '@/lib/plural';
+import { readLocal, writeLocal } from '@/lib/safeStorage';
 import { staffActor } from '@/lib/staffActor';
 import { foldText } from '@/lib/text';
-import { avisarEstoque } from '@/lib/avisarEstoque';
-import { Thumb } from '@/components/ui/Thumb';
-import { vibrate } from '@/lib/haptics';
-import { readLocal, writeLocal } from '@/lib/safeStorage';
+import { variantLabel } from '@/lib/variantLabel';
+import type { MovementLog } from '@/types';
 
-type InventoryItem = {
+interface InventoryItem {
   id: string;
   productId: string;
   productName?: string;
@@ -37,7 +38,7 @@ type InventoryItem = {
   reserved: number;
   lowStockThreshold: number;
   history?: MovementLog[];
-};
+}
 
 // No celular 4 colunas deixavam a foto pequena demais pra acertar o toque.
 const COL_OPTIONS_MOBILE = [2, 3];
@@ -185,7 +186,7 @@ export function NovaVendaSheet({
 
     setSaving(true);
     const batchId = `mov_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const logs: { itemId: string; log: MovementLog }[] = [];
+    const logs: Array<{ itemId: string; log: MovementLog }> = [];
     const batch = writeBatch(db);
     for (const { item, delta } of withItems) {
       const qty = Math.abs(delta);

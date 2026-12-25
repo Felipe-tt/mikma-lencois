@@ -1,7 +1,12 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 
-type Info = { mes: string; ibs: string; cbs: string; preenchido: boolean };
+interface Info {
+  mes: string;
+  ibs: string;
+  cbs: string;
+  preenchido: boolean;
+}
 type Estado =
   | { tipo: 'carregando' }
   | { tipo: 'erro'; texto: string }

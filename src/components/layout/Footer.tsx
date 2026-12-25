@@ -1,16 +1,17 @@
 'use client';
-import Link from 'next/link';
-import { FooterTrust } from '@/components/layout/FooterTrust';
-import type { GoogleRating } from '@/lib/googleRating';
-import { WithPathname } from '@/components/ui/Pathname';
 import Image from 'next/image';
-import { parseBusinessHours, getOpenStatus } from '@/lib/business-hours';
+import Link from 'next/link';
+
+import { NeveAcumulada, PontoCruz } from '@/components/christmas/NatalDecor';
 import { CookiePreferencesButton } from '@/components/layout/CookiePreferencesButton';
-import { storeWhatsapp } from '@/lib/whatsapp';
-import { displayPhone } from '@/lib/masks';
+import { FooterTrust } from '@/components/layout/FooterTrust';
+import { WithPathname } from '@/components/ui/Pathname';
+import { parseBusinessHours, getOpenStatus } from '@/lib/business-hours';
+import type { GoogleRating } from '@/lib/googleRating';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { MARCA_AVISO } from '@/lib/legal';
-import { NeveAcumulada, PontoCruz } from '@/components/christmas/NatalDecor';
+import { displayPhone } from '@/lib/masks';
+import { storeWhatsapp } from '@/lib/whatsapp';
 
 const BUILD_YEAR = Number(process.env.NEXT_PUBLIC_BUILD_YEAR) || 2026;
 
@@ -47,7 +48,7 @@ function FooterColumn({
   children,
 }: {
   title: string;
-  links: { href: string; label: string }[];
+  links: Array<{ href: string; label: string }>;
   children?: React.ReactNode;
 }) {
   return (
@@ -111,7 +112,7 @@ function FooterView({
 
   // No checkout, só uma linha discreta: o rodapé completo (categorias,
   // links institucionais) tira a atenção de quem está pagando.
-  if (pathname.startsWith('/checkout'))
+  if (pathname.startsWith('/checkout')) {
     return (
       <footer className="border-mist border-t">
         <div className="container-shop flex flex-col items-center justify-between gap-2 py-6 text-[12px] text-faint sm:flex-row">
@@ -142,6 +143,7 @@ function FooterView({
         </div>
       </footer>
     );
+  }
 
   return (
     <footer className="theme-locked relative mt-auto overflow-hidden bg-ink text-paper">

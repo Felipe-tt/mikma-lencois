@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
+
 import { FieldValue } from 'firebase-admin/firestore';
-import { adminDb } from '@/lib/firebase/admin';
+
 import { sendEmail, emailEnabled } from '@/lib/email';
 import {
   emailLayout,
@@ -12,6 +13,7 @@ import {
   CONTACT_EMAIL,
 } from '@/lib/email/layout';
 import { optedOutAt, unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
+import { adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/html';
 import { SIZE_LABEL } from '@/lib/productOptions';
 

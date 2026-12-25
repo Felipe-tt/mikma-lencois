@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { comCustosInternos, pagoPorFora } from './custosInternos';
 
 describe('comCustosInternos', () => {

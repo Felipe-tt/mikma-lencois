@@ -1,6 +1,6 @@
 import { escapeHtml } from '@/lib/html';
-import { formatCurrency } from '@/lib/utils/format';
 import { SIZE_LABEL } from '@/lib/productOptions';
+import { formatCurrency } from '@/lib/utils/format';
 
 /**
  * Layout único dos e-mails pro cliente. Antes havia três (cabeçalho claro de
@@ -214,9 +214,9 @@ function itemMeta(v: EmailItem['variant']): string {
  */
 function orderTotalsRows(
   order: EmailOrderTotals,
-): { label: string; cents: number; free?: boolean; discount?: boolean }[] {
+): Array<{ label: string; cents: number; free?: boolean; discount?: boolean }> {
   const products = order.productsCents ?? order.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
-  const rows: { label: string; cents: number; free?: boolean; discount?: boolean }[] = [
+  const rows: Array<{ label: string; cents: number; free?: boolean; discount?: boolean }> = [
     { label: 'Subtotal', cents: products },
   ];
   const known =
@@ -237,8 +237,9 @@ function orderTotalsRows(
   const pix = order.pixDiscountCents ?? 0;
   const coupon = order.couponDiscountCents ?? Math.max(0, discount - pix);
   if (pix > 0) rows.push({ label: 'Desconto no PIX', cents: pix, discount: true });
-  if (coupon > 0)
+  if (coupon > 0) {
     rows.push({ label: order.couponCode ? `Cupom ${order.couponCode}` : 'Cupom', cents: coupon, discount: true });
+  }
   return rows;
 }
 

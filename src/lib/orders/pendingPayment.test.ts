@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { findPendingPayments, hasValidPix, pixExpiry } from './pendingPayment';
 
 const NOW = Date.parse('2026-12-17T12:00:00Z');

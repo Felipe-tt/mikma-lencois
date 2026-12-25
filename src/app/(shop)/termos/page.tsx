@@ -1,8 +1,8 @@
+import { LegalPage, A, B, clause, contactClause, type LegalSection } from '@/components/legal/LegalPage';
+import { MARCA_INPI, storeIdentity } from '@/lib/legal';
+import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { shareMeta } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
-import { MARCA_INPI, storeIdentity } from '@/lib/legal';
-import { LegalPage, A, B, clause, contactClause, type LegalSection } from '@/components/legal/LegalPage';
-import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 
 export const metadata = {
   title: 'Termos de Uso',

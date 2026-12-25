@@ -1,18 +1,26 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { useState, useEffect, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@/lib/firebase/client';
-import Link from 'next/link';
-import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+
+import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
+import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { BrandLogo } from '@/components/BrandLogo';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
+import { IconAlert } from '@/components/ui/Icon';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
 import { consumeReturnTo } from '@/lib/auth/returnTo';
-import { maskPhone, maskCpf } from '@/lib/masks';
+import { withSecondFactor } from '@/lib/auth/secondFactor';
+import { auth } from '@/lib/firebase/client';
 import { maskInput } from '@/lib/maskInput';
+import { maskPhone, maskCpf } from '@/lib/masks';
+import { getRecaptchaToken } from '@/lib/recaptcha-client';
+import { useFlash } from '@/lib/useFlash';
+import { userMessage } from '@/lib/userMessage';
+import { checkPassword, PASSWORD_MAX } from '@/lib/validation/password';
 import {
   validateName,
   validateEmail,
@@ -24,13 +32,6 @@ import {
   EMAIL_MAX,
   NAME_MAX,
 } from '@/lib/validation/signup';
-import { checkPassword, PASSWORD_MAX } from '@/lib/validation/password';
-import { PasswordStrength } from '@/components/auth/PasswordStrength';
-import { getRecaptchaToken } from '@/lib/recaptcha-client';
-import { IconAlert } from '@/components/ui/Icon';
-import { withSecondFactor } from '@/lib/auth/secondFactor';
-import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
-import { useFlash } from '@/lib/useFlash';
 
 type Step = 'email' | 'awaiting' | 'password' | 'done';
 

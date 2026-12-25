@@ -1,16 +1,17 @@
 'use client';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
-import { Overlay } from '@/components/ui/Overlay';
-import { IconX } from '@/components/ui/Icon';
-import { formatCurrency } from '@/lib/utils/format';
-import { variantLabel } from '@/lib/variantLabel';
-import { FABRIC_LABEL, SIZE_LABEL } from '@/lib/productOptions';
-import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
-import { MAX_SHARED_QTY } from '@/lib/sharedCart';
-import type { PackageLine } from '@/lib/packageContents';
+
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
 import { SizeMeasures, lineForSize } from '@/components/product/SizeMeasures';
+import { IconX } from '@/components/ui/Icon';
+import { Overlay } from '@/components/ui/Overlay';
+import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
+import type { PackageLine } from '@/lib/packageContents';
+import { FABRIC_LABEL, SIZE_LABEL } from '@/lib/productOptions';
+import { MAX_SHARED_QTY } from '@/lib/sharedCart';
+import { formatCurrency } from '@/lib/utils/format';
+import { variantLabel } from '@/lib/variantLabel';
 import type { Product } from '@/types';
 
 interface SheetAddOptions {

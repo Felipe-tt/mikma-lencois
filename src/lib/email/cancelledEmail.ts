@@ -1,12 +1,12 @@
 import { sendEmail, emailEnabled } from '@/lib/email';
+import { customerContact } from '@/lib/email/customerContact';
+import { CONTACT_EMAIL, type EmailItem, type EmailMoney } from '@/lib/email/layout';
 import {
   buildCancelled,
   buildDuplicateRefunded,
   buildRefunded,
   buildWithdrawalReceived,
 } from '@/lib/email/orderStatusEmails';
-import { CONTACT_EMAIL, type EmailItem, type EmailMoney } from '@/lib/email/layout';
-import { customerContact } from '@/lib/email/customerContact';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 
 /**

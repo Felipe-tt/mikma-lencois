@@ -1,13 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { cartCouponDiscountCents } from '@/lib/orders/cartCoupon';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { tooManyRequests, validateBody, getClientIp, isValidCart } from '@/lib/security';
 import { getSettingsNow } from '@/lib/settings';
-import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
-import { cartCouponDiscountCents } from '@/lib/orders/cartCoupon';
-import { quoteSchema } from './schema';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping-pricing';
 import { hasSecondFactor } from '@/lib/staffMfa';
+
+import { quoteSchema } from './schema';
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 

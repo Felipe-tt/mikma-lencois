@@ -1,17 +1,18 @@
 import { FieldValue } from 'firebase-admin/firestore';
-import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { adminDb } from '@/lib/firebase/admin';
-import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { sendEmail } from '@/lib/email';
-import type { Order, OrderStatus, User } from '@/types';
-import { buildPreparing, buildShipped, buildDelivered } from '@/lib/email/orderStatusEmails';
+
 import { isManualDispatch } from '@/lib/carriers';
-import { recordShippingSpent } from '@/lib/shipping-ledger';
+import { sendEmail } from '@/lib/email';
+import { CONTACT_EMAIL } from '@/lib/email/layout';
+import { buildPreparing, buildShipped, buildDelivered } from '@/lib/email/orderStatusEmails';
+import { adminDb } from '@/lib/firebase/admin';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { storeIdentity } from '@/lib/legal';
+import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { getSettings } from '@/lib/settings';
-import { storeIdentity } from '@/lib/legal';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
-import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { recordShippingSpent } from '@/lib/shipping-ledger';
+import type { Order, OrderStatus, User } from '@/types';
 
 /**
  * Avança o pedido uma etapa (pago, separando, enviado, entregue) e manda o
@@ -57,8 +58,9 @@ export async function advanceOrderStatus(
         throw new StatusError(409, 'Este pedido já foi atualizado. Atualize a página.');
       }
       const target = ALLOWED[current.status];
-      if (!target)
+      if (!target) {
         throw new StatusError(400, 'Este pedido não tem próximo passo. Atualize a página para ver em que pé ele está.');
+      }
       if (target === 'shipped') {
         const blocked = shippingBlockReason(current, { nfeProducao });
         if (blocked) throw new StatusError(409, blocked);
@@ -74,8 +76,9 @@ export async function advanceOrderStatus(
         update['delivery.dispatchedAt'] = FieldValue.serverTimestamp();
         // Custo do frete deste pedido, para o caixa de frete poder ser refeito
         // a partir dos pedidos (ver recomputeShippingLedger).
-        if (isManualDispatch(current.delivery?.carrier ?? '') && cost > 0)
+        if (isManualDispatch(current.delivery?.carrier ?? '') && cost > 0) {
           tx.set(custos, { shippingCostCents: cost }, { merge: true });
+        }
       }
       if (target === 'delivered') {
         update['delivery.deliveredAt'] = FieldValue.serverTimestamp();

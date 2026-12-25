@@ -1,23 +1,25 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
 import { FieldValue } from 'firebase-admin/firestore';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
-import { forgetUserDevices } from '@/lib/userDevices';
-import { forgetStaffDevices } from '@/lib/staffDevices';
-import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
-import { releaseCouponUse } from '@/lib/orders/couponUsage';
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
 import { deleteUserReviews, deletionBlocker } from '@/lib/accountDeletion';
 import { forgetAuthStamp } from '@/lib/auth/authStamp';
-import { deleteAllSavedCards } from '@/lib/savedCards';
-import { forgetPasskeys } from '@/lib/passkeys';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
 import { emailEnabled, sendEmail } from '@/lib/email';
 import { accountDeletedEmail } from '@/lib/email/accountNoticeEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { hasSecondFactor } from '@/lib/staffMfa';
+import { adminAuth, adminDb } from '@/lib/firebase/admin';
+import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { cpfDonoRef, donaDoSnap } from '@/lib/orders/cpfDono';
+import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
+import { forgetPasskeys } from '@/lib/passkeys';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { deleteAllSavedCards } from '@/lib/savedCards';
+import { requireTrustedUser, tooManyRequests } from '@/lib/security';
+import { forgetStaffDevices } from '@/lib/staffDevices';
+import { hasSecondFactor } from '@/lib/staffMfa';
+import { forgetUserDevices } from '@/lib/userDevices';
 
 export async function DELETE(req: NextRequest) {
   const decoded = await requireTrustedUser(req);
@@ -37,8 +39,9 @@ export async function DELETE(req: NextRequest) {
 
   // Rate limit: 3 tentativas por usuário por hora (evita loop de delete/recriação)
   const key = `delete:${uid}`;
-  if (!(await rateLimit(key, 3, 60 * 60 * 1000)))
+  if (!(await rateLimit(key, 3, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
+  }
 
   try {
     // Pedido a caminho ou troca em aberto: a conta fica até terminar.
@@ -79,8 +82,9 @@ export async function DELETE(req: NextRequest) {
         });
         if (cancelled?.status === 'pending_payment') revalidarEstoqueDoPedido(cancelled.items);
         if (cancelled) cancelledOrders++;
-        if (cancelled)
+        if (cancelled) {
           await releaseCouponUse(cancelled.couponCode as string | undefined, cancelled.userId as string | undefined);
+        }
       } catch (err) {
         console.error('[user/delete] falha ao cancelar pedido', orderDoc.id, err);
       }

@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import type { Product } from '@/types';
+
 import { ProductCard } from '@/components/product/ProductCard';
 import { matchMattressSize, lookupAlias, type MattressSizeKey, type MattressWidthMap } from '@/lib/mattressSizeMatch';
+import type { Product } from '@/types';
 
 interface Props {
   products: Product[];
@@ -13,7 +14,7 @@ interface Props {
 type Mode = 'medir' | 'nome';
 
 export function SizeGuideCalculator({ products, widths }: Props) {
-  const SIZE_BUTTONS: { key: MattressSizeKey; label: string; desc: string }[] = (
+  const SIZE_BUTTONS: Array<{ key: MattressSizeKey; label: string; desc: string }> = (
     Object.keys(widths) as MattressSizeKey[]
   ).map(key => ({
     key,

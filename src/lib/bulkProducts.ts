@@ -1,4 +1,5 @@
 import { z } from 'zod';
+
 import { sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
 
 /**
@@ -62,7 +63,12 @@ export function applyPriceChange(storeCents: number, change: PriceChange): numbe
   return next > 0 && next <= MAX_PRICE_CENTS ? next : null;
 }
 
-export type BulkUpdate = { storePrice?: number; price?: number; active?: boolean; weightKg?: number };
+export interface BulkUpdate {
+  storePrice?: number;
+  price?: number;
+  active?: boolean;
+  weightKg?: number;
+}
 
 /** O que gravar num produto; `error` quando o preço novo não vale. */
 export function bulkUpdateFor(

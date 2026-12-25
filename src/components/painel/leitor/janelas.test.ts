@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import {
   Agenda,
   ajustar,
@@ -69,8 +70,9 @@ describe('janelas do leitor', () => {
       () => a.proxima(1920, 1080, [{ chave: 'x', caixa: { x: 10, y: 10, w: 40, h: 40 } }]).id,
     );
     expect(ids.filter(id => id.startsWith('seguir:')).length).toBe(20);
-    for (const id of ['inteiro', 'centro', 'lupa+', 'centro+', 'inteiro+', 'canto0', 'canto1'])
+    for (const id of ['inteiro', 'centro', 'lupa+', 'centro+', 'inteiro+', 'canto0', 'canto1']) {
       expect(ids).toContain(id);
+    }
     const sem = new Agenda();
     const ids2 = Array.from({ length: 14 }, () => sem.proxima(1920, 1080, []).id);
     expect(ids2.filter(id => id === 'inteiro').length).toBe(7);

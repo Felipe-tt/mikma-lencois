@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { watchDoc } from '@/lib/firebase/lazyDb';
+
 import { useAuth } from '@/lib/auth/AuthContext';
+import { watchDoc } from '@/lib/firebase/lazyDb';
 import type { Cart } from '@/types';
 
 export function useCartCount(): number {

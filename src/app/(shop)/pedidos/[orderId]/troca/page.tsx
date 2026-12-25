@@ -1,28 +1,28 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
-import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshotServidor';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { setReturnTo } from '@/lib/auth/returnTo';
-import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccessClient';
-import { variantLabel } from '@/lib/variantLabel';
-import { formatCurrency } from '@/lib/utils/format';
-import { returnWindow } from '@/lib/returnRequest';
-import { diasParaPostar, etapasDaTroca, type EtapaId } from '@/lib/returns/returnSteps';
-import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { useEffect, useRef, useState } from 'react';
+
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
 import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
-import type { ColetaUber, DevolverPor } from '@/lib/returns/returnSteps';
-import type { Order, ReturnRequest } from '@/types';
-import { storeWhatsapp } from '@/lib/whatsapp';
-import { Thumb } from '@/components/ui/Thumb';
-import { fetchPublicSettings } from '@/lib/publicSettings';
+import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Thumb } from '@/components/ui/Thumb';
+import { useAuth } from '@/lib/auth/AuthContext';
+import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccessClient';
+import { setReturnTo } from '@/lib/auth/returnTo';
+import { db } from '@/lib/firebase/db';
+import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshotServidor';
+import { fetchPublicSettings } from '@/lib/publicSettings';
+import { returnWindow } from '@/lib/returnRequest';
+import type { ColetaUber, DevolverPor, diasParaPostar, etapasDaTroca, type EtapaId } from '@/lib/returns/returnSteps';
+import { formatCurrency } from '@/lib/utils/format';
+import { variantLabel } from '@/lib/variantLabel';
+import { storeWhatsapp } from '@/lib/whatsapp';
+import type { Order, ReturnRequest } from '@/types';
 
 type Troca = ReturnRequest & {
   defeito?: boolean;
@@ -31,13 +31,13 @@ type Troca = ReturnRequest & {
   devolverPor?: DevolverPor;
   coletaUber?: ColetaUber;
   recebidaEm?: string;
-  novos?: {
+  novos?: Array<{
     sku: string;
     productName: string;
     quantity: number;
     image?: string;
     variant: { size: string; fabric: string; color: string; colorName?: string };
-  }[];
+  }>;
   saldoCents?: number;
   freteCents?: number;
   reenvioOrderId?: string;
@@ -168,7 +168,7 @@ export default function TrocaPage() {
         ]
           .filter(Boolean)
           .join(', ');
-        if (d.storeAddress)
+        if (d.storeAddress) {
           setLoja({
             endereco: rua,
             mapa: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${rua} ${d.storeState ?? ''}`)}`,
@@ -176,10 +176,12 @@ export default function TrocaPage() {
             fuso: d.businessHoursTimezone,
             fimDeAno: d.holidayHours,
           });
-        if (url)
+        }
+        if (url) {
           setWhats(
             `${url}${url.includes('?') ? '&' : '?'}text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre a troca do pedido #${orderId.slice(-8).toUpperCase()}.`)}`,
           );
+        }
       })
       .catch(() => {});
   }, [orderId]);

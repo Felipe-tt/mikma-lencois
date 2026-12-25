@@ -210,7 +210,7 @@ export interface Order {
     courierLat?: number; // Posição ao vivo do entregador (atualizada a cada courier_update)
     courierLng?: number;
     courierLocationAt?: string; // ISO, quando essa posição foi recebida
-    routePoints?: { lat: number; lng: number }[]; // rota loja→cliente (calculada 1x quando o motoboy é atribuído)
+    routePoints?: Array<{ lat: number; lng: number }>; // rota loja→cliente (calculada 1x quando o motoboy é atribuído)
     pickupPoint?: { lat: number; lng: number }; // onde a Uber coleta (loja)
     dropoffPoint?: { lat: number; lng: number }; // onde a Uber entrega (cliente)
     courierCar?: string; // marca e modelo ("Toyota Prius")
@@ -246,8 +246,8 @@ export interface Order {
     uberFinalFeeCents?: number; // [custos] custo final que a Uber cobrou pela corrida entregue
     uberFeeCheckedFor?: string; // [custos] corrida cujo custo final já foi conferido
     // [custos] Pedidos de reembolso feitos à Uber pelo painel (api/painel/pedidos/[id]/uber-reembolso)
-    uberCanceledRides?: { id: string; at: string }[]; // corridas canceladas pela Uber (reembolso de entregador que cancelou)
-    uberRefundRequests?: {
+    uberCanceledRides?: Array<{ id: string; at: string }>; // corridas canceladas pela Uber (reembolso de entregador que cancelou)
+    uberRefundRequests?: Array<{
       deliveryId: string;
       reason: string;
       amountCents: number;
@@ -255,16 +255,16 @@ export interface Order {
       by: string;
       ok: boolean;
       message: string;
-    }[];
+    }>;
     // [custos] Reembolsos registrados pela Uber (lib/uberDeliverySync.ts, recordUberRefund)
-    uberRefunds?: {
+    uberRefunds?: Array<{
       id: string;
       at: string;
       currency?: string;
       uberCents: number;
       partnerCents: number;
-      reasons: { reason: string; faultOf?: string; items: string[] }[];
-    }[];
+      reasons: Array<{ reason: string; faultOf?: string; items: string[] }>;
+    }>;
   };
   address: Address;
   totalCents: number;

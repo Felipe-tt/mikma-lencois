@@ -6,8 +6,9 @@
  * inteira se um deles estiver fora do catálogo.
  */
 import { doc, getDoc, type DocumentData } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
+
 import { isPermissionDenied } from '@/lib/cartPrices';
+import { db } from '@/lib/firebase/db';
 
 export interface ShopProductRead {
   id: string;

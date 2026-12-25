@@ -2,8 +2,10 @@
  * Rotinas sem teste próprio: só o agendador (x-cron-secret) dispara o
  * trabalho, e a saúde do servidor nunca devolve o valor de um segredo.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => ({
@@ -29,8 +31,6 @@ const runContabil = vi.fn(async (..._a: unknown[]) => 'nada');
 vi.mock('@/lib/nfe/contabilidade', () => ({ runContabil }));
 vi.mock('@/lib/auth/passwordCheck', () => ({ checkPasswordServerSide: vi.fn(async () => 'wrong') }));
 vi.mock('@/lib/correiosContrato', () => ({ checkCorreiosContrato: vi.fn() }));
-
-import { resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const retention = await import('@/app/api/cron/retention/route');
 const restock = await import('@/app/api/cron/restock-requests/route');
 const reviews = await import('@/app/api/cron/review-reminders/route');

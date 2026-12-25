@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { MAX_RETENTATIVAS, retentativaNfe } from './retentativa';
 import { rejeicaoPassageira } from './sefaz';
 import type { NfeRecord } from './types';

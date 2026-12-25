@@ -1,15 +1,15 @@
 'use client';
-import { IconCheck } from '@/components/ui/Icon';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-
-import { useEffect, useState, useCallback } from 'react';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { db } from '@/lib/firebase/db';
 import { collection, limit, onSnapshot, orderBy, query, doc } from 'firebase/firestore';
+import { useEffect, useState, useCallback } from 'react';
+
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { IconCheck } from '@/components/ui/Icon';
+import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
+import { db } from '@/lib/firebase/db';
 import { formatDateTime } from '@/lib/utils/format';
 
-type QueueEntry = {
+interface QueueEntry {
   id: string;
   ip: string;
   uid?: string;
@@ -27,13 +27,13 @@ type QueueEntry = {
   platform?: string;
   isMobile?: string;
   isBot?: boolean;
-};
+}
 
-type Status = {
+interface Status {
   active: boolean;
   updatedAt?: string;
   updatedBy?: string;
-};
+}
 
 export default function ManutencaoPage() {
   const { user } = useAuth();
@@ -179,7 +179,7 @@ export default function ManutencaoPage() {
   // aparecia como "liberado".
   const releasedCount = queue.filter(e => e.released && !e.isBot).length;
 
-  if (loading)
+  if (loading) {
     return (
       <div className="flex flex-col gap-3">
         {[1, 2, 3].map(i => (
@@ -187,6 +187,7 @@ export default function ManutencaoPage() {
         ))}
       </div>
     );
+  }
 
   const currentList = tab === 'ips' ? ipEntries : userEntries;
 

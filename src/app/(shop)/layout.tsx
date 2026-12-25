@@ -1,20 +1,20 @@
-import { Header } from '@/components/layout/Header';
-import { googleUrl } from '@/lib/googleProfile';
-import { storeLink } from '@/lib/storeLinks';
-import { Footer } from '@/components/layout/Footer';
+import { ChristmasProvider } from '@/components/christmas/ChristmasContext';
+import { WhatsAppProvider, WhatsAppFloat } from '@/components/contact/WhatsApp';
 import { CookieBanner } from '@/components/layout/CookieBanner';
+import { Footer } from '@/components/layout/Footer';
+import { Header } from '@/components/layout/Header';
 import { LoginCheckBanner } from '@/components/layout/LoginCheckBanner';
-import { OfflineNotice } from '@/components/layout/OfflineNotice';
-import { PageTransition } from '@/components/ui/PageTransition';
 import { MaintenanceGate } from '@/components/layout/MaintenanceGate';
-import { getStoreSettings } from '@/lib/settings';
+import { OfflineNotice } from '@/components/layout/OfflineNotice';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { PageTransition } from '@/components/ui/PageTransition';
+import { googleUrl } from '@/lib/googleProfile';
 import { getGoogleRating } from '@/lib/googleRating';
 import { storeIdentity } from '@/lib/legal';
-import { JsonLd } from '@/components/seo/JsonLd';
-import { WhatsAppProvider, WhatsAppFloat } from '@/components/contact/WhatsApp';
-import { storeWhatsapp } from '@/lib/whatsapp';
 import { pauseNotice } from '@/lib/salesPause';
-import { ChristmasProvider } from '@/components/christmas/ChristmasContext';
+import { getStoreSettings } from '@/lib/settings';
+import { storeLink } from '@/lib/storeLinks';
+import { storeWhatsapp } from '@/lib/whatsapp';
 
 // Prerender parcial (cacheComponents): o layout sai no HTML estático com as
 // configurações em cache (getStoreSettings). A checagem de manutenção "de

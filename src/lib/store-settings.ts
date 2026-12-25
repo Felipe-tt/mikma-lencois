@@ -4,7 +4,7 @@
 import { DEFAULT_BUSINESS_HOURS } from './business-hours';
 import { GATEWAY_FEE_DEFAULTS } from './gatewayFees';
 
-export type StoreSettings = {
+export interface StoreSettings {
   storeName: string;
   storeSlogan: string;
   storeCity: string;
@@ -189,7 +189,7 @@ export type StoreSettings = {
   productTrust1: string;
   productTrust2: string;
   productTrust3: string;
-};
+}
 
 export const STORE_DEFAULTS: StoreSettings = {
   storeName: '',

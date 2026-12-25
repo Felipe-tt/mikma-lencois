@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/security', () => ({
   verifyAuth: async () => ({ ok: true, decoded: { uid: 'u1', role: 'seller' } }),
@@ -28,7 +28,7 @@ describe('POST /api/painel/catalog-drafts/sign-upload', () => {
     const res = await sign([{ contentType: 'image/webp', sizeBytes: 123_456 }]);
     expect(res.status).toBe(200);
     const { uploads } = (await res.json()) as {
-      uploads: { signedUrl: string; destination: string; headers: Record<string, string> }[];
+      uploads: Array<{ signedUrl: string; destination: string; headers: Record<string, string> }>;
     };
     expect(uploads).toHaveLength(1);
     const [u] = uploads;

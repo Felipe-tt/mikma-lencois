@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+
 import { codigoLegivel, conteudoQr, type Peca } from '@/lib/pecas';
 
 /**
@@ -66,8 +67,9 @@ function desenharQr(ctx: CanvasRenderingContext2D, texto: string, x0: number, y0
   ctx.fillStyle = '#000';
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
-      if (!olho(r, c) && qr.modules.get(r, c))
+      if (!olho(r, c) && qr.modules.get(r, c)) {
         retangulo(ctx, x0 + c * modulo, y0 + r * modulo, modulo, modulo, modulo * 0.3);
+      }
     }
   }
   for (const [r, c] of [

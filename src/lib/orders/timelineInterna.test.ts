@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { customerTimeline } from './customerTimeline';
 import { juntarTimeline, separarTimeline } from './timelineInterna';
 
@@ -45,8 +46,9 @@ describe('separarTimeline', () => {
 
   it('nada de nome da equipe, custo, txId ou AbacatePay no pedido', () => {
     const texto = JSON.stringify(pedido);
-    for (const s of ['Maria', 'R$', 'txId', 'AbacatePay', 'ATENÇÃO', 'VISA', 'endereço errado', 'conferido'])
+    for (const s of ['Maria', 'R$', 'txId', 'AbacatePay', 'ATENÇÃO', 'VISA', 'endereço errado', 'conferido']) {
       expect(texto).not.toContain(s);
+    }
     expect(pedido).toContainEqual({ status: 'cancelled', at: at(9), note: 'Estorno' });
     expect(pedido).toContainEqual({ status: 'cancelled', at: at(8), note: 'Produto em falta, pedimos desculpas' });
   });

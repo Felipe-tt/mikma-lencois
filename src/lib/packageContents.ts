@@ -47,9 +47,9 @@ function pillowcasesFor(size: string): number {
 export function parseTable(
   columnsJson: string | undefined | null,
   rowsJson: string | undefined | null,
-): { columns: string[]; rows: Record<string, string>[] } {
+): { columns: string[]; rows: Array<Record<string, string>> } {
   let columns: string[] = [];
-  let rows: Record<string, string>[] = [];
+  let rows: Array<Record<string, string>> = [];
   try {
     columns = JSON.parse(columnsJson || '[]');
   } catch {
@@ -63,7 +63,7 @@ export function parseTable(
   return { columns: Array.isArray(columns) ? columns : [], rows: Array.isArray(rows) ? rows : [] };
 }
 
-export function packageContents(columns: string[], rows: Record<string, string>[]): PackageLine[] {
+export function packageContents(columns: string[], rows: Array<Record<string, string>>): PackageLine[] {
   if (!columns.length) return [];
   const [sizeCol, ...pieceCols] = columns;
   const lines: PackageLine[] = [];

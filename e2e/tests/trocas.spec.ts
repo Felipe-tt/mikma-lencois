@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { login, prepare, staffLogin } from './helpers';
+
 import { db, forgetPasskeys, stockOf } from './db';
+import { login, prepare, staffLogin } from './helpers';
 
 /**
  * Concluir a troca repõe o estoque (e, com peça nova, libera o envio dela):

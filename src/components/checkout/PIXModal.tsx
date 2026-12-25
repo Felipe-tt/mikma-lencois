@@ -1,21 +1,22 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { SwapText } from '@/components/ui/SwapText';
-import { BusyLabel } from '@/components/ui/BusyLabel';
-import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { createPortal } from 'react-dom';
 import { doc, onSnapshot } from 'firebase/firestore';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+import { BusyLabel } from '@/components/ui/BusyLabel';
+import { SwapText } from '@/components/ui/SwapText';
+import { trackPurchase } from '@/lib/analytics';
+import { callApi } from '@/lib/callApi';
+import { copyText } from '@/lib/clipboard';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
-import { trackPurchase } from '@/lib/analytics';
-import { copyText } from '@/lib/clipboard';
-import { requestNewPix } from '@/lib/orders/requestNewPix';
-import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
-import { formatCurrency } from '@/lib/utils/format';
 import { vibrate } from '@/lib/haptics';
-import { callApi } from '@/lib/callApi';
+import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
+import { requestNewPix } from '@/lib/orders/requestNewPix';
 import { useFlash } from '@/lib/useFlash';
+import { userMessage } from '@/lib/userMessage';
+import { formatCurrency } from '@/lib/utils/format';
 
 interface Props {
   qrCode: string;

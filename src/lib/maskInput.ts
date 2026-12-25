@@ -45,8 +45,9 @@ export function remask(
   // Cursor no fim (o caso comum, digitando em sequência) ou a máscara tirou
   // dígitos de um texto colado (+55, passou do tamanho): fica no fim. Um
   // dígito digitado no meio de um campo cheio entra ali e o último sai.
-  if (caret >= raw.length || (digitsIn(value) < digitsIn(source) && inputType !== 'insertText'))
+  if (caret >= raw.length || (digitsIn(value) < digitsIn(source) && inputType !== 'insertText')) {
     return { value, caret: value.length };
+  }
   return { value, caret: afterDigit(value, before) };
 }
 

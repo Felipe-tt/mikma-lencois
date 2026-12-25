@@ -1,7 +1,8 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
 import { useEffect, useRef, useState } from 'react';
+
 import { useAuth } from '@/lib/auth/AuthContext';
+import { userMessage } from '@/lib/userMessage';
 
 interface RestockOption {
   id: string;
@@ -49,8 +50,9 @@ export function StockAlert({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: clean, variantId }),
       });
-      if (!res.ok)
+      if (!res.ok) {
         throw new Error((await res.json().catch(() => ({}))).error ?? 'Não deu para registrar agora. Tente de novo.');
+      }
       setState('done');
     } catch (err) {
       setError(userMessage(err, 'Não deu para registrar agora. Tente de novo.'));

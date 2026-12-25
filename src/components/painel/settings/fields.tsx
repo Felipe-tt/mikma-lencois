@@ -1,7 +1,7 @@
 'use client';
-import { formatMeasure, parseMeasure } from '@/lib/measures';
-import { parseBRL } from '@/lib/parseBRL';
 import React, { useId, useState } from 'react';
+
+import { PreviewButton } from '@/components/painel/PreviewModal';
 import {
   IconStore,
   IconImage,
@@ -27,8 +27,9 @@ import {
   IconInventory,
   IconMail,
 } from '@/components/ui/Icon';
-import { PreviewButton } from '@/components/painel/PreviewModal';
 import { formatKeepingCaret, isDigit } from '@/lib/maskInput';
+import { formatMeasure, parseMeasure } from '@/lib/measures';
+import { parseBRL } from '@/lib/parseBRL';
 
 /* ── Card container ────────────────────────────────────────────────────── */
 export const CARD_ICON_MAP: Record<string, React.FC<{ size?: number; className?: string }>> = {
@@ -327,7 +328,11 @@ export function Num({
  * já no padrão ("88 × 188 × 40 cm"); valor antigo em texto livre é lido e
  * convertido (metro vira centímetro).
  */
-type MeasureParts = { l: string; c: string; a: string };
+interface MeasureParts {
+  l: string;
+  c: string;
+  a: string;
+}
 const measureStr = (x?: number) => (x != null ? String(x).replace('.', ',') : '');
 const measureNum = (x: string) => (x ? Number(x.replace(',', '.')) || undefined : undefined);
 
@@ -403,7 +408,7 @@ export function TableEditor({
   measures?: boolean;
 }) {
   let cols: string[] = [];
-  let rows: Record<string, string>[] = [];
+  let rows: Array<Record<string, string>> = [];
   try {
     cols = JSON.parse(colsJson || '[]');
   } catch {}
@@ -487,7 +492,11 @@ export function TableEditor({
 }
 
 /* ── Timeline ──────────────────────────────────────────────────────────── */
-type TLItem = { year: string; label: string; desc: string };
+interface TLItem {
+  year: string;
+  label: string;
+  desc: string;
+}
 export function TimelineEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   let items: TLItem[] = [];
   try {

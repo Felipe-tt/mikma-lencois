@@ -141,7 +141,7 @@ export function courierVehicleLabel(vehicle: string): string {
 }
 
 // Cor do carro como a Uber manda (em inglês, às vezes em português).
-const CAR_COLORS: [RegExp, string, string][] = [
+const CAR_COLORS: Array<[RegExp, string, string]> = [
   [/white|branc/i, 'Branco', '#F4F4F2'],
   [/black|pret/i, 'Preto', '#222222'],
   [/silver|prata/i, 'Prata', '#C3C7CC'],

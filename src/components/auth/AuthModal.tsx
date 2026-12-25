@@ -1,8 +1,26 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
 import { signInWithEmailAndPassword } from 'firebase/auth';
+import Link from 'next/link';
+import { useState, useEffect, useRef } from 'react';
+
+import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
+import { PasskeySignInButton } from '@/components/auth/PasskeySignInButton';
+import { PasswordInput } from '@/components/auth/PasswordInput';
+import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
+import { BrandLogo } from '@/components/BrandLogo';
+import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
+import { IconAlert } from '@/components/ui/Icon';
+import { useAuthModal } from '@/lib/auth/AuthModalContext';
+import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
+import { setReturnTo } from '@/lib/auth/returnTo';
+import { retypePassword } from '@/lib/auth/retypePassword';
+import { withSecondFactor } from '@/lib/auth/secondFactor';
+import { auth } from '@/lib/firebase/client';
+import { useOverlay } from '@/lib/hooks/useOverlay';
+import { readPendingPurchase } from '@/lib/pendingPurchase';
+import { getRecaptchaToken } from '@/lib/recaptcha-client';
+import { useFlash } from '@/lib/useFlash';
+import { userMessage } from '@/lib/userMessage';
 import {
   validateName,
   validateEmail,
@@ -12,23 +30,6 @@ import {
   EMAIL_MAX,
   NAME_MAX,
 } from '@/lib/validation/signup';
-import { auth } from '@/lib/firebase/client';
-import { useAuthModal } from '@/lib/auth/AuthModalContext';
-import { setReturnTo } from '@/lib/auth/returnTo';
-import { readPendingPurchase } from '@/lib/pendingPurchase';
-import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
-import { PasskeySignInButton } from '@/components/auth/PasskeySignInButton';
-import { BrandLogo } from '@/components/BrandLogo';
-import { getRecaptchaToken } from '@/lib/recaptcha-client';
-import { IconAlert } from '@/components/ui/Icon';
-import { PasswordInput } from '@/components/auth/PasswordInput';
-import { useOverlay } from '@/lib/hooks/useOverlay';
-import { withSecondFactor } from '@/lib/auth/secondFactor';
-import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
-import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
-import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
-import { useFlash } from '@/lib/useFlash';
-import { retypePassword } from '@/lib/auth/retypePassword';
 
 type SignupStep = 'form' | 'awaiting';
 type ForgotStep = 'email' | 'sent';
@@ -159,11 +160,11 @@ export function AuthModal() {
         setLoginError('E-mail ou senha incorretos.');
         retypePassword('modal-login-senha');
       } else if (msg.includes('auth/network-request-failed')) setLoginError('Erro de conexão. Verifique sua internet.');
-      else if (msg.includes('auth/too-many-requests'))
+      else if (msg.includes('auth/too-many-requests')) {
         setLoginError('Muitas tentativas. Tente novamente em alguns minutos.');
-      else if (msg.includes('auth/user-disabled'))
+      } else if (msg.includes('auth/user-disabled')) {
         setLoginError('Esta conta está desativada. Fale com a loja pelo WhatsApp.');
-      else if (msg.includes('auth/invalid-email')) setLoginError('Confira o e-mail digitado.');
+      } else if (msg.includes('auth/invalid-email')) setLoginError('Confira o e-mail digitado.');
       else setLoginError(userMessage(err, 'Não foi possível entrar. Tente de novo.'));
     } finally {
       setLoginLoading(false);

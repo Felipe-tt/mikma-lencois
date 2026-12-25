@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
+import { useEffect, useState } from 'react';
+
 import { callApi } from '@/lib/callApi';
+import { db } from '@/lib/firebase/db';
 
 interface Nota {
   status: string;
@@ -70,13 +71,14 @@ export function NotasDevolucao({ orderId }: { orderId: string }) {
   const env = prod ? 'producao' : 'homologacao';
   const notas = ((prod ? order.nfeDev : order.nfeDevTeste) ?? {}) as Record<string, Nota>;
 
-  const linhas: { key: string; titulo: string }[] = devolucoes.map(d => ({
+  const linhas: Array<{ key: string; titulo: string }> = devolucoes.map(d => ({
     key: d.id,
     titulo: d.type === 'troca' ? 'Troca (peças que voltaram)' : 'Devolução',
   }));
   const foraDoPrazo = venda.authorizedAt && agora - Date.parse(venda.authorizedAt) > CANCEL_WINDOW_MS;
-  if (order.status === 'cancelled' && foraDoPrazo)
+  if (order.status === 'cancelled' && foraDoPrazo) {
     linhas.unshift({ key: 'cancelamento', titulo: 'Pedido cancelado (todas as peças)' });
+  }
   if (!linhas.length) return null;
 
   async function emitir(key: string) {

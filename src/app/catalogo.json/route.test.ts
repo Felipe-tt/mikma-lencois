@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { withStoreDefaults } from '@/lib/store-settings';
 
 const product = {

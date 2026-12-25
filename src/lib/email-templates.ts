@@ -1,4 +1,3 @@
-import { escapeHtml, htmlToText } from '@/lib/html';
 import {
   emailCallout,
   emailCta,
@@ -8,6 +7,7 @@ import {
   emailSection,
   emailSignature,
 } from '@/lib/email/layout';
+import { escapeHtml, htmlToText } from '@/lib/html';
 
 /** introText, securityNote e expiryNote são HTML fixo do código (levam <strong>): nunca dado de fora. */
 interface ActionEmailInput {

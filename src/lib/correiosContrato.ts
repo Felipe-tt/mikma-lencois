@@ -7,8 +7,8 @@
  * acesso de 40 caracteres gerado no CWS) e CORREIOS_CARTAO, o número do
  * cartão de postagem. O token dura cerca de 24 h e fica guardado em memória.
  */
-import type { PackageDimensions, ShippingOption } from '@/lib/shipping-pricing';
 import { correiosFetch } from '@/lib/correiosFetch';
+import type { PackageDimensions, ShippingOption } from '@/lib/shipping-pricing';
 
 const API = 'https://api.correios.com.br';
 

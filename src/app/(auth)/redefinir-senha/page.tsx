@@ -1,16 +1,17 @@
 'use client';
-import { userMessage } from '@/lib/userMessage';
-import { useState, useEffect, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@/lib/firebase/client';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+
 import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
+import { PasswordStrength } from '@/components/auth/PasswordStrength';
 import { BrandLogo } from '@/components/BrandLogo';
 import { IconAlert } from '@/components/ui/Icon';
-import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
-import { PasswordStrength } from '@/components/auth/PasswordStrength';
+import { withSecondFactor } from '@/lib/auth/secondFactor';
+import { auth } from '@/lib/firebase/client';
+import { userMessage } from '@/lib/userMessage';
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/lib/validation/password';
 
 function ResetForm() {
@@ -90,15 +91,16 @@ function ResetForm() {
     }
   }
 
-  if (checking)
+  if (checking) {
     return (
       <div role="status" className="py-10 text-center">
         <span className="spinner-dark mx-auto" aria-hidden="true" />
         <p className="mt-4 text-sm text-mid">Verificando link…</p>
       </div>
     );
+  }
 
-  if (linkInvalid)
+  if (linkInvalid) {
     return (
       <div className="animate-fade-in py-10 text-center">
         <AuthStatusIcon tone="error" />
@@ -124,8 +126,9 @@ function ResetForm() {
         </div>
       </div>
     );
+  }
 
-  if (done)
+  if (done) {
     return (
       <div role="status" className="animate-fade-in py-10 text-center">
         <AuthStatusIcon tone="success" />
@@ -133,6 +136,7 @@ function ResetForm() {
         <p className="text-sm text-mid">Sua nova senha está ativa. Redirecionando…</p>
       </div>
     );
+  }
 
   return (
     <div className="animate-fade-in">

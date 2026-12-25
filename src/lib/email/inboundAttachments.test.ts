@@ -1,4 +1,7 @@
+import type { Resend } from 'resend';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+import { ANEXOS_POR_DIA, MAX_ATTACHMENTS_PER_EMAIL, saveInboundAttachments } from './inboundAttachments';
 
 const save = vi.fn(async (..._a: unknown[]) => undefined);
 vi.mock('@/lib/firebase/admin', () => ({
@@ -8,9 +11,6 @@ vi.mock('@/lib/firebase/admin', () => ({
 let cota = 0;
 const rateLimit = vi.fn(async (..._a: unknown[]) => cota-- > 0);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: (...a: unknown[]) => rateLimit(...a) }));
-
-import { ANEXOS_POR_DIA, MAX_ATTACHMENTS_PER_EMAIL, saveInboundAttachments } from './inboundAttachments';
-import type { Resend } from 'resend';
 
 function resendWith(list: ReturnType<typeof vi.fn>) {
   const sentList = vi.fn();

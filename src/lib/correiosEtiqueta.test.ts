@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/settings', () => ({
@@ -16,8 +18,6 @@ vi.mock('@/lib/correiosPrepostagem', async orig => ({
   prePostagemProblems: () => [],
   remetenteFrom: () => ({}),
 }));
-
-import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { generateLabel } = await import('./correiosEtiqueta');
 
 const items = [{ productId: 'p1', sku: 'p1_casal', quantity: 1 }];

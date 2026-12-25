@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+
 import type { Review } from '@/types';
+
 import { publicReviewId, shortReviewerName, toPublicReview } from './reviews';
 
 const review = {

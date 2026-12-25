@@ -1,10 +1,12 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { PainelSidebar, NAV, TABBAR_NAV, useUnreadConversations, unreadLabel } from './PainelSidebar';
-import { NotificationBell } from './NotificationBell';
+import { useState, useEffect, useRef } from 'react';
+
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
+
+import { NotificationBell } from './NotificationBell';
+import { PainelSidebar, NAV, TABBAR_NAV, useUnreadConversations, unreadLabel } from './PainelSidebar';
 
 // Gesto de abrir o menu arrastando da esquerda para a direita, de
 // qualquer ponto da tela (a borda de 24px de antes brigava com o "voltar"
@@ -20,8 +22,9 @@ const SWIPE_MAX_MS = 700;
 function startsInHorizontalScroller(target: EventTarget | null): boolean {
   let el = target instanceof Element ? target : null;
   while (el && el !== document.body) {
-    if (el.closest('input, textarea, select, [contenteditable="true"], [data-no-swipe], [data-nav-editing]'))
+    if (el.closest('input, textarea, select, [contenteditable="true"], [data-no-swipe], [data-nav-editing]')) {
       return true;
+    }
     if (el instanceof HTMLElement && el.scrollWidth > el.clientWidth + 1) {
       const ox = getComputedStyle(el).overflowX;
       if (ox === 'auto' || ox === 'scroll') return true;
@@ -90,7 +93,7 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
     const isTextField = (el: Element | null) => {
       if (!el) return false;
       if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return true;
-      if (el instanceof HTMLInputElement)
+      if (el instanceof HTMLInputElement) {
         return ![
           'checkbox',
           'radio',
@@ -103,6 +106,7 @@ export function PainelSidebarWrapper({ children }: { children: React.ReactNode }
           'image',
           'hidden',
         ].includes(el.type);
+      }
       return (el as HTMLElement).isContentEditable === true;
     };
     let frame = 0;

@@ -77,7 +77,8 @@ export function returnToReason(path: string | null): string | null {
   if (path.startsWith('/carrinho')) return 'Entre para ver seu carrinho.';
   if (path.startsWith('/checkout')) return 'Entre para finalizar sua compra.';
   if (path.startsWith('/favoritos')) return 'Entre para ver seus favoritos.';
-  if (path.startsWith('/conta') || path.startsWith('/perfil') || path.startsWith('/pedidos'))
+  if (path.startsWith('/conta') || path.startsWith('/perfil') || path.startsWith('/pedidos')) {
     return 'Entre para acessar sua conta.';
+  }
   return null;
 }

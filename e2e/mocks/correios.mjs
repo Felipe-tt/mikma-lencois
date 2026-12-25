@@ -5,6 +5,8 @@
  * Se algum faltar, responde erro e o teste pega (em produção o site cairia
  * no preço do Melhor Envio sem ninguém ver).
  */
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+
 export const CORREIOS_E2E = {
   cws: 'e2e-login:e2e-codigo-de-acesso',
   cartao: '0075520150',
@@ -15,8 +17,6 @@ export const CORREIOS_E2E = {
   // Para este CEP de destino a API responde "fora do ar" (preço e prazo).
   cepFora: '04538133',
 };
-
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 
 const TOKEN = 'e2e-token-correios';
 let prePostagens = 0;
@@ -57,15 +57,18 @@ export async function correiosMock(url, init = {}) {
   const servico = m && CORREIOS_E2E.servicos[m[2]];
   if (!servico) return json({ msgs: ['Rota ou serviço não simulado'] }, 404);
   const q = u.searchParams;
-  if (!/^\d{8}$/.test(q.get('cepOrigem') ?? '') || !/^\d{8}$/.test(q.get('cepDestino') ?? ''))
+  if (!/^\d{8}$/.test(q.get('cepOrigem') ?? '') || !/^\d{8}$/.test(q.get('cepDestino') ?? '')) {
     return json({ msgs: ['CEP inválido'] }, 400);
+  }
   if (q.get('cepDestino') === CORREIOS_E2E.cepFora) return json({ msgs: ['Serviço indisponível'] }, 503);
 
   if (m[1] === 'prazo') return json({ coProduto: m[2], prazoEntrega: servico.prazo });
-  if (q.get('nuContrato') !== CORREIOS_E2E.contrato || q.get('nuDR') !== String(CORREIOS_E2E.dr))
+  if (q.get('nuContrato') !== CORREIOS_E2E.contrato || q.get('nuDR') !== String(CORREIOS_E2E.dr)) {
     return json({ msgs: ['Contrato ou DR não informado'] }, 400);
-  if (!(Number(q.get('psObjeto')) > 0) || !q.get('comprimento') || !q.get('largura') || !q.get('altura'))
+  }
+  if (!(Number(q.get('psObjeto')) > 0) || !q.get('comprimento') || !q.get('largura') || !q.get('altura')) {
     return json({ msgs: ['Peso ou medidas faltando'] }, 400);
+  }
   return json({ coProduto: m[2], pcFinal: servico.preco });
 }
 
@@ -118,8 +121,9 @@ function prePostagemMock(u, init) {
   }
   if (method === 'POST' && u.pathname === `${base}/rotulo/assincrono/pdf`) {
     const b = JSON.parse(init.body ?? '{}');
-    if (!b.idsPrePostagem?.length || !b.tipoRotulo)
+    if (!b.idsPrePostagem?.length || !b.tipoRotulo) {
       return json({ msgs: ['PPN-000: informe idsPrePostagem e tipoRotulo'] }, 400);
+    }
     return json({ idRecibo: `rec_${b.idsPrePostagem[0]}` });
   }
   if (method === 'GET' && u.pathname.startsWith(`${base}/rotulo/download/assincrono/rec_`)) {
@@ -158,13 +162,15 @@ function rastroMock(u, init) {
   const objetos = u.searchParams.getAll('codigosObjetos').map(codObjeto => {
     const eventos = [];
     if (emitidas.has(codObjeto) || state[codObjeto]) eventos.push(ev('FC', '82', 'Etiqueta emitida', 30));
-    if (state[codObjeto] === 'postado' || state[codObjeto] === 'entregue')
+    if (state[codObjeto] === 'postado' || state[codObjeto] === 'entregue') {
       eventos.push(
         ev('CO', '01', 'Objeto coletado', 20),
         ev('RO', '01', 'Objeto em transferência - por favor aguarde', 10, 'Indaial'),
       );
-    if (state[codObjeto] === 'entregue')
+    }
+    if (state[codObjeto] === 'entregue') {
       eventos.push(ev('BDE', '01', 'Objeto entregue ao destinatário', 1, 'São Paulo', 'SP'));
+    }
     // Previsão: daqui a 3 dias, no fim do dia (como a API real manda).
     const prevista = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10) + 'T23:59:59';
     return eventos.length

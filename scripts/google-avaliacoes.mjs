@@ -12,6 +12,7 @@
  * Uso: GOOGLE_PLACES_API_KEY=... node scripts/google-avaliacoes.mjs
  */
 import { appendFileSync } from 'node:fs';
+
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 

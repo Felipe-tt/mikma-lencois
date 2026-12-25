@@ -1,16 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { collection, onSnapshot, orderBy, query, limit } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
-import type { Review } from '@/types';
-import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+
 import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
+import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconStar } from '@/components/ui/Icon';
-import { formatDateTime } from '@/lib/utils/format';
 import { callApi } from '@/lib/callApi';
+import { db } from '@/lib/firebase/db';
+import { formatDateTime } from '@/lib/utils/format';
+import type { Review } from '@/types';
 
 const PAGE = 50;
 
@@ -61,10 +62,11 @@ export default function AvaliacoesPage() {
     }
   }
 
-  if (loadError)
+  if (loadError) {
     return (
       <PanelErrorState message="Não foi possível carregar as avaliações." onRetry={() => window.location.reload()} />
     );
+  }
   if (reviews === null) return <PainelSkeleton rows={4} />;
 
   return (
