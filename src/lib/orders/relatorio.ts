@@ -89,13 +89,16 @@ export type ResumoVendas = {
   topProducts: { name: string; qty: number; revenue: number }[];
 };
 
+/** Venda nova de verdade: sem teste, troca nem dinheiro todo devolvido. */
+export const ehVenda = (o: PedidoRelatorio) => !ehTeste(o) && !ehTroca(o) && !estornadoInteiro(o);
+
 /** Recebe só pedidos pagos (STATUS_PAGOS). Tudo em centavos inteiros. */
 export function resumoVendas(pedidos: PedidoRelatorio[]): ResumoVendas {
   const reais = pedidos.filter(o => !ehTeste(o));
   // Pedido com o dinheiro todo devolvido não é venda: sai da contagem, dos
   // mais vendidos e da divisão produtos/frete. Fica só em "Devolvido".
   const valendo = reais.filter(o => !estornadoInteiro(o));
-  const vendas = valendo.filter(o => !ehTroca(o));
+  const vendas = pedidos.filter(ehVenda);
   // Devoluções parciais descontam da receita.
   const revenue = valendo.reduce((s, o) => s + o.totalCents - refundedCents(o), 0);
   const refunded = reais.reduce((s, o) => s + refundedCents(o), 0);

@@ -3,14 +3,13 @@
 import { plural } from '@/lib/plural';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconMoney, IconBox, IconReceipt, IconTrophy, IconTruck, IconReports, IconAlert } from '@/components/ui/Icon';
-import { collection, query, where, orderBy, getDocs, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase/db';
 import { carrierNameVendor, type CarrierKey } from '@/lib/carriers';
 import type { Order } from '@/types';
 import { refundedCents } from '@/lib/orders/refunded';
 import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import { downloadBlob } from '@/lib/download';
-import { csvCell, ehTeste, intervaloDoPeriodoBr, msDaVenda, nomeDoMesBr, partesDoPedido, resumoVendas, STATUS_PAGOS, type PeriodoRelatorio, type ResumoVendas } from '@/lib/orders/relatorio';
+import { csvCell, intervaloDoPeriodoBr, msDaVenda, nomeDoMesBr, partesDoPedido, resumoVendas, type PeriodoRelatorio, type ResumoVendas } from '@/lib/orders/relatorio';
+import { buscarPedidosPagos } from '@/lib/orders/pedidosPagos';
 
 type Period = PeriodoRelatorio;
 // Faturamento separado (produtos, frete, descontos): frete é repassado à
@@ -88,38 +87,11 @@ export default function RelatoriosPage() {
     setLoading(true);
     setError(null);
     try {
-      // Venda conta pelo dia do PAGAMENTO (payment.paidAt, Timestamp), como
-      // no Início. Antes o período era pelo createdAt: um PIX gerado no dia
-      // 31 e pago no dia 1º caía em meses diferentes nas duas telas.
-      // "Mês passado" tem fim: o mesmo campo da ordenação com < usa o
-      // mesmo índice, sem índice novo.
+      // Venda conta pelo dia do PAGAMENTO, como no Início. Antes o período
+      // era pelo createdAt: um PIX gerado no dia 31 e pago no dia 1º caía
+      // em meses diferentes nas duas telas.
       const { inicio, fim } = intervaloDoPeriodoBr(period);
-      const pagos = [...STATUS_PAGOS];
-      const [porPagamento, antigos] = await Promise.all([
-        getDocs(query(
-          collection(db, 'orders'),
-          where('status', 'in', pagos),
-          where('payment.paidAt', '>=', Timestamp.fromDate(new Date(inicio))),
-          ...(fim ? [where('payment.paidAt', '<', Timestamp.fromDate(new Date(fim)))] : []),
-          orderBy('payment.paidAt', 'desc'),
-        )),
-        // Pedido pago sem paidAt (não deveria existir) fica de fora da
-        // consulta acima: entra pelo createdAt, como antes.
-        getDocs(query(
-          collection(db, 'orders'),
-          where('status', 'in', pagos),
-          where('createdAt', '>=', inicio),
-          ...(fim ? [where('createdAt', '<', fim)] : []),
-          orderBy('createdAt', 'desc'),
-        )),
-      ]);
-      const semPagamento = antigos.docs.filter(d => !(d.get('payment') as { paidAt?: unknown } | undefined)?.paidAt);
-
-      // Pedido de teste (modo de teste do pagamento) não é venda.
-      const orders = [...porPagamento.docs, ...semPagamento]
-        .map(d => ({ id: d.id, ...d.data() } as Order))
-        .filter(o => !ehTeste(o))
-        .sort((a, b) => msDaVenda(b) - msDaVenda(a));
+      const orders = await buscarPedidosPagos(inicio, fim);
 
       const carrierMap: Record<string, number> = {};
       for (const order of orders) {
