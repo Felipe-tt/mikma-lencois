@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { isGuestToken } from '@/lib/auth/guestAccess';
+import { LEGAL_VERSION } from '@/lib/content/legal';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { LEGAL_VERSION } from '@/lib/legal';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { verifyRecaptcha } from '@/lib/platform/recaptcha';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';

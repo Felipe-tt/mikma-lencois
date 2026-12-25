@@ -4,9 +4,9 @@ import { z } from 'zod';
 
 import { saveAuthStamp } from '@/lib/auth/authStamp';
 import { issueLoginTicket } from '@/lib/auth/loginTicket';
+import { LEGAL_VERSION } from '@/lib/content/legal';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { sanitizeDisplayName } from '@/lib/html';
-import { LEGAL_VERSION } from '@/lib/legal';
 import { CPF_EM_OUTRA_CONTA, CPF_EM_OUTRA_CONTA_CODE, cpfDeOutraConta } from '@/lib/orders/cpfDono';
 import { readJson } from '@/lib/platform/body';
 import { piiPatch } from '@/lib/platform/piiCrypto';

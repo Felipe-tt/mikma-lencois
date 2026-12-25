@@ -7,10 +7,10 @@ import { CurrentYear } from '@/components/layout/CurrentYear';
 import { FooterByRoute } from '@/components/layout/FooterByRoute';
 import { FooterTrust } from '@/components/layout/FooterTrust';
 import { OpenNowStatus } from '@/components/layout/OpenNowStatus';
-import type { GoogleRating } from '@/lib/googleRating';
-import { MARCA_AVISO } from '@/lib/legal';
+import { MARCA_AVISO } from '@/lib/content/legal';
+import type { GoogleRating } from '@/lib/content/types';
+import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { displayPhone } from '@/lib/masks';
-import { storeWhatsapp } from '@/lib/whatsapp';
 
 interface Props {
   storeName?: string;

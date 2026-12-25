@@ -22,11 +22,12 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
-import { trackPurchase } from '@/lib/analytics';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccess.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { groupConsecutiveDays, parseBusinessHours } from '@/lib/businessHours';
 import { variantLabel } from '@/lib/catalog/variantLabel';
+import { trackPurchase } from '@/lib/content/analytics';
+import { groupConsecutiveDays, parseBusinessHours } from '@/lib/content/businessHours';
+import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { db } from '@/lib/firebase/db';
 import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
 import { useNow } from '@/lib/hooks/useClientOnly';
@@ -43,7 +44,6 @@ import { fetchPublicSettings } from '@/lib/publicSettings';
 import { toAddress, streetLine } from '@/lib/shipping/address';
 import { carrierName, trackingUrl, isCorreios } from '@/lib/shipping/carriers';
 import { formatCurrency, formatTs, formatTsDateTime } from '@/lib/utils/format';
-import { storeWhatsapp } from '@/lib/whatsapp';
 import type { Order, OrderStatus } from '@/types';
 
 // ─── Status steps ─────────────────────────────────────────────────────────────

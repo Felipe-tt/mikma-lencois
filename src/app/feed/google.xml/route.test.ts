@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { productOfferJsonLd } from '@/lib/content/seo';
 import { publicCardFees } from '@/lib/payments/gatewayFees';
 import { interestFreeHint } from '@/lib/payments/orderPricing';
-import { productOfferJsonLd } from '@/lib/seo';
 import { withStoreDefaults } from '@/lib/storeSettings';
 
 import { GET } from './route';

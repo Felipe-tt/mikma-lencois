@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { catalogIndexing, reviewsJsonLd, sellableStock } from '@/lib/seo';
+import { catalogIndexing, reviewsJsonLd, sellableStock } from '@/lib/content/seo';
 
 describe('catalogIndexing', () => {
   const categories = ['Lençóis', 'Fronhas'];

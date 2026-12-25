@@ -6,8 +6,8 @@ import { createPortal } from 'react-dom';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { SwapText } from '@/components/ui/SwapText';
-import { trackPurchase } from '@/lib/analytics';
 import { copyText } from '@/lib/clipboard';
+import { trackPurchase } from '@/lib/content/analytics';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { vibrate } from '@/lib/haptics';

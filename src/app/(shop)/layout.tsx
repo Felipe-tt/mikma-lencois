@@ -8,13 +8,13 @@ import { OfflineNotice } from '@/components/layout/OfflineNotice';
 import { ChristmasProvider } from '@/components/providers/ChristmasContext';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { PageTransition } from '@/components/ui/PageTransition';
-import { googleUrl } from '@/lib/googleProfile';
-import { getGoogleRating } from '@/lib/googleRating';
-import { storeIdentity } from '@/lib/legal';
+import { googleUrl } from '@/lib/content/googleProfile';
+import { getGoogleRating } from '@/lib/content/googleRating';
+import { storeIdentity } from '@/lib/content/legal';
+import { storeLink } from '@/lib/content/storeLinks';
+import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { pauseNotice } from '@/lib/salesPause';
 import { getStoreSettings } from '@/lib/settings';
-import { storeLink } from '@/lib/storeLinks';
-import { storeWhatsapp } from '@/lib/whatsapp';
 
 // Prerender parcial (cacheComponents): o layout sai no HTML estático com as
 // configurações em cache (getStoreSettings). A checagem de manutenção "de

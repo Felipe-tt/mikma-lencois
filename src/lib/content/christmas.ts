@@ -1,5 +1,5 @@
 /**
- * src/lib/christmas.ts
+ * src/lib/content/christmas.ts
  * Contagem para o Natal do modo natalino (chave no painel, settings.christmasMode).
  * Conta em dias de calendário no horário de Brasília, que é onde a loja está.
  */

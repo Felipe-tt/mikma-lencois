@@ -1,6 +1,6 @@
 import { LegalPage, A, B, clause, contactClause, type LegalSection } from '@/components/legal/LegalPage';
-import { storeIdentity } from '@/lib/legal';
-import { shareMeta } from '@/lib/seo';
+import { storeIdentity } from '@/lib/content/legal';
+import { shareMeta } from '@/lib/content/seo';
 import { getStoreSettings } from '@/lib/settings';
 
 export const metadata = {

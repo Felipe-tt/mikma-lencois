@@ -1,11 +1,11 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
+import { storeIdentity } from '@/lib/content/legal';
 import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPreparing, buildShipped, buildDelivered } from '@/lib/email/orderStatusEmails';
 import { adminDb } from '@/lib/firebase/admin';
-import { storeIdentity } from '@/lib/legal';
 import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';

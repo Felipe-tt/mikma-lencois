@@ -1,4 +1,4 @@
-import type { GoogleRating } from '@/lib/googleRating';
+import type { GoogleRating } from '@/lib/content/types';
 
 /**
  * Nota da loja no Google Maps (perfil da empresa), com os dados da Places

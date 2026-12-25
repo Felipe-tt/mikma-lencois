@@ -1,7 +1,7 @@
 // Shared between server (settings.ts) and client (configuracoes/page.tsx)
 // Must NOT be 'use client'
 
-import { DEFAULT_BUSINESS_HOURS } from './businessHours';
+import { DEFAULT_BUSINESS_HOURS } from './content/businessHours';
 import { GATEWAY_FEE_DEFAULTS } from './payments/gatewayFees';
 
 export interface StoreSettings {
@@ -110,7 +110,7 @@ export interface StoreSettings {
   // Pausa de vendas: navega e monta carrinho, mas não compra.
   // Modo natalino da loja (cores, neve, luzes, banner de Natal). Ver src/components/christmas.
   christmasMode: boolean;
-  // Horário de fim de ano (dias especiais e férias), JSON. Ver HolidayHours em lib/businessHours.
+  // Horário de fim de ano (dias especiais e férias), JSON. Ver HolidayHours em lib/content/businessHours.
   holidayHours: string;
   salesPaused: boolean;
   salesPausedMessage: string;
@@ -155,7 +155,7 @@ export interface StoreSettings {
   uberSignatureRequired: boolean; // nome e assinatura de quem recebe
   uberUndeliverableAction: 'return' | 'leave_at_door'; // ninguém em casa
   lowStockThreshold: number;
-  // Horário de funcionamento (JSON serializado, ver src/lib/businessHours.ts)
+  // Horário de funcionamento (JSON serializado, ver src/lib/content/businessHours.ts)
   businessHours: string;
   businessHoursTimezone: string; // IANA, ex: "America/Sao_Paulo"
   // Payment

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 
-import { HAS_OPTIONAL_COOKIES, OPEN_PREFERENCES_EVENT } from '@/lib/cookieConsent';
+import { HAS_OPTIONAL_COOKIES, OPEN_PREFERENCES_EVENT } from '@/lib/content/cookieConsent';
 
 /** Reabre o aviso de cookies para o visitante rever ou mudar a escolha. */
 export function CookiePreferencesButton({ className, children }: { className?: string; children?: ReactNode }) {

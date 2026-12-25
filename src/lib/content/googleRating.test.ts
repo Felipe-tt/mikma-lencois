@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
 vi.mock('next/cache', () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 
-const { toGoogleRating } = await import('@/lib/googleRating');
+const { toGoogleRating } = await import('@/lib/content/googleRating');
 
 const NOW = Date.UTC(2026, 11, 7);
 const at = (ms: number) => ({ toMillis: () => ms });

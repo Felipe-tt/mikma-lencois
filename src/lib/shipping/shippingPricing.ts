@@ -8,7 +8,7 @@
  */
 import 'server-only';
 
-import { nextDispatchWindow, parseBusinessHours } from '@/lib/businessHours';
+import { nextDispatchWindow, parseBusinessHours } from '@/lib/content/businessHours';
 import { adminDb } from '@/lib/firebase/admin';
 import { quoteCorreiosContrato, correiosContratoConfigured } from '@/lib/shipping/correiosContrato';
 import { businessDaysUntil } from '@/lib/shipping/deliveryDate';

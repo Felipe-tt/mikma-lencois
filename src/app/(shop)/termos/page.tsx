@@ -1,7 +1,7 @@
 import { LegalPage, A, B, clause, contactClause, type LegalSection } from '@/components/legal/LegalPage';
-import { MARCA_INPI, storeIdentity } from '@/lib/legal';
+import { MARCA_INPI, storeIdentity } from '@/lib/content/legal';
+import { shareMeta } from '@/lib/content/seo';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
-import { shareMeta } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
 
 export const metadata = {

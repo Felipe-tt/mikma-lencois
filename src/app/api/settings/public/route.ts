@@ -1,11 +1,11 @@
 import { NextResponse, connection } from 'next/server';
 
-import { googleUrl } from '@/lib/googleProfile';
+import { googleUrl } from '@/lib/content/googleProfile';
+import { storeLink } from '@/lib/content/storeLinks';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import type { PublicSettings } from '@/lib/publicSettings';
 import { getSettings, getPauseNoticeNow, withPublicOffer } from '@/lib/settings';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
-import { storeLink } from '@/lib/storeLinks';
 
 // Expõe apenas campos públicos (sem dados sensíveis de logística/admin)
 export async function GET() {

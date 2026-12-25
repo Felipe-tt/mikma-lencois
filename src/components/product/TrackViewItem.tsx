@@ -1,7 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 
-import { trackViewItem } from '@/lib/analytics';
+import { trackViewItem } from '@/lib/content/analytics';
 
 export function TrackViewItem({
   id,

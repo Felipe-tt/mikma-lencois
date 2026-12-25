@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { GoogleRatingBadge } from '@/components/layout/GoogleRatingBadge';
 import { GoogleReviewsBadge } from '@/components/layout/GoogleReviewsBadge';
 import { TrustpilotWidget } from '@/components/layout/TrustpilotWidget';
-import type { GoogleRating } from '@/lib/googleRating';
+import type { GoogleRating } from '@/lib/content/types';
 
 /**
  * Faixa de confiança do rodapé: as formas de pagamento aceitas e o selo

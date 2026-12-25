@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { GA_ID, META_PIXEL_ID } from '@/lib/analytics';
+import { GA_ID, META_PIXEL_ID } from '@/lib/content/analytics';
 
 /**
  * Consentimento para cookies NÃO essenciais (medição de audiência: Google

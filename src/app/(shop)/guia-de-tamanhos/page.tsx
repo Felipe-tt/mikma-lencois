@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { SizeGuideCalculator } from '@/components/product/SizeGuideCalculator';
 import { getCatalog } from '@/lib/catalog/catalog';
 import { parseMattressWidthsFromSizeGuide } from '@/lib/catalog/mattressSizeMatch';
-import { shareMeta } from '@/lib/seo';
+import { shareMeta } from '@/lib/content/seo';
 import { getStoreSettings } from '@/lib/settings';
 import type { Product } from '@/types';
 

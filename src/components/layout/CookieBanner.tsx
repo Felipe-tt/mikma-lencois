@@ -4,7 +4,12 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { WithPathname } from '@/components/ui/Pathname';
-import { HAS_OPTIONAL_COOKIES, OPEN_PREFERENCES_EVENT, setConsent, useCookieConsent } from '@/lib/cookieConsent';
+import {
+  HAS_OPTIONAL_COOKIES,
+  OPEN_PREFERENCES_EVENT,
+  setConsent,
+  useCookieConsent,
+} from '@/lib/content/cookieConsent';
 
 const SHOW_DELAY_MS = 1500;
 const EXIT_MS = 250;

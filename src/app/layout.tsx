@@ -6,8 +6,8 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { ThemeScript } from '@/components/ThemeScript';
 import { TrustedTypesScript } from '@/components/TrustedTypesScript';
 import { NavigationProgress } from '@/components/ui/NavigationProgress';
-import { fontSans, fontDisplay } from '@/lib/fonts';
-import { baseOpenGraph, SITE_DESCRIPTION, STORE_JSON_LD, WEBSITE_JSON_LD } from '@/lib/seo';
+import { fontSans, fontDisplay } from '@/lib/content/fonts';
+import { baseOpenGraph, SITE_DESCRIPTION, STORE_JSON_LD, WEBSITE_JSON_LD } from '@/lib/content/seo';
 
 import './globals.css';
 

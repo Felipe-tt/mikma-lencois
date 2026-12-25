@@ -1,8 +1,8 @@
 import { connection } from 'next/server';
 
 import { SITE_URL } from '@/lib/catalog/agentCatalog';
+import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { getStoreSettings } from '@/lib/settings';
-import { storeWhatsapp } from '@/lib/whatsapp';
 
 /**
  * security.txt (RFC 9116): onde reportar uma falha de segurança. Servido em

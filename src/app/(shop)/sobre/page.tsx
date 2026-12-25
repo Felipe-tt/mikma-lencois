@@ -3,10 +3,10 @@ import Image from 'next/image';
 
 import { JsonLd } from '@/components/seo/JsonLd';
 import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
-import { parseBusinessHours, WEEKDAYS } from '@/lib/businessHours';
-import { shareMeta, STORE_SUMMARY } from '@/lib/seo';
+import { parseBusinessHours, WEEKDAYS } from '@/lib/content/businessHours';
+import { shareMeta, STORE_SUMMARY } from '@/lib/content/seo';
+import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { getStoreSettings } from '@/lib/settings';
-import { storeWhatsapp } from '@/lib/whatsapp';
 
 // Sem isso a página herdava o título e a descrição da home.
 export async function generateMetadata(): Promise<Metadata> {

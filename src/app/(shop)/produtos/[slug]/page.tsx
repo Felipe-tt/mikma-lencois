@@ -16,11 +16,11 @@ import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/catalog/pro
 import { toPublicReview } from '@/lib/catalog/reviews';
 import { summarizeReviews, type ReviewSummary } from '@/lib/catalog/reviewSummary';
 import { type PublicReview } from '@/lib/catalog/types';
+import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/content/seo';
 import { adminDb } from '@/lib/firebase/admin';
 import { publicCardFees } from '@/lib/payments/gatewayFees';
 import { isDocId } from '@/lib/platform/docId';
 import { pauseNotice } from '@/lib/salesPause';
-import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
 import { linesForProduct, packageContents, parseTable } from '@/lib/shipping/packageContents';
 import { serialize, publicProduct } from '@/lib/utils/serialize';
