@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { auth } from '@/lib/firebase/client';
 import { callApi } from '@/lib/platform/callApi';
+import { onlyDigits } from '@/lib/shared/masks';
 import { TOTP_CUTOFF_MS, approvedFactorIds } from '@/lib/staff/staffMfa';
 
 const errCode = (e: unknown) => (e as { code?: string } | null)?.code ?? '';
@@ -212,7 +213,7 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
           </code>
           <input
             value={code}
-            onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            onChange={e => setCode(onlyDigits(e.target.value).slice(0, 6))}
             inputMode="numeric"
             autoComplete="one-time-code"
             aria-label="Código de 6 dígitos"

@@ -1,5 +1,6 @@
 import { storeWhatsapp } from '@/lib/content/whatsapp';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
+import { onlyDigits } from '@/lib/shared/masks';
 
 /**
  * Data da última atualização material dos documentos legais (AAAA-MM-DD).
@@ -67,7 +68,7 @@ export interface StoreIdentity {
 
 /** 14 dígitos viram 00.000.000/0000-00; outro formato fica como veio. */
 function formatCnpj(v: string): string {
-  const d = v.replace(/\D/g, '');
+  const d = onlyDigits(v);
   return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : v;
 }
 

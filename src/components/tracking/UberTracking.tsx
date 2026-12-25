@@ -2,7 +2,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 
-import { maskPhone } from '@/lib/shared/masks';
+import { maskPhone, onlyDigits } from '@/lib/shared/masks';
 import { courierCarColor, courierVehicleLabel } from '@/lib/shipping/carriers';
 import type { Order } from '@/types';
 
@@ -58,7 +58,7 @@ function useNow(ms: number) {
 
 // "+5547999990000" → "(47) 99999-0000"; número de fora do Brasil fica como veio.
 function formatPhone(raw: string): string {
-  const d = raw.replace(/\D/g, '');
+  const d = onlyDigits(raw);
   const local = d.startsWith('55') && (d.length === 12 || d.length === 13) ? d.slice(2) : d.length <= 11 ? d : '';
   return local ? maskPhone(local) : raw;
 }

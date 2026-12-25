@@ -15,7 +15,7 @@ import {
   tooManyRequests,
   validateBody,
 } from '@/lib/platform/security';
-import { isValidCpf } from '@/lib/shared/masks';
+import { isValidCpf, onlyDigits } from '@/lib/shared/masks';
 import type { CartItem } from '@/types';
 
 const schema = z.object({ guestToken: z.string().min(20).max(4096) });
@@ -166,7 +166,7 @@ function guestCpfIndex(profile: Record<string, unknown> | undefined): string | n
   if (!profile || !process.env.PII_ENCRYPTION_KEY) return null;
   if (typeof profile.cpfHash === 'string' && profile.cpfHash) return profile.cpfHash;
   try {
-    const cpf = readPii(profile).cpf.replace(/\D/g, '');
+    const cpf = onlyDigits(readPii(profile).cpf);
     return cpf.length === 11 ? cpfBlindIndex(cpf) : null;
   } catch {
     return null;
@@ -181,13 +181,13 @@ function guestCpfIndex(profile: Record<string, unknown> | undefined): string | n
  */
 async function adoptGuestCpf(accountUid: string, guestProfile: Record<string, unknown> | undefined): Promise<void> {
   if (!guestProfile || !process.env.PII_ENCRYPTION_KEY) return;
-  const cpf = readPii(guestProfile).cpf.replace(/\D/g, '');
+  const cpf = onlyDigits(readPii(guestProfile).cpf);
   if (!isValidCpf(cpf)) return;
   // CPF que já é de outra conta com compra paga não entra nesta.
   if (await cpfDeOutraConta(cpf, accountUid)) return;
   const ref = adminDb.collection('users').doc(accountUid);
   await adminDb.runTransaction(async tx => {
-    const current = readPii((await tx.get(ref)).data()).cpf.replace(/\D/g, '');
+    const current = onlyDigits(readPii((await tx.get(ref)).data()).cpf);
     if (current) return;
     tx.set(ref, piiPatch({ cpf }), { merge: true });
   });

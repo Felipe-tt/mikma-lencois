@@ -11,6 +11,7 @@ import { coletaComCustos, custosDaColeta, custosTrocaRef } from '@/lib/returns/c
 import type { ColetaUber } from '@/lib/returns/returnSteps';
 import type { CustosTroca } from '@/lib/returns/types';
 import { getSettings } from '@/lib/settings/settings';
+import { onlyDigits } from '@/lib/shared/masks';
 import { productWeights } from '@/lib/shipping/productWeights';
 import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import {
@@ -97,7 +98,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   }
   const user = withPii((await adminDb.collection('users').doc(order.userId).get()).data());
   const phone = (user.phone as string | undefined) || '';
-  if (phone.replace(/\D/g, '').length < 10) {
+  if (onlyDigits(phone).length < 10) {
     return NextResponse.json(
       { error: 'O cliente não tem telefone cadastrado. O entregador precisa dele.' },
       { status: 400 },

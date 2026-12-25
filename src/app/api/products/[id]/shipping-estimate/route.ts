@@ -6,6 +6,7 @@ import { isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
 import { getSettings } from '@/lib/settings/settings';
+import { onlyDigits } from '@/lib/shared/masks';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
 import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';
 
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     const parsedBody = await validateBody(req, shippingEstimateSchema);
     if (!parsedBody.ok) return parsedBody.response;
     const { destCep, qty } = parsedBody.data;
-    const cleanCep = destCep.replace(/\D/g, '');
+    const cleanCep = onlyDigits(destCep);
     const quantity = qty;
 
     // Mesma cotação pedida de novo (outro visitante, F5) sai da memória: cada

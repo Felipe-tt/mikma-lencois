@@ -21,6 +21,7 @@ import {
   valorDaDevolucao,
   type PedidoParaEstorno,
 } from '@/lib/returns/estorno';
+import { onlyDigits } from '@/lib/shared/masks';
 import { staffName } from '@/lib/staff/staffName';
 import { formatCurrency } from '@/lib/utils/format';
 import type { ReturnRequest } from '@/types';
@@ -209,9 +210,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   }
 
   if (via === 'pix') {
-    const cpf = readPii(
-      order.userId ? (await adminDb.collection('users').doc(order.userId).get()).data() : undefined,
-    ).cpf.replace(/\D/g, '');
+    const cpf = onlyDigits(
+      readPii(order.userId ? (await adminDb.collection('users').doc(order.userId).get()).data() : undefined).cpf,
+    );
     if (cpf.length !== 11) {
       await liberar();
       return NextResponse.json(

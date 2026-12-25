@@ -9,6 +9,8 @@ import { isValidCpf as isValidCpfLib, isValidPhone as isValidBrPhone } from '@br
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import isEmail from 'validator/lib/isEmail';
 
+import { onlyDigits } from '@/lib/shared/masks';
+
 type FieldResult = { ok: true; value: string } | { ok: false; error: string };
 
 const ok = (value: string): FieldResult => ({ ok: true, value });
@@ -105,7 +107,7 @@ export function validatePhone(raw: string): FieldResult {
 }
 
 export function validateCpf(raw: string): FieldResult {
-  const d = raw.replace(/\D/g, '');
+  const d = onlyDigits(raw);
   if (!d) return ok('');
   if (!isValidCpfLib(d)) return fail('CPF inválido.');
   return ok(d);

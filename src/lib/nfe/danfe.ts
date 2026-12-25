@@ -4,6 +4,8 @@ import path from 'node:path';
 import { XMLParser } from 'fast-xml-parser';
 import PDFDocument from 'pdfkit';
 
+import { onlyDigits } from '@/lib/shared/masks';
+
 import { code128c } from './code128';
 
 /**
@@ -59,19 +61,18 @@ function ler(fonte: unknown): { inf: Obj; prot: Obj } {
 
 // ---------- formatação ----------
 
-const so = (v: string) => v.replace(/\D/g, '');
 function doc(v: string): string {
-  const d = so(v);
+  const d = onlyDigits(v);
   if (d.length === 14) return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
   if (d.length === 11) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
   return v;
 }
 function cep(v: string): string {
-  const d = so(v);
+  const d = onlyDigits(v);
   return d.length === 8 ? `${d.slice(0, 5)}-${d.slice(5)}` : v;
 }
 function fone(v: string): string {
-  const d = so(v);
+  const d = onlyDigits(v);
   if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return v;
@@ -93,9 +94,9 @@ function quando(v: string): { data: string; hora: string } {
   if (!m) return { data: '', hora: '' };
   return { data: `${m[3]}/${m[2]}/${m[1]}`, hora: m[4] ? `${m[4]}:${m[5]}:${m[6]}` : '' };
 }
-const chaveEspacada = (c: string) => so(c).replace(/(\d{4})(?=\d)/g, '$1 ');
+const chaveEspacada = (c: string) => onlyDigits(c).replace(/(\d{4})(?=\d)/g, '$1 ');
 const numeroNota = (n: string) =>
-  so(n)
+  onlyDigits(n)
     .padStart(9, '0')
     .replace(/^(\d{3})(\d{3})(\d{3})$/, '$1.$2.$3');
 
@@ -252,10 +253,10 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
   const tot = o(o(inf.total).ICMSTot),
     transp = o(inf.transp),
     adic = o(inf.infAdic);
-  const chave = so(s(inf.Id)) || so(s(prot.chNFe));
+  const chave = onlyDigits(s(inf.Id)) || onlyDigits(s(prot.chNFe));
   const homolog = s(ide.tpAmb) === '2';
   const nNF = numeroNota(s(ide.nNF));
-  const serie = so(s(ide.serie)).padStart(3, '0');
+  const serie = onlyDigits(s(ide.serie)).padStart(3, '0');
   const emissao = quando(s(ide.dhEmi));
   const saida = quando(s(ide.dhSaiEnt));
   const recebido = quando(s(prot.dhRecbto));
@@ -347,7 +348,10 @@ export async function gerarDanfe(fonte: unknown, opcoes: DanfeOpcoes = {}): Prom
     const end2 = `${s(ee.xBairro)} - ${s(ee.xMun)}/${s(ee.UF)} - CEP ${cep(s(ee.CEP))}`;
     // E-mail de contato: o do responsável técnico quando é a própria loja.
     const rt = o(inf.infRespTec);
-    const email = so(s(rt.CNPJ)) && so(s(rt.CNPJ)) === so(s(emit.CNPJ) || s(emit.CNPJCPF)) ? s(rt.email) : '';
+    const email =
+      onlyDigits(s(rt.CNPJ)) && onlyDigits(s(rt.CNPJ)) === onlyDigits(s(emit.CNPJ) || s(emit.CNPJCPF))
+        ? s(rt.email)
+        : '';
     const contato = [s(ee.fone) ? `Fone: ${fone(s(ee.fone))}` : '', email].filter(Boolean).join('  ·  ');
     D.texto(`${end1}\n${end2}${contato ? `\n${contato}` : ''}`, M + 4, ty, wE - 8, { tam: 7, al: 'center' });
 

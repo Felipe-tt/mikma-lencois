@@ -53,7 +53,7 @@ import type { CustosInternos } from '@/lib/orders/types';
 import { callApi } from '@/lib/platform/callApi';
 import { fetchCustomerPii } from '@/lib/platform/pii.client';
 import { formatKeepingCaret } from '@/lib/shared/maskInput';
-import { maskCep, maskPhone } from '@/lib/shared/masks';
+import { maskCep, maskPhone, onlyDigits } from '@/lib/shared/masks';
 import { plural } from '@/lib/shared/plural';
 import { toAddress, streetLine } from '@/lib/shipping/address';
 import {
@@ -987,9 +987,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   const timeline = [...(order.timeline ?? [])].reverse();
   // Só dígitos, sem o 55 (o cadastro guarda o celular com DDD).
   const customerPhone =
-    ((customer as (User & { phone?: string }) | null)?.phone ?? '')
-      .replace(/\D/g, '')
-      .replace(/^55(?=\d{10,11}$)/, '') || null;
+    onlyDigits((customer as (User & { phone?: string }) | null)?.phone ?? '').replace(/^55(?=\d{10,11}$)/, '') || null;
   const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
   const nomeCliente = (customer?.name || (order as Order & { customerName?: string }).customerName || '')
     .trim()

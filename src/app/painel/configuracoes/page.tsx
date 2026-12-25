@@ -42,7 +42,7 @@ import { DEFAULT_MAX_RESERVED_UNITS, MAX_RESERVED_UNITS_CAP, maxReservedUnits } 
 import { cardMinCents } from '@/lib/payments/orderPricing';
 import { callApi } from '@/lib/platform/callApi';
 import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/settings/storeSettings';
-import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep } from '@/lib/shared/masks';
+import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep, onlyDigits } from '@/lib/shared/masks';
 import { formatCurrency } from '@/lib/utils/format';
 
 type Tab = 'loja' | 'vitrine' | 'produto' | 'entrega' | 'fiscal' | 'equipe';
@@ -242,7 +242,7 @@ export default function ConfiguracoesPage() {
       setSaveError('CNPJ da nota fiscal inválido, confira antes de salvar.');
       return;
     }
-    if (settings.nfeNcm && settings.nfeNcm.replace(/\D/g, '').length !== 8) {
+    if (settings.nfeNcm && onlyDigits(settings.nfeNcm).length !== 8) {
       setSaveError('O NCM da nota fiscal precisa ter 8 dígitos.');
       return;
     }
@@ -1541,7 +1541,7 @@ export default function ConfiguracoesPage() {
               <F
                 label="Regime (CRT)"
                 value={String(settings.nfeCrt ?? NFE_DEFAULTS.crt)}
-                onChange={v => set('nfeCrt', Number(v.replace(/\D/g, '')) || 1)}
+                onChange={v => set('nfeCrt', Number(onlyDigits(v)) || 1)}
                 inputMode="numeric"
                 maxLength={1}
                 hint="1 = Simples Nacional, 4 = MEI (o site só emite nesses dois)"
@@ -1559,7 +1559,7 @@ export default function ConfiguracoesPage() {
               <F
                 label="Série"
                 value={String(settings.nfeSerie ?? NFE_DEFAULTS.serie)}
-                onChange={v => set('nfeSerie', Number(v.replace(/\D/g, '')) || 1)}
+                onChange={v => set('nfeSerie', Number(onlyDigits(v)) || 1)}
                 inputMode="numeric"
                 maxLength={3}
                 hint="Só do site: nunca a mesma série de outro sistema que emite nota pela empresa"
@@ -1567,7 +1567,7 @@ export default function ConfiguracoesPage() {
               <F
                 label="Próximo número da nota"
                 value={String(settings.nfeProximoNumero ?? NFE_DEFAULTS.proximoNumero)}
-                onChange={v => set('nfeProximoNumero', Number(v.replace(/\D/g, '')) || 1)}
+                onChange={v => set('nfeProximoNumero', Number(onlyDigits(v)) || 1)}
                 inputMode="numeric"
                 maxLength={9}
                 hint="Nesta série. Se ela já teve notas, continue da última + 1"

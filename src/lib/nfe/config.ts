@@ -1,3 +1,4 @@
+import { onlyDigits } from '@/lib/shared/masks';
 /**
  * Configuração fiscal da NF-e, editável no painel (settings/store). Os
  * padrões são os de uma ME/EPP do Simples Nacional de SC vendendo roupa de
@@ -113,7 +114,7 @@ export function percent(v: unknown): number | null {
   return n < 100 ? n : null;
 }
 const digitsOf = (v: unknown, size: number, fallback: string) => {
-  const d = str(v).replace(/\D/g, '');
+  const d = onlyDigits(str(v));
   return d.length === size ? d : fallback;
 };
 const isoDate = (v: unknown, fallback: string) => {
@@ -127,24 +128,24 @@ export function nfeConfigFrom(s: SettingsLike): NfeConfig {
   return {
     autoEmit: s.nfeAutoEmit === true,
     environment: s.nfeEnvironment === 'producao' ? 'producao' : 'homologacao',
-    cnpj: str(s.nfeCnpj, str(s.storeCnpj, d.cnpj)).replace(/\D/g, ''),
+    cnpj: onlyDigits(str(s.nfeCnpj, str(s.storeCnpj, d.cnpj))),
     razaoSocial: str(s.nfeRazaoSocial, str(s.storeName)),
     nomeFantasia: str(s.storeName),
-    ie: str(s.nfeIe).replace(/\D/g, ''),
+    ie: onlyDigits(str(s.nfeIe)),
     crt: int(s.nfeCrt, d.crt),
     serie: int(s.nfeSerie, d.serie),
     proximoNumero: int(s.nfeProximoNumero, d.proximoNumero),
     ufEmitente: str(s.storeState, d.ufEmitente).toUpperCase(),
-    codMunicipio: str(s.nfeCodMunicipio, d.codMunicipio).replace(/\D/g, ''),
+    codMunicipio: onlyDigits(str(s.nfeCodMunicipio, d.codMunicipio)),
     municipio: str(s.storeCity, 'Blumenau'),
     logradouro: str(s.storeAddress),
     numero: str(s.storeNumber, 'S/N'),
     complemento: str(s.storeComplement),
     bairro: str(s.storeNeighborhood),
-    cep: str(s.storeCep).replace(/\D/g, ''),
-    telefone: str(s.storePhone).replace(/\D/g, ''),
+    cep: onlyDigits(str(s.storeCep)),
+    telefone: onlyDigits(str(s.storePhone)),
     respTecEmail: d.respTecEmail,
-    ncm: str(s.nfeNcm, d.ncm).replace(/\D/g, ''),
+    ncm: onlyDigits(str(s.nfeNcm, d.ncm)),
     csosn: str(s.nfeCsosn, d.csosn),
     pisCofinsCst: str(s.nfePisCofinsCst, d.pisCofinsCst),
     origem: str(s.nfeOrigem, d.origem),
@@ -152,9 +153,9 @@ export function nfeConfigFrom(s: SettingsLike): NfeConfig {
     cfopInterestadual: str(s.nfeCfopInterestadual, d.cfopInterestadual),
     naturezaOperacao: str(s.nfeNaturezaOperacao, d.naturezaOperacao),
     infoAdicional: str(s.nfeInfoAdicional, d.infoAdicional),
-    devCfopInterno: str(s.nfeDevCfopInterno, d.devCfopInterno).replace(/\D/g, ''),
-    devCfopInterestadual: str(s.nfeDevCfopInterestadual, d.devCfopInterestadual).replace(/\D/g, ''),
-    devCsosn: str(s.nfeDevCsosn, d.devCsosn).replace(/\D/g, ''),
+    devCfopInterno: onlyDigits(str(s.nfeDevCfopInterno, d.devCfopInterno)),
+    devCfopInterestadual: onlyDigits(str(s.nfeDevCfopInterestadual, d.devCfopInterestadual)),
+    devCsosn: onlyDigits(str(s.nfeDevCsosn, d.devCsosn)),
     devNaturezaOperacao: str(s.nfeDevNaturezaOperacao, d.devNaturezaOperacao),
     rtcInicio: isoDate(s.nfeRtcInicio, d.rtcInicio),
     rtcCst: digitsOf(s.nfeRtcCst, 3, d.rtcCst),

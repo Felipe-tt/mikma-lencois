@@ -20,6 +20,7 @@
 import { createHash } from 'node:crypto';
 
 import { redis, withTimeout } from '@/lib/platform/redis';
+import { onlyDigits } from '@/lib/shared/masks';
 import type { PackageDimensions, ShippingOption } from '@/lib/shipping/types';
 
 const PREFIX = 'frete:v1';
@@ -71,10 +72,9 @@ export function resetShippingQuoteCache() {
 }
 
 export function shippingQuoteKey(k: QuoteKey): string {
-  const digits = (s: string) => s.replace(/\D/g, '');
   const material = JSON.stringify([
-    digits(k.fromCep),
-    digits(k.toCep),
+    onlyDigits(k.fromCep),
+    onlyDigits(k.toCep),
     k.pkg.heightCm,
     k.pkg.widthCm,
     k.pkg.lengthCm,
@@ -181,7 +181,7 @@ export async function cachedCarrierQuote(
   { cacheable, copy = o => ({ ...o }) }: Options,
 ): Promise<ShippingOption[]> {
   // CEP incompleto não chega à transportadora com sentido: não guarda.
-  if (k.toCep.replace(/\D/g, '').length !== 8) return fetcher();
+  if (onlyDigits(k.toCep).length !== 8) return fetcher();
   const key = shippingQuoteKey(k);
 
   const mem = l1Get(key);
