@@ -183,14 +183,14 @@ export function NotificationBell() {
         }
         aria-expanded={open}
         aria-haspopup="true"
-        className="relative flex h-10 w-10 items-center justify-center rounded-xl text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
+        className="relative flex h-12 w-12 items-center justify-center rounded-xl text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90 lg:h-10 lg:w-10"
       >
         <IconBell size={17} />
         {unread.length > 0 && (
           <span
             aria-hidden="true"
             key={unread.length}
-            className="animate-badge-bump absolute top-0.5 right-0.5 h-[15px] min-w-[15px] rounded-full bg-clay px-[3px] text-center text-[13px] leading-[15px] font-bold text-paper sm:text-[12px]"
+            className="animate-badge-bump absolute top-1.5 right-1.5 lg:top-0.5 lg:right-0.5 h-[15px] min-w-[15px] rounded-full bg-clay px-[3px] text-center text-[13px] leading-[15px] font-bold text-paper sm:text-[12px]"
           >
             {unread.length > 9 ? '9+' : unread.length}
           </span>
