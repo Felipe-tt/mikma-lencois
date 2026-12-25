@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
-import { IconCheck } from '@/components/ui/Icon';
+import { IconCheckDraw } from '@/components/ui/Icon';
 import { SwapText } from '@/components/ui/SwapText';
 import { auth } from '@/lib/firebase/client';
 import { useFlash } from '@/lib/hooks/useFlash';
@@ -87,7 +87,7 @@ export function PixPayBlock({
   const urgency = secondsLeft !== null && secondsLeft < 120 && secondsLeft > 0;
 
   const copyIcon = copied ? (
-    <IconCheck size={14} strokeWidth={3} strokeLinejoin="miter" />
+    <IconCheckDraw size={14} strokeWidth={3} strokeLinejoin="miter" />
   ) : (
     <svg
       width="14"
@@ -144,7 +144,8 @@ export function PixPayBlock({
         className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-[background-color,scale] duration-150 active:scale-[0.98] sm:hidden ${copied ? 'bg-emerald-600 text-white' : 'bg-ink text-paper'}`}
       >
         {copyIcon}
-        {copied ? 'Código copiado' : 'Copiar código PIX'}
+        {/* Troca no lugar, com a largura do texto maior: o botão não pula. */}
+        <SwapText show={copied ? 'Código copiado' : 'Copiar código PIX'} options={['Copiar código PIX', 'Código copiado']} />
       </button>
       <span className="sr-only" aria-live="polite">
         {copied ? 'Código PIX copiado' : ''}
