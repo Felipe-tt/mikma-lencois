@@ -80,19 +80,19 @@ function Detail({
 
             <dl className="mt-4 grid grid-cols-3 gap-2">
               <div className="rounded-2xl bg-warm px-3 py-2.5">
-                <dt className="text-[13px] text-faint sm:text-[12px]">Para vender</dt>
+                <dt className="text-[14px] text-faint sm:text-[12px]">Para vender</dt>
                 <dd className={`font-display text-[26px] leading-tight ${n === 0 ? 'text-faint' : 'text-ink'}`}>{n}</dd>
               </div>
               <div className="rounded-2xl bg-warm px-3 py-2.5">
-                <dt className="text-[13px] text-faint sm:text-[12px]">Separadas</dt>
+                <dt className="text-[14px] text-faint sm:text-[12px]">Separadas</dt>
                 <dd className="font-display text-[26px] leading-tight text-ink">{item.reserved}</dd>
               </div>
               <div className="rounded-2xl bg-warm px-3 py-2.5">
-                <dt className="text-[13px] text-faint sm:text-[12px]">Avisar com</dt>
+                <dt className="text-[14px] text-faint sm:text-[12px]">Avisar com</dt>
                 <dd className="font-display text-[26px] leading-tight text-ink">{item.lowStockThreshold}</dd>
               </div>
             </dl>
-            <p className="mt-2 text-[13px] leading-relaxed text-faint sm:text-[12px]">
+            <p className="mt-2 text-[14px] leading-relaxed text-faint sm:text-[12px]">
               {item.reserved > 0
                 ? `${plural(item.reserved, 'peça está separada', 'peças estão separadas')} para pedidos e não entra na conta.`
                 : 'Nenhuma peça separada para pedidos.'}
@@ -227,7 +227,7 @@ export function StockMap({
               <Drawing aba={a.id} lista={l} id={`mapa-aba-${a.id}`} pequeno />
               <span className="flex flex-col items-start leading-tight">
                 <span className="text-[15px] font-semibold sm:text-[13px]">{a.label}</span>
-                <span className={`tabular-nums text-[13px] sm:text-[12px] ${on ? 'text-paper/70' : 'text-faint'}`}>
+                <span className={`tabular-nums text-[14px] sm:text-[12px] ${on ? 'text-paper/70' : 'text-faint'}`}>
                   {t === 0 ? 'vazio' : plural(t, 'peça', 'peças')}
                 </span>
               </span>
@@ -314,7 +314,7 @@ export function StockMap({
                 </ul>
               </div>
             ))}
-            <p className="mt-4 px-1.5 text-center text-[13px] text-faint sm:text-[12px]">
+            <p className="mt-4 px-1.5 text-center text-[14px] text-mid sm:text-[12px]">
               Cada pilha é uma cor. Toque para ver a foto e os números.
             </p>
           </div>
