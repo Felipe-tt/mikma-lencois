@@ -45,7 +45,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const resend = getResend();
   const { data: email } = await resend.emails.receiving.get(parsed.data.messageId);
   if (!email) {
-    return NextResponse.json({ error: 'O Resend não tem mais este e-mail.' }, { status: 404 });
+    return NextResponse.json({ error: 'Os anexos deste e-mail não estão mais guardados no serviço de e-mail.' }, { status: 404 });
   }
   const { ok, attachments } = await saveInboundAttachments(resend, parsed.data.messageId, email.html ?? '');
   if (!ok) {

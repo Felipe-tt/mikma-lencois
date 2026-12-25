@@ -95,7 +95,8 @@ export default function PainelMensagens() {
     } catch (err) {
       await confirmDialog({
         message: 'Não foi possível excluir a conversa',
-        detail: err instanceof Error ? err.message : 'Tente novamente em instantes.',
+        // Erro da API vem em português; falha de rede ("Failed to fetch") não.
+        detail: err instanceof Error && !(err instanceof TypeError) ? err.message : 'Confira a internet e tente de novo.',
         alertOnly: true,
       });
     } finally {
@@ -340,14 +341,18 @@ function ConversationThread({
         },
       });
       if (!res.ok) {
-        throw new Error(e.error || 'Erro ao enviar');
+        setError(e.error || 'A mensagem não saiu. Tente de novo.');
+      } else {
+        setReply('');
+        setSubject('');
+        setShowSubject(false);
+        setShowPreview(false);
       }
-      setReply('');
-      setSubject('');
-      setShowSubject(false);
-      setShowPreview(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao enviar. Tente novamente.');
+      // Falha de rede chega como "Failed to fetch": a frase em inglês não
+      // dizia nada. Só a sessão expirada (do callApi) passa como veio.
+      const sessao = err instanceof Error && err.message.startsWith('Sua sessão expirou');
+      setError(sessao ? (err as Error).message : 'A mensagem não saiu. Confira a internet e tente de novo.');
     } finally {
       setSending(false);
       // O botão desabilitado enquanto envia tira o foco da página: a próxima
@@ -655,7 +660,7 @@ function FetchAttachments({ convId, msgId }: { convId: string; msgId: string }) 
       // Com anexo, a mensagem se atualiza sozinha (onSnapshot) e este botão some.
       if (!data.count) setState('none');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não deu para buscar os anexos.');
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : 'Não deu para buscar os anexos. Confira a internet e tente de novo.');
       setState('error');
     }
   }

@@ -23,7 +23,10 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return auth.response;
 
   if (!emailEnabled()) {
-    return NextResponse.json({ error: 'Envio de e-mail não configurado (RESEND_API_KEY ausente)' }, { status: 500 });
+    // O nome da variável fica só no log: no painel a vendedora via
+    // "RESEND_API_KEY ausente" e não sabia o que fazer.
+    console.error('[email/send] envio desligado: RESEND_API_KEY ausente');
+    return NextResponse.json({ error: 'O envio de e-mail não está ligado. Avise quem cuida do site.', code: 'email_off' }, { status: 503 });
   }
 
   const parsedBody = await safeJson(req, 16_384);
@@ -38,7 +41,7 @@ export async function POST(req: NextRequest) {
   const convRef = adminDb.collection('conversations').doc(conversationId);
   const convSnap = await convRef.get();
   if (!convSnap.exists) {
-    return NextResponse.json({ error: 'Conversa não encontrada' }, { status: 404 });
+    return NextResponse.json({ error: 'Esta conversa não existe mais. Volte para a lista de mensagens.' }, { status: 404 });
   }
   const conv = convSnap.data() as { customerEmail: string };
 
@@ -55,7 +58,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     console.error('Erro ao enviar e-mail:', err);
-    return NextResponse.json({ error: 'Falha ao enviar o e-mail' }, { status: 502 });
+    return NextResponse.json({ error: 'O e-mail não saiu. Tente de novo em alguns minutos.' }, { status: 502 });
   }
 
   await convRef.collection('messages').add({

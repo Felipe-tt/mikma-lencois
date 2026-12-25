@@ -148,6 +148,29 @@ export function inicioDoPeriodoBr(dias: number, agora: Date = new Date()): strin
   return inicioDoDiaBr(new Date(agora.getTime() - (dias - 1) * 86_400_000));
 }
 
+export type PeriodoRelatorio = 'mes' | 'mesPassado' | '7d' | '30d' | '90d';
+
+const DIAS: Record<string, number> = { '7d': 7, '30d': 30, '90d': 90 };
+
+/**
+ * Janela do relatório em ISO UTC, no calendário de Brasília. "Este mês" vai
+ * do dia 1 até agora (igual ao "no mês" do Início); "Mês passado" fecha no
+ * dia 1 deste mês (`fim` exclusivo). Os outros são os últimos N dias.
+ */
+export function intervaloDoPeriodoBr(periodo: PeriodoRelatorio, agora: Date = new Date()): { inicio: string; fim?: string } {
+  if (periodo === 'mes') return { inicio: inicioDoMesBr(agora) };
+  if (periodo === 'mesPassado') {
+    const fim = inicioDoMesBr(agora);
+    return { inicio: inicioDoMesBr(new Date(Date.parse(fim) - 86_400_000)), fim };
+  }
+  return { inicio: inicioDoPeriodoBr(DIAS[periodo], agora) };
+}
+
+/** Nome do mês do período em Brasília ("dezembro"), para os textos da tela. */
+export function nomeDoMesBr(iso: string): string {
+  return new Date(iso).toLocaleDateString('pt-BR', { month: 'long', timeZone: 'America/Sao_Paulo' });
+}
+
 /**
  * Números do Início: vendas de hoje e do mês no horário de Brasília, pelo
  * dia do pagamento. `agora` vem do dia guardado na tela, que vira à

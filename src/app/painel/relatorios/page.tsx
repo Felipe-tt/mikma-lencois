@@ -10,9 +10,9 @@ import type { Order } from '@/types';
 import { refundedCents } from '@/lib/orders/refunded';
 import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import { downloadBlob } from '@/lib/download';
-import { csvCell, ehTeste, inicioDoPeriodoBr, msDaVenda, partesDoPedido, resumoVendas, STATUS_PAGOS, type ResumoVendas } from '@/lib/orders/relatorio';
+import { csvCell, ehTeste, intervaloDoPeriodoBr, msDaVenda, nomeDoMesBr, partesDoPedido, resumoVendas, STATUS_PAGOS, type PeriodoRelatorio, type ResumoVendas } from '@/lib/orders/relatorio';
 
-type Period = '7d' | '30d' | '90d';
+type Period = PeriodoRelatorio;
 // Faturamento separado (produtos, frete, descontos): frete é repassado à
 // transportadora, então "Faturamento" sozinho fazia a loja parecer vender
 // mais do que vende.
@@ -22,11 +22,23 @@ type Stats = ResumoVendas & {
 };
 
 
-const PERIODS: { id: Period; label: string; days: number }[] = [
-  { id: '7d',  label: '7 dias',  days: 7 },
-  { id: '30d', label: '30 dias', days: 30 },
-  { id: '90d', label: '90 dias', days: 90 },
+// "Este mês" abre primeiro: é a conta que a loja faz (quanto vendeu no mês),
+// a mesma do Início. No celular os meses ficam numa linha e os dias na outra.
+const PERIODS: { id: Period; label: string; arquivo: string; span: string }[] = [
+  { id: 'mes',        label: 'Este mês',    arquivo: 'este-mes',    span: 'col-span-3' },
+  { id: 'mesPassado', label: 'Mês passado', arquivo: 'mes-passado', span: 'col-span-3' },
+  { id: '7d',         label: '7 dias',      arquivo: '7-dias',      span: 'col-span-2' },
+  { id: '30d',        label: '30 dias',     arquivo: '30-dias',     span: 'col-span-2' },
+  { id: '90d',        label: '90 dias',     arquivo: '90-dias',     span: 'col-span-2' },
 ];
+
+/** "em dezembro, até hoje", "em novembro", "nos últimos 7 dias". */
+function fraseDoPeriodo(p: Period): string {
+  const { inicio } = intervaloDoPeriodoBr(p);
+  if (p === 'mes') return `em ${nomeDoMesBr(inicio)}, até hoje`;
+  if (p === 'mesPassado') return `em ${nomeDoMesBr(inicio)}`;
+  return `nos últimos ${PERIODS.find(x => x.id === p)!.label}`;
+}
 
 const chosenCarrier = (o: Order) => (o as Order & { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier;
 
@@ -36,7 +48,7 @@ const STATUS_PT: Record<string, string> = {
 
 // CSV no formato que o Excel brasileiro abre direto: ";" como separador,
 // vírgula decimal e BOM pra acentuação.
-function exportCsv(rows: Order[], periodLabel: string) {
+function exportCsv(rows: Order[], arquivo: string) {
   const money = (c: number) => (c / 100).toFixed(2).replace('.', ',');
   const cell = csvCell;
   const header = ['Pedido', 'Pago em', 'Status', 'Pagamento', 'Itens', 'Produtos (R$)', 'Frete (R$)', 'Taxa do cartão (R$)', 'Desconto (R$)', 'Total (R$)', 'Devolvido (R$)'];
@@ -57,11 +69,11 @@ function exportCsv(rows: Order[], periodLabel: string) {
     ].map(v => cell(String(v))).join(';');
   });
   const blob = new Blob(['\uFEFF' + [header.join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  downloadBlob(blob, `vendas-mikma-${periodLabel.replace(' ', '-')}-${diaBr(new Date())}.csv`);
+  downloadBlob(blob, `vendas-mikma-${arquivo}-${diaBr(new Date())}.csv`);
 }
 
 export default function RelatoriosPage() {
-  const [period, setPeriod] = useState<Period>('30d');
+  const [period, setPeriod] = useState<Period>('mes');
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -76,18 +88,19 @@ export default function RelatoriosPage() {
     setLoading(true);
     setError(null);
     try {
-      const days = PERIODS.find(p => p.id === period)!.days;
-
       // Venda conta pelo dia do PAGAMENTO (payment.paidAt, Timestamp), como
       // no Início. Antes o período era pelo createdAt: um PIX gerado no dia
       // 31 e pago no dia 1º caía em meses diferentes nas duas telas.
-      const inicio = inicioDoPeriodoBr(days);
+      // "Mês passado" tem fim: o mesmo campo da ordenação com < usa o
+      // mesmo índice, sem índice novo.
+      const { inicio, fim } = intervaloDoPeriodoBr(period);
       const pagos = [...STATUS_PAGOS];
       const [porPagamento, antigos] = await Promise.all([
         getDocs(query(
           collection(db, 'orders'),
           where('status', 'in', pagos),
           where('payment.paidAt', '>=', Timestamp.fromDate(new Date(inicio))),
+          ...(fim ? [where('payment.paidAt', '<', Timestamp.fromDate(new Date(fim)))] : []),
           orderBy('payment.paidAt', 'desc'),
         )),
         // Pedido pago sem paidAt (não deveria existir) fica de fora da
@@ -96,6 +109,7 @@ export default function RelatoriosPage() {
           collection(db, 'orders'),
           where('status', 'in', pagos),
           where('createdAt', '>=', inicio),
+          ...(fim ? [where('createdAt', '<', fim)] : []),
           orderBy('createdAt', 'desc'),
         )),
       ]);
@@ -137,17 +151,18 @@ export default function RelatoriosPage() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
-  const periodLabel = PERIODS.find(p => p.id === period)!.label;
+  const frase = fraseDoPeriodo(period);
+  const arquivo = PERIODS.find(p => p.id === period)!.arquivo;
 
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-normal text-ink">Relatórios</h1>
-          <p className="mt-1 text-[13px] text-faint">Como a loja se saiu nos últimos {periodLabel}.</p>
+          <p className="mt-1 text-[13px] text-faint">Como a loja se saiu {frase}.</p>
         </div>
         {stats && stats.orders > 0 && (
-          <button onClick={() => exportCsv(stats.rows, periodLabel)} disabled={loading} className="btn-outline h-11 !rounded-full px-4 text-[12px] disabled:opacity-50">
+          <button onClick={() => exportCsv(stats.rows, arquivo)} disabled={loading} className="btn-outline h-11 !rounded-full px-4 text-[12px] disabled:opacity-50">
             Baixar planilha
           </button>
         )}
@@ -156,14 +171,14 @@ export default function RelatoriosPage() {
       <div
         role="group"
         aria-label="Período do relatório"
-        className="border mb-6 inline-flex items-center gap-1 rounded-xl border-mist/70 bg-warm/70 p-1"
+        className="border mb-6 grid grid-cols-6 gap-1 rounded-xl border-mist/70 bg-warm/70 p-1 sm:inline-flex sm:items-center"
       >
         {PERIODS.map(p => (
           <button
             key={p.id}
             onClick={() => setPeriod(p.id)}
             aria-pressed={period === p.id}
-            className={`min-h-11 rounded-lg px-4 py-2 text-[12.5px] font-semibold transition-colors duration-150 sm:min-h-9 ${
+            className={`${p.span} min-h-11 rounded-lg px-4 py-2 text-[12.5px] font-semibold transition-colors duration-150 sm:min-h-9 ${
               period === p.id ? 'bg-paper text-ink shadow-card' : 'text-mid hover:text-ink'
             }`}
           >
@@ -190,7 +205,7 @@ export default function RelatoriosPage() {
       ) : !stats ? null : stats.orders === 0 ? (
         <div className={`panel-card panel-empty transition-opacity duration-150 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
           <span className="panel-empty-icon"><IconReports size={20} /></span>
-          <p className="text-[13px] font-medium text-ink">Nenhuma venda nos últimos {periodLabel}</p>
+          <p className="text-[13px] font-medium text-ink">Nenhuma venda {frase}</p>
           <p className="mt-1 text-[12px] text-faint">Escolha um período maior para ver mais histórico.</p>
         </div>
       ) : (
