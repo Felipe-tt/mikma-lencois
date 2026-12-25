@@ -24,15 +24,15 @@ describe('link público da nota fiscal', () => {
 
   it('sem a chave, nenhum link vale (nem o assinado com chave vazia)', () => {
     delete process.env.STAFF_SESSION_SECRET;
-    const forjado = createHmac('sha256', '').update(`nfe-doc:${ORDER}:producao`).digest('base64url').slice(0, 32);
+    const forged = createHmac('sha256', '').update(`nfe-doc:${ORDER}:producao`).digest('base64url').slice(0, 32);
     expect(nfeDocToken(ORDER, 'producao')).toBe('');
-    expect(checkDocToken(ORDER, 'producao', forjado)).toBe(false);
+    expect(checkDocToken(ORDER, 'producao', forged)).toBe(false);
     expect(checkDocToken(ORDER, 'producao', '')).toBe(false);
   });
 
   it('chave curta demais também não vale', () => {
     process.env.STAFF_SESSION_SECRET = 'curta';
-    const forjado = createHmac('sha256', 'curta').update(`nfe-doc:${ORDER}:producao`).digest('base64url').slice(0, 32);
-    expect(checkDocToken(ORDER, 'producao', forjado)).toBe(false);
+    const forged = createHmac('sha256', 'curta').update(`nfe-doc:${ORDER}:producao`).digest('base64url').slice(0, 32);
+    expect(checkDocToken(ORDER, 'producao', forged)).toBe(false);
   });
 });

@@ -2,14 +2,14 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import {
-  contabilDoc,
+  accountingDoc,
   monthLabel,
   normalizeRate,
-  saveContabilRates,
+  saveAccountingRates,
   tokenValid,
-  type ContabilState,
-} from '@/lib/nfe/contabilidade';
-import { aliquotasSchema } from '@/lib/nfe/schema';
+  type AccountingState,
+} from '@/lib/nfe/accounting';
+import { taxRatesSchema } from '@/lib/nfe/schema';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
 import { getStoreSettingsSnap } from '@/lib/settings/repository.server';
@@ -27,11 +27,11 @@ export async function POST(req: NextRequest) {
   if (!(await rateLimit(`nfe-aliquotas:${ip}`, 20, 10 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`nfe-aliquotas:${ip}`));
   }
-  const parsed = await validateBody(req, aliquotasSchema);
+  const parsed = await validateBody(req, taxRatesSchema);
   if (!parsed.ok) return parsed.response;
   const { t, ibs, cbs } = parsed.data;
   const now = Date.now();
-  const state = ((await contabilDoc().get()).data() ?? {}) as ContabilState;
+  const state = ((await accountingDoc().get()).data() ?? {}) as AccountingState;
   if (!tokenValid(state, t, now)) return NextResponse.json({ error: INVALID }, { status: 404 });
 
   const month = state.tokenMonth!;
@@ -53,6 +53,6 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
-  await saveContabilRates(state, ibsN, cbsN, now, 'contabilidade');
+  await saveAccountingRates(state, ibsN, cbsN, now, 'contabilidade');
   return NextResponse.json({ ok: true, mes: monthLabel(month), ibs: ibsN, cbs: cbsN });
 }

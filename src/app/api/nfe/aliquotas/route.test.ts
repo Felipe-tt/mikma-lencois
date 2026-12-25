@@ -37,7 +37,7 @@ vi.mock('@/lib/email/send', () => ({
 vi.mock('@/lib/auth/adminEmails', () => ({ adminEmails: async () => ['dono@mikma.com.br'] }));
 
 const { POST } = await import('./route');
-const { newLink } = await import('@/lib/nfe/contabilidade');
+const { newLink } = await import('@/lib/nfe/accounting');
 
 const post = (body: object) =>
   POST(

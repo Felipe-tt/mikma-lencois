@@ -8,7 +8,7 @@ export const nfeActionSchema = z.object({
 });
 
 /** POST /api/orders/[orderId]/nfe-devolucao */
-export const nfeDevolucaoSchema = z.object({
+export const returnNfeSchema = z.object({
   devolucao: z.string().regex(/^[A-Za-z0-9_-]{1,80}$/),
   environment: z.enum(['producao', 'homologacao']).optional(),
 });
@@ -24,13 +24,13 @@ export const nfeCertificateSchema = z.object({
 });
 
 /** POST /api/painel/nfe/contabilidade */
-export const contabilidadeSchema = z.object({
+export const accountingSchema = z.object({
   email: z.string().trim().toLowerCase().max(200).optional(),
   enviar: z.literal(true).optional(),
 });
 
 /** POST /api/nfe/aliquotas: tela da contabilidade (link do e-mail). */
-export const aliquotasSchema = z.object({
+export const taxRatesSchema = z.object({
   t: z.string().min(1).max(100),
   ibs: z.string().max(10).optional(),
   cbs: z.string().max(10).optional(),

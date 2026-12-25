@@ -5,8 +5,8 @@ import { NextResponse } from 'next/server';
 import { certificateInfo } from '@/lib/nfe/certificate';
 import { nfeConfigFrom, type NfeEnvironment } from '@/lib/nfe/config';
 import { listOrdersByNfeStatus, nfeMarkerSince } from '@/lib/nfe/repository.server';
-import { retentativaNfe } from '@/lib/nfe/retentativa';
-import { issueNfe, nfeField, retryNfePassageira, syncNfe, warnStaleNfeErrors } from '@/lib/nfe/service';
+import { nfeRetryState } from '@/lib/nfe/retry';
+import { issueNfe, nfeField, retryTransientNfe, syncNfe, warnStaleNfeErrors } from '@/lib/nfe/service';
 import type { NfeRecord } from '@/lib/nfe/types';
 import { ordersCollection } from '@/lib/orders/repository.server';
 import { cronUnauthorized } from '@/lib/platform/cronAuth';
@@ -27,14 +27,14 @@ function paidAtMs(order: FirebaseFirestore.DocumentData): number {
 }
 
 /** Margem para pagamentos gravados por uma versão anterior durante o deploy. */
-const MARCADOR_MARGEM_MS = 60 * 60 * 1000;
+const MARKER_MARGIN_MS = 60 * 60 * 1000;
 
 /**
  * Desde quando os pagamentos marcam nfePendente: gravado na primeira rodada
  * com a fila (mais uma margem). Antes disso vale a varredura da janela.
  */
-async function marcadorDesde(): Promise<number> {
-  return nfeMarkerSince(() => Date.now() + MARCADOR_MARGEM_MS);
+async function markerSince(): Promise<number> {
+  return nfeMarkerSince(() => Date.now() + MARKER_MARGIN_MS);
 }
 
 /**
@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
     const seen = new Set<string>();
     // Percorre a consulta em páginas. O teto vale para notas emitidas por
     // rodada; o resto fica para a próxima.
-    const scan = async (base: FirebaseFirestore.Query, pendingMarker: boolean, soLiberados = false) => {
+    const scan = async (base: FirebaseFirestore.Query, pendingMarker: boolean, onlyReleased = false) => {
       let last: FirebaseFirestore.QueryDocumentSnapshot | undefined;
       while (attempts < MAX_ISSUE_PER_RUN) {
         const page = await (last ? base.startAfter(last) : base).limit(PAGE).get();
@@ -97,21 +97,21 @@ export async function GET(req: NextRequest) {
           seen.add(doc.id);
           const order = doc.data();
           // Liberado pela equipe: só os que seguem na fila e foram pagos com a emissão ligada.
-          if (soLiberados && (order.nfePendente !== true || !(paidAtMs(order) >= autoEmitSince))) continue;
+          if (onlyReleased && (order.nfePendente !== true || !(paidAtMs(order) >= autoEmitSince))) continue;
           // Peça nova de troca: a nota da troca sai junto com a de devolução, pelo painel.
-          const fora = !PAID.has(order.status as string) || order.troca;
+          const excluded = !PAID.has(order.status as string) || order.troca;
           // Falha passageira (SEFAZ ou consulta do CEP), ainda abaixo do teto: fica na fila.
-          const retentar = retentativaNfe(order[field] as NfeRecord | undefined);
+          const retry = nfeRetryState(order[field] as NfeRecord | undefined);
           // Cancelado, troca ou já com nota de produção: sai da fila de vez.
-          if (pendingMarker && (fora || (order.nfe && !retentar))) {
+          if (pendingMarker && (excluded || (order.nfe && !retry))) {
             await run(() => doc.ref.update({ nfePendente: FieldValue.delete() }));
           }
-          if (fora || order.risk?.hold) continue;
-          if (order[field] && retentar !== 'agora') continue;
+          if (excluded || order.risk?.hold) continue;
+          if (order[field] && retry !== 'agora') continue;
           if (attempts++ >= MAX_ISSUE_PER_RUN) break;
-          if (retentar) {
+          if (retry) {
             await run(async () => {
-              await retryNfePassageira(doc.id, config.environment);
+              await retryTransientNfe(doc.id, config.environment);
               results.retried++;
             });
           } else {
@@ -137,12 +137,12 @@ export async function GET(req: NextRequest) {
     await scan(orders.where('risk.releasedAt', '>=', new Date(Date.now() - BACKLOG_MS).toISOString()), true, true);
     // Pedidos pagos antes de existir a marca: varre a janela antiga só até
     // essa data, com os campos necessários. Some sozinho depois de 3 dias.
-    const desde = await marcadorDesde();
-    if (since < desde) {
+    const markerTime = await markerSince();
+    if (since < markerTime) {
       await scan(
         orders
           .where('payment.paidAt', '>=', new Date(since))
-          .where('payment.paidAt', '<', new Date(desde))
+          .where('payment.paidAt', '<', new Date(markerTime))
           .orderBy('payment.paidAt')
           .select(...new Set(['status', 'troca', 'risk.hold', 'nfe', field])),
         false,

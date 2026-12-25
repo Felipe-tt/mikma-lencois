@@ -29,19 +29,19 @@ vi.mock('./certificate', () => ({
     ...(h.certValidTo ? { info: { validTo: h.certValidTo } } : {}),
   }),
 }));
-vi.mock('./ibge', () => ({ municipioDoCep: async () => h.municipio.shift() ?? { ibge: '3550308' } }));
+vi.mock('./ibge', () => ({ municipalityFromCep: async () => h.municipio.shift() ?? { ibge: '3550308' } }));
 vi.mock('./sefaz', () => ({
   authorize: async (_e: unknown, _c: unknown, _u: unknown, _n: unknown, nfe: unknown) => {
     h.sent.push(nfe);
     return h.authorize.shift();
   },
-  consult: async (_e: unknown, _c: unknown, _u: unknown, _n: unknown, chave: string) => {
-    h.consult.push(chave);
+  consult: async (_e: unknown, _c: unknown, _u: unknown, _n: unknown, accessKey: string) => {
+    h.consult.push(accessKey);
     if (h.consultRes.length) return h.consultRes.shift();
-    return { kind: 'autorizada', nProt: '342260000000999', protNFe: { infProt: { chNFe: chave } } };
+    return { kind: 'autorizada', nProt: '342260000000999', protNFe: { infProt: { chNFe: accessKey } } };
   },
   cancel: async () => ({ ok: true }),
-  inutilizar: async () => ({ ok: true }),
+  voidNumberRange: async () => ({ ok: true }),
 }));
 vi.mock('@/lib/firebase/admin', () => {
   const getPath = (o: unknown, path: string) =>
@@ -115,8 +115,8 @@ vi.mock('@/lib/firebase/admin', () => {
   };
 });
 
-const { issueNfe, issueNfeDevolucao, inutilizeNfe, retryNfePassageira, warnStaleNfeErrors } = await import('./service');
-const { buildNfe, chaveAcesso } = await import('./payload');
+const { issueNfe, issueReturnNfe, voidNfeNumber, retryTransientNfe, warnStaleNfeErrors } = await import('./service');
+const { buildNfe, buildAccessKey } = await import('./payload');
 const { nfeConfigFrom } = await import('./config');
 
 const store = {
@@ -141,7 +141,7 @@ const items = [
   { sku: 'p1_queen', productName: 'Jogo de cama Queen', quantity: 2, unitPrice: 18990 },
   { sku: 'p2_v1', productName: 'Fronha', quantity: 1, unitPrice: 3333 },
 ];
-const pedido = {
+const baseOrder = {
   userId: 'u1',
   status: 'paid',
   items,
@@ -174,11 +174,11 @@ beforeEach(() => {
 });
 
 describe('rejeição 539: série e número já têm outra nota', () => {
-  const tentativaAnterior = (orderId: string, numero: number) => {
+  const previousAttempt = (orderId: string, numero: number) => {
     const cfg = nfeConfigFrom(store);
     const dhEmi = '2026-12-01T10:00:00-03:00';
-    const chave = chaveAcesso('SC', dhEmi, cfg.cnpj, 1, numero, '11112222');
-    const { nfe } = buildNfe({ id: orderId, ...pedido }, { name: 'Maria', cpf: '52998224725' }, cfg, {
+    const accessKey = buildAccessKey('SC', dhEmi, cfg.cnpj, 1, numero, '11112222');
+    const { nfe } = buildNfe({ id: orderId, ...baseOrder }, { name: 'Maria', cpf: '52998224725' }, cfg, {
       numero,
       serie: 1,
       cNF: '11112222',
@@ -186,10 +186,10 @@ describe('rejeição 539: série e número já têm outra nota', () => {
       homologacao: true,
       cMunDest: '3550308',
     });
-    h.docs.set(`orders/${orderId}/nfeDocs/${chave}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
-    return chave;
+    h.docs.set(`orders/${orderId}/nfeDocs/${accessKey}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
+    return accessKey;
   };
-  const erro = (numero: number) => ({
+  const errorRecord = (numero: number) => ({
     environment: 'homologacao',
     status: 'erro',
     attempt: 1,
@@ -202,12 +202,12 @@ describe('rejeição 539: série e número já têm outra nota', () => {
   });
 
   it('a chave é de uma tentativa anterior deste pedido: adota essa nota (consulta e autoriza)', async () => {
-    const anterior = tentativaAnterior('o1', 5);
-    h.docs.set('orders/o1', { ...pedido, nfeTeste: erro(5) });
+    const previous = previousAttempt('o1', 5);
+    h.docs.set('orders/o1', { ...baseOrder, nfeTeste: errorRecord(5) });
     h.authorize = [
       {
         kind: 'numero_usado',
-        chaveExistente: anterior,
+        chaveExistente: previous,
         motivo: 'Rejeição: Duplicidade de NF-e, com diferença na Chave de Acesso',
       },
     ];
@@ -215,17 +215,17 @@ describe('rejeição 539: série e número já têm outra nota', () => {
     const rec = order('o1').nfeTeste;
     expect(rec).toMatchObject({
       status: 'autorizada',
-      chave: anterior,
+      chave: previous,
       cNF: '11112222',
       dhEmi: '2026-12-01T10:00:00-03:00',
       numero: 5,
       nProt: '342260000000999',
     });
-    expect(h.consult).toEqual([anterior]);
+    expect(h.consult).toEqual([previous]);
   });
 
   it('a chave é de outra nota: erro marcado, sem inutilizar, e a próxima tentativa usa número novo', async () => {
-    h.docs.set('orders/o1', { ...pedido, nfeTeste: erro(5) });
+    h.docs.set('orders/o1', { ...baseOrder, nfeTeste: errorRecord(5) });
     h.docs.set('secureConfig/nfeNumeracao', { homologacao: { serie: 1, proximo: 9 } });
     h.authorize = [
       {
@@ -237,7 +237,7 @@ describe('rejeição 539: série e número já têm outra nota', () => {
     expect(await issueNfe('o1', 'homologacao')).toBe('erro');
     expect(order('o1').nfeTeste).toMatchObject({ status: 'erro', numero: 5, numeroUsado: true });
     expect(String(order('o1').nfeTeste.mensagem)).toMatch(/já é de outra nota/);
-    await expect(inutilizeNfe('o1', 'homologacao')).rejects.toThrow(/outra nota/);
+    await expect(voidNfeNumber('o1', 'homologacao')).rejects.toThrow(/outra nota/);
 
     h.authorize = [{ kind: 'autorizada', nProt: '342260000001000', xml: '<nfeProc/>' }];
     expect(await issueNfe('o1', 'homologacao')).toBe('autorizada');
@@ -246,7 +246,7 @@ describe('rejeição 539: série e número já têm outra nota', () => {
   });
 
   it('rejeição comum continua reusando o mesmo número', async () => {
-    h.docs.set('orders/o1', { ...pedido, nfeTeste: erro(5) });
+    h.docs.set('orders/o1', { ...baseOrder, nfeTeste: errorRecord(5) });
     h.docs.set('secureConfig/nfeNumeracao', { homologacao: { serie: 1, proximo: 9 } });
     h.authorize = [{ kind: 'rejeitada', cStat: '?', motivo: 'Rejeição: Falha no Schema XML' }];
     expect(await issueNfe('o1', 'homologacao')).toBe('erro');
@@ -259,9 +259,9 @@ describe('rejeição 539: série e número já têm outra nota', () => {
 });
 
 describe('nota de devolução espelha o IBS/CBS da venda', () => {
-  const vendaAutorizada = (orderId: string, cfg: ReturnType<typeof nfeConfigFrom>, dhEmi: string) => {
-    const chave = chaveAcesso('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
-    const { nfe } = buildNfe({ id: orderId, ...pedido }, { name: 'Maria', cpf: '52998224725' }, cfg, {
+  const authorizedSale = (orderId: string, cfg: ReturnType<typeof nfeConfigFrom>, dhEmi: string) => {
+    const chave = buildAccessKey('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
+    const { nfe } = buildNfe({ id: orderId, ...baseOrder }, { name: 'Maria', cpf: '52998224725' }, cfg, {
       numero: 3,
       serie: 1,
       cNF: '33334444',
@@ -271,7 +271,7 @@ describe('nota de devolução espelha o IBS/CBS da venda', () => {
     });
     h.docs.set(`orders/${orderId}/nfeDocs/${chave}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
     h.docs.set(`orders/${orderId}`, {
-      ...pedido,
+      ...baseOrder,
       status: 'delivered',
       nfeTeste: {
         environment: 'homologacao',
@@ -289,25 +289,25 @@ describe('nota de devolução espelha o IBS/CBS da venda', () => {
     h.docs.set('returns/r1', { orderId, status: 'concluida', type: 'troca', items: [items[0]] });
     return chave;
   };
-  const enviada = () => (h.sent.at(-1) as { NFe: { infNFe: Record<string, any> } }).NFe.infNFe;
+  const lastSent = () => (h.sent.at(-1) as { NFe: { infNFe: Record<string, any> } }).NFe.infNFe;
 
   it('com as alíquotas da venda, mesmo com a configuração mudada depois', async () => {
-    const refChave = vendaAutorizada('o2', nfeConfigFrom({ ...store, nfePCBSSN: '2' }), '2026-12-02T10:00:00-03:00');
+    const refAccessKey = authorizedSale('o2', nfeConfigFrom({ ...store, nfePCBSSN: '2' }), '2026-12-02T10:00:00-03:00');
     h.authorize = [{ kind: 'autorizada', nProt: '342260000002000', xml: '<nfeProc/>' }];
-    expect(await issueNfeDevolucao('o2', 'r1', 'homologacao')).toBe('autorizada');
-    const n = enviada();
-    expect(n.ide).toMatchObject({ finNFe: 4, tpNF: 0, NFref: { refNFe: refChave } });
+    expect(await issueReturnNfe('o2', 'r1', 'homologacao')).toBe('autorizada');
+    const n = lastSent();
+    expect(n.ide).toMatchObject({ finNFe: 4, tpNF: 0, NFref: { refNFe: refAccessKey } });
     expect(n.det).toHaveLength(1);
     expect(n.det[0].imposto.IBSCBS.gTribSN.gCBSSN.pCBSSN).toBe('2.0000');
     expect(n.total.IBSCBSTot.gTribSN.vCBSSN).toBe(n.det[0].imposto.IBSCBS.gTribSN.gCBSSN.vCBSSN);
   });
 
   it('venda de antes da reforma: devolução sem o grupo, mesmo sem alíquota configurada', async () => {
-    vendaAutorizada('o3', nfeConfigFrom({ ...store, nfeRtcInicio: '2030-01-01' }), '2026-12-02T10:00:00-03:00');
+    authorizedSale('o3', nfeConfigFrom({ ...store, nfeRtcInicio: '2030-01-01' }), '2026-12-02T10:00:00-03:00');
     h.settings = { ...store, nfePIBSSN: '', nfePCBSSN: '' };
     h.authorize = [{ kind: 'autorizada', nProt: '342260000003000', xml: '<nfeProc/>' }];
-    expect(await issueNfeDevolucao('o3', 'r1', 'homologacao')).toBe('autorizada');
-    const n = enviada();
+    expect(await issueReturnNfe('o3', 'r1', 'homologacao')).toBe('autorizada');
+    const n = lastSent();
     expect('IBSCBS' in n.det[0].imposto).toBe(false);
     expect(n.det[0].prod.cAtivSN).toBe('01');
     expect(n.total.IBSCBSTot).toBeUndefined();
@@ -315,11 +315,11 @@ describe('nota de devolução espelha o IBS/CBS da venda', () => {
 });
 
 describe('nota de devolução só das peças vendidas', () => {
-  const venda = (orderId: string, extra: Data = {}) => {
+  const sale = (orderId: string, extra: Data = {}) => {
     const cfg = nfeConfigFrom(store);
     const dhEmi = '2026-12-02T10:00:00-03:00';
-    const chave = chaveAcesso('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
-    const { nfe } = buildNfe({ id: orderId, ...pedido }, { name: 'Maria', cpf: '52998224725' }, cfg, {
+    const chave = buildAccessKey('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
+    const { nfe } = buildNfe({ id: orderId, ...baseOrder }, { name: 'Maria', cpf: '52998224725' }, cfg, {
       numero: 3,
       serie: 1,
       cNF: '33334444',
@@ -329,7 +329,7 @@ describe('nota de devolução só das peças vendidas', () => {
     });
     h.docs.set(`orders/${orderId}/nfeDocs/${chave}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
     h.docs.set(`orders/${orderId}`, {
-      ...pedido,
+      ...baseOrder,
       status: 'cancelled',
       nfeTeste: {
         environment: 'homologacao',
@@ -346,49 +346,49 @@ describe('nota de devolução só das peças vendidas', () => {
       ...extra,
     });
   };
-  const notaFeita = {
+  const issuedInvoice = {
     nfeDevTeste: { r1: { environment: 'homologacao', status: 'autorizada', chave: '1'.repeat(44) } },
   };
 
   it('mesma peça registrada de novo em outra troca: não sai segunda nota', async () => {
-    venda('o20', notaFeita);
+    sale('o20', issuedInvoice);
     h.docs.set('returns/r1', { orderId: 'o20', status: 'concluida', type: 'troca', items: [items[0]] });
     h.docs.set('returns/r2', { orderId: 'o20', status: 'concluida', type: 'troca', items: [items[0]] });
-    await expect(issueNfeDevolucao('o20', 'r2', 'homologacao')).rejects.toThrow(/passa do que foi vendido/);
+    await expect(issueReturnNfe('o20', 'r2', 'homologacao')).rejects.toThrow(/passa do que foi vendido/);
     expect(h.sent).toHaveLength(0);
   });
 
   it('peça que não foi vendida (preço digitado) ou quantidade a mais: recusa', async () => {
-    venda('o21');
+    sale('o21');
     h.docs.set('returns/r3', {
       orderId: 'o21',
       status: 'concluida',
       type: 'troca',
       items: [{ sku: 'xx', productName: 'Inventada', quantity: 1, unitPrice: 999999 }],
     });
-    await expect(issueNfeDevolucao('o21', 'r3', 'homologacao')).rejects.toThrow(/Inventada/);
+    await expect(issueReturnNfe('o21', 'r3', 'homologacao')).rejects.toThrow(/Inventada/);
     h.docs.set('returns/r4', {
       orderId: 'o21',
       status: 'concluida',
       type: 'troca',
       items: [{ ...items[1], quantity: 50 }],
     });
-    await expect(issueNfeDevolucao('o21', 'r4', 'homologacao')).rejects.toThrow(/passa do que foi vendido/);
+    await expect(issueReturnNfe('o21', 'r4', 'homologacao')).rejects.toThrow(/passa do que foi vendido/);
     expect(h.sent).toHaveLength(0);
   });
 
   it('a outra peça do pedido, ainda não devolvida, sai normalmente', async () => {
-    venda('o22', notaFeita);
+    sale('o22', issuedInvoice);
     h.docs.set('returns/r1', { orderId: 'o22', status: 'concluida', type: 'troca', items: [items[0]] });
     h.docs.set('returns/r5', { orderId: 'o22', status: 'concluida', type: 'troca', items: [items[1]] });
     h.authorize = [{ kind: 'autorizada', nProt: '342260000006000', xml: '<nfeProc/>' }];
-    expect(await issueNfeDevolucao('o22', 'r5', 'homologacao')).toBe('autorizada');
+    expect(await issueReturnNfe('o22', 'r5', 'homologacao')).toBe('autorizada');
   });
 
   it('pedido inteiro depois de devolução parcial com nota: recusa', async () => {
-    venda('o23', notaFeita);
+    sale('o23', issuedInvoice);
     h.docs.set('returns/r1', { orderId: 'o23', status: 'concluida', type: 'troca', items: [items[0]] });
-    await expect(issueNfeDevolucao('o23', 'cancelamento', 'homologacao')).rejects.toThrow(
+    await expect(issueReturnNfe('o23', 'cancelamento', 'homologacao')).rejects.toThrow(
       /devolveria essas peças de novo/,
     );
     expect(h.sent).toHaveLength(0);
@@ -396,26 +396,26 @@ describe('nota de devolução só das peças vendidas', () => {
 });
 
 describe('aviso de número parado', () => {
-  const DIA = 86_400_000;
-  const velho = new Date(Date.now() - 5 * DIA).toISOString();
-  const novo = new Date(Date.now() - DIA).toISOString();
-  const avisos = () =>
+  const DAY = 86_400_000;
+  const old = new Date(Date.now() - 5 * DAY).toISOString();
+  const recent = new Date(Date.now() - DAY).toISOString();
+  const notices = () =>
     [...h.docs.keys()]
       .filter(p => p.startsWith('notifications/seller/items/'))
       .map(p => h.docs.get(p)!.message as string);
   beforeEach(() => h.docs.clear());
 
   it('avisa da nota de venda e da de devolução rejeitadas há dias, uma vez só', async () => {
-    h.docs.set('orders/ord_venda', { nfe: { status: 'erro', numero: 7, serie: 1, updatedAt: velho } });
+    h.docs.set('orders/ord_venda', { nfe: { status: 'erro', numero: 7, serie: 1, updatedAt: old } });
     h.docs.set('orders/ord_troca', {
       nfeDevErro: true,
       nfeDev: {
-        ret_a: { status: 'erro', numero: 9, serie: 1, updatedAt: velho },
-        ret_b: { status: 'autorizada', numero: 10, serie: 1, updatedAt: velho },
+        ret_a: { status: 'erro', numero: 9, serie: 1, updatedAt: old },
+        ret_b: { status: 'autorizada', numero: 10, serie: 1, updatedAt: old },
       },
     });
     expect(await warnStaleNfeErrors()).toBe(2);
-    expect(avisos()).toEqual(
+    expect(notices()).toEqual(
       expect.arrayContaining([expect.stringMatching(/a nota nº 7/), expect.stringMatching(/nota de devolução nº 9/)]),
     );
     expect(h.docs.get('orders/ord_troca')).not.toHaveProperty('nfeDevErro');
@@ -425,7 +425,7 @@ describe('aviso de número parado', () => {
   it('rejeitada há pouco: espera, e a marca fica para a próxima volta', async () => {
     h.docs.set('orders/ord_troca', {
       nfeDevErro: true,
-      nfeDev: { ret_a: { status: 'erro', numero: 9, serie: 1, updatedAt: novo } },
+      nfeDev: { ret_a: { status: 'erro', numero: 9, serie: 1, updatedAt: recent } },
     });
     expect(await warnStaleNfeErrors()).toBe(0);
     expect(h.docs.get('orders/ord_troca')).toHaveProperty('nfeDevErro', true);
@@ -435,7 +435,7 @@ describe('aviso de número parado', () => {
 describe('emissão: certificado, dados faltando e hora da autorização', () => {
   it('certificado vencido: não reserva número nem chama a SEFAZ', async () => {
     h.certValidTo = '2026-01-01T00:00:00.000Z';
-    h.docs.set('orders/o5', { ...pedido });
+    h.docs.set('orders/o5', { ...baseOrder });
     await expect(issueNfe('o5', 'homologacao')).rejects.toThrow(/certificado digital venceu/);
     expect(order('o5').nfeTeste).toBeUndefined();
     expect(h.docs.get('secureConfig/nfeNumeracao')).toBeUndefined();
@@ -444,8 +444,8 @@ describe('emissão: certificado, dados faltando e hora da autorização', () => 
 
   it('faltam dados depois de uma nota cancelada: não volta a ser "erro" com o número já usado', async () => {
     h.docs.set('orders/o6', {
-      ...pedido,
-      address: { ...pedido.address, street: '' },
+      ...baseOrder,
+      address: { ...baseOrder.address, street: '' },
       nfeTeste: {
         environment: 'homologacao',
         status: 'cancelada',
@@ -462,9 +462,9 @@ describe('emissão: certificado, dados faltando e hora da autorização', () => 
   });
 
   it('nota de produção tira o pedido da fila do cron; a de homologação não', async () => {
-    h.docs.set('orders/o8', { ...pedido, nfePendente: true });
-    h.docs.set('orders/o9', { ...pedido, nfePendente: true, address: { ...pedido.address, street: '' } });
-    h.docs.set('orders/o10', { ...pedido, nfePendente: true });
+    h.docs.set('orders/o8', { ...baseOrder, nfePendente: true });
+    h.docs.set('orders/o9', { ...baseOrder, nfePendente: true, address: { ...baseOrder.address, street: '' } });
+    h.docs.set('orders/o10', { ...baseOrder, nfePendente: true });
     h.authorize = [
       { kind: 'autorizada', nProt: '342260000005000', xml: '<nfeProc/>' },
       { kind: 'autorizada', nProt: '342260000005001', xml: '<nfeProc/>' },
@@ -478,7 +478,7 @@ describe('emissão: certificado, dados faltando e hora da autorização', () => 
   });
 
   it('as 24h do cancelamento contam da autorização na SEFAZ (dhRecbto)', async () => {
-    h.docs.set('orders/o7', { ...pedido });
+    h.docs.set('orders/o7', { ...baseOrder });
     h.authorize = [
       { kind: 'autorizada', nProt: '342260000004000', dhRecbto: '2026-12-01T10:00:05-03:00', xml: '<nfeProc/>' },
     ];
@@ -491,9 +491,9 @@ describe('nota de devolução da troca do pedido inteiro', () => {
   it('leva o frete da venda no valor, sem virar desconto', async () => {
     const cfg = nfeConfigFrom(store);
     const dhEmi = '2026-12-02T10:00:00-03:00';
-    const chave = chaveAcesso('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
-    const venda = { ...pedido, discountCents: 1000, totalCents: 42813 };
-    const { nfe } = buildNfe({ id: 'o8', ...venda }, { name: 'Maria', cpf: '52998224725' }, cfg, {
+    const chave = buildAccessKey('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
+    const sale = { ...baseOrder, discountCents: 1000, totalCents: 42813 };
+    const { nfe } = buildNfe({ id: 'o8', ...sale }, { name: 'Maria', cpf: '52998224725' }, cfg, {
       numero: 3,
       serie: 1,
       cNF: '33334444',
@@ -503,7 +503,7 @@ describe('nota de devolução da troca do pedido inteiro', () => {
     });
     h.docs.set(`orders/o8/nfeDocs/${chave}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
     h.docs.set('orders/o8', {
-      ...venda,
+      ...sale,
       status: 'delivered',
       nfeTeste: {
         environment: 'homologacao',
@@ -520,7 +520,7 @@ describe('nota de devolução da troca do pedido inteiro', () => {
     });
     h.docs.set('returns/r8', { orderId: 'o8', status: 'concluida', type: 'troca', items });
     h.authorize = [{ kind: 'autorizada', nProt: '342260000005000', xml: '<nfeProc/>' }];
-    expect(await issueNfeDevolucao('o8', 'r8', 'homologacao')).toBe('autorizada');
+    expect(await issueReturnNfe('o8', 'r8', 'homologacao')).toBe('autorizada');
     const tot = (h.sent.at(-1) as { NFe: { infNFe: Record<string, any> } }).NFe.infNFe.total.ICMSTot;
     expect(tot).toMatchObject({ vProd: '413.13', vFrete: '25.00', vDesc: '10.00', vNF: '428.13' });
   });
@@ -528,35 +528,35 @@ describe('nota de devolução da troca do pedido inteiro', () => {
 
 describe('falha passageira da SEFAZ: nova tentativa automática', () => {
   const MIN = 60_000;
-  const avisos = () => [...h.docs.keys()].filter(p => p.startsWith('notifications/seller/items/'));
-  const paralisado = {
+  const notices = () => [...h.docs.keys()].filter(p => p.startsWith('notifications/seller/items/'));
+  const outage = {
     kind: 'rejeitada',
     cStat: '108',
     motivo: 'Rejeição: Serviço Paralisado Momentaneamente',
     passageira: true,
   };
   const nfe = (id: string) => h.docs.get(`orders/${id}`)!.nfe as Data;
-  const envelhece = (id: string, min: number) => {
+  const age = (id: string, min: number) => {
     nfe(id).updatedAt = new Date(Date.now() - min * MIN).toISOString();
   };
 
   it('fica na fila sem aviso; a nova tentativa consulta a chave e reenvia a mesma nota', async () => {
-    h.docs.set('orders/p1', { ...pedido, nfePendente: true });
-    h.authorize = [paralisado];
+    h.docs.set('orders/p1', { ...baseOrder, nfePendente: true });
+    h.authorize = [outage];
     expect(await issueNfe('p1', 'producao')).toBe('erro');
     const rec = { ...nfe('p1') };
     expect(rec).toMatchObject({ status: 'erro', passageira: true, retentativas: 0 });
     expect(h.docs.get('orders/p1')!.nfePendente).toBe(true);
-    expect(avisos()).toHaveLength(0);
+    expect(notices()).toHaveLength(0);
 
     // Ainda na espera: nada acontece.
-    expect(await retryNfePassageira('p1', 'producao')).toBe('erro');
+    expect(await retryTransientNfe('p1', 'producao')).toBe('erro');
     expect(h.consult).toEqual([]);
 
-    envelhece('p1', 11);
+    age('p1', 11);
     h.consultRes = [{ kind: 'inexistente' }];
     h.authorize = [{ kind: 'autorizada', nProt: '342260000009000', xml: '<nfeProc/>' }];
-    expect(await retryNfePassageira('p1', 'producao')).toBe('autorizada');
+    expect(await retryTransientNfe('p1', 'producao')).toBe('autorizada');
     expect(h.consult).toEqual([rec.chave]);
     expect(h.sent).toHaveLength(2);
     expect(h.sent[1]).toEqual(h.sent[0]);
@@ -564,121 +564,121 @@ describe('falha passageira da SEFAZ: nova tentativa automática', () => {
   });
 
   it('a nota já consta autorizada na SEFAZ: adota sem reenviar', async () => {
-    h.docs.set('orders/p2', { ...pedido });
-    h.authorize = [paralisado];
+    h.docs.set('orders/p2', { ...baseOrder });
+    h.authorize = [outage];
     await issueNfe('p2', 'producao');
-    envelhece('p2', 11);
-    expect(await retryNfePassageira('p2', 'producao')).toBe('autorizada');
+    age('p2', 11);
+    expect(await retryTransientNfe('p2', 'producao')).toBe('autorizada');
     expect(h.sent).toHaveLength(1);
     expect(nfe('p2')).toMatchObject({ status: 'autorizada', nProt: '342260000000999' });
   });
 
   it('no teto: para, avisa a equipe e tira da fila', async () => {
-    h.docs.set('orders/p3', { ...pedido });
-    h.authorize = [paralisado];
+    h.docs.set('orders/p3', { ...baseOrder });
+    h.authorize = [outage];
     await issueNfe('p3', 'producao');
     for (let i = 1; i <= 5; i++) {
-      envelhece('p3', 200);
+      age('p3', 200);
       h.consultRes = [{ kind: 'erro', motivo: 'timeout' }];
-      expect(await retryNfePassageira('p3', 'producao')).toBe('erro');
+      expect(await retryTransientNfe('p3', 'producao')).toBe('erro');
       expect(nfe('p3').retentativas).toBe(i);
     }
     expect(nfe('p3').passageira).toBeUndefined();
     expect(h.docs.get('orders/p3')!.nfePendente).toBeUndefined();
-    expect(avisos()).toHaveLength(1);
-    envelhece('p3', 1000);
-    expect(await retryNfePassageira('p3', 'producao')).toBe('erro');
+    expect(notices()).toHaveLength(1);
+    age('p3', 1000);
+    expect(await retryTransientNfe('p3', 'producao')).toBe('erro');
     expect(h.consult).toHaveLength(5);
   });
 
   it('rejeição de verdade não volta sozinha e avisa na hora', async () => {
-    h.docs.set('orders/p4', { ...pedido, nfePendente: true });
+    h.docs.set('orders/p4', { ...baseOrder, nfePendente: true });
     h.authorize = [{ kind: 'rejeitada', cStat: '225', motivo: 'Rejeição: Falha no Schema XML' }];
     expect(await issueNfe('p4', 'producao')).toBe('erro');
     expect(nfe('p4').passageira).toBeUndefined();
     expect(h.docs.get('orders/p4')!.nfePendente).toBeUndefined();
-    expect(avisos()).toHaveLength(1);
-    envelhece('p4', 1000);
-    expect(await retryNfePassageira('p4', 'producao')).toBe('erro');
+    expect(notices()).toHaveLength(1);
+    age('p4', 1000);
+    expect(await retryTransientNfe('p4', 'producao')).toBe('erro');
     expect(h.consult).toEqual([]);
   });
 });
 
 describe('consulta do município pelo CEP fora do ar', () => {
   const MIN = 60_000;
-  const avisos = () => [...h.docs.keys()].filter(p => p.startsWith('notifications/seller/items/'));
-  const fora = { falha: 'indisponivel' };
+  const notices = () => [...h.docs.keys()].filter(p => p.startsWith('notifications/seller/items/'));
+  const unavailable = { falha: 'indisponivel' };
   const nfe = (id: string) => h.docs.get(`orders/${id}`)!.nfe as Data;
-  const envelhece = (id: string, min: number) => {
+  const age = (id: string, min: number) => {
     nfe(id).updatedAt = new Date(Date.now() - min * MIN).toISOString();
   };
 
   it('fica na fila sem aviso e sem número; o cron emite depois da espera', async () => {
-    h.docs.set('orders/m1', { ...pedido, nfePendente: true });
-    h.municipio = [fora];
+    h.docs.set('orders/m1', { ...baseOrder, nfePendente: true });
+    h.municipio = [unavailable];
     expect(await issueNfe('m1', 'producao')).toBe('pendente_dados');
     expect(nfe('m1')).toMatchObject({ status: 'pendente_dados', passageira: true, retentativas: 0 });
     expect(nfe('m1').numero).toBeUndefined();
     expect(h.docs.get('orders/m1')!.nfePendente).toBe(true);
-    expect(avisos()).toHaveLength(0);
+    expect(notices()).toHaveLength(0);
     expect(h.docs.get('secureConfig/nfeNumeracao')).toBeUndefined();
 
     // Ainda na espera: nada.
-    expect(await retryNfePassageira('m1', 'producao')).toBe('pendente_dados');
+    expect(await retryTransientNfe('m1', 'producao')).toBe('pendente_dados');
     expect(h.sent).toHaveLength(0);
 
-    envelhece('m1', 11);
+    age('m1', 11);
     h.authorize = [{ kind: 'autorizada', nProt: '342260000009100', xml: '<nfeProc/>' }];
-    expect(await retryNfePassageira('m1', 'producao')).toBe('autorizada');
+    expect(await retryTransientNfe('m1', 'producao')).toBe('autorizada');
     expect(nfe('m1')).toMatchObject({ status: 'autorizada', cMunDest: '3550308' });
     expect(nfe('m1').passageira).toBeUndefined();
     expect(h.docs.get('orders/m1')!.nfePendente).toBeUndefined();
   });
 
   it('no teto: para, tira da fila e avisa a equipe', async () => {
-    h.docs.set('orders/m2', { ...pedido, nfePendente: true });
-    h.municipio = [fora];
+    h.docs.set('orders/m2', { ...baseOrder, nfePendente: true });
+    h.municipio = [unavailable];
     await issueNfe('m2', 'producao');
     for (let i = 1; i < 5; i++) {
-      envelhece('m2', 1000);
-      h.municipio = [fora];
-      expect(await retryNfePassageira('m2', 'producao')).toBe('pendente_dados');
+      age('m2', 1000);
+      h.municipio = [unavailable];
+      expect(await retryTransientNfe('m2', 'producao')).toBe('pendente_dados');
       expect(nfe('m2')).toMatchObject({ passageira: true, retentativas: i });
       expect(h.docs.get('orders/m2')!.nfePendente).toBe(true);
     }
-    expect(avisos()).toHaveLength(0);
-    envelhece('m2', 1000);
-    h.municipio = [fora];
-    expect(await retryNfePassageira('m2', 'producao')).toBe('pendente_dados');
+    expect(notices()).toHaveLength(0);
+    age('m2', 1000);
+    h.municipio = [unavailable];
+    expect(await retryTransientNfe('m2', 'producao')).toBe('pendente_dados');
     expect(nfe('m2')).toMatchObject({ status: 'pendente_dados', retentativas: 5 });
     expect(nfe('m2').passageira).toBeUndefined();
     expect(h.docs.get('orders/m2')!.nfePendente).toBeUndefined();
-    expect(avisos()).toHaveLength(1);
+    expect(notices()).toHaveLength(1);
     // Parada de vez: o cron não tenta mais.
-    envelhece('m2', 9999);
-    expect(await retryNfePassageira('m2', 'producao')).toBe('pendente_dados');
+    age('m2', 9999);
+    expect(await retryTransientNfe('m2', 'producao')).toBe('pendente_dados');
     expect(h.municipio).toEqual([]);
   });
 
   it('CEP inexistente: faltam dados, sai da fila e avisa na hora', async () => {
-    h.docs.set('orders/m3', { ...pedido, nfePendente: true });
+    h.docs.set('orders/m3', { ...baseOrder, nfePendente: true });
     h.municipio = [{ falha: 'invalido' }];
     expect(await issueNfe('m3', 'producao')).toBe('pendente_dados');
     expect(nfe('m3').passageira).toBeUndefined();
     expect(String(nfe('m3').mensagem)).toMatch(/^Faltam dados: o CEP do cliente não foi encontrado/);
     expect(h.docs.get('orders/m3')!.nfePendente).toBeUndefined();
-    expect(avisos()).toHaveLength(1);
+    expect(notices()).toHaveLength(1);
   });
 
   it('CEP corrigido depois de uma falha passageira: a definitiva zera as tentativas', async () => {
-    h.docs.set('orders/m4', { ...pedido, nfePendente: true });
-    h.municipio = [fora, { falha: 'invalido' }];
+    h.docs.set('orders/m4', { ...baseOrder, nfePendente: true });
+    h.municipio = [unavailable, { falha: 'invalido' }];
     await issueNfe('m4', 'producao');
-    envelhece('m4', 11);
-    expect(await retryNfePassageira('m4', 'producao')).toBe('pendente_dados');
+    age('m4', 11);
+    expect(await retryTransientNfe('m4', 'producao')).toBe('pendente_dados');
     expect(nfe('m4').passageira).toBeUndefined();
     expect(nfe('m4').retentativas).toBeUndefined();
     expect(h.docs.get('orders/m4')!.nfePendente).toBeUndefined();
-    expect(avisos()).toHaveLength(1);
+    expect(notices()).toHaveLength(1);
   });
 });

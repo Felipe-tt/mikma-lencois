@@ -4,7 +4,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 import { readCertificate } from './certificate';
 import { nfeConfigFrom } from './config';
-import { buildNfe, buildNfeDevolucao, ibsCbsDaNota } from './payload';
+import { buildNfe, buildReturnNfe, ibsCbsFromInvoice } from './payload';
 import { authorize, consult, cancel, danfePdf } from './sefaz';
 
 /**
@@ -76,15 +76,15 @@ const originalCreate = axios.create;
 
 const soap = (inner: string) =>
   `<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body>${inner}</soap:Body></soap:Envelope>`;
-const chaveOf = (body: string) =>
+const accessKeyOf = (body: string) =>
   body.match(/Id="NFe(\d{44})"/)?.[1] ?? body.match(/<chNFe>(\d{44})<\/chNFe>/)?.[1] ?? '';
-const autorizada = (body: string) =>
+const authorized = (body: string) =>
   soap(
-    `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeAutorizacao4"><retEnviNFe versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><tpAmb>2</tpAmb><verAplic>SVRS2026</verAplic><cStat>104</cStat><xMotivo>Lote processado</xMotivo><cUF>42</cUF><dhRecbto>2026-10-27T12:00:05-03:00</dhRecbto><protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>SVRS2026</verAplic><chNFe>${chaveOf(body)}</chNFe><dhRecbto>2026-10-27T12:00:05-03:00</dhRecbto><nProt>342260000012345</nProt><digVal>abc=</digVal><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt></protNFe></retEnviNFe></nfeResultMsg>`,
+    `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeAutorizacao4"><retEnviNFe versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><tpAmb>2</tpAmb><verAplic>SVRS2026</verAplic><cStat>104</cStat><xMotivo>Lote processado</xMotivo><cUF>42</cUF><dhRecbto>2026-10-27T12:00:05-03:00</dhRecbto><protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>SVRS2026</verAplic><chNFe>${accessKeyOf(body)}</chNFe><dhRecbto>2026-10-27T12:00:05-03:00</dhRecbto><nProt>342260000012345</nProt><digVal>abc=</digVal><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt></protNFe></retEnviNFe></nfeResultMsg>`,
   );
-const rejeitada = (cStat: string, motivo: string) => (body: string) =>
+const rejected = (cStat: string, reason: string) => (body: string) =>
   soap(
-    `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeAutorizacao4"><retEnviNFe versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><tpAmb>2</tpAmb><verAplic>SVRS2026</verAplic><cStat>104</cStat><xMotivo>Lote processado</xMotivo><cUF>42</cUF><dhRecbto>2026-10-27T12:00:05-03:00</dhRecbto><protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>SVRS2026</verAplic><chNFe>${chaveOf(body)}</chNFe><dhRecbto>2026-10-27T12:00:05-03:00</dhRecbto><cStat>${cStat}</cStat><xMotivo>${motivo}</xMotivo></infProt></protNFe></retEnviNFe></nfeResultMsg>`,
+    `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeAutorizacao4"><retEnviNFe versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><tpAmb>2</tpAmb><verAplic>SVRS2026</verAplic><cStat>104</cStat><xMotivo>Lote processado</xMotivo><cUF>42</cUF><dhRecbto>2026-10-27T12:00:05-03:00</dhRecbto><protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>SVRS2026</verAplic><chNFe>${accessKeyOf(body)}</chNFe><dhRecbto>2026-10-27T12:00:05-03:00</dhRecbto><cStat>${cStat}</cStat><xMotivo>${reason}</xMotivo></infProt></protNFe></retEnviNFe></nfeResultMsg>`,
   );
 
 beforeAll(() => {
@@ -138,7 +138,7 @@ describe('nfewizard-io com SEFAZ simulada', () => {
         homologacao: false,
         cMunDest: '3550308',
       });
-      reply = autorizada;
+      reply = authorized;
       expect((await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave)).kind).toBe('autorizada');
       reply = () => Object.assign(new Error('Request failed with status code 403'), { isAxiosError: true });
       await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave);
@@ -170,7 +170,7 @@ describe('nfewizard-io com SEFAZ simulada', () => {
       homologacao: true,
       cMunDest: '3550308',
     });
-    reply = autorizada;
+    reply = authorized;
     const res = await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave);
     if (res.kind !== 'autorizada') console.log('MOTIVO', JSON.stringify(res));
     const req = requests.at(-1)!;
@@ -197,12 +197,12 @@ describe('nfewizard-io com SEFAZ simulada', () => {
       homologacao: true,
       cMunDest: '3550308',
     });
-    reply = rejeitada('225', 'Rejeição: Falha no Schema XML da NFe');
+    reply = rejected('225', 'Rejeição: Falha no Schema XML da NFe');
     const r1 = await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave);
     expect(r1.kind).toBe('rejeitada');
-    reply = rejeitada('301', 'Uso Denegado: Irregularidade fiscal do emitente');
+    reply = rejected('301', 'Uso Denegado: Irregularidade fiscal do emitente');
     expect((await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave)).kind).toBe('denegada');
-    reply = rejeitada('204', 'Rejeição: Duplicidade de NF-e');
+    reply = rejected('204', 'Rejeição: Duplicidade de NF-e');
     expect((await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave)).kind).toBe('duplicada');
   }, 60_000);
 
@@ -239,31 +239,31 @@ describe('nfewizard-io com SEFAZ simulada', () => {
   }, 60_000);
 
   it('consulta: autorizada, inexistente e cancelada', async () => {
-    const chave = '42261029966649000143550010000000071876543210';
+    const accessKey = '42261029966649000143550010000000071876543210';
     reply = () =>
       soap(
-        `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeConsultaProtocolo4"><retConsSitNFe versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo><cUF>42</cUF><dhRecbto>2026-10-27T12:00:05-03:00</dhRecbto><chNFe>${chave}</chNFe><protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><chNFe>${chave}</chNFe><dhRecbto>2026-10-27T12:00:05-03:00</dhRecbto><nProt>342260000099999</nProt><digVal>x=</digVal><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt></protNFe></retConsSitNFe></nfeResultMsg>`,
+        `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeConsultaProtocolo4"><retConsSitNFe versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo><cUF>42</cUF><dhRecbto>2026-10-27T12:00:05-03:00</dhRecbto><chNFe>${accessKey}</chNFe><protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><chNFe>${accessKey}</chNFe><dhRecbto>2026-10-27T12:00:05-03:00</dhRecbto><nProt>342260000099999</nProt><digVal>x=</digVal><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt></protNFe></retConsSitNFe></nfeResultMsg>`,
       );
-    const c1 = await consult('homologacao', cert, 'SC', CNPJ, chave);
+    const c1 = await consult('homologacao', cert, 'SC', CNPJ, accessKey);
     expect(c1.kind).toBe('autorizada');
     if (c1.kind === 'autorizada') expect(c1.nProt).toBe('342260000099999');
     reply = () =>
       soap(
-        `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeConsultaProtocolo4"><retConsSitNFe versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cStat>217</cStat><xMotivo>Rejeicao: NF-e nao consta na base de dados da SEFAZ</xMotivo><cUF>42</cUF><chNFe>${chave}</chNFe></retConsSitNFe></nfeResultMsg>`,
+        `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeConsultaProtocolo4"><retConsSitNFe versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cStat>217</cStat><xMotivo>Rejeicao: NF-e nao consta na base de dados da SEFAZ</xMotivo><cUF>42</cUF><chNFe>${accessKey}</chNFe></retConsSitNFe></nfeResultMsg>`,
       );
-    expect((await consult('homologacao', cert, 'SC', CNPJ, chave)).kind).toBe('inexistente');
+    expect((await consult('homologacao', cert, 'SC', CNPJ, accessKey)).kind).toBe('inexistente');
     reply = () =>
       soap(
-        `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeConsultaProtocolo4"><retConsSitNFe versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cStat>101</cStat><xMotivo>Cancelamento de NF-e homologado</xMotivo><cUF>42</cUF><chNFe>${chave}</chNFe></retConsSitNFe></nfeResultMsg>`,
+        `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeConsultaProtocolo4"><retConsSitNFe versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cStat>101</cStat><xMotivo>Cancelamento de NF-e homologado</xMotivo><cUF>42</cUF><chNFe>${accessKey}</chNFe></retConsSitNFe></nfeResultMsg>`,
       );
-    expect((await consult('homologacao', cert, 'SC', CNPJ, chave)).kind).toBe('cancelada');
+    expect((await consult('homologacao', cert, 'SC', CNPJ, accessKey)).kind).toBe('cancelada');
   }, 60_000);
 
   it('cancelamento: evento 110111 assinado', async () => {
     const chave = '42261029966649000143550010000000071876543210';
     reply = body =>
       soap(
-        `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4"><retEnvEvento versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe"><idLote>1</idLote><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>128</cStat><xMotivo>Lote de Evento Processado</xMotivo><retEvento versao="1.00"><infEvento><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>135</cStat><xMotivo>Evento registrado e vinculado a NF-e</xMotivo><chNFe>${chaveOf(body)}</chNFe><tpEvento>110111</tpEvento><nSeqEvento>1</nSeqEvento><dhRegEvento>2026-10-27T13:00:00-03:00</dhRegEvento><nProt>342260000088888</nProt></infEvento></retEvento></retEnvEvento></nfeResultMsg>`,
+        `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4"><retEnvEvento versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe"><idLote>1</idLote><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>128</cStat><xMotivo>Lote de Evento Processado</xMotivo><retEvento versao="1.00"><infEvento><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>135</cStat><xMotivo>Evento registrado e vinculado a NF-e</xMotivo><chNFe>${accessKeyOf(body)}</chNFe><tpEvento>110111</tpEvento><nSeqEvento>1</nSeqEvento><dhRegEvento>2026-10-27T13:00:00-03:00</dhRegEvento><nProt>342260000088888</nProt></infEvento></retEvento></retEnvEvento></nfeResultMsg>`,
       );
     const r = await cancel('homologacao', cert, 'SC', CNPJ, {
       chave,
@@ -280,9 +280,9 @@ describe('nfewizard-io com SEFAZ simulada', () => {
 
   it('cancelamento: evento recusado sem "Rejeição" no texto não conta como cancelado; 155 conta', async () => {
     const chave = '42261029966649000143550010000000071876543210';
-    const evento = (cStat: string, motivo: string) => (body: string) =>
+    const eventResponse = (cStat: string, reason: string) => (body: string) =>
       soap(
-        `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4"><retEnvEvento versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe"><idLote>1</idLote><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>128</cStat><xMotivo>Lote de Evento Processado</xMotivo><retEvento versao="1.00"><infEvento><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>${cStat}</cStat><xMotivo>${motivo}</xMotivo><chNFe>${chaveOf(body)}</chNFe><tpEvento>110111</tpEvento><nSeqEvento>1</nSeqEvento></infEvento></retEvento></retEnvEvento></nfeResultMsg>`,
+        `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4"><retEnvEvento versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe"><idLote>1</idLote><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>128</cStat><xMotivo>Lote de Evento Processado</xMotivo><retEvento versao="1.00"><infEvento><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>${cStat}</cStat><xMotivo>${reason}</xMotivo><chNFe>${accessKeyOf(body)}</chNFe><tpEvento>110111</tpEvento><nSeqEvento>1</nSeqEvento></infEvento></retEvento></retEnvEvento></nfeResultMsg>`,
       );
     const args = {
       chave,
@@ -291,12 +291,12 @@ describe('nfewizard-io com SEFAZ simulada', () => {
       dhEvento: '2026-10-27T13:00:00-03:00',
       ufCode: 42,
     };
-    reply = evento('501', 'Prazo de cancelamento superior ao previsto na legislacao');
+    reply = eventResponse('501', 'Prazo de cancelamento superior ao previsto na legislacao');
     expect(await cancel('homologacao', cert, 'SC', CNPJ, args)).toEqual({
       ok: false,
       motivo: '501 Prazo de cancelamento superior ao previsto na legislacao',
     });
-    reply = evento('155', 'Cancelamento homologado fora de prazo');
+    reply = eventResponse('155', 'Cancelamento homologado fora de prazo');
     expect((await cancel('homologacao', cert, 'SC', CNPJ, args)).ok).toBe(true);
   }, 60_000);
 
@@ -309,7 +309,7 @@ describe('nfewizard-io com SEFAZ simulada', () => {
       homologacao: true,
       cMunDest: '3550308',
     });
-    reply = autorizada;
+    reply = authorized;
     const res = await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave);
     expect(res.kind).toBe('autorizada');
     const pdf = await danfePdf((res as { xml: string }).xml, chave);
@@ -369,7 +369,7 @@ describe('nfewizard-io com SEFAZ simulada', () => {
         homologacao: i === 0,
         cMunDest: o.address.state === 'SP' ? '3550308' : '4202404',
       });
-      reply = autorizada;
+      reply = authorized;
       await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave);
       const enviNFe = requests.at(-1)!.body.match(/<enviNFe[\s\S]*<\/enviNFe>/)?.[0] ?? '';
       expect((await w.NFE_SchemaValidate(enviNFe, 'NFeAutorizacao')).success).toBe(true);
@@ -401,24 +401,24 @@ describe('nfewizard-io com SEFAZ simulada', () => {
       },
     });
     const ident = { serie: 1, cNF: '24681357', homologacao: true, cMunDest: '3550308' };
-    const venda = buildNfe(order, customer, rtc, { ...ident, numero: 40, dhEmi: '2027-03-10T12:00:00-03:00' });
-    const dev = buildNfeDevolucao(
+    const sale = buildNfe(order, customer, rtc, { ...ident, numero: 40, dhEmi: '2027-03-10T12:00:00-03:00' });
+    const dev = buildReturnNfe(
       order,
       {
         items: [order.items[0]],
         valorCents: 37980,
         inteira: false,
-        refChave: venda.chave,
+        refChave: sale.chave,
         returnId: 'r1',
-        espelho: ibsCbsDaNota(venda.nfe),
+        espelho: ibsCbsFromInvoice(sale.nfe),
       },
       customer,
       rtc,
       { ...ident, numero: 41, dhEmi: '2027-04-02T12:00:00-03:00' },
     );
-    const sem = buildNfe(order, customer, rtc, { ...ident, numero: 42, dhEmi: '2027-01-15T12:00:00-03:00' });
-    for (const { nfe, chave } of [venda, dev, sem]) {
-      reply = autorizada;
+    const without = buildNfe(order, customer, rtc, { ...ident, numero: 42, dhEmi: '2027-01-15T12:00:00-03:00' });
+    for (const { nfe, chave } of [sale, dev, without]) {
+      reply = authorized;
       const res = await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave);
       expect(res.kind).toBe('autorizada');
       const body = requests.at(-1)!.body;
@@ -426,7 +426,7 @@ describe('nfewizard-io com SEFAZ simulada', () => {
       expect((await w.NFE_SchemaValidate(enviNFe, 'NFeAutorizacao')).success).toBe(true);
       expect(body).toContain('<infRespTec>');
       expect(body).not.toContain('<PIS>');
-      if (nfe !== sem.nfe) {
+      if (nfe !== without.nfe) {
         // Ordem do leiaute: cAtivSN depois de indTot; gTribSN no item e no total; vNFTot no fim.
         expect(body).toMatch(/<indTot>1<\/indTot><cAtivSN>01<\/cAtivSN>/);
         expect(body).toMatch(
@@ -452,19 +452,19 @@ describe('nfewizard-io com SEFAZ simulada', () => {
       homologacao: true,
       cMunDest: '3550308',
     });
-    const outra = '42261029966649000143550010000000121999999990';
-    for (const motivo of [
-      `Rejeição: Duplicidade de NF-e, com diferença na Chave de Acesso [chNFe: ${outra}][nRec:421000012345678]`,
-      `Rejeicao: Duplicidade de NF-e com diferenca na Chave de Acesso [chNFe:${outra}]`,
+    const otherKey = '42261029966649000143550010000000121999999990';
+    for (const reason of [
+      `Rejeição: Duplicidade de NF-e, com diferença na Chave de Acesso [chNFe: ${otherKey}][nRec:421000012345678]`,
+      `Rejeicao: Duplicidade de NF-e com diferenca na Chave de Acesso [chNFe:${otherKey}]`,
     ]) {
-      reply = rejeitada('539', motivo);
+      reply = rejected('539', reason);
       const r = await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave);
-      expect(r).toMatchObject({ kind: 'numero_usado', chaveExistente: outra });
+      expect(r).toMatchObject({ kind: 'numero_usado', chaveExistente: otherKey });
     }
-    reply = rejeitada('204', 'Rejeição: Duplicidade de NF-e [nRec:421000012345678]');
+    reply = rejected('204', 'Rejeição: Duplicidade de NF-e [nRec:421000012345678]');
     expect((await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave)).kind).toBe('duplicada');
     // Número solto no texto não vira código de denegação.
-    reply = rejeitada('225', 'Rejeição: Falha no Schema XML do lote de NFe [item 301]');
+    reply = rejected('225', 'Rejeição: Falha no Schema XML do lote de NFe [item 301]');
     expect(await authorize('homologacao', cert, 'SC', CNPJ, nfe, chave)).toMatchObject({
       kind: 'rejeitada',
       cStat: '?',

@@ -11,25 +11,25 @@ import { TIME_ZONE } from '@/lib/utils/format';
 
 import { loadCertificate } from './certificate';
 import { nfeConfigFrom, type NfeConfig, type NfeEnvironment } from './config';
-import { municipioDoCep, type MunicipioCep } from './ibge';
+import { municipalityFromCep, type CepMunicipality } from './ibge';
 import {
   brasiliaIso,
   buildNfe,
-  buildNfeDevolucao,
-  valorVendido,
-  chaveAcesso,
-  ibsCbsDaNota,
+  buildReturnNfe,
+  soldAmount,
+  buildAccessKey,
+  ibsCbsFromInvoice,
   NfeDataError,
   nfeProblems,
   randomCNF,
-  rtcSimples,
+  isSimplesRtc,
   UF_CODE,
   type IbsCbsSN,
   type NfeOrder,
   type NfeOrderItem,
 } from './payload';
-import { MAX_RETENTATIVAS, retentativaNfe } from './retentativa';
-import { authorize, cancel, consult, inutilizar, type SefazCert } from './sefaz';
+import { MAX_NFE_RETRIES, nfeRetryState } from './retry';
+import { authorize, cancel, consult, voidNumberRange, type SefazCert } from './sefaz';
 import type { NfeRecord, NfeStatus } from './types';
 
 /**
@@ -66,7 +66,7 @@ const RESEND_AFTER_MS = 2 * 60 * 1000;
 const NO_CERT = 'Importe o certificado digital A1 em Configurações > Nota fiscal para emitir notas.';
 
 const orderRef = (orderId: string) => adminDb.collection('orders').doc(orderId);
-const docsRef = (orderId: string, chave: string) => orderRef(orderId).collection('nfeDocs').doc(chave);
+const docsRef = (orderId: string, accessKey: string) => orderRef(orderId).collection('nfeDocs').doc(accessKey);
 const counterRef = () => adminDb.collection('secureConfig').doc('nfeNumeracao');
 
 /**
@@ -96,10 +96,10 @@ async function writeRecord(
   env: NfeEnvironment,
   patch: Partial<NfeRecord>,
   slot = nfeField(env),
-  noPedido: Record<string, unknown> = {},
+  orderFields: Record<string, unknown> = {},
 ) {
   const field = slot;
-  const update: Record<string, unknown> = { ...noPedido, [`${field}.updatedAt`]: new Date().toISOString() };
+  const update: Record<string, unknown> = { ...orderFields, [`${field}.updatedAt`]: new Date().toISOString() };
   for (const [k, v] of Object.entries(patch)) update[`${field}.${k}`] = v === undefined ? FieldValue.delete() : v;
   // Nota de devolução fica num mapa (nfeDev.<troca>), que não dá para buscar:
   // a marca no pedido deixa o aviso de número parado achar a rejeitada.
@@ -159,11 +159,11 @@ async function loadContext() {
  * "Rejeitada pela SEFAZ", com um número de nota gasto em cada pedido.
  * Para antes de reservar número.
  */
-function semCertificadoVencido(vencido: string | null) {
-  if (!vencido) return;
-  const dia = new Date(vencido).toLocaleDateString('pt-BR', { timeZone: TIME_ZONE });
+function assertCertificateNotExpired(expiredAt: string | null) {
+  if (!expiredAt) return;
+  const day = new Date(expiredAt).toLocaleDateString('pt-BR', { timeZone: TIME_ZONE });
   throw new NfeError(
-    `O certificado digital venceu em ${dia}. Importe o novo em Configurações > Nota fiscal para emitir notas.`,
+    `O certificado digital venceu em ${day}. Importe o novo em Configurações > Nota fiscal para emitir notas.`,
   );
 }
 
@@ -176,13 +176,13 @@ function sameCityCode(addr: { city?: string; state?: string } | undefined, confi
 }
 
 /** Município do cliente: o da nota já montada, o da loja ou o da consulta do CEP. */
-async function municipioDestino(
+async function destinationMunicipality(
   current: NfeRecord | undefined,
   addr: { cep?: string; city?: string; state?: string } | undefined,
   config: NfeConfig,
-): Promise<MunicipioCep> {
-  const conhecido = current?.cMunDest ?? sameCityCode(addr, config);
-  return conhecido ? { ibge: conhecido } : municipioDoCep(addr?.cep ?? '', addr?.state ?? '');
+): Promise<CepMunicipality> {
+  const known = current?.cMunDest ?? sameCityCode(addr, config);
+  return known ? { ibge: known } : municipalityFromCep(addr?.cep ?? '', addr?.state ?? '');
 }
 
 /** Grava a nota autorizada (registro + XML) a partir do envio ou da consulta. */
@@ -227,7 +227,7 @@ function nextNfeRecord(
     cNF,
     dhEmi,
     cMunDest,
-    chave: chaveAcesso(config.ufEmitente, dhEmi, config.cnpj, serie, numero, cNF),
+    chave: buildAccessKey(config.ufEmitente, dhEmi, config.cnpj, serie, numero, cNF),
     requestedAt: now,
     updatedAt: now,
     mensagem: null,
@@ -239,9 +239,9 @@ function nextNfeRecord(
  * Hora da autorização na SEFAZ (dhRecbto), de onde contam as 24h para
  * cancelar. Sem ela (ou ilegível), a hora em que a resposta chegou aqui.
  */
-export function horaAutorizacao(dhRecbto: string | undefined, agora = new Date()): string {
+export function authorizationTime(dhRecbto: string | undefined, now = new Date()): string {
   const t = dhRecbto ? Date.parse(dhRecbto) : NaN;
-  return Number.isFinite(t) && t <= agora.getTime() ? new Date(t).toISOString() : agora.toISOString();
+  return Number.isFinite(t) && t <= now.getTime() ? new Date(t).toISOString() : now.toISOString();
 }
 
 async function markAuthorized(
@@ -251,7 +251,7 @@ async function markAuthorized(
   data: { nProt: string; dhRecbto?: string; xml?: string; protNFe?: unknown },
   slot = nfeField(env),
 ) {
-  const now = horaAutorizacao(data.dhRecbto);
+  const now = authorizationTime(data.dhRecbto);
   if (rec.chave) {
     await docsRef(orderId, rec.chave).set(
       {
@@ -303,7 +303,7 @@ async function transmit(
     case 'duplicada':
       return reconcile(orderId, env, rec, cert, config, false, slot);
     case 'numero_usado':
-      return numeroUsado(orderId, env, rec, cert, config, result, slot);
+      return adoptOrRetryUsedNumber(orderId, env, rec, cert, config, result, slot);
     case 'incerta':
       await writeRecord(
         orderId,
@@ -325,7 +325,7 @@ async function transmit(
       const mensagem = `Rejeitada pela SEFAZ${result.cStat === '?' ? '' : ` (${result.cStat})`}: ${result.motivo}`;
       // Só a nota de venda volta sozinha (o cron lê a fila dos pedidos).
       if (result.passageira && slot === nfeField(env)) {
-        return falhaPassageira(orderId, env, rec.retentativas ?? 0, mensagem);
+        return transientFailure(orderId, env, rec.retentativas ?? 0, mensagem);
       }
       await writeRecord(orderId, env, { status: 'erro', mensagem, passageira: undefined }, slot);
       await notify(orderId, env, mensagem);
@@ -339,34 +339,34 @@ async function transmit(
  * a chave, e o pedido volta para a fila do cron, que confere a chave e
  * reenvia o mesmo conteúdo (retryNfePassageira). No teto, para e avisa.
  */
-async function falhaPassageira(
+async function transientFailure(
   orderId: string,
   env: NfeEnvironment,
-  feitas: number,
-  mensagem: string,
+  attempts: number,
+  message: string,
 ): Promise<NfeStatus> {
-  if (feitas < MAX_RETENTATIVAS) {
+  if (attempts < MAX_NFE_RETRIES) {
     await writeRecord(
       orderId,
       env,
       {
         status: 'erro',
         passageira: true,
-        retentativas: feitas,
-        mensagem: `${mensagem}. O sistema tenta de novo sozinho.`,
+        retentativas: attempts,
+        mensagem: `${message}. O sistema tenta de novo sozinho.`,
       },
       nfeField(env),
       env === 'producao' ? { nfePendente: true } : {},
     );
     return 'erro';
   }
-  const final = `${mensagem} (sem sucesso em ${feitas} novas tentativas automáticas; emita de novo pelo painel do pedido)`;
+  const final = `${message} (sem sucesso em ${attempts} novas tentativas automáticas; emita de novo pelo painel do pedido)`;
   await writeRecord(
     orderId,
     env,
-    { status: 'erro', passageira: undefined, retentativas: feitas, mensagem: final },
+    { status: 'erro', passageira: undefined, retentativas: attempts, mensagem: final },
     nfeField(env),
-    semMarcadorPendente(env),
+    withoutPendingMarker(env),
   );
   await notify(orderId, env, final);
   return 'erro';
@@ -378,7 +378,7 @@ async function falhaPassageira(
  * nota é essa: confere e adota. Senão o número é de outra nota (outro
  * sistema, série repetida): a próxima tentativa usa um número novo.
  */
-async function numeroUsado(
+async function adoptOrRetryUsedNumber(
   orderId: string,
   env: NfeEnvironment,
   rec: NfeRecord,
@@ -387,32 +387,32 @@ async function numeroUsado(
   result: { chaveExistente?: string; motivo: string },
   slot: string,
 ): Promise<NfeStatus> {
-  const outra = result.chaveExistente;
-  const doc = outra && outra !== rec.chave ? (await docsRef(orderId, outra).get()).data() : undefined;
-  if (outra && doc?.nfe && doc.environment === env) {
+  const otherKey = result.chaveExistente;
+  const doc = otherKey && otherKey !== rec.chave ? (await docsRef(orderId, otherKey).get()).data() : undefined;
+  if (otherKey && doc?.nfe && doc.environment === env) {
     let ide: { cNF?: string; dhEmi?: string } = {};
     try {
       ide = JSON.parse(doc.nfe as string)?.NFe?.infNFe?.ide ?? {};
     } catch {
       /* fica com o que dá para tirar da chave */
     }
-    const adotada: NfeRecord = {
+    const adopted: NfeRecord = {
       ...rec,
-      chave: outra,
-      cNF: ide.cNF ?? outra.slice(35, 43),
+      chave: otherKey,
+      cNF: ide.cNF ?? otherKey.slice(35, 43),
       dhEmi: ide.dhEmi ?? rec.dhEmi,
       status: 'processando',
     };
     await writeRecord(
       orderId,
       env,
-      { chave: adotada.chave, cNF: adotada.cNF, dhEmi: adotada.dhEmi, status: 'processando', mensagem: null },
+      { chave: adopted.chave, cNF: adopted.cNF, dhEmi: adopted.dhEmi, status: 'processando', mensagem: null },
       slot,
     );
-    return reconcile(orderId, env, adotada, cert, config, false, slot);
+    return reconcile(orderId, env, adopted, cert, config, false, slot);
   }
   const mensagem =
-    `O número ${rec.numero} da série ${rec.serie} já é de outra nota na SEFAZ${outra ? ` (chave ${outra})` : ''}. ` +
+    `O número ${rec.numero} da série ${rec.serie} já é de outra nota na SEFAZ${otherKey ? ` (chave ${otherKey})` : ''}. ` +
     'Emita de novo para usar um número novo e confira a série e o próximo número em Configurações > Nota fiscal.';
   await writeRecord(orderId, env, { status: 'erro', numeroUsado: true, mensagem }, slot);
   await notify(orderId, env, mensagem);
@@ -473,7 +473,7 @@ async function applyConsult(
  * Pedido com nota de produção registrada sai da fila do cron (nfePendente,
  * marcado no pagamento): a partir daí o cron não precisa mais lê-lo.
  */
-export const semMarcadorPendente = (env: NfeEnvironment) =>
+export const withoutPendingMarker = (env: NfeEnvironment) =>
   env === 'producao' ? { nfePendente: FieldValue.delete() } : {};
 
 /**
@@ -497,31 +497,31 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
     return current.status;
   }
   if (current?.status === 'processando') return syncNfe(orderId, env);
-  semCertificadoVencido(vencido);
+  assertCertificateNotExpired(vencido);
 
   // Antes de gastar um número: dados completos e município do cliente.
   const customer = await loadCustomer(order);
   const nfeOrder = { id: orderId, ...order } as NfeOrder;
   const problems = nfeProblems(nfeOrder, customer, config, homologacao);
-  const municipio = problems.length === 0 ? await municipioDestino(current, order.address, config) : null;
-  const cMunDest = municipio && 'ibge' in municipio ? municipio.ibge : null;
-  const falha = municipio && 'falha' in municipio ? municipio.falha : null;
+  const municipality = problems.length === 0 ? await destinationMunicipality(current, order.address, config) : null;
+  const cMunDest = municipality && 'ibge' in municipality ? municipality.ibge : null;
+  const failure = municipality && 'falha' in municipality ? municipality.falha : null;
   // Consulta do CEP fora do ar: não é dado faltando. Fica na fila e o cron
   // tenta de novo com espera, como a falha passageira da SEFAZ.
-  const passageira = falha === 'indisponivel';
+  const transient = failure === 'indisponivel';
   // Só conta como nova tentativa se a anterior já era essa mesma falha.
-  const feitas =
-    passageira && current?.status === 'pendente_dados' && current.passageira ? (current.retentativas ?? 0) + 1 : 0;
-  const retentar = passageira && feitas < MAX_RETENTATIVAS;
-  if (falha === 'invalido') {
+  const attempts =
+    transient && current?.status === 'pendente_dados' && current.passageira ? (current.retentativas ?? 0) + 1 : 0;
+  const shouldRetry = transient && attempts < MAX_NFE_RETRIES;
+  if (failure === 'invalido') {
     problems.push('o CEP do cliente não foi encontrado ou não é do estado informado (corrija o endereço)');
   }
-  if (problems.length > 0 || passageira) {
-    const mensagem = !passageira
+  if (problems.length > 0 || transient) {
+    const mensagem = !transient
       ? `Faltam dados: ${problems.join('; ')}`
-      : retentar
+      : shouldRetry
         ? 'A consulta do município pelo CEP do cliente falhou agora. O sistema tenta de novo sozinho.'
-        : `A consulta do município pelo CEP do cliente falhou (sem sucesso em ${feitas} novas tentativas automáticas; emita de novo pelo painel do pedido).`;
+        : `A consulta do município pelo CEP do cliente falhou (sem sucesso em ${attempts} novas tentativas automáticas; emita de novo pelo painel do pedido).`;
     // Relido na transação: outra emissão (webhook, cron, painel) pode ter
     // reservado número e enviado a nota nesse meio tempo, e gravar por cima
     // apagaria a chave dela (o pedido ficaria com duas notas).
@@ -533,7 +533,7 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
       const st: NfeStatus = prev?.status === 'erro' && prev.numero ? 'erro' : 'pendente_dados';
       const now = new Date().toISOString();
       const { passageira: _p, retentativas: _r, ...resto } = prev ?? {};
-      const fila = st === 'pendente_dados' && retentar;
+      const queued = st === 'pendente_dados' && shouldRetry;
       tx.update(orderRef(orderId), {
         [field]: {
           ...(st === 'pendente_dados' ? resto : (prev ?? {})),
@@ -543,12 +543,12 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
           requestedAt: prev?.requestedAt ?? now,
           updatedAt: now,
           mensagem,
-          ...(st === 'pendente_dados' && passageira ? { retentativas: feitas } : {}),
-          ...(fila ? { passageira: true } : {}),
+          ...(st === 'pendente_dados' && transient ? { retentativas: attempts } : {}),
+          ...(queued ? { passageira: true } : {}),
         },
-        ...(fila ? (env === 'producao' ? { nfePendente: true } : {}) : semMarcadorPendente(env)),
+        ...(queued ? (env === 'producao' ? { nfePendente: true } : {}) : withoutPendingMarker(env)),
       });
-      return fila ? 'retentar' : st;
+      return queued ? 'retentar' : st;
     });
     if (status === 'processando') return syncNfe(orderId, env);
     if (status === 'retentar') return 'pendente_dados';
@@ -567,7 +567,7 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
     const prev = o[field] as NfeRecord | undefined;
     if (prev && IN_FLIGHT_OR_DONE.has(prev.status)) return prev.status;
     const next = nextNfeRecord(tx, counter, prev, env, config, cMunDest!, opts.by);
-    tx.update(orderRef(orderId), { [field]: next, ...semMarcadorPendente(env) });
+    tx.update(orderRef(orderId), { [field]: next, ...withoutPendingMarker(env) });
     return next;
   });
   if (typeof rec === 'string') return rec === 'processando' ? syncNfe(orderId, env) : rec;
@@ -612,18 +612,20 @@ export async function syncNfe(orderId: string, env: NfeEnvironment): Promise<Nfe
  * Nunca duas notas: consulta a chave antes; se não consta, reenvia o mesmo
  * conteúdo salvo, com a mesma chave. Consulta sem resposta conta tentativa.
  */
-export async function retryNfePassageira(orderId: string, env: NfeEnvironment, now = Date.now()): Promise<NfeStatus> {
+export async function retryTransientNfe(orderId: string, env: NfeEnvironment, now = Date.now()): Promise<NfeStatus> {
   const field = nfeField(env);
   const rec = (await orderRef(orderId).get()).get(field) as NfeRecord | undefined;
   if (!rec) throw new NfeError('Este pedido ainda não tem nota.');
-  if (retentativaNfe(rec, now) !== 'agora') return rec.status;
+  if (nfeRetryState(rec, now) !== 'agora') return rec.status;
   // Parada na consulta do município: nenhum número usado, emite de novo.
   if (rec.status === 'pendente_dados') return issueNfe(orderId, env, { by: 'cron' });
   const { cert, config } = await loadContext();
   if (!cert) return rec.status;
-  const feitas = rec.retentativas ?? 0;
+  const attempts = rec.retentativas ?? 0;
   const res = await consult(env, cert, config.ufEmitente, config.cnpj, rec.chave!);
-  if (res.kind === 'erro') return falhaPassageira(orderId, env, feitas + 1, `Consulta à SEFAZ falhou: ${res.motivo}`);
+  if (res.kind === 'erro') {
+    return transientFailure(orderId, env, attempts + 1, `Consulta à SEFAZ falhou: ${res.motivo}`);
+  }
   if (res.kind !== 'inexistente') {
     return applyConsult(orderId, env, { ...rec, status: 'processando' }, res, cert, config, false, field);
   }
@@ -638,30 +640,30 @@ export async function retryNfePassageira(orderId: string, env: NfeEnvironment, n
       prev.status !== 'erro' ||
       !prev.passageira ||
       prev.chave !== rec.chave ||
-      (prev.retentativas ?? 0) !== feitas
+      (prev.retentativas ?? 0) !== attempts
     ) {
       return null;
     }
     const iso = new Date(now).toISOString();
     const { passageira: _, ...resto } = prev;
-    const proxima: NfeRecord = {
+    const nextRecord: NfeRecord = {
       ...resto,
       status: 'processando',
-      retentativas: feitas + 1,
+      retentativas: attempts + 1,
       requestedAt: iso,
       updatedAt: iso,
       mensagem: null,
     };
-    tx.update(orderRef(orderId), { [field]: proxima });
-    return proxima;
+    tx.update(orderRef(orderId), { [field]: nextRecord });
+    return nextRecord;
   });
   if (!next) return ((await orderRef(orderId).get()).get(`${field}.status`) as NfeStatus | undefined) ?? rec.status;
   return transmit(orderId, env, next, cert, config);
 }
 
 /** Cancela a nota autorizada (até 24h depois da autorização). */
-export async function cancelNfe(orderId: string, env: NfeEnvironment, justificativa: string): Promise<NfeStatus> {
-  const text = justificativa.replace(/\s+/g, ' ').trim();
+export async function cancelNfe(orderId: string, env: NfeEnvironment, justification: string): Promise<NfeStatus> {
+  const text = justification.replace(/\s+/g, ' ').trim();
   if (text.length < 15 || text.length > 255) {
     throw new NfeError('A justificativa precisa ter entre 15 e 255 caracteres.');
   }
@@ -696,7 +698,7 @@ export async function cancelNfe(orderId: string, env: NfeEnvironment, justificat
 }
 
 /** Inutiliza o número de uma nota rejeitada (o pedido não vai mais ter nota). */
-export async function inutilizeNfe(orderId: string, env: NfeEnvironment): Promise<NfeStatus> {
+export async function voidNfeNumber(orderId: string, env: NfeEnvironment): Promise<NfeStatus> {
   const rec = (await orderRef(orderId).get()).get(nfeField(env)) as NfeRecord | undefined;
   if (!rec || rec.status !== 'erro' || !rec.numero || !rec.serie) {
     throw new NfeError('Não há número de nota rejeitada para inutilizar.');
@@ -704,7 +706,7 @@ export async function inutilizeNfe(orderId: string, env: NfeEnvironment): Promis
   if (rec.numeroUsado) throw new NfeError('Este número já é de outra nota na SEFAZ: não há o que inutilizar.');
   const { cert, config } = await loadContext();
   if (!cert) throw new NfeError(NO_CERT);
-  const res = await inutilizar(env, cert, config.ufEmitente, config.cnpj, {
+  const res = await voidNumberRange(env, cert, config.ufEmitente, config.cnpj, {
     serie: rec.serie,
     numero: rec.numero,
     ano: (rec.dhEmi ?? brasiliaIso(new Date())).slice(2, 4),
@@ -729,7 +731,7 @@ export async function handleNfeOnOrderCancel(orderId: string): Promise<void> {
     const rec = (await orderRef(orderId).get()).get('nfe') as NfeRecord | undefined;
     if (!rec) return;
     if (rec.status === 'erro' && rec.numero && !rec.numeroUsado) {
-      await inutilizeNfe(orderId, 'producao').catch(err =>
+      await voidNfeNumber(orderId, 'producao').catch(err =>
         notify(orderId, 'producao', `pedido cancelado; inutilize o número ${rec.numero} (${(err as Error).message})`),
       );
       return;
@@ -775,14 +777,14 @@ export async function warnStaleNfeErrors(now = Date.now()): Promise<number> {
   const message = (rec: NfeRecord, what: string) =>
     `${what} nº ${rec.numero} (série ${rec.serie}) foi rejeitada e o número está parado. ` +
     'Corrija e emita de novo pelo painel do pedido ou, se o pedido não vai ter essa nota, inutilize o número até o dia 10 do mês seguinte.';
-  const parado = (rec: NfeRecord | undefined): rec is NfeRecord =>
+  const stuck = (rec: NfeRecord | undefined): rec is NfeRecord =>
     !!rec?.numero && rec.status === 'erro' && !rec.numeroUsado && !rec.avisoNumero;
   let warned = 0;
 
   const snap = await adminDb.collection('orders').where('nfe.status', '==', 'erro').limit(100).get();
   for (const doc of snap.docs) {
     const rec = doc.get('nfe') as NfeRecord | undefined;
-    if (!parado(rec) || now - Date.parse(rec.updatedAt) < STALE_ERROR_MS) continue;
+    if (!stuck(rec) || now - Date.parse(rec.updatedAt) < STALE_ERROR_MS) continue;
     await notify(doc.id, 'producao', message(rec, 'a nota'));
     await writeRecord(doc.id, 'producao', { avisoNumero: true });
     warned++;
@@ -791,18 +793,18 @@ export async function warnStaleNfeErrors(now = Date.now()): Promise<number> {
   // Notas de devolução (uma por troca, dentro do pedido).
   const devs = await adminDb.collection('orders').where('nfeDevErro', '==', true).limit(100).get();
   for (const doc of devs.docs) {
-    let pendente = false;
+    let pending = false;
     for (const [returnId, rec] of Object.entries((doc.get('nfeDev') ?? {}) as Record<string, NfeRecord>)) {
-      if (!parado(rec)) continue;
+      if (!stuck(rec)) continue;
       if (now - Date.parse(rec.updatedAt) < STALE_ERROR_MS) {
-        pendente = true;
+        pending = true;
         continue;
       }
       await notify(doc.id, 'producao', message(rec, 'a nota de devolução'));
       await writeRecord(doc.id, 'producao', { avisoNumero: true }, nfeDevSlot('producao', returnId));
       warned++;
     }
-    if (!pendente) await doc.ref.update({ nfeDevErro: FieldValue.delete() });
+    if (!pending) await doc.ref.update({ nfeDevErro: FieldValue.delete() });
   }
   return warned;
 }
@@ -827,25 +829,25 @@ export async function autoIssueNfe(orderId: string): Promise<void> {
  * Sem o conteúdo salvo da venda: venda anterior à reforma vai sem o grupo;
  * depois dela, vale a configuração (undefined).
  */
-async function espelhoDaVenda(
+async function saleMirror(
   orderId: string,
-  venda: NfeRecord,
+  sale: NfeRecord,
   config: NfeConfig,
 ): Promise<Map<string, IbsCbsSN | null> | undefined> {
-  const doc = venda.chave ? (await docsRef(orderId, venda.chave).get()).data() : undefined;
+  const doc = sale.chave ? (await docsRef(orderId, sale.chave).get()).data() : undefined;
   if (typeof doc?.nfe === 'string') {
     try {
-      return ibsCbsDaNota(JSON.parse(doc.nfe));
+      return ibsCbsFromInvoice(JSON.parse(doc.nfe));
     } catch {
       /* conteúdo ilegível: decide pela data */
     }
   }
-  return venda.dhEmi && rtcSimples(config, venda.dhEmi) ? undefined : new Map();
+  return sale.dhEmi && isSimplesRtc(config, sale.dhEmi) ? undefined : new Map();
 }
 
 /** As peças cobrem todas as linhas vendidas (o pedido inteiro voltou). */
-const devolveTudo = (vendidos: NfeOrderItem[], items: NfeOrderItem[]) =>
-  vendidos.every(v => (items.find(i => i.sku === v.sku)?.quantity ?? 0) >= v.quantity);
+const returnsEverything = (sold: NfeOrderItem[], items: NfeOrderItem[]) =>
+  sold.every(v => (items.find(i => i.sku === v.sku)?.quantity ?? 0) >= v.quantity);
 
 /** Onde fica a nota de devolução de uma troca/devolução, dentro do pedido. */
 const nfeDevSlot = (env: NfeEnvironment, returnId: string) =>
@@ -859,35 +861,40 @@ const nfeDevSlot = (env: NfeEnvironment, returnId: string) =>
  * foi vendida, com preço digitado) virava nota de devolução de novo.
  * Devolve o nome da primeira peça fora da conta, ou null.
  */
-async function pecaAlemDaVenda(
+async function pieceBeyondSale(
   order: Record<string, unknown>,
   env: NfeEnvironment,
   key: string,
-  vendidos: NfeOrderItem[],
+  sold: NfeOrderItem[],
   items: NfeOrderItem[],
 ): Promise<string | null> {
-  const vendido = new Map<string, number>();
-  for (const v of vendidos) vendido.set(v.sku, (vendido.get(v.sku) ?? 0) + v.quantity);
-  const notas = (order[env === 'producao' ? 'nfeDev' : 'nfeDevTeste'] ?? {}) as Record<string, NfeRecord | undefined>;
-  const outras = Object.entries(notas)
+  const soldCount = new Map<string, number>();
+  for (const v of sold) soldCount.set(v.sku, (soldCount.get(v.sku) ?? 0) + v.quantity);
+  const invoices = (order[env === 'producao' ? 'nfeDev' : 'nfeDevTeste'] ?? {}) as Record<
+    string,
+    NfeRecord | undefined
+  >;
+  const others = Object.entries(invoices)
     .filter(([k, r]) => k !== key && (r?.status === 'autorizada' || r?.status === 'processando'))
     .map(([k]) => k);
   // Nota do pedido inteiro já saiu: nada mais volta.
-  if (outras.includes('cancelamento')) return items[0]?.productName ?? items[0]?.sku ?? 'peça';
-  const saiu = new Map<string, number>();
-  const docs = await Promise.all(outras.map(k => adminDb.collection('returns').doc(k).get()));
+  if (others.includes('cancelamento')) return items[0]?.productName ?? items[0]?.sku ?? 'peça';
+  const returned = new Map<string, number>();
+  const docs = await Promise.all(others.map(k => adminDb.collection('returns').doc(k).get()));
   for (const d of docs) {
     for (const i of (d.data()?.items ?? []) as NfeOrderItem[]) {
-      saiu.set(i.sku, (saiu.get(i.sku) ?? 0) + (Number(i.quantity) || 0));
+      returned.set(i.sku, (returned.get(i.sku) ?? 0) + (Number(i.quantity) || 0));
     }
   }
-  const pedidas = new Map<string, number>();
+  const requested = new Map<string, number>();
   for (const i of items) {
     if (!Number.isInteger(i.quantity) || i.quantity <= 0) return i.productName ?? i.sku;
-    pedidas.set(i.sku, (pedidas.get(i.sku) ?? 0) + i.quantity);
+    requested.set(i.sku, (requested.get(i.sku) ?? 0) + i.quantity);
   }
   for (const i of items) {
-    if ((pedidas.get(i.sku) ?? 0) + (saiu.get(i.sku) ?? 0) > (vendido.get(i.sku) ?? 0)) return i.productName ?? i.sku;
+    if ((requested.get(i.sku) ?? 0) + (returned.get(i.sku) ?? 0) > (soldCount.get(i.sku) ?? 0)) {
+      return i.productName ?? i.sku;
+    }
   }
   return null;
 }
@@ -897,7 +904,7 @@ async function pecaAlemDaVenda(
  * a nota da venda do mesmo ambiente. Uma por troca/devolução, com a mesma
  * numeração e as mesmas garantias da nota de venda.
  */
-export async function issueNfeDevolucao(
+export async function issueReturnNfe(
   orderId: string,
   key: string,
   env: NfeEnvironment,
@@ -910,7 +917,7 @@ export async function issueNfeDevolucao(
   const snap = await orderRef(orderId).get();
   if (!snap.exists) throw new NfeError('Pedido não encontrado', 404);
   const order = snap.data()!;
-  const vendidos = (order.items ?? []) as NfeOrderItem[];
+  const sold = (order.items ?? []) as NfeOrderItem[];
 
   // key = id da troca/devolução, ou "cancelamento" (pedido cancelado depois
   // do prazo de 24h para cancelar a nota: devolve tudo).
@@ -920,7 +927,7 @@ export async function issueNfeDevolucao(
     if (order.status !== 'cancelled') {
       throw new NfeError('Só pedido cancelado tem nota de devolução do pedido inteiro.');
     }
-    items = vendidos;
+    items = sold;
     valorCents = order.totalCents as number;
   } else {
     const devSnap = await adminDb.collection('returns').doc(key).get();
@@ -938,7 +945,7 @@ export async function issueNfeDevolucao(
     if (dev.status !== 'concluida') {
       throw new NfeError('Conclua a troca ou devolução (peças conferidas) antes da nota de devolução.');
     }
-    items = dev.items.map(i => ({ ...i, unitPrice: vendidos.find(v => v.sku === i.sku)?.unitPrice ?? i.unitPrice }));
+    items = dev.items.map(i => ({ ...i, unitPrice: sold.find(v => v.sku === i.sku)?.unitPrice ?? i.unitPrice }));
     // Troca (ou devolução sem estorno registrado): o valor pelo qual as peças
     // saíram na nota da venda, já com o desconto, não o preço cheio. Voltou
     // tudo: o frete da venda entra na nota (buildNfeDevolucao), então entra
@@ -946,13 +953,13 @@ export async function issueNfeDevolucao(
     valorCents =
       dev.type === 'devolucao' && (dev.refundCents ?? dev.estorno?.cents)
         ? (dev.refundCents ?? dev.estorno!.cents!)
-        : valorVendido({ id: orderId, ...order } as NfeOrder, items) +
-          (devolveTudo(vendidos, items) ? Math.max(0, (order.shippingCents as number | undefined) ?? 0) : 0);
+        : soldAmount({ id: orderId, ...order } as NfeOrder, items) +
+          (returnsEverything(sold, items) ? Math.max(0, (order.shippingCents as number | undefined) ?? 0) : 0);
   }
-  const inteira = devolveTudo(vendidos, items);
+  const inteira = returnsEverything(sold, items);
 
-  const venda = order[nfeField(env)] as NfeRecord | undefined;
-  if (venda?.status !== 'autorizada' || !venda.chave) {
+  const sale = order[nfeField(env)] as NfeRecord | undefined;
+  if (sale?.status !== 'autorizada' || !sale.chave) {
     throw new NfeError('A venda não tem nota autorizada neste ambiente: não há nota a devolver.');
   }
   const current = snap.get(slot) as NfeRecord | undefined;
@@ -962,11 +969,16 @@ export async function issueNfeDevolucao(
   if (current?.status === 'processando' && current.chave) {
     return reconcile(orderId, env, current, cert, config, true, slot);
   }
-  semCertificadoVencido(vencido);
+  assertCertificateNotExpired(vencido);
   if (key === 'cancelamento') {
-    const notas = (order[env === 'producao' ? 'nfeDev' : 'nfeDevTeste'] ?? {}) as Record<string, NfeRecord | undefined>;
+    const invoices = (order[env === 'producao' ? 'nfeDev' : 'nfeDevTeste'] ?? {}) as Record<
+      string,
+      NfeRecord | undefined
+    >;
     if (
-      Object.entries(notas).some(([k, r]) => k !== key && (r?.status === 'autorizada' || r?.status === 'processando'))
+      Object.entries(invoices).some(
+        ([k, r]) => k !== key && (r?.status === 'autorizada' || r?.status === 'processando'),
+      )
     ) {
       throw new NfeError(
         'Este pedido já tem nota de devolução de parte das peças: a do pedido inteiro devolveria essas peças de novo.',
@@ -974,10 +986,10 @@ export async function issueNfeDevolucao(
       );
     }
   } else {
-    const alem = await pecaAlemDaVenda(order, env, key, vendidos, items);
-    if (alem) {
+    const beyond = await pieceBeyondSale(order, env, key, sold, items);
+    if (beyond) {
       throw new NfeError(
-        `"${alem}" passa do que foi vendido neste pedido (ou já saiu em outra nota de devolução). Confira as peças da troca.`,
+        `"${beyond}" passa do que foi vendido neste pedido (ou já saiu em outra nota de devolução). Confira as peças da troca.`,
         409,
       );
     }
@@ -985,16 +997,16 @@ export async function issueNfeDevolucao(
 
   const customer = await loadCustomer(order);
   const nfeOrder = { id: orderId, ...order } as NfeOrder;
-  const municipio = await municipioDestino(current, order.address, config);
-  if ('falha' in municipio) {
+  const municipality = await destinationMunicipality(current, order.address, config);
+  if ('falha' in municipality) {
     throw new NfeError(
-      municipio.falha === 'invalido'
+      municipality.falha === 'invalido'
         ? 'O CEP do cliente não foi encontrado ou não é do estado informado. Corrija o endereço do pedido.'
         : 'Não foi possível consultar o município do CEP do cliente agora. Tente de novo em instantes.',
     );
   }
-  const cMunDest = municipio.ibge;
-  const espelho = await espelhoDaVenda(orderId, venda, config);
+  const cMunDest = municipality.ibge;
+  const espelho = await saleMirror(orderId, sale, config);
 
   const rec = await adminDb.runTransaction(async (tx): Promise<NfeRecord | NfeStatus> => {
     const [fresh, counter] = await Promise.all([tx.get(orderRef(orderId)), tx.get(counterRef())]);
@@ -1008,9 +1020,9 @@ export async function issueNfeDevolucao(
 
   let nfe: unknown;
   try {
-    nfe = buildNfeDevolucao(
+    nfe = buildReturnNfe(
       nfeOrder,
-      { items, valorCents, inteira, refChave: venda.chave, returnId: key, espelho },
+      { items, valorCents, inteira, refChave: sale.chave, returnId: key, espelho },
       customer,
       config,
       {

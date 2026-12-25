@@ -3,7 +3,7 @@ import { onlyDigits } from '@/lib/shared/masks';
  * Código IBGE do município pelo CEP (a NF-e exige o código, não o nome).
  * ViaCEP é gratuito e não precisa de chave. Guarda em memória por instância.
  */
-export type MunicipioCep =
+export type CepMunicipality =
   | { ibge: string }
   /** 'invalido': o CEP não existe ou não é da UF (corrigir o endereço). 'indisponivel': falha passageira da consulta. */
   | { falha: 'invalido' | 'indisponivel' };
@@ -11,14 +11,14 @@ export type MunicipioCep =
 const CACHE_MAX = 5_000;
 const cache = new Map<string, { ibge: string; uf: string }>();
 
-const mesmaUf = (a: string, b: string) => !a || !b || a.toUpperCase() === b.toUpperCase();
+const sameUf = (a: string, b: string) => !a || !b || a.toUpperCase() === b.toUpperCase();
 
-export async function municipioDoCep(cep: string, uf: string): Promise<MunicipioCep> {
+export async function municipalityFromCep(cep: string, uf: string): Promise<CepMunicipality> {
   const digits = onlyDigits(cep);
   if (digits.length !== 8) return { falha: 'invalido' };
   const hit = cache.get(digits);
   // A UF confere também no cache: o mesmo CEP pode vir com outro estado.
-  if (hit) return mesmaUf(hit.uf, uf) ? { ibge: hit.ibge } : { falha: 'invalido' };
+  if (hit) return sameUf(hit.uf, uf) ? { ibge: hit.ibge } : { falha: 'invalido' };
   let data: { ibge?: string; uf?: string; erro?: boolean | string };
   try {
     const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`, {
@@ -36,7 +36,7 @@ export async function municipioDoCep(cep: string, uf: string): Promise<Municipio
   if (!data || typeof data !== 'object') return { falha: 'indisponivel' };
   if (data.erro || !data.ibge || !/^\d{7}$/.test(data.ibge)) return { falha: 'invalido' };
   // Código IBGE começa pelo código da UF: confere se o CEP é mesmo do estado informado.
-  if (!mesmaUf(data.uf ?? '', uf)) return { falha: 'invalido' };
+  if (!sameUf(data.uf ?? '', uf)) return { falha: 'invalido' };
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
   cache.set(digits, { ibge: data.ibge, uf: data.uf ?? '' });
   return { ibge: data.ibge };

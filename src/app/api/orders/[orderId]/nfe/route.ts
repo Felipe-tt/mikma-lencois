@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { nfeActionSchema } from '@/lib/nfe/schema';
-import { cancelNfe, inutilizeNfe, issueNfe, NfeError, nfeField, syncNfe } from '@/lib/nfe/service';
+import { cancelNfe, voidNfeNumber, issueNfe, NfeError, nfeField, syncNfe } from '@/lib/nfe/service';
 import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
           ? await syncNfe(orderId, environment)
           : action === 'cancel'
             ? await cancelNfe(orderId, environment, justificativa ?? '')
-            : await inutilizeNfe(orderId, environment);
+            : await voidNfeNumber(orderId, environment);
     const nfe = (await getOrderSnap(orderId)).get(nfeField(environment)) ?? null;
     return NextResponse.json({ status, nfe });
   } catch (err) {

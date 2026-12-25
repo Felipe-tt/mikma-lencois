@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
   const orderId = q.get('o') ?? '';
   const env = q.get('e') === 'homologacao' ? 'homologacao' : 'producao';
-  const tipo = q.get('tipo') === 'xml' ? 'xml' : 'danfe';
+  const kind = q.get('tipo') === 'xml' ? 'xml' : 'danfe';
   if (!/^[\w-]{1,80}$/.test(orderId) || !checkDocToken(orderId, env, q.get('t') ?? '')) {
     return NextResponse.json({ error: 'Link inválido' }, { status: 404 });
   }
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
   if (!doc) return NextResponse.json({ error: 'Nota não encontrada' }, { status: 404 });
   const fileName = `NFe${rec.chave}`;
 
-  if (tipo === 'xml') {
+  if (kind === 'xml') {
     if (!doc.xml) {
       return NextResponse.json(
         { error: 'XML não disponível. Baixe pelo portal nacional da NF-e com a chave de acesso.' },

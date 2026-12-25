@@ -68,7 +68,7 @@ export interface NfeIdentity {
 }
 
 // Exigência da SEFAZ: em homologação o nome do destinatário é este texto.
-export const HOMOLOGACAO_DEST_NAME = 'NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL';
+export const HOMOLOGATION_RECIPIENT_NAME = 'NF-E EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL';
 
 export const UF_CODE: Record<string, number> = {
   RO: 11,
@@ -100,8 +100,8 @@ export const UF_CODE: Record<string, number> = {
   DF: 53,
 };
 
-const reais = (cents: number) => (cents / 100).toFixed(2);
-const reaisBr = (cents: number) => reais(cents).replace('.', ',');
+const amount = (cents: number) => (cents / 100).toFixed(2);
+const amountBr = (cents: number) => amount(cents).replace('.', ',');
 const digits = (v: string | undefined) => onlyDigits(v ?? '');
 // A SEFAZ recusa quebras de linha, caracteres de controle e espaços nas pontas.
 const clean = (v: string | undefined, max: number) =>
@@ -117,7 +117,7 @@ const clean = (v: string | undefined, max: number) =>
  * interno tem o id do banco ("Q5SAYv9QjKQ9pX4MdNUQ_casal_malha") e
  * quebrava em três linhas na coluna de código do DANFE.
  */
-export function codigoProduto(sku: string): string {
+export function productCode(sku: string): string {
   let h = 0x811c9dc5;
   for (const ch of sku) {
     h ^= ch.codePointAt(0)!;
@@ -126,7 +126,7 @@ export function codigoProduto(sku: string): string {
   return `MK-${h.toString(36).toUpperCase().padStart(7, '0').slice(-7)}`;
 }
 
-const TAMANHO: Record<string, string> = {
+const SIZE_LABEL: Record<string, string> = {
   solteiro: 'Solteiro',
   casal: 'Casal',
   queen: 'Queen',
@@ -134,7 +134,7 @@ const TAMANHO: Record<string, string> = {
   berco: 'Berço',
   unico: '',
 };
-const dobra = (v: string) =>
+const stripAccents = (v: string) =>
   v
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -144,13 +144,13 @@ const dobra = (v: string) =>
  * Descrição do item: nome do produto mais tamanho e cor que o nome ainda não
  * diz ("Jogo Casal Padrão 3 Peças" + Mescla), sem repetir "casal".
  */
-export function descricaoItem(item: NfeOrderItem): string {
-  const nome = item.productName;
+export function itemDescription(item: NfeOrderItem): string {
+  const baseName = item.productName;
   const extras = [
-    TAMANHO[item.variant?.size ?? ''] ?? item.variant?.size,
+    SIZE_LABEL[item.variant?.size ?? ''] ?? item.variant?.size,
     item.variant?.colorName ?? item.variant?.color,
-  ].filter((x): x is string => !!x && !dobra(nome).includes(dobra(x)));
-  return [nome, ...extras].join(' ');
+  ].filter((x): x is string => !!x && !stripAccents(baseName).includes(stripAccents(x)));
+  return [baseName, ...extras].join(' ');
 }
 
 /** Correios: transportador das entregas por PAC e SEDEX (contrato da loja). */
@@ -203,7 +203,7 @@ export function brasiliaIso(date: Date): string {
 }
 
 /** Dígito verificador da chave de acesso (módulo 11, pesos 2 a 9 da direita para a esquerda). */
-export function chaveDv(base43: string): number {
+export function accessKeyCheckDigit(base43: string): number {
   let sum = 0;
   let weight = 2;
   for (let i = base43.length - 1; i >= 0; i--) {
@@ -215,24 +215,24 @@ export function chaveDv(base43: string): number {
 }
 
 /** Chave de acesso de 44 dígitos. */
-export function chaveAcesso(
+export function buildAccessKey(
   uf: string,
   dhEmi: string,
   cnpj: string,
   serie: number,
-  numero: number,
+  invoiceNumber: number,
   cNF: string,
 ): string {
   const aamm = dhEmi.slice(2, 4) + dhEmi.slice(5, 7);
-  const base = `${UF_CODE[uf]}${aamm}${cnpj}55${String(serie).padStart(3, '0')}${String(numero).padStart(9, '0')}1${cNF}`;
-  return base + chaveDv(base);
+  const base = `${UF_CODE[uf]}${aamm}${cnpj}55${String(serie).padStart(3, '0')}${String(invoiceNumber).padStart(9, '0')}1${cNF}`;
+  return base + accessKeyCheckDigit(base);
 }
 
 /** Código numérico aleatório da chave (8 dígitos, diferente do número da nota). */
-export function randomCNF(numero: number): string {
+export function randomCNF(invoiceNumber: number): string {
   for (;;) {
     const c = String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
-    if (Number(c) !== numero) return c;
+    if (Number(c) !== invoiceNumber) return c;
   }
 }
 
@@ -241,12 +241,12 @@ export function randomCNF(numero: number): string {
  * tributária do Simples Nacional sem regime regular (NT 2026.005): cAtivSN em
  * cada item e o IBS/CBS no grupo gTribSN. MEI (CRT 4) não leva nenhum dos dois.
  */
-export function rtcSimples(config: NfeConfig, dhEmi: string): boolean {
+export function isSimplesRtc(config: NfeConfig, dhEmi: string): boolean {
   return config.crt === 1 && dhEmi.slice(0, 10) >= config.rtcInicio;
 }
 
 /** PIS e COFINS acabam em 2027 (LC 214/25): a SEFAZ deixa de exigir os grupos. */
-const semPisCofins = (dhEmi: string) => dhEmi.slice(0, 4) >= '2027';
+const noPisCofins = (dhEmi: string) => dhEmi.slice(0, 4) >= '2027';
 
 /** `pct`% de `cents`, arredondado ao centavo, sem erro de ponto flutuante. */
 export function pctOf(cents: number, pct: number): number {
@@ -270,7 +270,7 @@ interface BuildOptions {
 }
 
 /** O IBS/CBS de cada item (por SKU) de uma nota montada por buildNfe, para a devolução espelhar. */
-export function ibsCbsDaNota(nfe: unknown): Map<string, IbsCbsSN | null> {
+export function ibsCbsFromInvoice(nfe: unknown): Map<string, IbsCbsSN | null> {
   interface G {
     CST?: unknown;
     cClassTrib?: unknown;
@@ -314,8 +314,8 @@ function ibsCbsItem(t: IbsCbsSN, baseCents: number) {
       CST: t.CST,
       cClassTrib: t.cClassTrib,
       gTribSN: {
-        ...(t.pIBSSN == null ? {} : { gIBSSN: { pIBSSN: t.pIBSSN.toFixed(4), vIBSSN: reais(vIBS) } }),
-        gCBSSN: { pCBSSN: t.pCBSSN.toFixed(4), vCBSSN: reais(vCBS) },
+        ...(t.pIBSSN == null ? {} : { gIBSSN: { pIBSSN: t.pIBSSN.toFixed(4), vIBSSN: amount(vIBS) } }),
+        gCBSSN: { pCBSSN: t.pCBSSN.toFixed(4), vCBSSN: amount(vCBS) },
       },
     },
   };
@@ -352,7 +352,7 @@ export function nfeProblems(
   order: NfeOrder,
   customer: NfeCustomer,
   config: NfeConfig,
-  homologacao: boolean,
+  isHomologation: boolean,
   dhEmi = brasiliaIso(new Date()),
   opts: BuildOptions = {},
 ): string[] {
@@ -360,7 +360,7 @@ export function nfeProblems(
   const addr = order.address ?? {};
   const uf = (addr.state ?? '').trim().toUpperCase();
   if (!isValidCpf(digits(customer.cpf))) problems.push('CPF do cliente ausente ou inválido');
-  if (!homologacao && clean(customer.name, 60).length < 2) problems.push('nome do cliente');
+  if (!isHomologation && clean(customer.name, 60).length < 2) problems.push('nome do cliente');
   if (!isValidCep(addr.cep ?? '')) problems.push('CEP do endereço');
   if (!clean(addr.street, 60)) problems.push('rua do endereço');
   if (!clean(addr.number, 60)) problems.push('número do endereço');
@@ -389,7 +389,7 @@ export function nfeProblems(
       'telefone da loja com DDD (configurações, aba Minha loja), exigido pela SEFAZ no responsável técnico',
     );
   }
-  if (rtcSimples(config, dhEmi) && !opts.espelho && (config.pIBSSN == null || config.pCBSSN == null)) {
+  if (isSimplesRtc(config, dhEmi) && !opts.espelho && (config.pIBSSN == null || config.pCBSSN == null)) {
     problems.push(
       'alíquotas efetivas do IBS e da CBS do Simples (configurações, reforma tributária), passadas pela contabilidade',
     );
@@ -433,62 +433,64 @@ export function buildNfe(
   const others = apportion(a.otherCents, a.gross);
   // Valor do item na nota (vItem): base do IBS/CBS do Simples e dos tributos aproximados.
   const itemTotals = a.gross.map((g, i) => g - discounts[i] + freights[i] + others[i]);
-  const interestadual = uf !== config.ufEmitente;
-  const cfop = Number(interestadual ? config.cfopInterestadual : config.cfopInterno);
+  const interstate = uf !== config.ufEmitente;
+  const cfop = Number(interstate ? config.cfopInterestadual : config.cfopInterno);
   const pickup = order.delivery?.carrier === 'pickup';
   const correios = /^correios_/.test(order.delivery?.carrier ?? '');
-  const chave = chaveAcesso(config.ufEmitente, id.dhEmi, digits(config.cnpj), id.serie, id.numero, id.cNF);
+  const chave = buildAccessKey(config.ufEmitente, id.dhEmi, digits(config.cnpj), id.serie, id.numero, id.cNF);
   const pisGroup = (cst: string) => (PIS_NT.has(cst) ? 'NT' : 'Outr');
-  const rtc = rtcSimples(config, id.dhEmi);
+  const rtc = isSimplesRtc(config, id.dhEmi);
   const tribConfig: IbsCbsSN | null =
     rtc && config.pCBSSN != null
       ? { CST: config.rtcCst, cClassTrib: config.rtcClassTrib, pIBSSN: config.pIBSSN, pCBSSN: config.pCBSSN }
       : null;
   const tribs = items.map((item, i) => {
     // Notas antigas têm o SKU como código; as novas, o código curto.
-    const esp = opts.espelho;
-    const k = codigoProduto(item.sku);
-    const t = esp ? ((esp.has(k) ? esp.get(k) : esp.get(clean(item.sku, 60))) ?? null) : tribConfig;
+    const mirrorOpt = opts.espelho;
+    const k = productCode(item.sku);
+    const t = mirrorOpt
+      ? ((mirrorOpt.has(k) ? mirrorOpt.get(k) : mirrorOpt.get(clean(item.sku, 60))) ?? null)
+      : tribConfig;
     return t ? ibsCbsItem(t, itemTotals[i]) : null;
   });
-  const comIbsCbs = tribs.some(Boolean);
-  const aprox = config.tributosAprox;
-  const totTrib = aprox == null ? null : itemTotals.map(c => pctOf(c, aprox));
+  const withIbsCbs = tribs.some(Boolean);
+  const approxTaxes = config.tributosAprox;
+  const totTrib = approxTaxes == null ? null : itemTotals.map(c => pctOf(c, approxTaxes));
   const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 
   const det = items.map((item, i) => {
-    const xProd = clean(descricaoItem(item), 120);
+    const xProd = clean(itemDescription(item), 120);
     const pis = pisGroup(config.pisCofinsCst);
     const trib = tribs[i];
     return {
       prod: {
-        cProd: codigoProduto(item.sku),
+        cProd: productCode(item.sku),
         cEAN: 'SEM GTIN',
         xProd,
         NCM: config.ncm,
         CFOP: cfop,
         uCom: 'UN',
         qCom: item.quantity,
-        vUnCom: reais(item.unitPrice),
-        vProd: reais(a.gross[i]),
+        vUnCom: amount(item.unitPrice),
+        vProd: amount(a.gross[i]),
         cEANTrib: 'SEM GTIN',
         uTrib: 'UN',
         qTrib: item.quantity,
-        vUnTrib: reais(item.unitPrice),
-        ...(freights[i] > 0 ? { vFrete: reais(freights[i]) } : {}),
-        ...(discounts[i] > 0 ? { vDesc: reais(discounts[i]) } : {}),
-        ...(others[i] > 0 ? { vOutro: reais(others[i]) } : {}),
+        vUnTrib: amount(item.unitPrice),
+        ...(freights[i] > 0 ? { vFrete: amount(freights[i]) } : {}),
+        ...(discounts[i] > 0 ? { vDesc: amount(discounts[i]) } : {}),
+        ...(others[i] > 0 ? { vOutro: amount(others[i]) } : {}),
         indTot: 1,
         ...(rtc ? { cAtivSN: config.cAtivSN } : {}),
       },
       imposto: {
-        ...(totTrib ? { vTotTrib: reais(totTrib[i]) } : {}),
+        ...(totTrib ? { vTotTrib: amount(totTrib[i]) } : {}),
         // CSOSN 900 (outros) tem grupo próprio; 102/103/300/400 usam o do 102.
         ICMS:
           config.csosn === '900'
             ? { ICMSSN900: { orig: Number(config.origem), CSOSN: 900 } }
             : { ICMSSN102: { orig: Number(config.origem), CSOSN: Number(config.csosn) as 102 } },
-        ...(semPisCofins(id.dhEmi)
+        ...(noPisCofins(id.dhEmi)
           ? {}
           : {
               PIS:
@@ -504,7 +506,7 @@ export function buildNfe(
       },
       ...(item.note ? { infAdProd: clean(item.note, 500) } : {}),
       // Com IBS/CBS, todo item leva vItem (a soma é o vNFTot).
-      ...(comIbsCbs ? { vItem: reais(itemTotals[i]) } : {}),
+      ...(withIbsCbs ? { vItem: amount(itemTotals[i]) } : {}),
     };
   });
   const tribTot = { vIBS: sum(tribs.map(t => t?.vIBS ?? 0)), vCBS: sum(tribs.map(t => t?.vCBS ?? 0)) };
@@ -523,7 +525,7 @@ export function buildNfe(
       dhEmi: id.dhEmi,
       dhSaiEnt: id.dhEmi,
       tpNF: 1,
-      idDest: interestadual ? 2 : 1,
+      idDest: interstate ? 2 : 1,
       cMunFG: Number(config.codMunicipio),
       tpImp: 1,
       tpEmis: 1,
@@ -558,7 +560,7 @@ export function buildNfe(
     },
     dest: {
       CNPJCPF: digits(customer.cpf),
-      xNome: id.homologacao ? HOMOLOGACAO_DEST_NAME : clean(customer.name, 60),
+      xNome: id.homologacao ? HOMOLOGATION_RECIPIENT_NAME : clean(customer.name, 60),
       enderDest: {
         xLgr: clean(addr.street, 60),
         nro: clean(addr.number, 60),
@@ -586,24 +588,24 @@ export function buildNfe(
         vST: zero,
         vFCPST: zero,
         vFCPSTRet: zero,
-        vProd: reais(a.productsCents),
-        vFrete: reais(a.shippingCents),
+        vProd: amount(a.productsCents),
+        vFrete: amount(a.shippingCents),
         vSeg: zero,
-        vDesc: reais(a.discountCents),
+        vDesc: amount(a.discountCents),
         vII: zero,
         vIPI: zero,
         vIPIDevol: zero,
         vPIS: zero,
         vCOFINS: zero,
-        vOutro: reais(a.otherCents),
-        vNF: reais(order.totalCents),
-        ...(totTrib ? { vTotTrib: reais(totTribSum) } : {}),
+        vOutro: amount(a.otherCents),
+        vNF: amount(order.totalCents),
+        ...(totTrib ? { vTotTrib: amount(totTribSum) } : {}),
       },
       // Simples sem regime regular: sem gIBSCBS nos itens, então a base é zero.
-      ...(comIbsCbs
+      ...(withIbsCbs
         ? {
-            IBSCBSTot: { vBCIBSCBS: zero, gTribSN: { vIBSSN: reais(tribTot.vIBS), vCBSSN: reais(tribTot.vCBS) } },
-            vNFTot: reais(sum(itemTotals)),
+            IBSCBSTot: { vBCIBSCBS: zero, gTribSN: { vIBSSN: amount(tribTot.vIBS), vCBSSN: amount(tribTot.vCBS) } },
+            vNFTot: amount(sum(itemTotals)),
           }
         : {}),
     },
@@ -622,7 +624,7 @@ export function buildNfe(
         // 17 = PIX dinâmico; 03 = cartão de crédito. Pagamento não integrado
         // à automação (feito pela AbacatePay).
         tPag: order.payment?.method === 'pix' ? '17' : '03',
-        vPag: reais(order.totalCents),
+        vPag: amount(order.totalCents),
         card: { tpIntegra: '2' as const },
       },
     },
@@ -632,7 +634,7 @@ export function buildNfe(
           config.infoAdicional,
           `Pedido ${order.id.slice(-8).toUpperCase()}.`,
           totTrib
-            ? `Valor aproximado dos tributos: R$ ${reaisBr(totTribSum)} (${String(aprox).replace('.', ',')}%), Lei 12.741/2012.`
+            ? `Valor aproximado dos tributos: R$ ${amountBr(totTribSum)} (${String(approxTaxes).replace('.', ',')}%), Lei 12.741/2012.`
             : '',
         ]
           .filter(Boolean)
@@ -657,11 +659,11 @@ export function buildNfe(
  * mais a parte do acréscimo do cartão, por linha, proporcional à quantidade
  * que voltou (sem o frete). Peça que não está no pedido vai pelo preço.
  */
-export function valorVendido(order: NfeOrder, pecas: NfeOrderItem[]): number {
+export function soldAmount(order: NfeOrder, soldItems: NfeOrderItem[]): number {
   const a = amounts(order);
   const discounts = apportion(a.discountCents, a.gross);
   const others = apportion(Math.max(0, a.otherCents), a.gross);
-  return pecas.reduce((total, p) => {
+  return soldItems.reduce((total, p) => {
     const i = order.items.findIndex(v => v.sku === p.sku);
     const line = order.items[i];
     if (!line || line.quantity <= 0) return total + p.unitPrice * p.quantity;
@@ -670,7 +672,7 @@ export function valorVendido(order: NfeOrder, pecas: NfeOrderItem[]): number {
   }, 0);
 }
 
-interface NfeDevolucaoInput {
+interface ReturnNfeInput {
   /** Peças que voltaram, com o preço da venda. */
   items: NfeOrderItem[];
   /** Valor devolvido ao cliente (centavos). */
@@ -694,16 +696,16 @@ interface NfeDevolucaoInput {
  * CSOSN e natureza da devolução vêm das configurações (confirme com a
  * contabilidade). Sem pagamento (tPag 90).
  */
-export function buildNfeDevolucao(
+export function buildReturnNfe(
   order: NfeOrder,
-  dev: NfeDevolucaoInput,
+  dev: ReturnNfeInput,
   customer: NfeCustomer,
   config: NfeConfig,
   id: NfeIdentity,
 ) {
   const productsCents = dev.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
   const shippingCents = dev.inteira ? Math.max(0, order.shippingCents ?? 0) : 0;
-  const bruto = productsCents + shippingCents;
+  const gross = productsCents + shippingCents;
   const pseudo: NfeOrder = {
     ...order,
     items: dev.items,
@@ -711,7 +713,7 @@ export function buildNfeDevolucao(
     shippingCents,
     // O que não voltou (desconto da venda) entra como desconto; o que voltou a
     // mais (juros do cartão) como outras despesas, igual à nota da venda.
-    discountCents: Math.max(0, bruto - dev.valorCents),
+    discountCents: Math.max(0, gross - dev.valorCents),
     pixDiscountCents: 0,
     couponDiscountCents: 0,
     totalCents: dev.valorCents,

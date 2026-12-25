@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';
 
-const salvo = vi.hoisted(() => ({ bytes: 0, senha: '' }));
+const saved = vi.hoisted(() => ({ bytes: 0, senha: '' }));
 vi.mock('@/lib/firebase/admin', () => ({
   adminAuth: {},
   adminDb: { collection: () => ({ doc: () => ({ set: async () => {} }) }) },
@@ -16,9 +16,9 @@ vi.mock('@/lib/nfe/certificate', async () => {
   const real = await vi.importActual<typeof import('@/lib/nfe/certificate')>('@/lib/nfe/certificate');
   return {
     ...real,
-    saveCertificate: async (pfx: Buffer, senha: string) => {
-      salvo.bytes = pfx.length;
-      salvo.senha = senha;
+    saveCertificate: async (pfx: Buffer, password: string) => {
+      saved.bytes = pfx.length;
+      saved.senha = password;
       return { validTo: '2027-12-31T00:00:00.000Z' };
     },
   };
@@ -38,6 +38,6 @@ describe('POST /api/painel/nfe (certificado A1)', () => {
     );
     expect(res).toBeInstanceOf(NextResponse);
     expect(res.status).toBe(200);
-    expect(salvo).toEqual({ bytes: 9_000, senha: '123456' });
+    expect(saved).toEqual({ bytes: 9_000, senha: '123456' });
   });
 });

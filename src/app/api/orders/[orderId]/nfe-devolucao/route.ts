@@ -2,8 +2,8 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { nfeConfigFrom } from '@/lib/nfe/config';
-import { nfeDevolucaoSchema } from '@/lib/nfe/schema';
-import { issueNfeDevolucao, NfeError } from '@/lib/nfe/service';
+import { returnNfeSchema } from '@/lib/nfe/schema';
+import { issueReturnNfe, NfeError } from '@/lib/nfe/service';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { getSettings } from '@/lib/settings/settings';
@@ -22,12 +22,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const uid = decoded.uid;
   const limited = await limitPerMinute(req, 'nfe-dev', uid, 10);
   if (limited) return limited;
-  const parsed = await validateBody(req, nfeDevolucaoSchema);
+  const parsed = await validateBody(req, returnNfeSchema);
   if (!parsed.ok) return parsed.response;
   const env =
     parsed.data.environment ?? nfeConfigFrom((await getSettings()) as unknown as Record<string, unknown>).environment;
   try {
-    const status = await issueNfeDevolucao(orderId, parsed.data.devolucao, env, { by: uid });
+    const status = await issueReturnNfe(orderId, parsed.data.devolucao, env, { by: uid });
     return NextResponse.json({ status, environment: env });
   } catch (err) {
     if (err instanceof NfeError) return NextResponse.json({ error: err.message }, { status: err.httpStatus });

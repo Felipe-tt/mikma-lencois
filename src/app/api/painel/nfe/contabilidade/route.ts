@@ -2,8 +2,14 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { brMonth, contabilDoc, contabilSummary, sendContabilLink, type ContabilState } from '@/lib/nfe/contabilidade';
-import { contabilidadeSchema } from '@/lib/nfe/schema';
+import {
+  brMonth,
+  accountingDoc,
+  accountingSummary,
+  sendAccountingLink,
+  type AccountingState,
+} from '@/lib/nfe/accounting';
+import { accountingSchema } from '@/lib/nfe/schema';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireAdmin, tooManyRequests, validateBody } from '@/lib/platform/security';
 
@@ -13,12 +19,12 @@ import { requireAdmin, tooManyRequests, validateBody } from '@/lib/platform/secu
  * POST { email }: troca o e-mail (o link antigo para de valer).
  * POST { enviar: true }: manda o link do mês agora.
  */
-const read = async () => ((await contabilDoc().get()).data() ?? {}) as ContabilState;
+const read = async () => ((await accountingDoc().get()).data() ?? {}) as AccountingState;
 
 export async function GET(req: NextRequest) {
   const who = await requireAdmin(req);
   if (who instanceof NextResponse) return who;
-  return NextResponse.json(contabilSummary(await read()));
+  return NextResponse.json(accountingSummary(await read()));
 }
 
 export async function POST(req: NextRequest) {
@@ -27,7 +33,7 @@ export async function POST(req: NextRequest) {
   if (!(await rateLimit(`nfe-contabil:${who.uid}`, 10, 60 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`nfe-contabil:${who.uid}`));
   }
-  const parsed = await validateBody(req, contabilidadeSchema);
+  const parsed = await validateBody(req, accountingSchema);
   if (!parsed.ok) return parsed.response;
   const { email, enviar } = parsed.data;
 
@@ -36,13 +42,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'E-mail inválido.' }, { status: 400 });
     }
     // E-mail novo (ou apagado): o link mandado para o antigo deixa de valer.
-    await contabilDoc().set({ email, tokenHash: '', tokenMonth: '', sends: 0 }, { merge: true });
+    await accountingDoc().set({ email, tokenHash: '', tokenMonth: '', sends: 0 }, { merge: true });
   }
   if (enviar) {
     const state = await read();
     if (!state.email) return NextResponse.json({ error: 'Cadastre o e-mail da contabilidade antes.' }, { status: 400 });
     const now = Date.now();
-    await sendContabilLink(state, brMonth(now).month, now, false);
+    await sendAccountingLink(state, brMonth(now).month, now, false);
   }
-  return NextResponse.json(contabilSummary(await read()));
+  return NextResponse.json(accountingSummary(await read()));
 }
