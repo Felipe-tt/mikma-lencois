@@ -684,7 +684,7 @@ interface ReturnNfeInput {
   /** Referência para as informações complementares. */
   returnId: string;
   /**
-   * IBS/CBS dos itens da nota da venda (ibsCbsDaNota), que a devolução
+   * IBS/CBS dos itens da nota da venda (ibsCbsFromInvoice), que a devolução
    * espelha. Sem o conteúdo da venda: undefined, e vale a configuração.
    */
   espelho?: Map<string, IbsCbsSN | null>;

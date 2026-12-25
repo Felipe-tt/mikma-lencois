@@ -38,7 +38,7 @@ type AccountPayer =
 
 /**
  * Nome, CPF e celular da cobrança no cartão vêm todos do cadastro, como o
- * CPF (cpfDaConta). Antes o nome e o celular vinham do corpo da chamada:
+ * CPF (accountCpf). Antes o nome e o celular vinham do corpo da chamada:
  * a cobrança podia sair com dados diferentes dos do pedido. O checkout
  * grava o cadastro antes de pagar, então ele já tem o que a tela mostrou.
  */

@@ -20,7 +20,7 @@ const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
 http
   .createServer(async (req, res) => {
-    // O endereço de destino é sempre DESTINO + caminho: o que vem na
+    // O endereço de destino é sempre UPSTREAM + caminho: o que vem na
     // requisição só escolhe o caminho (entre os permitidos) e a query.
     const requestUrl = new URL(req.url ?? '/', 'http://ponte');
     const requestPath = requestUrl.pathname;

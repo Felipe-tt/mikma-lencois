@@ -10,7 +10,7 @@ export const listOrdersByNfeStatus = (field: string, status: string, limit: numb
 
 /**
  * Desde quando os pagamentos marcam nfePendente (stats/nfe-cron): gravado
- * na primeira rodada, com `desdeSeNovo`.
+ * na primeira rodada, com `sinceIfNew`.
  */
 export async function nfeMarkerSince(sinceIfNew: () => number): Promise<number> {
   const ref = adminDb.collection(COLLECTIONS.stats).doc('nfe-cron');

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** Firestore em memória: só o que saidaPecas e desfazerSaida usam. */
+/** Firestore em memória: só o que dispatchPieces e undoDispatch usam. */
 const db = vi.hoisted(() => ({ docs: new Map<string, Record<string, unknown>>() }));
 
 vi.mock('firebase-admin/firestore', () => ({

@@ -192,7 +192,7 @@ export async function POST(req: NextRequest) {
 
     const { userData, customerName, customerEmail } = await orderCustomer(uid);
     // Cartão no site: nome, CPF e celular da cobrança são os do cadastro
-    // (ver pagadorDaConta); o corpo só confere o CPF do token.
+    // (ver accountPayer); o corpo só confere o CPF do token.
     const payer = onSite && customer ? accountPayer(userData, customer.taxId, decoded.email) : null;
     if (payer && !payer.ok) {
       return NextResponse.json({ error: payer.error, code: payer.code }, { status: payer.status });
@@ -475,7 +475,7 @@ async function chargeCardOnSite(input: {
   alert: { email: string; ip: string; place: string };
   totalCents: number;
   installments: number;
-  /** Do cadastro (pagadorDaConta), já só com dígitos no CPF e no celular. */
+  /** Do cadastro (accountPayer), já só com dígitos no CPF e no celular. */
   customer: Pagador;
   sandbox: boolean;
   rollback: () => Promise<void>;

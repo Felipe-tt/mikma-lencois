@@ -337,7 +337,7 @@ async function transmit(
 /**
  * Falha passageira da SEFAZ na nota de venda: fica como erro, com o número e
  * a chave, e o pedido volta para a fila do cron, que confere a chave e
- * reenvia o mesmo conteúdo (retryNfePassageira). No teto, para e avisa.
+ * reenvia o mesmo conteúdo (retryTransientNfe). No teto, para e avisa.
  */
 async function transientFailure(
   orderId: string,
@@ -948,7 +948,7 @@ export async function issueReturnNfe(
     items = dev.items.map(i => ({ ...i, unitPrice: sold.find(v => v.sku === i.sku)?.unitPrice ?? i.unitPrice }));
     // Troca (ou devolução sem estorno registrado): o valor pelo qual as peças
     // saíram na nota da venda, já com o desconto, não o preço cheio. Voltou
-    // tudo: o frete da venda entra na nota (buildNfeDevolucao), então entra
+    // tudo: o frete da venda entra na nota (buildReturnNfe), então entra
     // no valor; senão ele virava desconto e a nota ficava com vDesc a mais.
     valorCents =
       dev.type === 'devolucao' && (dev.refundCents ?? dev.estorno?.cents)

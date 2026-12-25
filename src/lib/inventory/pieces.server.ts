@@ -16,7 +16,7 @@ import { plural } from '@/lib/shared/plural';
  */
 
 export class PieceError extends Error {
-  /** `code`: a tela pode perguntar e repetir (ver saidaPecas). */
+  /** `code`: a tela pode perguntar e repetir (ver dispatchPieces). */
   constructor(
     message: string,
     readonly status = 409,
