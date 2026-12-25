@@ -248,10 +248,7 @@ export default function AccountPage() {
         </section>
 
         {/* ── Atalhos ── */}
-        <section
-          aria-label="Atalhos"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4"
-        >
+        <section aria-label="Atalhos" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           {/* As contagens e o endereço vão na própria linha do atalho (antes
               eram cartões à parte que repetiam os mesmos links). */}
           {LINKS.map(({ href, label, desc: baseDesc, icon }) => {

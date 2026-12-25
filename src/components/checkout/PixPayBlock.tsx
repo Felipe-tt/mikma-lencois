@@ -145,7 +145,10 @@ export function PixPayBlock({
       >
         {copyIcon}
         {/* Troca no lugar, com a largura do texto maior: o botão não pula. */}
-        <SwapText show={copied ? 'Código copiado' : 'Copiar código PIX'} options={['Copiar código PIX', 'Código copiado']} />
+        <SwapText
+          show={copied ? 'Código copiado' : 'Copiar código PIX'}
+          options={['Copiar código PIX', 'Código copiado']}
+        />
       </button>
       <span className="sr-only" aria-live="polite">
         {copied ? 'Código PIX copiado' : ''}
