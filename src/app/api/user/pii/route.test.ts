@@ -24,8 +24,8 @@ vi.mock('@/lib/platform/piiCrypto', () => ({
   cpfBlindIndex: (cpf: string) => `h:${cpf.replace(/\D/g, '')}`,
 }));
 // O piso de tempo da resposta é conferido pelas chamadas (sem esperar de verdade).
-const esperarRespostaMinima = vi.fn(async (_started: number, _ms: number) => {});
-vi.mock('@/lib/platform/respostaMinima', () => ({ esperarRespostaMinima }));
+const waitMinimumResponse = vi.fn(async (_started: number, _ms: number) => {});
+vi.mock('@/lib/platform/respostaMinima', () => ({ waitMinimumResponse }));
 process.env.PII_ENCRYPTION_KEY = 'chave-de-teste';
 
 const { GET, PUT, CPF_CHANGE_MIN_MS } = await import('./route');
@@ -39,7 +39,7 @@ describe('/api/user/pii', () => {
     resetDb();
     trusted = true;
     vi.mocked(rateLimit).mockReset().mockResolvedValue(true);
-    esperarRespostaMinima.mockClear();
+    waitMinimumResponse.mockClear();
     seed('users/cliente1', { name: 'Maria', cpfEnc: 'enc:52998224725', phoneEnc: 'enc:47999990000' });
     seed('users/cliente2', { name: 'João', cpfEnc: 'enc:11144477735' });
   });
@@ -188,8 +188,8 @@ describe('/api/user/pii', () => {
       seed('cpfDono/h:11144477735', { uid: 'cliente2' });
       expect((await put({ cpf: '11144477735' })).status).toBe(409);
       expect((await put({ cpf: '39053344705' })).status).toBe(200);
-      expect(esperarRespostaMinima).toHaveBeenCalledTimes(2);
-      expect(esperarRespostaMinima.mock.calls.map(c => c[1])).toEqual([CPF_CHANGE_MIN_MS, CPF_CHANGE_MIN_MS]);
+      expect(waitMinimumResponse).toHaveBeenCalledTimes(2);
+      expect(waitMinimumResponse.mock.calls.map(c => c[1])).toEqual([CPF_CHANGE_MIN_MS, CPF_CHANGE_MIN_MS]);
       expect(CPF_CHANGE_MIN_MS).toBeGreaterThanOrEqual(500);
     });
 

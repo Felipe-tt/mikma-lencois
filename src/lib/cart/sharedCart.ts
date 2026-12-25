@@ -1,7 +1,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 
 import { unitsOfSku } from '@/lib/cart/cartLine';
-import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import { pillowcaseDisplayName, getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
 import type { CartItem, Product } from '@/types';
 
 import { MAX_SHARED_LINES, MAX_SHARED_QTY, VIEWER_TTL_MS, MEMBERS_MAX, VIEWERS_MAX } from './constants';
@@ -106,15 +106,15 @@ interface SwapFields {
  */
 export function swapFieldsFrom(
   main: Pick<Product, 'fronhaCount' | 'variants'>,
-  fronha: Pick<Product, 'name' | 'images' | 'variants'>,
+  pillowcase: Pick<Product, 'name' | 'images' | 'variants'>,
   swapSku: string,
 ): SwapFields {
   const size = { fronhaCount: main.fronhaCount, variantSize: main.variants?.[0]?.size };
   return {
-    note: `Fronha trocada: ${fronhaDisplayName({ name: fronha.name, colorName: fronha.variants?.[0]?.colorName }, getFronhaCount(size))}`,
+    note: `Fronha trocada: ${pillowcaseDisplayName({ name: pillowcase.name, colorName: pillowcase.variants?.[0]?.colorName }, getPillowcaseCount(size))}`,
     swapSku,
     swapQtyPerUnit: swapPairsPerUnit(size),
-    ...(fronha.images?.[0] ? { swapImage: fronha.images[0] } : {}),
+    ...(pillowcase.images?.[0] ? { swapImage: pillowcase.images[0] } : {}),
   };
 }
 
@@ -140,11 +140,11 @@ export function withSwappedLine(items: CartItem[], current: CartItem, swap: Swap
 async function swapFields(db: Firestore, main: Product, swapSku: string): Promise<SwapFields | { error: string }> {
   if (main.category !== 'Jogos de cama') return { error: 'Esse item não tem troca de fronha.' };
   const [fid, vid] = swapSku.split('_');
-  const fronha = await activeProduct(db, fid ?? '');
-  if (fronha?.category !== 'Fronhas' || !fronha.variants?.some(v => v.id === vid)) {
+  const pillowcase = await activeProduct(db, fid ?? '');
+  if (pillowcase?.category !== 'Fronhas' || !pillowcase.variants?.some(v => v.id === vid)) {
     return { error: 'Fronha indisponível.' };
   }
-  return swapFieldsFrom(main, fronha, swapSku);
+  return swapFieldsFrom(main, pillowcase, swapSku);
 }
 
 /**

@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { getUserSnap } from '@/lib/auth/repository.server';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { getPixTransfer, refundCharge, sendPixTransfer } from '@/lib/payments/abacatepayApi';
-import { logErroPagamento } from '@/lib/payments/erroPagamento';
+import { logPaymentError } from '@/lib/payments/erroPagamento';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { readPii } from '@/lib/platform/piiCrypto';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
           { status: 502 },
         );
       }
-      logErroPagamento('estorno', result.status, result.error);
+      logPaymentError('estorno', result.status, result.error);
       return NextResponse.json(
         { error: 'O estorno não foi aceito agora. Tente de novo daqui a pouco ou devolva por fora e registre.' },
         { status: 502 },
@@ -130,7 +130,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
           { status: 429 },
         );
       }
-      logErroPagamento('estorno-pix', result.status, result.error);
+      logPaymentError('estorno-pix', result.status, result.error);
       return NextResponse.json(
         {
           error:

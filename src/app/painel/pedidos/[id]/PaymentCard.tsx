@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/Card';
 import { IconCard } from '@/components/ui/Icon';
 import { InfoRow } from '@/components/ui/InfoRow';
 import { paidOutside } from '@/lib/orders/custosInternos';
-import { formatCurrency, formatQuando as quando } from '@/lib/utils/format';
+import { formatCurrency, formatWhen as quando } from '@/lib/utils/format';
 
 import type { OrderPageModel } from './orderModel';
 

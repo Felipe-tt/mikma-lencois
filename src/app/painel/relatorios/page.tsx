@@ -19,7 +19,7 @@ import { downloadBlob } from '@/lib/shared/download';
 import { centsToInput } from '@/lib/shared/parseBRL';
 import { plural } from '@/lib/shared/plural';
 import { carrierNameVendor, type CarrierKey } from '@/lib/shipping/carriers';
-import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
+import { dayBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 type Period = ReportPeriod;
@@ -95,7 +95,7 @@ function exportCsv(rows: Order[], fileName: string) {
       .join(';');
   });
   const blob = new Blob(['\uFEFF' + [header.join(';'), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  downloadBlob(blob, `vendas-mikma-${fileName}-${diaBr(new Date())}.csv`);
+  downloadBlob(blob, `vendas-mikma-${fileName}-${dayBr(new Date())}.csv`);
 }
 
 export default function ReportsPage() {

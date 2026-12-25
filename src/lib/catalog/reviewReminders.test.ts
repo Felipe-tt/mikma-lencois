@@ -252,7 +252,7 @@ describe('lembrete de avaliação', () => {
 });
 
 describe('lembrete de avaliação e devolução', () => {
-  const comSku = (userId: string, items: Array<[string, string, number]>) => ({
+  const withSku = (userId: string, items: Array<[string, string, number]>) => ({
     userId,
     status: 'delivered',
     delivery: { deliveredAt: daysAgo(6) },
@@ -260,7 +260,7 @@ describe('lembrete de avaliação e devolução', () => {
   });
 
   it('pedido devolvido por inteiro não recebe lembrete', async () => {
-    data.orders = { p1: comSku('ana', [['lencol', 'l1', 1]]) };
+    data.orders = { p1: withSku('ana', [['lencol', 'l1', 1]]) };
     data.returns = {
       d1: { orderId: 'p1', type: 'devolucao', status: 'concluida', items: [{ sku: 'l1', quantity: 1 }] },
     };
@@ -272,12 +272,12 @@ describe('lembrete de avaliação e devolução', () => {
 
   it('devolução de parte, recusada ou troca: lembra do que ficou com o cliente', async () => {
     data.orders = {
-      parte: comSku('ana', [
+      parte: withSku('ana', [
         ['lencol', 'l1', 1],
         ['fronha', 'f1', 2],
       ]),
-      recusada: comSku('ana', [['lencol', 'l1', 1]]),
-      troca: comSku('ana', [['lencol', 'l1', 1]]),
+      recusada: withSku('ana', [['lencol', 'l1', 1]]),
+      troca: withSku('ana', [['lencol', 'l1', 1]]),
     };
     data.returns = {
       a: {
@@ -294,7 +294,7 @@ describe('lembrete de avaliação e devolução', () => {
     };
     await sendReviewReminders(NOW);
     expect(sent).toHaveLength(3);
-    const parte = sent.find(m => m.text.includes('fronha'))!;
-    expect(parte.text).not.toContain('/produtos/lencol');
+    const pillowcaseMessage = sent.find(m => m.text.includes('fronha'))!;
+    expect(pillowcaseMessage.text).not.toContain('/produtos/lencol');
   });
 });

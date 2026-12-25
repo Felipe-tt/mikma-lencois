@@ -97,7 +97,7 @@ export const NFE_DEFAULTS = {
 };
 
 /** Códigos de atividade do Simples Nacional aceitos no cAtivSN (NT 2026.005). */
-export const CATIV_SN = ['01', '02', '03', '04', '90'];
+export const SIMPLES_ACTIVITY_CODES = ['01', '02', '03', '04', '90'];
 
 type SettingsLike = Record<string, unknown>;
 
@@ -160,7 +160,7 @@ export function nfeConfigFrom(s: SettingsLike): NfeConfig {
     rtcInicio: isoDate(s.nfeRtcInicio, d.rtcInicio),
     rtcCst: digitsOf(s.nfeRtcCst, 3, d.rtcCst),
     rtcClassTrib: digitsOf(s.nfeRtcClassTrib, 6, d.rtcClassTrib),
-    cAtivSN: CATIV_SN.includes(str(s.nfeCAtivSN)) ? str(s.nfeCAtivSN) : d.cAtivSN,
+    cAtivSN: SIMPLES_ACTIVITY_CODES.includes(str(s.nfeCAtivSN)) ? str(s.nfeCAtivSN) : d.cAtivSN,
     pIBSSN: percent(s.nfePIBSSN),
     pCBSSN: percent(s.nfePCBSSN),
     tributosAprox: percent(s.nfeTributosAprox),

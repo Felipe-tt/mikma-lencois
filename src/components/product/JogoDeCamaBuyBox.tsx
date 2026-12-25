@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import { pillowcaseDisplayName, getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
 import type { PublicCardFees } from '@/lib/payments/gatewayFees';
 import type { PackageLine } from '@/lib/shipping/packageContents';
 import type { Product, InventoryItem } from '@/types';
@@ -49,7 +49,10 @@ export function BeddingSetBuyBox({
 }: Props) {
   const [swapSku, setSwapSku] = useState<string | null>(null);
 
-  const pillowcaseCount = getFronhaCount({ fronhaCount: product.fronhaCount, variantSize: product.variants[0]?.size });
+  const pillowcaseCount = getPillowcaseCount({
+    fronhaCount: product.fronhaCount,
+    variantSize: product.variants[0]?.size,
+  });
   // Estoque da fronha em pares: solteiro usa meio par, casal usa 1.
   const pairsPerUnit = swapPairsPerUnit({ fronhaCount: product.fronhaCount, variantSize: product.variants[0]?.size });
 
@@ -99,5 +102,5 @@ export function BeddingSetBuyBox({
 
 /** "Par de Fronhas Azul" no solteiro (1 fronha) vira "Fronha Azul". */
 export function pillowcaseLabel(f: Product, pillowcaseCount: number): string {
-  return fronhaDisplayName({ name: f.name, colorName: f.variants[0]?.colorName }, pillowcaseCount);
+  return pillowcaseDisplayName({ name: f.name, colorName: f.variants[0]?.colorName }, pillowcaseCount);
 }

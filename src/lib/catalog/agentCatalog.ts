@@ -14,7 +14,7 @@ export const SITE_URL = 'https://mikma.com.br';
  * lib/inventory/revalidarEstoque.ts), sem mexer no cache da home e do catálogo, que
  * não mostram estoque.
  */
-export const VITRINE_ESTOQUE_TAG = 'vitrine-estoque';
+export const STOREFRONT_STOCK_TAG = 'vitrine-estoque';
 
 /** Disponível (quantidade menos reservado) que conta como "em estoque". */
 export function availableFromDoc(d: { get(field: string): unknown }): number {
@@ -61,7 +61,7 @@ interface CatalogEntry {
 export async function getAgentCatalog(): Promise<CatalogEntry[]> {
   'use cache';
   cacheLife({ stale: 300, revalidate: 600, expire: 86_400 });
-  cacheTag('products', VITRINE_ESTOQUE_TAG);
+  cacheTag('products', STOREFRONT_STOCK_TAG);
   const [products, invSnap] = await Promise.all([
     getCatalog(),
     adminDb.collection('inventory').select('quantity', 'reserved').get(),

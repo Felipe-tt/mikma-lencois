@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const perfis: Record<string, Record<string, unknown>> = { u1: { name: 'Maria Souza' }, u2: { email: 'b@loja.com' } };
+const profiles: Record<string, Record<string, unknown>> = { u1: { name: 'Maria Souza' }, u2: { email: 'b@loja.com' } };
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {
     collection: () => ({
       doc: (id: string) => ({
         get: async () => {
           if (id === 'falha') throw new Error('offline');
-          return { data: () => perfis[id] };
+          return { data: () => profiles[id] };
         },
       }),
     }),

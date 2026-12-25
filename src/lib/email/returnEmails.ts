@@ -17,7 +17,7 @@ import {
 /** O que mudou na troca e vale um e-mail para o cliente. */
 export type ReturnNotice = 'recebida' | 'aprovada' | 'codigo' | 'coleta' | 'chegou' | 'recusada' | 'concluida';
 
-interface TrocaEmailInput {
+interface ReturnEmailInput {
   kind: ReturnNotice;
   type: 'troca' | 'devolucao';
   orderId: string;
@@ -43,7 +43,7 @@ const dayMonth = (iso: string) =>
     timeZone: TIME_ZONE,
   });
 
-export function buildTrocaEmail({
+export function buildReturnEmail({
   kind,
   type,
   orderId,
@@ -54,7 +54,7 @@ export function buildTrocaEmail({
   coletaUrl,
   motivoRecusa,
   link,
-}: TrocaEmailInput) {
+}: ReturnEmailInput) {
   const id = shortOrderId(orderId);
   const url = link ?? `${BASE_URL}/pedidos/${orderId}/troca`;
   const what = type === 'troca' ? 'troca' : 'devolução';

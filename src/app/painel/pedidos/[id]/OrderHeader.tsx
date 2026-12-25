@@ -1,4 +1,4 @@
-import { formatCurrency, formatQuando as quando } from '@/lib/utils/format';
+import { formatCurrency, formatWhen as quando } from '@/lib/utils/format';
 
 import { STATUS_LABELS, STATUS_BADGE, STEPS } from './orderLabels';
 import type { OrderPageModel } from './orderModel';

@@ -269,11 +269,11 @@ describe('brasiliaIso / nfeConfigFrom', () => {
 });
 
 describe('nota de devolução', () => {
-  const refChave = '42261005338341000195550010000001231123456781';
-  const dev = (items: NfeOrder['items'], valorCents: number, inteira = false) => {
+  const refKey = '42261005338341000195550010000001231123456781';
+  const dev = (items: NfeOrder['items'], amountCents: number, full = false) => {
     const { nfe } = buildReturnNfe(
       base,
-      { items, valorCents, inteira, refChave, returnId: 'r1' },
+      { items, valorCents: amountCents, inteira: full, refChave: refKey, returnId: 'r1' },
       customer,
       config,
       ident,
@@ -282,9 +282,9 @@ describe('nota de devolução', () => {
   };
   it('é de entrada, finalidade devolução, referencia a venda e não tem pagamento', () => {
     const n = dev([base.items[0]], 37980);
-    expect(n.ide).toMatchObject({ tpNF: 0, finNFe: 4, natOp: 'Devolução de venda', NFref: { refNFe: refChave } });
+    expect(n.ide).toMatchObject({ tpNF: 0, finNFe: 4, natOp: 'Devolução de venda', NFref: { refNFe: refKey } });
     expect(n.pag.detPag).toMatchObject({ tPag: '90' });
-    expect(n.infAdic.infCpl).toContain(refChave);
+    expect(n.infAdic.infCpl).toContain(refKey);
   });
   it('CFOP de devolução e CSOSN 900 por padrão', () => {
     const n = dev([base.items[0]], 37980);
@@ -413,14 +413,14 @@ describe('reforma tributária: Simples Nacional sem regime regular (NT 2026.005)
 });
 
 describe('devolução espelha o IBS/CBS da nota da venda', () => {
-  const refChave = '42270305338341000195550010000001231123456781';
+  const refKey = '42270305338341000195550010000001231123456781';
   const rtc: NfeConfig = { ...config, rtcInicio: '2027-03-01', pIBSSN: 0.1, pCBSSN: 3.65 };
   const dhDev = '2027-05-02T10:00:00-03:00';
   const sale = (dhEmi: string) => buildNfe(base, customer, rtc, { ...ident, dhEmi }).nfe;
 
   it('usa CST, cClassTrib e alíquotas da venda, mesmo com a configuração mudada', () => {
-    const espelho = ibsCbsFromInvoice(sale('2027-03-10T10:00:00-03:00'));
-    expect(espelho.get(productCode('p1_queen'))).toEqual({
+    const mirror = ibsCbsFromInvoice(sale('2027-03-10T10:00:00-03:00'));
+    expect(mirror.get(productCode('p1_queen'))).toEqual({
       CST: '000',
       cClassTrib: '000001',
       pIBSSN: 0.1,
@@ -428,7 +428,7 @@ describe('devolução espelha o IBS/CBS da nota da venda', () => {
     });
     const { nfe } = buildReturnNfe(
       base,
-      { items: [base.items[0]], valorCents: 37980, inteira: false, refChave, returnId: 'r1', espelho },
+      { items: [base.items[0]], valorCents: 37980, inteira: false, refChave: refKey, returnId: 'r1', espelho: mirror },
       customer,
       { ...rtc, pIBSSN: 0.2, pCBSSN: 5, rtcClassTrib: '999999' },
       { ...ident, dhEmi: dhDev },
@@ -444,11 +444,11 @@ describe('devolução espelha o IBS/CBS da nota da venda', () => {
   });
 
   it('venda de antes da reforma: devolução sem IBS/CBS (e sem pedir alíquota)', () => {
-    const espelho = ibsCbsFromInvoice(sale('2027-01-10T10:00:00-03:00'));
-    expect(espelho.get(productCode('p1_queen'))).toBeNull();
+    const mirror = ibsCbsFromInvoice(sale('2027-01-10T10:00:00-03:00'));
+    expect(mirror.get(productCode('p1_queen'))).toBeNull();
     const { nfe } = buildReturnNfe(
       base,
-      { items: [base.items[0]], valorCents: 37980, inteira: false, refChave, returnId: 'r1', espelho },
+      { items: [base.items[0]], valorCents: 37980, inteira: false, refChave: refKey, returnId: 'r1', espelho: mirror },
       customer,
       { ...rtc, pIBSSN: null, pCBSSN: null },
       { ...ident, dhEmi: dhDev },

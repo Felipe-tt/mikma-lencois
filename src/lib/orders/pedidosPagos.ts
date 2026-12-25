@@ -2,7 +2,7 @@ import { collection, getDocs, limit, orderBy, query, Timestamp, where } from 'fi
 
 import { db } from '@/lib/firebase/db';
 import { isTest, saleMs, PAID_STATUSES } from '@/lib/orders/relatorio';
-import { diaBr } from '@/lib/utils/format';
+import { dayBr } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 const paid = [...PAID_STATUSES];
@@ -64,5 +64,5 @@ export async function fetchLatestPaid(count = 5): Promise<Order[]> {
  */
 export async function fetchFirstPaymentMonth(): Promise<string | null> {
   const snap = await getDocs(query(collection(db, 'orders'), orderBy('payment.paidAt', 'asc'), limit(1)));
-  return snap.docs[0] ? diaBr(new Date(saleMs(withId(snap.docs[0])))).slice(0, 7) : null;
+  return snap.docs[0] ? dayBr(new Date(saleMs(withId(snap.docs[0])))).slice(0, 7) : null;
 }

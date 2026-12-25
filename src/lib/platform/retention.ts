@@ -354,10 +354,10 @@ export async function runRetention(
   } catch (err) {
     console.error('[retention] anexos de e-mail', err);
   }
-  const trocas = await db.collection('returns').where('createdAt', '<', supportCut).limit(BATCH).get();
-  for (const t of trocas.docs) {
-    const fotos = (t.get('fotos') as unknown[] | undefined) ?? [];
-    await Promise.all(fotos.filter((f): f is string => typeof f === 'string').map(f => files.deletePath(f)));
+  const returns = await db.collection('returns').where('createdAt', '<', supportCut).limit(BATCH).get();
+  for (const t of returns.docs) {
+    const photos = (t.get('fotos') as unknown[] | undefined) ?? [];
+    await Promise.all(photos.filter((f): f is string => typeof f === 'string').map(f => files.deletePath(f)));
     await t.ref.delete();
     // Custo da coleta pela Uber (lib/returns/custosTroca.ts) sai junto.
     await returnCostsRef(t.ref).delete();

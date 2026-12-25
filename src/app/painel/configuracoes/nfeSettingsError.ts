@@ -1,4 +1,4 @@
-import { CATIV_SN, percent } from '@/lib/nfe/config';
+import { SIMPLES_ACTIVITY_CODES, percent } from '@/lib/nfe/config';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
 
 // Campos da NF-e que, errados, cairiam calados no padrão (ou travariam a
@@ -11,8 +11,8 @@ export function nfeSettingsError(s: StoreSettings): string {
   if (t(s.nfeRtcInicio) && !/^\d{4}-\d{2}-\d{2}$/.test(t(s.nfeRtcInicio))) {
     return 'Data de início do IBS e da CBS inválida.';
   }
-  if (t(s.nfeCAtivSN) && !CATIV_SN.includes(t(s.nfeCAtivSN))) {
-    return `Atividade do Simples (cAtivSN) inválida: use ${CATIV_SN.join(', ')}.`;
+  if (t(s.nfeCAtivSN) && !SIMPLES_ACTIVITY_CODES.includes(t(s.nfeCAtivSN))) {
+    return `Atividade do Simples (cAtivSN) inválida: use ${SIMPLES_ACTIVITY_CODES.join(', ')}.`;
   }
   if (t(s.nfeRtcCst) && !/^\d{3}$/.test(t(s.nfeRtcCst))) return 'O CST do IBS e da CBS precisa ter 3 dígitos.';
   if (t(s.nfeRtcClassTrib) && !/^\d{6}$/.test(t(s.nfeRtcClassTrib))) {

@@ -6,7 +6,7 @@ import { SalesSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { IconArrowRight, IconCalendar, IconCard, IconProducts, IconReceipt } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
 import { Thumb } from '@/components/ui/Thumb';
-import { useVendasDoPeriodo } from '@/lib/hooks/useVendasDoPeriodo';
+import { usePeriodSales } from '@/lib/hooks/useVendasDoPeriodo';
 import { saleMs, salesSummary, type SalesSummary } from '@/lib/orders/relatorio';
 import {
   shiftPeriod,
@@ -21,7 +21,7 @@ import {
   type Period,
 } from '@/lib/orders/vendasPeriodo';
 import { plural } from '@/lib/shared/plural';
-import { diaBr, formatCurrency } from '@/lib/utils/format';
+import { dayBr, formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 import { YearChart } from './GraficoDoAno';
@@ -57,7 +57,7 @@ interface Props {
 export function SalesPanel({ aoVivo, dia, hoje }: Props) {
   const currentMonth = dia.slice(0, 7);
   const currentYear = dia.slice(0, 4);
-  const v = useVendasDoPeriodo(aoVivo, currentMonth);
+  const v = usePeriodSales(aoVivo, currentMonth);
 
   // De que lado o período novo entra: o anterior vem da esquerda.
   const [direction, setDirection] = useState({ periodo: v.dados?.periodo, lado: 0 });
@@ -453,7 +453,7 @@ function Highlights({ pedidos, fatias, resumo, periodo, ehAtual, ultima, dia, an
                 <span className="block text-[14px] text-mid">A última venda</span>
                 <span className="block text-[16px] font-semibold text-ink">
                   {capitalize(howLongAgo(daysSinceLast))}
-                  {daysSinceLast > 1 ? `, em ${dayInWords(diaBr(new Date(saleMs(ultima))), false)}` : ''}
+                  {daysSinceLast > 1 ? `, em ${dayInWords(dayBr(new Date(saleMs(ultima))), false)}` : ''}
                 </span>
                 <span className="block truncate text-[15px] text-mid">
                   {ultima.items[0]?.productName}

@@ -1,5 +1,5 @@
 import { IconClock, IconChevronDown } from '@/components/ui/Icon';
-import { formatQuando as quando } from '@/lib/utils/format';
+import { formatWhen as quando } from '@/lib/utils/format';
 
 import { TIMELINE_ICON_COMP, TIMELINE_TONE, TIMELINE_TONE_MUTED, timelineLabel, ARROW } from './orderLabels';
 import type { OrderPageModel } from './orderModel';

@@ -67,9 +67,9 @@ export function suggestProductName(params: {
 
   if (category === 'Jogos de cama') {
     if (!sizeLabel) return '';
-    const pecas = 1 + (fronhaCount && fronhaCount > 0 ? fronhaCount : 2);
+    const pieceCount = 1 + (fronhaCount && fronhaCount > 0 ? fronhaCount : 2);
     // "Jogo Casal Padrão 3 Peças": o nome que a loja já usa nos anúncios.
-    return `Jogo ${sizeLabel} ${pecas} Peças`;
+    return `Jogo ${sizeLabel} ${pieceCount} Peças`;
   }
 
   const prefix = CATEGORY_PREFIX[category];
@@ -90,15 +90,15 @@ export function suggestProductDescription(params: {
 }): string {
   const { category, size, fronhaCount, colorName } = params;
   const sizeLabel = size && size !== 'unico' ? SIZE_LABEL[size] : undefined;
-  const cor = colorName ? ` na cor ${colorName.toLowerCase()}` : '';
+  const colorText = colorName ? ` na cor ${colorName.toLowerCase()}` : '';
   const lines: string[] = [];
   if (category === 'Jogos de cama') {
     const f = fronhaCount && fronhaCount > 0 ? fronhaCount : 2;
-    lines.push(`Jogo de cama${sizeLabel ? ` ${sizeLabel.toLowerCase()}` : ''} em malha 100% algodão${cor}.`);
+    lines.push(`Jogo de cama${sizeLabel ? ` ${sizeLabel.toLowerCase()}` : ''} em malha 100% algodão${colorText}.`);
     lines.push(`Vem com ${1 + f} peças: 1 lençol e ${f} ${f === 1 ? 'fronha' : 'fronhas'}.`);
   } else {
     const prefix = CATEGORY_PREFIX[category] ?? 'Peça';
-    lines.push(`${prefix}${sizeLabel ? ` ${sizeLabel.toLowerCase()}` : ''} em malha 100% algodão${cor}.`);
+    lines.push(`${prefix}${sizeLabel ? ` ${sizeLabel.toLowerCase()}` : ''} em malha 100% algodão${colorText}.`);
   }
   lines.push('Tecido macio, gostoso para o dia a dia.');
   return lines.join('\n');

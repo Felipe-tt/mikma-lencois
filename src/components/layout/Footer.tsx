@@ -7,7 +7,7 @@ import { CurrentYear } from '@/components/layout/CurrentYear';
 import { FooterByRoute } from '@/components/layout/FooterByRoute';
 import { FooterTrust } from '@/components/layout/FooterTrust';
 import { OpenNowStatus } from '@/components/layout/OpenNowStatus';
-import { MARCA_AVISO } from '@/lib/content/legal';
+import { TRADEMARK_NOTICE } from '@/lib/content/legal';
 import type { GoogleRating } from '@/lib/content/types';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { displayPhone } from '@/lib/shared/masks';
@@ -307,7 +307,7 @@ export function Footer({
               © <CurrentYear /> {storeName}
               {legal} · Todos os direitos reservados
             </p>
-            <p>{MARCA_AVISO}</p>
+            <p>{TRADEMARK_NOTICE}</p>
             {address && <p>{address}</p>}
           </div>
           <div className="flex items-center gap-4">

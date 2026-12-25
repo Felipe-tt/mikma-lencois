@@ -206,28 +206,28 @@ function nextNfeRecord(
 ): NfeRecord {
   // Número já usado por outra nota (539) não volta: pega o próximo.
   const reuse = prev?.status === 'erro' && !prev.numeroUsado;
-  let numero = reuse ? prev.numero : undefined;
+  let number = reuse ? prev.numero : undefined;
   let serie = reuse ? prev.serie : undefined;
-  if (!numero || !serie) {
+  if (!number || !serie) {
     const c = (counter.get(env) as { serie?: number; proximo?: number } | undefined) ?? {};
     serie = config.serie;
     const floor = env === 'homologacao' ? 1 : config.proximoNumero;
-    numero = c.serie === serie ? Math.max(c.proximo ?? 1, floor) : floor;
-    tx.set(counterRef(), { [env]: { serie, proximo: numero + 1 } }, { merge: true });
+    number = c.serie === serie ? Math.max(c.proximo ?? 1, floor) : floor;
+    tx.set(counterRef(), { [env]: { serie, proximo: number + 1 } }, { merge: true });
   }
   const dhEmi = brasiliaIso(new Date());
-  const cNF = randomCNF(numero);
+  const cNF = randomCNF(number);
   const now = new Date().toISOString();
   return {
     environment: env,
     status: 'processando',
     attempt: (prev?.attempt ?? 0) + 1,
-    numero,
+    numero: number,
     serie,
     cNF,
     dhEmi,
     cMunDest,
-    chave: buildAccessKey(config.ufEmitente, dhEmi, config.cnpj, serie, numero, cNF),
+    chave: buildAccessKey(config.ufEmitente, dhEmi, config.cnpj, serie, number, cNF),
     requestedAt: now,
     updatedAt: now,
     mensagem: null,
@@ -322,13 +322,13 @@ async function transmit(
       await notify(orderId, env, `uso denegado pela SEFAZ (${result.motivo.slice(0, 200)})`);
       return 'denegada';
     case 'rejeitada': {
-      const mensagem = `Rejeitada pela SEFAZ${result.cStat === '?' ? '' : ` (${result.cStat})`}: ${result.motivo}`;
+      const message = `Rejeitada pela SEFAZ${result.cStat === '?' ? '' : ` (${result.cStat})`}: ${result.motivo}`;
       // Só a nota de venda volta sozinha (o cron lê a fila dos pedidos).
       if (result.passageira && slot === nfeField(env)) {
-        return transientFailure(orderId, env, rec.retentativas ?? 0, mensagem);
+        return transientFailure(orderId, env, rec.retentativas ?? 0, message);
       }
-      await writeRecord(orderId, env, { status: 'erro', mensagem, passageira: undefined }, slot);
-      await notify(orderId, env, mensagem);
+      await writeRecord(orderId, env, { status: 'erro', mensagem: message, passageira: undefined }, slot);
+      await notify(orderId, env, message);
       return 'erro';
     }
   }
@@ -411,11 +411,11 @@ async function adoptOrRetryUsedNumber(
     );
     return reconcile(orderId, env, adopted, cert, config, false, slot);
   }
-  const mensagem =
+  const message =
     `O número ${rec.numero} da série ${rec.serie} já é de outra nota na SEFAZ${otherKey ? ` (chave ${otherKey})` : ''}. ` +
     'Emita de novo para usar um número novo e confira a série e o próximo número em Configurações > Nota fiscal.';
-  await writeRecord(orderId, env, { status: 'erro', numeroUsado: true, mensagem }, slot);
-  await notify(orderId, env, mensagem);
+  await writeRecord(orderId, env, { status: 'erro', numeroUsado: true, mensagem: message }, slot);
+  await notify(orderId, env, message);
   return 'erro';
 }
 
@@ -484,7 +484,7 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
   const { cert, config, vencido } = await loadContext();
   if (!cert) throw new NfeError(NO_CERT);
   const field = nfeField(env);
-  const homologacao = env === 'homologacao';
+  const isHomologation = env === 'homologacao';
 
   const snap = await orderRef(orderId).get();
   if (!snap.exists) throw new NfeError('Pedido não encontrado', 404);
@@ -502,7 +502,7 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
   // Antes de gastar um número: dados completos e município do cliente.
   const customer = await loadCustomer(order);
   const nfeOrder = { id: orderId, ...order } as NfeOrder;
-  const problems = nfeProblems(nfeOrder, customer, config, homologacao);
+  const problems = nfeProblems(nfeOrder, customer, config, isHomologation);
   const municipality = problems.length === 0 ? await destinationMunicipality(current, order.address, config) : null;
   const cMunDest = municipality && 'ibge' in municipality ? municipality.ibge : null;
   const failure = municipality && 'falha' in municipality ? municipality.falha : null;
@@ -517,7 +517,7 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
     problems.push('o CEP do cliente não foi encontrado ou não é do estado informado (corrija o endereço)');
   }
   if (problems.length > 0 || transient) {
-    const mensagem = !transient
+    const message = !transient
       ? `Faltam dados: ${problems.join('; ')}`
       : shouldRetry
         ? 'A consulta do município pelo CEP do cliente falhou agora. O sistema tenta de novo sozinho.'
@@ -542,7 +542,7 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
           attempt: prev?.attempt ?? 0,
           requestedAt: prev?.requestedAt ?? now,
           updatedAt: now,
-          mensagem,
+          mensagem: message,
           ...(st === 'pendente_dados' && transient ? { retentativas: attempts } : {}),
           ...(queued ? { passageira: true } : {}),
         },
@@ -553,7 +553,7 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
     if (status === 'processando') return syncNfe(orderId, env);
     if (status === 'retentar') return 'pendente_dados';
     if (status !== 'erro' && status !== 'pendente_dados') return status;
-    await notify(orderId, env, mensagem);
+    await notify(orderId, env, message);
     return status;
   }
 
@@ -580,17 +580,17 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
       serie: rec.serie!,
       cNF: rec.cNF!,
       dhEmi: rec.dhEmi!,
-      homologacao,
+      homologacao: isHomologation,
       cMunDest: rec.cMunDest!,
     }).nfe;
   } catch (err) {
     // O número já foi reservado: fica como erro e a próxima tentativa o reusa.
-    const mensagem =
+    const message =
       err instanceof NfeDataError
         ? `Faltam dados: ${err.problems.join('; ')}`
         : `Falha ao montar a nota: ${(err as Error).message}`;
-    await writeRecord(orderId, env, { status: 'erro', mensagem });
-    await notify(orderId, env, mensagem);
+    await writeRecord(orderId, env, { status: 'erro', mensagem: message });
+    await notify(orderId, env, message);
     return 'erro';
   }
   await docsRef(orderId, rec.chave!).set({ environment: env, nfe: JSON.stringify(nfe), createdAt: rec.requestedAt });
@@ -912,7 +912,7 @@ export async function issueReturnNfe(
 ): Promise<NfeStatus> {
   const { cert, config, vencido } = await loadContext();
   if (!cert) throw new NfeError(NO_CERT);
-  const homologacao = env === 'homologacao';
+  const isHomologation = env === 'homologacao';
   const slot = nfeDevSlot(env, key);
   const snap = await orderRef(orderId).get();
   if (!snap.exists) throw new NfeError('Pedido não encontrado', 404);
@@ -922,13 +922,13 @@ export async function issueReturnNfe(
   // key = id da troca/devolução, ou "cancelamento" (pedido cancelado depois
   // do prazo de 24h para cancelar a nota: devolve tudo).
   let items: NfeOrderItem[];
-  let valorCents: number;
+  let amountCents: number;
   if (key === 'cancelamento') {
     if (order.status !== 'cancelled') {
       throw new NfeError('Só pedido cancelado tem nota de devolução do pedido inteiro.');
     }
     items = sold;
-    valorCents = order.totalCents as number;
+    amountCents = order.totalCents as number;
   } else {
     const devSnap = await adminDb.collection('returns').doc(key).get();
     const dev = devSnap.data() as
@@ -950,13 +950,13 @@ export async function issueReturnNfe(
     // saíram na nota da venda, já com o desconto, não o preço cheio. Voltou
     // tudo: o frete da venda entra na nota (buildReturnNfe), então entra
     // no valor; senão ele virava desconto e a nota ficava com vDesc a mais.
-    valorCents =
+    amountCents =
       dev.type === 'devolucao' && (dev.refundCents ?? dev.estorno?.cents)
         ? (dev.refundCents ?? dev.estorno!.cents!)
         : soldAmount({ id: orderId, ...order } as NfeOrder, items) +
           (returnsEverything(sold, items) ? Math.max(0, (order.shippingCents as number | undefined) ?? 0) : 0);
   }
-  const inteira = returnsEverything(sold, items);
+  const full = returnsEverything(sold, items);
 
   const sale = order[nfeField(env)] as NfeRecord | undefined;
   if (sale?.status !== 'autorizada' || !sale.chave) {
@@ -1006,7 +1006,7 @@ export async function issueReturnNfe(
     );
   }
   const cMunDest = municipality.ibge;
-  const espelho = await saleMirror(orderId, sale, config);
+  const mirror = await saleMirror(orderId, sale, config);
 
   const rec = await adminDb.runTransaction(async (tx): Promise<NfeRecord | NfeStatus> => {
     const [fresh, counter] = await Promise.all([tx.get(orderRef(orderId)), tx.get(counterRef())]);
@@ -1022,7 +1022,7 @@ export async function issueReturnNfe(
   try {
     nfe = buildReturnNfe(
       nfeOrder,
-      { items, valorCents, inteira, refChave: sale.chave, returnId: key, espelho },
+      { items, valorCents: amountCents, inteira: full, refChave: sale.chave, returnId: key, espelho: mirror },
       customer,
       config,
       {
@@ -1030,7 +1030,7 @@ export async function issueReturnNfe(
         serie: rec.serie!,
         cNF: rec.cNF!,
         dhEmi: rec.dhEmi!,
-        homologacao,
+        homologacao: isHomologation,
         cMunDest: rec.cMunDest!,
       },
     ).nfe;

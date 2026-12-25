@@ -23,8 +23,8 @@ describe('preço da loja física no interno', () => {
       price: 1100,
       storePrice: 2000,
     });
-    const semPreco: { id: string; price: number; storePrice?: number } = { id: 'a', price: 1100 };
-    expect(withStorePrice(semPreco, null)).toEqual({ id: 'a', price: 1100 });
+    const noPrice: { id: string; price: number; storePrice?: number } = { id: 'a', price: 1100 };
+    expect(withStorePrice(noPrice, null)).toEqual({ id: 'a', price: 1100 });
     expect(withStorePrice({ id: 'a', price: 1100, storePrice: 0 }, null)).toEqual({ id: 'a', price: 1100 });
   });
 });

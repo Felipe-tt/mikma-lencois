@@ -10,7 +10,7 @@ import { CPF_LOCKED_MESSAGE, hasEverPaidOrder } from '@/lib/orders/cpfLock';
 import { readJson } from '@/lib/platform/body';
 import { piiPatch, readPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
-import { esperarRespostaMinima } from '@/lib/platform/respostaMinima';
+import { waitMinimumResponse } from '@/lib/platform/respostaMinima';
 import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/platform/security';
 import { onlyDigits } from '@/lib/shared/masks';
 import { validateCpf, validatePhone } from '@/lib/validation/signup';
@@ -114,7 +114,7 @@ export async function PUT(req: NextRequest) {
       }
       started = Date.now();
       if (await cpfInOtherAccount(values.cpf, uid)) {
-        await esperarRespostaMinima(started, CPF_CHANGE_MIN_MS);
+        await waitMinimumResponse(started, CPF_CHANGE_MIN_MS);
         // Sem e-mail nem nada da outra conta.
         return NextResponse.json(
           { error: CPF_IN_OTHER_ACCOUNT, field: 'cpf', code: CPF_IN_OTHER_ACCOUNT_CODE },
@@ -125,6 +125,6 @@ export async function PUT(req: NextRequest) {
   }
 
   await mergeUserProfile(uid, piiPatch(values));
-  if (started !== null) await esperarRespostaMinima(started, CPF_CHANGE_MIN_MS);
+  if (started !== null) await waitMinimumResponse(started, CPF_CHANGE_MIN_MS);
   return NextResponse.json({ ok: true });
 }

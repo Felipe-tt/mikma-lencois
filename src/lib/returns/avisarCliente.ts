@@ -2,7 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { buildTrocaEmail, type ReturnNotice } from '@/lib/email/returnEmails';
+import { buildReturnEmail, type ReturnNotice } from '@/lib/email/returnEmails';
 import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { getSettings } from '@/lib/settings/settings';
@@ -64,7 +64,7 @@ export async function notifyCustomer(
             .join(', ')
         : undefined;
     }
-    const mail = buildTrocaEmail({
+    const mail = buildReturnEmail({
       kind,
       type: d.type,
       orderId: d.orderId,

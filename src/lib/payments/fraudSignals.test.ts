@@ -169,9 +169,9 @@ describe('assessRisk', () => {
 
   it('cartões recusados: só a partir de 3, e 5+ pesa mais', () => {
     expect(assessRisk(order(), ctx({ cardDeclines24h: 2 })).signals).toHaveLength(0);
-    const tres = assessRisk(order(), ctx({ cardDeclines24h: 3 })).score;
-    const cinco = assessRisk(order(), ctx({ cardDeclines24h: 5 })).score;
-    expect(cinco).toBeGreaterThan(tres);
+    const three = assessRisk(order(), ctx({ cardDeclines24h: 3 })).score;
+    const five = assessRisk(order(), ctx({ cardDeclines24h: 5 })).score;
+    expect(five).toBeGreaterThan(three);
   });
 
   it('reconhece e-mail temporário sem pegar provedor comum', () => {

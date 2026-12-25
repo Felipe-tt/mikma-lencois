@@ -7,10 +7,10 @@
  * por exemplo), e o log do Actions é público: sequências longas de números
  * e e-mails saem mascarados.
  */
-export function logErroPagamento(onde: string, status: number, detalhe: string): void {
-  const limpo = String(detalhe ?? '')
+export function logPaymentError(where: string, status: number, detail: string): void {
+  const clean = String(detail ?? '')
     .replace(/[^\s@]+@[^\s@]+/g, '[e-mail]')
     .replace(/\d[\d.\-/]{4,}\d/g, '[número]')
     .slice(0, 300);
-  console.error(`[${onde}] pagamento recusado`, status, limpo);
+  console.error(`[${where}] pagamento recusado`, status, clean);
 }

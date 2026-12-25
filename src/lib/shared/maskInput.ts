@@ -86,7 +86,7 @@ export function maskInput(e: ChangeEvent<HTMLInputElement>, prev: string, mask: 
 export function formatKeepingCaret(
   el: HTMLInputElement,
   format: (raw: string) => string,
-  conta: (ch: string) => boolean,
+  counts: (ch: string) => boolean,
   opts: { prev?: string; inputType?: string } = {},
 ): string {
   let raw = el.value;
@@ -94,7 +94,7 @@ export function formatKeepingCaret(
   let next = format(raw);
   if (opts.inputType === 'deleteContentBackward' && opts.prev !== undefined && next === opts.prev && caret > 0) {
     let i = caret - 1;
-    while (i >= 0 && !conta(raw[i])) i--;
+    while (i >= 0 && !counts(raw[i])) i--;
     if (i >= 0) {
       raw = raw.slice(0, i) + raw.slice(i + 1);
       caret = i;
@@ -106,10 +106,10 @@ export function formatKeepingCaret(
     el.value = next;
     return next;
   }
-  let antes = 0;
-  for (let i = 0; i < caret; i++) if (conta(raw[i])) antes++;
+  let countBefore = 0;
+  for (let i = 0; i < caret; i++) if (counts(raw[i])) countBefore++;
   let pos = 0;
-  for (let seen = 0; pos < next.length && seen < antes; pos++) if (conta(next[pos])) seen++;
+  for (let seen = 0; pos < next.length && seen < countBefore; pos++) if (counts(next[pos])) seen++;
   el.value = next;
   try {
     el.setSelectionRange(pos, pos);

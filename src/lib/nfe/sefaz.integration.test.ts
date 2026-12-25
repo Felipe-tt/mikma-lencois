@@ -260,13 +260,13 @@ describe('nfewizard-io com SEFAZ simulada', () => {
   }, 60_000);
 
   it('cancelamento: evento 110111 assinado', async () => {
-    const chave = '42261029966649000143550010000000071876543210';
+    const accessKey = '42261029966649000143550010000000071876543210';
     reply = body =>
       soap(
         `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4"><retEnvEvento versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe"><idLote>1</idLote><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>128</cStat><xMotivo>Lote de Evento Processado</xMotivo><retEvento versao="1.00"><infEvento><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>135</cStat><xMotivo>Evento registrado e vinculado a NF-e</xMotivo><chNFe>${accessKeyOf(body)}</chNFe><tpEvento>110111</tpEvento><nSeqEvento>1</nSeqEvento><dhRegEvento>2026-10-27T13:00:00-03:00</dhRegEvento><nProt>342260000088888</nProt></infEvento></retEvento></retEnvEvento></nfeResultMsg>`,
       );
     const r = await cancel('homologacao', cert, 'SC', CNPJ, {
-      chave,
+      chave: accessKey,
       nProt: '342260000099999',
       justificativa: 'Venda cancelada a pedido do cliente',
       dhEvento: '2026-10-27T13:00:00-03:00',
@@ -279,13 +279,13 @@ describe('nfewizard-io com SEFAZ simulada', () => {
   }, 60_000);
 
   it('cancelamento: evento recusado sem "Rejeição" no texto não conta como cancelado; 155 conta', async () => {
-    const chave = '42261029966649000143550010000000071876543210';
+    const accessKey = '42261029966649000143550010000000071876543210';
     const eventResponse = (cStat: string, reason: string) => (body: string) =>
       soap(
         `<nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4"><retEnvEvento versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe"><idLote>1</idLote><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>128</cStat><xMotivo>Lote de Evento Processado</xMotivo><retEvento versao="1.00"><infEvento><tpAmb>2</tpAmb><verAplic>SVRS</verAplic><cOrgao>42</cOrgao><cStat>${cStat}</cStat><xMotivo>${reason}</xMotivo><chNFe>${accessKeyOf(body)}</chNFe><tpEvento>110111</tpEvento><nSeqEvento>1</nSeqEvento></infEvento></retEvento></retEnvEvento></nfeResultMsg>`,
       );
     const args = {
-      chave,
+      chave: accessKey,
       nProt: '342260000099999',
       justificativa: 'Venda cancelada a pedido do cliente',
       dhEvento: '2026-10-27T13:00:00-03:00',

@@ -7,7 +7,7 @@ import { SizeMeasures, lineForSize } from '@/components/product/SizeMeasures';
 import { IconX } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 import { MAX_SHARED_QTY } from '@/lib/cart/constants';
-import { getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import { getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
 import { FABRIC_LABEL, SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import type { PackageLine } from '@/lib/shipping/packageContents';
@@ -215,7 +215,7 @@ export function ProductSheet({
                   options={pillowcaseOptions}
                   value={swapSku}
                   onChange={setSwapSku}
-                  fronhaCount={getFronhaCount(size)}
+                  fronhaCount={getPillowcaseCount(size)}
                   defaultImage={images[0]}
                 />
               )}

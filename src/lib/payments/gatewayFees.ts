@@ -26,14 +26,14 @@ export type GatewayFeeSettings = {
 } & Record<CardPctKey, number>;
 
 /** Prazo de 30 dias (sem antecipação), em %. */
-const CARD_PCT_30_DIAS = [3.5, 5, 5.99, 6.99, 7.98, 8.98, 10.47, 11.47, 12.46, 13.46, 14.45, 15.45];
+const CARD_PCT_30_DAYS = [3.5, 5, 5.99, 6.99, 7.98, 8.98, 10.47, 11.47, 12.46, 13.46, 14.45, 15.45];
 
 export const GATEWAY_FEE_DEFAULTS: GatewayFeeSettings = {
   abacateFeePixCents: 80,
   abacateFeePixInPrice: true,
   abacateFeeCardFixedCents: 60,
   abacateFeeCardToCustomer: true,
-  ...(Object.fromEntries(CARD_FEE_INSTALLMENTS.map(n => [cardPctKey(n), CARD_PCT_30_DIAS[n - 1]])) as Record<
+  ...(Object.fromEntries(CARD_FEE_INSTALLMENTS.map(n => [cardPctKey(n), CARD_PCT_30_DAYS[n - 1]])) as Record<
     CardPctKey,
     number
   >),

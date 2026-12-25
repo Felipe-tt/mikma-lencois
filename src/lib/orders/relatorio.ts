@@ -1,5 +1,5 @@
 import { refundedCents } from '@/lib/orders/refunded';
-import { inicioDoDiaBr, inicioDoMesBr, TIME_ZONE } from '@/lib/utils/format';
+import { dayStartBr, monthStartBr, TIME_ZONE } from '@/lib/utils/format';
 
 /**
  * Contas dos Relatórios e do Início, num lugar só e testadas.
@@ -173,7 +173,7 @@ export function csvCell(v: string): string {
  * metade e um celular fora do fuso cortava em outra hora.
  */
 export function periodStartBr(days: number, now: Date = new Date()): string {
-  return inicioDoDiaBr(new Date(now.getTime() - (days - 1) * 86_400_000));
+  return dayStartBr(new Date(now.getTime() - (days - 1) * 86_400_000));
 }
 
 export type ReportPeriod = 'mes' | 'mesPassado' | '7d' | '30d' | '90d';
@@ -186,10 +186,10 @@ const DAYS: Record<string, number> = { '7d': 7, '30d': 30, '90d': 90 };
  * dia 1 deste mês (`fim` exclusivo). Os outros são os últimos N dias.
  */
 export function periodRangeBr(period: ReportPeriod, now: Date = new Date()): { inicio: string; fim?: string } {
-  if (period === 'mes') return { inicio: inicioDoMesBr(now) };
+  if (period === 'mes') return { inicio: monthStartBr(now) };
   if (period === 'mesPassado') {
-    const end = inicioDoMesBr(now);
-    return { inicio: inicioDoMesBr(new Date(Date.parse(end) - 86_400_000)), fim: end };
+    const end = monthStartBr(now);
+    return { inicio: monthStartBr(new Date(Date.parse(end) - 86_400_000)), fim: end };
   }
   return { inicio: periodStartBr(DAYS[period], now) };
 }
@@ -210,8 +210,8 @@ export function salesTodayAndMonth<T extends ReportOrder & { createdAt?: unknown
   paid: T[],
   now: Date = new Date(),
 ): { hoje: SalesSummary; mes: SalesSummary } {
-  const monthStart = Date.parse(inicioDoMesBr(now));
-  const dayStart = Date.parse(inicioDoDiaBr(now));
+  const monthStart = Date.parse(monthStartBr(now));
+  const dayStart = Date.parse(dayStartBr(now));
   const ofMonth = paid.filter(o => saleMs(o) >= monthStart);
   return { mes: salesSummary(ofMonth), hoje: salesSummary(ofMonth.filter(o => saleMs(o) >= dayStart)) };
 }

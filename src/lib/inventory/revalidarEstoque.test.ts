@@ -17,7 +17,7 @@ vi.mock('@/lib/catalog/agentCatalog', () => ({
   availableFromDoc: (d: { get(f: string): unknown }) =>
     ((d.get('quantity') as number) ?? 0) - ((d.get('reserved') as number) ?? 0),
   isInStock: (n: number) => n >= 1,
-  VITRINE_ESTOQUE_TAG: 'vitrine-estoque',
+  STOREFRONT_STOCK_TAG: 'vitrine-estoque',
 }));
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {

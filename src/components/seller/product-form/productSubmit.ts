@@ -18,7 +18,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { productInternalPath } from '@/lib/catalog/productInternal';
 import { FABRICS } from '@/lib/catalog/productOptions';
 import { sitePriceCents } from '@/lib/catalog/sitePrice';
-import { variacoesRemovidas, type EstoqueVariacao } from '@/lib/catalog/variacoesRemovidas';
+import { removedVariants, type VariantStock } from '@/lib/catalog/variacoesRemovidas';
 import { db } from '@/lib/firebase/db';
 import { callApi } from '@/lib/platform/callApi';
 import { vibrate } from '@/lib/shared/haptics';
@@ -124,7 +124,7 @@ export function useProductSubmit({
     let removedNow: string[] = [];
     if (isEdit) {
       const productId = initial!.id!;
-      const stockNow: Record<string, EstoqueVariacao> = {};
+      const stockNow: Record<string, VariantStock> = {};
       try {
         (await getDocs(query(collection(db, 'inventory'), where('productId', '==', productId)))).forEach(d => {
           stockNow[d.id] = { quantity: d.data().quantity ?? 0, reserved: d.data().reserved ?? 0 };
@@ -139,7 +139,7 @@ export function useProductSubmit({
         return;
       }
       savedSkus = new Set(Object.keys(stockNow));
-      const current = variacoesRemovidas(
+      const current = removedVariants(
         productId,
         stockNow,
         rows.map(r => variantIdFor(size, r.fabric)),

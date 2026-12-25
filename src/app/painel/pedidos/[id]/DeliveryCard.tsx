@@ -4,7 +4,7 @@ import { IconTruck, IconBox } from '@/components/ui/Icon';
 import { InfoRow } from '@/components/ui/InfoRow';
 import { SwapText } from '@/components/ui/SwapText';
 import { carrierNameVendor, trackingUrl, isCorreios } from '@/lib/shipping/carriers';
-import { formatQuando as quando } from '@/lib/utils/format';
+import { formatWhen as quando } from '@/lib/utils/format';
 
 import { formatDateTime } from './orderLabels';
 import type { OrderPageModel } from './orderModel';

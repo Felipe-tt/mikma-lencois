@@ -53,9 +53,9 @@ describe('cartão com a taxa por cima', () => {
       cardFee: fee,
     });
     expect(total).toBe(20788); // (20000 + 60) / 0,965 = 20787,56, arredonda para cima
-    const liquido = total - (total * fee.rate + fee.fixedCents);
-    expect(liquido).toBeGreaterThanOrEqual(base);
-    expect(liquido - base).toBeLessThan(1);
+    const net = total - (total * fee.rate + fee.fixedCents);
+    expect(net).toBeGreaterThanOrEqual(base);
+    expect(net - base).toBeLessThan(1);
   });
 
   it('a parcela "sem juros" do produto bate com o checkout', () => {

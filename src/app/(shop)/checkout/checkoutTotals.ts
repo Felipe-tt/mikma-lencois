@@ -3,7 +3,7 @@ import {
   computePixDiscountCents,
   computeCardTotalCents,
   cardInstallmentTotalCents,
-  semJurosParcelas,
+  noInterestInstallments,
   maxInstallments,
   effectiveMonthlyRate,
   annualRate,
@@ -74,7 +74,7 @@ export function useCheckoutTotals({
       ? pixThresholdCents - subtotal
       : 0;
   // Até 3x o total é o mesmo (sem juros); de 4x, a diferença é juros.
-  const noFeeInstall = semJurosParcelas(cardArgs);
+  const noFeeInstall = noInterestInstallments(cardArgs);
   const noInterestTotal = cardTotalFor(noFeeInstall);
   const interestFor = (n: number) => cardTotalFor(n) - noInterestTotal;
   // Resumo: taxa do cartão (igual de 1x a 3x) e, de 4x, os juros.

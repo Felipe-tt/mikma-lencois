@@ -23,7 +23,7 @@ import { Toast } from '@/components/ui/Toast';
 import { db } from '@/lib/firebase/db';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
 import { callApi } from '@/lib/platform/callApi';
-import { diaBr, formatCurrency, formatQuando } from '@/lib/utils/format';
+import { dayBr, formatCurrency, formatWhen } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 const STATUS_LABEL: Record<string, string> = {
@@ -408,7 +408,7 @@ export default function PanelOrders() {
       typeof d === 'object' && 'seconds' in (d as object)
         ? new Date((d as { seconds: number }).seconds * 1000)
         : new Date(d as string);
-    return !Number.isNaN(date.getTime()) && diaBr(date) === diaBr(new Date());
+    return !Number.isNaN(date.getTime()) && dayBr(date) === dayBr(new Date());
   }).length;
 
   if (loading) return <OrdersSkeleton />;
@@ -603,7 +603,7 @@ export default function PanelOrders() {
                     a data, o pagamento e a cidade se misturavam ao quebrar a linha. */}
                   <p className="text-[15px] text-mid sm:text-[14px]">
                     {[
-                      formatQuando(order.createdAt),
+                      formatWhen(order.createdAt),
                       paymentLabel(order),
                       carrierLabel(order.delivery?.carrier),
                       order.address?.city ? `${order.address.city}, ${order.address.state}` : '',

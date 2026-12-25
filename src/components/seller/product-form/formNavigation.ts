@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 
 import { sampleDominantColor } from '@/lib/catalog/colorNames';
 import { CATEGORIES, FABRICS, type Size } from '@/lib/catalog/productOptions';
-import { variacoesRemovidas } from '@/lib/catalog/variacoesRemovidas';
+import { removedVariants } from '@/lib/catalog/variacoesRemovidas';
 import { vibrate } from '@/lib/shared/haptics';
 import { parseBRL, centsToInput } from '@/lib/shared/parseBRL';
 import type { Product } from '@/types';
@@ -174,7 +174,7 @@ export function useFormNavigation({
 
   // Só pro aviso na tela; o salvamento confere de novo com o estoque atual.
   const orphanedWithStock = isEdit
-    ? variacoesRemovidas(
+    ? removedVariants(
         initial!.id!,
         existingSkus,
         rows.map(r => variantIdFor(size, r.fabric)),

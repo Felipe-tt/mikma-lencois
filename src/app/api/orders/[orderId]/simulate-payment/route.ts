@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { getOrderSnap } from '@/lib/orders/repository.server';
-import { logErroPagamento } from '@/lib/payments/erroPagamento';
+import { logPaymentError } from '@/lib/payments/erroPagamento';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 
@@ -78,12 +78,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       signal: AbortSignal.timeout(10000),
     });
   } catch (err) {
-    logErroPagamento('simulate-payment', 0, err instanceof Error ? err.message : String(err));
+    logPaymentError('simulate-payment', 0, err instanceof Error ? err.message : String(err));
     return failed;
   }
 
   if (!res.ok) {
-    logErroPagamento('simulate-payment', res.status, await res.text().catch(() => ''));
+    logPaymentError('simulate-payment', res.status, await res.text().catch(() => ''));
     return failed;
   }
 

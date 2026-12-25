@@ -1,5 +1,5 @@
 import { isSale, saleMs, salesSummary, type ReportOrder } from '@/lib/orders/relatorio';
-import { diaBr } from '@/lib/utils/format';
+import { dayBr } from '@/lib/utils/format';
 
 /**
  * Vendas do Início por período: um mês ("2026-12") ou um ano ("2026"), no
@@ -33,11 +33,11 @@ export const isYearPeriod = (p: Period) => p.length === 4;
 const DAY_MS = 86_400_000;
 
 /** Dia (AAAA-MM-DD) ou mês (AAAA-MM) de Brasília em que o pedido foi pago. */
-const saleSlice = (o: OrderWithItems, yearly: boolean) => diaBr(new Date(saleMs(o))).slice(0, yearly ? 7 : 10);
+const saleSlice = (o: OrderWithItems, yearly: boolean) => dayBr(new Date(saleMs(o))).slice(0, yearly ? 7 : 10);
 
 /** Mês (ou ano) de hoje em Brasília. */
 export function currentPeriod(now: Date, yearly = false): Period {
-  return diaBr(now).slice(0, yearly ? 4 : 7);
+  return dayBr(now).slice(0, yearly ? 4 : 7);
 }
 
 /** Desloca o período em `n` meses (ou anos, se for um ano). */
@@ -134,5 +134,5 @@ export function latestSale<T extends OrderWithItems>(orders: T[]): T | null {
 
 /** Dias corridos entre duas datas no calendário de Brasília. */
 export function daysBetween(before: Date, after: Date): number {
-  return Math.round((Date.parse(diaBr(after)) - Date.parse(diaBr(before))) / DAY_MS);
+  return Math.round((Date.parse(dayBr(after)) - Date.parse(dayBr(before))) / DAY_MS);
 }

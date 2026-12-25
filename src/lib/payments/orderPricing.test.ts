@@ -5,8 +5,8 @@ import { cardFeeFor } from './gatewayFees';
 import {
   computeProductsCents,
   cardInstallmentTotalCents,
-  semJurosParcelas,
-  SEM_JUROS_PARCELAS,
+  noInterestInstallments,
+  NO_INTEREST_INSTALLMENTS,
   cardMinCents,
   maxInstallments,
   validateCoupon,
@@ -133,9 +133,9 @@ describe('validateCoupon', () => {
 
   it('validade como Date ou Timestamp do Firestore vale como a data', () => {
     const now = new Date('2026-12-20T12:00:00Z');
-    const fim = new Date('2026-12-24T23:59:59Z');
-    const secs = Math.floor(fim.getTime() / 1000);
-    for (const expiresAt of [fim, { toDate: () => fim }, { seconds: secs, nanoseconds: 0 }]) {
+    const end = new Date('2026-12-24T23:59:59Z');
+    const secs = Math.floor(end.getTime() / 1000);
+    for (const expiresAt of [end, { toDate: () => end }, { seconds: secs, nanoseconds: 0 }]) {
       expect(validateCoupon({ ...base, expiresAt }, 10000, now).valid).toBe(true);
       expect(validateCoupon({ ...base, expiresAt }, 10000, new Date('2026-12-25T00:00:00Z')).reason).toMatch(
         /expirado/i,
@@ -226,13 +226,13 @@ describe('computeCardTotalCents', () => {
 
 describe('cardInstallmentTotalCents', () => {
   const args = { productsCents: 49490, couponDiscountCents: 0, shippingCents: 0 };
-  const liquido = (total: number, n: number) => {
+  const net = (total: number, n: number) => {
     const rate = ({ 1: 0.035, 2: 0.05, 3: 0.0599, 4: 0.0699, 8: 0.1147 } as Record<number, number>)[n];
     return total - total * rate - 60;
   };
 
   it('1x, 2x e 3x custam o mesmo (sem juros de verdade)', () => {
-    expect(semJurosParcelas(args)).toBe(3);
+    expect(noInterestInstallments(args)).toBe(3);
     const t1 = cardInstallmentTotalCents(args, 1);
     expect(cardInstallmentTotalCents(args, 2)).toBe(t1);
     expect(cardInstallmentTotalCents(args, 3)).toBe(t1);
@@ -241,7 +241,7 @@ describe('cardInstallmentTotalCents', () => {
 
   it('a loja nunca recebe menos que o pedido, em nenhuma parcela', () => {
     for (const n of [1, 2, 3, 4, 8]) {
-      expect(liquido(cardInstallmentTotalCents(args, n), n)).toBeGreaterThanOrEqual(49490);
+      expect(net(cardInstallmentTotalCents(args, n), n)).toBeGreaterThanOrEqual(49490);
     }
   });
 
@@ -252,7 +252,7 @@ describe('cardInstallmentTotalCents', () => {
 
   it('pedido que só vai a 2x: preço do cartão é o de 2x', () => {
     const small = { productsCents: 25000, couponDiscountCents: 0, shippingCents: 0 };
-    expect(semJurosParcelas(small)).toBe(2);
+    expect(noInterestInstallments(small)).toBe(2);
     expect(cardInstallmentTotalCents(small, 1)).toBe(cardInstallmentTotalCents(small, 2));
   });
 
@@ -280,7 +280,7 @@ describe('cardInstallmentTotalCents', () => {
           const total = cardInstallmentTotalCents(a, k, fees);
           const { rate, fixedCents } = cardFeeFor(fees, k);
           expect(total - Math.ceil(total * rate - 1e-9) - fixedCents).toBeGreaterThanOrEqual(base);
-          if (k > 1 && k <= SEM_JUROS_PARCELAS) expect(total).toBe(cardInstallmentTotalCents(a, 1, fees));
+          if (k > 1 && k <= NO_INTEREST_INSTALLMENTS) expect(total).toBe(cardInstallmentTotalCents(a, 1, fees));
         },
       ),
       { numRuns: 3000 },

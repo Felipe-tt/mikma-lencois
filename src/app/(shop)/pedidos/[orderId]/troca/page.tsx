@@ -18,7 +18,7 @@ import { setReturnTo } from '@/lib/auth/returnTo';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { db } from '@/lib/firebase/db';
-import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
+import { awaitsServer, WAIT_FOR_SERVER } from '@/lib/firebase/snapshot.server';
 import { returnWindow } from '@/lib/returns/returnRequest';
 import type { UberPickup, ReturnMethod, StepId } from '@/lib/returns/returnSteps';
 import { daysToPost, returnSteps } from '@/lib/returns/returnSteps';
@@ -149,10 +149,10 @@ export default function ReturnPage() {
       query(collection(db, 'returns'), where('orderId', '==', orderId), where('userId', '==', user.uid)),
       // Sem as mudanças de metadados, o vazio que a página do pedido já deixou
       // no cache, confirmado pelo servidor, não gerava evento: esqueleto eterno.
-      ESPERA_SERVIDOR,
+      WAIT_FOR_SERVER,
       s => {
         // Troca recém-pedida vem pela API: o cache local ainda não a tem.
-        if (aguardaServidor(s.empty, s)) return;
+        if (awaitsServer(s.empty, s)) return;
         setError(false);
         setReturns(
           s.docs

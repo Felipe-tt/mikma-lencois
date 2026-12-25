@@ -51,7 +51,7 @@ export function revalidateStock(productIds: Iterable<string | null | undefined>)
  * no feed, então não limpa (o feed relê o estoque inteiro ao refazer).
  */
 export async function checkStorefront(productIds: string[]): Promise<boolean> {
-  const { getAgentCatalog, availableFromDoc, isInStock, VITRINE_ESTOQUE_TAG } =
+  const { getAgentCatalog, availableFromDoc, isInStock, STOREFRONT_STOCK_TAG } =
     await import('@/lib/catalog/agentCatalog');
   const { adminDb } = await import('@/lib/firebase/admin');
   const targets = new Set(productIds);
@@ -61,7 +61,7 @@ export async function checkStorefront(productIds: string[]): Promise<boolean> {
   const snaps = await adminDb.getAll(...refs, { fieldMask: ['quantity', 'reserved'] });
   const inStockNow = new Map(snaps.map(s => [s.id, isInStock(s.exists ? availableFromDoc(s) : 0)]));
   if (variants.every(v => inStockNow.get(v.sku) === v.inStock)) return false;
-  revalidateTag(VITRINE_ESTOQUE_TAG, { expire: 0 });
+  revalidateTag(STOREFRONT_STOCK_TAG, { expire: 0 });
   return true;
 }
 

@@ -17,11 +17,11 @@ vi.mock('@/lib/platform/rateLimit', () => ({
 
 const tok = (firebase: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
   ({ uid: 'u1', firebase, ...extra }) as unknown as DecodedIdToken;
-const naoConfirmada = tok({ sign_in_provider: 'password' }, { email_verified: false });
+const unverified = tok({ sign_in_provider: 'password' }, { email_verified: false });
 
 describe('conta com e-mail não confirmado (cadastro direto no Firebase)', () => {
   it('só conta com senha e e-mail não confirmado; Google, convidado e e-mail confirmado não', () => {
-    expect(isUnverifiedAccount(naoConfirmada)).toBe(true);
+    expect(isUnverifiedAccount(unverified)).toBe(true);
     expect(isUnverifiedAccount(tok({ sign_in_provider: 'password' }))).toBe(true);
     expect(isUnverifiedAccount(tok({ sign_in_provider: 'password' }, { email_verified: true }))).toBe(false);
     expect(isUnverifiedAccount(tok({ sign_in_provider: 'google.com' }, { email_verified: true }))).toBe(false);
@@ -31,12 +31,12 @@ describe('conta com e-mail não confirmado (cadastro direto no Firebase)', () =>
 
   it('paga com os limites de convidado: por IP e da loja inteira', async () => {
     allow.mockClear();
-    expect(await guardGuestPayment(naoConfirmada, '1.2.3.4')).toBeNull();
+    expect(await guardGuestPayment(unverified, '1.2.3.4')).toBeNull();
     expect(allow.mock.calls.map(c => c[0])).toEqual(['pay:unverified-ip:1.2.3.4', 'pay:unverified:global']);
     allow.mockResolvedValueOnce(false);
-    expect((await guardGuestPayment(naoConfirmada, '1.2.3.4'))?.status).toBe(429);
+    expect((await guardGuestPayment(unverified, '1.2.3.4'))?.status).toBe(429);
     allow.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
-    expect((await guardGuestPayment(naoConfirmada, '1.2.3.4'))?.status).toBe(429);
+    expect((await guardGuestPayment(unverified, '1.2.3.4'))?.status).toBe(429);
   });
 
   it('conta com e-mail confirmado não passa por esses limites', async () => {
@@ -48,11 +48,11 @@ describe('conta com e-mail não confirmado (cadastro direto no Firebase)', () =>
   });
 
   it(`mais de ${GUEST_MAX_UNITS} peças: pede para falar com a loja`, async () => {
-    const muitas = [{ quantity: GUEST_MAX_UNITS + 1 }];
-    const res = guestUnitsBlock(naoConfirmada, muitas);
+    const tooMany = [{ quantity: GUEST_MAX_UNITS + 1 }];
+    const res = guestUnitsBlock(unverified, tooMany);
     expect(res?.status).toBe(400);
     expect((await res!.json()).error).toMatch(/WhatsApp/);
-    expect(guestUnitsBlock(naoConfirmada, [{ quantity: GUEST_MAX_UNITS }])).toBeNull();
-    expect(guestUnitsBlock(tok({ sign_in_provider: 'password' }, { email_verified: true }), muitas)).toBeNull();
+    expect(guestUnitsBlock(unverified, [{ quantity: GUEST_MAX_UNITS }])).toBeNull();
+    expect(guestUnitsBlock(tok({ sign_in_provider: 'password' }, { email_verified: true }), tooMany)).toBeNull();
   });
 });

@@ -7,9 +7,9 @@ import type { SnapshotListenOptions } from 'firebase/firestore';
  * mudanças de metadados. Quem ignora o vazio do cache precisa destas opções,
  * senão espera para sempre (esqueleto eterno).
  */
-export const ESPERA_SERVIDOR: SnapshotListenOptions = { includeMetadataChanges: true };
+export const WAIT_FOR_SERVER: SnapshotListenOptions = { includeMetadataChanges: true };
 
 /** Vazio vindo só do cache ainda não é resposta: espera o servidor confirmar. */
-export function aguardaServidor(vazio: boolean, s: { metadata: { fromCache: boolean } }): boolean {
-  return vazio && s.metadata.fromCache;
+export function awaitsServer(empty: boolean, s: { metadata: { fromCache: boolean } }): boolean {
+  return empty && s.metadata.fromCache;
 }

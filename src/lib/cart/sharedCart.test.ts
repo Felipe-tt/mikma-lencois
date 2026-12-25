@@ -28,8 +28,8 @@ function fakeDb(docs: Docs): Firestore {
 }
 
 const variant = { id: 'v1', size: 'queen', color: 'Branco' };
-const lencol = { name: 'Lençol Queen', price: 120, category: 'Lençóis', images: ['a.jpg'], variants: [variant] };
-const jogo = {
+const sheet = { name: 'Lençol Queen', price: 120, category: 'Lençóis', images: ['a.jpg'], variants: [variant] };
+const beddingSet = {
   name: 'Jogo Queen',
   price: 300,
   category: 'Jogos de cama',
@@ -37,7 +37,7 @@ const jogo = {
   images: [],
   variants: [variant],
 };
-const fronha = {
+const pillowcase = {
   name: 'Fronha Rosa',
   price: 40,
   category: 'Fronhas',
@@ -46,7 +46,10 @@ const fronha = {
 };
 
 const stock = { lencol_v1: { quantity: 50 }, jogo_v1: { quantity: 50 }, fronha_f1: { quantity: 50 } };
-const base: Docs = { products: { lencol, jogo, fronha, inativo: { ...lencol, active: false } }, inventory: stock };
+const base: Docs = {
+  products: { lencol: sheet, jogo: beddingSet, fronha: pillowcase, inativo: { ...sheet, active: false } },
+  inventory: stock,
+};
 const item = (over: Partial<CartItem> = {}): CartItem =>
   ({
     productId: 'lencol',
@@ -150,7 +153,7 @@ describe('applySharedOp: qty', () => {
 
   it('confere a fronha trocada ao aumentar', async () => {
     const db = fakeDb({ ...base, inventory: { ...stock, fronha_f1: { quantity: 4 } } });
-    const comFronha = item({
+    const withPillowcase = item({
       productId: 'jogo',
       sku: 'jogo_v1',
       swapSku: 'fronha_f1',
@@ -158,11 +161,11 @@ describe('applySharedOp: qty', () => {
       note: 'Fronha Rosa',
       quantity: 2,
     });
-    const line = lineKey(comFronha);
-    expect(await applySharedOp(db, [comFronha], { op: 'qty', line, quantity: 3 })).toEqual({
+    const line = lineKey(withPillowcase);
+    expect(await applySharedOp(db, [withPillowcase], { op: 'qty', line, quantity: 3 })).toEqual({
       error: 'Essa fronha está sem estoque.',
     });
-    expect('items' in (await applySharedOp(db, [comFronha], { op: 'qty', line, quantity: 1 }))).toBe(true);
+    expect('items' in (await applySharedOp(db, [withPillowcase], { op: 'qty', line, quantity: 1 }))).toBe(true);
   });
 });
 
@@ -182,8 +185,8 @@ describe('applySharedOp: swap', () => {
   });
 
   it('volta para a fronha padrão e junta com a linha igual', async () => {
-    const trocado = { ...j, quantity: 1, swapSku: 'fronha_f1', swapQtyPerUnit: 2, note: 'Fronha trocada: Fronha Rosa' };
-    const r = await applySharedOp(fakeDb(base), [j, trocado], { op: 'swap', line: lineKey(trocado), swapSku: null });
+    const swapped = { ...j, quantity: 1, swapSku: 'fronha_f1', swapQtyPerUnit: 2, note: 'Fronha trocada: Fronha Rosa' };
+    const r = await applySharedOp(fakeDb(base), [j, swapped], { op: 'swap', line: lineKey(swapped), swapSku: null });
     expect('items' in r && r.items).toEqual([expect.objectContaining({ sku: 'jogo_v1', quantity: 3 })]);
     if ('items' in r) expect(r.items[0].swapSku).toBeUndefined();
   });
@@ -227,8 +230,8 @@ describe('applySharedOp: add já com fronha e quantidade', () => {
   });
 
   it('não mistura com a linha do mesmo jogo com a fronha padrão', async () => {
-    const padrao = item({ productId: 'jogo', productName: 'Jogo Queen', sku: 'jogo_v1', quantity: 1 });
-    const r = await applySharedOp(fakeDb(base), [padrao], {
+    const standard = item({ productId: 'jogo', productName: 'Jogo Queen', sku: 'jogo_v1', quantity: 1 });
+    const r = await applySharedOp(fakeDb(base), [standard], {
       op: 'add',
       productId: 'jogo',
       variantId: 'v1',
@@ -256,8 +259,8 @@ describe('applySharedOp: add já com fronha e quantidade', () => {
 
 describe('restoreOp: desfazer item tirado', () => {
   it('devolve a linha com fronha sem mexer no mesmo jogo com a fronha padrão', async () => {
-    const padrao = item({ productId: 'jogo', productName: 'Jogo Queen', sku: 'jogo_v1', quantity: 2 });
-    const tirado = item({
+    const standard = item({ productId: 'jogo', productName: 'Jogo Queen', sku: 'jogo_v1', quantity: 2 });
+    const removed = item({
       productId: 'jogo',
       productName: 'Jogo Queen',
       sku: 'jogo_v1',
@@ -266,10 +269,10 @@ describe('restoreOp: desfazer item tirado', () => {
       swapQtyPerUnit: 1,
       note: 'Fronha trocada: Fronhas Rosa',
     });
-    const r = await applySharedOp(fakeDb(base), [padrao], restoreOp(tirado));
+    const r = await applySharedOp(fakeDb(base), [standard], restoreOp(removed));
     expect('items' in r && r.items.map(i => [lineKey(i), i.quantity])).toEqual([
       ['jogo_v1', 2],
-      [lineKey(tirado), 3],
+      [lineKey(removed), 3],
     ]);
   });
 
@@ -295,12 +298,12 @@ describe('withMember: quem entrou pelo link', () => {
   });
 
   it('no teto, sai quem entrou há mais tempo', () => {
-    const cheio = Object.fromEntries(Array.from({ length: MEMBERS_MAX }, (_, i) => [`u${i}`, i]));
-    const depois = withMember(cheio, 'novo', 1000);
-    expect(Object.keys(depois)).toHaveLength(MEMBERS_MAX);
-    expect(depois.novo).toBe(1000);
-    expect(depois.u0).toBeUndefined();
-    expect(depois[`u${MEMBERS_MAX - 1}`]).toBe(MEMBERS_MAX - 1);
+    const full = Object.fromEntries(Array.from({ length: MEMBERS_MAX }, (_, i) => [`u${i}`, i]));
+    const later = withMember(full, 'novo', 1000);
+    expect(Object.keys(later)).toHaveLength(MEMBERS_MAX);
+    expect(later.novo).toBe(1000);
+    expect(later.u0).toBeUndefined();
+    expect(later[`u${MEMBERS_MAX - 1}`]).toBe(MEMBERS_MAX - 1);
   });
 });
 
@@ -329,10 +332,10 @@ describe('activeViewers: quem está com o link aberto', () => {
 });
 
 describe('withSwappedLine e swapFieldsFrom', () => {
-  const jogo = { fronhaCount: 4, variants: [{ id: 'v1', size: 'king' }] } as unknown as Parameters<
+  const beddingSet = { fronhaCount: 4, variants: [{ id: 'v1', size: 'king' }] } as unknown as Parameters<
     typeof swapFieldsFrom
   >[0];
-  const azul = {
+  const blue = {
     name: 'Par de Fronhas Azul',
     images: ['/a.jpg'],
     variants: [{ id: 'v1', colorName: 'Azul' }],
@@ -348,7 +351,7 @@ describe('withSwappedLine e swapFieldsFrom', () => {
   } as unknown as CartItem;
 
   it('troca a fronha e volta para a do jogo', () => {
-    const swap = swapFieldsFrom(jogo, azul, 'f_v1');
+    const swap = swapFieldsFrom(beddingSet, blue, 'f_v1');
     expect(swap).toEqual({
       note: 'Fronha trocada: Fronhas Azul',
       swapSku: 'f_v1',
@@ -362,7 +365,7 @@ describe('withSwappedLine e swapFieldsFrom', () => {
   });
 
   it('junta com a linha igual que já existe', () => {
-    const swap = swapFieldsFrom(jogo, azul, 'f_v1');
+    const swap = swapFieldsFrom(beddingSet, blue, 'f_v1');
     const twin = { ...line, ...swap, quantity: 1 };
     const out = withSwappedLine([line, twin], line, swap);
     expect(out).toHaveLength(1);
@@ -371,8 +374,9 @@ describe('withSwappedLine e swapFieldsFrom', () => {
 });
 
 describe('applySharedOp: estoque somado entre linhas', () => {
-  const padrao = (quantity: number) => item({ productId: 'jogo', productName: 'Jogo Queen', sku: 'jogo_v1', quantity });
-  const trocado = (quantity: number) =>
+  const standard = (quantity: number) =>
+    item({ productId: 'jogo', productName: 'Jogo Queen', sku: 'jogo_v1', quantity });
+  const swapped = (quantity: number) =>
     item({
       productId: 'jogo',
       productName: 'Jogo Queen',
@@ -386,7 +390,7 @@ describe('applySharedOp: estoque somado entre linhas', () => {
   it('o mesmo jogo com e sem fronha trocada não passa do estoque', async () => {
     const db = fakeDb({ ...base, inventory: { ...stock, jogo_v1: { quantity: 3 } } });
     expect(
-      await applySharedOp(db, [padrao(2)], {
+      await applySharedOp(db, [standard(2)], {
         op: 'add',
         productId: 'jogo',
         variantId: 'v1',
@@ -396,9 +400,14 @@ describe('applySharedOp: estoque somado entre linhas', () => {
     ).toEqual({ error: 'Sem mais unidades em estoque.' });
     expect(
       'items' in
-        (await applySharedOp(db, [padrao(2)], { op: 'add', productId: 'jogo', variantId: 'v1', swapSku: 'fronha_f1' })),
+        (await applySharedOp(db, [standard(2)], {
+          op: 'add',
+          productId: 'jogo',
+          variantId: 'v1',
+          swapSku: 'fronha_f1',
+        })),
     ).toBe(true);
-    expect(await applySharedOp(db, [padrao(2), trocado(1)], { op: 'qty', line: 'jogo_v1', quantity: 3 })).toEqual({
+    expect(await applySharedOp(db, [standard(2), swapped(1)], { op: 'qty', line: 'jogo_v1', quantity: 3 })).toEqual({
       error: 'Sem mais unidades em estoque.',
     });
   });
@@ -406,18 +415,18 @@ describe('applySharedOp: estoque somado entre linhas', () => {
   it('a fronha avulsa e a da troca somam', async () => {
     const db = fakeDb({ ...base, inventory: { ...stock, fronha_f1: { quantity: 2 } } });
     const avulsa = item({ productId: 'fronha', productName: 'Fronha Rosa', sku: 'fronha_f1', quantity: 2 });
-    expect(await applySharedOp(db, [avulsa, padrao(1)], { op: 'swap', line: 'jogo_v1', swapSku: 'fronha_f1' })).toEqual(
-      { error: 'Essa fronha está sem estoque.' },
-    );
     expect(
-      await applySharedOp(db, [trocado(1)], { op: 'add', productId: 'fronha', variantId: 'f1', quantity: 2 }),
+      await applySharedOp(db, [avulsa, standard(1)], { op: 'swap', line: 'jogo_v1', swapSku: 'fronha_f1' }),
+    ).toEqual({ error: 'Essa fronha está sem estoque.' });
+    expect(
+      await applySharedOp(db, [swapped(1)], { op: 'add', productId: 'fronha', variantId: 'f1', quantity: 2 }),
     ).toEqual({ error: 'Sem mais unidades em estoque.' });
   });
 
   it('não aumenta linha de produto desativado ou variação apagada, mas tira', async () => {
     const db = fakeDb({
       ...base,
-      products: { ...base.products, lencol: { ...lencol, variants: [{ ...variant, id: 'v2' }] } },
+      products: { ...base.products, lencol: { ...sheet, variants: [{ ...variant, id: 'v2' }] } },
     });
     expect(await applySharedOp(db, [item()], { op: 'qty', line: 'lencol_v1', quantity: 2 })).toEqual({
       error: 'Produto indisponível.',

@@ -53,7 +53,7 @@ export function formatTsDateTime(val: unknown): string {
 }
 
 /** Dia (AAAA-MM-DD) no horário de Brasília. */
-export function diaBr(d: Date): string {
+export function dayBr(d: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: TIME_ZONE,
     year: 'numeric',
@@ -69,32 +69,32 @@ export function diaBr(d: Date): string {
  * do aparelho: num celular fora do fuso, "hoje" e "no mês" cortavam na
  * hora errada.
  */
-export function inicioDoDiaBr(agora: Date = new Date()): string {
-  return new Date(`${diaBr(agora)}T00:00:00-03:00`).toISOString();
+export function dayStartBr(now: Date = new Date()): string {
+  return new Date(`${dayBr(now)}T00:00:00-03:00`).toISOString();
 }
-export function inicioDoMesBr(agora: Date = new Date()): string {
-  return new Date(`${diaBr(agora).slice(0, 8)}01T00:00:00-03:00`).toISOString();
+export function monthStartBr(now: Date = new Date()): string {
+  return new Date(`${dayBr(now).slice(0, 8)}01T00:00:00-03:00`).toISOString();
 }
 
 /**
  * Data para quem não quer fazer conta: "hoje às 14:32", "ontem às 09:10",
  * "12/12 às 10:00" (com o ano, se for outro). Sempre no horário de Brasília.
  */
-export function formatQuando(val: unknown, agora: Date = new Date()): string {
+export function formatWhen(val: unknown, now: Date = new Date()): string {
   if (!val) return '-';
   const d = tsToDate(val);
   if (Number.isNaN(d.getTime()) || d.getTime() === 0) return '-';
-  const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' }).format(d);
-  const hoje = diaBr(agora);
-  const ontem = diaBr(new Date(agora.getTime() - 86_400_000));
-  const dia = diaBr(d);
-  if (dia === hoje) return `hoje às ${hora}`;
-  if (dia === ontem) return `ontem às ${hora}`;
+  const time = new Intl.DateTimeFormat('pt-BR', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' }).format(d);
+  const today = dayBr(now);
+  const yesterday = dayBr(new Date(now.getTime() - 86_400_000));
+  const day = dayBr(d);
+  if (day === today) return `hoje às ${time}`;
+  if (day === yesterday) return `ontem às ${time}`;
   const data = new Intl.DateTimeFormat(
     'pt-BR',
-    dia.slice(0, 4) === hoje.slice(0, 4)
+    day.slice(0, 4) === today.slice(0, 4)
       ? { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit' }
       : { timeZone: TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric' },
   ).format(d);
-  return `${data} às ${hora}`;
+  return `${data} às ${time}`;
 }

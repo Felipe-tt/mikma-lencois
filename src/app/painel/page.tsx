@@ -11,7 +11,7 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { IconBox, IconMoney, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
 import { PAID_STATUSES, salesTodayAndMonth } from '@/lib/orders/relatorio';
-import { diaBr, formatCurrency, formatQuando, inicioDoMesBr } from '@/lib/utils/format';
+import { dayBr, formatCurrency, formatWhen, monthStartBr } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 const BADGE: Record<string, string> = {
@@ -100,11 +100,11 @@ export default function PanelDashboard() {
   // Dia de hoje em Brasília (AAAA-MM-DD). Vira sozinho à meia-noite: com o
   // painel aberto de um dia para o outro, "hoje" e "no mês" cortavam na
   // hora em que a página abriu.
-  const [day, setDay] = useState(() => diaBr(new Date()));
+  const [day, setDay] = useState(() => dayBr(new Date()));
   const currentMonth = day.slice(0, 7);
 
   useEffect(() => {
-    const t = setInterval(() => setDay(diaBr(new Date())), 60_000);
+    const t = setInterval(() => setDay(dayBr(new Date())), 60_000);
     return () => clearInterval(t);
   }, []);
 
@@ -116,7 +116,7 @@ export default function PanelDashboard() {
         where(
           'payment.paidAt',
           '>=',
-          Timestamp.fromDate(new Date(inicioDoMesBr(new Date(`${currentMonth}-01T12:00:00-03:00`)))),
+          Timestamp.fromDate(new Date(monthStartBr(new Date(`${currentMonth}-01T12:00:00-03:00`)))),
         ),
         orderBy('payment.paidAt', 'desc'),
       ),
@@ -350,7 +350,7 @@ export default function PanelDashboard() {
                 <span className="flex flex-col items-end gap-0.5 sm:flex-row-reverse sm:items-center sm:gap-4">
                   <span className="font-display text-[15px] text-ink">{formatCurrency(o.totalCents)}</span>
                   <span className="text-[15px] whitespace-nowrap text-mid sm:text-[13px]">
-                    {formatQuando(o.createdAt)}
+                    {formatWhen(o.createdAt)}
                   </span>
                 </span>
                 <IconArrowRight

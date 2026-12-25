@@ -34,8 +34,8 @@ describe('criptografia de CPF e telefone', () => {
   it('tag cortada ou IV de outro tamanho é recusado', () => {
     const enc = encryptPii('52998224725');
     const [iv, data, tag] = enc.slice(5).split('.');
-    const curta = Buffer.from(tag, 'base64url').subarray(0, 4).toString('base64url');
-    expect(() => decryptPii(`enc1:${iv}.${data}.${curta}`)).toThrow();
+    const short = Buffer.from(tag, 'base64url').subarray(0, 4).toString('base64url');
+    expect(() => decryptPii(`enc1:${iv}.${data}.${short}`)).toThrow();
     expect(() => decryptPii(`enc1:${iv}.${data}`)).toThrow();
     expect(() => decryptPii(`enc1:${Buffer.alloc(16).toString('base64url')}.${data}.${tag}`)).toThrow();
   });

@@ -7,7 +7,7 @@ import { PillowcaseChooser, pillowcaseOptionsFrom } from '@/components/product/F
 import { IconClose } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
 import { lineAvailable } from '@/lib/cart/cartLine';
-import { getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import { getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { getStockUrgency } from '@/lib/inventory/stockUrgency';
 import { formatCurrency } from '@/lib/utils/format';
@@ -171,7 +171,7 @@ export function CartItemList({ f }: { f: CartModel }) {
                         compact
                         options={options}
                         value={item.swapSku ?? null}
-                        fronhaCount={getFronhaCount(size)}
+                        fronhaCount={getPillowcaseCount(size)}
                         defaultImage={product.images?.[0]}
                         disabled={swapping === lineKey}
                         onChange={sku => swapFronha(item, sku)}

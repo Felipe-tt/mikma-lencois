@@ -15,7 +15,7 @@ import { lineAvailable } from '@/lib/cart/cartLine';
 import { VIEWER_TTL_MS } from '@/lib/cart/constants';
 import { lineKey, restoreOp } from '@/lib/cart/sharedCart';
 import { loadCatalog } from '@/lib/catalog/catalog.client';
-import { getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import { getPillowcaseCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
@@ -643,7 +643,7 @@ export default function BuildTogetherPage({ params }: { params: Promise<{ token:
                               compact
                               options={options}
                               value={item.swapSku ?? null}
-                              fronhaCount={getFronhaCount(size)}
+                              fronhaCount={getPillowcaseCount(size)}
                               defaultImage={product.images?.[0]}
                               disabled={busy === key || locked}
                               onChange={async sku => {

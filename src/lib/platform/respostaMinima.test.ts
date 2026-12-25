@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { esperarRespostaMinima } from './respostaMinima';
+import { waitMinimumResponse } from './respostaMinima';
 
 describe('esperarRespostaMinima', () => {
   afterEach(() => {
@@ -11,7 +11,7 @@ describe('esperarRespostaMinima', () => {
     vi.useFakeTimers();
     const started = Date.now();
     let done = false;
-    void esperarRespostaMinima(started, 800).then(() => {
+    void waitMinimumResponse(started, 800).then(() => {
       done = true;
     });
     await vi.advanceTimersByTimeAsync(799);
@@ -19,6 +19,6 @@ describe('esperarRespostaMinima', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(done).toBe(true);
     // Já passou do piso: volta na hora.
-    await expect(esperarRespostaMinima(started - 1000, 800)).resolves.toBeUndefined();
+    await expect(waitMinimumResponse(started - 1000, 800)).resolves.toBeUndefined();
   });
 });

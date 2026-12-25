@@ -84,7 +84,7 @@ function num(v: string, decimals = 2): string {
     maximumFractionDigits: decimals,
   });
 }
-function qtd(v: string): string {
+function formatQty(v: string): string {
   const n = Number(v || 0);
   return (Number.isFinite(n) ? n : 0).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 4 });
 }
@@ -174,8 +174,8 @@ class Drawing {
   row(y: number, fields: Array<[string, string, number, FieldOptions?]>, h = H) {
     const total = fields.reduce((a, c) => a + c[2], 0);
     let x = M;
-    fields.forEach(([r, v, peso, op], i) => {
-      const w = i === fields.length - 1 ? M + L - x : (L * peso) / total;
+    fields.forEach(([r, v, weight, op], i) => {
+      const w = i === fields.length - 1 ? M + L - x : (L * weight) / total;
       this.field(x, y, w, r, v, op, h);
       x += w;
     });
@@ -223,7 +223,7 @@ function parseItems(inf: Obj) {
       cst,
       cfop: s(p.CFOP),
       un: s(p.uCom),
-      q: qtd(s(p.qCom)),
+      q: formatQty(s(p.qCom)),
       vun: num(s(p.vUnCom)),
       vtot: num(s(p.vProd)),
       bc: num(s(icms.vBC)),
@@ -395,10 +395,10 @@ export async function generateDanfe(source: unknown, options: DanfeOptions = {})
   function fullHeader(pageCount: number) {
     let y = receiptStub(M);
     y = danfeBox(y, 1, pageCount, 98);
-    const protocolo = s(prot.nProt) ? `${s(prot.nProt)}  ${receivedAt.data} ${receivedAt.hora}` : '';
+    const protocolText = s(prot.nProt) ? `${s(prot.nProt)}  ${receivedAt.data} ${receivedAt.hora}` : '';
     y = D.row(y, [
       ['NATUREZA DA OPERAÇÃO', s(ide.natOp), 336],
-      ['PROTOCOLO DE AUTORIZAÇÃO DE USO', protocolo, 231, { al: 'center' }],
+      ['PROTOCOLO DE AUTORIZAÇÃO DE USO', protocolText, 231, { al: 'center' }],
     ]);
     y = D.row(y, [
       ['INSCRIÇÃO ESTADUAL', s(emit.IE), 1],

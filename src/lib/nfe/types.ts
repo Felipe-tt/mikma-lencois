@@ -40,7 +40,7 @@ export interface NfeRecord {
    * fora do ar (o cron emite de novo).
    */
   passageira?: boolean;
-  /** Novas tentativas automáticas já feitas por falha passageira (teto em retentativa.ts). */
+  /** Novas tentativas automáticas já feitas por falha passageira (teto em retry.ts). */
   retentativas?: number;
   by?: string;
 }

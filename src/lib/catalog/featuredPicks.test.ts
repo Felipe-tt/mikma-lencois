@@ -20,8 +20,8 @@ describe('escolhas da semana', () => {
   });
 
   it('jogos de cama com tamanhos variados', () => {
-    const jogos = pickFeatured(catalog, 8, 100).filter(p => p.category === 'Jogos de cama');
-    expect(new Set(jogos.map(p => p.variants[0].size)).size).toBe(4);
+    const beddingSets = pickFeatured(catalog, 8, 100).filter(p => p.category === 'Jogos de cama');
+    expect(new Set(beddingSets.map(p => p.variants[0].size)).size).toBe(4);
   });
 
   it('começa por um jogo de cama e não repete produto', () => {
@@ -31,16 +31,16 @@ describe('escolhas da semana', () => {
   });
 
   it('igual durante a semana, muda na seguinte', () => {
-    const seg = new Date('2026-11-09T12:00:00Z'),
+    const monday = new Date('2026-11-09T12:00:00Z'),
       dom = new Date('2026-11-15T12:00:00Z'),
-      prox = new Date('2026-11-16T12:00:00Z');
-    expect(weekSeed(seg)).toBe(weekSeed(dom));
-    expect(weekSeed(prox)).toBe(weekSeed(seg) + 1);
+      nextMonday = new Date('2026-11-16T12:00:00Z');
+    expect(weekSeed(monday)).toBe(weekSeed(dom));
+    expect(weekSeed(nextMonday)).toBe(weekSeed(monday) + 1);
     // Domingo 22h em Brasília ainda é a mesma semana; segunda 0h já é a outra.
-    expect(weekSeed(new Date('2026-11-16T01:00:00Z'))).toBe(weekSeed(seg));
-    expect(weekSeed(new Date('2026-11-16T03:00:00Z'))).toBe(weekSeed(seg) + 1);
-    const a = pickFeatured(catalog, 8, weekSeed(seg)).map(p => p.id);
-    const b = pickFeatured(catalog, 8, weekSeed(prox)).map(p => p.id);
+    expect(weekSeed(new Date('2026-11-16T01:00:00Z'))).toBe(weekSeed(monday));
+    expect(weekSeed(new Date('2026-11-16T03:00:00Z'))).toBe(weekSeed(monday) + 1);
+    const a = pickFeatured(catalog, 8, weekSeed(monday)).map(p => p.id);
+    const b = pickFeatured(catalog, 8, weekSeed(nextMonday)).map(p => p.id);
     expect(a).not.toEqual(b);
   });
 

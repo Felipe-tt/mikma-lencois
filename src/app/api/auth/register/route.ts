@@ -12,7 +12,7 @@ import { readJson } from '@/lib/platform/body';
 import { piiPatch } from '@/lib/platform/piiCrypto';
 import { rateLimit } from '@/lib/platform/rateLimit';
 import { verifyRecaptcha } from '@/lib/platform/recaptcha';
-import { esperarRespostaMinima } from '@/lib/platform/respostaMinima';
+import { waitMinimumResponse } from '@/lib/platform/respostaMinima';
 import { sameSecret } from '@/lib/platform/sameSecret';
 import { getClientIp, tooManyWaitMinutes } from '@/lib/platform/security';
 import { sanitizeDisplayName } from '@/lib/shared/html';
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
   if (cpf) {
     const started = Date.now();
     const takenByOther = await cpfInOtherAccount(cpf, '');
-    await esperarRespostaMinima(started, CPF_CHECK_MIN_MS);
+    await waitMinimumResponse(started, CPF_CHECK_MIN_MS);
     if (takenByOther) {
       return NextResponse.json(
         { error: CPF_IN_OTHER_ACCOUNT, field: 'cpf', code: CPF_IN_OTHER_ACCOUNT_CODE },

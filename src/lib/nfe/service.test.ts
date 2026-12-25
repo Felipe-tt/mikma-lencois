@@ -174,12 +174,12 @@ beforeEach(() => {
 });
 
 describe('rejeição 539: série e número já têm outra nota', () => {
-  const previousAttempt = (orderId: string, numero: number) => {
+  const previousAttempt = (orderId: string, number: number) => {
     const cfg = nfeConfigFrom(store);
     const dhEmi = '2026-12-01T10:00:00-03:00';
-    const accessKey = buildAccessKey('SC', dhEmi, cfg.cnpj, 1, numero, '11112222');
+    const accessKey = buildAccessKey('SC', dhEmi, cfg.cnpj, 1, number, '11112222');
     const { nfe } = buildNfe({ id: orderId, ...baseOrder }, { name: 'Maria', cpf: '52998224725' }, cfg, {
-      numero,
+      numero: number,
       serie: 1,
       cNF: '11112222',
       dhEmi,
@@ -189,11 +189,11 @@ describe('rejeição 539: série e número já têm outra nota', () => {
     h.docs.set(`orders/${orderId}/nfeDocs/${accessKey}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
     return accessKey;
   };
-  const errorRecord = (numero: number) => ({
+  const errorRecord = (number: number) => ({
     environment: 'homologacao',
     status: 'erro',
     attempt: 1,
-    numero,
+    numero: number,
     serie: 1,
     cMunDest: '3550308',
     requestedAt: '2026-12-01T13:00:00.000Z',
@@ -260,7 +260,7 @@ describe('rejeição 539: série e número já têm outra nota', () => {
 
 describe('nota de devolução espelha o IBS/CBS da venda', () => {
   const authorizedSale = (orderId: string, cfg: ReturnType<typeof nfeConfigFrom>, dhEmi: string) => {
-    const chave = buildAccessKey('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
+    const accessKey = buildAccessKey('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
     const { nfe } = buildNfe({ id: orderId, ...baseOrder }, { name: 'Maria', cpf: '52998224725' }, cfg, {
       numero: 3,
       serie: 1,
@@ -269,7 +269,7 @@ describe('nota de devolução espelha o IBS/CBS da venda', () => {
       homologacao: true,
       cMunDest: '3550308',
     });
-    h.docs.set(`orders/${orderId}/nfeDocs/${chave}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
+    h.docs.set(`orders/${orderId}/nfeDocs/${accessKey}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
     h.docs.set(`orders/${orderId}`, {
       ...baseOrder,
       status: 'delivered',
@@ -279,7 +279,7 @@ describe('nota de devolução espelha o IBS/CBS da venda', () => {
         attempt: 1,
         numero: 3,
         serie: 1,
-        chave,
+        chave: accessKey,
         dhEmi,
         cMunDest: '3550308',
         requestedAt: 'x',
@@ -287,7 +287,7 @@ describe('nota de devolução espelha o IBS/CBS da venda', () => {
       },
     });
     h.docs.set('returns/r1', { orderId, status: 'concluida', type: 'troca', items: [items[0]] });
-    return chave;
+    return accessKey;
   };
   const lastSent = () => (h.sent.at(-1) as { NFe: { infNFe: Record<string, any> } }).NFe.infNFe;
 
@@ -318,7 +318,7 @@ describe('nota de devolução só das peças vendidas', () => {
   const sale = (orderId: string, extra: Data = {}) => {
     const cfg = nfeConfigFrom(store);
     const dhEmi = '2026-12-02T10:00:00-03:00';
-    const chave = buildAccessKey('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
+    const accessKey = buildAccessKey('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
     const { nfe } = buildNfe({ id: orderId, ...baseOrder }, { name: 'Maria', cpf: '52998224725' }, cfg, {
       numero: 3,
       serie: 1,
@@ -327,7 +327,7 @@ describe('nota de devolução só das peças vendidas', () => {
       homologacao: true,
       cMunDest: '3550308',
     });
-    h.docs.set(`orders/${orderId}/nfeDocs/${chave}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
+    h.docs.set(`orders/${orderId}/nfeDocs/${accessKey}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
     h.docs.set(`orders/${orderId}`, {
       ...baseOrder,
       status: 'cancelled',
@@ -337,7 +337,7 @@ describe('nota de devolução só das peças vendidas', () => {
         attempt: 1,
         numero: 3,
         serie: 1,
-        chave,
+        chave: accessKey,
         dhEmi,
         cMunDest: '3550308',
         requestedAt: 'x',
@@ -491,7 +491,7 @@ describe('nota de devolução da troca do pedido inteiro', () => {
   it('leva o frete da venda no valor, sem virar desconto', async () => {
     const cfg = nfeConfigFrom(store);
     const dhEmi = '2026-12-02T10:00:00-03:00';
-    const chave = buildAccessKey('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
+    const accessKey = buildAccessKey('SC', dhEmi, cfg.cnpj, 1, 3, '33334444');
     const sale = { ...baseOrder, discountCents: 1000, totalCents: 42813 };
     const { nfe } = buildNfe({ id: 'o8', ...sale }, { name: 'Maria', cpf: '52998224725' }, cfg, {
       numero: 3,
@@ -501,7 +501,7 @@ describe('nota de devolução da troca do pedido inteiro', () => {
       homologacao: true,
       cMunDest: '3550308',
     });
-    h.docs.set(`orders/o8/nfeDocs/${chave}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
+    h.docs.set(`orders/o8/nfeDocs/${accessKey}`, { environment: 'homologacao', nfe: JSON.stringify(nfe) });
     h.docs.set('orders/o8', {
       ...sale,
       status: 'delivered',
@@ -511,7 +511,7 @@ describe('nota de devolução da troca do pedido inteiro', () => {
         attempt: 1,
         numero: 3,
         serie: 1,
-        chave,
+        chave: accessKey,
         dhEmi,
         cMunDest: '3550308',
         requestedAt: 'x',

@@ -23,7 +23,7 @@ export interface ProductLookup {
  * alguém editar e confirmar o valor certo; todo produto novo devia
  * preencher o campo explicitamente.
  */
-export function getFronhaCount(product: Pick<ProductLookup, 'fronhaCount' | 'variantSize'>): number {
+export function getPillowcaseCount(product: Pick<ProductLookup, 'fronhaCount' | 'variantSize'>): number {
   if (typeof product.fronhaCount === 'number' && product.fronhaCount > 0) {
     return product.fronhaCount;
   }
@@ -38,7 +38,7 @@ export function getFronhaCount(product: Pick<ProductLookup, 'fronhaCount' | 'var
  * Antes era o número de fronhas, e o casal descontava 2 pares.
  */
 export function swapPairsPerUnit(product: Pick<ProductLookup, 'fronhaCount' | 'variantSize'>): number {
-  return getFronhaCount(product) / 2;
+  return getPillowcaseCount(product) / 2;
 }
 
 /**
@@ -46,11 +46,11 @@ export function swapPairsPerUnit(product: Pick<ProductLookup, 'fronhaCount' | 'v
  * "Par de Fronhas": a cor é o que diferencia. No solteiro (1 fronha) fica
  * no singular: "Fronha Verde"; nos outros, "Fronhas Verde".
  */
-export function fronhaDisplayName(f: { name: string; colorName?: string }, fronhaCount: number): string {
+export function pillowcaseDisplayName(f: { name: string; colorName?: string }, pillowcaseCount: number): string {
   const color = f.colorName?.trim();
   const rest = f.name.replace(/^\s*(par\s+de\s+)?fronhas?\s*/i, '').trim();
   const base = rest || color || f.name;
-  return `${fronhaCount === 1 ? 'Fronha' : 'Fronhas'} ${base}`.trim();
+  return `${pillowcaseCount === 1 ? 'Fronha' : 'Fronhas'} ${base}`.trim();
 }
 
 interface CartItemLike {
@@ -112,7 +112,7 @@ export function sanitizeSwaps<T extends CartItemLike>(items: T[], products: Map<
       return {
         ...rest,
         swapQtyPerUnit: swapPairsPerUnit(mainProduct!),
-        note: `Fronha trocada: ${fronhaDisplayName(swapProduct!, getFronhaCount(mainProduct!))}`,
+        note: `Fronha trocada: ${pillowcaseDisplayName(swapProduct!, getPillowcaseCount(mainProduct!))}`,
       } as T;
     }
 
