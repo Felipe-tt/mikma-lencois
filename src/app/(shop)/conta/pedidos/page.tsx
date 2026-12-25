@@ -11,7 +11,7 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { IconAlert, IconArrowRightShort } from '@/components/ui/Icon';
+import { IconAlert, IconArrowRightShort, IconCheckDraw } from '@/components/ui/Icon';
 import { OrdersListSkeleton } from '@/components/ui/Skeleton';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
@@ -364,21 +364,7 @@ export default function PedidosPage() {
                         aria-label={`Copiar código de rastreio ${order.delivery.trackingCode}`}
                         className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 px-2 text-[11px] font-semibold text-clay transition-colors hover:text-clay-d"
                       >
-                        {copiedId === order.id && (
-                          <svg
-                            aria-hidden="true"
-                            width="11"
-                            height="11"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="3"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <polyline className="check-draw" points="20 6 9 17 4 12" />
-                          </svg>
-                        )}
+                        {copiedId === order.id && <IconCheckDraw size={11} strokeWidth={3} />}
                         <SwapText show={copiedId === order.id ? 'Copiado' : 'Copiar'} options={['Copiar', 'Copiado']} />
                       </button>
                     </div>

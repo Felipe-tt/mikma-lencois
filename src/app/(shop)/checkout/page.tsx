@@ -31,7 +31,15 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { Field, FieldError } from '@/components/ui/Field';
-import { IconChevronDown, IconCard, IconCheck, IconHome, IconLock, IconTruck } from '@/components/ui/Icon';
+import {
+  IconChevronDown,
+  IconCard,
+  IconCheck,
+  IconHome,
+  IconLock,
+  IconTruck,
+  IconCheckDraw,
+} from '@/components/ui/Icon';
 import { PixIcon } from '@/components/ui/PixIcon';
 import { Rolling } from '@/components/ui/Rolling';
 import { Select } from '@/components/ui/Select';
@@ -224,19 +232,12 @@ function Input({
         } read-only:!bg-warm/60 read-only:text-mid disabled:bg-paper disabled:text-faint`}
       />
       {valid && (
-        <svg
-          aria-hidden="true"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
+        <IconCheckDraw
+          size={14}
+          strokeWidth={2.5}
+          strokeLinejoin="miter"
           className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-emerald-500"
-        >
-          <polyline className="check-draw" points="20 6 9 17 4 12" />
-        </svg>
+        />
       )}
     </div>
   );

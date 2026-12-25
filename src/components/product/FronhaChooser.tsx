@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useState } from 'react';
 
-import { IconX, IconChevronLeft } from '@/components/ui/Icon';
+import { IconX, IconChevronLeft, IconCheckSmall } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
 
 /**
@@ -266,18 +266,7 @@ function Tile({
               aria-hidden="true"
               className="absolute top-2 left-2 flex h-6 w-6 items-center justify-center rounded-full bg-clay text-paper shadow-sm"
             >
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M5 12l5 5 9-10" />
-              </svg>
+              <IconCheckSmall size={13} strokeWidth={3} />
             </span>
           )}
           {!available && (

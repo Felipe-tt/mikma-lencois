@@ -352,3 +352,13 @@ export const IconArrowLong = base(<path d="M17 8l4 4m0 0l-4 4m4-4H3" />);
 export const IconArrowUpRight = base(<path d="M7 17L17 7M8 7h9v9" />);
 export const IconChevronRight = base(<path d="M9 18l6-6-6-6" />);
 export const IconChevronLeft = base(<path d="M15 18l-6-6 6-6" />);
+
+// Confirmações. IconCheckDraw é o IconCheck que se desenha ao aparecer (.check-draw).
+export const IconCheckDraw = base(<polyline className="check-draw" points="20 6 9 17 4 12" />);
+export const IconCheckCircle = base(
+  <>
+    <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
+    <polyline points="22 4 12 14.01 9 11.01" />
+  </>,
+);
+export const IconCheckSmall = base(<path d="M5 12l5 5 9-10" />);
