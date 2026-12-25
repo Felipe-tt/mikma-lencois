@@ -12,12 +12,11 @@ export function CountList({ f }: { f: StockModel }) {
       {filtered.map((item, idx) => (
         <CountRow key={item.id} f={f} item={item} idx={idx} />
       ))}
-      {/* above-panel-tabbar: no celular fica acima da barra de baixo
-              (antes "sticky bottom-4" nunca grudava, o main rolava junto). */}
-      {/* Linha vazia do tamanho do botão: antes o "Salvar contagem"
-              ficava em cima do último item e escondia o + dele. */}
-      <div aria-hidden="true" className="h-[72px]" />
-      <div className="above-panel-tabbar pointer-events-none sticky z-10 -mt-[72px] flex justify-end px-4 py-3 [&>*]:pointer-events-auto">
+      {/* Barra cheia no fim da lista, sem sobrepor nada: com a lista curta
+          ela fica logo depois da última peça; com a lista comprida gruda
+          acima da barra de baixo (above-panel-tabbar) e as linhas passam
+          por trás dela, em vez de o botão solto tapar o + de uma peça. */}
+      <div className="above-panel-tabbar border-mist sticky z-10 flex justify-end rounded-b-xl border-t bg-paper/95 px-4 py-3 backdrop-blur-md">
         <button
           id="salvar-contagem"
           onClick={saveCount}
