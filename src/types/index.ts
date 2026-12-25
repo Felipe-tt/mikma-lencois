@@ -1,7 +1,7 @@
 import type { NfeRecord } from '@/lib/nfe/types';
 
 // ─── Users ───────────────────────────────────────────────────────────────────
-export type UserRole = 'buyer' | 'seller' | 'admin';
+type UserRole = 'buyer' | 'seller' | 'admin';
 
 export interface Address {
   cep: string;
@@ -114,7 +114,7 @@ export interface OrderItem {
   swapQtyPerUnit?: number; // fronhas por UNIDADE deste item (multiplica por quantity na hora de reservar/liberar, ver src/lib/orderStockLines.ts). Validado server-side em src/lib/fronhaSwap.ts, nunca confia no valor do carrinho.
 }
 
-export interface OrderTimelineEvent {
+interface OrderTimelineEvent {
   status: OrderStatus | 'created' | 'payment_initiated' | 'payment_confirmed' | 'payment_expired' | 'payment_failed';
   at: string; // ISO string
   note?: string;

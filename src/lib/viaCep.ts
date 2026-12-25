@@ -1,5 +1,5 @@
 /** Endereço de um CEP pelo ViaCEP (rua e bairro vêm vazios em CEP de cidade inteira). */
-export interface ViaCepAddress {
+interface ViaCepAddress {
   street: string;
   neighborhood: string;
   city: string;

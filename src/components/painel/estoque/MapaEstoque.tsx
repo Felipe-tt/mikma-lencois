@@ -7,7 +7,7 @@ import { IconAlert, IconEdit, IconPlusCircle, IconPrint } from '@/components/ui/
 import { Overlay } from '@/components/ui/Overlay';
 import { plural } from '@/lib/plural';
 
-export interface MapaItem {
+interface MapaItem {
   id: string;
   productId: string;
   productName?: string;

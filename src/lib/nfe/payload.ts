@@ -260,7 +260,7 @@ export interface IbsCbsSN {
   pCBSSN: number;
 }
 
-export interface BuildOptions {
+interface BuildOptions {
   /**
    * Devolução: o IBS/CBS de cada item espelha o da nota da venda, por SKU
    * (NT 2026.005, item 2.4). SKU fora do mapa ou null: a venda não tinha o grupo.

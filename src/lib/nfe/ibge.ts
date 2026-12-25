@@ -40,9 +40,3 @@ export async function municipioDoCep(cep: string, uf: string): Promise<Municipio
   cache.set(digits, { ibge: data.ibge, uf: data.uf ?? '' });
   return { ibge: data.ibge };
 }
-
-/** Só o código (ou null em qualquer falha). */
-export async function ibgeFromCep(cep: string, uf: string): Promise<string | null> {
-  const r = await municipioDoCep(cep, uf);
-  return 'ibge' in r ? r.ibge : null;
-}

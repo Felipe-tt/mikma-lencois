@@ -98,51 +98,6 @@ export function OrdersListSkeleton() {
   );
 }
 
-/* ─── Dashboard Skeleton ────────────────────────────────────────── */
-export function DashboardSkeleton() {
-  return (
-    <div className="max-w-5xl">
-      {/* Header */}
-      <div className="mb-8">
-        <Skeleton className="mb-2 h-2.5 w-16" />
-        <Skeleton className="h-8 w-32" />
-      </div>
-      {/* KPIs */}
-      <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {[1, 2, 3, 4, 5].map(i => (
-          <div key={i} className="border border-mist flex flex-col gap-3 rounded-xl bg-warm px-4 py-4">
-            <Skeleton className="h-4 w-4" />
-            <div className="flex flex-col gap-1.5">
-              <Skeleton className="h-2.5 w-20" />
-              <Skeleton className="h-6 w-24" />
-            </div>
-          </div>
-        ))}
-      </div>
-      {/* Table header */}
-      <div className="mb-4 flex items-center justify-between">
-        <Skeleton className="h-5 w-36" />
-        <Skeleton className="h-3 w-16" />
-      </div>
-      {/* Table */}
-      <div className="border border-mist overflow-hidden rounded-xl bg-warm">
-        <div className="border-mist border-b bg-warm-d px-5 py-3">
-          <Skeleton className="h-2.5 w-48" />
-        </div>
-        {[1, 2, 3, 4, 5].map(i => (
-          <div key={i} className="border-mist flex items-center gap-6 border-b px-5 py-3.5 last:border-0">
-            <Skeleton className="h-3 w-24 font-mono" />
-            <Skeleton className="h-5 w-20" />
-            <Skeleton className="ml-auto h-3 w-24" />
-            <Skeleton className="h-5 w-16" />
-            <Skeleton className="h-3 w-8" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /* ─── Checkout Skeleton ─────────────────────────────────────────── */
 export function CheckoutSkeleton() {
   return (

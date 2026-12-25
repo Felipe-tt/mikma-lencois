@@ -140,7 +140,7 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
  * (troca.creditoPagoCents) volta a contar como pago. Nunca passa do preço
  * cheio das peças nem do que o cliente pagou no total (teto do #903).
  */
-export function pagoPelasPecas(order: PedidoDaTroca, devolvidosCents: number): number {
+function pagoPelasPecas(order: PedidoDaTroca, devolvidosCents: number): number {
   const subtotal = num(order.productsCents) ? order.productsCents : somaItens(order.items ?? []);
   if (subtotal <= 0 || devolvidosCents <= 0) return 0;
   const credito = num(order.troca?.creditoPagoCents) ? Math.max(0, order.troca.creditoPagoCents) : 0;

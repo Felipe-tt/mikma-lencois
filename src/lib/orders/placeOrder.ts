@@ -43,7 +43,7 @@ interface CartLine {
   swapSku?: string;
   swapQtyPerUnit?: number;
 }
-export type VerifiedItem = CartLine & {
+type VerifiedItem = CartLine & {
   unitPrice: number;
   productName: string;
   variant: ProductVariant;
@@ -240,7 +240,7 @@ export async function loadVerifiedCart(
  * couponKeys: CPF do cliente (HMAC) que soma o uso, ver customerCouponKeys.
  * needsCpf: cupom limitado por cliente sem CPF no perfil (o pedido para).
  */
-export interface CouponQuote {
+interface CouponQuote {
   couponDiscountCents: number;
   couponCode: string | null;
   couponPaidBefore: boolean;
@@ -292,7 +292,7 @@ export async function quoteCartCoupon(code: string | null, uid: string, products
 }
 
 type ShippingResult = Awaited<ReturnType<typeof computeShippingOptions>>;
-export interface ChosenShipping {
+interface ChosenShipping {
   matchedShipping: ShippingResult['options'][number];
   uberSandbox: ShippingResult['uberSandbox'];
 }

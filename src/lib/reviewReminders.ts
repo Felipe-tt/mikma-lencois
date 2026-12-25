@@ -153,7 +153,7 @@ interface ItemPedido {
  * que voltaram por inteiro. Antes o lembrete pedia avaliação do lençol que o
  * cliente já tinha devolvido. Troca não conta: ele ficou com a peça nova.
  */
-export function produtosComOCliente(
+function produtosComOCliente(
   items: ItemPedido[],
   devolucoes: Array<{ type?: string; status?: string; items?: Array<{ sku?: string; quantity?: number }> }>,
 ): Map<string, string> {

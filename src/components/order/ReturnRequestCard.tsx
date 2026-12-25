@@ -65,12 +65,9 @@ const dia = (iso: string) =>
 export function ReturnRequestCard({
   order,
   user,
-  whatsappHref,
 }: {
   order: Order;
   user: { uid: string; getIdToken: () => Promise<string> };
-  /** Link do WhatsApp da loja, para quando o prazo já passou. */
-  whatsappHref?: string | null;
 }) {
   const [requests, setRequests] = useState<Devolucao[] | null>(null);
   const [open, setOpen] = useState(false);

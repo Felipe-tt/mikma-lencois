@@ -940,22 +940,10 @@ export default function OrderDetailPage() {
           {/* ── Sidebar ───────────────────────────────────────────── */}
           <aside aria-label="Resumo do pedido" className="flex flex-col gap-4">
             {/* Troca ou devolução pelo próprio pedido (prazo da política) */}
-            {order.status === 'delivered' && user && (
-              <ReturnRequestCard
-                order={order}
-                user={user}
-                whatsappHref={
-                  storeWa
-                    ? `${storeWa}${storeWa.includes('?') ? '&' : '?'}text=${encodeURIComponent(`Olá! Preciso de ajuda com o pedido #${order.id.slice(-8).toUpperCase()}.`)}`
-                    : null
-                }
-              />
-            )}
+            {order.status === 'delivered' && user && <ReturnRequestCard order={order} user={user} />}
 
             {/* Pago e ainda não entregue: desistir pelo próprio site (CDC, art. 49) */}
-            {['paid', 'preparing', 'shipped'].includes(order.status) && user && (
-              <DesistirCard order={order} user={user} />
-            )}
+            {['paid', 'preparing', 'shipped'].includes(order.status) && user && <DesistirCard order={order} />}
 
             {/* Ajuda com o pedido: avaliar, trocar, falar com a loja */}
             {['paid', 'preparing', 'shipped', 'delivered'].includes(order.status) &&

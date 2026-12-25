@@ -306,7 +306,7 @@ export async function marcarPerdidas(codigos: string[], por: string): Promise<{ 
 }
 
 /** Prazo para desfazer uma saída bipada por engano. */
-export const DESFAZER_MS = 30 * 60_000;
+const DESFAZER_MS = 30 * 60_000;
 
 /**
  * Volta para o estoque peças que saíram por engano há pouco (até 30 min) ou
@@ -431,7 +431,7 @@ export async function liberarPecasDoPedido(orderId: string): Promise<void> {
 
 /* ── Inventário por varredura ─────────────────────────────────────────── */
 
-export interface ResumoInventario {
+interface ResumoInventario {
   /** No sistema como "no estoque", mas não foram bipadas. */
   faltando: Peca[];
   /** Bipadas, mas o sistema diz que saíram (ou estão num pedido). */

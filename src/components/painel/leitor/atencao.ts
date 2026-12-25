@@ -54,7 +54,7 @@ const MAX_CELULAS_LADO = 12;
 /** Quantos focos no máximo por mapa. */
 const MAX_FOCOS = 4;
 
-export interface Foco {
+interface Foco {
   caixa: Caixa;
   nota: number;
 }

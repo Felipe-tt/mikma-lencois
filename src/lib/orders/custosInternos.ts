@@ -22,7 +22,7 @@ export const CUSTOS_DOC = 'custos';
 type Delivery = Order['delivery'];
 
 /** Custos da volta do pacote (Uber), por id da corrida de volta. */
-export interface CustosVolta {
+interface CustosVolta {
   fromShippingCostCents?: number;
   fromFeeCents?: number;
   feeCents?: number;

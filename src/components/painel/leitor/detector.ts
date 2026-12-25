@@ -19,7 +19,7 @@ export interface Achado {
   cantos: Ponto[];
 }
 /** Pedidos do motor à câmera (ver motor.ts). */
-export interface OpcoesLeitor {
+interface OpcoesLeitor {
   baixar?: () => void;
   aoFocar?: (p: Ponto) => void;
   aoAmpliar?: (p: Ponto) => void;

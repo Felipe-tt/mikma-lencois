@@ -6,7 +6,7 @@
  * (scripts/produtos-preco-interno.mjs) levar para o interno.
  */
 
-export const PRODUCT_INTERNAL_DOC = 'loja';
+const PRODUCT_INTERNAL_DOC = 'loja';
 
 /** Caminho do documento interno de um produto. */
 export function productInternalPath(productId: string): string {

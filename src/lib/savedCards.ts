@@ -26,7 +26,7 @@ import type { Firestore } from 'firebase-admin/firestore';
  *   cardToken da loja): toda leitura confere o uid.
  */
 
-export const MAX_SAVED_CARDS = 5;
+const MAX_SAVED_CARDS = 5;
 /** Endereços liberados por cartão (os mais recentes ficam). */
 const MAX_ADDRESSES = 20;
 const COLLECTION = 'savedCards';
@@ -98,7 +98,7 @@ export type CardEnv = 'test' | 'live';
 export const cardEnv = (sandbox: boolean): CardEnv => (sandbox ? 'test' : 'live');
 
 /** O que o cliente vê do cartão (nada que cobre). */
-export interface SavedCardView {
+interface SavedCardView {
   id: string;
   brand: string;
   lastFour: string;

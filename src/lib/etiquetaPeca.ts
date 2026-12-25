@@ -11,8 +11,8 @@ import { codigoLegivel, conteudoQr, type Peca } from '@/lib/pecas';
  *
  * Só roda no painel, quando alguém gera ou reimprime etiquetas.
  */
-export const ETIQUETA_W = 384;
-export const ETIQUETA_H = 240;
+const ETIQUETA_W = 384;
+const ETIQUETA_H = 240;
 
 type PecaEtiqueta = Pick<Peca, 'codigo' | 'produto' | 'variacao'>;
 

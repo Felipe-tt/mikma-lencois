@@ -17,7 +17,7 @@ const CACHE_MAX = 500;
 /** Hora da marca em ms; null quando não há marca. */
 const cache = new Map<string, { at: number | null; expiresAt: number }>();
 
-export type MarkReader = (uid: string) => Promise<number | null>;
+type MarkReader = (uid: string) => Promise<number | null>;
 
 const readMark: MarkReader = async uid => {
   const { adminDb } = await import('@/lib/firebase/admin');

@@ -1,6 +1,5 @@
 import { parseBRL } from '@/lib/parseBRL';
-
-export type CouponType = 'percent' | 'fixed';
+import type { CouponType } from '@/types';
 
 /**
  * Lê o valor digitado no cupom ("10,5", "10.5", "R$ 20", "15%"). O campo

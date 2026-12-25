@@ -25,14 +25,14 @@ interface FieldOp {
   v?: unknown;
 }
 
-export const FieldValue = {
+const FieldValue = {
   increment: (n: number): FieldOp => ({ [OP]: 'inc', v: n }),
   arrayUnion: (...v: unknown[]): FieldOp => ({ [OP]: 'union', v }),
   serverTimestamp: (): FieldOp => ({ [OP]: 'ts' }),
   delete: (): FieldOp => ({ [OP]: 'del' }),
 };
 
-export const SERVER_TS = 'SERVER_TIMESTAMP';
+const SERVER_TS = 'SERVER_TIMESTAMP';
 
 /**
  * Versão de cada documento, para a transação conferir no fim se o que leu

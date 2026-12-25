@@ -76,7 +76,7 @@ async function approve(user: UserRecord, factorId: string): Promise<void> {
   for (const key of cache.keys()) if (key.startsWith(`${user.uid}:`)) cache.delete(key);
 }
 
-export interface RequestInfo {
+interface RequestInfo {
   ip: string;
   userAgent: string | null;
   place?: string | null;

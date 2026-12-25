@@ -257,7 +257,7 @@ export function GraficoDoMes({ fatias, anterior, nomeAtual, nomeAnterior, ultimo
 }
 
 /** Caixinha do dia em cima do gráfico, sem sair pelas bordas. */
-export function Dica({ x, largura, children }: { x: number; largura: number; children: React.ReactNode }) {
+function Dica({ x, largura, children }: { x: number; largura: number; children: React.ReactNode }) {
   const meia = Math.min(130, largura / 2);
   return (
     <div

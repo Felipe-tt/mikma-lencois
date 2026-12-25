@@ -2076,7 +2076,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
           )}
 
         {/* ── Nota fiscal ── */}
-        <NfeCard order={order} user={user} hasCertificate={hasNfeCert} />
+        <NfeCard order={order} hasCertificate={hasNfeCert} />
 
         {/* ── Histórico do pedido ── */}
         <details className="bg-paper border border-mist group overflow-hidden rounded-2xl">

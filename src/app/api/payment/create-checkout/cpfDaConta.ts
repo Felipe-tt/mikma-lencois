@@ -1,7 +1,7 @@
 import { isValidCpf, onlyDigits } from '@/lib/masks';
 import { pagadorDoCadastro, type Pagador } from '@/lib/orders/pagador';
 
-export type CpfDaConta =
+type CpfDaConta =
   { ok: true; taxId: string } | { ok: false; status: 400 | 409; code: 'CPF_REQUIRED' | 'CPF_MISMATCH'; error: string };
 
 /**
@@ -32,7 +32,7 @@ export function cpfDaConta(salvo: unknown, informado: string): CpfDaConta {
   return { ok: true, taxId: cpf };
 }
 
-export type PagadorDaConta =
+type PagadorDaConta =
   | { ok: true; pagador: Pagador }
   | { ok: false; status: 400 | 409; code: 'CPF_REQUIRED' | 'CPF_MISMATCH' | 'PROFILE_INCOMPLETE'; error: string };
 

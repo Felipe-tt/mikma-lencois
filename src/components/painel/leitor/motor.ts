@@ -159,7 +159,7 @@ export function fonteVideo(video: HTMLVideoElement): Fonte & { parar(): void } {
   };
 }
 
-export interface OpcoesMotor {
+interface OpcoesMotor {
   baixar?: () => void;
   movendo?: () => boolean;
   /** Ponto (fração do vídeo, 0 a 1) onde a câmera deve focar. */

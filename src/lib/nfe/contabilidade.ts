@@ -207,7 +207,7 @@ export async function sendContabilLink(
 }
 
 /** Aviso aos admins (e-mail) quando a contabilidade não respondeu até o dia 10. */
-export async function warnAdminsLate(month: string): Promise<void> {
+async function warnAdminsLate(month: string): Promise<void> {
   const to = await adminEmails();
   const mes = monthLabel(month);
   const text = `A contabilidade ainda não informou as alíquotas do IBS e da CBS de ${mes}. As notas continuam saindo com as do mês anterior. Vale falar com ela; o link foi reenviado hoje.`;

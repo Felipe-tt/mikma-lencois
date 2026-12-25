@@ -163,7 +163,7 @@ async function getAllSelected(refs: DocumentReference[], fieldMask: string[]): P
 }
 
 /** Custo da coleta de uma troca pela Uber (teste da Uber não entra). */
-export function coletaSpentCents(c: unknown): number {
+function coletaSpentCents(c: unknown): number {
   const coleta = c as { feeCents?: unknown; sandbox?: unknown } | undefined;
   if (!coleta || coleta.sandbox) return 0;
   return typeof coleta.feeCents === 'number' && Number.isFinite(coleta.feeCents)

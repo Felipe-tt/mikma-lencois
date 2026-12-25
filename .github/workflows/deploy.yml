@@ -71,6 +71,9 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
+      - name: Código morto (knip)
+        run: npx knip
+
       - name: Formatação (Prettier)
         run: npm run format:check
 

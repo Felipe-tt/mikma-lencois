@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 export const pushDeviceKey = (deviceId: string) =>
   createHash('sha256').update(`push:${deviceId}`).digest('hex').slice(0, 32);
 
-export interface StoredPushToken {
+interface StoredPushToken {
   id: string;
   uid?: string;
   device?: string;
