@@ -4,8 +4,14 @@ import { paths, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-const { correctTrackingCode, deleteOrdersWithCosts, getOrderSnap, listCancelledOrdersForCleanup } =
-  await import('./repository.server');
+const {
+  appendUberRefundRequest,
+  correctTrackingCode,
+  deleteOrdersWithCosts,
+  getOrderSnap,
+  getOrderWithCustos,
+  listCancelledOrdersForCleanup,
+} = await import('./repository.server');
 
 const ID = 'ord_00000000abcd1234';
 
@@ -62,5 +68,14 @@ describe('orders/repository.server', () => {
     expect(await deleteOrdersWithCosts(snap.docs)).toBe(1);
     expect(paths(`orders/${ID}`)).toEqual([]);
     expect(read('orders/ord_1111111111111111')).toBeDefined();
+  });
+
+  it('reembolso da Uber: registra nos custos internos, não no pedido', async () => {
+    seed(`orders/${ID}`, { status: 'delivered' });
+    await appendUberRefundRequest(ID, { deliveryId: 'del_1234', ok: true });
+    await appendUberRefundRequest(ID, { deliveryId: 'del_1234', ok: false });
+    const [order, custos] = await getOrderWithCustos(ID);
+    expect(order.data()).toEqual({ status: 'delivered' });
+    expect(custos.data()?.uberRefundRequests).toHaveLength(2);
   });
 });

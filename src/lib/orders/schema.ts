@@ -26,3 +26,6 @@ export const markRefundedSchema = z.object({
 export const trackingCodeSchema = z.object({
   trackingCode: z.string().trim().min(1).max(60),
 });
+
+/** POST /api/painel/pedidos/[orderId]/fraud-signals */
+export const fraudSignalsActionSchema = z.object({ action: z.enum(['release', 'reassess']) });

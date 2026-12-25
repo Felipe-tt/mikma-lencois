@@ -1,9 +1,9 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { productInternalPath, savedStorePrice } from '@/lib/catalog/productInternal';
+import { savedStorePrice } from '@/lib/catalog/productInternal';
+import { getProductPricing } from '@/lib/catalog/repository.server';
 import { siteRuleFrom } from '@/lib/catalog/sitePrice';
-import { adminDb } from '@/lib/firebase/admin';
 import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 
 /**
@@ -25,11 +25,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return NextResponse.json({ error: 'Produto inválido' }, { status: 400 });
 
-  const [prod, settings, internal] = await Promise.all([
-    adminDb.collection('products').doc(id).get(),
-    adminDb.collection('settings').doc('store').get(),
-    adminDb.doc(productInternalPath(id)).get(),
-  ]);
+  const [prod, settings, internal] = await getProductPricing(id);
   if (!prod.exists) return NextResponse.json({ error: 'Produto não encontrado' }, { status: 404 });
   const d = prod.data()!;
   const s = settings.data() ?? {};

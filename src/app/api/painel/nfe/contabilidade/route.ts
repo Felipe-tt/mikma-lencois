@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { brMonth, contabilDoc, contabilSummary, sendContabilLink, type ContabilState } from '@/lib/nfe/contabilidade';
+import { contabilidadeSchema } from '@/lib/nfe/schema';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireAdmin, tooManyRequests, validateBody } from '@/lib/platform/security';
 
@@ -12,11 +13,6 @@ import { requireAdmin, tooManyRequests, validateBody } from '@/lib/platform/secu
  * POST { email }: troca o e-mail (o link antigo para de valer).
  * POST { enviar: true }: manda o link do mês agora.
  */
-const bodySchema = z.object({
-  email: z.string().trim().toLowerCase().max(200).optional(),
-  enviar: z.literal(true).optional(),
-});
-
 const read = async () => ((await contabilDoc().get()).data() ?? {}) as ContabilState;
 
 export async function GET(req: NextRequest) {
@@ -31,7 +27,7 @@ export async function POST(req: NextRequest) {
   if (!(await rateLimit(`nfe-contabil:${who.uid}`, 10, 60 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`nfe-contabil:${who.uid}`));
   }
-  const parsed = await validateBody(req, bodySchema);
+  const parsed = await validateBody(req, contabilidadeSchema);
   if (!parsed.ok) return parsed.response;
   const { email, enviar } = parsed.data;
 

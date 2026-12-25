@@ -1,34 +1,16 @@
-import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { adminDb } from '@/lib/firebase/admin';
-import { comCustosInternos, custosRef } from '@/lib/orders/custosInternos';
+import { comCustosInternos } from '@/lib/orders/custosInternos';
+import { appendUberRefundRequest, getOrderWithCustos } from '@/lib/orders/repository.server';
 import type { CustosInternos } from '@/lib/orders/types';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
-import {
-  UBER_REFUND_REASONS,
-  type UberRefundReason,
-  uberErrorMessage,
-  uberSubmitRefund,
-} from '@/lib/shipping/uberDirect';
+import { uberRefundRequestSchema } from '@/lib/shipping/schema';
+import { uberErrorMessage, uberSubmitRefund } from '@/lib/shipping/uberDirect';
 import { staffName } from '@/lib/staff/staffName';
 import type { Order } from '@/types';
-
-const schema = z.object({
-  reason: z.enum(Object.keys(UBER_REFUND_REASONS) as [UberRefundReason, ...UberRefundReason[]]),
-  amountCents: z.number().int().min(1).max(10_000_000),
-  notes: z.string().trim().max(1000).optional(),
-  items: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
-  /** Corrida a que o pedido se refere: a atual, ou a devolvida (ida da volta). */
-  deliveryId: z
-    .string()
-    .regex(/^del_[\w-]{4,80}$/)
-    .optional(),
-});
 
 /**
  * POST /api/painel/pedidos/[orderId]/uber-reembolso (equipe)
@@ -44,13 +26,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (decoded instanceof NextResponse) return decoded;
   const limited = await limitPerMinute(req, 'uber-reembolso', decoded.uid, 5);
   if (limited) return limited;
-  const parsed = await validateBody(req, schema);
+  const parsed = await validateBody(req, uberRefundRequestSchema);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
 
-  const ref = adminDb.collection('orders').doc(orderId);
-  const custos = custosRef(ref);
-  const [orderSnap, custosSnap] = await Promise.all([ref.get(), custos.get()]);
+  const [orderSnap, custosSnap] = await getOrderWithCustos(orderId);
   const order = orderSnap.data();
   if (!order) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   // Corridas canceladas e pedidos de reembolso ficam no documento de custos
@@ -107,19 +87,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     console.error('[uber-reembolso]', err);
   }
 
-  await custos.set(
-    {
-      uberRefundRequests: FieldValue.arrayUnion({
-        deliveryId,
-        reason: body.reason,
-        amountCents: body.amountCents,
-        at: new Date().toISOString(),
-        by,
-        ok,
-        message,
-      }),
-    },
-    { merge: true },
-  );
+  await appendUberRefundRequest(orderId, {
+    deliveryId,
+    reason: body.reason,
+    amountCents: body.amountCents,
+    at: new Date().toISOString(),
+    by,
+    ok,
+    message,
+  });
   return NextResponse.json({ ok, message }, { status: ok ? 200 : 502 });
 }

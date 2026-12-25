@@ -1,24 +1,13 @@
-import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { isDeviceId } from '@/lib/auth/userDevices';
-import { adminDb } from '@/lib/firebase/admin';
 import { readJson } from '@/lib/platform/body';
-import { isDocId } from '@/lib/platform/docId';
 import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 import { pushDeviceKey, tokensToReplace } from '@/lib/push/pushTokens';
+import { claimPushToken, deleteOwnPushToken, deletePushTokens, listPushTokensOf } from '@/lib/push/repository.server';
+import { pushTokenSchema } from '@/lib/push/schema';
 import { DEVICE_COOKIE } from '@/lib/staff/staffDevices';
-
-// Token do FCM: letras, números, "_", "-" e ":", com folga no tamanho. O
-// token vira id de documento: com "/" ele apontava para uma subcoleção.
-const tokenSchema = z
-  .string()
-  .regex(/^[A-Za-z0-9_:-]{20,1024}$/)
-  .refine(isDocId);
-const saveSchema = z.object({ token: tokenSchema });
-const deleteSchema = z.object({ token: tokenSchema });
 
 // Só seller/admin podem se cadastrar para push, essa notificação é
 // exclusivamente para o vendor, nunca para o comprador.
@@ -36,7 +25,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'JSON inválido' }, { status: 400 });
   }
 
-  const parsed = saveSchema.safeParse(body);
+  const parsed = pushTokenSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: 'Token inválido' }, { status: 400 });
   }
@@ -54,23 +43,11 @@ export async function POST(req: NextRequest) {
   // aparelho (cookie mikma_dev, HttpOnly): quem soubesse o token de um
   // colega tomava o documento e depois o apagava, e o celular dele parava
   // de receber o aviso de pedido.
-  const ref = adminDb.collection('pushTokens').doc(token);
-  const taken = await adminDb.runTransaction(async tx => {
-    const cur = (await tx.get(ref)).data();
-    if (cur && cur.uid !== uid && !(device && cur.device === device)) return true;
-    tx.set(
-      ref,
-      {
-        uid,
-        role: (auth.decoded as { role?: string }).role ?? 'seller',
-        token,
-        ...(device ? { device } : {}),
-        createdAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true },
-    );
-    return false;
+  const taken = await claimPushToken({
+    token,
+    uid,
+    role: (auth.decoded as { role?: string }).role ?? 'seller',
+    device,
   });
   if (taken) {
     return NextResponse.json({ error: 'Este aparelho está cadastrado em outra conta da equipe.' }, { status: 409 });
@@ -79,7 +56,7 @@ export async function POST(req: NextRequest) {
   // Tokens antigos do MESMO aparelho saem depois de salvar o novo: o token
   // velho pode continuar válido por um tempo e receber a notificação em
   // dobro. Os dos outros aparelhos da pessoa ficam (ver pushTokens.ts).
-  const mineSnap = await adminDb.collection('pushTokens').where('uid', '==', uid).get();
+  const mineSnap = await listPushTokensOf(uid);
   const replaced = tokensToReplace(
     mineSnap.docs.map(doc => ({
       id: doc.id,
@@ -90,9 +67,7 @@ export async function POST(req: NextRequest) {
     device,
   );
   if (replaced.length > 0) {
-    const batch = adminDb.batch();
-    for (const id of replaced) batch.delete(adminDb.collection('pushTokens').doc(id));
-    await batch.commit();
+    await deletePushTokens(replaced);
   }
 
   return NextResponse.json({ ok: true });
@@ -113,17 +88,14 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: 'JSON inválido' }, { status: 400 });
   }
 
-  const parsed = deleteSchema.safeParse(body);
+  const parsed = pushTokenSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: 'Token inválido' }, { status: 400 });
   }
 
-  const doc = await adminDb.collection('pushTokens').doc(parsed.data.token).get();
   // Só permite apagar o próprio token, não deixa um vendor apagar o
   // token de outro vendor por engano/mal-intencionado.
-  if (doc.exists && doc.data()?.uid === auth.decoded.uid) {
-    await doc.ref.delete();
-  }
+  await deleteOwnPushToken(parsed.data.token, auth.decoded.uid);
 
   return NextResponse.json({ ok: true });
 }

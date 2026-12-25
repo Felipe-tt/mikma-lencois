@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { restampAccount } from '@/lib/auth/authStamp';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { requireAdmin, validateBody, limitPerMinute } from '@/lib/platform/security';
+import { listTeam, markStaffRevoked, removeTeamMember, saveTeamMember } from '@/lib/staff/repository.server';
 import { forgetStaffDevices } from '@/lib/staff/staffDevices';
 
 import { addMemberSchema, removeMemberSchema } from './schema';
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
   const admin = await requireAdmin(req);
   if (admin instanceof NextResponse) return admin;
 
-  const snap = await adminDb.collection('team').orderBy('addedAt', 'desc').get();
+  const snap = await listTeam();
   const members = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
   return NextResponse.json({ members });
 }
@@ -92,10 +93,7 @@ export async function POST(req: NextRequest) {
   // rebaixado salvo de novo como vendedor) voltava a ser admin no banco por
   // até 1h.
   if (existingClaims.role === 'admin' && role !== 'admin') {
-    await adminDb
-      .collection('staffRevoked')
-      .doc(targetUser.uid)
-      .set({ at: FieldValue.serverTimestamp(), by: admin.uid, demotedTo: role });
+    await markStaffRevoked(targetUser.uid, { at: FieldValue.serverTimestamp(), by: admin.uid, demotedTo: role });
   }
 
   // Revoga tokens antigos: a próxima requisição do usuário força refresh
@@ -104,20 +102,14 @@ export async function POST(req: NextRequest) {
   await adminAuth.revokeRefreshTokens(targetUser.uid);
   await restampAccount(adminDb, adminAuth, targetUser.uid).catch(err => console.error('[team] marca', err));
 
-  await adminDb
-    .collection('team')
-    .doc(targetUser.uid)
-    .set(
-      {
-        email: targetUser.email ?? email,
-        displayName: targetUser.displayName ?? null,
-        role,
-        addedBy: admin.uid,
-        addedByEmail: admin.email ?? null,
-        addedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true },
-    );
+  await saveTeamMember(targetUser.uid, {
+    email: targetUser.email ?? email,
+    displayName: targetUser.displayName ?? null,
+    role,
+    addedBy: admin.uid,
+    addedByEmail: admin.email ?? null,
+    addedAt: FieldValue.serverTimestamp(),
+  });
 
   return NextResponse.json({
     uid: targetUser.uid,
@@ -152,10 +144,10 @@ export async function DELETE(req: NextRequest) {
   // As regras do banco recusam na hora token de login anterior a essa marca:
   // sem ela, o token antigo (com o papel) ainda valia por até 1h direto no
   // Firestore.
-  await adminDb.collection('staffRevoked').doc(uid).set({ at: FieldValue.serverTimestamp(), by: admin.uid });
+  await markStaffRevoked(uid, { at: FieldValue.serverTimestamp(), by: admin.uid });
   await adminAuth.revokeRefreshTokens(uid);
   await restampAccount(adminDb, adminAuth, uid).catch(err => console.error('[team] marca', err));
-  await adminDb.collection('team').doc(uid).delete();
+  await removeTeamMember(uid);
   // Os aparelhos que a pessoa usava no painel deixam de ter motivo para ficar guardados.
   await forgetStaffDevices(uid).catch(err => console.error('[team] aparelhos', err));
 

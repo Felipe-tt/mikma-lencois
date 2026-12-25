@@ -777,3 +777,17 @@ export async function saveRegeneratedPix(params: {
     });
   });
 }
+
+// ---------------------------------------------------------------------------
+// reembolso de corrida da Uber (painel)
+
+/** Pedido e custos internos dele (que o cliente não lê), lidos juntos. */
+export function getOrderWithCustos(orderId: string) {
+  const ref = orderDoc(orderId);
+  return Promise.all([ref.get(), custosRef(ref).get()]);
+}
+
+/** Registra nos custos do pedido um pedido de reembolso feito à Uber. */
+export async function appendUberRefundRequest(orderId: string, entry: Record<string, unknown>) {
+  await custosRef(orderDoc(orderId)).set({ uberRefundRequests: FieldValue.arrayUnion(entry) }, { merge: true });
+}

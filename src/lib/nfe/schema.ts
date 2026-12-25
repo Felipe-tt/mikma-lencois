@@ -12,3 +12,19 @@ export const nfeDevolucaoSchema = z.object({
   devolucao: z.string().regex(/^[A-Za-z0-9_-]{1,80}$/),
   environment: z.enum(['producao', 'homologacao']).optional(),
 });
+
+/** POST /api/painel/nfe: .pfx de A1 tem poucos KB; 100 KB em base64 cobre com folga. */
+export const nfeCertificateSchema = z.object({
+  pfxBase64: z
+    .string()
+    .min(100)
+    .max(140_000)
+    .regex(/^[A-Za-z0-9+/=]+$/),
+  password: z.string().min(1).max(200),
+});
+
+/** POST /api/painel/nfe/contabilidade */
+export const contabilidadeSchema = z.object({
+  email: z.string().trim().toLowerCase().max(200).optional(),
+  enviar: z.literal(true).optional(),
+});

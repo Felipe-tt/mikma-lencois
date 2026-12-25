@@ -1,12 +1,12 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { generateLabel, loadOrder } from '@/lib/shipping/correiosEtiqueta';
 import { cancelPrePostagem, CorreiosError, labelPdf } from '@/lib/shipping/correiosPrepostagem';
+import { etiquetaSchema } from '@/lib/shipping/schema';
 
 /**
  * Etiqueta dos Correios pelo contrato, direto do painel (equipe).
@@ -21,8 +21,6 @@ const fail = (err: unknown) => {
   return NextResponse.json({ error: 'Não foi possível falar com os Correios agora. Tente de novo.' }, { status: 502 });
 };
 
-const postSchema = z.object({ coleta: z.boolean().default(true) });
-
 export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   if (!isDocId(orderId)) return invalidDocId();
@@ -30,7 +28,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (who instanceof NextResponse) return who;
   const limited = await limitPerMinute(req, 'etiqueta', who.uid, 20);
   if (limited) return limited;
-  const parsed = await validateBody(req, postSchema);
+  const parsed = await validateBody(req, etiquetaSchema);
   if (!parsed.ok) return parsed.response;
   try {
     return NextResponse.json({ prePostagem: await generateLabel(orderId, parsed.data.coleta) });

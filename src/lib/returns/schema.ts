@@ -28,3 +28,6 @@ export const trocaCotacaoSchema = z.object({
   items: devolvidosSchema,
   novos: novosSchema,
 });
+
+/** POST /api/painel/trocas/[returnId]/estorno */
+export const returnRefundSchema = z.object({ modo: z.enum(['abacatepay', 'fora']) });
