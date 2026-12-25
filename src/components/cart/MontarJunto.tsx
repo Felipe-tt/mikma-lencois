@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/MontarUi';
 import { CHAT_MAX, VIEWER_TTL_MS } from '@/lib/cart/constants';
-import { copyText } from '@/lib/clipboard';
 import { db } from '@/lib/firebase/db';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { callApi } from '@/lib/platform/callApi';
+import { copyText } from '@/lib/shared/clipboard';
 import type { Cart } from '@/types';
 
 /**

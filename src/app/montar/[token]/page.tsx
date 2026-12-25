@@ -20,8 +20,8 @@ import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { fetchPublicSettings } from '@/lib/settings/publicSettings';
 import { withStoreDefaults } from '@/lib/settings/storeSettings';
+import { foldText } from '@/lib/shared/text';
 import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/shipping/packageContents';
-import { foldText } from '@/lib/text';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Cart, CartItem, Product } from '@/types';
 

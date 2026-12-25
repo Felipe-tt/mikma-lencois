@@ -4,7 +4,6 @@ import { z } from 'zod';
 
 import { isGuestToken } from '@/lib/auth/guestAccess';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { isValidCpf } from '@/lib/masks';
 import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
 import { cpfDeOutraConta, moverDonaDoCpf } from '@/lib/orders/cpfDono';
 import { cpfBlindIndex, piiPatch, readPii } from '@/lib/platform/piiCrypto';
@@ -16,6 +15,7 @@ import {
   tooManyRequests,
   validateBody,
 } from '@/lib/platform/security';
+import { isValidCpf } from '@/lib/shared/masks';
 import type { CartItem } from '@/types';
 
 const schema = z.object({ guestToken: z.string().min(20).max(4096) });

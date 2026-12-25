@@ -10,7 +10,7 @@ import { OpenNowStatus } from '@/components/layout/OpenNowStatus';
 import { MARCA_AVISO } from '@/lib/content/legal';
 import type { GoogleRating } from '@/lib/content/types';
 import { storeWhatsapp } from '@/lib/content/whatsapp';
-import { displayPhone } from '@/lib/masks';
+import { displayPhone } from '@/lib/shared/masks';
 
 interface Props {
   storeName?: string;

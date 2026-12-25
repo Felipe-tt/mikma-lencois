@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCheck, IconListCheck } from '@/components/ui/Icon';
 import { callApi } from '@/lib/platform/callApi';
-import { plural } from '@/lib/plural';
+import { plural } from '@/lib/shared/plural';
 
 interface SkuMismatch {
   sku: string;

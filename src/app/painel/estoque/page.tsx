@@ -49,9 +49,9 @@ import { avisarEstoque } from '@/lib/inventory/avisarEstoque';
 import { expandStockLines } from '@/lib/inventory/orderStockLines';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/inventory/stockHistory';
 import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
-import { plural } from '@/lib/plural';
+import { plural } from '@/lib/shared/plural';
+import { foldText } from '@/lib/shared/text';
 import { staffActor } from '@/lib/staff/staffActor';
-import { foldText } from '@/lib/text';
 
 interface MovementLog {
   type: 'in' | 'out' | 'adjust';

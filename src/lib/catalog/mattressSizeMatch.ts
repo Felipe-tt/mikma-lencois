@@ -1,5 +1,5 @@
 import { parseMeasure } from '@/lib/catalog/measures';
-import { foldText } from '@/lib/text';
+import { foldText } from '@/lib/shared/text';
 
 // Guia de tamanhos, 100% determinístico, sem chamada a nenhuma API paga.
 //

@@ -1,7 +1,7 @@
 import { sendEmail } from '@/lib/email';
 import { BASE_URL, emailCta, emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
-import { escapeHtml } from '@/lib/html';
 import { brandLabel } from '@/lib/payments/savedCards';
+import { escapeHtml } from '@/lib/shared/html';
 
 /**
  * Aviso por e-mail quando um cartão novo é salvo na conta, como os bancos e

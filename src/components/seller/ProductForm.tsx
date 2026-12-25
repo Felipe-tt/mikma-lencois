@@ -69,15 +69,15 @@ import { siteRuleFrom, sitePriceCents, type SitePriceRule } from '@/lib/catalog/
 import { variacoesRemovidas, type EstoqueVariacao } from '@/lib/catalog/variacoesRemovidas';
 import { db } from '@/lib/firebase/db';
 import { storage } from '@/lib/firebase/storage';
-import { vibrate } from '@/lib/haptics';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import { parseBRL, centsToInput, maskBRL } from '@/lib/parseBRL';
 import { callApi } from '@/lib/platform/callApi';
 import { STORE_DEFAULTS, type StoreSettings } from '@/lib/settings/storeSettings';
+import { vibrate } from '@/lib/shared/haptics';
+import { parseBRL, centsToInput, maskBRL } from '@/lib/shared/parseBRL';
+import { formatProductName } from '@/lib/shared/textFormat';
 import { staffActor } from '@/lib/staff/staffActor';
 import { getStaffPrefs, setStaffPref } from '@/lib/staff/staffPrefs';
-import { formatProductName } from '@/lib/textFormat';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
 

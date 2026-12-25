@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 
 import { IconAlert, IconEdit, IconPlusCircle, IconPrint } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
-import { plural } from '@/lib/plural';
+import { plural } from '@/lib/shared/plural';
 
 interface MapaItem {
   id: string;

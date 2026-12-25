@@ -11,9 +11,9 @@ import { Field } from '@/components/ui/Field';
 import { IconAlert, IconCoupons, IconInfo } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { db } from '@/lib/firebase/db';
-import { formatKeepingCaret } from '@/lib/maskInput';
 import { couponValueToSave, parseCouponAmount, tidyCouponAmount } from '@/lib/payments/couponAmount';
 import { couponExpired, couponExpiryDate, type CouponExpiry } from '@/lib/payments/orderPricing';
+import { formatKeepingCaret } from '@/lib/shared/maskInput';
 import { formatCurrency } from '@/lib/utils/format';
 
 interface Coupon {

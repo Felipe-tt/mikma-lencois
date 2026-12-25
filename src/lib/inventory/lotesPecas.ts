@@ -1,5 +1,5 @@
 import { codigoLegivel } from '@/lib/inventory/pecas';
-import { plural } from '@/lib/plural';
+import { plural } from '@/lib/shared/plural';
 
 /** Até 200 por chamada: o limite da rota (uma transação por lote). */
 const LOTE_PECAS = 200;

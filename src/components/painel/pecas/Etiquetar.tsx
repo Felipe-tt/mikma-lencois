@@ -8,7 +8,7 @@ import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { bluetoothDisponivel, impressoraConectada, imprimirEtiquetas } from '@/lib/inventory/niimbot';
 import { codigoLegivel, type Peca } from '@/lib/inventory/pecas';
 import { callApi } from '@/lib/platform/callApi';
-import { plural } from '@/lib/plural';
+import { plural } from '@/lib/shared/plural';
 
 import { botaoPrincipal, botaoSecundario, caixa, tituloPasso } from './estilos';
 import { Aviso, CartaoVariacao, EscolherVariacao, Pilulas } from './PecasUi';

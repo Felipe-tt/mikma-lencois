@@ -16,10 +16,10 @@ import { consumeReturnTo } from '@/lib/auth/returnTo';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
 import { useFlash } from '@/lib/hooks/useFlash';
-import { maskInput } from '@/lib/maskInput';
-import { maskPhone, maskCpf } from '@/lib/masks';
 import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
 import { userMessage } from '@/lib/platform/userMessage';
+import { maskInput } from '@/lib/shared/maskInput';
+import { maskPhone, maskCpf } from '@/lib/shared/masks';
 import { checkPassword, PASSWORD_MAX } from '@/lib/validation/password';
 import {
   validateName,

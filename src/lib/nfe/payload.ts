@@ -1,4 +1,4 @@
-import { isValidCpf, isValidCep } from '@/lib/masks';
+import { isValidCpf, isValidCep } from '@/lib/shared/masks';
 
 import type { NfeConfig } from './config';
 

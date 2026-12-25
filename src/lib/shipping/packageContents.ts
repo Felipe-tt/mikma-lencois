@@ -1,5 +1,5 @@
 import { formatMeasure, parseMeasure, type Measure } from '@/lib/catalog/measures';
-import { foldText } from '@/lib/text';
+import { foldText } from '@/lib/shared/text';
 
 /**
  * "Esta embalagem contém": o mesmo texto do cartão que vai dentro de cada

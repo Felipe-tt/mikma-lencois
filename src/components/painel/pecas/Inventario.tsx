@@ -10,7 +10,7 @@ import { bipe } from '@/lib/inventory/bipe';
 import { avisoFalhas, enviarEmLotes } from '@/lib/inventory/lotesPecas';
 import { codigoLegivel, type Peca } from '@/lib/inventory/pecas';
 import { callApi } from '@/lib/platform/callApi';
-import { plural } from '@/lib/plural';
+import { plural } from '@/lib/shared/plural';
 
 import { STATUS_LABEL } from './Bipar';
 import { botaoPrincipal, botaoSecundario, caixa, tituloPasso } from './estilos';

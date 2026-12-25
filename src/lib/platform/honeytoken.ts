@@ -8,7 +8,7 @@ import { adminEmails } from '@/lib/auth/adminEmails';
 import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
 import { adminDb } from '@/lib/firebase/admin';
-import { escapeHtml } from '@/lib/html';
+import { escapeHtml } from '@/lib/shared/html';
 
 /**
  * Armadilhas (honeytokens): coisas que ninguém legítimo usa. Se alguém usa,

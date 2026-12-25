@@ -6,7 +6,7 @@ import { deviceLabel, listPasskeys } from '@/lib/auth/passkeys';
 import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { escapeHtml } from '@/lib/html';
+import { escapeHtml } from '@/lib/shared/html';
 import { securityRecipients } from '@/lib/staff/staffDevices';
 import {
   APPROVED_FACTORS_CLAIM,

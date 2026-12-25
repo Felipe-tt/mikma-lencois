@@ -17,7 +17,7 @@ import {
 } from '@/lib/email/layout';
 import { optedOutAt, unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { adminDb } from '@/lib/firebase/admin';
-import { escapeHtml } from '@/lib/html';
+import { escapeHtml } from '@/lib/shared/html';
 
 /**
  * "Avise-me quando chegar": pedidos de aviso de uma variação esgotada.

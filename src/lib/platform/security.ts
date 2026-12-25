@@ -10,7 +10,7 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { BodyTooLargeError, readBodyText } from '@/lib/platform/body';
 import { clientIpFromHeaders, isPlausibleIp } from '@/lib/platform/ip';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
-import { plural } from '@/lib/plural';
+import { plural } from '@/lib/shared/plural';
 import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staff/staffMfa';
 
 export { isPlausibleIp };

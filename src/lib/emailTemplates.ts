@@ -7,7 +7,7 @@ import {
   emailSection,
   emailSignature,
 } from '@/lib/email/layout';
-import { escapeHtml, htmlToText } from '@/lib/html';
+import { escapeHtml, htmlToText } from '@/lib/shared/html';
 
 /** introText, securityNote e expiryNote são HTML fixo do código (levam <strong>): nunca dado de fora. */
 interface ActionEmailInput {

@@ -16,16 +16,16 @@ import {
 import { Thumb } from '@/components/ui/Thumb';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
-import { vibrate } from '@/lib/haptics';
 import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { avisarEstoque } from '@/lib/inventory/avisarEstoque';
 import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/inventory/inventoryTap';
 import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
-import { plural } from '@/lib/plural';
+import { vibrate } from '@/lib/shared/haptics';
+import { plural } from '@/lib/shared/plural';
+import { foldText } from '@/lib/shared/text';
 import { staffActor } from '@/lib/staff/staffActor';
-import { foldText } from '@/lib/text';
 import type { MovementLog } from '@/types';
 
 interface InventoryItem {

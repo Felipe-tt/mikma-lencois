@@ -4,10 +4,11 @@ import { connection } from 'next/server';
 
 import { getAgentCatalog, brl, SITE_URL } from '@/lib/catalog/agentCatalog';
 import { feedDescription, feedTitle } from '@/lib/catalog/feedText';
-import { escapeXml } from '@/lib/html';
 import { publicCardFees } from '@/lib/payments/gatewayFees';
 import { listedPriceCents } from '@/lib/payments/orderPricing';
 import { getSettings, getPauseNoticeNow } from '@/lib/settings/settings';
+import { escapeXml } from '@/lib/shared/html';
+import { foldText } from '@/lib/shared/text';
 import {
   linesForProduct,
   packageContents,
@@ -15,7 +16,6 @@ import {
   parseTable,
   type PackageLine,
 } from '@/lib/shipping/packageContents';
-import { foldText } from '@/lib/text';
 
 // Merchant Center aceita até 150 caracteres no título e 5000 na descrição.
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);

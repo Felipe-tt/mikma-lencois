@@ -3,9 +3,9 @@ import { NextResponse } from 'next/server';
 
 import { BASE_URL, STORE_NAME } from '@/lib/email/layout';
 import { optOut, readUnsubscribeToken, UNSUBSCRIBE_PATH } from '@/lib/email/unsubscribe';
-import { escapeHtml } from '@/lib/html';
 import { rateLimit } from '@/lib/platform/rateLimit';
 import { getClientIp } from '@/lib/platform/security';
+import { escapeHtml } from '@/lib/shared/html';
 
 /**
  * Descadastro dos e-mails não essenciais (lib/email/unsubscribe.ts).

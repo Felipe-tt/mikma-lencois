@@ -1,4 +1,4 @@
-import { editDistance } from '@/lib/editDistance';
+import { editDistance } from '@/lib/shared/editDistance';
 
 /**
  * Nome de cor escrito à mão, sempre do mesmo jeito: "azul marinho",

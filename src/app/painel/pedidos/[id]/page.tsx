@@ -46,15 +46,15 @@ import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUberSync } from '@/lib/hooks/useUberSync';
-import { formatKeepingCaret } from '@/lib/maskInput';
-import { maskCep, maskPhone } from '@/lib/masks';
 import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
 import { comCustosInternos, pagoPorFora } from '@/lib/orders/custosInternos';
 import { juntarTimeline } from '@/lib/orders/timelineInterna';
 import type { CustosInternos } from '@/lib/orders/types';
 import { callApi } from '@/lib/platform/callApi';
 import { fetchCustomerPii } from '@/lib/platform/pii.client';
-import { plural } from '@/lib/plural';
+import { formatKeepingCaret } from '@/lib/shared/maskInput';
+import { maskCep, maskPhone } from '@/lib/shared/masks';
+import { plural } from '@/lib/shared/plural';
 import { toAddress, streetLine } from '@/lib/shipping/address';
 import {
   carrierNameVendor,

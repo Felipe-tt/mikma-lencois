@@ -1,5 +1,5 @@
 import { emailCallout, emailCta, emailLayout, emailParagraph, emailSection, emailSignature } from '@/lib/email/layout';
-import { escapeHtml } from '@/lib/html';
+import { escapeHtml } from '@/lib/shared/html';
 
 export interface LoginChallengeInfo {
   /** Página de "Sim, fui eu": ela pede o clique (abrir o link não confirma nada). */

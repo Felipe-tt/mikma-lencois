@@ -9,7 +9,7 @@ import { Rolling } from '@/components/ui/Rolling';
 import { bipe } from '@/lib/inventory/bipe';
 import { codigoLegivel, MOTIVO_SAIDA_LABEL, type Peca } from '@/lib/inventory/pecas';
 import { callApi } from '@/lib/platform/callApi';
-import { plural } from '@/lib/plural';
+import { plural } from '@/lib/shared/plural';
 
 import { botaoPrincipal, tituloPasso } from './estilos';
 import { Aviso, LinhaPeca, Pilulas } from './PecasUi';

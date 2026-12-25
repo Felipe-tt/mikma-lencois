@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { vibrate } from '@/lib/haptics';
 import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
+import { vibrate } from '@/lib/shared/haptics';
 
 interface Props {
   onDone: (photos: Array<{ dataUrl: string; blob: Blob }>) => void;

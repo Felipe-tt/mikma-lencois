@@ -9,8 +9,8 @@ import { Thumb } from '@/components/ui/Thumb';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
 import { codigoLegivel, type Peca } from '@/lib/inventory/pecas';
-import { plural } from '@/lib/plural';
-import { foldText } from '@/lib/text';
+import { plural } from '@/lib/shared/plural';
+import { foldText } from '@/lib/shared/text';
 
 /** Primeira foto de cada produto, buscada uma vez por aba aberta. */
 const fotos = new Map<string, Promise<string>>();

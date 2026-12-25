@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { maskCnpj } from '@/lib/masks';
+import { maskCnpj } from '@/lib/shared/masks';
 
 import { formatKeepingCaret, isDigit } from './maskInput';
 

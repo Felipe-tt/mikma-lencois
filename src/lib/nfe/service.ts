@@ -6,7 +6,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { getSettings } from '@/lib/settings/settings';
-import { foldText } from '@/lib/text';
+import { foldText } from '@/lib/shared/text';
 
 import { loadCertificate } from './certificate';
 import { nfeConfigFrom, type NfeConfig, type NfeEnvironment } from './config';

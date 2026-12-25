@@ -1,4 +1,4 @@
-import { escapeHtml } from '@/lib/html';
+import { escapeHtml } from '@/lib/shared/html';
 
 import {
   BASE_URL,

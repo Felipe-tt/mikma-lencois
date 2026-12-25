@@ -2,7 +2,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 
-import { maskPhone } from '@/lib/masks';
+import { maskPhone } from '@/lib/shared/masks';
 import { courierCarColor, courierVehicleLabel } from '@/lib/shipping/carriers';
 import type { Order } from '@/types';
 

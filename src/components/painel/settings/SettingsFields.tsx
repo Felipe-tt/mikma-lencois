@@ -28,8 +28,8 @@ import {
   IconMail,
 } from '@/components/ui/Icon';
 import { formatMeasure, parseMeasure } from '@/lib/catalog/measures';
-import { formatKeepingCaret, isDigit } from '@/lib/maskInput';
-import { parseBRL } from '@/lib/parseBRL';
+import { formatKeepingCaret, isDigit } from '@/lib/shared/maskInput';
+import { parseBRL } from '@/lib/shared/parseBRL';
 
 /* ── Card container ────────────────────────────────────────────────────── */
 export const CARD_ICON_MAP: Record<string, React.FC<{ size?: number; className?: string }>> = {

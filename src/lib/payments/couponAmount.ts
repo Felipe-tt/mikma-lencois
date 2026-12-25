@@ -1,4 +1,4 @@
-import { parseBRL } from '@/lib/parseBRL';
+import { parseBRL } from '@/lib/shared/parseBRL';
 import type { CouponType } from '@/types';
 
 /**

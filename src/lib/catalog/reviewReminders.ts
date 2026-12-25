@@ -18,7 +18,7 @@ import {
 } from '@/lib/email/layout';
 import { isOptedOut, unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { escapeHtml } from '@/lib/html';
+import { escapeHtml } from '@/lib/shared/html';
 
 /**
  * Lembrete de avaliação: alguns dias depois da entrega, um e-mail só para

@@ -6,16 +6,16 @@ import { createPortal } from 'react-dom';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { SwapText } from '@/components/ui/SwapText';
-import { copyText } from '@/lib/clipboard';
 import { trackPurchase } from '@/lib/content/analytics';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
-import { vibrate } from '@/lib/haptics';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
 import { callApi } from '@/lib/platform/callApi';
 import { userMessage } from '@/lib/platform/userMessage';
+import { copyText } from '@/lib/shared/clipboard';
+import { vibrate } from '@/lib/shared/haptics';
 import { formatCurrency } from '@/lib/utils/format';
 
 interface Props {

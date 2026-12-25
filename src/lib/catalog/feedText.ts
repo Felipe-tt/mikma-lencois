@@ -1,4 +1,4 @@
-import { foldText } from '@/lib/text';
+import { foldText } from '@/lib/shared/text';
 /**
  * Título e descrição dos produtos no feed do Google. O nome do cadastro é
  * curto ("Jogo Queen 3 Peças") e a descrição costuma vir vazia: o Google

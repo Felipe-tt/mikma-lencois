@@ -43,8 +43,6 @@ import { LEGAL_VERSION } from '@/lib/content/legal';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
-import { maskInput } from '@/lib/maskInput';
-import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCpf, isValidPhone, isValidCep, BR_STATES } from '@/lib/masks';
 import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
 import { publicCardFees, type PublicCardFees } from '@/lib/payments/gatewayFees';
 import {
@@ -65,6 +63,17 @@ import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
 import { isCheckoutPath } from '@/lib/platform/scriptOrigins';
 import { userMessage } from '@/lib/platform/userMessage';
 import { fetchPublicSettings } from '@/lib/settings/publicSettings';
+import { maskInput } from '@/lib/shared/maskInput';
+import {
+  maskCep,
+  maskCpf,
+  maskPhone,
+  onlyDigits,
+  isValidCpf,
+  isValidPhone,
+  isValidCep,
+  BR_STATES,
+} from '@/lib/shared/masks';
 import { toAddress, streetLine, cityLine } from '@/lib/shipping/address';
 import { estimatedDate } from '@/lib/shipping/deliveryDate';
 import type { ShippingOption } from '@/lib/shipping/types';

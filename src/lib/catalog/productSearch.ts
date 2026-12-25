@@ -1,6 +1,6 @@
 import { FABRIC_LABEL } from '@/lib/catalog/productOptions';
-import { editDistance } from '@/lib/editDistance';
-import { foldText } from '@/lib/text';
+import { editDistance } from '@/lib/shared/editDistance';
+import { foldText } from '@/lib/shared/text';
 import type { Product } from '@/types';
 
 /** Minúsculas e sem acento: "Lençóis" e "lencois" batem. */

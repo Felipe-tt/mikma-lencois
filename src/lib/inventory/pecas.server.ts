@@ -7,7 +7,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { orderStockLines } from '@/lib/inventory/orderStockLines';
 import { baixaDasPerdidas, MOTIVO_SAIDA_LABEL, novoCodigo, type MotivoSaida, type Peca } from '@/lib/inventory/pecas';
 import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
-import { plural } from '@/lib/plural';
+import { plural } from '@/lib/shared/plural';
 
 /**
  * Operações das peças etiquetadas (ver lib/inventory/pecas.ts). Cada uma roda numa

@@ -7,7 +7,7 @@ import { deviceLabel } from '@/lib/auth/passkeys';
 import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
 import { adminDb } from '@/lib/firebase/admin';
-import { escapeHtml } from '@/lib/html';
+import { escapeHtml } from '@/lib/shared/html';
 import { hasSecondFactor, type MfaClaims } from '@/lib/staff/staffMfa';
 
 /**

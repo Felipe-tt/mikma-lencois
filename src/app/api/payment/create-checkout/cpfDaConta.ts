@@ -1,5 +1,5 @@
-import { isValidCpf, onlyDigits } from '@/lib/masks';
 import { pagadorDoCadastro, type Pagador } from '@/lib/orders/pagador';
+import { isValidCpf, onlyDigits } from '@/lib/shared/masks';
 
 type CpfDaConta =
   { ok: true; taxId: string } | { ok: false; status: 400 | 409; code: 'CPF_REQUIRED' | 'CPF_MISMATCH'; error: string };
