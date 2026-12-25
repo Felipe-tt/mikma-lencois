@@ -11,7 +11,7 @@ import { codigoLegivel, type Peca } from '@/lib/pecas';
 import { plural } from '@/lib/plural';
 
 import { botaoPrincipal, botaoSecundario, caixa, tituloPasso } from './estilos';
-import { Aviso, CartaoVariacao, EscolherVariacao, Pilulas } from './ui';
+import { Aviso, CartaoVariacao, EscolherVariacao, Pilulas } from './PecasUi';
 
 interface Item {
   id: string;

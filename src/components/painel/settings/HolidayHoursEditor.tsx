@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 
-import { F, TA, Toggle } from '@/components/painel/settings/fields';
+import { F, TA, Toggle } from '@/components/painel/settings/SettingsFields';
 import {
   addDays,
   dateIn,

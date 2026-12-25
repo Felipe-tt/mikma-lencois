@@ -12,7 +12,7 @@ import { codigoLegivel, MOTIVO_SAIDA_LABEL, type Peca } from '@/lib/pecas';
 import { plural } from '@/lib/plural';
 
 import { botaoPrincipal, tituloPasso } from './estilos';
-import { Aviso, LinhaPeca, Pilulas } from './ui';
+import { Aviso, LinhaPeca, Pilulas } from './PecasUi';
 
 type Motivo = 'balcao' | 'defeito' | 'brinde';
 const MOTIVOS = [

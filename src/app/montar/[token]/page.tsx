@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { use, useEffect, useMemo, useState } from 'react';
 
 import { MontarSkeleton } from '@/components/cart/MontarSkeleton';
-import { Avatar, ChatBox, LikeButton, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
+import { Avatar, ChatBox, LikeButton, OnlineStack, useTabBadge } from '@/components/cart/MontarUi';
 import { ProductSheet } from '@/components/cart/ProductSheet';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { CartShipping } from '@/components/cart/CartShipping';
 import { MontarJunto } from '@/components/cart/MontarJunto';
-import { LikeButton } from '@/components/cart/montarUi';
+import { LikeButton } from '@/components/cart/MontarUi';
 import { ReservedUnitsNotice } from '@/components/cart/ReservedUnitsNotice';
 import { SugestoesVazio } from '@/components/cart/SugestoesVazio';
 import { SwapNote } from '@/components/cart/SwapNote';

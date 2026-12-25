@@ -11,6 +11,8 @@ import { HeroPreview, FeaturedPreview, CtaPreview } from '@/components/painel/pr
 import { ProductTrustPreview, SizeGuidePreview } from '@/components/painel/preview/ProductPreview';
 import { SobrePreview } from '@/components/painel/preview/SobrePreview';
 import { PreviewModal } from '@/components/painel/PreviewModal';
+import { GatewayFeesCard } from '@/components/painel/settings/GatewayFeesCard';
+import { HolidayHoursEditor } from '@/components/painel/settings/HolidayHoursEditor';
 import {
   CARD_ICON_MAP,
   Card,
@@ -23,9 +25,7 @@ import {
   Num,
   TableEditor,
   TimelineEditor,
-} from '@/components/painel/settings/fields';
-import { GatewayFeesCard } from '@/components/painel/settings/GatewayFeesCard';
-import { HolidayHoursEditor } from '@/components/painel/settings/HolidayHoursEditor';
+} from '@/components/painel/settings/SettingsFields';
 import { TeamPanel } from '@/components/painel/settings/TeamPanel';
 import { useAuth } from '@/components/providers/AuthContext';
 import { Select } from '@/components/ui/Select';

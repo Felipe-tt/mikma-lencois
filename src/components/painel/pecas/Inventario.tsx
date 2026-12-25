@@ -23,7 +23,7 @@ import {
   partesVariacao,
   SeloTamanho,
   type ItemVariacao,
-} from './ui';
+} from './PecasUi';
 
 type Item = ItemVariacao & { quantity: number };
 interface Resumo {
