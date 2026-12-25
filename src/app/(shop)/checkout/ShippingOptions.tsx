@@ -125,7 +125,9 @@ export function ShippingOptions({ f }: { f: CheckoutModel }) {
         ) : step === 3 ? (
           // Sem opção: diz o que fazer em vez de parar aqui.
           <div className="border border-mist rounded-2xl px-4 py-3.5 text-[13px] leading-relaxed text-mid">
-            <p className="font-semibold text-ink">Não achamos entrega para o CEP {addr.cep}.</p>
+            <p className="font-semibold text-ink">
+              Não achamos entrega para o CEP <span className="whitespace-nowrap">{addr.cep}</span>.
+            </p>
             <p className="mt-1">
               Confira o CEP no endereço acima (toque em Editar). Se estiver certo, fale com a gente que combinamos a
               entrega.
