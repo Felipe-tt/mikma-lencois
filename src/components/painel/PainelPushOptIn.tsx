@@ -52,13 +52,13 @@ export function PainelPushOptIn() {
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
         <path d="M13.73 21a2 2 0 0 1-3.46 0" />
       </svg>
-      <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-mid">
+      <p className="min-w-0 flex-1 text-[15px] leading-snug text-mid sm:text-[12.5px]">
         {status === 'error' ? <span className="text-red-600">Não foi possível ativar. Tente de novo.</span> : 'Avisar no celular quando chegar pedido'}
       </p>
       <button
         onClick={handleEnable}
         disabled={status === 'loading' || status === 'done'}
-        className="min-h-9 shrink-0 rounded-full bg-clay px-3.5 text-[12px] font-semibold text-paper disabled:opacity-60"
+        className="min-h-9 shrink-0 rounded-full bg-clay px-3.5 text-[15px] font-semibold text-paper disabled:opacity-60 sm:text-[12px]"
       >
         {status === 'done' ? 'Ativado ✓' : status === 'loading' ? 'Ativando…' : 'Ativar'}
       </button>

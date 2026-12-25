@@ -62,7 +62,7 @@ export function PainelReconnectingBanner() {
   return (
     <div
       data-no-print
-      className="fixed top-3 left-1/2 z-[110] flex -translate-x-1/2 animate-fade-in items-center gap-2 rounded-sm bg-ink px-3.5 py-2 text-[12px] font-medium text-paper shadow-lg"
+      className="fixed top-3 left-1/2 z-[110] flex -translate-x-1/2 animate-fade-in items-center gap-2 rounded-sm bg-ink px-3.5 py-2 text-[13px] font-medium text-paper shadow-lg sm:text-[12px]"
       role="status"
       aria-live="polite"
     >

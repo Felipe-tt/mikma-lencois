@@ -137,7 +137,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                   className="flex h-9 w-9 items-center justify-center rounded-full text-mid transition-colors hover:bg-paper hover:text-ink">
                   <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
                 </button>
-                <p className="min-w-[9.5rem] text-center text-[14px] font-bold text-ink" aria-live="polite">
+                <p className="min-w-[9.5rem] text-center text-[15px] font-bold text-ink sm:text-[14px]" aria-live="polite">
                   {MONTHS[Number(month.slice(5, 7)) - 1]} {month.slice(0, 4)}
                 </p>
                 <button type="button" aria-label="Próximo mês" onClick={() => setMonth(m => shiftMonth(m, 1))}
@@ -145,7 +145,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                   <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
                 </button>
               </div>
-              <div role="radiogroup" aria-label="Como escolher os dias" className="bg-paper flex rounded-full p-0.5 text-[12px] font-semibold">
+              <div role="radiogroup" aria-label="Como escolher os dias" className="bg-paper flex rounded-full p-0.5 text-[13px] font-semibold sm:text-[12px]">
                 {[{ v: true, l: 'Período' }, { v: false, l: 'Dia a dia' }].map(o => (
                   <button key={o.l} type="button" role="radio" aria-checked={rangeMode === o.v}
                     onClick={() => { setRangeMode(o.v); setAnchor(null); setSelected([]); setDraft(null); }}
@@ -156,7 +156,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
               </div>
             </div>
 
-            <p className="px-3 pt-2.5 text-[11.5px] text-faint">
+            <p className="px-3 pt-2.5 text-[13px] text-faint sm:text-[12px]">
               {rangeMode
                 ? anchor ? `Agora toque no último dia (começa em ${dm(anchor)}).` : 'Toque no primeiro e no último dia do período.'
                 : 'Toque nos dias que quer mudar. Pode escolher vários.'}
@@ -165,7 +165,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
             {/* Calendário */}
             <div className="grid grid-cols-7 gap-1 px-2 pt-2 pb-3 sm:gap-1.5 sm:px-3">
               {WEEK_HEAD.map((w, i) => (
-                <span key={i} aria-hidden="true" className="pb-1 text-center text-[10px] font-bold tracking-[0.1em] text-faint">{w}</span>
+                <span key={i} aria-hidden="true" className="pb-1 text-center text-[13px] font-bold tracking-[0.1em] text-faint sm:text-[12px]">{w}</span>
               ))}
               {cells.map((d, i) => {
                 if (!d) return <span key={`v${i}`} />;
@@ -185,8 +185,8 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                             : `border-transparent hover:border-mist hover:bg-paper ${ink}`
                     } ${isAnchor ? 'ring-2 ring-clay ring-offset-1' : ''}`}>
                     <span className="sr-only">{label}</span>
-                    <span aria-hidden="true" className={`tabular-nums text-[14px] leading-none font-semibold ${d === today && !sel ? 'text-clay underline decoration-2 underline-offset-4' : ''}`}>{Number(d.slice(8, 10))}</span>
-                    <span aria-hidden="true" className={`tabular-nums mt-1 px-0.5 text-[9.5px] leading-tight font-medium sm:text-[10px] ${sel ? 'text-paper/80' : r.special ? 'text-clay' : 'text-faint'}`}>
+                    <span aria-hidden="true" className={`tabular-nums text-[15px] leading-none font-semibold sm:text-[14px] ${d === today && !sel ? 'text-clay underline decoration-2 underline-offset-4' : ''}`}>{Number(d.slice(8, 10))}</span>
+                    <span aria-hidden="true" className={`tabular-nums mt-1 px-0.5 text-[13px] leading-tight font-medium sm:text-[12px] ${sel ? 'text-paper/80' : r.special ? 'text-clay' : 'text-faint'}`}>
                       {closed ? (r.special ? <span className="hidden sm:inline">Fechado</span> : '') : shortTime(r.ranges[0].open)}
                       {!closed && r.special && r.ranges.length > 1 && <span className="hidden sm:inline">+</span>}
                     </span>
@@ -195,16 +195,16 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
               })}
             </div>
 
-            <div aria-hidden="true" className="flex flex-wrap gap-x-4 gap-y-1 px-3 pb-3 text-[11px] text-faint">
+            <div aria-hidden="true" className="flex flex-wrap gap-x-4 gap-y-1 px-3 pb-3 text-[13px] text-faint sm:text-[12px]">
               <span className="flex items-center gap-1.5"><span className="border fda-pausa h-3 w-3 rounded-[3px] border-clay/30" />Fechado</span>
               <span className="flex items-center gap-1.5"><span className="border h-3 w-3 rounded-[3px] border-clay/40 bg-clay/[0.07]" />Horário especial</span>
-              <span className="flex items-center gap-1.5"><span className="text-[10px] font-medium">7h15</span>abre às (normal)</span>
+              <span className="flex items-center gap-1.5"><span className="text-[13px] font-medium sm:text-[12px]">7h15</span>abre às (normal)</span>
             </div>
 
             {/* O que fazer com os dias escolhidos */}
             {selected.length > 0 && !(rangeMode && anchor) && (
               <div className="border-mist border-t bg-paper/60 px-3 py-3">
-                <p className="text-[12.5px] font-semibold text-ink">
+                <p className="text-[13px] font-semibold text-ink sm:text-[12.5px]">
                   {selected.length === 1 ? `${WEEK[weekdayOf(selected[0])]} ${dm(selected[0])}` : `${selected.length} dias`}
                   {selected.length > 1 && (
                     <span className="font-normal text-faint">
@@ -218,13 +218,13 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                 {!draft ? (
                   <div className="mt-2.5 flex flex-wrap gap-2">
                     <button type="button" onClick={() => apply({ closed: true, ranges: [] })}
-                      className="h-10 rounded-full bg-clay px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-90">Fechado</button>
+                      className="h-10 rounded-full bg-clay px-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-90 sm:text-[13px]">Fechado</button>
                     <button type="button" onClick={openDraft}
-                      className="h-10 rounded-full bg-ink px-4 text-[13px] font-semibold text-paper transition-opacity hover:opacity-90">Horário especial</button>
+                      className="h-10 rounded-full bg-ink px-4 text-[15px] font-semibold text-paper transition-opacity hover:opacity-90 sm:text-[13px]">Horário especial</button>
                     <button type="button" onClick={() => apply(null)}
-                      className="border-mist border bg-white h-10 rounded-full px-4 text-[13px] font-semibold text-mid transition-colors hover:text-ink dark:bg-warm">Horário normal</button>
+                      className="border-mist border bg-white h-10 rounded-full px-4 text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:text-[13px] dark:bg-warm">Horário normal</button>
                     <button type="button" onClick={() => { setSelected([]); setAnchor(null); }}
-                      className="h-10 px-2 text-[13px] font-medium text-faint transition-colors hover:text-ink">Cancelar</button>
+                      className="h-10 px-2 text-[15px] font-medium text-faint transition-colors hover:text-ink sm:text-[13px]">Cancelar</button>
                   </div>
                 ) : (
                   <div className="mt-2.5 flex flex-col gap-2">
@@ -233,7 +233,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                         <input type="time" value={r.open} aria-label={`Abre${draft.length > 1 ? ` (horário ${i + 1})` : ''}`}
                           onChange={e => setDraft(dr => dr!.map((x, j) => j === i ? { ...x, open: e.target.value } : x))}
                           className="border-mist border bg-white tabular-nums min-w-0 flex-1 rounded-xl px-2.5 py-2.5 text-[15px] sm:max-w-[9rem] dark:bg-warm" />
-                        <span className="text-[11px] text-faint">até</span>
+                        <span className="text-[13px] text-faint sm:text-[12px]">até</span>
                         <input type="time" value={r.close} aria-label={`Fecha${draft.length > 1 ? ` (horário ${i + 1})` : ''}`}
                           onChange={e => setDraft(dr => dr!.map((x, j) => j === i ? { ...x, close: e.target.value } : x))}
                           className="border-mist border bg-white tabular-nums min-w-0 flex-1 rounded-xl px-2.5 py-2.5 text-[15px] sm:max-w-[9rem] dark:bg-warm" />
@@ -247,17 +247,17 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
                     ))}
                     {draft.length < 3 && (
                       <button type="button" onClick={() => setDraft(dr => [...dr!, { open: '13:00', close: '18:00' }])}
-                        className="min-h-9 self-start text-[12px] font-semibold text-clay transition-colors hover:text-ink">+ Adicionar pausa (ex.: almoço)</button>
+                        className="min-h-9 self-start text-[15px] font-semibold text-clay transition-colors hover:text-ink sm:text-[12px]">+ Adicionar pausa (ex.: almoço)</button>
                     )}
-                    {draftError && <p className="text-[11.5px] text-red-700">{draftError}</p>}
+                    {draftError && <p className="text-[15px] text-red-700 sm:text-[12px]">{draftError}</p>}
                     <div className="flex flex-wrap gap-2 pt-1">
                       <button type="button" disabled={!!draftError}
                         onClick={() => apply({ closed: false, ranges: [...draft].sort((a, b) => a.open.localeCompare(b.open)) })}
-                        className="h-10 rounded-full bg-ink px-4 text-[13px] font-semibold text-paper transition-opacity hover:opacity-90 disabled:opacity-40">
+                        className="h-10 rounded-full bg-ink px-4 text-[15px] font-semibold text-paper transition-opacity hover:opacity-90 disabled:opacity-40 sm:text-[13px]">
                         Usar {selected.length === 1 ? 'nesse dia' : `nos ${selected.length} dias`}
                       </button>
                       <button type="button" onClick={() => setDraft(null)}
-                        className="h-10 px-2 text-[13px] font-medium text-faint transition-colors hover:text-ink">Voltar</button>
+                        className="h-10 px-2 text-[15px] font-medium text-faint transition-colors hover:text-ink sm:text-[13px]">Voltar</button>
                     </div>
                   </div>
                 )}
@@ -268,21 +268,21 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
           {/* Resumo do que está marcado */}
           {groups.length > 0 ? (
             <div className="flex flex-col gap-1.5">
-              <p className="text-[13px] font-semibold text-mid">Dias marcados</p>
+              <p className="text-[15px] font-semibold text-mid sm:text-[13px]">Dias marcados</p>
               <ul className="border-mist border divide-y divide-mist rounded-xl">
                 {groups.map(g => (
                   <li key={g.from} className="flex items-center gap-3 px-3 py-2">
                     <button type="button" onClick={() => { setMonth(monthOf(g.from)); setRangeMode(g.dates.length > 1); setSelected(g.dates); setAnchor(null); setDraft(null); }}
                       className="min-w-0 flex-1 py-1 text-left">
                       <span className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${g.hours.closed ? 'bg-clay' : 'bg-ink'}`} />
-                      <span className="text-[13px] font-semibold text-ink">
+                      <span className="text-[15px] font-semibold text-ink sm:text-[13px]">
                         {g.from === g.to ? `${WEEK[weekdayOf(g.from)]} ${dm(g.from)}` : `${dm(g.from)} a ${dm(g.to)}`}
                       </span>
-                      <span className="text-[12.5px] text-mid"> · {rangesText(g.hours)}{g.dates.length > 2 ? ` (${g.dates.length} dias)` : ''}</span>
+                      <span className="text-[13px] text-mid sm:text-[12.5px]"> · {rangesText(g.hours)}{g.dates.length > 2 ? ` (${g.dates.length} dias)` : ''}</span>
                     </button>
                     <button type="button" aria-label={`Desmarcar ${dm(g.from)}${g.from === g.to ? '' : ` a ${dm(g.to)}`}`}
                       onClick={() => { const days = { ...h.days }; for (const d of g.dates) delete days[d]; save({ days }); setSelected([]); }}
-                      className="flex h-9 shrink-0 items-center rounded-full px-2.5 text-[12px] font-medium text-faint transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10">
+                      className="flex h-9 shrink-0 items-center rounded-full px-2.5 text-[15px] font-medium text-faint transition-colors hover:bg-red-50 hover:text-red-600 sm:text-[12px] dark:hover:bg-red-500/10">
                       Desmarcar
                     </button>
                   </li>
@@ -290,7 +290,7 @@ export function HolidayHoursEditor({ value, onChange, businessHours, timeZone }:
               </ul>
             </div>
           ) : (
-            <p className="text-[12px] text-faint">Nenhum dia marcado ainda. Os outros dias seguem o horário de funcionamento normal.</p>
+            <p className="text-[13px] text-faint sm:text-[12px]">Nenhum dia marcado ainda. Os outros dias seguem o horário de funcionamento normal.</p>
           )}
 
           <TA label="Recado (opcional)" value={h.note} onChange={note => save({ note: note.slice(0, 200) })} rows={2}

@@ -126,7 +126,7 @@ export function Etiquetar({ inicio }: { inicio?: EtiquetarInicio | null }) {
                   </span>
                   <span>
                     <strong className="block text-[16px] leading-tight">{o.titulo}</strong>
-                    <span className="mt-0.5 block text-[14px] opacity-75">{o.texto}</span>
+                    <span className="mt-0.5 block text-[15px] opacity-75 sm:text-[14px]">{o.texto}</span>
                   </span>
                 </label>
               ))}
@@ -160,7 +160,7 @@ export function Etiquetar({ inicio }: { inicio?: EtiquetarInicio | null }) {
 
       {escolhido && (
         <button type="button" onClick={reimprimir} disabled={gerando}
-          className="self-center px-3 py-2 text-[14.5px] font-semibold text-mid underline underline-offset-4 hover:text-ink disabled:opacity-50">
+          className="self-center px-3 py-2 text-[15px] font-semibold text-mid underline underline-offset-4 hover:text-ink disabled:opacity-50 sm:text-[14.5px]">
           Imprimir de novo as etiquetas desta peça
         </button>
       )}
@@ -289,12 +289,12 @@ function Impressao({ pecas, titulo, onVoltar }: { pecas: Peca[]; titulo: string;
           </div>
         ) : (
           <button type="button" onClick={() => setVerTom(true)}
-            className="mt-3 w-full py-2 text-center text-[14.5px] font-semibold text-mid underline underline-offset-4 hover:text-ink">
+            className="mt-3 w-full py-2 text-center text-[15px] font-semibold text-mid underline underline-offset-4 hover:text-ink sm:text-[14.5px]">
             Saiu fraca ou borrada?
           </button>
         ))}
         {conectada && !status && (
-          <p className="mt-3 flex items-center gap-2 text-[14px] text-mid">
+          <p className="mt-3 flex items-center gap-2 text-[15px] text-mid sm:text-[14px]">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />Conectada: {conectada}
           </p>
         )}
@@ -306,7 +306,7 @@ function Impressao({ pecas, titulo, onVoltar }: { pecas: Peca[]; titulo: string;
           </div>
         )}
         {!bluetooth && (
-          <p className="mt-3 text-[14px] text-mid">Para usar a impressora B1, abra no Chrome do celular.</p>
+          <p className="mt-3 text-[15px] text-mid sm:text-[14px]">Para usar a impressora B1, abra no Chrome do celular.</p>
         )}
       </div>
 
@@ -317,7 +317,7 @@ function Impressao({ pecas, titulo, onVoltar }: { pecas: Peca[]; titulo: string;
               className="border border-mist bg-white w-full rounded-xl p-1.5 shadow-sm" />
             {pecas.length > 1 && (
               <button type="button" onClick={() => imprimir([i])} disabled={imprimindo}
-                className="border border-mist h-11 rounded-full text-[14px] font-semibold text-ink transition-colors hover:bg-warm hover:text-ink disabled:opacity-50">
+                className="border border-mist h-11 rounded-full text-[15px] font-semibold text-ink transition-colors hover:bg-warm hover:text-ink disabled:opacity-50 sm:text-[14px]">
                 Imprimir só esta
               </button>
             )}

@@ -396,7 +396,7 @@ export default function EstoquePage() {
       <div className="mb-6 flex flex-col gap-4">
         <div>
           <h1 className="font-display sr-only text-2xl font-normal text-ink lg:not-sr-only">Estoque</h1>
-          <p className="mt-1 text-[13px] text-faint">
+          <p className="mt-1 text-[15px] text-faint sm:text-[13px]">
             {mode === 'contagem' ? 'Digite quantas peças você tem em mãos de cada item agora.'
               : subview === 'mapa' ? 'Tudo o que tem na loja, separado por tamanho. Toque numa pilha para ver a foto.'
               : subview === 'grade' ? 'Toque nas fotos abaixo pra registrar vendas e chegadas de mercadoria.'
@@ -406,7 +406,7 @@ export default function EstoquePage() {
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           {/* Grade de colunas iguais: em 390px a fileira rolava de lado e
               "Modo contagem" aparecia cortado como "Modo". */}
-          <div className={`grid ${mode === 'dia' ? 'grid-cols-4' : 'grid-cols-3'} border border-mist bg-white divide-x divide-mist overflow-hidden rounded-xl text-[12.5px] font-semibold text-mid lg:flex lg:items-center dark:bg-warm`}>
+          <div className={`grid ${mode === 'dia' ? 'grid-cols-4' : 'grid-cols-3'} border border-mist bg-white divide-x divide-mist overflow-hidden rounded-xl text-[15px] font-semibold text-mid sm:text-[12.5px] lg:flex lg:items-center dark:bg-warm`}>
             {mode === 'dia' && (
               <button onClick={() => setSubview(subview === 'lista' ? principal : 'lista')}
                 className="flex flex-col items-center justify-center gap-1 px-1 py-2.5 text-center leading-tight transition-colors hover:bg-warm hover:text-ink sm:flex-row sm:gap-1.5 sm:px-3.5">
@@ -444,11 +444,11 @@ export default function EstoquePage() {
           {/* Link comum (recarrega): a câmera do leitor só libera na página
               aberta do zero, ver permissionsPolicy no proxy.ts. */}
           <a href="/painel/estoque/pecas"
-            className="border border-mist bg-white hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-[13px] font-semibold text-ink transition-colors hover:bg-warm lg:flex lg:w-auto dark:bg-warm">
+            className="border border-mist bg-white hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px] lg:flex lg:w-auto dark:bg-warm">
             <IconCamera size={14} /> Etiquetas e leitor
           </a>
           <Link href="/painel/produtos/novo"
-            className="hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-semibold text-paper transition-colors hover:bg-ink/80 lg:flex lg:w-auto">
+            className="hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-[15px] font-semibold text-paper transition-colors hover:bg-ink/80 sm:text-[13px] lg:flex lg:w-auto">
             <span aria-hidden="true" className="text-[16px] leading-none">+</span> Novo produto
           </Link>
         </div>
@@ -462,7 +462,7 @@ export default function EstoquePage() {
             className="bg-paper rounded-xl shadow-[0_2px_8px_-2px_rgb(30_18_8/0.25)]" />
           {([['mapa', 'Ver estoque', <IconBox key="i" size={15} />], ['grade', 'Vender / Chegou', <IconPlusCircle key="i" size={15} />]] as const).map(([id, label, icon]) => (
             <button key={id} type="button" role="tab" aria-selected={subview === id} onClick={() => setSubview(id)}
-              className={`relative flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-[13.5px] font-semibold transition-colors duration-200 ${subview === id ? 'text-ink' : 'text-mid hover:text-ink'}`}>
+              className={`relative flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-[15px] font-semibold transition-colors duration-200 sm:text-[13.5px] ${subview === id ? 'text-ink' : 'text-mid hover:text-ink'}`}>
               {icon} {label}
             </button>
           ))}
@@ -475,13 +475,13 @@ export default function EstoquePage() {
       {mode === 'dia' && lowCount > 0 && (
         <div className="border mb-5 flex items-start gap-3 rounded-xl border-amber-200 bg-amber-50 px-4 py-3 sm:items-center">
           <IconAlert size={18} className="mt-0.5 shrink-0 text-amber-600 sm:mt-0" />
-          <p className="min-w-0 flex-1 text-[13px] text-amber-800">
+          <p className="min-w-0 flex-1 text-[15px] text-amber-800 sm:text-[13px]">
             <strong>{lowCount} {lowCount === 1 ? 'item está' : 'itens estão'} quase acabando:</strong>
             {' '}{lowNames}
           </p>
           {!(subview === 'lista' && onlyLow) && (
             <button type="button" onClick={() => { setSubview('lista'); setOnlyLow(true); }}
-              className="-my-2 -mr-2 inline-flex min-h-11 shrink-0 items-center px-2 text-[13px] font-semibold text-amber-800 underline underline-offset-2 transition-colors hover:text-amber-900">
+              className="-my-2 -mr-2 inline-flex min-h-11 shrink-0 items-center px-2 text-[15px] font-semibold text-amber-800 underline underline-offset-2 transition-colors hover:text-amber-900 sm:text-[13px]">
               Ver quais
             </button>
           )}
@@ -508,7 +508,7 @@ export default function EstoquePage() {
 
 
       {mode === 'contagem' && (
-        <div className="border mb-5 rounded-xl border-blue-100 bg-blue-50 px-4 py-3 text-[13px] text-blue-900">
+        <div className="border mb-5 rounded-xl border-blue-100 bg-blue-50 px-4 py-3 text-[15px] text-blue-900 sm:text-[13px]">
           Conte as peças <strong>que estão na loja agora</strong> e digite o número de cada uma. Conte também as
           já separadas para pedidos pagos. No fim, toque em Salvar contagem: só o que você mudou é salvo.
         </div>
@@ -522,11 +522,11 @@ export default function EstoquePage() {
             <svg aria-hidden="true" className="absolute top-1/2 left-3 -translate-y-1/2 text-faint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
             <input ref={searchRef} type="search" placeholder="Buscar produto…" aria-label="Buscar produto" value={search} onChange={e => setSearch(e.target.value)}
               enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
-              className="border border-mist bg-paper peer w-full rounded-xl py-2.5 pr-3 pl-9 text-sm focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none" />
+              className="border border-mist bg-paper peer w-full rounded-xl py-2.5 pr-3 pl-9 text-[15px] focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-sm" />
             <DicaAtalho />
           </div>
           {mode === 'dia' && lowCount > 0 && (
-            <label className="border border-mist bg-paper flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2.5 text-[12px] text-mid select-none">
+            <label className="border border-mist bg-paper flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2.5 text-[15px] text-mid select-none sm:text-[12px]">
               <input type="checkbox" checked={onlyLow} onChange={e => setOnlyLow(e.target.checked)} />
               Só acabando ({lowCount})
             </label>
@@ -539,11 +539,11 @@ export default function EstoquePage() {
           <IconBox size={40} className="mx-auto mb-3 text-mist" />
           <p className="text-[15px] text-mid">{search ? `Nenhum produto com "${search}".` : 'Nenhum produto no estoque ainda.'}</p>
           {search && (
-            <button type="button" onClick={() => setSearch('')} className="mt-2 inline-flex min-h-11 items-center px-3 text-[14px] font-semibold text-clay-d underline underline-offset-2 dark:text-clay">
+            <button type="button" onClick={() => setSearch('')} className="mt-2 inline-flex min-h-11 items-center px-3 text-[15px] font-semibold text-clay-d underline underline-offset-2 sm:text-[14px] dark:text-clay">
               Apagar a busca
             </button>
           )}
-          {!search && <Link href="/painel/produtos/novo" className="mt-3 inline-block text-[12px] font-semibold text-clay">Adicionar produto</Link>}
+          {!search && <Link href="/painel/produtos/novo" className="mt-3 inline-block text-[15px] font-semibold text-clay sm:text-[12px]">Adicionar produto</Link>}
         </div>
       ) : mode === 'contagem' ? (
         <div className="border border-mist bg-paper rounded-xl">
@@ -556,9 +556,9 @@ export default function EstoquePage() {
                     para saber qual peça contar) e o número de antes quando muda:
                     a pessoa vê o que vai ser salvo. */}
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14px] leading-snug font-semibold text-ink">{item.productName}</p>
-                  <p className="text-[12px] text-faint">{variantLabel(item.variant)}</p>
-                  {mudou && <p className="mt-0.5 text-[12px] font-semibold text-clay-d dark:text-clay">Antes: {item.quantity.toLocaleString('pt-BR')}</p>}
+                  <p className="text-[15px] leading-snug font-semibold text-ink sm:text-[14px]">{item.productName}</p>
+                  <p className="text-[15px] text-faint sm:text-[12px]">{variantLabel(item.variant)}</p>
+                  {mudou && <p className="mt-0.5 text-[13px] font-semibold text-clay-d sm:text-[12px] dark:text-clay">Antes: {item.quantity.toLocaleString('pt-BR')}</p>}
                 </div>
                 <div className="flex shrink-0 items-center">
                   <button type="button" onClick={() => setCountDraft(d => ({ ...d, [item.id]: Math.max(0, val - 1) }))}
@@ -598,7 +598,7 @@ export default function EstoquePage() {
           <div aria-hidden="true" className="h-[72px]" />
           <div className="above-panel-tabbar pointer-events-none sticky z-10 -mt-[72px] flex justify-end px-4 py-3 [&>*]:pointer-events-auto">
             <button id="salvar-contagem" onClick={saveCount} disabled={savingCount} aria-busy={savingCount}
-              className="flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[13px] font-semibold text-paper shadow-lg transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
+              className="flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-paper shadow-lg transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50 sm:text-[13px]">
               <BusyLabel busy={savingCount} spinner="light" busyText="Salvando…"
                 idle={<span>Salvar contagem{changedCount > 0 && <> (<Rolling value={changedCount} className="tabular-nums" />)</>}</span>} />
             </button>
@@ -613,8 +613,8 @@ export default function EstoquePage() {
               {/* Com um tamanho/cor só, o cabeçalho repetia o nome do cartão logo abaixo. */}
               {group.list.length > 1 && (
               <div className="mb-2 flex items-baseline justify-between gap-3 px-0.5">
-                <p className="min-w-0 text-[13px] font-bold text-ink">{group.productName}</p>
-                <p className="tabular-nums shrink-0 text-[11px] whitespace-nowrap text-faint">
+                <p className="min-w-0 text-[15px] font-bold text-ink sm:text-[13px]">{group.productName}</p>
+                <p className="tabular-nums shrink-0 text-[13px] whitespace-nowrap text-faint sm:text-[12px]">
                   {group.list.length} opções · {(() => { const n = group.list.reduce((s, i) => s + available(i), 0); return plural(n, 'peça para vender', 'peças para vender'); })()}
                 </p>
               </div>
@@ -635,13 +635,13 @@ export default function EstoquePage() {
                   className="flex w-full items-center gap-3 px-4 py-3 text-left">
                   <div className="min-w-0 flex-1">
                     <p className="text-[15px] leading-snug font-semibold text-ink">{item.productName}</p>
-                    <p className="text-[13px] text-faint">{variantLabel(item.variant)}</p>
+                    <p className="text-[15px] text-faint sm:text-[13px]">{variantLabel(item.variant)}</p>
                   </div>
                   {low && <IconAlert size={16} className="shrink-0 text-amber-600" />}
                   <div className="shrink-0 text-right leading-none">
                     {/* "Vendi 1": o 5 desce rolando para 4, no lugar (antes trocava seco). */}
                     <p className={`tabular-nums text-xl font-bold ${low ? 'text-amber-600' : 'text-ink'}`}><Rolling value={avail}>{avail.toLocaleString('pt-BR')}</Rolling></p>
-                    <p className="mt-1 text-[11px] text-faint">para vender</p>
+                    <p className="mt-1 text-[13px] text-faint sm:text-[12px]">para vender</p>
                   </div>
                   <svg aria-hidden="true" className={`shrink-0 text-faint transition-transform ${expanded ? 'rotate-180' : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
                 </button>
@@ -651,16 +651,16 @@ export default function EstoquePage() {
                     abreviação: agora cada botão diz a ação em palavras. */}
                 <div className="grid grid-cols-2 gap-2 px-4 pb-3">
                   <button onClick={() => quickSale(item)} disabled={busy}
-                    className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-ink text-[14px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
+                    className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-ink text-[15px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50 sm:text-[14px]">
                     <IconMinusCircle size={16} /> Vendi 1
                   </button>
                   <button onClick={() => quickRestock(item)} disabled={busy}
-                    className="border border-mist bg-paper flex h-12 items-center justify-center gap-1.5 rounded-xl text-[14px] font-bold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50">
+                    className="border border-mist bg-paper flex h-12 items-center justify-center gap-1.5 rounded-xl text-[15px] font-bold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] disabled:opacity-50 sm:text-[14px]">
                     <IconPlusCircle size={16} /> Chegou 1
                   </button>
                   {!expanded && (
                     <button onClick={() => setExpandedId(item.id)} disabled={busy}
-                      className="col-span-2 -mb-1 flex min-h-11 items-center justify-center gap-1 text-[13px] font-semibold text-clay-d transition-colors hover:text-ink disabled:opacity-50 dark:text-clay">
+                      className="col-span-2 -mb-1 flex min-h-11 items-center justify-center gap-1 text-[15px] font-semibold text-clay-d transition-colors hover:text-ink disabled:opacity-50 sm:text-[13px] dark:text-clay">
                       Vendeu ou chegou mais de 1? Corrigir o número
                     </button>
                   )}
@@ -670,11 +670,11 @@ export default function EstoquePage() {
                   <div className="border-mist flex flex-col gap-3.5 border-t border-dashed px-4 pt-3.5 pb-4">
                     <div className="grid grid-cols-2 gap-3">
                       <div className="bg-white border border-mist rounded-xl px-3 py-2.5 text-center dark:bg-warm">
-                        <p className="mb-1 text-[12px] leading-tight font-semibold text-faint">Separadas para pedidos</p>
+                        <p className="mb-1 text-[13px] leading-tight font-semibold text-faint sm:text-[12px]">Separadas para pedidos</p>
                         <p className="text-lg font-bold text-mid">{item.reserved}</p>
                       </div>
                       <div className="bg-white border border-mist rounded-xl px-3 py-2.5 text-center dark:bg-warm">
-                        <p className={`mb-1 text-[12px] leading-tight font-semibold transition-colors duration-150 ${thresholdSaved === item.id ? 'text-emerald-700 dark:text-emerald-400' : 'text-faint'}`}>
+                        <p className={`mb-1 text-[15px] leading-tight font-semibold transition-colors duration-150 sm:text-[12px] ${thresholdSaved === item.id ? 'text-emerald-700 dark:text-emerald-400' : 'text-faint'}`}>
                           <SwapText show={thresholdSaved === item.id ? 'Aviso salvo' : 'Me avisar quando restar'} options={['Me avisar quando restar', 'Aviso salvo']} />
                         </p>
                         <input type="number" min={0} inputMode="numeric" value={threshold}
@@ -718,7 +718,7 @@ export default function EstoquePage() {
                           ['correcao', 'Corrigir o número (contei e está diferente)', <IconEdit key="i" size={16} />],
                         ] as const).map(([kind, label, icon]) => (
                           <button key={kind} data-acao={`${item.id}:${kind}`} onClick={() => setActionFor({ id: item.id, kind })} disabled={busy}
-                            className="border border-mist bg-paper flex min-h-12 items-center gap-2 rounded-xl px-4 text-left text-[14px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.98] disabled:opacity-50">
+                            className="border border-mist bg-paper flex min-h-12 items-center gap-2 rounded-xl px-4 text-left text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.98] disabled:opacity-50 sm:text-[14px]">
                             <span className="shrink-0 text-mid">{icon}</span> {label}
                           </button>
                         ))}
@@ -727,20 +727,20 @@ export default function EstoquePage() {
 
                     <div>
                       <div className="mb-1.5 flex items-center justify-between gap-2">
-                        <p className="text-[13px] font-semibold text-mid">
+                        <p className="text-[15px] font-semibold text-mid sm:text-[13px]">
                           Últimas mudanças{item.history?.length ? ` (${item.history.length})` : ''}
                         </p>
                         <a href={`/painel/estoque/pecas?etiquetar=${encodeURIComponent(item.id)}`}
                           aria-label={`Gerar etiqueta, ${item.productName}, ${variantLabel(item.variant)}`}
-                          className="-my-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[12px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink">
+                          className="-my-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink sm:text-[12px]">
                           <IconPrint size={12} /> Gerar etiqueta
                         </a>
                       </div>
                       <div className="flex flex-col gap-1.5">
                         {history.length === 0 ? (
-                          <p className="text-[12px] text-faint">Nada mudou nesta peça ainda.</p>
+                          <p className="text-[13px] text-faint sm:text-[12px]">Nada mudou nesta peça ainda.</p>
                         ) : history.map((m, i) => (
-                          <div key={i} className="flex items-center justify-between text-[12px]">
+                          <div key={i} className="flex items-center justify-between text-[13px] sm:text-[12px]">
                             <span className={m.type === 'out' ? 'text-red-600' : m.type === 'adjust' ? 'text-faint' : 'text-emerald-700'}>
                               {m.type === 'out' ? '−' : m.type === 'adjust' ? '±' : '+'}{m.quantity} · {m.source ? `${ORDER_STOCK_SOURCE_LABEL[m.source]} · ` : ''}{m.reason}{m.by ? ` (${m.by})` : ''}
                             </span>
@@ -772,7 +772,7 @@ export default function EstoquePage() {
 
       <Toast open={!!toast} duration={toast?.onUndo ? 5000 : 2600} onTimeout={() => setToast(null)} resetKey={toast} className="above-panel-tabbar-toast fixed right-4 left-4 z-50 sm:right-6 sm:left-auto sm:w-auto">
         {toast && (
-          <div className="flex items-center gap-3 rounded-lg bg-ink px-5 py-3 text-[13px] font-semibold text-paper shadow-lg">
+          <div className="flex items-center gap-3 rounded-lg bg-ink px-5 py-3 text-[15px] font-semibold text-paper shadow-lg sm:text-[13px]">
             <IconCheck size={14} className="shrink-0" />
             <span className="flex-1">{toast.msg}</span>
             {toast.onUndo && (
@@ -809,13 +809,13 @@ function InlineActionForm({ item, kind, available, submitting, onCancel, onConfi
     <form onSubmit={e => { e.preventDefault(); if (!submitting) onConfirm(qty, note); }}
       onKeyDown={e => { if (e.key === 'Escape' && !submitting) { e.preventDefault(); onCancel(); } }}
       className="border bg-white flex flex-col gap-2.5 rounded-xl border-clay-l/30 p-3 dark:bg-warm">
-      <p className="text-[14px] font-bold text-ink">{title}</p>
+      <p className="text-[15px] font-bold text-ink sm:text-[14px]">{title}</p>
       {kind === 'correcao' && (
-        <p className="-mt-1 text-[12.5px] text-mid">O sistema tinha {plural(item.quantity, 'peça', 'peças')}. Digite o número certo e confirme.</p>
+        <p className="-mt-1 text-[15px] text-mid sm:text-[12.5px]">O sistema tinha {plural(item.quantity, 'peça', 'peças')}. Digite o número certo e confirme.</p>
       )}
       <div className="flex gap-2">
         <div className="w-24 shrink-0">
-          <label htmlFor={qtyId} className="mb-1 block text-[12px] font-semibold text-mid">{qtyLabel}</label>
+          <label htmlFor={qtyId} className="mb-1 block text-[15px] font-semibold text-mid sm:text-[12px]">{qtyLabel}</label>
           <input id={qtyId} type="number" min={0} inputMode="numeric" value={qty} autoFocus disabled={submitting}
             // Abre com o número selecionado: digitar 3 troca o 1 por 3 (antes virava 13).
             onFocus={e => e.currentTarget.select()}
@@ -824,20 +824,20 @@ function InlineActionForm({ item, kind, available, submitting, onCancel, onConfi
             className="border h-12 w-full rounded-xl border-clay-l/40 text-center text-[18px] font-bold focus:outline-none disabled:opacity-50" />
         </div>
         <div className="flex-1">
-          <label htmlFor={noteId} className="mb-1 block text-[12px] font-semibold text-mid">Anotação <span className="font-normal text-faint">(se quiser)</span></label>
+          <label htmlFor={noteId} className="mb-1 block text-[15px] font-semibold text-mid sm:text-[12px]">Anotação <span className="font-normal text-faint">(se quiser)</span></label>
           <input id={noteId} type="text" value={note} onChange={e => setNote(e.target.value)} placeholder={placeholder} disabled={submitting} enterKeyHint="done"
             className="border border-mist h-12 w-full rounded-xl px-3 text-[16px] focus:ring-2 focus:ring-clay-l/20 focus:outline-none disabled:opacity-50" />
         </div>
       </div>
       {kind !== 'correcao' && (
-        <p className="text-[12.5px] text-faint">Tem {plural(available, 'peça', 'peças')} para vender agora.</p>
+        <p className="text-[15px] text-faint sm:text-[12.5px]">Tem {plural(available, 'peça', 'peças')} para vender agora.</p>
       )}
       <div className="mt-0.5 flex gap-2">
         <button type="submit" disabled={submitting} aria-busy={submitting || undefined}
-          className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-ink text-[14px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50">
+          className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-xl bg-ink text-[15px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-50 sm:text-[14px]">
           <IconCheck size={14} /> {submitting ? 'Salvando…' : 'Confirmar'}
         </button>
-        <button type="button" onClick={onCancel} disabled={submitting} className="border border-mist h-12 flex-1 rounded-xl text-[14px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-50">
+        <button type="button" onClick={onCancel} disabled={submitting} className="border border-mist h-12 flex-1 rounded-xl text-[15px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-50 sm:text-[14px]">
           Cancelar
         </button>
       </div>

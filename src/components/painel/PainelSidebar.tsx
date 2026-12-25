@@ -185,7 +185,7 @@ export function PainelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => vo
         <a href="/" className="-ml-2 flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-warm">
           <BrandLogo alt="Mikma" className="h-7 w-auto object-contain" />
           <div className="h-4 w-px bg-mist" />
-          <span className="text-[14px] font-semibold text-clay">Painel</span>
+          <span className="text-[15px] font-semibold text-clay lg:text-[14px]">Painel</span>
         </a>
         <span className="flex items-center">
           <NotificationBell />
@@ -203,10 +203,10 @@ export function PainelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => vo
       <nav aria-label="Navegação principal" data-nav-editing={editing ? '' : undefined} className="scrollbar-none flex-1 overflow-y-auto px-3 py-2">
         {editing && (
           <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-clay/10 px-3 py-2">
-            <span className="text-[11.5px] font-medium text-ink">Arraste para mudar a ordem</span>
+            <span className="text-[13px] font-medium text-ink lg:text-[12px]">Arraste para mudar a ordem</span>
             <span className="flex gap-1">
-              <button type="button" onClick={() => { setOrder(null); save(null); }} className="rounded-lg px-2 py-1 text-[11px] text-mid hover:bg-warm">Padrão</button>
-              <button type="button" onClick={() => setEditing(false)} className="rounded-lg bg-ink px-2.5 py-1 text-[11px] font-semibold text-paper">Pronto</button>
+              <button type="button" onClick={() => { setOrder(null); save(null); }} className="rounded-lg px-2 py-1 text-[15px] text-mid hover:bg-warm lg:text-[12px]">Padrão</button>
+              <button type="button" onClick={() => setEditing(false)} className="rounded-lg bg-ink px-2.5 py-1 text-[15px] font-semibold text-paper lg:text-[12px]">Pronto</button>
             </span>
           </div>
         )}
@@ -248,13 +248,13 @@ export function PainelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => vo
                     <span className="flex items-center gap-2 text-[15px] leading-tight font-semibold lg:text-[13px]">
                       {label}
                       {href === '/painel/mensagens' && unreadCount > 0 && (
-                        <span className="rounded-full bg-clay px-1.5 py-0.5 text-[11px] leading-none font-bold text-paper lg:text-[10px]">
+                        <span className="rounded-full bg-clay px-1.5 py-0.5 text-[13px] leading-none font-bold text-paper lg:text-[12px]">
                           {unreadLabel(unreadCount)}
                           <span className="sr-only"> não lidas</span>
                         </span>
                       )}
                     </span>
-                    <span className="truncate text-[12.5px] leading-tight text-mid lg:text-[10px] lg:text-faint">{desc}</span>
+                    <span className="truncate text-[13px] leading-tight text-mid lg:text-[12px] lg:text-faint">{desc}</span>
                   </span>
                   {editing && (
                     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-faint">
@@ -273,8 +273,8 @@ export function PainelSidebar({ onClose, unreadCount = 0 }: { onClose?: () => vo
           (Segurança) em telas de 900px de altura. */}
       <div className="space-y-1 border-mist/70 px-3 pt-2 pb-4 lg:border-t lg:pb-3">
         <div className="mb-2 rounded-xl bg-warm/60 px-3 py-2.5 lg:mb-1 lg:flex lg:items-baseline lg:gap-1 lg:bg-transparent lg:px-3 lg:py-1">
-          <p className="mb-0.5 shrink-0 text-[12px] text-faint lg:mb-0 lg:text-[11px]">Você entrou como</p>
-          <p className="truncate text-[13px] font-medium text-ink lg:text-[11.5px]" title={user?.email ?? undefined}>{user?.email}</p>
+          <p className="mb-0.5 shrink-0 text-[13px] text-faint lg:mb-0 lg:text-[12px]">Você entrou como</p>
+          <p className="truncate text-[13px] font-medium text-ink lg:text-[12px]" title={user?.email ?? undefined}>{user?.email}</p>
         </div>
         <div className="space-y-1 lg:grid lg:grid-cols-2 lg:gap-1 lg:space-y-0">
           {/* <a> normal, não <Link>, mesmo motivo do logo acima. */}

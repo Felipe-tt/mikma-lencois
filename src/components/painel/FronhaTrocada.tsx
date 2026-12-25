@@ -30,7 +30,7 @@ export function FronhaTrocada({ item, compacta = false }: {
     }).catch(() => {});
   }, [sku]);
 
-  if (!sku) return item.note ? <p className="mt-1 text-[11px] font-medium text-clay">{item.note}</p> : null;
+  if (!sku) return item.note ? <p className="mt-1 text-[15px] font-medium text-clay sm:text-[12px]">{item.note}</p> : null;
   // Estoque da fronha é em pares; o jogo leva swapQtyPerUnit pares por unidade.
   const fronhas = Math.round((item.swapQtyPerUnit ?? 1) * 2 * item.quantity);
   const image = item.swapImage || info?.image;
@@ -43,12 +43,12 @@ export function FronhaTrocada({ item, compacta = false }: {
           className="border border-mist h-11 w-11 shrink-0 rounded-md object-cover" />
       )}
       <div className="min-w-0">
-        <p className={`text-[10px] font-bold tracking-[0.1em] uppercase ${compacta ? 'text-neutral-600' : 'text-clay'}`}>Trocar a fronha do jogo por</p>
-        <p className="text-[13px] leading-snug font-semibold text-ink">
+        <p className={`text-[15px] font-bold sm:text-[13px] ${compacta ? 'text-neutral-600' : 'text-clay'}`}>Trocar a fronha do jogo por</p>
+        <p className="text-[15px] leading-snug font-semibold text-ink sm:text-[13px]">
           {fronhas} {fronhas === 1 ? 'fronha' : 'fronhas'} · {info?.name ?? item.note?.replace(/^Fronha trocada:\s*/i, '') ?? 'fronha escolhida'}
           {detalhe && <span className="font-normal text-mid"> · {detalhe}</span>}
         </p>
-        <p className="font-mono text-[10.5px] text-faint">SKU: {sku}</p>
+        <p className="font-mono text-[13px] text-faint sm:text-[12px]">SKU: {sku}</p>
       </div>
     </div>
   );

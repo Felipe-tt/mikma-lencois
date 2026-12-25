@@ -51,17 +51,17 @@ export function NfeContabilidade({ user }: { user: { getIdToken: () => Promise<s
   const changed = resumo !== null && email.trim().toLowerCase() !== resumo.email;
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={`${id}-email`} className="block text-[13px] font-semibold text-mid">E-mail da contabilidade</label>
+      <label htmlFor={`${id}-email`} className="block text-[15px] font-semibold text-mid sm:text-[13px]">E-mail da contabilidade</label>
       <input id={`${id}-email`} type="email" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} placeholder="fiscal@contabilidade.com.br" disabled={!resumo} className="panel-input" />
-      <p className="text-[12px] text-faint">Todo dia 1º o site manda para este e-mail um link para digitar as alíquotas do mês (lembra nos dias 5 e 10). Elas entram sozinhas aqui embaixo. Sem resposta, as notas seguem com as do mês anterior.</p>
+      <p className="text-[13px] text-faint sm:text-[12px]">Todo dia 1º o site manda para este e-mail um link para digitar as alíquotas do mês (lembra nos dias 5 e 10). Elas entram sozinhas aqui embaixo. Sem resposta, as notas seguem com as do mês anterior.</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy || !changed} onClick={() => run({ email: email.trim() }, email.trim() ? 'E-mail salvo.' : 'E-mail removido: o site para de mandar.')}
-          className="min-h-10 rounded-full bg-ink px-4 text-[12px] font-semibold text-paper disabled:opacity-50">Salvar e-mail</button>
+          className="min-h-10 rounded-full bg-ink px-4 text-[15px] font-semibold text-paper disabled:opacity-50 sm:text-[12px]">Salvar e-mail</button>
         <button type="button" disabled={busy || changed || !resumo?.email} onClick={() => run({ enviar: true }, 'Link enviado para a contabilidade.')}
-          className="border border-mist min-h-10 rounded-full px-4 text-[12px] font-semibold text-ink disabled:opacity-50">Mandar o link agora</button>
+          className="border border-mist min-h-10 rounded-full px-4 text-[15px] font-semibold text-ink disabled:opacity-50 sm:text-[12px]">Mandar o link agora</button>
       </div>
       {resumo && (
-        <div className="text-[12px] text-mid">
+        <div className="text-[13px] text-mid sm:text-[12px]">
           {resumo.lastSentAt && <p>Último link: {data(resumo.lastSentAt)}{resumo.tokenMonth ? `, alíquotas de ${mes(resumo.tokenMonth)}` : ''}.</p>}
           {resumo.history.length > 0 && (
             <ul className="mt-1">
@@ -70,7 +70,7 @@ export function NfeContabilidade({ user }: { user: { getIdToken: () => Promise<s
           )}
         </div>
       )}
-      {msg && <p role="status" className={`text-[12px] font-semibold ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{msg.text}</p>}
+      {msg && <p role="status" className={`text-[15px] font-semibold sm:text-[12px] ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{msg.text}</p>}
     </div>
   );
 }

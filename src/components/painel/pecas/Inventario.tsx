@@ -228,8 +228,8 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
                     <FotoProduto productId={s.sku.slice(0, s.sku.lastIndexOf('_'))} nome={s.produto} detalhe={s.variacao} />
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 block text-[15.5px] leading-tight font-semibold text-ink">{s.produto}</span>
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[13.5px] text-mid"><SeloTamanho tamanho={tamanho} />{resto}</span>
-                      <span className="mt-0.5 block text-[13.5px] font-semibold text-ink">{plural(s.quantidade, 'sem etiqueta', 'sem etiqueta')}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[15px] text-mid sm:text-[13.5px]"><SeloTamanho tamanho={tamanho} />{resto}</span>
+                      <span className="mt-0.5 block text-[15px] font-semibold text-ink sm:text-[13.5px]">{plural(s.quantidade, 'sem etiqueta', 'sem etiqueta')}</span>
                     </span>
                     <button type="button" onClick={() => onEtiquetar(s.sku, s.quantidade)}
                       className="inline-flex h-12 shrink-0 items-center rounded-full bg-ink px-4 text-[15px] font-semibold text-paper active:scale-[.97]">
@@ -288,14 +288,14 @@ export function Inventario({ onEtiquetar }: { onEtiquetar: (sku: string, quantid
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[16px] font-semibold text-ink">{codigos.length === 1 ? 'etiqueta bipada' : 'etiquetas bipadas'}</p>
-          <p className="mt-0.5 text-[14.5px] text-mid">Bipe as peças uma por uma.</p>
+          <p className="mt-0.5 text-[15px] text-mid sm:text-[14.5px]">Bipe as peças uma por uma.</p>
         </div>
       </div>
 
       {aviso && <Aviso {...aviso} />}
 
       {codigos.length > 0 && (
-        <button type="button" onClick={recomecar} disabled={ocupado} className="self-center px-3 py-2 text-[14.5px] font-semibold text-mid underline underline-offset-4">
+        <button type="button" onClick={recomecar} disabled={ocupado} className="self-center px-3 py-2 text-[15px] font-semibold text-mid underline underline-offset-4 sm:text-[14.5px]">
           Começar de novo
         </button>
       )}

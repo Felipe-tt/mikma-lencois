@@ -261,7 +261,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
         </div>
 
         {soldToday > 0 && (
-          <p className="-mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-emerald-700 dark:text-emerald-500">
+          <p className="-mb-1 flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700 sm:text-[12px] dark:text-emerald-500">
             <IconReceipt size={13} /> {soldToday} {soldToday === 1 ? 'peça vendida' : 'peças vendidas'} hoje
           </p>
         )}
@@ -270,21 +270,21 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
           <div className="relative flex-1">
             <IconSearch size={13} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint" />
             <input type="search" aria-label="Buscar produto" placeholder="Buscar" value={search} onChange={e => setSearch(e.target.value)}
-              className="border border-mist bg-white w-full rounded-xl py-2 pr-2 pl-8 text-[13px] focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm" />
+              className="border border-mist bg-white w-full rounded-xl py-2 pr-2 pl-8 text-[15px] focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-[13px] dark:bg-warm" />
           </div>
           <div className="border border-mist bg-white flex shrink-0 items-center rounded-xl dark:bg-warm">
-            <span className="flex items-center pr-1 pl-2.5 text-[11px] leading-tight text-faint">
+            <span className="flex items-center pr-1 pl-2.5 text-[13px] leading-tight text-faint sm:text-[12px]">
               Fotos por linha
             </span>
             {(isMobile ? COL_OPTIONS_MOBILE : COL_OPTIONS_DESKTOP).map(n => (
               <button key={n} onClick={() => changeCols(n)} title={`${n} fotos por linha`}
-                className={`h-10 w-10 rounded-lg text-[12.5px] font-bold transition-colors ${cols === n ? 'bg-ink text-paper' : 'text-mid hover:bg-warm'}`}>
+                className={`h-10 w-10 rounded-lg text-[15px] font-bold transition-colors sm:text-[12.5px] ${cols === n ? 'bg-ink text-paper' : 'text-mid hover:bg-warm'}`}>
                 {n}
               </button>
             ))}
           </div>
         </div>
-        <p className="-mt-1.5 text-[13px] text-faint">
+        <p className="-mt-1.5 text-[15px] text-faint sm:text-[13px]">
           Toque na foto = 1 peça. Errou? Toque em Limpar lá embaixo.
         </p>
       </div>
@@ -292,7 +292,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
       {/* Grid */}
       <div className={embedded ? 'py-4' : 'flex-1 overflow-y-auto px-4 py-4'}>
         {filteredItems.length === 0 ? (
-          <p className="py-10 text-center text-[12px] text-faint">Nenhum produto encontrado.</p>
+          <p className="py-10 text-center text-[13px] text-faint sm:text-[12px]">Nenhum produto encontrado.</p>
         ) : (
           <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}>
             {filteredItems.map(item => {
@@ -304,7 +304,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
                   {/* Nome inteiro em até 2 linhas (cortado em uma, "Lençol Casal Ma…"
                       não dizia qual era). Altura de 2 linhas sempre: as fotos
                       da mesma fileira ficam alinhadas. */}
-                  <p title={item.productName} className="line-clamp-2 min-h-[2.5em] px-0.5 text-[13px] leading-tight font-semibold break-words text-ink">{item.productName}</p>
+                  <p title={item.productName} className="line-clamp-2 min-h-[2.5em] px-0.5 text-[15px] leading-tight font-semibold break-words text-ink sm:text-[13px]">{item.productName}</p>
                   <button type="button" onClick={() => tap(item)}
                     aria-label={`${item.productName}, ${variantLabel(item.variant)}: ${avail.toLocaleString('pt-BR')} em estoque`}
                     className={`relative aspect-square overflow-hidden rounded-2xl border-2 transition-colors ${
@@ -319,17 +319,17 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
                     )}
                     {/* span e não div/p: dentro de <button> só cabe conteúdo de frase. */}
                     <span className="absolute inset-x-0 bottom-0 block bg-gradient-to-t from-black/80 to-transparent px-1.5 pt-4 pb-1.5 text-left">
-                      <span className="block text-[13px] leading-tight font-bold text-white">
+                      <span className="block text-[15px] leading-tight font-bold text-white sm:text-[13px]">
                         {/* Estoque baixo em destaque */}
                         <span className={avail <= item.lowStockThreshold ? 'inline-block rounded-sm bg-amber-700 px-1.5 text-white' : undefined}>{avail.toLocaleString('pt-BR')} em estoque</span>
                       </span>
                     </span>
                     {delta !== 0 && (
                       <>
-                        <span className={`absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full text-[12px] leading-none font-bold text-white ${delta < 0 ? 'bg-red-600' : 'bg-emerald-500'}`}>
+                        <span className={`absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full text-[13px] leading-none font-bold text-white sm:text-[12px] ${delta < 0 ? 'bg-red-600' : 'bg-emerald-500'}`}>
                           {delta < 0 ? '×' : '✓'}
                         </span>
-                        <span className={`absolute top-1 left-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] leading-none font-bold text-white ${delta < 0 ? 'bg-red-600' : 'bg-emerald-500'}`}>
+                        <span className={`absolute top-1 left-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[13px] leading-none font-bold text-white sm:text-[12px] ${delta < 0 ? 'bg-red-600' : 'bg-emerald-500'}`}>
                           {delta < 0 ? `−${Math.abs(delta)}` : `+${delta}`}
                         </span>
                       </>
@@ -337,7 +337,7 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
                   </button>
                   {/* Variação embaixo da foto, inteira: em cima dela, cortada
                       numa linha, "Único · Malha · Az…" não dizia qual era. */}
-                  <p className="px-0.5 text-[13px] leading-snug break-words text-mid">{variantLabel(item.variant)}</p>
+                  <p className="px-0.5 text-[15px] leading-snug break-words text-mid sm:text-[13px]">{variantLabel(item.variant)}</p>
                 </div>
               );
             })}
@@ -353,17 +353,17 @@ export function NovaVendaSheet({ items, onClose, onDone, embedded = false }: {
         : 'border-mist shrink-0 border-t'}`}>
         {pendingCount > 0 && (
           <button onClick={clearAll} disabled={saving}
-            className="border border-mist shrink-0 rounded-xl px-3 py-3 text-[12px] font-semibold text-mid hover:bg-warm disabled:opacity-50">
+            className="border border-mist shrink-0 rounded-xl px-3 py-3 text-[15px] font-semibold text-mid hover:bg-warm disabled:opacity-50 sm:text-[12px]">
             Limpar
           </button>
         )}
         {pendingCount === 0 && !saving ? (
           // Sem nada marcado: só a dica (antes era um botão apagado com ✓,
           // parecia quebrado).
-          <p className="flex h-12 flex-1 items-center justify-center text-[13px] text-faint">Toque nos produtos acima</p>
+          <p className="flex h-12 flex-1 items-center justify-center text-[15px] text-faint sm:text-[13px]">Toque nos produtos acima</p>
         ) : (
           <button onClick={confirmAll} disabled={saving}
-            className="flex h-12 flex-1 animate-fade-in items-center justify-center gap-2 rounded-xl bg-ink text-[13px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-40">
+            className="flex h-12 flex-1 animate-fade-in items-center justify-center gap-2 rounded-xl bg-ink text-[15px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-40 sm:text-[13px]">
             <IconCheck size={15} />
             {saving ? 'Salvando...' : `Confirmar (${pendingCount} ${pendingCount === 1 ? 'produto' : 'produtos'} · ${pendingUnits} ${pendingUnits === 1 ? 'peça' : 'peças'})`}
           </button>

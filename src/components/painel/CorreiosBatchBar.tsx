@@ -78,8 +78,8 @@ export function CorreiosBatchBar({ orders }: { orders: Order[] }) {
           <IconTruck size={16} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-ink">Envios pelos Correios</p>
-          <p className="text-[12px] text-mid">
+          <p className="text-[15px] font-semibold text-ink sm:text-[13px]">Envios pelos Correios</p>
+          <p className="text-[13px] text-mid sm:text-[12px]">
             {n(separando.length, 'pedido separando', 'pedidos separando')}
             {semEtiqueta.length ? ` · ${n(semEtiqueta.length, 'sem etiqueta', 'sem etiqueta')}` : ' · todos com etiqueta'}
           </p>
@@ -88,19 +88,19 @@ export function CorreiosBatchBar({ orders }: { orders: Order[] }) {
       <div className="flex flex-col gap-2 sm:flex-row">
         {semEtiqueta.length > 0 && (
           <button type="button" onClick={generate} disabled={!!busy}
-            className="flex-1 rounded-xl bg-ink px-4 py-2.5 text-[13px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50">
+            className="flex-1 rounded-xl bg-ink px-4 py-2.5 text-[15px] font-bold text-paper transition-colors hover:bg-ink/80 disabled:opacity-50 sm:text-[13px]">
             {busy === 'gerar' ? 'Falando com os Correios…' : `Gerar ${n(semEtiqueta.length, 'etiqueta', 'etiquetas')} e pedir coleta`}
           </button>
         )}
         {comEtiqueta.length > 0 && (
           <button type="button" onClick={print} disabled={!!busy}
-            className="border flex-1 rounded-xl border-ink px-4 py-2.5 text-[13px] font-bold text-ink transition-colors hover:bg-warm disabled:opacity-50">
+            className="border flex-1 rounded-xl border-ink px-4 py-2.5 text-[15px] font-bold text-ink transition-colors hover:bg-warm disabled:opacity-50 sm:text-[13px]">
             {busy === 'imprimir' ? 'Baixando…' : `Imprimir ${n(comEtiqueta.length, 'etiqueta', 'etiquetas')}`}
           </button>
         )}
       </div>
       {message && (
-        <p role="status" className={`border rounded-xl px-3 py-2 text-[12px] ${message.tone === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
+        <p role="status" className={`border rounded-xl px-3 py-2 text-[15px] sm:text-[12px] ${message.tone === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
           {message.text}
         </p>
       )}

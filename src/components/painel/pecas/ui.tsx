@@ -90,7 +90,7 @@ export function partesVariacao(variacao: string): { tamanho: string; resto: stri
 export function SeloTamanho({ tamanho, claro = false }: { tamanho: string; claro?: boolean }) {
   if (!tamanho) return null;
   return (
-    <span className={`inline-flex h-7 shrink-0 items-center rounded-md px-2 text-[11.5px] font-extrabold tracking-wider uppercase ${claro ? 'bg-paper text-ink' : 'bg-ink text-paper'}`}>
+    <span className={`inline-flex h-7 shrink-0 items-center rounded-md px-2 text-[13px] font-extrabold uppercase sm:text-[12px] ${claro ? 'bg-paper text-ink' : 'bg-ink text-paper'}`}>
       {tamanho}
     </span>
   );
@@ -104,10 +104,10 @@ export function LinhaPeca({ peca, detalhe, acao, className = '' }: { peca: Pick<
       <FotoProduto productId={peca.productId} nome={peca.produto} detalhe={peca.variacao} />
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-[15.5px] leading-tight font-semibold text-ink">{peca.produto}</p>
-        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[13.5px] text-mid">
+        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[15px] text-mid sm:text-[13.5px]">
           <SeloTamanho tamanho={tamanho} />{resto}
         </p>
-        <p className="mt-1 text-[13px] text-faint">
+        <p className="mt-1 text-[15px] text-faint sm:text-[13px]">
           <span className="font-mono tracking-wide">{codigoLegivel(peca.codigo)}</span>{detalhe ? ` · ${detalhe}` : ''}
         </p>
       </div>
@@ -171,12 +171,12 @@ export function CartaoVariacao({ item, ativo = false, onEscolher }: { item: Item
       <button type="button" onClick={onEscolher} disabled={!onEscolher} aria-pressed={ativo}
         className="flex min-w-0 flex-1 flex-col items-start gap-1.5 self-stretch py-1 text-left disabled:cursor-default">
         <span className="line-clamp-2 text-[15.5px] leading-tight font-semibold text-ink">{nome}</span>
-        <span className="flex flex-wrap items-center gap-1.5 text-[13.5px] text-mid">
+        <span className="flex flex-wrap items-center gap-1.5 text-[15px] text-mid sm:text-[13.5px]">
           <SeloTamanho tamanho={tamanho} />
           {resto}
         </span>
         {item.quantity !== undefined && (
-          <span className="tabular-nums text-[13px] text-faint">{plural(item.quantity, 'peça no estoque', 'peças no estoque')}</span>
+          <span className="tabular-nums text-[15px] text-faint sm:text-[13px]">{plural(item.quantity, 'peça no estoque', 'peças no estoque')}</span>
         )}
       </button>
       {ativo && <span className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-paper"><IconCheck size={16} /></span>}
@@ -235,10 +235,10 @@ export function EscolherVariacao({ itens, titulo, onEscolher, onFechar }: {
                           <span className="absolute top-2 left-2"><SeloTamanho tamanho={tamanho} claro /></span>
                         </span>
                         <span className="flex flex-1 flex-col gap-1 p-2.5">
-                          <span className="line-clamp-2 text-[14.5px] leading-tight font-semibold text-ink">{nome}</span>
-                          {resto && <span className="line-clamp-1 text-[13px] text-mid">{resto}</span>}
+                          <span className="line-clamp-2 text-[15px] leading-tight font-semibold text-ink sm:text-[14.5px]">{nome}</span>
+                          {resto && <span className="line-clamp-1 text-[15px] text-mid sm:text-[13px]">{resto}</span>}
                           {i.quantity !== undefined && (
-                            <span className="tabular-nums mt-auto pt-1 text-[12.5px] text-faint">{plural(i.quantity, 'peça', 'peças')}</span>
+                            <span className="tabular-nums mt-auto pt-1 text-[13px] text-faint sm:text-[12.5px]">{plural(i.quantity, 'peça', 'peças')}</span>
                           )}
                         </span>
                       </button>

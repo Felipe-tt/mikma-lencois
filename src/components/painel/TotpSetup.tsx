@@ -133,8 +133,8 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
 
   return (
     <section className={bare ? '' : 'border border-mist bg-paper rounded-2xl p-5 sm:p-6'}>
-      <p className="text-[14px] font-semibold text-ink">App autenticador</p>
-      <p className="mt-1 text-[12.5px] leading-relaxed text-mid">
+      <p className="text-[15px] font-semibold text-ink sm:text-[14px]">App autenticador</p>
+      <p className="mt-1 text-[13px] leading-relaxed text-mid sm:text-[12.5px]">
         Google Authenticator, Microsoft Authenticator, Authy ou o app de senhas do iPhone. A cada login com senha
         ou Google, o site pede o código de 6 dígitos que aparece no app.
       </p>
@@ -143,14 +143,14 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
         <ul className="mt-4 flex flex-col gap-2.5">
           {totp.map(f => (
             <li key={f.uid} className="border border-mist flex items-center justify-between gap-3 rounded-xl px-4 py-3">
-              <span className="text-[13.5px] text-ink">
+              <span className="text-[15px] text-ink sm:text-[13.5px]">
                 {f.displayName || 'App autenticador'}
-                <span className="block text-[11.5px] text-faint">Ligado em {new Date(f.enrollmentTime).toLocaleDateString('pt-BR')}</span>
+                <span className="block text-[13px] text-faint sm:text-[12px]">Ligado em {new Date(f.enrollmentTime).toLocaleDateString('pt-BR')}</span>
                 {!approved.includes(f.uid) && !(Date.parse(f.enrollmentTime) < TOTP_CUTOFF_MS) && (
-                  <span className="block text-[11.5px] font-medium text-red-700">Não aprovado: não vale para entrar. Se não foi você, desligue e troque a senha.</span>
+                  <span className="block text-[13px] font-medium text-red-700 sm:text-[12px]">Não aprovado: não vale para entrar. Se não foi você, desligue e troque a senha.</span>
                 )}
               </span>
-              <button onClick={() => remove(f)} disabled={busy} className="-my-3 py-3 text-[13px] font-medium text-mid hover:text-red-600 disabled:opacity-50">
+              <button onClick={() => remove(f)} disabled={busy} className="-my-3 py-3 text-[15px] font-medium text-mid hover:text-red-600 disabled:opacity-50 sm:text-[13px]">
                 Desligar
               </button>
             </li>
@@ -159,20 +159,20 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
       )}
 
       {totp.length === 0 && !secret && (
-        <button onClick={start} disabled={busy} className={bare ? 'btn-primary mt-5 h-12 w-full text-[14px] font-semibold' : 'btn-outline mt-4'}>
+        <button onClick={start} disabled={busy} className={bare ? 'btn-primary mt-5 h-12 w-full text-[15px] font-semibold sm:text-[14px]' : 'btn-outline mt-4'}>
           {busy ? 'Preparando…' : 'Ligar app autenticador'}
         </button>
       )}
 
       {secret && (
         <form onSubmit={confirm} className="mt-5 flex flex-col gap-4">
-          <ol className="list-decimal space-y-1.5 pl-5 text-[13px] text-mid">
+          <ol className="list-decimal space-y-1.5 pl-5 text-[15px] text-mid sm:text-[13px]">
             <li>No app autenticador, toque em adicionar e leia o QR code.</li>
             <li>Ou, no mesmo celular, <a href={uri} className="text-ink underline">abra direto no app</a>, ou digite a chave abaixo.</li>
             <li>Digite o código de 6 dígitos que o app mostrar.</li>
           </ol>
           {qr && <img src={qr} alt="QR code para o app autenticador" width={220} height={220} className="border border-mist self-start rounded-xl" />}
-          <code className="self-start rounded-lg bg-warm px-3 py-2 text-[13px] tracking-wider break-all text-ink">{groupedKey}</code>
+          <code className="self-start rounded-lg bg-warm px-3 py-2 text-[15px] tracking-wider break-all text-ink sm:text-[13px]">{groupedKey}</code>
           <input
             value={code}
             onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -190,7 +190,7 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
       )}
 
       {msg && (
-        <p role="status" className={`mt-3 text-[12.5px] font-medium ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{msg.text}</p>
+        <p role="status" className={`mt-3 text-[15px] font-medium sm:text-[12.5px] ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{msg.text}</p>
       )}
     </section>
   );

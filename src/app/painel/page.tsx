@@ -195,7 +195,7 @@ export default function PainelDashboard() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16px] leading-snug font-bold">{t.title}</span>
-                    <span className={`mt-0.5 block text-[14px] leading-snug ${TONE[t.tone].text}`}>{t.text}</span>
+                    <span className={`mt-0.5 block text-[15px] leading-snug sm:text-[14px] ${TONE[t.tone].text}`}>{t.text}</span>
                   </span>
                   <IconArrowRight size={18} className="shrink-0 opacity-60 transition-[opacity,translate] duration-150 group-hover:translate-x-0.5 group-hover:opacity-100" />
                 </Link>
@@ -212,7 +212,7 @@ export default function PainelDashboard() {
             <div key={v.label} className="flex items-center justify-between gap-3 px-5 py-4">
               <div className="min-w-0">
                 <p className="text-[15px] font-semibold text-ink">{v.label}</p>
-                <p className="text-[14px] text-mid">
+                <p className="text-[15px] text-mid sm:text-[14px]">
                   <Rolling value={v.orders}>{v.orders}</Rolling> {v.orders === 1 ? 'pedido pago' : 'pedidos pagos'}
                 </p>
               </div>
@@ -228,7 +228,7 @@ export default function PainelDashboard() {
 
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-display text-lg font-normal text-ink">Últimos pedidos</h2>
-        <Link href="/painel/pedidos" className="-mr-2 inline-flex min-h-12 items-center gap-1.5 px-2 text-[14px] font-semibold text-clay transition-colors hover:text-clay-d">
+        <Link href="/painel/pedidos" className="-mr-2 inline-flex min-h-12 items-center gap-1.5 px-2 text-[15px] font-semibold text-clay transition-colors hover:text-clay-d sm:text-[14px]">
           Ver todos
           <IconArrowRight size={15} />
         </Link>
@@ -239,7 +239,7 @@ export default function PainelDashboard() {
           <div className="panel-empty">
             <span className="panel-empty-icon"><IconProducts size={20} /></span>
             <p className="text-[15px] font-medium text-ink">Nenhum pedido ainda</p>
-            <p className="mt-1 text-[14px] text-mid">Quando alguém comprar, o pedido aparece aqui na hora.</p>
+            <p className="mt-1 text-[15px] text-mid sm:text-[14px]">Quando alguém comprar, o pedido aparece aqui na hora.</p>
           </div>
         ) : recent.map(o => (
           <Link
@@ -260,7 +260,7 @@ export default function PainelDashboard() {
             <span className="flex shrink-0 items-center gap-3 sm:gap-4">
               <span className="flex flex-col items-end gap-0.5 sm:flex-row-reverse sm:items-center sm:gap-4">
                 <span className="font-display text-[15px] text-ink">{formatCurrency(o.totalCents)}</span>
-                <span className="text-[13px] whitespace-nowrap text-mid">{formatQuando(o.createdAt)}</span>
+                <span className="text-[15px] whitespace-nowrap text-mid sm:text-[13px]">{formatQuando(o.createdAt)}</span>
               </span>
               <IconArrowRight size={13} className="text-faint transition-transform duration-150 group-hover:translate-x-0.5" />
             </span>

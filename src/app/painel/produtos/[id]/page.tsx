@@ -27,13 +27,13 @@ export default function EditarProdutoPage({ params }: { params: Promise<{ id: st
     </div>
   );
 
-  if (!product) return <div className="py-8 text-center text-sm text-red-700">Produto não encontrado.</div>;
+  if (!product) return <div className="py-8 text-center text-[15px] text-red-700 sm:text-sm">Produto não encontrado.</div>;
 
   return (
     <div>
       <div className="mb-6">
         <h1 className="font-display text-2xl font-normal text-ink">Editar produto</h1>
-        <p className="mt-1 text-xs text-faint">{product.name}</p>
+        <p className="mt-1 text-[15px] text-faint sm:text-xs">{product.name}</p>
       </div>
       <ProductForm initial={product} />
     </div>

@@ -60,8 +60,8 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
               <span className="h-2.5 w-2.5 rounded-full bg-[#4FAE6E]/70" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[12px] font-semibold text-paper">{title}</p>
-              <p className="truncate font-mono text-[10px] text-paper/40">mikma.com.br{routeLabel}</p>
+              <p className="truncate text-[13px] font-semibold text-paper sm:text-[12px]">{title}</p>
+              <p className="truncate font-mono text-[13px] text-paper/40 sm:text-[12px]">mikma.com.br{routeLabel}</p>
             </div>
           </div>
 
@@ -74,7 +74,7 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
                   type="button"
                   aria-pressed={viewport === id}
                   onClick={() => setViewport(id)}
-                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition-[background-color,color] duration-150 ${
+                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-[background-color,color] duration-150 sm:text-[12px] ${
                     viewport === id ? 'bg-paper text-ink' : 'text-paper/60 hover:text-paper'
                   }`}
                 >
@@ -106,8 +106,8 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
 
         {/* ── Footer hint ── */}
         <div className="bg-paper border-mist flex shrink-0 items-center justify-between border-t px-4 py-2.5">
-          <p className="text-[10px] text-faint">Pré-visualização ao vivo, reflete o que você digitou, ainda não salvo</p>
-          <button type="button" onClick={onClose} className="text-[11px] font-semibold text-mid transition-colors hover:text-ink">
+          <p className="text-[13px] text-faint sm:text-[12px]">Pré-visualização ao vivo, reflete o que você digitou, ainda não salvo</p>
+          <button type="button" onClick={onClose} className="text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:text-[12px]">
             Fechar
           </button>
         </div>
@@ -124,7 +124,7 @@ export function PreviewButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-clay transition-colors hover:text-ink"
+      className="flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-clay transition-colors hover:text-ink sm:text-[12px]"
     >
       <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />

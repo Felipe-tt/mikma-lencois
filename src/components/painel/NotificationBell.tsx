@@ -173,7 +173,7 @@ export function NotificationBell() {
           <path d="M13.73 21a2 2 0 01-3.46 0" />
         </svg>
         {unread.length > 0 && (
-          <span aria-hidden="true" key={unread.length} className="animate-badge-bump absolute top-0.5 right-0.5 h-[15px] min-w-[15px] rounded-full bg-clay px-[3px] text-center text-[9px] leading-[15px] font-bold text-paper">
+          <span aria-hidden="true" key={unread.length} className="animate-badge-bump absolute top-0.5 right-0.5 h-[15px] min-w-[15px] rounded-full bg-clay px-[3px] text-center text-[13px] leading-[15px] font-bold text-paper sm:text-[12px]">
             {unread.length > 9 ? '9+' : unread.length}
           </span>
         )}
@@ -192,16 +192,16 @@ export function NotificationBell() {
           }`}
         >
           <div className="border-mist flex items-center justify-between border-b bg-warm/50 px-4 py-3">
-            <p className="text-[12px] font-bold tracking-wide text-ink uppercase">Notificações</p>
+            <p className="text-[15px] font-bold text-ink sm:text-[13px]">Notificações</p>
             {unread.length > 0 && (
-              <button onClick={markAllRead} className="-my-2 -mr-2 min-h-10 rounded-lg px-2 text-[11px] font-semibold text-clay transition-colors hover:text-clay-d">
+              <button onClick={markAllRead} className="-my-2 -mr-2 min-h-10 rounded-lg px-2 text-[15px] font-semibold text-clay transition-colors hover:text-clay-d sm:text-[12px]">
                 Marcar todas como lidas
               </button>
             )}
           </div>
           <div className="flex-1 overflow-y-auto">
             {items.length === 0 ? (
-              <p className="px-6 py-8 text-center text-[12px] text-faint">Nenhuma notificação ainda. Pedidos pagos, mensagens e avisos de entrega aparecem aqui.</p>
+              <p className="px-6 py-8 text-center text-[13px] text-faint sm:text-[12px]">Nenhuma notificação ainda. Pedidos pagos, mensagens e avisos de entrega aparecem aqui.</p>
             ) : items.map(n => {
               const { Icon: NotifIcon, tone } = NOTIF_STYLE[n.type] ?? NOTIF_STYLE_DEFAULT;
               return (
@@ -214,11 +214,11 @@ export function NotificationBell() {
                     <NotifIcon size={13} />
                   </span>
                   <span className="min-w-0 flex-1 pt-0.5">
-                    <span className={`block text-[12.5px] leading-snug ${!n.read ? 'font-semibold text-ink' : 'text-mid'}`}>
+                    <span className={`block text-[13px] leading-snug sm:text-[12.5px] ${!n.read ? 'font-semibold text-ink' : 'text-mid'}`}>
                       {n.message}
                     </span>
                     {n.createdAt && (
-                      <span className="mt-0.5 block text-[10.5px] text-faint">{timeAgo(n.createdAt.toMillis())}</span>
+                      <span className="mt-0.5 block text-[13px] text-faint sm:text-[12px]">{timeAgo(n.createdAt.toMillis())}</span>
                     )}
                   </span>
                   {!n.read && <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-clay-l" />}

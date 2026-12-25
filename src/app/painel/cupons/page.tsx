@@ -132,24 +132,24 @@ export default function CuponsPage() {
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="font-display text-2xl font-normal text-ink">Cupons de desconto</h1>
-          <p className="mt-1 text-[13px] text-faint">Crie códigos para seus clientes usarem na hora de comprar.</p>
+          <p className="mt-1 text-[15px] text-faint sm:text-[13px]">Crie códigos para seus clientes usarem na hora de comprar.</p>
         </div>
         <button onClick={() => { setShowForm(s => !s); setError(''); setNotice(''); }}
           aria-expanded={showForm}
-          className={`border inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 px-5 text-[13px] font-semibold whitespace-nowrap transition-colors sm:w-auto ${ showForm ? 'border-mist text-mid hover:bg-warm' : 'border-ink bg-ink text-paper hover:bg-ink/80' } rounded-full`}>
+          className={`border inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 px-5 text-[15px] font-semibold whitespace-nowrap transition-colors sm:w-auto sm:text-[13px] ${ showForm ? 'border-mist text-mid hover:bg-warm' : 'border-ink bg-ink text-paper hover:bg-ink/80' } rounded-full`}>
           {showForm ? 'Cancelar' : <><span aria-hidden="true" className="text-[16px] leading-none">+</span> Criar cupom</>}
         </button>
       </div>
 
       {notice && !showForm && (
-        <div role="status" className="border mb-4 flex items-center justify-between gap-3 rounded-lg border-emerald-200 bg-emerald-50 py-1 pr-1 pl-4 text-[12.5px] font-semibold text-emerald-800 motion-safe:animate-fade-down dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+        <div role="status" className="border mb-4 flex items-center justify-between gap-3 rounded-lg border-emerald-200 bg-emerald-50 py-1 pr-1 pl-4 text-[15px] font-semibold text-emerald-800 motion-safe:animate-fade-down sm:text-[12.5px] dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
           {notice}
-          <button type="button" onClick={() => setNotice('')} className="min-h-11 shrink-0 rounded-lg px-3 text-[12px] font-medium opacity-75 hover:opacity-100">Fechar</button>
+          <button type="button" onClick={() => setNotice('')} className="min-h-11 shrink-0 rounded-lg px-3 text-[15px] font-medium opacity-75 hover:opacity-100 sm:text-[12px]">Fechar</button>
         </div>
       )}
 
       {!showForm && error && (
-        <div role="alert" className="border mb-4 flex items-center gap-1 rounded-lg border-red-200 bg-red-50 px-4 py-3 text-[12px] font-semibold text-red-700"><IconAlert size={11} />{error}</div>
+        <div role="alert" className="border mb-4 flex items-center gap-1 rounded-lg border-red-200 bg-red-50 px-4 py-3 text-[15px] font-semibold text-red-700 sm:text-[12px]"><IconAlert size={11} />{error}</div>
       )}
 
       {showForm && (
@@ -159,8 +159,8 @@ export default function CuponsPage() {
           aria-labelledby="cupom-novo-titulo"
           className="bg-paper border border-mist mb-6 rounded-xl p-5 motion-safe:animate-fade-down"
         >
-          <h2 id="cupom-novo-titulo" className="mb-4 text-[14px] font-bold text-ink">Novo cupom</h2>
-          {error && <div role="alert" className="border mb-4 flex items-center gap-1 rounded-lg border-red-200 bg-red-50 px-4 py-3 text-[12px] font-semibold text-red-700"><IconAlert size={11} />{error}</div>}
+          <h2 id="cupom-novo-titulo" className="mb-4 text-[15px] font-bold text-ink sm:text-[14px]">Novo cupom</h2>
+          {error && <div role="alert" className="border mb-4 flex items-center gap-1 rounded-lg border-red-200 bg-red-50 px-4 py-3 text-[15px] font-semibold text-red-700 sm:text-[12px]"><IconAlert size={11} />{error}</div>}
 
           <div className="flex flex-col gap-4">
             <Field label="Código do cupom" required hint="É o que o cliente digita na hora de comprar.">
@@ -245,7 +245,7 @@ export default function CuponsPage() {
                 <Checkbox checked={form.firstPurchaseOnly}
                   onChange={e => setForm(f => ({ ...f, firstPurchaseOnly: e.target.checked, perCustomer: e.target.checked ? 1 : f.perCustomer }))}
                   className="mt-px" />
-                <span className="text-[13px] leading-snug text-ink">Só na primeira compra<span className="block text-[11.5px] text-faint">Uma vez por cliente, e só para quem ainda não tem pedido pago.</span></span>
+                <span className="text-[15px] leading-snug text-ink sm:text-[13px]">Só na primeira compra<span className="block text-[13px] text-faint sm:text-[12px]">Uma vez por cliente, e só para quem ainda não tem pedido pago.</span></span>
               </label>
             </div>
 
@@ -259,7 +259,7 @@ export default function CuponsPage() {
 
             {form.code && parseCouponAmount(form.value) > 0 && (
               <div className="border rounded-xl border-clay-l/20 bg-clay-l/5 px-4 py-3">
-                <p className="text-[12px] text-ink">
+                <p className="text-[15px] text-ink sm:text-[12px]">
                   <IconInfo size={13} className="text-mid" /> <strong>Resumo:</strong> O cupom <strong className="font-mono">{form.code || '...'}</strong> vai dar{' '}
                   <strong>{form.type === 'percent' ? `${parseCouponAmount(form.value).toLocaleString('pt-BR')}%` : formatCurrency(couponValueToSave(parseCouponAmount(form.value), 'fixed'))} de desconto</strong>
                   {parseCouponAmount(form.minOrderReais) > 0 && ` em pedidos acima de ${formatCurrency(couponValueToSave(parseCouponAmount(form.minOrderReais), 'fixed'))}`}
@@ -273,7 +273,7 @@ export default function CuponsPage() {
           </div>
 
           <button type="submit" disabled={saving} aria-busy={saving}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-ink py-3.5 text-sm font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.99] disabled:opacity-50">
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-ink py-3.5 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.99] disabled:opacity-50 sm:text-sm">
             {saving ? <><span className="spinner" />Criando…</> : 'Criar cupom'}
           </button>
         </form>
@@ -286,10 +286,10 @@ export default function CuponsPage() {
       ) : coupons.length === 0 ? (
         <div className="panel-card panel-empty">
           <span className="panel-empty-icon"><IconCoupons size={20} /></span>
-          <p className="text-[13px] font-medium text-ink">Nenhum cupom ainda</p>
-          <p className="mt-1 text-[12px] text-faint">O cliente digita o código na hora de pagar e ganha o desconto.</p>
+          <p className="text-[15px] font-medium text-ink sm:text-[13px]">Nenhum cupom ainda</p>
+          <p className="mt-1 text-[13px] text-faint sm:text-[12px]">O cliente digita o código na hora de pagar e ganha o desconto.</p>
           {!showForm && (
-            <button type="button" onClick={() => { setShowForm(true); setError(''); }} className="btn-outline mt-4 min-h-11 !rounded-full px-5 text-[12.5px]">
+            <button type="button" onClick={() => { setShowForm(true); setError(''); }} className="btn-outline mt-4 min-h-11 !rounded-full px-5 text-[15px] sm:text-[12.5px]">
               Criar o primeiro cupom
             </button>
           )}
@@ -304,22 +304,22 @@ export default function CuponsPage() {
                 <div className="min-w-0">
                   <div className={`transition-opacity ${!c.active ? 'opacity-50' : ''}`}>
                   <span className="font-mono text-lg font-bold tracking-wider text-ink">{c.code}</span>
-                  <p className="mt-0.5 text-[13px] text-mid">{desconto(c)}{c.minOrderCents > 0 && ` em pedidos acima de ${formatCurrency(c.minOrderCents)}`}</p>
+                  <p className="mt-0.5 text-[15px] text-mid sm:text-[13px]">{desconto(c)}{c.minOrderCents > 0 && ` em pedidos acima de ${formatCurrency(c.minOrderCents)}`}</p>
                   </div>
                   {/* A situação fica escrita; o botão diz o que o toque faz
                       (antes era uma pílula "Ativo" que pausava sem avisar). */}
-                  <p className={`mt-1 flex items-center gap-1.5 text-[13px] font-semibold ${c.active ? 'text-emerald-700 dark:text-emerald-400' : 'text-mid'}`}>
+                  <p className={`mt-1 flex items-center gap-1.5 text-[15px] font-semibold sm:text-[13px] ${c.active ? 'text-emerald-700 dark:text-emerald-400' : 'text-mid'}`}>
                     <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${c.active ? 'bg-emerald-600' : 'bg-faint'}`} />
                     {c.active ? 'Valendo na loja' : 'Pausado, não vale na loja'}
                   </p>
                 </div>
                 <button onClick={() => toggleActive(c.id, c.active)}
                   aria-label={`${c.active ? 'Pausar' : 'Reativar'} o cupom ${c.code}`}
-                  className={`border inline-flex h-11 shrink-0 items-center px-4 text-[13px] font-semibold transition-colors ${ c.active ? 'border-mist text-ink hover:bg-warm' : 'border-ink bg-ink text-paper hover:bg-ink/80' } rounded-full`}>
+                  className={`border inline-flex h-11 shrink-0 items-center px-4 text-[15px] font-semibold transition-colors sm:text-[13px] ${ c.active ? 'border-mist text-ink hover:bg-warm' : 'border-ink bg-ink text-paper hover:bg-ink/80' } rounded-full`}>
                   {c.active ? 'Pausar' : 'Reativar'}
                 </button>
               </div>
-              <div className={`border-mist flex items-center justify-between gap-3 border-t pt-3 text-[11px] text-faint ${!c.active ? '[&>span]:opacity-60' : ''}`}>
+              <div className={`border-mist flex items-center justify-between gap-3 border-t pt-3 text-[15px] text-faint sm:text-[12px] ${!c.active ? '[&>span]:opacity-60' : ''}`}>
                 <span>
                   Usado <strong>{c.usedCount ?? 0}</strong>{c.maxUses ? <> de <strong>{c.maxUses}</strong></> : null} {(c.usedCount ?? 0) === 1 && !c.maxUses ? 'vez' : 'vezes'}{!c.maxUses && ' · sem limite'}
                   {c.maxUsesPerCustomer ? ` · ${c.maxUsesPerCustomer === 1 ? '1 vez' : `${c.maxUsesPerCustomer} vezes`} por cliente` : ''}

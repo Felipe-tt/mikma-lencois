@@ -21,13 +21,13 @@ export default function SegurancaPage() {
     <div className="mx-auto max-w-2xl">
       <div className="mb-6">
         <h1 className="font-display text-2xl font-normal text-ink">Segurança da conta</h1>
-        <p className="mt-1 text-[13px] text-faint">
+        <p className="mt-1 text-[15px] text-faint sm:text-[13px]">
           Verificação em duas etapas: quem descobrir sua senha não entra no painel sem o seu celular.
         </p>
       </div>
 
       {sessionOk && (
-        <div className="border mb-5 rounded-2xl border-emerald-200 bg-emerald-50 px-5 py-4 text-[13px] text-emerald-800">
+        <div className="border mb-5 rounded-2xl border-emerald-200 bg-emerald-50 px-5 py-4 text-[15px] text-emerald-800 sm:text-[13px]">
           Esta sessão entrou com verificação em duas etapas.
         </div>
       )}
