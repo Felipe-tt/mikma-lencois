@@ -6,8 +6,8 @@ import { useEffect, useState } from 'react';
 import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { PainelPushOptIn } from '@/components/painel/PainelPushOptIn';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
+import { PainelVendas } from '@/components/painel/vendas/PainelVendas';
 import { IconBox, IconMoney, IconHourglass, IconProducts, IconArrowRight, IconTruck } from '@/components/ui/Icon';
-import { Rolling } from '@/components/ui/Rolling';
 import { useAuth } from '@/lib/auth/AuthContext';
 import { db } from '@/lib/firebase/db';
 import { STATUS_PAGOS, vendasHojeEMes } from '@/lib/orders/relatorio';
@@ -187,7 +187,7 @@ export default function PainelDashboard() {
   // e devolução parcial desconta da receita. "Hoje" é pelo dia do pagamento.
   // A consulta do mês novo pode chegar depois da virada: o filtro pelo dia
   // guardado tira o mês passado da conta enquanto isso.
-  const { mes, hoje } = vendasHojeEMes(monthly, new Date(`${dia}T12:00:00-03:00`));
+  const { hoje } = vendasHojeEMes(monthly, new Date(`${dia}T12:00:00-03:00`));
 
   const waiting = pending.filter(o => o.status === 'pending_payment').length;
   const needAction = pending.filter(o => o.status === 'paid').length;
@@ -253,13 +253,6 @@ export default function PainelDashboard() {
   }
   const pedemAcao = tarefas.filter(t => t.tone !== 'quiet').length;
 
-  // Dois números por período, em frase: os 4 cartões de antes repetiam
-  // "pedidos pagos" e "receita do dia" e cada valor ficava longe do seu nome.
-  const vendas = [
-    { label: 'Hoje', value: hoje.revenue, orders: hoje.orders },
-    { label: 'Neste mês', value: mes.revenue, orders: mes.orders },
-  ];
-
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-6">
@@ -312,28 +305,7 @@ export default function PainelDashboard() {
         </section>
       )}
 
-      <section aria-labelledby="inicio-vendas" className="mb-8">
-        <h2 id="inicio-vendas" className="font-display mb-3 text-lg font-normal text-ink">
-          Vendas
-        </h2>
-        <div className="panel-card grid divide-y divide-mist/70 overflow-hidden sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-          {vendas.map(v => (
-            <div key={v.label} className="flex items-center justify-between gap-3 px-5 py-4">
-              <div className="min-w-0">
-                <p className="text-[15px] font-semibold text-ink">{v.label}</p>
-                <p className="text-[15px] text-mid sm:text-[14px]">
-                  <Rolling value={v.orders}>{v.orders}</Rolling> {v.orders === 1 ? 'pedido pago' : 'pedidos pagos'}
-                </p>
-              </div>
-              {/* Venda nova com o painel aberto: o número sobe rolando no lugar,
-                  sem empurrar nada (antes trocava seco e a largura dançava). */}
-              <p className="font-display tabular-nums shrink-0 text-2xl leading-none text-ink">
-                <Rolling value={v.value}>{formatCurrency(v.value)}</Rolling>
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <PainelVendas aoVivo={monthly} dia={dia} hoje={hoje} />
 
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-display text-lg font-normal text-ink">Últimos pedidos</h2>

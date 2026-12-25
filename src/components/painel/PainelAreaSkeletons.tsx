@@ -11,7 +11,40 @@
 const bar = 'skeleton bg-mist';
 const soft = 'skeleton';
 
-/** Início: saudação, vendas de hoje e do mês e os últimos pedidos. */
+/** Vendas do Início: período, número grande, gráfico e destaques. */
+export function VendasSkeleton() {
+  return (
+    <div aria-hidden="true" className="mb-8">
+      <div className="mb-3 flex items-center justify-between">
+        <div className={`h-5 w-20 ${bar}`} />
+        <div className="skeleton h-12 w-28 rounded-xl bg-warm sm:h-10" />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="border bg-paper rounded-2xl border-mist/80 p-5 sm:p-6">
+          <div className={`mx-auto mb-6 h-5 w-40 sm:mx-0 ${bar}`} />
+          <div className={`h-4 w-36 ${soft}`} />
+          <div className={`mt-3 h-11 w-56 sm:h-14 ${bar}`} />
+          <div className={`mt-4 h-4 w-full max-w-md ${soft}`} />
+          <div className={`mt-10 h-[220px] w-full ${soft}`} />
+        </div>
+        <div className="border bg-paper self-start rounded-2xl border-mist/80 p-5">
+          <div className={`mb-5 h-5 w-44 ${bar}`} />
+          {[1, 2, 3].map(i => (
+            <div key={i} className="flex gap-3.5 py-3">
+              <div className="skeleton size-12 rounded-xl bg-warm" />
+              <div className="flex-1">
+                <div className={`h-3.5 w-24 ${soft}`} />
+                <div className={`mt-2 h-4 w-40 ${bar}`} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Início: saudação, vendas e os últimos pedidos. */
 export function InicioSkeleton() {
   return (
     <div aria-busy="true" aria-label="Carregando o resumo" className="mx-auto max-w-6xl">
@@ -19,20 +52,7 @@ export function InicioSkeleton() {
         <div className={`h-8 w-40 ${bar}`} />
         <div className={`mt-2 h-4 w-72 max-w-full ${soft}`} />
       </div>
-      <div className="mb-8">
-        <div className={`mb-3 h-5 w-20 ${bar}`} />
-        <div className="border bg-paper grid divide-y divide-mist/70 overflow-hidden rounded-2xl border-mist/70 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-          {[1, 2].map(i => (
-            <div key={i} className="flex items-center justify-between gap-3 px-5 py-4">
-              <div>
-                <div className={`h-4 w-16 ${bar}`} />
-                <div className={`mt-2 h-3.5 w-28 ${soft}`} />
-              </div>
-              <div className={`h-6 w-28 ${bar}`} />
-            </div>
-          ))}
-        </div>
-      </div>
+      <VendasSkeleton />
       <div className="mb-3 flex items-center justify-between">
         <div className={`h-5 w-36 ${bar}`} />
         <div className={`h-3.5 w-16 ${soft}`} />
