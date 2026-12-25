@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { revalidateTag } from 'next/cache';
 
 import { adminDb } from '@/lib/firebase/admin';

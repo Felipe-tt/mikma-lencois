@@ -26,7 +26,7 @@ vi.mock('@/lib/auth/authStamp', () => ({ checkAccountByEmail }));
 const alertEmailChangedOutside = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/auth/accountAlerts', () => ({ alertEmailChangedOutside }));
 const unusualLoginPlace = vi.fn(async (..._a: unknown[]) => false);
-vi.mock('@/lib/userDevices', () => ({ unusualLoginPlace }));
+vi.mock('@/lib/auth/userDevices', () => ({ unusualLoginPlace }));
 const triggerHoneytoken = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/platform/honeytoken', async () => ({
   ...(await vi.importActual<object>('@/lib/platform/honeytoken')),

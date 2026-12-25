@@ -12,7 +12,7 @@ vi.mock('@/lib/platform/security', () => ({
   verifyAuth: async () => ({ ok: true, decoded: { uid: state.uid, role: 'seller' } }),
   limitPerMinute: async () => null,
 }));
-vi.mock('@/lib/userDevices', () => ({
+vi.mock('@/lib/auth/userDevices', () => ({
   isDeviceId: (v: unknown) => typeof v === 'string' && /^[A-Za-z0-9_-]{20,64}$/.test(v),
 }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'NOW' } }));

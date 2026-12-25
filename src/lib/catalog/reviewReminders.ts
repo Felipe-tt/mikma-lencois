@@ -2,6 +2,7 @@ import 'server-only';
 
 import { FieldValue } from 'firebase-admin/firestore';
 
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import {
   BASE_URL,
@@ -17,7 +18,6 @@ import {
 import { isOptedOut, unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { googleUrl } from '@/lib/googleProfile';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { escapeHtml } from '@/lib/html';
 
 /**
@@ -27,7 +27,7 @@ import { escapeHtml } from '@/lib/html';
  * `reviewReminderAt` e nunca recebe outro).
  *
  * Quem comprou sem cadastro não tem senha: o e-mail dele leva o link de
- * acesso do pedido (lib/guestAccess.ts, 7 dias), e ele avalia por ali. Com o
+ * acesso do pedido (lib/auth/guestAccess.ts, 7 dias), e ele avalia por ali. Com o
  * link de avaliação do Google nas Configurações, o e-mail também convida a
  * avaliar a loja lá.
  */

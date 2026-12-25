@@ -36,7 +36,7 @@ import { expandStockLines } from '@/lib/orderStockLines';
 import { callApi } from '@/lib/platform/callApi';
 import { plural } from '@/lib/plural';
 import { bloqueioStatusTroca } from '@/lib/returns/statusTroca';
-import { staffActor } from '@/lib/staffActor';
+import { staffActor } from '@/lib/staff/staffActor';
 import { formatCurrency, formatDateTime } from '@/lib/utils/format';
 import type { ReturnRequest, ReturnStatus } from '@/types';
 

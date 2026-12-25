@@ -21,7 +21,7 @@ import {
   valorDaDevolucao,
   type PedidoParaEstorno,
 } from '@/lib/returns/estorno';
-import { staffName } from '@/lib/staffName';
+import { staffName } from '@/lib/staff/staffName';
 import { formatCurrency } from '@/lib/utils/format';
 import type { ReturnRequest } from '@/types';
 

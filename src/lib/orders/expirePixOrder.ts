@@ -1,11 +1,11 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
+import { guestOrderLink } from '@/lib/auth/guestAccess';
 import { sendEmail } from '@/lib/email';
 import { customerContact } from '@/lib/email/customerContact';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPixExpired } from '@/lib/email/orderStatusEmails';
 import { adminDb } from '@/lib/firebase/admin';
-import { guestOrderLink } from '@/lib/guestAccess';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { cancelReplaced, paidReplacement } from '@/lib/orders/replacedOrder';

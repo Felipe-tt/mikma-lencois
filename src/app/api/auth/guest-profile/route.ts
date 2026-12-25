@@ -2,8 +2,8 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { isGuestToken } from '@/lib/auth/guestAccess';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { isGuestToken } from '@/lib/guestAccess';
 import { LEGAL_VERSION } from '@/lib/legal';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { verifyRecaptcha } from '@/lib/platform/recaptcha';

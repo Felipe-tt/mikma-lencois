@@ -13,7 +13,7 @@ import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { staffName } from '@/lib/staffName';
+import { staffName } from '@/lib/staff/staffName';
 import { formatCurrency } from '@/lib/utils/format';
 
 const bodySchema = z.object({ reason: z.string().trim().max(300).optional() });

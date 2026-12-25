@@ -5,7 +5,7 @@ import { restampAccount } from '@/lib/auth/authStamp';
 import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { verifyAuth } from '@/lib/platform/security';
-import { STAFF_SESSION_COOKIE } from '@/lib/staffSession';
+import { STAFF_SESSION_COOKIE } from '@/lib/staff/staffSession';
 
 /**
  * "Sair de todos os aparelhos": invalida todos os logins da pessoa. As APIs

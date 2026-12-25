@@ -6,13 +6,13 @@ import { NextResponse } from 'next/server';
 
 import { sanitizePixDescription } from '@/lib/abacatepay';
 import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
+import { guestOrderLink } from '@/lib/auth/guestAccess';
+import { isUnverifiedAccount } from '@/lib/auth/guestGuard';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPixPending } from '@/lib/email/orderStatusEmails';
 import { adminDb } from '@/lib/firebase/admin';
 import { normalizeAddressKey } from '@/lib/fraudSignals';
-import { guestOrderLink } from '@/lib/guestAccess';
-import { isUnverifiedAccount } from '@/lib/guestGuard';
 import { computePixDiscountCents, computePixTotalCents } from '@/lib/orderPricing';
 import { watchPixFee } from '@/lib/orders/gatewayFeeWatch';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';

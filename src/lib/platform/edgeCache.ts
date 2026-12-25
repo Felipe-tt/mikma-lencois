@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 
-import { STAFF_SESSION_COOKIE } from '@/lib/staffSession';
+import { STAFF_SESSION_COOKIE } from '@/lib/staff/staffSession';
 
 /**
  * Cache do HTML na Cloudflare (Cloudflare-CDN-Cache-Control só vale para

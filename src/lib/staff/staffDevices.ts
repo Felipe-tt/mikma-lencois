@@ -1,12 +1,14 @@
+import 'server-only';
+
 import { createHash, randomBytes } from 'crypto';
 
-import { adminEmails } from '@/lib/adminEmails';
+import { adminEmails } from '@/lib/auth/adminEmails';
+import { deviceLabel } from '@/lib/auth/passkeys';
 import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
 import { adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/html';
-import { deviceLabel } from '@/lib/passkeys';
-import { hasSecondFactor, type MfaClaims } from '@/lib/staffMfa';
+import { hasSecondFactor, type MfaClaims } from '@/lib/staff/staffMfa';
 
 /**
  * Alerta de acesso da equipe: na primeira vez que uma conta de vendedor ou

@@ -2,9 +2,11 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-import { deleteUserReviews, deletionBlocker } from '@/lib/accountDeletion';
+import { deleteUserReviews, deletionBlocker } from '@/lib/auth/accountDeletion';
 import { forgetAuthStamp } from '@/lib/auth/authStamp';
 import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
+import { forgetPasskeys } from '@/lib/auth/passkeys';
+import { forgetUserDevices } from '@/lib/auth/userDevices';
 import { emailEnabled, sendEmail } from '@/lib/email';
 import { accountDeletedEmail } from '@/lib/email/accountNoticeEmails';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
@@ -12,14 +14,12 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { cpfDonoRef, donaDoSnap } from '@/lib/orders/cpfDono';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
-import { forgetPasskeys } from '@/lib/passkeys';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, tooManyRequests } from '@/lib/platform/security';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { deleteAllSavedCards } from '@/lib/savedCards';
-import { forgetStaffDevices } from '@/lib/staffDevices';
-import { hasSecondFactor } from '@/lib/staffMfa';
-import { forgetUserDevices } from '@/lib/userDevices';
+import { forgetStaffDevices } from '@/lib/staff/staffDevices';
+import { hasSecondFactor } from '@/lib/staff/staffMfa';
 
 export async function DELETE(req: NextRequest) {
   const decoded = await requireTrustedUser(req);

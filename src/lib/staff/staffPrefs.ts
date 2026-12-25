@@ -18,7 +18,7 @@ interface StaffPrefs {
   lastCategory?: string;
   lastSize?: string;
   lastFabrics?: string[];
-  /** Ordem do menu lateral do painel (hrefs), ver lib/navOrder.ts. */
+  /** Ordem do menu lateral do painel (hrefs), ver lib/staff/navOrder.ts. */
   navOrder?: string[];
 }
 

@@ -2,10 +2,10 @@ import type { DecodedIdToken } from 'firebase-admin/auth';
 import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 
+import { guestUnitsBlock } from '@/lib/auth/guestGuard';
 import { sanitizeSwaps, type ProductLookup } from '@/lib/catalog/fronhaSwap';
 import { StockError } from '@/lib/errors';
 import { adminDb } from '@/lib/firebase/admin';
-import { guestUnitsBlock } from '@/lib/guestGuard';
 import { computeProductsCents, validateCoupon } from '@/lib/orderPricing';
 import {
   CPF_KEY_PREFIX,

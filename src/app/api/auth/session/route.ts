@@ -1,12 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
+import { isDeviceId } from '@/lib/auth/userDevices';
 import { requestPlace } from '@/lib/platform/requestPlace';
 import { getClientIp, verifyAuth } from '@/lib/platform/security';
-import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, newDeviceId, noteStaffDevice } from '@/lib/staffDevices';
-import type { MfaClaims } from '@/lib/staffMfa';
-import { signStaffSession, STAFF_SESSION_COOKIE, STAFF_SESSION_MAX_AGE_SECONDS } from '@/lib/staffSession';
-import { isDeviceId } from '@/lib/userDevices';
+import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, newDeviceId, noteStaffDevice } from '@/lib/staff/staffDevices';
+import type { MfaClaims } from '@/lib/staff/staffMfa';
+import { signStaffSession, STAFF_SESSION_COOKIE, STAFF_SESSION_MAX_AGE_SECONDS } from '@/lib/staff/staffSession';
 
 /**
  * Chamada pelo AuthContext no cliente sempre que o estado de auth do
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     secret,
   );
 
-  // Aparelho novo da equipe: avisa por e-mail (ver lib/staffDevices.ts).
+  // Aparelho novo da equipe: avisa por e-mail (ver lib/staff/staffDevices.ts).
   // Falha aqui não pode impedir a pessoa de usar o painel.
   // Só o formato que o servidor gera; qualquer outra coisa vira um id novo.
   const saved = req.cookies.get(DEVICE_COOKIE)?.value;

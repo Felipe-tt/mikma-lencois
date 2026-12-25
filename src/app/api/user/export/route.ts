@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
     // não só perfil e pedidos.
     // O que é guardado pelo e-mail (avise-me, atendimento, descadastro) só
     // sai com o e-mail confirmado: o Firebase aceita cadastro direto pela
-    // API, sem código, com o e-mail de outra pessoa (ver lib/guestGuard.ts),
+    // API, sem código, com o e-mail de outra pessoa (ver lib/auth/guestGuard.ts),
     // e essa conta baixava as mensagens dela com o atendimento.
     const authUser = await adminAuth.getUser(uid).catch(() => null);
     const email = authUser?.emailVerified === true ? authUser.email?.toLowerCase() : undefined;

@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { randomBytes } from 'crypto';
 
 import {
@@ -277,7 +279,7 @@ export async function authenticate(
   });
   // passkey: true vai no token de ID desta sessão: a passkey já é login
   // forte (aparelho + biometria/PIN) e vale como verificação em duas etapas
-  // para quem é da equipe (ver hasSecondFactor em lib/staffMfa.ts).
+  // para quem é da equipe (ver hasSecondFactor em lib/staff/staffMfa.ts).
   const token = await adminAuth.createCustomToken(stored.uid, { passkey: true });
   return { token, uid: stored.uid };
 }

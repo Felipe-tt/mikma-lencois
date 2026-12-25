@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { entradaPecas } from '@/lib/pecas.server';
 import { requireStaff, limitPerMinute, validateBody } from '@/lib/platform/security';
-import { staffName } from '@/lib/staffName';
+import { staffName } from '@/lib/staff/staffName';
 
 import { respostaErro } from '../erro';
 import { skuSchema } from '../schema';

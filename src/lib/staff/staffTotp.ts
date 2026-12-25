@@ -1,18 +1,20 @@
+import 'server-only';
+
 import type { UserRecord } from 'firebase-admin/auth';
 
+import { deviceLabel, listPasskeys } from '@/lib/auth/passkeys';
 import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/html';
-import { deviceLabel, listPasskeys } from '@/lib/passkeys';
-import { securityRecipients } from '@/lib/staffDevices';
+import { securityRecipients } from '@/lib/staff/staffDevices';
 import {
   APPROVED_FACTORS_CLAIM,
   TOTP_CUTOFF_MS,
   approvedFactorIds,
   usedFirebaseSecondFactor,
   type MfaClaims,
-} from '@/lib/staffMfa';
+} from '@/lib/staff/staffMfa';
 
 /**
  * App autenticador (TOTP) aprovado da equipe.

@@ -9,7 +9,7 @@ const logged: unknown[] = [];
 let role = 'seller';
 
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit, rateLimitRetryAfter: () => 60_000 }));
-vi.mock('@/lib/staffDevices', () => ({ notifyPiiScan }));
+vi.mock('@/lib/staff/staffDevices', () => ({ notifyPiiScan }));
 vi.mock('@/lib/platform/piiCrypto', () => ({ readPii: () => ({ cpf: '52998224725', phone: '47999990000' }) }));
 vi.mock('@/lib/platform/security', () => ({
   getClientIp: () => '203.0.113.9',

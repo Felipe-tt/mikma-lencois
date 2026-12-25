@@ -10,7 +10,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
-import { staffName } from '@/lib/staffName';
+import { staffName } from '@/lib/staff/staffName';
 
 const bodySchema = z.object({ chargeId: z.string().regex(/^[\w-]{1,100}$/) });
 

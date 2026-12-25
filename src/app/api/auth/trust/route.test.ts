@@ -13,7 +13,7 @@ const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock('@/lib/email', () => ({ sendEmail, emailEnabled: () => true }));
 
 const { issueLoginTicket } = await import('@/lib/auth/loginTicket');
-const { DEVICE_COOKIE } = await import('@/lib/staffDevices');
+const { DEVICE_COOKIE } = await import('@/lib/staff/staffDevices');
 const { POST } = await import('./route');
 
 const db = adminDb as unknown as Firestore;

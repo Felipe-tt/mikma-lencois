@@ -1,10 +1,10 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPreparing, buildShipped, buildDelivered } from '@/lib/email/orderStatusEmails';
 import { adminDb } from '@/lib/firebase/admin';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { storeIdentity } from '@/lib/legal';
 import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
@@ -128,7 +128,7 @@ export async function advanceOrderStatus(
           (order as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier) === 'pickup'
           ? { address: storeIdentity(await getSettings()).address }
           : undefined;
-      // Convidado: o botão já abre o pedido, sem senha (lib/guestAccess.ts).
+      // Convidado: o botão já abre o pedido, sem senha (lib/auth/guestAccess.ts).
       const link = guestOrderLink(order.id, order.userId, userData, GUEST_EMAIL_LINK_TTL_MS);
       const payload =
         next === 'preparing'

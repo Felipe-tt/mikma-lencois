@@ -49,7 +49,7 @@ import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
 import { plural } from '@/lib/plural';
-import { staffActor } from '@/lib/staffActor';
+import { staffActor } from '@/lib/staff/staffActor';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
 import { foldText } from '@/lib/text';
 

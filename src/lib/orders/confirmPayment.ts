@@ -1,11 +1,11 @@
 import * as Sentry from '@sentry/nextjs';
 import { FieldValue } from 'firebase-admin/firestore';
 
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL, type EmailItem } from '@/lib/email/layout';
 import { buildConfirmed } from '@/lib/email/orderStatusEmails';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { autoIssueNfe } from '@/lib/nfe/service';
 import { cpfDonoRef, gravarDonaNaTx } from '@/lib/orders/cpfDono';
 import { custosRef, pagoPorFora } from '@/lib/orders/custosInternos';

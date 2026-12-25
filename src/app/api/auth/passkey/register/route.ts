@@ -2,14 +2,14 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { listPasskeys, PasskeyError, registerPasskey, registrationOptions } from '@/lib/auth/passkeys';
 import { adminDb } from '@/lib/firebase/admin';
-import { listPasskeys, PasskeyError, registerPasskey, registrationOptions } from '@/lib/passkeys';
 import { readJson } from '@/lib/platform/body';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requestPlace } from '@/lib/platform/requestPlace';
 import { getClientIp, verifyAuth, tooManyRequests } from '@/lib/platform/security';
-import { notifyPasskeyAdded } from '@/lib/staffDevices';
-import { hasSecondFactor, type MfaClaims } from '@/lib/staffMfa';
+import { notifyPasskeyAdded } from '@/lib/staff/staffDevices';
+import { hasSecondFactor, type MfaClaims } from '@/lib/staff/staffMfa';
 
 /**
  * Cadastro de passkey pela conta logada, em dois passos no mesmo endereço:

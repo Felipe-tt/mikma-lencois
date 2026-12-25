@@ -25,7 +25,7 @@ beforeAll(() => {
 
 const { avisarCliente, avisoDoStatus, trocasSemConfirmacao } = await import('./avisarCliente');
 const { sendEmail } = await import('@/lib/email');
-const { readGuestAccessToken } = await import('@/lib/guestAccess');
+const { readGuestAccessToken } = await import('@/lib/auth/guestAccess');
 
 describe('avisoDoStatus', () => {
   it('cada status pede o seu e-mail', () => {

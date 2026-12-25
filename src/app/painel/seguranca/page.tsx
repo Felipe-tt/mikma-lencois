@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { PasskeyManager } from '@/components/auth/PasskeyManager';
 import { TotpSetup } from '@/components/painel/TotpSetup';
 import { auth } from '@/lib/firebase/client';
-import { hasSecondFactor, type MfaClaims } from '@/lib/staffMfa';
+import { hasSecondFactor, type MfaClaims } from '@/lib/staff/staffMfa';
 
 /** Segurança da conta da equipe: app autenticador (TOTP) e passkeys. */
 export default function SegurancaPage() {

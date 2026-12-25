@@ -78,7 +78,7 @@ export default function TrocaPage() {
   const [whats, setWhats] = useState<string | null>(null);
   const [loja, setLoja] = useState<Loja | null>(null);
 
-  // Link do e-mail de quem comprou sem cadastro (?acesso=, lib/guestAccess.ts):
+  // Link do e-mail de quem comprou sem cadastro (?acesso=, lib/auth/guestAccess.ts):
   // entra como o convidado aqui mesmo. Se não der (link vencido, outra conta
   // aberta neste aparelho), a página do pedido explica e oferece outro link.
   const [opening, setOpening] = useState(

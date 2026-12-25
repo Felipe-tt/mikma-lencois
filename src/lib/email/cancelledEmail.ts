@@ -1,3 +1,4 @@
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { customerContact } from '@/lib/email/customerContact';
 import { CONTACT_EMAIL, type EmailItem, type EmailMoney } from '@/lib/email/layout';
@@ -7,7 +8,6 @@ import {
   buildRefunded,
   buildWithdrawalReceived,
 } from '@/lib/email/orderStatusEmails';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 
 /**
  * Convidado não tem senha: o "Ver pedido" sem o link de acesso caía num

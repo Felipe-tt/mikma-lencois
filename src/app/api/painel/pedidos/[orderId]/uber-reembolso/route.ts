@@ -14,7 +14,7 @@ import {
   uberErrorMessage,
   uberSubmitRefund,
 } from '@/lib/shipping/uberDirect';
-import { staffName } from '@/lib/staffName';
+import { staffName } from '@/lib/staff/staffName';
 import type { Order } from '@/types';
 
 const schema = z.object({

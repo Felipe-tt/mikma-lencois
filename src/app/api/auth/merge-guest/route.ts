@@ -2,8 +2,8 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { isGuestToken } from '@/lib/auth/guestAccess';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { isGuestToken } from '@/lib/guestAccess';
 import { isValidCpf } from '@/lib/masks';
 import { ORDER_CPF_FIELD, moveCouponUsage } from '@/lib/orders/couponUsage';
 import { cpfDeOutraConta, moverDonaDoCpf } from '@/lib/orders/cpfDono';

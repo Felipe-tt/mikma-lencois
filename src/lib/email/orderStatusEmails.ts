@@ -186,7 +186,7 @@ export function buildConfirmed(
   } & EmailMoney,
   name: string,
   now: Date = new Date(),
-  /** Convidado: link que já abre o pedido (lib/guestAccess.ts). */
+  /** Convidado: link que já abre o pedido (lib/auth/guestAccess.ts). */
   link?: string,
 ): EmailPayload {
   const id = shortOrderId(order.id);
@@ -255,7 +255,7 @@ export function buildPixPending(
   order: { id: string; items: EmailItem[]; totalCents: number } & EmailMoney,
   name: string,
   pix: { copyPaste: string; expiresAt?: string | Date | null; qrCode?: string | null },
-  /** Convidado: link que já abre o pedido em qualquer aparelho (lib/guestAccess.ts). */
+  /** Convidado: link que já abre o pedido em qualquer aparelho (lib/auth/guestAccess.ts). */
   link?: string,
 ): EmailPayload {
   const qr = pixQrAttachment(pix.qrCode);
@@ -369,7 +369,7 @@ export function buildCancelled(
     reason,
     emTransito = false,
   }: { refund: boolean; byCustomer?: boolean; reason?: string; emTransito?: boolean },
-  /** Convidado: link que já abre o pedido (lib/guestAccess.ts). */
+  /** Convidado: link que já abre o pedido (lib/auth/guestAccess.ts). */
   link?: string,
 ): EmailPayload {
   const id = shortOrderId(order.id);
@@ -600,7 +600,7 @@ export function buildDuplicateRefunded(
 }
 
 /**
- * Link de acesso ao pedido de quem comprou sem cadastro (lib/guestAccess.ts):
+ * Link de acesso ao pedido de quem comprou sem cadastro (lib/auth/guestAccess.ts):
  * abre o pedido em qualquer aparelho, sem senha. Vale 24 horas.
  */
 export function buildGuestAccess(orderId: string, url: string): EmailPayload {

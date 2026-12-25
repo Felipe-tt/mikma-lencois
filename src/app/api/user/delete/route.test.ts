@@ -14,14 +14,14 @@ vi.mock('@/lib/auth/loginTicket', () => ({
 }));
 let blocker: string | null = null;
 const deleteUserReviews = vi.fn(async (..._a: unknown[]) => 0);
-vi.mock('@/lib/accountDeletion', () => ({ deletionBlocker: async () => blocker, deleteUserReviews }));
-vi.mock('@/lib/userDevices', () => ({ forgetUserDevices: vi.fn(async () => {}) }));
-vi.mock('@/lib/staffDevices', () => ({ forgetStaffDevices: vi.fn(async () => {}) }));
+vi.mock('@/lib/auth/accountDeletion', () => ({ deletionBlocker: async () => blocker, deleteUserReviews }));
+vi.mock('@/lib/auth/userDevices', () => ({ forgetUserDevices: vi.fn(async () => {}) }));
+vi.mock('@/lib/staff/staffDevices', () => ({ forgetStaffDevices: vi.fn(async () => {}) }));
 vi.mock('@/lib/auth/authStamp', () => ({ forgetAuthStamp: vi.fn(async () => {}) }));
 const deleteAllSavedCards = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/savedCards', () => ({ deleteAllSavedCards }));
 const forgetPasskeys = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/passkeys', () => ({ forgetPasskeys }));
+vi.mock('@/lib/auth/passkeys', () => ({ forgetPasskeys }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
 const releaseCouponUse = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse }));

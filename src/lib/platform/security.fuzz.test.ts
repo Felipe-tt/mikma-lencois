@@ -7,7 +7,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { escapeHtml, escapeXml, serializeJsonLd } from '@/lib/html';
-import { effectiveRole, hasSecondFactor } from '@/lib/staffMfa';
+import { effectiveRole, hasSecondFactor } from '@/lib/staff/staffMfa';
 
 const RUNS = { numRuns: 2000 };
 

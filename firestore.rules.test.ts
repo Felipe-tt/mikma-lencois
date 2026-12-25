@@ -25,7 +25,7 @@ import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 // Equipe entra com verificação em duas etapas (as regras exigem, ver
 // hasSecondFactor em firestore.rules); aqui, código do app autenticador.
-// TOTP aprovado: o id do fator usado está no claim mfaOk (src/lib/staffTotp.ts).
+// TOTP aprovado: o id do fator usado está no claim mfaOk (src/lib/staff/staffTotp.ts).
 const MFA = {
   mfaOk: ['f1'],
   firebase: { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'f1' },

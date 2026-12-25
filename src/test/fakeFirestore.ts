@@ -333,7 +333,7 @@ export const adminDb = {
 };
 
 // ── Auth ────────────────────────────────────────────────────────────────────
-// TOTP aprovado: o id do fator está no claim mfaOk (lib/staffMfa.ts).
+// TOTP aprovado: o id do fator está no claim mfaOk (lib/staff/staffMfa.ts).
 const MFA = { sign_in_provider: 'password', sign_in_second_factor: 'totp', second_factor_identifier: 'fator1' };
 
 /** Token -> conteúdo decodificado. Token fora da lista: inválido. */

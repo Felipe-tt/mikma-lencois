@@ -15,7 +15,7 @@ service cloud.firestore {
     // autenticador APROVADO (o fator usado está no claim mfaOk, que só o
     // servidor grava; um TOTP cadastrado pelo SDK por quem tem só a senha não
     // vale) ou passkey (token próprio do servidor com passkey: true). Ver
-    // src/lib/staffMfa.ts, src/lib/staffTotp.ts e PainelGuard.
+    // src/lib/staff/staffMfa.ts, src/lib/staff/staffTotp.ts e PainelGuard.
     function approvedTotp() {
       return request.auth.token.firebase.get('sign_in_second_factor', null) != null
         && request.auth.token.firebase.get('second_factor_identifier', '') in request.auth.token.get('mfaOk', []);
@@ -91,7 +91,7 @@ service cloud.firestore {
                   || (d.address is string && d.address.size() <= 500))
             && validStaffPrefs(d, keys);
       }
-      // Preferências do painel (lib/staffPrefs.ts): só as chaves conhecidas,
+      // Preferências do painel (lib/staff/staffPrefs.ts): só as chaves conhecidas,
       // texto curto e listas curtas. Antes qualquer conta (cliente também)
       // gravava ali um mapa de qualquer formato, até o teto de 1 MB do doc.
       function prefOk(v, k) {

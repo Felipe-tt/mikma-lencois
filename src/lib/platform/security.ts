@@ -11,7 +11,7 @@ import { BodyTooLargeError, readBodyText } from '@/lib/platform/body';
 import { clientIpFromHeaders, isPlausibleIp } from '@/lib/platform/ip';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { plural } from '@/lib/plural';
-import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staffMfa';
+import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staff/staffMfa';
 
 export { isPlausibleIp };
 
@@ -204,7 +204,7 @@ export async function verifyAuth(
         return { ok: false, response: NextResponse.json({ error: 'Acesso negado' }, { status: 403 }) };
       }
       // Equipe só com verificação em duas etapas nesta sessão (app
-      // autenticador ou passkey, ver lib/staffMfa.ts e PainelGuard).
+      // autenticador ou passkey, ver lib/staff/staffMfa.ts e PainelGuard).
       if (
         STAFF_ROLES.has(role) &&
         !allowWithoutSecondFactor &&
@@ -233,7 +233,7 @@ export async function verifyAuth(
  */
 async function reviewTotp(req: NextRequest, decoded: DecodedIdToken): Promise<boolean> {
   const [{ reviewSecondFactor }, { requestPlace }] = await Promise.all([
-    import('@/lib/staffTotp'),
+    import('@/lib/staff/staffTotp'),
     import('@/lib/platform/requestPlace'),
   ]);
   return reviewSecondFactor(decoded, {

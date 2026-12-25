@@ -15,7 +15,7 @@ interface NewDeviceInfo {
 }
 
 /**
- * Aviso de acesso à conta por um aparelho novo (lib/userDevices.ts). Diz
+ * Aviso de acesso à conta por um aparelho novo (lib/auth/userDevices.ts). Diz
  * quando, de onde, por qual aparelho e como foi, e o que fazer se não foi a
  * dona da conta. Quem entrou com a senha sabe a senha: o remédio é criar
  * uma nova, que tira todos os aparelhos da conta. Pelo Google, a senha é a

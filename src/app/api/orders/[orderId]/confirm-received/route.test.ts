@@ -15,7 +15,7 @@ vi.mock('@/lib/email', () => ({ sendEmail }));
 vi.mock('@/lib/email/orderStatusEmails', () => ({
   buildDelivered: () => ({ subject: 'Entregue', html: '<p/>', text: '' }),
 }));
-vi.mock('@/lib/guestAccess', () => ({ GUEST_EMAIL_LINK_TTL_MS: 1, guestOrderLink: () => undefined }));
+vi.mock('@/lib/auth/guestAccess', () => ({ GUEST_EMAIL_LINK_TTL_MS: 1, guestOrderLink: () => undefined }));
 
 const { POST } = await import('./route');
 

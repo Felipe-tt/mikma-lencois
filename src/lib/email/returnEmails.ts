@@ -31,7 +31,7 @@ interface TrocaEmailInput {
   coletaUrl?: string;
   /** Recusa: o motivo que a loja escreveu. */
   motivoRecusa?: string;
-  /** Convidado: link que já abre a troca sem senha (lib/guestAccess.ts). */
+  /** Convidado: link que já abre a troca sem senha (lib/auth/guestAccess.ts). */
   link?: string;
 }
 

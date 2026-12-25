@@ -4,10 +4,10 @@
  * Vale como segundo fator, só nesta sessão (vem no próprio token de ID):
  * - login com senha ou Google + código de um app autenticador APROVADO:
  *   o fator usado (firebase.second_factor_identifier) está na lista do
- *   claim mfaOk, que só o servidor grava (ver lib/staffTotp.ts). O Firebase
+ *   claim mfaOk, que só o servidor grava (ver lib/staff/staffTotp.ts). O Firebase
  *   deixa qualquer um com a senha cadastrar um TOTP pelo SDK, sem passar
  *   pelo site; sem a lista, esse TOTP valia como segunda etapa;
- * - login com passkey (token próprio com passkey: true, ver lib/passkeys.ts).
+ * - login com passkey (token próprio com passkey: true, ver lib/auth/passkeys.ts).
  */
 export interface MfaClaims {
   passkey?: unknown;
@@ -20,7 +20,7 @@ export const APPROVED_FACTORS_CLAIM = 'mfaOk';
 
 /**
  * TOTP cadastrado antes desta data vale sem aprovação (quem já usava o app
- * autenticador antes da trava continua entrando). Ver lib/staffTotp.ts.
+ * autenticador antes da trava continua entrando). Ver lib/staff/staffTotp.ts.
  */
 export const TOTP_CUTOFF_MS = Date.parse('2026-12-22T00:00:00Z');
 

@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { generateActionToken } from '@/lib/authToken';
+import { generateActionToken } from '@/lib/auth/authToken';
 import { sendEmail } from '@/lib/email';
 import { actionButtonEmailHtml } from '@/lib/emailTemplates';
 import { adminDb, adminAuth } from '@/lib/firebase/admin';

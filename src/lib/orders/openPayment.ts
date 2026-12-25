@@ -3,9 +3,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { abacatePayKey } from '@/lib/abacatepayApi';
+import { guardGuestPayment } from '@/lib/auth/guestGuard';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { guardGuestPayment } from '@/lib/guestGuard';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { tooManyRequests } from '@/lib/platform/security';

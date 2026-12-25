@@ -1,5 +1,7 @@
+import 'server-only';
+
 import { adminDb } from '@/lib/firebase/admin';
-import { staffActor } from '@/lib/staffActor';
+import { staffActor } from '@/lib/staff/staffActor';
 
 /**
  * Nome de quem da equipe fez a ação, para o que o cliente consegue ler (o

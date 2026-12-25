@@ -14,7 +14,7 @@ vi.mock('@/lib/firebase/admin', () => ({
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
 vi.mock('@/lib/platform/security', () => ({ getClientIp: () => '203.0.113.9' }));
 vi.mock('@/lib/email', () => ({ sendEmail: (a: unknown) => sendEmail(a) }));
-vi.mock('@/lib/authToken', () => ({ generateActionToken: () => 'tok123' }));
+vi.mock('@/lib/auth/authToken', () => ({ generateActionToken: () => 'tok123' }));
 vi.mock('@/lib/emailTemplates', () => ({ actionButtonEmailHtml: () => '<p>x</p>' }));
 vi.mock('@/lib/platform/recaptcha', () => ({ verifyRecaptcha: async () => true }));
 vi.mock('@/lib/validation/emailDeliverability', () => ({ checkEmailDeliverability: async () => ({ ok: true }) }));

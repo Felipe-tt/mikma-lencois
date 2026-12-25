@@ -9,7 +9,7 @@ import { StaffMfaGate } from '@/components/painel/StaffMfaGate';
 import { useAuth } from '@/components/providers/AuthContext';
 import { auth } from '@/lib/firebase/client';
 import { callApi } from '@/lib/platform/callApi';
-import { hasSecondFactor, usedFirebaseSecondFactor, type MfaClaims } from '@/lib/staffMfa';
+import { hasSecondFactor, usedFirebaseSecondFactor, type MfaClaims } from '@/lib/staff/staffMfa';
 
 export function PainelGuard({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -21,7 +21,7 @@ export function PainelGuard({ children }: { children: React.ReactNode }) {
   const [holdGate, setHoldGate] = useState(false);
   // App autenticador fora do claim mfaOk (cadastrado antes da trava ou por
   // fora do painel): o servidor confere uma vez por fator e, se aprovar, o
-  // token novo já traz o claim (ver lib/staffTotp.ts).
+  // token novo já traz o claim (ver lib/staff/staffTotp.ts).
   const synced = useRef(new Set<string>());
   useEffect(
     () =>

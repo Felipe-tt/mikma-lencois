@@ -9,7 +9,7 @@ import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireTrustedUser, tooManyRequests } from '@/lib/platform/security';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { effectiveRole } from '@/lib/staffMfa';
+import { effectiveRole } from '@/lib/staff/staffMfa';
 
 /**
  * POST /api/orders/[orderId]/desistir

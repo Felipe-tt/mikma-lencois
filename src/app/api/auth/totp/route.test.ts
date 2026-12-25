@@ -6,13 +6,13 @@ vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirest
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 let passkeys: unknown[] = [];
-vi.mock('@/lib/passkeys', () => ({ listPasskeys: async () => passkeys, deviceLabel: () => 'Chrome no Windows' }));
-vi.mock('@/lib/adminEmails', () => ({ adminEmails: async () => ['dona@example.com'] }));
+vi.mock('@/lib/auth/passkeys', () => ({ listPasskeys: async () => passkeys, deviceLabel: () => 'Chrome no Windows' }));
+vi.mock('@/lib/auth/adminEmails', () => ({ adminEmails: async () => ['dona@example.com'] }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email', () => ({ sendEmail }));
 const { POST } = await import('./route');
 const { verifyAuth } = await import('@/lib/platform/security');
-const { clearTotpCache } = await import('@/lib/staffTotp');
+const { clearTotpCache } = await import('@/lib/staff/staffTotp');
 
 const BEFORE = '2026-11-01T10:00:00Z';
 const AFTER = '2027-01-05T10:00:00Z';

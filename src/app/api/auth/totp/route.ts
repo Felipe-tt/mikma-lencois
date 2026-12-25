@@ -5,13 +5,13 @@ import { readJson } from '@/lib/platform/body';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requestPlace } from '@/lib/platform/requestPlace';
 import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/platform/security';
-import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staffMfa';
-import { approveEnrolledTotp, reviewSecondFactor, startTotpIntent } from '@/lib/staffTotp';
+import { hasSecondFactor, usedFirebaseSecondFactor } from '@/lib/staff/staffMfa';
+import { approveEnrolledTotp, reviewSecondFactor, startTotpIntent } from '@/lib/staff/staffTotp';
 
 const FACTOR_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 /**
- * App autenticador da equipe (ver lib/staffTotp.ts), em três passos:
+ * App autenticador da equipe (ver lib/staff/staffTotp.ts), em três passos:
  * - { step: 'intent' }: antes do cadastro, numa sessão com a segunda etapa;
  * - { step: 'approve', factorId }: depois do enroll no cliente;
  * - { step: 'sync' }: o painel confere o TOTP desta sessão (token sem o

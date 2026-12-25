@@ -7,7 +7,7 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, extractBearer } from '@/lib/platform/security';
 import { normalizeTrackingCode, isCorreiosTrackingCode, carrierName, trackingUrl } from '@/lib/shipping/carriers';
 import { expectedDelivery, timelineEvents, trackObjects } from '@/lib/shipping/correiosRastro';
-import { effectiveRole } from '@/lib/staffMfa';
+import { effectiveRole } from '@/lib/staff/staffMfa';
 
 export interface TrackingEvent {
   date: string;

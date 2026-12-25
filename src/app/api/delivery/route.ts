@@ -12,11 +12,11 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildDelivered } from '@/lib/email/orderStatusEmails';
 import { adminDb } from '@/lib/firebase/admin';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
@@ -39,7 +39,7 @@ import {
   uberItemSize,
 } from '@/lib/shipping/uberDirect';
 import { limparCorridaUber } from '@/lib/shipping/uberRideReset';
-import { staffName } from '@/lib/staffName';
+import { staffName } from '@/lib/staff/staffName';
 import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';

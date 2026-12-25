@@ -5,9 +5,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abacatepayApi';
+import { isGuestToken } from '@/lib/auth/guestAccess';
 import { adminDb } from '@/lib/firebase/admin';
 import { normalizeAddressKey } from '@/lib/fraudSignals';
-import { isGuestToken } from '@/lib/guestAccess';
 import { computeCardTotalCents, cardInstallmentTotalCents, cardMinCents, maxInstallments } from '@/lib/orderPricing';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';

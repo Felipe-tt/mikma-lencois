@@ -314,7 +314,7 @@ export default function OrderDetailPage() {
   const [pixLoading, setPixLoading] = useState(false);
   const [pixError, setPixError] = useState('');
 
-  // Link de acesso de quem comprou sem cadastro (?acesso=, lib/guestAccess.ts):
+  // Link de acesso de quem comprou sem cadastro (?acesso=, lib/auth/guestAccess.ts):
   // entra como o convidado neste aparelho e tira o código da barra.
   const [opening, setOpening] = useState(
     () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('acesso'),

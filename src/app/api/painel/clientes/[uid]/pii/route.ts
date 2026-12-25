@@ -5,7 +5,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { readPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, verifyAuth, tooManyRequests } from '@/lib/platform/security';
-import { notifyPiiScan } from '@/lib/staffDevices';
+import { notifyPiiScan } from '@/lib/staff/staffDevices';
 
 const HOUR = 60 * 60 * 1000;
 /** O painel abre um por pedido visto; passar disso numa hora é varredura. */

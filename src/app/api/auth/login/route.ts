@@ -5,13 +5,14 @@ import { z } from 'zod';
 
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
 import { checkAccountByEmail } from '@/lib/auth/authStamp';
+import { generateActionToken } from '@/lib/auth/authToken';
 import { hashTicket, issueLoginTicket } from '@/lib/auth/loginTicket';
+import { deviceLabel } from '@/lib/auth/passkeys';
 import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
-import { generateActionToken } from '@/lib/authToken';
+import { unusualLoginPlace } from '@/lib/auth/userDevices';
 import { sendEmail } from '@/lib/email';
 import { loginChallengeEmail, type LoginChallengeInfo } from '@/lib/email/loginChallengeEmail';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { deviceLabel } from '@/lib/passkeys';
 import { readJson } from '@/lib/platform/body';
 import { HONEY_LOGIN_EMAILS, triggerHoneytoken } from '@/lib/platform/honeytoken';
 import { passwordLeaked } from '@/lib/platform/leakedCredentials';
@@ -19,8 +20,7 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { checkRecaptchaScore } from '@/lib/platform/recaptcha';
 import { requestCountry, requestPlace } from '@/lib/platform/requestPlace';
 import { getClientIp, tooManyRequests } from '@/lib/platform/security';
-import { DEVICE_COOKIE } from '@/lib/staffDevices';
-import { unusualLoginPlace } from '@/lib/userDevices';
+import { DEVICE_COOKIE } from '@/lib/staff/staffDevices';
 
 const schema = z.object({
   email: z.string().email().max(256),
@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
     let reason: LoginChallengeInfo['reason'] | null =
       account?.status === 'changed' ? 'changed' : outcome === 'challenge' ? (leaked ? 'leaked' : 'suspicious') : null;
     // Aparelho que a conta não usa, de um país de onde ela nunca entrou (ou
-    // pela rede Tor): confirma por e-mail antes de entrar (lib/userDevices.ts).
+    // pela rede Tor): confirma por e-mail antes de entrar (lib/auth/userDevices.ts).
     if (!reason && account) {
       const unusual = await unusualLoginPlace(
         adminDb,

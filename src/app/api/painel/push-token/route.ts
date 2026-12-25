@@ -3,13 +3,13 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { isDeviceId } from '@/lib/auth/userDevices';
 import { adminDb } from '@/lib/firebase/admin';
 import { readJson } from '@/lib/platform/body';
 import { isDocId } from '@/lib/platform/docId';
 import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 import { pushDeviceKey, tokensToReplace } from '@/lib/push/pushTokens';
-import { DEVICE_COOKIE } from '@/lib/staffDevices';
-import { isDeviceId } from '@/lib/userDevices';
+import { DEVICE_COOKIE } from '@/lib/staff/staffDevices';
 
 // Token do FCM: letras, números, "_", "-" e ":", com folga no tamanho. O
 // token vira id de documento: com "/" ele apontava para uma subcoleção.

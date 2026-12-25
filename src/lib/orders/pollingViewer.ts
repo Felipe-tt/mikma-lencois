@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { extractBearer } from '@/lib/platform/security';
-import { hasSecondFactor } from '@/lib/staffMfa';
+import { hasSecondFactor } from '@/lib/staff/staffMfa';
 
 /**
  * Quem consulta o pedido em loop (PIX na tela, corrida da Uber): o uid e se

@@ -14,7 +14,7 @@ export interface LoginChallengeInfo {
    * Por que pedimos a confirmação: senha em vazamento público, acesso fora
    * do normal (reCAPTCHA), senha trocada fora do site (lib/auth/authStamp.ts)
    * ou aparelho novo vindo de um lugar de onde a conta nunca entrou
-   * (lib/userDevices.ts).
+   * (lib/auth/userDevices.ts).
    */
   reason: 'leaked' | 'suspicious' | 'changed' | 'newplace';
 }

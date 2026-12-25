@@ -34,7 +34,7 @@ import { withStoreDefaults } from '@/lib/storeSettings';
  * `cookie`: só com ?cookie=1 (monitor pós-deploy). O monitor manda o cookie
  * mikma_probe=1 e o servidor diz se ele chegou. A hospedagem clássica do
  * Firebase cortava todo cookie que não fosse __session; se o App Hosting (ou
- * a Cloudflare) passar a fazer isso, o cookie do aparelho (lib/userDevices.ts)
+ * a Cloudflare) passar a fazer isso, o cookie do aparelho (lib/auth/userDevices.ts)
  * some e o aviso de acesso novo dispara em todo login. Só informa, não conta
  * para o `ok`.
  *

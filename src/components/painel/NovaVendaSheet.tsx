@@ -24,7 +24,7 @@ import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/inventoryTap';
 import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
 import { plural } from '@/lib/plural';
-import { staffActor } from '@/lib/staffActor';
+import { staffActor } from '@/lib/staff/staffActor';
 import { foldText } from '@/lib/text';
 import type { MovementLog } from '@/types';
 

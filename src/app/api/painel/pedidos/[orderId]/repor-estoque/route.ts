@@ -9,7 +9,7 @@ import { liberarPecasDoPedido } from '@/lib/pecas.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { staffName } from '@/lib/staffName';
+import { staffName } from '@/lib/staff/staffName';
 import { orderStockLog } from '@/lib/stockHistory';
 
 /**

@@ -1,15 +1,17 @@
+import 'server-only';
+
 import { createHash } from 'node:crypto';
 
 import type { DecodedIdToken, UserRecord } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 
+import { deviceLabel } from '@/lib/auth/passkeys';
 import { newDeviceEmail } from '@/lib/email/newDeviceEmail';
-import { deviceLabel } from '@/lib/passkeys';
 import { DAY_MS, RETENTION } from '@/lib/platform/retention';
 
 /**
  * Aviso de acesso por aparelho novo, para clientes (a equipe tem o dela, em
- * lib/staffDevices.ts). A confirmação por e-mail do login só pega senha que
+ * lib/staff/staffDevices.ts). A confirmação por e-mail do login só pega senha que
  * já vazou ou acesso fora do normal: uma senha roubada de outro jeito
  * entrava em silêncio. Agora, quando a conta é aberta num aparelho que ela
  * não usava, a dona recebe um e-mail com quando, onde e como foi, e o que

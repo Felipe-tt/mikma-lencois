@@ -20,7 +20,7 @@ vi.mock('@/lib/platform/rateLimit', () => ({
 vi.mock('@/lib/settings', () => ({
   getSettingsNow: async () => ({ settings: { abacatePaySandboxMode: true }, pausedNotice: await getPauseNoticeNow() }),
 }));
-vi.mock('@/lib/guestGuard', () => ({ guardGuestPayment: async () => null }));
+vi.mock('@/lib/auth/guestGuard', () => ({ guardGuestPayment: async () => null }));
 vi.mock('@/lib/auth/loginTicket', () => ({ requireTrustedLogin: async () => null }));
 vi.mock('@/lib/abacatepayApi', () => ({ abacatePayKey: (s: boolean) => abacatePayKey(s) }));
 vi.mock('@/lib/platform/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));

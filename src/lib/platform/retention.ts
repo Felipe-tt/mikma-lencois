@@ -53,7 +53,7 @@ export const RETENTION = {
    */
   emailLinkDays: 1,
   /**
-   * Aparelhos em que o cliente entrou (lib/userDevices.ts): cada um sai da
+   * Aparelhos em que o cliente entrou (lib/auth/userDevices.ts): cada um sai da
    * lista 13 meses depois do último login por ele (o cookie dura 1 ano), e a
    * lista toda sai quando a conta passa esse tempo sem login.
    */
@@ -249,7 +249,7 @@ export async function runRetention(
   }
 
   // Status da manutenção (público) gravado com o e-mail de quem mudou: fica
-  // só "Equipe". Hoje grava o nome (lib/staffName.ts).
+  // só "Equipe". Hoje grava o nome (lib/staff/staffName.ts).
   const statusRef = db.collection('maintenance').doc('status');
   if (String((await statusRef.get()).data()?.updatedBy ?? '').includes('@')) {
     await statusRef.update({ updatedBy: 'Equipe' });

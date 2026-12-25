@@ -6,7 +6,7 @@ import { edgeHtmlCache } from '@/lib/platform/edgeCache';
 import { cameThroughEdge, clientIpFromHeaders } from '@/lib/platform/ip';
 import { maintenanceDocId, maintenanceExemptPath, pathOnly } from '@/lib/platform/maintenanceQueue';
 import { SCRIPT_ORIGINS, isCheckoutPath } from '@/lib/platform/scriptOrigins';
-import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staffSession';
+import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staff/staffSession';
 
 // Firebase Emulator Suite em desenvolvimento local e nos testes E2E, que
 // rodam o build de produção com a CSP valendo (ver lib/firebase/client.ts).
@@ -287,8 +287,9 @@ export async function proxy(req: NextRequest) {
       const staffSecret = process.env.STAFF_SESSION_SECRET;
       if (staffCookie && staffSecret) {
         const session = await verifyStaffSession(staffCookie, staffSecret);
-        // Saiu da equipe depois de receber o cookie: não pula mais (lib/staffSessionRevoked.ts).
-        staffBypass = !!session && !(await (await import('@/lib/staffSessionRevoked')).staffSessionRevoked(session));
+        // Saiu da equipe depois de receber o cookie: não pula mais (lib/staff/staffSessionRevoked.ts).
+        staffBypass =
+          !!session && !(await (await import('@/lib/staff/staffSessionRevoked')).staffSessionRevoked(session));
       }
 
       if (!staffBypass) {

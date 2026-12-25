@@ -78,7 +78,7 @@ vi.mock('@/lib/platform/security', () => ({
     return r.success ? { ok: true, data: r.data } : { ok: false, response: NextResponse.json({}, { status: 400 }) };
   },
 }));
-vi.mock('@/lib/staffName', () => ({ staffName: async () => 'Equipe' }));
+vi.mock('@/lib/staff/staffName', () => ({ staffName: async () => 'Equipe' }));
 vi.mock('@/lib/platform/piiCrypto', () => ({ readPii: () => ({ cpf: cliente.cpf }) }));
 vi.mock('@/lib/abacatepayApi', () => ({ refundCharge: vi.fn(), sendPixTransfer: vi.fn(), getPixTransfer: vi.fn() }));
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderRefunded: vi.fn(async () => {}) }));

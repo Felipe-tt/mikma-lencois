@@ -18,7 +18,7 @@ vi.mock('@/lib/firebase/admin', () => ({
     }),
   },
 }));
-vi.mock('@/lib/guestGuard', () => ({ guestUnitsBlock: () => null }));
+vi.mock('@/lib/auth/guestGuard', () => ({ guestUnitsBlock: () => null }));
 vi.mock('@/lib/shipping/shippingLedger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
 

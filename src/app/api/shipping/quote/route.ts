@@ -8,7 +8,7 @@ import { tooManyRequests, validateBody, getClientIp, isValidCart } from '@/lib/p
 import { getSettingsNow } from '@/lib/settings';
 import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
 import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';
-import { hasSecondFactor } from '@/lib/staffMfa';
+import { hasSecondFactor } from '@/lib/staff/staffMfa';
 
 import { quoteSchema } from './schema';
 

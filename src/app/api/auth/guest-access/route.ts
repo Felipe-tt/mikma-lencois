@@ -2,15 +2,15 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { readGuestAccessToken } from '@/lib/auth/guestAccess';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { readGuestAccessToken } from '@/lib/guestAccess';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
 
 const schema = z.object({ token: z.string().min(20).max(600) });
 
 /**
- * Troca o link de acesso do convidado (lib/guestAccess.ts) por uma sessão:
+ * Troca o link de acesso do convidado (lib/auth/guestAccess.ts) por uma sessão:
  * devolve um custom token do próprio convidado, com a marca `guest`, e o
  * navegador entra com signInWithCustomToken.
  */

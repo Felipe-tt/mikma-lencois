@@ -26,7 +26,7 @@ vi.mock('@/lib/auth/authStamp', () => ({
     state.calls.push('restamp');
   },
 }));
-vi.mock('@/lib/staffDevices', () => ({
+vi.mock('@/lib/staff/staffDevices', () => ({
   forgetStaffDevices: async () => {
     state.calls.push('forgetDevices');
   },

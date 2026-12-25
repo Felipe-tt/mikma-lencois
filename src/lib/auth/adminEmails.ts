@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
 const PAGE_SIZE = 1000;

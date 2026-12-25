@@ -83,7 +83,7 @@ if (isStaff) {
 } else {
   await db.collection('team').doc(user.uid).delete();
   if (wasStaff) {
-    // Aparelhos do painel e push de pedidos (lib/staffDevices.ts, forgetStaffDevices).
+    // Aparelhos do painel e push de pedidos (lib/staff/staffDevices.ts, forgetStaffDevices).
     await db.collection('staffDevices').doc(user.uid).delete();
     const push = await db.collection('pushTokens').where('uid', '==', user.uid).get();
     await Promise.all(push.docs.map(d => d.ref.delete()));

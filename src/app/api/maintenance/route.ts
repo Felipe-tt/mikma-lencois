@@ -6,7 +6,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { maintenanceDocId } from '@/lib/platform/maintenanceQueue';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { requireStaff, tooManyRequests, validateBody } from '@/lib/platform/security';
-import { staffName } from '@/lib/staffName';
+import { staffName } from '@/lib/staff/staffName';
 
 import { maintenanceActionSchema } from './schema';
 

@@ -56,7 +56,7 @@ export function decryptPii(value: unknown): string {
 }
 
 /**
- * Assinatura do link de acesso ao pedido de convidado (lib/guestAccess.ts).
+ * Assinatura do link de acesso ao pedido de convidado (lib/auth/guestAccess.ts).
  * Mesma chave do cpfHash, com rótulo próprio: uma não serve pela outra.
  */
 export function guestAccessMac(body: string): string {

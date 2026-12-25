@@ -1,7 +1,9 @@
-import { staffSessionIssuedAt, type StaffSessionPayload } from '@/lib/staffSession';
+import 'server-only';
+
+import { staffSessionIssuedAt, type StaffSessionPayload } from '@/lib/staff/staffSession';
 
 /**
- * O cookie da equipe (lib/staffSession.ts) vale 7 dias e só serve para pular
+ * O cookie da equipe (lib/staff/staffSession.ts) vale 7 dias e só serve para pular
  * a tela de manutenção. Quem saía da equipe seguia vendo a loja durante a
  * manutenção até ele vencer. Aqui ele perde o valor se foi emitido antes da
  * marca staffRevoked/{uid} (gravada ao tirar alguém da equipe ou rebaixar um

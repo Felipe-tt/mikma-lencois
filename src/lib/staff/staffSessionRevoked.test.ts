@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { signStaffSession, verifyStaffSession, STAFF_SESSION_MAX_AGE_SECONDS } from '@/lib/staffSession';
-import { clearStaffSessionRevokedCache, staffSessionRevoked } from '@/lib/staffSessionRevoked';
+import { signStaffSession, verifyStaffSession, STAFF_SESSION_MAX_AGE_SECONDS } from '@/lib/staff/staffSession';
+import { clearStaffSessionRevokedCache, staffSessionRevoked } from '@/lib/staff/staffSessionRevoked';
 
 const now = Math.floor(Date.now() / 1000);
 const session = (iat: number) => ({ uid: 'u1', exp: iat + STAFF_SESSION_MAX_AGE_SECONDS, iat });

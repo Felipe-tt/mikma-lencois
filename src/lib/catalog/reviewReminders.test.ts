@@ -79,7 +79,7 @@ vi.mock('@/lib/email', () => ({
   },
 }));
 
-// Link de acesso do convidado (lib/guestAccess.ts) é assinado com a chave de PII.
+// Link de acesso do convidado (lib/auth/guestAccess.ts) é assinado com a chave de PII.
 process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 3).toString('base64');
 
 const { sendReviewReminders, reviewReminderEmail } = await import('./reviewReminders');
