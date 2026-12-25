@@ -9,8 +9,11 @@ describe('variacoesRemovidas', () => {
   };
 
   it('nada sai quando todas as variações continuam', () => {
-    expect(variacoesRemovidas('p1', estoque, ['casal_malha', 'casal_cetim', 'casal_linho']))
-      .toEqual({ removidas: [], comEstoque: [], reservadas: [] });
+    expect(variacoesRemovidas('p1', estoque, ['casal_malha', 'casal_cetim', 'casal_linho'])).toEqual({
+      removidas: [],
+      comEstoque: [],
+      reservadas: [],
+    });
   });
 
   it('separa a removida com estoque, a com pedido em aberto e a vazia', () => {

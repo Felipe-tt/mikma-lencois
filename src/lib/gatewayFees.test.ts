@@ -44,7 +44,12 @@ describe('cartão com a taxa por cima', () => {
   it('a loja recebe o valor cheio depois da taxa', () => {
     const base = 20000;
     const fee = cardFeeFor({}, 1);
-    const total = computeCardTotalCents({ productsCents: base, couponDiscountCents: 0, shippingCents: 0, cardFee: fee });
+    const total = computeCardTotalCents({
+      productsCents: base,
+      couponDiscountCents: 0,
+      shippingCents: 0,
+      cardFee: fee,
+    });
     expect(total).toBe(20788); // (20000 + 60) / 0,965 = 20787,56, arredonda para cima
     const liquido = total - (total * fee.rate + fee.fixedCents);
     expect(liquido).toBeGreaterThanOrEqual(base);
@@ -54,7 +59,11 @@ describe('cartão com a taxa por cima', () => {
   it('a parcela "sem juros" do produto bate com o checkout', () => {
     const hint = interestFreeHint(30000, {});
     expect(hint.n).toBe(3);
-    const checkout = cardInstallmentTotalCents({ productsCents: 30000, couponDiscountCents: 0, shippingCents: 0 }, 3, {});
+    const checkout = cardInstallmentTotalCents(
+      { productsCents: 30000, couponDiscountCents: 0, shippingCents: 0 },
+      3,
+      {},
+    );
     expect(hint.perCents).toBe(Math.round(checkout / 3));
   });
 });

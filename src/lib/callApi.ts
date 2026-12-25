@@ -24,9 +24,10 @@ export async function callApi<T = object>(
   const token = await user.getIdToken();
   const res = await fetch(path, {
     method,
-    headers: body === undefined
-      ? { Authorization: `Bearer ${token}` }
-      : { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers:
+      body === undefined
+        ? { Authorization: `Bearer ${token}` }
+        : { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const data: ApiData<T> = await res.json().catch(() => ({}));

@@ -48,7 +48,11 @@ export async function deleteUserReviews(uid: string): Promise<number> {
   }
   await batch.commit();
   for (const id of products) {
-    try { revalidateTag(`avaliacoes-${id}`, { expire: 0 }); } catch { /* best-effort */ }
+    try {
+      revalidateTag(`avaliacoes-${id}`, { expire: 0 });
+    } catch {
+      /* best-effort */
+    }
   }
   return snap.size;
 }

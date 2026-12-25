@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { verifyRecaptcha, checkRecaptchaScore } from './recaptcha';
 
-const okResponse = (body: object) =>
-  Promise.resolve({ ok: true, json: () => Promise.resolve(body) } as Response);
+const okResponse = (body: object) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) } as Response);
 
 describe('reCAPTCHA', () => {
   const original = process.env.RECAPTCHA_SECRET_KEY;
@@ -75,9 +74,9 @@ describe('Turnstile (tem prioridade sobre o reCAPTCHA)', () => {
   });
 
   it('confere na Cloudflare com a ação normalizada', async () => {
-    const f = vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-      okResponse({ success: true, action: 'send_reset' }),
-    );
+    const f = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => okResponse({ success: true, action: 'send_reset' }));
     expect(await verifyRecaptcha('tok', 'send_reset')).toBe(true);
     expect(String(f.mock.calls[0][0])).toContain('challenges.cloudflare.com');
     expect(String((f.mock.calls[0][1] as RequestInit).body)).toContain('secret=ts-secret');

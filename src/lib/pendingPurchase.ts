@@ -19,7 +19,11 @@ const KEY = 'mikma_pending_purchase';
 const TTL_MS = 60 * 60 * 1000; // 1h: depois disso a intenção já não vale
 
 export function savePendingPurchase(p: Omit<PendingPurchase, 'at'>) {
-  try { localStorage.setItem(KEY, JSON.stringify({ ...p, at: Date.now() })); } catch { /* storage indisponível */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...p, at: Date.now() }));
+  } catch {
+    /* storage indisponível */
+  }
 }
 
 export function readPendingPurchase(): PendingPurchase | null {
@@ -38,5 +42,9 @@ export function readPendingPurchase(): PendingPurchase | null {
 }
 
 export function clearPendingPurchase() {
-  try { localStorage.removeItem(KEY); } catch { /* storage indisponível */ }
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* storage indisponível */
+  }
 }

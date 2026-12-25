@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 type Doc = { id: string; data: Record<string, unknown>; version: number };
-const db = vi.hoisted(() => ({ products: [] as Doc[], carts: [] as Doc[], cartPages: 0, changedBetween: new Set<string>(), internal: new Map<string, Record<string, unknown>>() }));
+const db = vi.hoisted(() => ({
+  products: [] as Doc[],
+  carts: [] as Doc[],
+  cartPages: 0,
+  changedBetween: new Set<string>(),
+  internal: new Map<string, Record<string, unknown>>(),
+}));
 
 vi.mock('next/cache', () => ({ revalidatePath: () => {}, revalidateTag: () => {} }));
 vi.mock('@/lib/sitePrice', () => ({ siteRuleFrom: () => ({}), sitePriceCents: (store: number) => store + 100 }));
@@ -19,7 +25,8 @@ function snap(col: 'products' | 'carts', d: Doc) {
       update: async (patch: Record<string, unknown>, pre?: { lastUpdateTime: number }) => {
         if (col === 'carts' && db.changedBetween.has(d.id)) d.version++;
         if (pre && pre.lastUpdateTime !== d.version) throw new Error('FAILED_PRECONDITION');
-        Object.assign(d.data, patch); d.version++;
+        Object.assign(d.data, patch);
+        d.version++;
       },
     },
   };
@@ -31,7 +38,10 @@ vi.mock('@/lib/firebase/admin', () => {
     limit: (k: number) => cartsQuery(after, k),
     get: async () => {
       db.cartPages++;
-      const docs = db.carts.filter(c => after === null || c.id > after).slice(0, n).map(c => snap('carts', c));
+      const docs = db.carts
+        .filter(c => after === null || c.id > after)
+        .slice(0, n)
+        .map(c => snap('carts', c));
       return { docs, size: docs.length };
     },
   });
@@ -41,8 +51,13 @@ vi.mock('@/lib/firebase/admin', () => {
         const ops: Array<() => void> = [];
         return {
           update: (ref: { update: (p: unknown) => void }, p: unknown) => ops.push(() => ref.update(p)),
-          set: (ref: { path: string }, p: Record<string, unknown>) => ops.push(() => { db.internal.set(ref.path, { ...db.internal.get(ref.path), ...p }); }),
-          commit: async () => { ops.forEach(o => o()); },
+          set: (ref: { path: string }, p: Record<string, unknown>) =>
+            ops.push(() => {
+              db.internal.set(ref.path, { ...db.internal.get(ref.path), ...p });
+            }),
+          commit: async () => {
+            ops.forEach(o => o());
+          },
         };
       },
       doc: (path: string) => ({ path }),
@@ -58,7 +73,11 @@ vi.mock('@/lib/firebase/admin', () => {
 
 import { repriceSite } from './repriceSite';
 
-const cart = (id: string, productId: string, unitPrice: number): Doc => ({ id, data: { items: [{ productId, unitPrice }] }, version: 1 });
+const cart = (id: string, productId: string, unitPrice: number): Doc => ({
+  id,
+  data: { items: [{ productId, unitPrice }] },
+  version: 1,
+});
 
 describe('repriceSite: carrinhos', () => {
   beforeEach(() => {

@@ -60,7 +60,19 @@ export function ProductCarousel({ products }: Props) {
           aria-label="Ver produtos anteriores"
           className="border border-mist flex h-10 w-10 items-center justify-center rounded-full text-mid transition-[border-color,color,opacity,scale] duration-150 hover:border-ink hover:text-ink active:scale-90 disabled:pointer-events-none disabled:opacity-25"
         >
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+          <svg
+            aria-hidden="true"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
         </button>
         <button
           type="button"
@@ -69,7 +81,19 @@ export function ProductCarousel({ products }: Props) {
           aria-label="Ver mais produtos"
           className="border border-mist flex h-10 w-10 items-center justify-center rounded-full text-mid transition-[border-color,color,opacity,scale] duration-150 hover:border-ink hover:text-ink active:scale-90 disabled:pointer-events-none disabled:opacity-25"
         >
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
+          <svg
+            aria-hidden="true"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M9 18l6-6-6-6" />
+          </svg>
         </button>
       </div>
 
@@ -88,12 +112,8 @@ export function ProductCarousel({ products }: Props) {
           ref={trackRef}
           className="scrollbar-none flex snap-x snap-mandatory scroll-pl-1 gap-3 overflow-x-auto pb-1 sm:gap-5"
         >
-          {products.map((p) => (
-            <div
-              key={p.id}
-              data-carousel-item
-              className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[22.5%]"
-            >
+          {products.map(p => (
+            <div key={p.id} data-carousel-item className="w-[44%] shrink-0 snap-start sm:w-[30%] lg:w-[22.5%]">
               {/* Carrossel fica no fim da página do produto: carrega lazy. */}
               <ProductCard product={p} />
             </div>

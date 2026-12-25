@@ -18,17 +18,19 @@ import { createHmac, timingSafeEqual } from 'crypto';
  */
 
 // Chave pública publicada pela AbacatePay em @abacatepay/adapters/webhooks.
-export const ABACATEPAY_PUBLIC_HMAC_KEY = 't9dXRhHHo3yDEj5pVDYz0frf7q6bMKyMRmxxCPIPp3RCplBfXRxqlC6ZpiWmOqj4L63qEaeUOtrCI8P0VMUgo6iIga2ri9ogaHFs0WIIywSMg0q7RmBfybe1E5XJcfC4IW3alNqym0tXoAKkzvfEjZxV6bE0oG2zJrNNYmUCKZyV0KZ3JS8Votf9EAWWYdiDkMkpbMdPggfh1EqHlVkMiTady6jOR3hyzGEHrIz2Ret0xHKMbiqkr9HS1JhNHDX9';
+export const ABACATEPAY_PUBLIC_HMAC_KEY =
+  't9dXRhHHo3yDEj5pVDYz0frf7q6bMKyMRmxxCPIPp3RCplBfXRxqlC6ZpiWmOqj4L63qEaeUOtrCI8P0VMUgo6iIga2ri9ogaHFs0WIIywSMg0q7RmBfybe1E5XJcfC4IW3alNqym0tXoAKkzvfEjZxV6bE0oG2zJrNNYmUCKZyV0KZ3JS8Votf9EAWWYdiDkMkpbMdPggfh1EqHlVkMiTady6jOR3hyzGEHrIz2Ret0xHKMbiqkr9HS1JhNHDX9';
 
 /** Tolerância de relógio do Standard Webhooks (contra replay). */
 const TOLERANCE_SECONDS = 5 * 60;
 
 type WebhookScheme = 'standard' | 'legacy' | 'store';
 type WebhookVerification =
-  | { ok: true; scheme: WebhookScheme; deliveryId: string | null }
-  | { ok: false; reason: string };
+  { ok: true; scheme: WebhookScheme; deliveryId: string | null } | { ok: false; reason: string };
 
-interface HeaderLike { get(name: string): string | null }
+interface HeaderLike {
+  get(name: string): string | null;
+}
 
 function safeEqual(a: string, b: string): boolean {
   const A = Buffer.from(a);
@@ -65,7 +67,9 @@ export function verifyAbacateWebhook(
       const [version, sig] = part.split(',');
       return version === 'v1' && !!sig && safeEqual(sig, expected);
     });
-    return matches ? { ok: true, scheme: 'standard', deliveryId: id } : { ok: false, reason: 'assinatura standard inválida' };
+    return matches
+      ? { ok: true, scheme: 'standard', deliveryId: id }
+      : { ok: false, reason: 'assinatura standard inválida' };
   }
 
   // 2. Legado oficial

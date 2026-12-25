@@ -7,7 +7,8 @@ vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimi
 import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { DELETE } = await import('./route');
 
-const limpar = (token: string | null = 'vendedor') => DELETE(apiReq('/api/orders/delete-cancelled', { method: 'DELETE', token }));
+const limpar = (token: string | null = 'vendedor') =>
+  DELETE(apiReq('/api/orders/delete-cancelled', { method: 'DELETE', token }));
 const antigo = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString();
 const recente = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -17,10 +18,22 @@ describe('DELETE /api/orders/delete-cancelled', () => {
     seed('orders/nuncaPago', { status: 'cancelled', updatedAt: antigo, payment: { method: 'pix' } });
     seed('orders/nuncaPago/interno/custos', { realPriceCents: 1200 });
     seed('orders/recente', { status: 'cancelled', updatedAt: recente, payment: { method: 'pix' } });
-    seed('orders/pagoEstornado', { status: 'cancelled', updatedAt: antigo, payment: { method: 'pix', paidAt: antigo, refundStatus: 'done' } });
+    seed('orders/pagoEstornado', {
+      status: 'cancelled',
+      updatedAt: antigo,
+      payment: { method: 'pix', paidAt: antigo, refundStatus: 'done' },
+    });
     // Cliente pagou depois do cancelamento: sem paidAt, com o estorno pendente.
-    seed('orders/pagouDepois', { status: 'cancelled', updatedAt: antigo, payment: { method: 'pix', lateCaptureTxId: 'pix_x', refundStatus: 'pending' } });
-    seed('orders/pagouDepoisEstornado', { status: 'cancelled', updatedAt: antigo, payment: { method: 'pix', lateCaptureTxId: 'pix_y', refundStatus: 'done' } });
+    seed('orders/pagouDepois', {
+      status: 'cancelled',
+      updatedAt: antigo,
+      payment: { method: 'pix', lateCaptureTxId: 'pix_x', refundStatus: 'pending' },
+    });
+    seed('orders/pagouDepoisEstornado', {
+      status: 'cancelled',
+      updatedAt: antigo,
+      payment: { method: 'pix', lateCaptureTxId: 'pix_y', refundStatus: 'done' },
+    });
     seed('orders/ativo', { status: 'paid', updatedAt: antigo, payment: { method: 'pix', paidAt: antigo } });
   });
 

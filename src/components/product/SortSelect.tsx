@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation';
 import { Select } from '@/components/ui/Select';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 
-interface Props { current?: string; }
+interface Props {
+  current?: string;
+}
 
 export function SortSelect({ current }: Props) {
   const options = [
-    { value: '',           label: 'Mais recentes' },
-    { value: 'preco_asc',  label: 'Menor preço' },
+    { value: '', label: 'Mais recentes' },
+    { value: 'preco_asc', label: 'Menor preço' },
     { value: 'preco_desc', label: 'Maior preço' },
   ];
 
@@ -21,7 +23,10 @@ export function SortSelect({ current }: Props) {
   // A lista nova chegou (ou a pessoa voltou pelo navegador): vale a do servidor.
   const [picked, setPicked] = useState<string | null>(null);
   const [lastServer, setLastServer] = useState(serverValue);
-  if (serverValue !== lastServer) { setLastServer(serverValue); setPicked(null); }
+  if (serverValue !== lastServer) {
+    setLastServer(serverValue);
+    setPicked(null);
+  }
   const shown = picked ?? serverValue;
 
   // Navegação do Next em vez de recarregar a página inteira; volta pra

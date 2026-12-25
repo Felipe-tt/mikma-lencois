@@ -19,7 +19,9 @@ describe('aviso de senha trocada', () => {
 describe('confirmação de conta excluída', () => {
   it('diz quantos pedidos não pagos foram cancelados', () => {
     expect(accountDeletedEmail({ name: 'Ana', when, cancelledOrders: 0 }).text).not.toContain('cancelad');
-    expect(accountDeletedEmail({ name: 'Ana', when, cancelledOrders: 1 }).text).toContain('O pedido que ainda não tinha sido pago foi cancelado');
+    expect(accountDeletedEmail({ name: 'Ana', when, cancelledOrders: 1 }).text).toContain(
+      'O pedido que ainda não tinha sido pago foi cancelado',
+    );
     expect(accountDeletedEmail({ name: 'Ana', when, cancelledOrders: 2 }).text).toContain('Os 2 pedidos');
   });
 

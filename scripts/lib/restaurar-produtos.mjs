@@ -22,11 +22,13 @@ export function pickMissing(backups, currentIds, only) {
     const ids = new Set();
     for (const x of backup.docs) {
       const id = productIdOf(x.p);
-      if (id && x.p.split('/').length === 2 && !currentIds.has(id) && !picked.has(id) && (!only || only.has(id))) ids.add(id);
+      if (id && x.p.split('/').length === 2 && !currentIds.has(id) && !picked.has(id) && (!only || only.has(id)))
+        ids.add(id);
     }
     for (const id of ids) {
-      const docs = backup.docs.filter(x =>
-        productIdOf(x.p) === id || (x.p.startsWith('inventory/') && x.d?.productId === id));
+      const docs = backup.docs.filter(
+        x => productIdOf(x.p) === id || (x.p.startsWith('inventory/') && x.d?.productId === id),
+      );
       const main = docs.find(x => x.p === `products/${id}`);
       picked.set(id, { id, backup: backup.name, data: main.d, docs });
     }
@@ -41,7 +43,11 @@ export function storagePaths(value) {
     if (typeof v === 'string') {
       const m = v.match(/\/o\/([^?#]+)/);
       if (m && v.includes('firebasestorage')) {
-        try { out.add(decodeURIComponent(m[1])); } catch { /* URL quebrada: ignora */ }
+        try {
+          out.add(decodeURIComponent(m[1]));
+        } catch {
+          /* URL quebrada: ignora */
+        }
       }
     } else if (Array.isArray(v)) v.forEach(walk);
     else if (v && typeof v === 'object') Object.values(v).forEach(walk);
@@ -53,7 +59,17 @@ export function storagePaths(value) {
 /** Assinatura de um produto: categoria e as variantes (tamanho, cor, tecido). */
 export function productKey(p) {
   const vs = (p?.variants ?? [])
-    .map(v => [v.size, String(v.colorName || v.color || '').trim().toLowerCase(), String(v.fabric ?? '').trim().toLowerCase()].join('/'))
+    .map(v =>
+      [
+        v.size,
+        String(v.colorName || v.color || '')
+          .trim()
+          .toLowerCase(),
+        String(v.fabric ?? '')
+          .trim()
+          .toLowerCase(),
+      ].join('/'),
+    )
     .sort();
   return `${String(p?.category ?? '').toLowerCase()}|${vs.join(',')}`;
 }
@@ -65,14 +81,22 @@ export function productKey(p) {
  * Devolve Map(id apagado, id do atual).
  */
 export function recreatedBy(missing, currentProducts, backups) {
-  const inBackup = new Map(backups.map(b => [b.name, new Set(b.docs.filter(x => x.p.split('/').length === 2 && x.p.startsWith('products/')).map(x => x.p.slice(9)))]));
+  const inBackup = new Map(
+    backups.map(b => [
+      b.name,
+      new Set(b.docs.filter(x => x.p.split('/').length === 2 && x.p.startsWith('products/')).map(x => x.p.slice(9))),
+    ]),
+  );
   const used = new Set();
   const out = new Map();
   for (const m of missing) {
     const before = inBackup.get(m.backup) ?? new Set();
     const key = productKey(m.data);
     const twin = currentProducts.find(c => !used.has(c.id) && !before.has(c.id) && productKey(c.data) === key);
-    if (twin) { used.add(twin.id); out.set(m.id, twin.id); }
+    if (twin) {
+      used.add(twin.id);
+      out.set(m.id, twin.id);
+    }
   }
   return out;
 }

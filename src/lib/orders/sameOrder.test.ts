@@ -1,14 +1,27 @@
 import { describe, it, expect } from 'vitest';
 import { isSameOrderRequest } from './sameOrder';
 
-const address = { cep: '01001-000', street: 'Rua A', number: '10', complement: 'ap 1', neighborhood: 'Centro', city: 'São Paulo', state: 'SP' };
-const items = [{ sku: 'p1_azul', quantity: 2 }, { sku: 'p2_v1', quantity: 1, swapSku: 'f1_v1' }];
+const address = {
+  cep: '01001-000',
+  street: 'Rua A',
+  number: '10',
+  complement: 'ap 1',
+  neighborhood: 'Centro',
+  city: 'São Paulo',
+  state: 'SP',
+};
+const items = [
+  { sku: 'p1_azul', quantity: 2 },
+  { sku: 'p2_v1', quantity: 1, swapSku: 'f1_v1' },
+];
 const existing = { totalCents: 25000, items, address, selectedShipping: { carrier: 'pac' }, couponCode: 'OFF10' };
 const next = { items, address, carrier: 'pac', couponCode: 'OFF10' as string | null, totalCents: 25000 };
 
 describe('isSameOrderRequest', () => {
   it('reaproveita o mesmo pedido (ordem dos itens e CEP com ou sem hífen não importam)', () => {
-    expect(isSameOrderRequest(existing, { ...next, items: [...items].reverse(), address: { ...address, cep: '01001000' } })).toBe(true);
+    expect(
+      isSameOrderRequest(existing, { ...next, items: [...items].reverse(), address: { ...address, cep: '01001000' } }),
+    ).toBe(true);
   });
   it('não reaproveita com outro item de mesmo preço (outra cor)', () => {
     expect(isSameOrderRequest(existing, { ...next, items: [{ sku: 'p1_rosa', quantity: 2 }, items[1]] })).toBe(false);

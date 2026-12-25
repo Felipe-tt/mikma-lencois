@@ -2,24 +2,77 @@
 import { formatMeasure, parseMeasure } from '@/lib/measures';
 import { parseBRL } from '@/lib/parseBRL';
 import React, { useId, useState } from 'react';
-import { IconStore, IconImage, IconBox, IconTruck, IconEdit, IconPin, IconPhone, IconClock, IconAlert, IconCheck, IconTrend, IconBolt, IconShield, IconRuler, IconGift, IconBell, IconCard, IconReceipt, IconSettings, IconInfo, IconX, IconInventory, IconMail } from '@/components/ui/Icon';
+import {
+  IconStore,
+  IconImage,
+  IconBox,
+  IconTruck,
+  IconEdit,
+  IconPin,
+  IconPhone,
+  IconClock,
+  IconAlert,
+  IconCheck,
+  IconTrend,
+  IconBolt,
+  IconShield,
+  IconRuler,
+  IconGift,
+  IconBell,
+  IconCard,
+  IconReceipt,
+  IconSettings,
+  IconInfo,
+  IconX,
+  IconInventory,
+  IconMail,
+} from '@/components/ui/Icon';
 import { PreviewButton } from '@/components/painel/PreviewModal';
 import { formatKeepingCaret, isDigit } from '@/lib/maskInput';
 
 /* ── Card container ────────────────────────────────────────────────────── */
 export const CARD_ICON_MAP: Record<string, React.FC<{ size?: number; className?: string }>> = {
-  loja: IconStore, vitrine: IconImage, produto: IconBox, entrega: IconTruck,
-  edit: IconEdit, pin: IconPin, phone: IconPhone, clock: IconClock,
-  alert: IconAlert, check: IconCheck, trend: IconTrend, bolt: IconBolt,
-  shield: IconShield, ruler: IconRuler, gift: IconGift, bell: IconBell,
-  card: IconCard, receipt: IconReceipt, settings: IconSettings,
-  info: IconInfo, inventory: IconInventory, mail: IconMail, book: IconShield,
-  megaphone: IconBell, frame: IconImage, timer: IconClock, tag: IconReceipt,
+  loja: IconStore,
+  vitrine: IconImage,
+  produto: IconBox,
+  entrega: IconTruck,
+  edit: IconEdit,
+  pin: IconPin,
+  phone: IconPhone,
+  clock: IconClock,
+  alert: IconAlert,
+  check: IconCheck,
+  trend: IconTrend,
+  bolt: IconBolt,
+  shield: IconShield,
+  ruler: IconRuler,
+  gift: IconGift,
+  bell: IconBell,
+  card: IconCard,
+  receipt: IconReceipt,
+  settings: IconSettings,
+  info: IconInfo,
+  inventory: IconInventory,
+  mail: IconMail,
+  book: IconShield,
+  megaphone: IconBell,
+  frame: IconImage,
+  timer: IconClock,
+  tag: IconReceipt,
 };
 
-export function Card({ icon, title, desc, children, onPreview }: {
-  icon: string; title: string; desc: string;
-  children: React.ReactNode; onPreview?: () => void;
+export function Card({
+  icon,
+  title,
+  desc,
+  children,
+  onPreview,
+}: {
+  icon: string;
+  title: string;
+  desc: string;
+  children: React.ReactNode;
+  onPreview?: () => void;
 }) {
   const IconComp = CARD_ICON_MAP[icon];
   return (
@@ -32,7 +85,11 @@ export function Card({ icon, title, desc, children, onPreview }: {
             <p className="mt-0.5 text-[15px] leading-snug text-mid sm:text-[13px]">{desc}</p>
           </div>
         </div>
-        {onPreview && <div className="shrink-0 pt-0.5"><PreviewButton onClick={onPreview} /></div>}
+        {onPreview && (
+          <div className="shrink-0 pt-0.5">
+            <PreviewButton onClick={onPreview} />
+          </div>
+        )}
       </div>
       <div className="flex flex-col gap-4 px-5 py-5">{children}</div>
     </div>
@@ -69,50 +126,118 @@ function examplePlaceholder(p?: string) {
 // inputMode/type certos trazem o teclado certo no celular (números pro
 // CEP, telefone pro WhatsApp, @ pro e-mail); antes todo campo abria o
 // teclado de letras.
-export function F({ label, value, onChange, hint, placeholder, maxLength, type='text', inputMode, autoComplete, mask }: {
-  label:string; value:string; onChange:(v:string)=>void;
+export function F({
+  label,
+  value,
+  onChange,
+  hint,
+  placeholder,
+  maxLength,
+  type = 'text',
+  inputMode,
+  autoComplete,
+  mask,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
   /** Máscara (CNPJ, CEP, telefone): aplicada sem o cursor pular para o fim. */
   mask?: (v: string) => string;
-  hint?:string; placeholder?:string; maxLength?:number; type?:string;
+  hint?: string;
+  placeholder?: string;
+  maxLength?: number;
+  type?: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   autoComplete?: string;
 }) {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-ink sm:text-[14px]">{label}</label>
-      <input id={id} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value}
-        onChange={e => onChange(mask
-          ? formatKeepingCaret(e.currentTarget, mask, isDigit, { prev: value, inputType: (e.nativeEvent as InputEvent).inputType })
-          : e.target.value)}
-        placeholder={examplePlaceholder(placeholder)} maxLength={maxLength}
-        {...(type === 'url' || type === 'email' ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
-        className="panel-input placeholder:text-faint/60 placeholder:italic" />
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-ink sm:text-[14px]">
+        {label}
+      </label>
+      <input
+        id={id}
+        type={type}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={e =>
+          onChange(
+            mask
+              ? formatKeepingCaret(e.currentTarget, mask, isDigit, {
+                  prev: value,
+                  inputType: (e.nativeEvent as InputEvent).inputType,
+                })
+              : e.target.value,
+          )
+        }
+        placeholder={examplePlaceholder(placeholder)}
+        maxLength={maxLength}
+        {...(type === 'url' || type === 'email'
+          ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false }
+          : {})}
+        className="panel-input placeholder:text-faint/60 placeholder:italic"
+      />
       {hint && <p className="mt-1.5 text-[15px] leading-snug text-mid sm:text-[13px]">{hint}</p>}
     </div>
   );
 }
-export function TA({ label, value, onChange, rows=3, placeholder, hint }: {
-  label:string; value:string; onChange:(v:string)=>void; rows?:number; placeholder?:string; hint?:string;
+export function TA({
+  label,
+  value,
+  onChange,
+  rows = 3,
+  placeholder,
+  hint,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  rows?: number;
+  placeholder?: string;
+  hint?: string;
 }) {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-ink sm:text-[14px]">{label}</label>
-      <textarea id={id} value={value} onChange={e=>onChange(e.target.value)} rows={rows} placeholder={examplePlaceholder(placeholder)}
-        className="panel-input resize-y placeholder:text-faint/60 placeholder:italic" />
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-ink sm:text-[14px]">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        rows={rows}
+        placeholder={examplePlaceholder(placeholder)}
+        className="panel-input resize-y placeholder:text-faint/60 placeholder:italic"
+      />
       {hint && <p className="mt-1.5 text-[15px] leading-snug text-mid sm:text-[13px]">{hint}</p>}
     </div>
   );
 }
-export function Toggle({ label, checked, onChange, hint, warn, disabled }: {
-  label:string; checked:boolean; onChange:(v:boolean)=>void; hint?:string; warn?:string; disabled?:boolean;
+export function Toggle({
+  label,
+  checked,
+  onChange,
+  hint,
+  warn,
+  disabled,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  hint?: string;
+  warn?: string;
+  disabled?: boolean;
 }) {
   // Chave maior e com "Ligado"/"Desligado" escrito ao lado: só a cor da
   // bolinha não dizia a quem não está acostumado se a opção estava valendo.
   return (
     <div>
-      <label className={`flex min-h-12 items-center gap-3 select-none ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
+      <label
+        className={`flex min-h-12 items-center gap-3 select-none ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+      >
         <button
           type="button"
           role="switch"
@@ -121,38 +246,67 @@ export function Toggle({ label, checked, onChange, hint, warn, disabled }: {
           onClick={() => onChange(!checked)}
           className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-150 ${checked ? 'bg-clay' : 'bg-mist-d'}`}
         >
-          <span className={`bg-white absolute top-0.5 left-0.5 h-6 w-6 rounded-full shadow-sm transition-transform duration-150 motion-reduce:transition-none ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
+          <span
+            className={`bg-white absolute top-0.5 left-0.5 h-6 w-6 rounded-full shadow-sm transition-transform duration-150 motion-reduce:transition-none ${checked ? 'translate-x-5' : 'translate-x-0'}`}
+          />
         </button>
         <span className="min-w-0 flex-1 text-[15px] leading-snug font-semibold text-ink">{label}</span>
-        <span aria-hidden="true" className={`shrink-0 text-[15px] font-semibold sm:text-[13px] ${checked ? 'text-clay' : 'text-faint'}`}>{checked ? 'Ligado' : 'Desligado'}</span>
+        <span
+          aria-hidden="true"
+          className={`shrink-0 text-[15px] font-semibold sm:text-[13px] ${checked ? 'text-clay' : 'text-faint'}`}
+        >
+          {checked ? 'Ligado' : 'Desligado'}
+        </span>
       </label>
       {hint && <p className="mt-1 text-[15px] leading-snug text-mid sm:text-[13px]">{hint}</p>}
-      {checked && warn && <p className="mt-1.5 text-[15px] leading-snug font-semibold text-clay sm:text-[13px]">{warn}</p>}
+      {checked && warn && (
+        <p className="mt-1.5 text-[15px] leading-snug font-semibold text-clay sm:text-[13px]">{warn}</p>
+      )}
     </div>
   );
 }
 
-export function Num({ label, value, onChange, hint, min, max, money, reais = money }: {
-  label:string; value:number; onChange:(v:number)=>void;
-  hint?:string; min?:number; max?:number; step?:number;
+export function Num({
+  label,
+  value,
+  onChange,
+  hint,
+  min,
+  max,
+  money,
+  reais = money,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  hint?: string;
+  min?: number;
+  max?: number;
+  step?: number;
   /** Valor em reais: mostra sempre com centavos (0,80, não 0,8). */
-  money?:boolean;
+  money?: boolean;
   /**
    * Lê como dinheiro ("1.000" = mil, "1.299,90"). Sem isso o ponto é
    * decimal, como na latitude; num campo em R$, "1.000" virava R$ 1,00.
    */
-  reais?:boolean;
+  reais?: boolean;
 }) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-ink sm:text-[14px]">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-ink sm:text-[14px]">
+        {label}
+      </label>
       {/* Texto livre enquanto edita: antes apagar o campo pra digitar outro
           número fazia ele voltar pra 0 na hora. Campo vazio ao sair volta
           pro último valor válido. */}
-      <input id={id} type="text" inputMode={min !== undefined && min >= 0 ? 'decimal' : undefined} value={draft ?? (money ? value.toFixed(2) : String(value)).replace('.', ',')}
+      <input
+        id={id}
+        type="text"
+        inputMode={min !== undefined && min >= 0 ? 'decimal' : undefined}
+        value={draft ?? (money ? value.toFixed(2) : String(value)).replace('.', ',')}
         onFocus={() => setDraft(String(value).replace('.', ','))}
         onChange={e => {
           setDraft(e.target.value);
@@ -160,7 +314,8 @@ export function Num({ label, value, onChange, hint, min, max, money, reais = mon
           if (Number.isFinite(n)) onChange(clamp(n));
         }}
         onBlur={() => setDraft(null)}
-        className="panel-input" />
+        className="panel-input"
+      />
       {hint && <p className="mt-1.5 text-[15px] leading-snug text-mid sm:text-[13px]">{hint}</p>}
     </div>
   );
@@ -201,55 +356,109 @@ function MeasureInput({ value, label, onChange }: { value: string; label: string
     setParts(next);
     onChange(formatMeasure(partsMeasure(next)));
   };
-  const box = 'w-full min-w-0 border border-mist bg-white dark:bg-warm px-1.5 py-2 text-[15px] sm:text-sm text-center tabular-nums focus:outline-none focus:ring-1 focus:ring-clay-l/30 rounded-lg placeholder:text-[13px] sm:placeholder:text-[12px]';
+  const box =
+    'w-full min-w-0 border border-mist bg-white dark:bg-warm px-1.5 py-2 text-[15px] sm:text-sm text-center tabular-nums focus:outline-none focus:ring-1 focus:ring-clay-l/30 rounded-lg placeholder:text-[13px] sm:placeholder:text-[12px]';
   return (
     <div className="flex items-center gap-1" role="group" aria-label={`${label} (cm)`}>
-      <input inputMode="decimal" value={parts.l} onChange={e => update('l', e.target.value)} placeholder="Larg." aria-label="Largura (cm)" className={box} />
+      <input
+        inputMode="decimal"
+        value={parts.l}
+        onChange={e => update('l', e.target.value)}
+        placeholder="Larg."
+        aria-label="Largura (cm)"
+        className={box}
+      />
       <span className="text-[13px] text-faint sm:text-[12px]">×</span>
-      <input inputMode="decimal" value={parts.c} onChange={e => update('c', e.target.value)} placeholder="Compr." aria-label="Comprimento (cm)" className={box} />
+      <input
+        inputMode="decimal"
+        value={parts.c}
+        onChange={e => update('c', e.target.value)}
+        placeholder="Compr."
+        aria-label="Comprimento (cm)"
+        className={box}
+      />
       <span className="text-[13px] text-faint sm:text-[12px]">×</span>
-      <input inputMode="decimal" value={parts.a} onChange={e => update('a', e.target.value)} placeholder="Alt." aria-label="Altura (cm), opcional" className={box} />
+      <input
+        inputMode="decimal"
+        value={parts.a}
+        onChange={e => update('a', e.target.value)}
+        placeholder="Alt."
+        aria-label="Altura (cm), opcional"
+        className={box}
+      />
     </div>
   );
 }
 
-export function TableEditor({ colsJson, rowsJson, onRowsChange, measures = false }: {
-  colsJson: string; rowsJson: string; onRowsChange: (v: string) => void;
+export function TableEditor({
+  colsJson,
+  rowsJson,
+  onRowsChange,
+  measures = false,
+}: {
+  colsJson: string;
+  rowsJson: string;
+  onRowsChange: (v: string) => void;
   /** Colunas depois da primeira são medidas L × C × A (guia de medidas por peça). */
   measures?: boolean;
 }) {
-  let cols: string[] = []; let rows: Record<string,string>[] = [];
-  try { cols = JSON.parse(colsJson || '[]'); } catch {}
-  try { rows = JSON.parse(rowsJson || '[]'); } catch {}
+  let cols: string[] = [];
+  let rows: Record<string, string>[] = [];
+  try {
+    cols = JSON.parse(colsJson || '[]');
+  } catch {}
+  try {
+    rows = JSON.parse(rowsJson || '[]');
+  } catch {}
 
   if (!cols.length) return <p className="text-[15px] text-faint sm:text-[12px]">Defina as colunas acima primeiro.</p>;
 
   return (
     <div className="flex flex-col gap-2">
       {/* Header */}
-      <div className={`${measures ? 'hidden sm:grid' : 'grid'} [grid-template-columns:repeat(var(--cols),1fr)] gap-2 pr-8`} style={{ '--cols': cols.length } as React.CSSProperties}>
+      <div
+        className={`${measures ? 'hidden sm:grid' : 'grid'} [grid-template-columns:repeat(var(--cols),1fr)] gap-2 pr-8`}
+        style={{ '--cols': cols.length } as React.CSSProperties}
+      >
         {cols.map(c => (
-          <p key={c} className="text-[15px] font-bold text-faint sm:text-[13px]">{c}</p>
+          <p key={c} className="text-[15px] font-bold text-faint sm:text-[13px]">
+            {c}
+          </p>
         ))}
       </div>
       {/* Rows */}
       {rows.map((row, i) => (
         // No celular, a tabela de medidas vira um cartão por linha: as três
         // caixas (L × C × A) de cada peça não cabem lado a lado na tela.
-        <div key={i} className={measures
-          ? 'border border-mist relative flex flex-col gap-2 rounded-xl p-3 pr-10 sm:flex-row sm:items-center sm:border-0 sm:p-0 sm:pr-0'
-          : 'flex items-center gap-2'}>
-          <div className={`grid flex-1 gap-2 ${measures ? 'sm:[grid-template-columns:repeat(var(--cols),1fr)]' : '[grid-template-columns:repeat(var(--cols),1fr)]'}`} style={{ '--cols': cols.length } as React.CSSProperties}>
+        <div
+          key={i}
+          className={
+            measures
+              ? 'border border-mist relative flex flex-col gap-2 rounded-xl p-3 pr-10 sm:flex-row sm:items-center sm:border-0 sm:p-0 sm:pr-0'
+              : 'flex items-center gap-2'
+          }
+        >
+          <div
+            className={`grid flex-1 gap-2 ${measures ? 'sm:[grid-template-columns:repeat(var(--cols),1fr)]' : '[grid-template-columns:repeat(var(--cols),1fr)]'}`}
+            style={{ '--cols': cols.length } as React.CSSProperties}
+          >
             {cols.map((col, j) => {
               const setCell = (v: string) => {
-                const next = [...rows]; next[i] = { ...next[i], [col]: v };
+                const next = [...rows];
+                next[i] = { ...next[i], [col]: v };
                 onRowsChange(JSON.stringify(next));
               };
               // Primeira coluna: nome do tamanho. As outras: medida da peça.
               return j === 0 || !measures ? (
-                <input key={col} type="text" value={row[col]??''} placeholder={col} aria-label={`${col}, linha ${i + 1}`}
+                <input
+                  key={col}
+                  type="text"
+                  value={row[col] ?? ''}
+                  placeholder={col}
+                  aria-label={`${col}, linha ${i + 1}`}
                   onChange={e => setCell(e.target.value)}
-                  className="border border-mist bg-white w-full rounded-xl px-2.5 py-2 text-[15px] focus:ring-1 focus:ring-clay-l/30 focus:outline-none sm:text-sm dark:bg-warm" />
+                  className="border border-mist bg-white w-full rounded-xl px-2.5 py-2 text-[15px] focus:ring-1 focus:ring-clay-l/30 focus:outline-none sm:text-sm dark:bg-warm"
+                />
               ) : (
                 <div key={col} className="min-w-0">
                   <p className="mb-1 text-[15px] font-bold text-faint sm:hidden sm:text-[13px]">{col}</p>
@@ -258,15 +467,19 @@ export function TableEditor({ colsJson, rowsJson, onRowsChange, measures = false
               );
             })}
           </div>
-          <button onClick={() => onRowsChange(JSON.stringify(rows.filter((_,idx)=>idx!==i)))}
+          <button
+            onClick={() => onRowsChange(JSON.stringify(rows.filter((_, idx) => idx !== i)))}
             aria-label={`Remover linha ${i + 1}`}
-            className={`flex h-7 w-7 shrink-0 items-center justify-center text-[15px] text-faint transition-colors hover:text-red-400 sm:text-sm ${measures ? 'absolute top-3.5 right-2 sm:static' : ''}`}>
+            className={`flex h-7 w-7 shrink-0 items-center justify-center text-[15px] text-faint transition-colors hover:text-red-400 sm:text-sm ${measures ? 'absolute top-3.5 right-2 sm:static' : ''}`}
+          >
             <IconX size={14} />
           </button>
         </div>
       ))}
-      <button onClick={() => onRowsChange(JSON.stringify([...rows, Object.fromEntries(cols.map(c=>[c,'']))]))}
-        className="mt-1 border-2 border-dashed border-clay-l/25 py-2.5 text-[15px] font-semibold text-clay transition-[background-color,border-color] hover:border-clay-l/50 hover:bg-clay-l/5 sm:text-[12px]">
+      <button
+        onClick={() => onRowsChange(JSON.stringify([...rows, Object.fromEntries(cols.map(c => [c, '']))]))}
+        className="mt-1 border-2 border-dashed border-clay-l/25 py-2.5 text-[15px] font-semibold text-clay transition-[background-color,border-color] hover:border-clay-l/50 hover:bg-clay-l/5 sm:text-[12px]"
+      >
         + Adicionar linha
       </button>
     </div>
@@ -274,37 +487,59 @@ export function TableEditor({ colsJson, rowsJson, onRowsChange, measures = false
 }
 
 /* ── Timeline ──────────────────────────────────────────────────────────── */
-type TLItem = { year:string; label:string; desc:string };
-export function TimelineEditor({ value, onChange }: { value:string; onChange:(v:string)=>void }) {
+type TLItem = { year: string; label: string; desc: string };
+export function TimelineEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   let items: TLItem[] = [];
-  try { items = JSON.parse(value)||[]; } catch {}
+  try {
+    items = JSON.parse(value) || [];
+  } catch {}
   const upd = (next: TLItem[]) => onChange(JSON.stringify(next));
 
   return (
     <div className="flex flex-col gap-3">
-      {items.length===0 && (
+      {items.length === 0 && (
         <p className="border border-mist rounded-xl border-dashed py-4 text-center text-[15px] text-faint sm:text-[12px]">
           Nenhum marco ainda, clique abaixo para adicionar
         </p>
       )}
-      {items.map((item,i) => (
+      {items.map((item, i) => (
         <div key={i} className="border border-mist flex flex-col gap-3 rounded-xl p-4">
           <div className="flex items-center justify-between">
-            <p className="text-[15px] font-bold text-ink sm:text-[12px]">Marco {i+1}</p>
-            <button onClick={()=>upd(items.filter((_,idx)=>idx!==i))}
-              className="text-[15px] text-faint transition-colors hover:text-red-500 sm:text-[12px]">Remover</button>
+            <p className="text-[15px] font-bold text-ink sm:text-[12px]">Marco {i + 1}</p>
+            <button
+              onClick={() => upd(items.filter((_, idx) => idx !== i))}
+              className="text-[15px] text-faint transition-colors hover:text-red-500 sm:text-[12px]"
+            >
+              Remover
+            </button>
           </div>
           <Row>
-            <F label="Ano" value={item.year} onChange={v=>upd(items.map((it,idx)=>idx===i?{...it,year:v}:it))} placeholder="2018" />
-            <F label="Nome do marco" value={item.label} onChange={v=>upd(items.map((it,idx)=>idx===i?{...it,label:v}:it))} placeholder="Fundação" />
+            <F
+              label="Ano"
+              value={item.year}
+              onChange={v => upd(items.map((it, idx) => (idx === i ? { ...it, year: v } : it)))}
+              placeholder="2018"
+            />
+            <F
+              label="Nome do marco"
+              value={item.label}
+              onChange={v => upd(items.map((it, idx) => (idx === i ? { ...it, label: v } : it)))}
+              placeholder="Fundação"
+            />
           </Row>
-          <TA label="O que aconteceu?" rows={2} value={item.desc}
-            onChange={v=>upd(items.map((it,idx)=>idx===i?{...it,desc:v}:it))}
-            placeholder="Descreva esse momento da história da empresa..." />
+          <TA
+            label="O que aconteceu?"
+            rows={2}
+            value={item.desc}
+            onChange={v => upd(items.map((it, idx) => (idx === i ? { ...it, desc: v } : it)))}
+            placeholder="Descreva esse momento da história da empresa..."
+          />
         </div>
       ))}
-      <button onClick={()=>upd([...items,{year:'',label:'',desc:''}])}
-        className="border-2 border-dashed border-clay-l/30 py-3 text-[15px] font-semibold text-clay transition-colors hover:bg-clay-l/5 sm:text-[13px]">
+      <button
+        onClick={() => upd([...items, { year: '', label: '', desc: '' }])}
+        className="border-2 border-dashed border-clay-l/30 py-3 text-[15px] font-semibold text-clay transition-colors hover:bg-clay-l/5 sm:text-[13px]"
+      >
         + Adicionar marco
       </button>
     </div>

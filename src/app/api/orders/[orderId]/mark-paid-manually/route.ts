@@ -46,10 +46,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   const parsedBody = bodySchema.safeParse(await readJson(req).catch(() => ({})));
   if (!parsedBody.success) {
-    return NextResponse.json(
-      { error: 'Descreva como o pagamento foi feito (mínimo 3 caracteres).' },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: 'Descreva como o pagamento foi feito (mínimo 3 caracteres).' }, { status: 400 });
   }
   const { note, force } = parsedBody.data;
 
@@ -63,17 +60,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   let confirmed: boolean;
   try {
-    confirmed = await confirmOrderPaid(
-      orderId,
-      `manual:${uid}:${Date.now()}`,
-      `Pago manualmente por fora · ${note}`,
-      { uid, note, force }
-    );
+    confirmed = await confirmOrderPaid(orderId, `manual:${uid}:${Date.now()}`, `Pago manualmente por fora · ${note}`, {
+      uid,
+      note,
+      force,
+    });
   } catch (err) {
     if (err instanceof InsufficientStockError) {
       return NextResponse.json(
         { error: 'Sem estoque livre para este pedido.', code: 'INSUFFICIENT_STOCK', skus: err.skus },
-        { status: 409 }
+        { status: 409 },
       );
     }
     throw err;
@@ -82,7 +78,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!confirmed) {
     return NextResponse.json(
       { error: 'Não foi possível confirmar, o pedido pode já ter sido pago ou cancelado. Atualize a página.' },
-      { status: 409 }
+      { status: 409 },
     );
   }
 

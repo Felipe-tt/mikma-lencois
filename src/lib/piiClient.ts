@@ -1,16 +1,21 @@
-
 /**
  * CPF e telefone ficam criptografados no banco (ver lib/piiCrypto.ts): o
  * navegador lê e grava pela API, nunca direto no Firestore.
  */
-interface Pii { cpf: string; phone: string }
+interface Pii {
+  cpf: string;
+  phone: string;
+}
 
 /** Qualquer usuário logado (Firebase ou o do AuthContext). */
 type Signed = { getIdToken(): Promise<string> };
 
 async function call(user: Signed, path: string, init: RequestInit = {}): Promise<Response> {
   const token = await user.getIdToken();
-  return fetch(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
+  return fetch(path, {
+    ...init,
+    headers: { ...init.headers, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+  });
 }
 
 /**

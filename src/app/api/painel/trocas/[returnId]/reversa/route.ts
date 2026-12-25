@@ -38,7 +38,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   if (!snap.exists) return NextResponse.json({ error: 'Troca não encontrada' }, { status: 404 });
   const devolucao = { id: snap.id, ...snap.data() } as Devolucao;
   if (devolucao.reversa) return NextResponse.json({ reversa: devolucao.reversa });
-  if (devolucao.status !== 'aprovada') return NextResponse.json({ error: 'Aprove a troca antes de gerar o código de devolução.' }, { status: 409 });
+  if (devolucao.status !== 'aprovada')
+    return NextResponse.json({ error: 'Aprove a troca antes de gerar o código de devolução.' }, { status: 409 });
 
   const orderSnap = await adminDb.collection('orders').doc(devolucao.orderId).get();
   if (!orderSnap.exists) return NextResponse.json({ error: 'Pedido da troca não encontrado' }, { status: 404 });
@@ -60,7 +61,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   const ids = [...new Set(devolucao.items.map(i => i.productId))];
   const snaps = await Promise.all(ids.map(id => adminDb.collection('products').doc(id).get()));
   const weight = new Map(snaps.map(s => [s.id, unitWeightKg(s.get('weightKg'), settings.defaultItemWeightKg)]));
-  const weightKg = devolucao.items.reduce((sum, i) => sum + (weight.get(i.productId) ?? unitWeightKg(undefined, settings.defaultItemWeightKg)) * i.quantity, 0);
+  const weightKg = devolucao.items.reduce(
+    (sum, i) => sum + (weight.get(i.productId) ?? unitWeightKg(undefined, settings.defaultItemWeightKg)) * i.quantity,
+    0,
+  );
 
   // Trava: dois cliques não geram dois códigos. Vence em 1 minuto.
   const locked = await adminDb.runTransaction(async tx => {
@@ -71,7 +75,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     return 'ok';
   });
   if (locked === 'existe') return NextResponse.json({ reversa: (await ref.get()).get('reversa') });
-  if (locked === 'gerando') return NextResponse.json({ error: 'O código já está sendo gerado. Aguarde alguns segundos.' }, { status: 409 });
+  if (locked === 'gerando')
+    return NextResponse.json({ error: 'O código já está sendo gerado. Aguarde alguns segundos.' }, { status: 409 });
 
   try {
     const { body, validade } = buildReversa(devolucao, order, cliente, loja, { weightKg });
@@ -102,7 +107,11 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ r
   try {
     await cancelPrePostagem(reversa.id);
     // Código novo depois: o cliente precisa receber o e-mail de novo.
-    await ref.update({ reversa: FieldValue.delete(), 'avisos.codigo': FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() });
+    await ref.update({
+      reversa: FieldValue.delete(),
+      'avisos.codigo': FieldValue.delete(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
     return NextResponse.json({ ok: true });
   } catch (err) {
     return fail(err);

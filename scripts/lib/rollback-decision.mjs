@@ -25,7 +25,11 @@ export function decideRollback(rollouts, now) {
     return { action: 'none', reason: 'a versão no ar já é um rollback automático; precisa de alguém olhar' };
   }
   const age = now - Date.parse(current.createTime);
-  if (age > MAX_AGE_MS) return { action: 'none', reason: `a versão no ar é de ${Math.round(age / 60000)} min atrás; o problema não parece ser o deploy` };
+  if (age > MAX_AGE_MS)
+    return {
+      action: 'none',
+      reason: `a versão no ar é de ${Math.round(age / 60000)} min atrás; o problema não parece ser o deploy`,
+    };
   const previous = ok.find(r => r.build !== current.build);
   if (!previous) return { action: 'none', reason: 'não há versão anterior para voltar' };
   return { action: 'rollback', from: current, to: previous };

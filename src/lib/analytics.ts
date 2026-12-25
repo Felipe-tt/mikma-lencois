@@ -77,7 +77,14 @@ export function trackViewItem(product: AnalyticsProduct) {
   ga('view_item', {
     currency: 'BRL',
     value: centsToValue(product.priceCents),
-    items: [{ item_id: product.id, item_name: product.name, item_category: product.category, price: centsToValue(product.priceCents) }],
+    items: [
+      {
+        item_id: product.id,
+        item_name: product.name,
+        item_category: product.category,
+        price: centsToValue(product.priceCents),
+      },
+    ],
   });
   meta('ViewContent', {
     content_ids: [product.id],
@@ -93,7 +100,14 @@ export function trackAddToCart(line: AnalyticsCartLine) {
   ga('add_to_cart', {
     currency: 'BRL',
     value,
-    items: [{ item_id: line.productId, item_name: line.productName, price: centsToValue(line.unitPriceCents), quantity: line.quantity }],
+    items: [
+      {
+        item_id: line.productId,
+        item_name: line.productName,
+        price: centsToValue(line.unitPriceCents),
+        quantity: line.quantity,
+      },
+    ],
   });
   meta('AddToCart', {
     content_ids: [line.productId],
@@ -108,7 +122,12 @@ export function trackBeginCheckout(items: AnalyticsCartLine[], totalCents: numbe
   ga('begin_checkout', {
     currency: 'BRL',
     value: centsToValue(totalCents),
-    items: items.map(i => ({ item_id: i.productId, item_name: i.productName, price: centsToValue(i.unitPriceCents), quantity: i.quantity })),
+    items: items.map(i => ({
+      item_id: i.productId,
+      item_name: i.productName,
+      price: centsToValue(i.unitPriceCents),
+      quantity: i.quantity,
+    })),
   });
   meta('InitiateCheckout', {
     content_ids: items.map(i => i.productId),
@@ -138,7 +157,9 @@ function markPurchaseTracked(orderId: string) {
     ids.push(orderId);
     // guarda só os últimos 50, não precisa crescer pra sempre
     localStorage.setItem(PURCHASE_DEDUPE_KEY, JSON.stringify(ids.slice(-50)));
-  } catch { /* localStorage indisponível (modo privado etc), não é crítico */ }
+  } catch {
+    /* localStorage indisponível (modo privado etc), não é crítico */
+  }
 }
 
 /**
@@ -159,7 +180,12 @@ export function trackPurchase(order: AnalyticsOrder) {
     currency: 'BRL',
     value,
     shipping: order.shippingCents ? centsToValue(order.shippingCents) : undefined,
-    items: order.items.map(i => ({ item_id: i.productId, item_name: i.productName, price: centsToValue(i.unitPriceCents), quantity: i.quantity })),
+    items: order.items.map(i => ({
+      item_id: i.productId,
+      item_name: i.productName,
+      price: centsToValue(i.unitPriceCents),
+      quantity: i.quantity,
+    })),
   });
   meta('Purchase', {
     content_ids: order.items.map(i => i.productId),

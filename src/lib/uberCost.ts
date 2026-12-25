@@ -11,7 +11,8 @@ export interface UberCostFields {
   uberReturn?: { fromDeliveryId?: string; fromShippingCostCents?: number; fromFeeCents?: number; feeCents?: number };
 }
 
-const cents = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : undefined);
+const cents = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : undefined;
 
 /**
  * Quanto a Uber cobrou no pedido: o valor final de cada corrida quando já
@@ -27,5 +28,5 @@ export function uberSpentCents(d: UberCostFields): number {
   const first = cents(ret.fromFeeCents) ?? cents(ret.fromShippingCostCents) ?? 0;
   const back = cents(ret.feeCents) ?? 0;
   const redispatched = !!d.uberDirectDeliveryId && d.uberDirectDeliveryId !== ret.fromDeliveryId;
-  return first + back + (redispatched ? cents(d.uberFinalFeeCents) ?? quoted : 0);
+  return first + back + (redispatched ? (cents(d.uberFinalFeeCents) ?? quoted) : 0);
 }

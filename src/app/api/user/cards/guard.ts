@@ -15,15 +15,17 @@ import { cardEnv, type CardEnv } from '@/lib/savedCards';
  * AbacatePay ligado no painel.
  */
 export async function cardsCaller(
-  req: NextRequest, limit: { name: string; max: number },
+  req: NextRequest,
+  limit: { name: string; max: number },
 ): Promise<NextResponse | { decoded: DecodedIdToken; uid: string; env: CardEnv }> {
   const auth = await verifyAuth(req, { allowWithoutSecondFactor: true });
   if (!auth.ok) return auth.response;
   const untrusted = await requireTrustedLogin(adminDb, auth.decoded);
   if (untrusted) return untrusted;
-  if (isGuestToken(auth.decoded)) return NextResponse.json({ error: 'Crie uma conta para salvar cartões.' }, { status: 403 });
+  if (isGuestToken(auth.decoded))
+    return NextResponse.json({ error: 'Crie uma conta para salvar cartões.' }, { status: 403 });
   const key = `${limit.name}:${auth.decoded.uid}`;
-  if (!await rateLimit(key, limit.max, 10 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key));
+  if (!(await rateLimit(key, limit.max, 10 * 60 * 1000))) return tooManyRequests(rateLimitRetryAfter(key));
   const settings = await getSettings();
   return { decoded: auth.decoded, uid: auth.decoded.uid, env: cardEnv(!!settings.abacatePaySandboxMode) };
 }

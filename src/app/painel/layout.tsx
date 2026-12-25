@@ -14,9 +14,7 @@ export default function PainelLayout({ children }: { children: React.ReactNode }
   return (
     <PainelGuard>
       <PainelReconnectingBanner />
-      <PainelSidebarWrapper>
-        {children}
-      </PainelSidebarWrapper>
+      <PainelSidebarWrapper>{children}</PainelSidebarWrapper>
     </PainelGuard>
   );
 }

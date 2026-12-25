@@ -93,7 +93,12 @@ describe('rotinas: segredo do agendador', () => {
     const text = await res.text();
     expect(res.status).toBe(200);
     for (const v of [SECRET, 'chave-secreta-abc', 'whsec-secreto', 'sessao-secreta']) expect(text).not.toContain(v);
-    expect(JSON.parse(text).env).toEqual({ ABACATEPAY_API_KEY: true, ABACATEPAY_WEBHOOK_SECRET: true, CRON_SECRET: true, STAFF_SESSION_SECRET: true });
+    expect(JSON.parse(text).env).toEqual({
+      ABACATEPAY_API_KEY: true,
+      ABACATEPAY_WEBHOOK_SECRET: true,
+      CRON_SECRET: true,
+      STAFF_SESSION_SECRET: true,
+    });
     // Cache do frete: só contadores.
     expect(JSON.parse(text).freteCache).toEqual({ l1Hit: 0, redisHit: 0, miss: 0, erro: 0, memoria: 0 });
   });

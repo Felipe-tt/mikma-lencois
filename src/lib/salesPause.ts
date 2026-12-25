@@ -3,7 +3,11 @@
  * montar o carrinho, mas nenhuma compra é criada (férias, ou enquanto os
  * pagamentos e as entregas ainda estão em teste). Liga e desliga no painel.
  */
-export interface PauseSettings { salesPaused?: boolean; salesPausedMessage?: string; salesPausedUntil?: string }
+export interface PauseSettings {
+  salesPaused?: boolean;
+  salesPausedMessage?: string;
+  salesPausedUntil?: string;
+}
 
 /** "15/01" a partir de "2027-01-15"; vazio se a data não vier certa. */
 function dayMonth(iso?: string): string {

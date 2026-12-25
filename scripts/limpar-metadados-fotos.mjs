@@ -18,10 +18,12 @@ import sharp from 'sharp';
 
 const args = process.argv.slice(2);
 const apply = args.includes('--apply');
-const keyPath = args.find((a) => !a.startsWith('--'));
+const keyPath = args.find(a => !a.startsWith('--'));
 const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
 if (!bucketName) {
-  console.error('Uso: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=... node scripts/limpar-metadados-fotos.mjs [chave.json] [--apply]');
+  console.error(
+    'Uso: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=... node scripts/limpar-metadados-fotos.mjs [chave.json] [--apply]',
+  );
   process.exit(1);
 }
 
@@ -59,4 +61,6 @@ for (const file of files) {
   });
   fixed++;
 }
-console.log(`Fotos conferidas: ${checked}. Com metadados: ${dirty}.${apply ? ` Regravadas: ${fixed}.` : ' Rode com --apply para regravar.'}`);
+console.log(
+  `Fotos conferidas: ${checked}. Com metadados: ${dirty}.${apply ? ` Regravadas: ${fixed}.` : ' Rode com --apply para regravar.'}`,
+);

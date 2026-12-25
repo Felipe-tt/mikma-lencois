@@ -14,17 +14,22 @@ vi.mock('@/lib/firebase/signer', () => ({
 process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET = 'loja-teste.appspot.com';
 const { POST } = await import('./route');
 
-const sign = (files: unknown) => POST(new NextRequest('https://x/api/painel/catalog-drafts/sign-upload', {
-  method: 'POST',
-  body: JSON.stringify({ files }),
-  headers: { 'content-type': 'application/json' },
-}));
+const sign = (files: unknown) =>
+  POST(
+    new NextRequest('https://x/api/painel/catalog-drafts/sign-upload', {
+      method: 'POST',
+      body: JSON.stringify({ files }),
+      headers: { 'content-type': 'application/json' },
+    }),
+  );
 
 describe('POST /api/painel/catalog-drafts/sign-upload', () => {
   it('assina o limite de tamanho do arquivo junto com a URL', async () => {
     const res = await sign([{ contentType: 'image/webp', sizeBytes: 123_456 }]);
     expect(res.status).toBe(200);
-    const { uploads } = await res.json() as { uploads: { signedUrl: string; destination: string; headers: Record<string, string> }[] };
+    const { uploads } = (await res.json()) as {
+      uploads: { signedUrl: string; destination: string; headers: Record<string, string> }[];
+    };
     expect(uploads).toHaveLength(1);
     const [u] = uploads;
     expect(u.headers['x-goog-content-length-range']).toBe('1,123456');

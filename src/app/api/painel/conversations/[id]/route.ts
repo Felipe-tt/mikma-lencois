@@ -6,7 +6,9 @@ import { deleteConversation } from '@/lib/email/deleteConversation';
 import { storageFiles } from '@/lib/storageFiles';
 import { invalidDocId, isDocId } from '@/lib/docId';
 
-interface Params { params: Promise<{ id: string }> }
+interface Params {
+  params: Promise<{ id: string }>;
+}
 
 export async function DELETE(req: NextRequest, { params }: Params) {
   const { id } = await params;
@@ -17,7 +19,8 @@ export async function DELETE(req: NextRequest, { params }: Params) {
 
   // Rate limit: 30 exclusões por hora por usuário
   const key = `delete-conversation:${staff.uid}`;
-  if (!await rateLimit(key, 30, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
+  if (!(await rateLimit(key, 30, 60 * 60 * 1000)))
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
 
   const convRef = adminDb.collection('conversations').doc(id);
   const convSnap = await convRef.get();

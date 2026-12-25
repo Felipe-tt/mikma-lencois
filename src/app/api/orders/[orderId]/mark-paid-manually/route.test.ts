@@ -4,7 +4,9 @@ vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 class InsufficientStockError extends Error {
-  constructor(public readonly skus: string[]) { super('INSUFFICIENT_STOCK'); }
+  constructor(public readonly skus: string[]) {
+    super('INSUFFICIENT_STOCK');
+  }
 }
 const confirmOrderPaid = vi.fn(async (..._a: unknown[]) => true);
 vi.mock('@/lib/orders/confirmPayment', () => ({ confirmOrderPaid, InsufficientStockError }));
@@ -13,7 +15,9 @@ import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 const markPaid = (body: unknown, token: string | null = 'vendedor') =>
-  POST(apiReq('/api/orders/pedido1/mark-paid-manually', { token, body }), { params: Promise.resolve({ orderId: 'pedido1' }) });
+  POST(apiReq('/api/orders/pedido1/mark-paid-manually', { token, body }), {
+    params: Promise.resolve({ orderId: 'pedido1' }),
+  });
 
 describe('POST /api/orders/[orderId]/mark-paid-manually', () => {
   beforeEach(() => {
@@ -38,21 +42,26 @@ describe('POST /api/orders/[orderId]/mark-paid-manually', () => {
   });
 
   it.each([[{}], [{ note: 'ab' }], [{ note: 'x'.repeat(301) }], [{ note: 'Dinheiro', force: 'sim' }], ['não é json']])(
-    'sem descrição válida do pagamento: 400 (%j)', async body => {
+    'sem descrição válida do pagamento: 400 (%j)',
+    async body => {
       expect((await markPaid(body)).status).toBe(400);
       expect(confirmOrderPaid).not.toHaveBeenCalled();
-    });
+    },
+  );
 
   it('pedido inexistente: 404', async () => {
     resetDb();
     expect((await markPaid({ note: 'Dinheiro' })).status).toBe(404);
   });
 
-  it.each(['paid', 'preparing', 'shipped', 'delivered', 'cancelled'])('pedido %s não é confirmado de novo', async status => {
-    seed('orders/pedido1', { userId: 'cliente1', status });
-    expect((await markPaid({ note: 'Dinheiro' })).status).toBe(400);
-    expect(confirmOrderPaid).not.toHaveBeenCalled();
-  });
+  it.each(['paid', 'preparing', 'shipped', 'delivered', 'cancelled'])(
+    'pedido %s não é confirmado de novo',
+    async status => {
+      seed('orders/pedido1', { userId: 'cliente1', status });
+      expect((await markPaid({ note: 'Dinheiro' })).status).toBe(400);
+      expect(confirmOrderPaid).not.toHaveBeenCalled();
+    },
+  );
 
   it('confirma pelo mesmo caminho do webhook, registrando quem e como', async () => {
     const res = await markPaid({ note: '  Dinheiro na retirada ' });

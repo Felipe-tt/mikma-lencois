@@ -17,7 +17,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (decoded instanceof NextResponse) return decoded;
   const uid = decoded.uid;
 
-  if (!await rateLimit(`cancel:${uid}`, 10, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`cancel:${uid}`, 10, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(`cancel:${uid}`));
   }
 
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   // confirmOrder no webhook).
   let order: FirebaseFirestore.DocumentData;
   try {
-    order = await adminDb.runTransaction(async (tx) => {
+    order = await adminDb.runTransaction(async tx => {
       const snap = await tx.get(ref);
       if (!snap.exists) throw new Error('NOT_FOUND');
       const data = snap.data()!;

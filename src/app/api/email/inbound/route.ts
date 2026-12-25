@@ -22,7 +22,6 @@ interface ResendInboundEvent {
   data: { email_id: string; from: string; to: string[]; subject?: string };
 }
 
-
 const REPORT_ADDRESS = 'relatorios@mikma.com.br';
 
 /**
@@ -38,10 +37,9 @@ function isReportAddress(raw: string): boolean {
   return emailFromHeader(raw) === REPORT_ADDRESS;
 }
 
-
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
-  if (!await rateLimit(`email-inbound:${ip}`, 30, 60_000)) {
+  if (!(await rateLimit(`email-inbound:${ip}`, 30, 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`email-inbound:${ip}`));
   }
 
@@ -102,7 +100,7 @@ export async function POST(req: NextRequest) {
 
   // Chave com hash: o endereço do cliente não vai para o Redis.
   const senderKey = `email-inbound-from:${createHash('sha256').update(customerEmail).digest('hex').slice(0, 32)}`;
-  if (!await rateLimit(senderKey, SENDER_MAX_PER_HOUR, 60 * 60_000)) {
+  if (!(await rateLimit(senderKey, SENDER_MAX_PER_HOUR, 60 * 60_000))) {
     return NextResponse.json({ ok: true, ignored: 'rate' });
   }
 
@@ -134,14 +132,14 @@ export async function POST(req: NextRequest) {
   function stripQuotedText(t: string): string {
     const lines = t.split('\n');
     const cutPatterns = [
-      /^>+\s?/,                                             // > quoted line
-      /^-{3,}\s*(original message|mensagem original)/i,    // --- Original Message ---
-      /^On .+wrote:$/i,                                     // On date, X wrote:
-      /^Em .+escreveu:$/i,                                  // Em data, X escreveu:
-      /^De:\s+/i,                                           // De: (Outlook header)
-      /^From:\s+/i,                                         // From:
-      /^Enviado:\s+/i,                                      // Enviado: (Outlook)
-      /^Sent:\s+/i,                                         // Sent:
+      /^>+\s?/, // > quoted line
+      /^-{3,}\s*(original message|mensagem original)/i, // --- Original Message ---
+      /^On .+wrote:$/i, // On date, X wrote:
+      /^Em .+escreveu:$/i, // Em data, X escreveu:
+      /^De:\s+/i, // De: (Outlook header)
+      /^From:\s+/i, // From:
+      /^Enviado:\s+/i, // Enviado: (Outlook)
+      /^Sent:\s+/i, // Sent:
     ];
     // Encontra a primeira linha que é claramente um delimitador de quote
     let cutAt = lines.length;
@@ -165,7 +163,9 @@ export async function POST(req: NextRequest) {
   const html = sanitized.length <= 600_000 ? sanitized : '';
 
   // ── 2. Anexos, guardados no Storage (as URLs do Resend expiram) ─────────
-  const { attachments: savedAttachments } = await saveInboundAttachments(resend, email_id, rawHtml, { cotaDiaria: true });
+  const { attachments: savedAttachments } = await saveInboundAttachments(resend, email_id, rawHtml, {
+    cotaDiaria: true,
+  });
 
   // From é texto livre: sem SPF/DKIM/DMARC, qualquer um escrevia na conversa
   // do cliente como se fosse ele. A mensagem fica marcada (o painel avisa) e
@@ -184,7 +184,7 @@ export async function POST(req: NextRequest) {
   // a cada e-mail (um cliente que manda cinco seguidos gera um aviso só).
   let becameUnread = false;
   try {
-    await adminDb.runTransaction(async (tx) => {
+    await adminDb.runTransaction(async tx => {
       const [snap, msgSnap] = await Promise.all([tx.get(convRef), tx.get(msgRef)]);
       if (msgSnap.exists) return; // gravado por um reenvio que chegou junto
       becameUnread = snap.data()?.unread !== true;
@@ -200,7 +200,7 @@ export async function POST(req: NextRequest) {
           messageCount: FieldValue.increment(1),
           ...(snap.exists ? {} : { createdAt: now }),
         },
-        { merge: true }
+        { merge: true },
       );
 
       tx.set(msgRef, {
@@ -228,7 +228,12 @@ export async function POST(req: NextRequest) {
 /** Push e sino da equipe. Sem nome nem e-mail do cliente no texto (o título vai para o log). */
 async function notifyTeam(convId: string): Promise<void> {
   const url = `/painel/mensagens?c=${encodeURIComponent(convId)}`;
-  await notifySeller({ title: 'Nova mensagem de cliente', body: 'Responda em Mensagens no painel', url, data: { event: 'new_message' } });
+  await notifySeller({
+    title: 'Nova mensagem de cliente',
+    body: 'Responda em Mensagens no painel',
+    url,
+    data: { event: 'new_message' },
+  });
   try {
     await adminDb.collection('notifications').doc('seller').collection('items').add({
       type: 'new_message',

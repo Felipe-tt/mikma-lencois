@@ -37,7 +37,10 @@ function shuffled<T>(items: T[], seed: number): T[] {
 }
 
 /** O mínimo que a vitrine precisa de um produto. */
-interface Pickable { category?: string; variants?: Array<{ size?: string }> }
+interface Pickable {
+  category?: string;
+  variants?: Array<{ size?: string }>;
+}
 
 const sizeOf = (p: Pickable) => p.variants?.[0]?.size ?? '';
 
@@ -50,7 +53,11 @@ function bySizeRoundRobin<T extends Pickable>(items: T[], seed: number): T[] {
   }
   const queues = shuffled([...groups.keys()].sort(), seed).map(k => shuffled(groups.get(k)!, seed + k.length));
   const out: T[] = [];
-  while (queues.some(q => q.length)) for (const q of queues) { const p = q.shift(); if (p) out.push(p); }
+  while (queues.some(q => q.length))
+    for (const q of queues) {
+      const p = q.shift();
+      if (p) out.push(p);
+    }
   return out;
 }
 
@@ -66,7 +73,8 @@ export function pickFeatured<T extends Pickable>(all: T[], count = 8, seed = wee
     cats.set(c, list);
   }
   const order = [...cats.keys()].sort((a, b) => {
-    const ia = CAT_ORDER.indexOf(a), ib = CAT_ORDER.indexOf(b);
+    const ia = CAT_ORDER.indexOf(a),
+      ib = CAT_ORDER.indexOf(b);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
   });
   const queues = order.map(c => ({ c, q: bySizeRoundRobin(cats.get(c)!, seed), taken: 0 }));

@@ -45,10 +45,13 @@ try {
 if (!existsSync(path.join(raiz, 'src/lib/nfe/assets/logo-danfe.png'))) erros.push('falta o logo da DANFE');
 // Uma pasta public na cópia enxuta faz o App Hosting pular a cópia da
 // public de verdade: as imagens do site (fachada, logos) somem em produção.
-if (existsSync(path.join(raiz, 'public'))) erros.push('.next/standalone/public existe: o App Hosting não copiaria as imagens do site');
+if (existsSync(path.join(raiz, 'public')))
+  erros.push('.next/standalone/public existe: o App Hosting não copiaria as imagens do site');
 
 if (erros.length) {
   console.error('A nota fiscal quebraria em produção:\n- ' + erros.join('\n- '));
   process.exit(1);
 }
-console.log(`Nota fiscal no standalone: libxmljs2 ok, ${xsd} schemas, nfewizard-io e pdfkit carregam, logo da DANFE presente.`);
+console.log(
+  `Nota fiscal no standalone: libxmljs2 ok, ${xsd} schemas, nfewizard-io e pdfkit carregam, logo da DANFE presente.`,
+);

@@ -27,7 +27,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (limited) return limited;
   const parsed = await validateBody(req, schema);
   if (!parsed.ok) return parsed.response;
-  const env = parsed.data.environment ?? nfeConfigFrom(await getSettings() as unknown as Record<string, unknown>).environment;
+  const env =
+    parsed.data.environment ?? nfeConfigFrom((await getSettings()) as unknown as Record<string, unknown>).environment;
   try {
     const status = await issueNfeDevolucao(orderId, parsed.data.devolucao, env, { by: uid });
     return NextResponse.json({ status, environment: env });

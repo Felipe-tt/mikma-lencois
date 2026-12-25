@@ -7,8 +7,7 @@ describe('summarizeOrderItems', () => {
   });
 
   it('resume um único item', () => {
-    expect(summarizeOrderItems([{ productName: 'Lençol Queen Branco', quantity: 2 }]))
-      .toBe('2x Lençol Queen Branco');
+    expect(summarizeOrderItems([{ productName: 'Lençol Queen Branco', quantity: 2 }])).toBe('2x Lençol Queen Branco');
   });
 
   it('junta múltiplos itens quando cabe no limite', () => {

@@ -20,7 +20,9 @@ const QUIET_START = 21; // 21h às 8h, horário de Brasília
 const QUIET_END = 8;
 
 function isQuietHour(now = new Date()): boolean {
-  const h = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).format(now));
+  const h = Number(
+    new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).format(now),
+  );
   return h >= QUIET_START || h < QUIET_END;
 }
 
@@ -35,8 +37,10 @@ export async function GET(req: NextRequest) {
   await ensureHoneyDoc(process.env.STAFF_SESSION_SECRET).catch(err => console.error('honeytoken:', err));
 
   // Sem o histórico de movimentações, que esta rotina não usa.
-  const invSnap = await adminDb.collection('inventory')
-    .select('productId', 'sku', 'variant', 'quantity', 'reserved', 'lowStockThreshold').get();
+  const invSnap = await adminDb
+    .collection('inventory')
+    .select('productId', 'sku', 'variant', 'quantity', 'reserved', 'lowStockThreshold')
+    .get();
   results.checked = invSnap.size;
 
   const productCache = new Map<string, { name: string; active: boolean }>();
@@ -48,17 +52,28 @@ export async function GET(req: NextRequest) {
     return p;
   }
 
-  const lowItems: Array<{ sku: string; productId: string; variant: unknown; available: number; threshold: number }> = [];
+  const lowItems: Array<{ sku: string; productId: string; variant: unknown; available: number; threshold: number }> =
+    [];
 
   for (const doc of invSnap.docs) {
     const item = doc.data() as {
-      productId: string; sku: string; variant?: { size?: string; fabric?: string; color?: string };
-      quantity?: number; reserved?: number; lowStockThreshold?: number;
+      productId: string;
+      sku: string;
+      variant?: { size?: string; fabric?: string; color?: string };
+      quantity?: number;
+      reserved?: number;
+      lowStockThreshold?: number;
     };
     const available = (item.quantity ?? 0) - (item.reserved ?? 0);
     const threshold = item.lowStockThreshold ?? 0;
     if (available <= threshold) {
-      lowItems.push({ sku: item.sku ?? doc.id, productId: item.productId, variant: item.variant, available, threshold });
+      lowItems.push({
+        sku: item.sku ?? doc.id,
+        productId: item.productId,
+        variant: item.variant,
+        available,
+        threshold,
+      });
     }
   }
   results.low = lowItems.length;
@@ -89,12 +104,25 @@ export async function GET(req: NextRequest) {
       if (quiet) continue;
       const variant = low.variant as { size?: string; color?: string; colorName?: string } | undefined;
       const colorLabel = variant?.colorName || (variant?.color ? hexToColorName(variant.color) : undefined);
-      const variantLabel = variant ? [variant.size ? (SIZE_LABEL[variant.size] ?? variant.size) : '', colorLabel].filter(Boolean).join(' · ') : '';
-      changed.push({ sku: low.sku, level, available: low.available, label: variantLabel ? `${product.name} (${variantLabel})` : product.name });
-      await alertRef.set({
-        sku: low.sku, productId: low.productId, level, available: low.available,
-        lastNotifiedAt: FieldValue.serverTimestamp(),
-      }, { merge: true });
+      const variantLabel = variant
+        ? [variant.size ? (SIZE_LABEL[variant.size] ?? variant.size) : '', colorLabel].filter(Boolean).join(' · ')
+        : '';
+      changed.push({
+        sku: low.sku,
+        level,
+        available: low.available,
+        label: variantLabel ? `${product.name} (${variantLabel})` : product.name,
+      });
+      await alertRef.set(
+        {
+          sku: low.sku,
+          productId: low.productId,
+          level,
+          available: low.available,
+          lastNotifiedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
     } catch (err) {
       console.error('[low-stock] erro processando SKU %s:', low.sku, err);
       results.errors++;
@@ -107,7 +135,9 @@ export async function GET(req: NextRequest) {
     const parts = [
       zero.length ? `${zero.length} ${zero.length === 1 ? 'zerou' : 'zeraram'}` : '',
       low.length ? `${low.length} ${low.length === 1 ? 'ficou baixo' : 'ficaram baixos'}` : '',
-    ].filter(Boolean).join(', ');
+    ]
+      .filter(Boolean)
+      .join(', ');
     // Zerados primeiro; até 3 nomes, o resto vira "e mais N".
     const names = [...zero, ...low].map(c => c.label);
     const shown = names.slice(0, 3).join('; ') + (names.length > 3 ? `; e mais ${names.length - 3}` : '');

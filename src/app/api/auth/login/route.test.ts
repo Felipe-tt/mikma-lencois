@@ -13,14 +13,21 @@ type Check = 'ok' | 'wrong' | 'disabled' | 'unavailable';
 const checkPasswordServerSide = vi.fn(async (..._a: unknown[]): Promise<Check> => 'ok');
 vi.mock('@/lib/auth/passwordCheck', () => ({ checkPasswordServerSide }));
 type Account = { status: 'ok' | 'changed' | 'emailChanged'; uid: string; email: string } | null;
-const checkAccountByEmail = vi.fn(async (..._a: unknown[]): Promise<Account> => ({ status: 'ok', uid: 'cliente1', email: 'maria@example.com' }));
+const checkAccountByEmail = vi.fn(async (..._a: unknown[]): Promise<Account> => ({
+  status: 'ok',
+  uid: 'cliente1',
+  email: 'maria@example.com',
+}));
 vi.mock('@/lib/auth/authStamp', () => ({ checkAccountByEmail }));
 const alertEmailChangedOutside = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/auth/accountAlerts', () => ({ alertEmailChangedOutside }));
 const unusualLoginPlace = vi.fn(async (..._a: unknown[]) => false);
 vi.mock('@/lib/userDevices', () => ({ unusualLoginPlace }));
 const triggerHoneytoken = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/honeytoken', async () => ({ ...(await vi.importActual<object>('@/lib/honeytoken')), triggerHoneytoken }));
+vi.mock('@/lib/honeytoken', async () => ({
+  ...(await vi.importActual<object>('@/lib/honeytoken')),
+  triggerHoneytoken,
+}));
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock('@/lib/email', () => ({ sendEmail }));
 
@@ -31,11 +38,13 @@ const { POST } = await import('./route');
 const BODY = { email: 'Maria@Example.com', password: 'senha-certa-123', recaptchaToken: 'tok' };
 
 function login(body: unknown = BODY, headers: Record<string, string> = {}) {
-  return POST(new NextRequest('https://mikma.com.br/api/auth/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.7', ...headers },
-    body: typeof body === 'string' ? body : JSON.stringify(body),
-  }));
+  return POST(
+    new NextRequest('https://mikma.com.br/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.7', ...headers },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    }),
+  );
 }
 
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
@@ -148,7 +157,10 @@ describe('POST /api/auth/login', () => {
     const res = await login();
     expect(res.status).toBe(403);
     expect((await res.json()).code).toBe('account_locked');
-    expect(alertEmailChangedOutside).toHaveBeenCalledWith({ uid: 'cliente1', email: 'antigo@example.com' }, 'maria@example.com');
+    expect(alertEmailChangedOutside).toHaveBeenCalledWith(
+      { uid: 'cliente1', email: 'antigo@example.com' },
+      'maria@example.com',
+    );
     expect(paths('login_tickets/')).toEqual([]);
   });
 

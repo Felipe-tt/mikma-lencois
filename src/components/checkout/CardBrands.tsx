@@ -12,7 +12,19 @@ const BRANDS: { key: string; name: string; art: React.ReactNode }[] = [
     art: (
       <svg viewBox="0 0 32 20" className="h-full w-full">
         <rect width="32" height="20" rx="3" fill="#fff" />
-        <text x="16" y="13.6" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontSize="8.6" fontStyle="italic" fontWeight="800" fill="#1A1F71" letterSpacing="-0.2">VISA</text>
+        <text
+          x="16"
+          y="13.6"
+          textAnchor="middle"
+          fontFamily="Arial, Helvetica, sans-serif"
+          fontSize="8.6"
+          fontStyle="italic"
+          fontWeight="800"
+          fill="#1A1F71"
+          letterSpacing="-0.2"
+        >
+          VISA
+        </text>
       </svg>
     ),
   },
@@ -36,7 +48,9 @@ export function CardBrands({ className = '' }: { className?: string }) {
       {BRANDS.map(b => (
         <li key={b.name} title={b.name} className="border-mist border h-5 w-8 overflow-hidden rounded-[4px]">
           <span className="sr-only">{b.name}</span>
-          <span aria-hidden="true" className="block h-full w-full">{b.art}</span>
+          <span aria-hidden="true" className="block h-full w-full">
+            {b.art}
+          </span>
         </li>
       ))}
     </ul>
@@ -52,7 +66,10 @@ export function brandName(brand: string): string {
 export function BrandMark({ brand, className = '' }: { brand: string; className?: string }) {
   const art = BRANDS.find(b => b.key === brand)?.art;
   return (
-    <span aria-hidden="true" className={`border-mist border inline-block h-6 w-9 shrink-0 overflow-hidden rounded-[5px] ${className}`}>
+    <span
+      aria-hidden="true"
+      className={`border-mist border inline-block h-6 w-9 shrink-0 overflow-hidden rounded-[5px] ${className}`}
+    >
       {art ?? (
         <svg viewBox="0 0 32 20" className="h-full w-full">
           <rect width="32" height="20" rx="3" fill="#E6DFD5" />

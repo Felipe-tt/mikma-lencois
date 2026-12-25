@@ -25,25 +25,43 @@ export default function PecasPage() {
   const [abaEscolhida, setAba] = useState<Aba | null>(null);
   const [inicioEscolhido, setInicio] = useState<EtiquetarInicio | null | undefined>(undefined);
   const aba = abaEscolhida ?? (urlSku ? 'etiquetar' : 'bipar');
-  const inicio = inicioEscolhido !== undefined ? inicioEscolhido
-    : urlSku ? { sku: urlSku, quantidade: 1, existente: true } : null;
+  const inicio =
+    inicioEscolhido !== undefined ? inicioEscolhido : urlSku ? { sku: urlSku, quantidade: 1, existente: true } : null;
 
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-4">
-        <Link href="/painel/estoque" className="-ml-1 inline-flex h-10 items-center gap-1.5 rounded-full px-1 text-[15px] font-semibold text-faint hover:text-ink">
-          <IconArrowLeft size={18} />Estoque
+        <Link
+          href="/painel/estoque"
+          className="-ml-1 inline-flex h-10 items-center gap-1.5 rounded-full px-1 text-[15px] font-semibold text-faint hover:text-ink"
+        >
+          <IconArrowLeft size={18} />
+          Estoque
         </Link>
         <h1 className="font-display mt-1 text-[28px] leading-tight font-normal text-ink">Etiquetas</h1>
         <p className="mt-1 text-[15.5px] text-mid">{ABAS.find(a => a.id === aba)?.ajuda}</p>
       </div>
       <div role="tablist" className="relative mb-5 grid grid-cols-3 gap-1.5 rounded-3xl bg-warm p-1.5">
-        <SegmentPill index={ABAS.findIndex(a => a.id === aba)} count={ABAS.length} inset={6} gap={6} className="rounded-[1.1rem] bg-ink shadow-sm" />
+        <SegmentPill
+          index={ABAS.findIndex(a => a.id === aba)}
+          count={ABAS.length}
+          inset={6}
+          gap={6}
+          className="rounded-[1.1rem] bg-ink shadow-sm"
+        />
         {ABAS.map(a => {
           const Icone = a.icone;
           return (
-            <button key={a.id} role="tab" aria-selected={aba === a.id} onClick={() => { setInicio(null); setAba(a.id); }}
-              className={`relative flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-[1.1rem] text-[15px] font-semibold transition-colors ${aba === a.id ? 'text-paper' : 'text-mid hover:text-ink'}`}>
+            <button
+              key={a.id}
+              role="tab"
+              aria-selected={aba === a.id}
+              onClick={() => {
+                setInicio(null);
+                setAba(a.id);
+              }}
+              className={`relative flex h-[4.5rem] flex-col items-center justify-center gap-1 rounded-[1.1rem] text-[15px] font-semibold transition-colors ${aba === a.id ? 'text-paper' : 'text-mid hover:text-ink'}`}
+            >
               <Icone size={22} />
               {a.nome}
             </button>
@@ -53,10 +71,12 @@ export default function PecasPage() {
       {aba === 'bipar' && <Bipar />}
       {aba === 'etiquetar' && <Etiquetar key={inicio?.sku ?? ''} inicio={inicio} />}
       {aba === 'inventario' && (
-        <Inventario onEtiquetar={(sku, quantidade) => {
-          setInicio({ sku, quantidade: Math.min(200, quantidade), existente: true });
-          setAba('etiquetar');
-        }} />
+        <Inventario
+          onEtiquetar={(sku, quantidade) => {
+            setInicio({ sku, quantidade: Math.min(200, quantidade), existente: true });
+            setAba('etiquetar');
+          }}
+        />
       )}
     </div>
   );

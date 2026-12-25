@@ -21,7 +21,10 @@ export function OfflineNotice() {
     if (!navigator.onLine) off();
     window.addEventListener('offline', off);
     window.addEventListener('online', on);
-    return () => { window.removeEventListener('offline', off); window.removeEventListener('online', on); };
+    return () => {
+      window.removeEventListener('offline', off);
+      window.removeEventListener('online', on);
+    };
   }, []);
 
   return (
@@ -35,10 +38,18 @@ export function OfflineNotice() {
     >
       {estado !== 'online' && (
         <p className="flex items-center gap-2.5 rounded-full bg-ink px-5 py-3 text-[13px] text-paper shadow-lg">
-          <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-200 ${estado === 'voltou' ? 'bg-green-400' : 'bg-paper/40'}`} />
-          {estado === 'voltou'
-            ? <span className="font-semibold">Conectado de novo</span>
-            : <span><span className="font-semibold">Sem internet.</span><span className="text-paper/70"> O que já está aberto continua aqui.</span></span>}
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors duration-200 ${estado === 'voltou' ? 'bg-green-400' : 'bg-paper/40'}`}
+          />
+          {estado === 'voltou' ? (
+            <span className="font-semibold">Conectado de novo</span>
+          ) : (
+            <span>
+              <span className="font-semibold">Sem internet.</span>
+              <span className="text-paper/70"> O que já está aberto continua aqui.</span>
+            </span>
+          )}
         </p>
       )}
     </Toast>

@@ -16,8 +16,10 @@ type WishlistValue = {
 const WishlistContext = createContext<WishlistValue | null>(null);
 
 type Snapshot = { uid: string; ids: string[] } | null;
-const withIds = (update: (ids: string[]) => string[]) =>
-  (s: Snapshot): Snapshot => (s ? { ...s, ids: update(s.ids) } : s);
+const withIds =
+  (update: (ids: string[]) => string[]) =>
+  (s: Snapshot): Snapshot =>
+    s ? { ...s, ids: update(s.ids) } : s;
 
 /**
  * Estado em tempo real da wishlist do usuário logado (wishlists/{uid}),
@@ -38,14 +40,21 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   // uma closure de antes dele, e antes disso não fazia nada.
   const userRef = useRef(user);
   const idsRef = useRef(productIds);
-  useEffect(() => { userRef.current = user; idsRef.current = productIds; });
+  useEffect(() => {
+    userRef.current = user;
+    idsRef.current = productIds;
+  });
 
   useEffect(() => {
     if (!user) return;
     const uid = user.uid;
-    return watchDoc<Wishlist>(['wishlists', uid], data => {
-      setSnap({ uid, ids: data?.productIds ?? [] });
-    }, () => setSnap(s => (s?.uid === uid ? s : { uid, ids: [] })));
+    return watchDoc<Wishlist>(
+      ['wishlists', uid],
+      data => {
+        setSnap({ uid, ids: data?.productIds ?? [] });
+      },
+      () => setSnap(s => (s?.uid === uid ? s : { uid, ids: [] })),
+    );
   }, [user]);
 
   const isFavorite = useCallback((productId: string) => productIds.includes(productId), [productIds]);
@@ -55,15 +64,19 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     if (!current) return false; // caller decide o que fazer (ex: abrir o login)
     const favoriting = !idsRef.current.includes(productId);
     // Otimista: o coração muda na hora, o snapshot confirma depois.
-    setSnap(withIds(ids => favoriting ? [...ids, productId] : ids.filter(id => id !== productId)));
+    setSnap(withIds(ids => (favoriting ? [...ids, productId] : ids.filter(id => id !== productId))));
     try {
       const { db, doc, setDoc, arrayUnion, arrayRemove } = await loadFirestore();
-      await setDoc(doc(db, 'wishlists', current.uid), {
-        productIds: favoriting ? arrayUnion(productId) : arrayRemove(productId),
-        updatedAt: new Date().toISOString(),
-      }, { merge: true });
+      await setDoc(
+        doc(db, 'wishlists', current.uid),
+        {
+          productIds: favoriting ? arrayUnion(productId) : arrayRemove(productId),
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true },
+      );
     } catch {
-      setSnap(withIds(ids => favoriting ? ids.filter(id => id !== productId) : [...ids, productId]));
+      setSnap(withIds(ids => (favoriting ? ids.filter(id => id !== productId) : [...ids, productId])));
       return !favoriting;
     }
     return favoriting;
@@ -78,7 +91,11 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
 // Fora do provider (ex.: preview do painel, testes): sem favoritos.
 const EMPTY: WishlistValue = {
-  productIds: [], isFavorite: () => false, toggle: async () => false, loading: false, loggedIn: false,
+  productIds: [],
+  isFavorite: () => false,
+  toggle: async () => false,
+  loading: false,
+  loggedIn: false,
 };
 
 export function useWishlist(): WishlistValue {

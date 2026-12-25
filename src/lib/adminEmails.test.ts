@@ -20,7 +20,11 @@ const { adminEmails } = await import('./adminEmails');
 const admin = (email: string, disabled = false) => ({ email, disabled, customClaims: { role: 'admin' } });
 
 describe('adminEmails', () => {
-  beforeEach(() => { state.team = []; state.byUid = {}; state.pages = []; });
+  beforeEach(() => {
+    state.team = [];
+    state.byUid = {};
+    state.pages = [];
+  });
 
   it('acha admin que está depois da primeira página de contas', async () => {
     state.pages = [Array.from({ length: 3 }, () => ({ disabled: false })), [admin('Dona@Mikma.com.br')]];

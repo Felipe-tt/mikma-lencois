@@ -19,57 +19,75 @@ import { esperarRespostaMinima } from '@/lib/respostaMinima';
 /** Piso da conferência do CPF: com ou sem dona, o mesmo tempo. */
 const CPF_CHECK_MIN_MS = 900;
 
-const schema = z
-  .object({
-    email: z.string().max(320).transform((v, ctx) => {
+const schema = z.object({
+  email: z
+    .string()
+    .max(320)
+    .transform((v, ctx) => {
       const r = validateEmail(v);
-      if (!r.ok) { ctx.addIssue({ code: 'custom', message: r.error }); return z.NEVER; }
+      if (!r.ok) {
+        ctx.addIssue({ code: 'custom', message: r.error });
+        return z.NEVER;
+      }
       return r.value;
     }),
-    password: z.string().max(PASSWORD_MAX, `A senha pode ter no máximo ${PASSWORD_MAX} caracteres.`),
-    phone: z.string().max(30).optional().transform((v, ctx) => {
+  password: z.string().max(PASSWORD_MAX, `A senha pode ter no máximo ${PASSWORD_MAX} caracteres.`),
+  phone: z
+    .string()
+    .max(30)
+    .optional()
+    .transform((v, ctx) => {
       const r = validatePhone(v ?? '');
-      if (!r.ok) { ctx.addIssue({ code: 'custom', message: r.error }); return z.NEVER; }
+      if (!r.ok) {
+        ctx.addIssue({ code: 'custom', message: r.error });
+        return z.NEVER;
+      }
       return r.value || undefined;
     }),
-    cpf: z.string().max(20).optional().transform((v, ctx) => {
+  cpf: z
+    .string()
+    .max(20)
+    .optional()
+    .transform((v, ctx) => {
       const r = validateCpf(v ?? '');
-      if (!r.ok) { ctx.addIssue({ code: 'custom', message: r.error }); return z.NEVER; }
+      if (!r.ok) {
+        ctx.addIssue({ code: 'custom', message: r.error });
+        return z.NEVER;
+      }
       return r.value || undefined;
     }),
-    // Token do link de confirmação (vem na URL da etapa de senha). Sem ele,
-    // qualquer pessoa que soubesse o e-mail criava a conta com a própria
-    // senha logo depois da dona clicar no link.
-    token: z.string().min(20).max(100),
-    recaptchaToken: z.string().min(1).optional(),
-  });
+  // Token do link de confirmação (vem na URL da etapa de senha). Sem ele,
+  // qualquer pessoa que soubesse o e-mail criava a conta com a própria
+  // senha logo depois da dona clicar no link.
+  token: z.string().min(20).max(100),
+  recaptchaToken: z.string().min(1).optional(),
+});
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
 
-  if (!await rateLimit(`register:${ip}`, 5, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`register:${ip}`, 5, 60 * 60 * 1000))) {
     return tooManyWaitMinutes(`register:${ip}`, w => `Muitas tentativas. Tente novamente em ${w}.`);
   }
 
   let body: unknown;
-  try { body = await readJson(req); } catch {
+  try {
+    body = await readJson(req);
+  } catch {
     return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
   }
 
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message || 'Dados inválidos' },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Dados inválidos' }, { status: 400 });
   }
 
   const { email, password, phone, cpf, token, recaptchaToken } = parsed.data;
 
-  if (!await verifyRecaptcha(recaptchaToken, 'register')) {
+  if (!(await verifyRecaptcha(recaptchaToken, 'register'))) {
     return NextResponse.json(
       { error: 'Verificação de segurança falhou. Recarregue a página e tente novamente.' },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -78,35 +96,23 @@ export async function POST(req: NextRequest) {
   const verifySnap = await verifyRef.get();
 
   if (!verifySnap.exists) {
-    return NextResponse.json(
-      { error: 'Confirme seu e-mail antes de criar a conta.' },
-      { status: 403 }
-    );
+    return NextResponse.json({ error: 'Confirme seu e-mail antes de criar a conta.' }, { status: 403 });
   }
 
   const vData = verifySnap.data()!;
 
   if (!vData.verified) {
-    return NextResponse.json(
-      { error: 'E-mail não confirmado. Clique no link enviado por e-mail.' },
-      { status: 403 }
-    );
+    return NextResponse.json({ error: 'E-mail não confirmado. Clique no link enviado por e-mail.' }, { status: 403 });
   }
 
   if (!sameSecret(vData.token, token)) {
-    return NextResponse.json(
-      { error: 'Link de confirmação inválido. Comece o cadastro novamente.' },
-      { status: 403 }
-    );
+    return NextResponse.json({ error: 'Link de confirmação inválido. Comece o cadastro novamente.' }, { status: 403 });
   }
 
   if (Date.now() > vData.expiresAt + 30 * 60 * 1000) {
     // Dá 30 min extras após verificar para preencher o cadastro
     await verifyRef.delete();
-    return NextResponse.json(
-      { error: 'Sessão expirada. Comece o cadastro novamente.' },
-      { status: 403 }
-    );
+    return NextResponse.json({ error: 'Sessão expirada. Comece o cadastro novamente.' }, { status: 403 });
   }
 
   const name: string = sanitizeDisplayName(vData.name) || 'Cliente';
@@ -123,7 +129,11 @@ export async function POST(req: NextRequest) {
     const started = Date.now();
     const deOutra = await cpfDeOutraConta(cpf, '');
     await esperarRespostaMinima(started, CPF_CHECK_MIN_MS);
-    if (deOutra) return NextResponse.json({ error: CPF_EM_OUTRA_CONTA, field: 'cpf', code: CPF_EM_OUTRA_CONTA_CODE }, { status: 409 });
+    if (deOutra)
+      return NextResponse.json(
+        { error: CPF_EM_OUTRA_CONTA, field: 'cpf', code: CPF_EM_OUTRA_CONTA_CODE },
+        { status: 409 },
+      );
   }
 
   try {
@@ -139,24 +149,30 @@ export async function POST(req: NextRequest) {
 
     await adminAuth.setCustomUserClaims(userRecord.uid, { role: 'buyer' });
 
-    await adminDb.collection('users').doc(userRecord.uid).set({
-      uid: userRecord.uid,
-      name,
-      email,
-      role: 'buyer',
-      emailVerified: true,
-      // CPF e telefone criptografados (ver lib/piiCrypto.ts).
-      ...piiPatch({ cpf, phone }, { newDoc: true }),
-      lgpdConsent: { date: new Date().toISOString(), version: LEGAL_VERSION, ip },
-      createdAt: new Date().toISOString(),
-    });
+    await adminDb
+      .collection('users')
+      .doc(userRecord.uid)
+      .set({
+        uid: userRecord.uid,
+        name,
+        email,
+        role: 'buyer',
+        emailVerified: true,
+        // CPF e telefone criptografados (ver lib/piiCrypto.ts).
+        ...piiPatch({ cpf, phone }, { newDoc: true }),
+        lgpdConsent: { date: new Date().toISOString(), version: LEGAL_VERSION, ip },
+        createdAt: new Date().toISOString(),
+      });
 
     // Remove verificação usada
     await verifyRef.delete();
     // A conta nasce com a marca (lib/auth/authStamp.ts).
     await saveAuthStamp(adminDb, userRecord).catch(err => console.error('[register] marca', err));
     // O navegador entra em seguida com a senha que acabou de criar.
-    const ticket = await issueLoginTicket(adminDb, email).catch(err => { console.error('[register] ticket', err); return undefined; });
+    const ticket = await issueLoginTicket(adminDb, email).catch(err => {
+      console.error('[register] ticket', err);
+      return undefined;
+    });
 
     return NextResponse.json(ticket ? { success: true, ticket } : { success: true }, { status: 201 });
   } catch (error: unknown) {

@@ -10,9 +10,17 @@ vi.mock('@/lib/orders/confirmPayment', () => ({ confirmOrderPaid }));
 import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
-const criar = () => POST(apiReq('/api/painel/trocas/r1/reenvio', { token: 'vendedor' }), { params: Promise.resolve({ returnId: 'r1' }) });
+const criar = () =>
+  POST(apiReq('/api/painel/trocas/r1/reenvio', { token: 'vendedor' }), { params: Promise.resolve({ returnId: 'r1' }) });
 const variant = { id: 'casal', size: 'Casal' };
-const frete = { carrier: 'correios_pac', label: 'PAC', priceCents: 2000, realPriceCents: 1800, estimatedDays: 5, uberSandbox: false };
+const frete = {
+  carrier: 'correios_pac',
+  label: 'PAC',
+  priceCents: 2000,
+  realPriceCents: 1800,
+  estimatedDays: 5,
+  uberSandbox: false,
+};
 const novaOrdem = () => read(paths('orders/').find(p => p !== 'orders/origem')!)!;
 
 describe('POST /api/painel/trocas/[returnId]/reenvio: crédito pago da troca', () => {
@@ -23,15 +31,39 @@ describe('POST /api/painel/trocas/[returnId]/reenvio: crédito pago da troca', (
   });
 
   const troca = (saldoCents: number) => ({
-    orderId: 'origem', userId: 'cliente1', type: 'troca', status: 'aprovada',
+    orderId: 'origem',
+    userId: 'cliente1',
+    type: 'troca',
+    status: 'aprovada',
     items: [{ sku: 'edredom_casal', productId: 'edredom', productName: 'Edredom', variant, quantity: 1 }],
-    novos: [{ no: 'edredom_casal', sku: 'lencol_casal', productId: 'lencol', productName: 'Lençol', variant, quantity: 1, unitPrice: 30000 }],
-    freteNovo: frete, freteCents: 2000, saldoCents,
+    novos: [
+      {
+        no: 'edredom_casal',
+        sku: 'lencol_casal',
+        productId: 'lencol',
+        productName: 'Lençol',
+        variant,
+        quantity: 1,
+        unitPrice: 30000,
+      },
+    ],
+    freteNovo: frete,
+    freteCents: 2000,
+    saldoCents,
   });
   const origem = (extra: Record<string, unknown> = {}) => ({
-    userId: 'cliente1', status: 'delivered', address: { cep: '89010000' },
-    items: [{ sku: 'edredom_casal', productId: 'edredom', productName: 'Edredom', variant, quantity: 1, unitPrice: 30000 }],
-    productsCents: 30000, discountCents: 0, totalCents: 32000, shippingCents: 2000, payment: { method: 'pix' }, ...extra,
+    userId: 'cliente1',
+    status: 'delivered',
+    address: { cep: '89010000' },
+    items: [
+      { sku: 'edredom_casal', productId: 'edredom', productName: 'Edredom', variant, quantity: 1, unitPrice: 30000 },
+    ],
+    productsCents: 30000,
+    discountCents: 0,
+    totalCents: 32000,
+    shippingCents: 2000,
+    payment: { method: 'pix' },
+    ...extra,
   });
 
   it('peça devolvida paga cheia: o pedido novo guarda o crédito pago inteiro', async () => {

@@ -42,17 +42,26 @@ const pecas = (n: number) => `${n} ${n === 1 ? 'peça' : 'peças'}`;
  * em pedidos de outras contas com o mesmo CPF. Aí não é "você já tem", e
  * nada de números: não diz quanto outra conta reservou.
  */
-export function reservedUnitsMessage(limit: number, pendingUnits: number, newUnits: number, otherAccountUnits = 0): string {
+export function reservedUnitsMessage(
+  limit: number,
+  pendingUnits: number,
+  newUnits: number,
+  otherAccountUnits = 0,
+): string {
   const rule = `Para manter as peças disponíveis para todos, cada cliente pode ter até ${pecas(limit)} reservadas em pedidos aguardando pagamento.`;
   if (otherAccountUnits > 0) {
-    return `${rule} Já há pedidos aguardando pagamento ligados a este cadastro, e este pedido tem ${pecas(newUnits)}. `
-      + 'Se algum pedido pendente for seu, pague ou cancele em Meus pedidos. Se não reconhece, fale com a gente pelo WhatsApp.';
+    return (
+      `${rule} Já há pedidos aguardando pagamento ligados a este cadastro, e este pedido tem ${pecas(newUnits)}. ` +
+      'Se algum pedido pendente for seu, pague ou cancele em Meus pedidos. Se não reconhece, fale com a gente pelo WhatsApp.'
+    );
   }
   if (pendingUnits <= 0) {
     return `${rule} Este pedido tem ${pecas(newUnits)}. Diminua as quantidades ou, para uma compra maior, fale com a gente pelo WhatsApp.`;
   }
-  return `${rule} Você já tem ${pecas(pendingUnits)} em pedidos não pagos, e este pedido tem ${pecas(newUnits)}. `
-    + 'Pague ou cancele o pedido pendente em Meus pedidos para continuar. Para uma compra maior, fale com a gente pelo WhatsApp.';
+  return (
+    `${rule} Você já tem ${pecas(pendingUnits)} em pedidos não pagos, e este pedido tem ${pecas(newUnits)}. ` +
+    'Pague ou cancele o pedido pendente em Meus pedidos para continuar. Para uma compra maior, fale com a gente pelo WhatsApp.'
+  );
 }
 
 /** Código da recusa na resposta da API. */

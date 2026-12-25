@@ -21,11 +21,18 @@ const args = process.argv.slice(2);
 const files = args.filter(a => !a.startsWith('--'));
 const apply = args.includes('--aplicar');
 const onlyNotRecreated = args.includes('--so-nao-recriados');
-const idsArg = args.find(a => a.startsWith('--ids='))?.slice(6).split(',').map(s => s.trim()).filter(Boolean);
+const idsArg = args
+  .find(a => a.startsWith('--ids='))
+  ?.slice(6)
+  .split(',')
+  .map(s => s.trim())
+  .filter(Boolean);
 const password = process.env.BACKUP_KEY;
 const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
 if (!files.length || !password || !bucketName) {
-  console.error('Uso: BACKUP_KEY=... NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=... node scripts/restaurar-produtos.mjs novo.mikmabk [antigo.mikmabk...] [--aplicar] [--ids=a,b]');
+  console.error(
+    'Uso: BACKUP_KEY=... NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=... node scripts/restaurar-produtos.mjs novo.mikmabk [antigo.mikmabk...] [--aplicar] [--ids=a,b]',
+  );
   process.exit(2);
 }
 
@@ -36,17 +43,26 @@ const bucket = getStorage().bucket();
 
 const backups = files.map(f => ({
   name: f.split('/').pop(),
-  docs: open(readFileSync(f), password).split('\n').filter(Boolean).map(l => JSON.parse(l)),
+  docs: open(readFileSync(f), password)
+    .split('\n')
+    .filter(Boolean)
+    .map(l => JSON.parse(l)),
 }));
 const currentSnap = await db.collection('products').get();
 const current = new Set(currentSnap.docs.map(d => d.id));
 const allMissing = pickMissing(backups, current, idsArg ? new Set(idsArg) : undefined);
 // Um apagado com um igual cadastrado depois (mesma categoria, tamanho, cor e
 // tecido) foi recriado: com --so-nao-recriados, fica de fora.
-const recreated = recreatedBy(allMissing, currentSnap.docs.map(d => ({ id: d.id, data: d.data() })), backups);
+const recreated = recreatedBy(
+  allMissing,
+  currentSnap.docs.map(d => ({ id: d.id, data: d.data() })),
+  backups,
+);
 const missing = onlyNotRecreated ? allMissing.filter(m => !recreated.has(m.id)) : allMissing;
 
-console.log(`${current.size} produtos no banco agora. Apagados que estão nos backups: ${allMissing.length}, recriados: ${recreated.size}${onlyNotRecreated ? ' (ficam de fora)' : ''}\n`);
+console.log(
+  `${current.size} produtos no banco agora. Apagados que estão nos backups: ${allMissing.length}, recriados: ${recreated.size}${onlyNotRecreated ? ' (ficam de fora)' : ''}\n`,
+);
 for (const [gone, now] of recreated) {
   const g = allMissing.find(m => m.id === gone);
   console.log(`  recriado: ${gone} (${g?.data.name ?? ''}) tem igual no banco: ${now}`);
@@ -58,7 +74,9 @@ async function photoState(path) {
   const [exists] = await bucket.file(path).exists();
   if (exists) return { path, state: 'ok' };
   const [deleted] = await bucket.getFiles({ prefix: path, softDeleted: true });
-  const last = deleted.filter(f => f.name === path).sort((a, b) => Number(b.metadata.generation) - Number(a.metadata.generation))[0];
+  const last = deleted
+    .filter(f => f.name === path)
+    .sort((a, b) => Number(b.metadata.generation) - Number(a.metadata.generation))[0];
   return last ? { path, state: 'lixeira', generation: Number(last.metadata.generation) } : { path, state: 'perdida' };
 }
 
@@ -71,8 +89,12 @@ for (const m of missing) {
   const cores = [...new Set((d.variants ?? []).map(v => `${v.size} ${v.colorName || v.color} ${v.fabric}`))].join(', ');
   const inv = m.docs.filter(x => x.p.startsWith('inventory/')).length;
   const count = s => photos.filter(p => p.state === s).length;
-  console.log(`- ${m.id}  ${d.name ?? '(sem nome)'}  ${price}  ${d.active === false ? 'oculto' : 'visível'}  [${cores}]`);
-  console.log(`    backup ${m.backup} · ${inv} variante(s) de estoque · fotos: ${count('ok')} no lugar, ${count('lixeira')} na lixeira, ${count('perdida')} perdida(s)`);
+  console.log(
+    `- ${m.id}  ${d.name ?? '(sem nome)'}  ${price}  ${d.active === false ? 'oculto' : 'visível'}  [${cores}]`,
+  );
+  console.log(
+    `    backup ${m.backup} · ${inv} variante(s) de estoque · fotos: ${count('ok')} no lugar, ${count('lixeira')} na lixeira, ${count('perdida')} perdida(s)`,
+  );
 }
 
 if (!apply) {
@@ -85,7 +107,10 @@ const make = {
   geoPoint: (lat, lng) => new GeoPoint(lat, lng),
   ref: path => db.doc(path),
 };
-let docs = 0, skipped = 0, photos = 0, lost = 0;
+let docs = 0,
+  skipped = 0,
+  photos = 0,
+  lost = 0;
 for (const m of plan) {
   for (const p of m.photos) {
     if (p.state === 'lixeira') {
@@ -100,10 +125,15 @@ for (const m of plan) {
       await db.doc(x.p).create(decodeValue(x.d, make));
       docs++;
     } catch (err) {
-      if (err?.code === 6) { skipped++; continue; } // ALREADY_EXISTS
+      if (err?.code === 6) {
+        skipped++;
+        continue;
+      } // ALREADY_EXISTS
       throw err;
     }
   }
   console.log(`  restaurado ${m.id} (${m.data.name ?? ''})`);
 }
-console.log(`\nPronto: ${plan.length} produto(s), ${docs} documento(s) gravados, ${skipped} já existiam, ${photos} foto(s) voltaram da lixeira, ${lost} foto(s) perdida(s).`);
+console.log(
+  `\nPronto: ${plan.length} produto(s), ${docs} documento(s) gravados, ${skipped} já existiam, ${photos} foto(s) voltaram da lixeira, ${lost} foto(s) perdida(s).`,
+);

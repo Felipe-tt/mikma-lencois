@@ -9,22 +9,44 @@ import { db, readOrder } from './db';
  */
 const EMAIL = 'desiste@e2e.mikma';
 const SENHA = 'senha-e2e-123';
-const item = { productId: 'p3', productName: 'Jogo de Cama King Malha Cinza', sku: 'p3_v1', variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' }, quantity: 1, unitPrice: 39990 };
+const item = {
+  productId: 'p3',
+  productName: 'Jogo de Cama King Malha Cinza',
+  sku: 'p3_v1',
+  variant: { id: 'v1', size: 'king', fabric: 'Malha', colorName: 'Cinza' },
+  quantity: 1,
+  unitPrice: 39990,
+};
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 /** Pedido da cliente direto no banco (a compra já é testada em compra.spec.ts). */
 async function pedido(status: 'paid' | 'shipped') {
   const user = (await db().collection('users').where('email', '==', EMAIL).limit(1).get()).docs[0];
   const agora = new Date().toISOString();
-  return db().collection('orders').add({
-    userId: user.id, status, customerName: 'Lúcia Ramos', customerEmail: EMAIL,
-    items: [item], address: user.get('address'), totalCents: 42180, shippingCents: 2190,
-    delivery: { carrier: 'correios_pac', priceCents: 2190, ...(status === 'shipped' ? { trackingCode: 'AA123456789BR' } : {}) },
-    selectedShipping: { carrier: 'correios_pac' },
-    payment: { method: 'pix', txId: 'pix_char_confirmacoes', paidAt: agora }, createdAt: agora,
-    timeline: [{ status: 'paid', at: agora }],
-  });
+  return db()
+    .collection('orders')
+    .add({
+      userId: user.id,
+      status,
+      customerName: 'Lúcia Ramos',
+      customerEmail: EMAIL,
+      items: [item],
+      address: user.get('address'),
+      totalCents: 42180,
+      shippingCents: 2190,
+      delivery: {
+        carrier: 'correios_pac',
+        priceCents: 2190,
+        ...(status === 'shipped' ? { trackingCode: 'AA123456789BR' } : {}),
+      },
+      selectedShipping: { carrier: 'correios_pac' },
+      payment: { method: 'pix', txId: 'pix_char_confirmacoes', paidAt: agora },
+      createdAt: agora,
+      timeline: [{ status: 'paid', at: agora }],
+    });
 }
 
 /** Toca no botão de fechar do diálogo (Cancelar ou outro rótulo) e espera ele fechar. */
@@ -59,7 +81,9 @@ test('"Já recebeu o pedido?": Cancelar não marca como entregue', async ({ page
   await expect(page.getByRole('button', { name: 'Já recebi meu pedido' }).first()).toBeVisible();
 });
 
-test('"Desistir da compra?": Manter o pedido não pede a desistência, e "Manter o pedido?" com Cancelar segue desistindo', async ({ page }) => {
+test('"Desistir da compra?": Manter o pedido não pede a desistência, e "Manter o pedido?" com Cancelar segue desistindo', async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   const orderRef = await pedido('paid');
   await login(page, EMAIL, SENHA);

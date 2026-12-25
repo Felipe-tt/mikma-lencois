@@ -16,7 +16,10 @@ function ref(path: string) {
       const cur = db.get(path);
       if (!cur) throw new Error('NOT_FOUND');
       const next = { ...cur };
-      for (const [k, v] of Object.entries(patch)) { if (v === DEL) delete next[k]; else next[k] = v; }
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === DEL) delete next[k];
+        else next[k] = v;
+      }
       db.set(path, next);
     },
     delete: async () => {
@@ -38,13 +41,15 @@ function query(col: string, filters: [string, string, unknown][] = [], max = Inf
     get: async () => {
       const docs = [...db.keys()]
         .filter(p => p.startsWith(`${col}/`))
-        .filter(p => filters.every(([f, op, v]) => {
-          const a = db.get(p)![f] as never;
-          if (op === '<') return a < (v as never);
-          if (op === '>') return a > (v as never);
-          if (op === 'in') return (v as unknown[]).includes(a);
-          throw new Error(op);
-        }))
+        .filter(p =>
+          filters.every(([f, op, v]) => {
+            const a = db.get(p)![f] as never;
+            if (op === '<') return a < (v as never);
+            if (op === '>') return a > (v as never);
+            if (op === 'in') return (v as unknown[]).includes(a);
+            throw new Error(op);
+          }),
+        )
         .slice(0, max)
         .map(snap);
       if (col === 'restockRequests') reads.push(...docs.map(d => d.id));
@@ -58,7 +63,9 @@ const adminDb = {
     const writes: Array<() => Promise<void>> = [];
     const tx = {
       get: (r: ReturnType<typeof ref>) => r.get(),
-      update: (r: ReturnType<typeof ref>, d: Data) => { writes.push(() => r.update(d)); },
+      update: (r: ReturnType<typeof ref>, d: Data) => {
+        writes.push(() => r.update(d));
+      },
     };
     const out = await fn(tx);
     for (const w of writes) await w();
@@ -162,7 +169,13 @@ describe('avise-me: cron', () => {
     const r = await notifyRestockRequests();
     expect(r.notified).toBe(1);
     expect(sendEmail).toHaveBeenCalledTimes(1);
-    const mail = sendEmail.mock.calls[0][0] as { to: string; headers?: Record<string, string>; text: string; html: string; replyTo?: string };
+    const mail = sendEmail.mock.calls[0][0] as {
+      to: string;
+      headers?: Record<string, string>;
+      text: string;
+      html: string;
+      replyTo?: string;
+    };
     expect(mail.to).toBe('a@exemplo.com');
     expect(mail.headers?.['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
     expect(mail.replyTo).toBeTruthy();

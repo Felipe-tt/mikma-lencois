@@ -72,7 +72,10 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ o
   const pre = order?.delivery?.prePostagem;
   if (!order || !pre) return NextResponse.json({ error: 'Este pedido não tem etiqueta.' }, { status: 404 });
   if (order.status === 'shipped' || order.status === 'delivered') {
-    return NextResponse.json({ error: 'O pedido já foi despachado: a etiqueta não pode mais ser cancelada aqui.' }, { status: 409 });
+    return NextResponse.json(
+      { error: 'O pedido já foi despachado: a etiqueta não pode mais ser cancelada aqui.' },
+      { status: 409 },
+    );
   }
   try {
     await cancelPrePostagem(pre.id);

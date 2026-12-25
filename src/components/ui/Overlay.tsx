@@ -26,8 +26,14 @@ type Props = {
  * passado aos filhos em vez de chamar onClose direto.
  */
 export function Overlay({
-  onClose, variant = 'dialog', labelledBy, label, dismissible = true,
-  backdropClassName = '', className = '', children,
+  onClose,
+  variant = 'dialog',
+  labelledBy,
+  label,
+  dismissible = true,
+  backdropClassName = '',
+  className = '',
+  children,
 }: Props) {
   const [open, setOpen] = useState(true);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -41,15 +47,20 @@ export function Overlay({
   const { mounted, state } = useOverlay({ open, onClose: close, panelRef, dismissible });
   if (!mounted || typeof document === 'undefined') return null;
 
-  const align = variant === 'dialog'
-    ? 'items-center p-4'
-    : variant === 'responsive' ? 'items-end sm:items-center sm:p-4' : 'items-end';
+  const align =
+    variant === 'dialog'
+      ? 'items-center p-4'
+      : variant === 'responsive'
+        ? 'items-end sm:items-center sm:p-4'
+        : 'items-end';
 
   return createPortal(
     <div
       className={`overlay-backdrop fixed inset-0 z-[80] flex justify-center ${align} ${backdropClassName}`}
       data-state={state}
-      onClick={() => { if (dismissible) close(); }}
+      onClick={() => {
+        if (dismissible) close();
+      }}
     >
       <div
         ref={panelRef}
@@ -65,6 +76,6 @@ export function Overlay({
         {typeof children === 'function' ? children(close) : children}
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }

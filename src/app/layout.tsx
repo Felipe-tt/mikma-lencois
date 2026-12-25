@@ -41,7 +41,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" data-scroll-behavior="smooth" className={`${fontSans.variable} ${fontDisplay.variable}`} suppressHydrationWarning>
+    <html
+      lang="pt-BR"
+      data-scroll-behavior="smooth"
+      className={`${fontSans.variable} ${fontDisplay.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <TrustedTypesScript />
         <ThemeScript />

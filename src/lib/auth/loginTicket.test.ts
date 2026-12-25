@@ -2,8 +2,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
-  TICKET_TTL_MS, forgetTrustedLogins, googleMatchesAccount, hashTicket, isTicketShape, isTrustedLogin, issueChallengeTicket,
-  issueLoginTicket, needsTicket, requireTrustedLogin, trustLogin, trustRequiredSinceMs,
+  TICKET_TTL_MS,
+  forgetTrustedLogins,
+  googleMatchesAccount,
+  hashTicket,
+  isTicketShape,
+  isTrustedLogin,
+  issueChallengeTicket,
+  issueLoginTicket,
+  needsTicket,
+  requireTrustedLogin,
+  trustLogin,
+  trustRequiredSinceMs,
 } from './loginTicket';
 import { saveAuthStamp } from './authStamp';
 
@@ -22,7 +32,9 @@ function fakeDb() {
       doc: (id: string) => ({
         path: `${col}/${id}`,
         get: async () => snapOf(`${col}/${id}`),
-        set: async (v: Data) => { docs.set(`${col}/${id}`, { ...v }); },
+        set: async (v: Data) => {
+          docs.set(`${col}/${id}`, { ...v });
+        },
       }),
       where: (field: string, _op: '==', value: unknown) => ({
         limit: (n: number) => ({
@@ -36,16 +48,24 @@ function fakeDb() {
     batch: () => {
       const ops: Array<() => void> = [];
       return {
-        delete: (ref: { path: string }) => { ops.push(() => docs.delete(ref.path)); },
-        commit: async () => { ops.forEach(o => o()); },
+        delete: (ref: { path: string }) => {
+          ops.push(() => docs.delete(ref.path));
+        },
+        commit: async () => {
+          ops.forEach(o => o());
+        },
       };
     },
-    runTransaction: async <T,>(fn: (tx: unknown) => Promise<T>) => {
+    runTransaction: async <T>(fn: (tx: unknown) => Promise<T>) => {
       const writes: Array<() => void> = [];
       const tx = {
         get: async (ref: { path: string }) => snapOf(ref.path),
-        set: (ref: { path: string }, v: Data) => { writes.push(() => docs.set(ref.path, { ...v })); },
-        delete: (ref: { path: string }) => { writes.push(() => docs.delete(ref.path)); },
+        set: (ref: { path: string }, v: Data) => {
+          writes.push(() => docs.set(ref.path, { ...v }));
+        },
+        delete: (ref: { path: string }) => {
+          writes.push(() => docs.delete(ref.path));
+        },
       };
       const out = await fn(tx);
       writes.forEach(w => w());
@@ -56,12 +76,17 @@ function fakeDb() {
 }
 
 const LOGIN = Date.parse('2026-12-01T12:00:00Z');
-function token(over: Record<string, unknown> = {}, firebase: Record<string, unknown> = { sign_in_provider: 'password' }): DecodedIdToken {
+function token(
+  over: Record<string, unknown> = {},
+  firebase: Record<string, unknown> = { sign_in_provider: 'password' },
+): DecodedIdToken {
   return { uid: 'u1', email: 'maria@x.com', auth_time: LOGIN / 1000, firebase, ...over } as unknown as DecodedIdToken;
 }
 
 describe('quem precisa da checagem do site', () => {
-  afterEach(() => { vi.unstubAllEnvs(); });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
   it('só login com senha, sem segunda etapa, depois da trava', () => {
     expect(needsTicket(token())).toBe(true);
@@ -140,7 +165,12 @@ describe('ticket do navegador que passou pela checagem', () => {
   it('passkey e convidado são confiáveis sem ticket; Google de antes da data também', async () => {
     const db = fakeDb();
     expect(await isTrustedLogin(db, token({}, { sign_in_provider: 'custom' }))).toBe(true);
-    expect(await trustLogin(db, token({ auth_time: Date.parse('2026-11-22T08:00:00Z') / 1000 }, { sign_in_provider: 'google.com' }))).toBe(true);
+    expect(
+      await trustLogin(
+        db,
+        token({ auth_time: Date.parse('2026-11-22T08:00:00Z') / 1000 }, { sign_in_provider: 'google.com' }),
+      ),
+    ).toBe(true);
   });
 
   it('nem o e-mail nem o ticket ficam legíveis no banco', async () => {
@@ -154,21 +184,31 @@ describe('ticket do navegador que passou pela checagem', () => {
 
 describe('entrada pelo Google', () => {
   const google = () => token({}, { sign_in_provider: 'google.com' });
-  const conta = (googleEmail: string, over: Record<string, unknown> = {}) => ({
-    uid: 'u1', email: 'maria@x.com', tokensValidAfterTime: 'Sat, 21 Nov 2026 10:00:00 GMT',
-    providerData: [{ providerId: 'password', email: 'maria@x.com' }, { providerId: 'google.com', email: googleEmail }],
-    ...over,
-  }) as never;
+  const conta = (googleEmail: string, over: Record<string, unknown> = {}) =>
+    ({
+      uid: 'u1',
+      email: 'maria@x.com',
+      tokensValidAfterTime: 'Sat, 21 Nov 2026 10:00:00 GMT',
+      providerData: [
+        { providerId: 'password', email: 'maria@x.com' },
+        { providerId: 'google.com', email: googleEmail },
+      ],
+      ...over,
+    }) as never;
 
   it('vale se o Google vinculado é da própria conta (mesmo e-mail)', async () => {
     const db = fakeDb();
-    expect(await trustLogin(db, google(), undefined, LOGIN + 1_000, { getUser: async () => conta('Maria@X.com') })).toBe(true);
+    expect(
+      await trustLogin(db, google(), undefined, LOGIN + 1_000, { getUser: async () => conta('Maria@X.com') }),
+    ).toBe(true);
     expect(await isTrustedLogin(db, google())).toBe(true);
   });
 
   it('Google de outra pessoa vinculado com a senha da conta não vale', async () => {
     const db = fakeDb();
-    expect(await trustLogin(db, google(), undefined, LOGIN + 1_000, { getUser: async () => conta('invasor@gmail.com') })).toBe(false);
+    expect(
+      await trustLogin(db, google(), undefined, LOGIN + 1_000, { getUser: async () => conta('invasor@gmail.com') }),
+    ).toBe(false);
     expect((await requireTrustedLogin(db, google()))?.status).toBe(403);
     expect(googleMatchesAccount(conta('invasor@gmail.com'))).toBe(false);
     // Sem conferir a conta (sem getUser), também não.
@@ -190,7 +230,12 @@ describe('provedor que o site não usa', () => {
       expect(await trustLogin(db, token({}, { sign_in_provider: p }), 'x'.repeat(43))).toBe(false);
       expect(await isTrustedLogin(db, token({}, { sign_in_provider: p }))).toBe(false);
     }
-    expect(await isTrustedLogin(db, token({ auth_time: Date.parse('2026-11-22T08:00:00Z') / 1000 }, { sign_in_provider: 'phone' }))).toBe(true);
+    expect(
+      await isTrustedLogin(
+        db,
+        token({ auth_time: Date.parse('2026-11-22T08:00:00Z') / 1000 }, { sign_in_provider: 'phone' }),
+      ),
+    ).toBe(true);
   });
 });
 

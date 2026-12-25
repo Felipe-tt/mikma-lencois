@@ -16,39 +16,36 @@ import { CorreiosBatchBar } from '@/components/painel/CorreiosBatchBar';
 import Link from 'next/link';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { Toast } from '@/components/ui/Toast';
-import {
-  IconAlert, IconBox, IconTruck, IconCheck, IconHourglass, IconX,
-  IconSearch,
-} from '@/components/ui/Icon';
+import { IconAlert, IconBox, IconTruck, IconCheck, IconHourglass, IconX, IconSearch } from '@/components/ui/Icon';
 
 const STATUS_LABEL: Record<string, string> = {
   pending_payment: 'Esperando pagamento',
   payment_expired: 'PIX venceu sem pagar',
-  paid:            'Pago, falta separar',
-  preparing:       'Separando',
-  shipped:         'A caminho',
-  delivered:       'Entregue',
-  cancelled:       'Cancelado',
+  paid: 'Pago, falta separar',
+  preparing: 'Separando',
+  shipped: 'A caminho',
+  delivered: 'Entregue',
+  cancelled: 'Cancelado',
 };
 
 const BADGE: Record<string, string> = {
   pending_payment: 'badge-pending',
   payment_expired: 'badge-pending',
-  paid:            'badge-paid',
-  preparing:       'badge-preparing',
-  shipped:         'badge-shipped',
-  delivered:       'badge-delivered',
-  cancelled:       'badge-cancelled bg-warm',
+  paid: 'badge-paid',
+  preparing: 'badge-preparing',
+  shipped: 'badge-shipped',
+  delivered: 'badge-delivered',
+  cancelled: 'badge-cancelled bg-warm',
 };
 
 const FILTERS: { id: string; label: string; Icon?: React.FC<React.SVGProps<SVGSVGElement> & { size?: number }> }[] = [
-  { id: 'todos',           label: 'Todos' },
-  { id: 'enviar',          label: 'Para enviar',        Icon: IconBox },
-  { id: 'shipped',         label: 'A caminho',          Icon: IconTruck },
-  { id: 'delivered',       label: 'Entregues',          Icon: IconCheck },
-  { id: 'pending_payment', label: 'Esperando pagar',    Icon: IconHourglass },
-  { id: 'payment_expired', label: 'PIX vencido',        Icon: IconHourglass },
-  { id: 'cancelled',       label: 'Cancelados',         Icon: IconX },
+  { id: 'todos', label: 'Todos' },
+  { id: 'enviar', label: 'Para enviar', Icon: IconBox },
+  { id: 'shipped', label: 'A caminho', Icon: IconTruck },
+  { id: 'delivered', label: 'Entregues', Icon: IconCheck },
+  { id: 'pending_payment', label: 'Esperando pagar', Icon: IconHourglass },
+  { id: 'payment_expired', label: 'PIX vencido', Icon: IconHourglass },
+  { id: 'cancelled', label: 'Cancelados', Icon: IconX },
 ];
 
 // "Para enviar" junta os pagos e os que estão sendo separados: o pedido
@@ -107,7 +104,8 @@ export default function PainelPedidos() {
     setFilterState(id);
     setPageSize(PAGE);
     const url = new URL(window.location.href);
-    if (id === 'todos') url.searchParams.delete('status'); else url.searchParams.set('status', id);
+    if (id === 'todos') url.searchParams.delete('status');
+    else url.searchParams.set('status', id);
     window.history.replaceState(window.history.state, '', url);
   }
   const [search, setSearch] = useState('');
@@ -126,30 +124,44 @@ export default function PainelPedidos() {
   useEffect(() => {
     return onSnapshot(
       query(collection(db, 'orders'), where('status', 'in', ACTIVE_STATUSES)),
-      snap => { setActive(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order))); setLoadError(false); },
-      err => { console.error('[painel/pedidos] onSnapshot ativos:', err); setLoadError(true); setLoading(false); }
+      snap => {
+        setActive(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Order));
+        setLoadError(false);
+      },
+      err => {
+        console.error('[painel/pedidos] onSnapshot ativos:', err);
+        setLoadError(true);
+        setLoading(false);
+      },
     );
   }, []);
 
   useEffect(() => {
     const base = collection(db, 'orders');
-    const q = filter === 'todos'
-      ? query(base, orderBy('createdAt', 'desc'), limit(pageSize))
-      : filter === 'enviar'
-        ? query(base, where('status', 'in', PARA_ENVIAR), orderBy('createdAt', 'desc'), limit(pageSize))
-        : query(base, where('status', '==', filter), orderBy('createdAt', 'desc'), limit(pageSize));
+    const q =
+      filter === 'todos'
+        ? query(base, orderBy('createdAt', 'desc'), limit(pageSize))
+        : filter === 'enviar'
+          ? query(base, where('status', 'in', PARA_ENVIAR), orderBy('createdAt', 'desc'), limit(pageSize))
+          : query(base, where('status', '==', filter), orderBy('createdAt', 'desc'), limit(pageSize));
     return onSnapshot(
       q,
       snap => {
-        setPage(snap.docs.map(d => ({ id: d.id, ...d.data() } as Order)));
+        setPage(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Order));
         setShownFilter(filter);
         setHasMore(snap.size >= pageSize);
-        setLoadError(false); setLoading(false); setLoadingMore(false);
+        setLoadError(false);
+        setLoading(false);
+        setLoadingMore(false);
       },
-      err => { console.error('[painel/pedidos] onSnapshot:', err); setLoadError(true); setLoading(false); setLoadingMore(false); }
+      err => {
+        console.error('[painel/pedidos] onSnapshot:', err);
+        setLoadError(true);
+        setLoading(false);
+        setLoadingMore(false);
+      },
     );
   }, [filter, pageSize]);
-
 
   // Junta os dois conjuntos (sem repetir) na ordem do mais novo pro mais antigo.
   const orders = useMemo(() => {
@@ -157,7 +169,8 @@ export default function PainelPedidos() {
     for (const o of page) byId.set(o.id, o);
     if (filter === 'todos' || filter === 'enviar' || ACTIVE_STATUSES.includes(filter)) {
       for (const o of active) {
-        if (filter === 'todos' || o.status === filter || (filter === 'enviar' && PARA_ENVIAR.includes(o.status))) byId.set(o.id, o);
+        if (filter === 'todos' || o.status === filter || (filter === 'enviar' && PARA_ENVIAR.includes(o.status)))
+          byId.set(o.id, o);
       }
     }
     const ts = (o: Order) => {
@@ -181,9 +194,14 @@ export default function PainelPedidos() {
   useEffect(() => {
     // Pedidos novos já trazem customerName/customerEmail; só busca o
     // cadastro dos antigos.
-    const ids = Array.from(new Set(
-      orders.filter(o => !(o as Order & { customerName?: string }).customerName).map(o => o.userId).filter(Boolean)
-    ));
+    const ids = Array.from(
+      new Set(
+        orders
+          .filter(o => !(o as Order & { customerName?: string }).customerName)
+          .map(o => o.userId)
+          .filter(Boolean),
+      ),
+    );
     const missing = ids.filter(id => !(id in customers));
     if (missing.length === 0) return;
 
@@ -198,7 +216,7 @@ export default function PainelPedidos() {
           } catch {
             return [id, {}] as const;
           }
-        })
+        }),
       );
       setCustomers(prev => ({ ...prev, ...Object.fromEntries(entries) }));
     })();
@@ -214,11 +232,16 @@ export default function PainelPedidos() {
         body: { fromStatus: 'paid' },
       });
       if (!res.ok) {
-        await confirmDialog({ message: err.error ?? 'Não deu pra atualizar o pedido. Tente de novo.', alertOnly: true });
+        await confirmDialog({
+          message: err.error ?? 'Não deu pra atualizar o pedido. Tente de novo.',
+          alertOnly: true,
+        });
       }
     } catch {
       await confirmDialog({ message: 'Sem conexão. Tente de novo.', alertOnly: true });
-    } finally { setUpdating(null); }
+    } finally {
+      setUpdating(null);
+    }
   }
 
   // Só Uber Direct e retirada despacham por aqui; Correios/Jadlog precisam
@@ -241,16 +264,26 @@ export default function PainelPedidos() {
             confirmLabel: 'Despachar mesmo assim',
             variant: 'danger',
           });
-          if (confirmed) { setDispatching(null); return dispatch(orderId, true); }
+          if (confirmed) {
+            setDispatching(null);
+            return dispatch(orderId, true);
+          }
           return;
         }
-        await confirmDialog({ message: err.error ?? 'Não deu pra despachar. Abra o pedido pra ver os detalhes.', alertOnly: true });
+        await confirmDialog({
+          message: err.error ?? 'Não deu pra despachar. Abra o pedido pra ver os detalhes.',
+          alertOnly: true,
+        });
       } else {
-        setAviso(`Pedido #${orderId.slice(-8).toUpperCase()} foi para "${STATUS_LABEL[err.status ?? 'shipped'] ?? 'A caminho'}".`);
+        setAviso(
+          `Pedido #${orderId.slice(-8).toUpperCase()} foi para "${STATUS_LABEL[err.status ?? 'shipped'] ?? 'A caminho'}".`,
+        );
       }
     } catch {
       await confirmDialog({ message: 'Sem conexão. Tente de novo.', alertOnly: true });
-    } finally { setDispatching(null); }
+    } finally {
+      setDispatching(null);
+    }
   }
 
   async function handleDeleteCancelled() {
@@ -259,7 +292,8 @@ export default function PainelPedidos() {
     const count = cancelled.length;
     const { confirmed } = await confirmDialog({
       message: `Apagar ${count} pedido${count !== 1 ? 's' : ''} cancelado${count !== 1 ? 's' : ''}?`,
-      detail: 'Só são apagados os cancelados há mais de 30 dias que nunca foram pagos. Pedidos estornados ficam no histórico. Esta ação não tem como desfazer.',
+      detail:
+        'Só são apagados os cancelados há mais de 30 dias que nunca foram pagos. Pedidos estornados ficam no histórico. Esta ação não tem como desfazer.',
       confirmLabel: 'Apagar pedidos',
       variant: 'danger',
     });
@@ -270,11 +304,17 @@ export default function PainelPedidos() {
       const kept = count - (data.deleted ?? 0);
       await confirmDialog({
         message: `${data.deleted ?? 0} pedido${data.deleted === 1 ? '' : 's'} apagado${data.deleted === 1 ? '' : 's'}.`,
-        detail: kept > 0 ? `${kept} ${kept === 1 ? 'ficou' : 'ficaram'}: pedidos que chegaram a ser pagos (estornos) ou cancelados há menos de 30 dias ficam guardados pro histórico.` : undefined,
+        detail:
+          kept > 0
+            ? `${kept} ${kept === 1 ? 'ficou' : 'ficaram'}: pedidos que chegaram a ser pagos (estornos) ou cancelados há menos de 30 dias ficam guardados pro histórico.`
+            : undefined,
         alertOnly: true,
       });
     } catch (err) {
-      await confirmDialog({ message: err instanceof Error && err.message ? err.message : 'Erro ao apagar. Tente novamente.', alertOnly: true });
+      await confirmDialog({
+        message: err instanceof Error && err.message ? err.message : 'Erro ao apagar. Tente novamente.',
+        alertOnly: true,
+      });
     }
   }
 
@@ -327,23 +367,34 @@ export default function PainelPedidos() {
     if (!el || el.dataset.saindo) return;
     el.dataset.saindo = '1';
     const fim = () => setSaindo(s => s.filter(g => g.order.id !== id));
-    if (typeof el.animate !== 'function') { fim(); return; }
+    if (typeof el.animate !== 'function') {
+      fim();
+      return;
+    }
     const menos = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.animate(
-      menos ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.97)' }],
+      menos
+        ? [{ opacity: 1 }, { opacity: 0 }]
+        : [
+            { opacity: 1, transform: 'none' },
+            { opacity: 0, transform: 'scale(0.97)' },
+          ],
       { duration: menos ? 120 : 180, easing: 'ease-in', fill: 'forwards' },
     ).finished.then(fim, fim);
   }
 
-  const needActionCount  = active.filter(o => o.status === 'paid').length;
-  const cancelledCount   = orders.filter(o => o.status === 'cancelled').length;
+  const needActionCount = active.filter(o => o.status === 'paid').length;
+  const cancelledCount = orders.filter(o => o.status === 'cancelled').length;
   // Mesmo critério do início: pagos hoje (antes contava também cancelados
   // e PIX não pagos criados hoje, e os dois números não batiam).
-  const todayCount       = [...active, ...page].filter((o, i, all) => {
+  const todayCount = [...active, ...page].filter((o, i, all) => {
     if (all.findIndex(x => x.id === o.id) !== i) return false;
     const d = o.payment?.paidAt as unknown;
     if (!d || o.status === 'cancelled') return false;
-    const date = typeof d === 'object' && 'seconds' in (d as object) ? new Date((d as {seconds:number}).seconds * 1000) : new Date(d as string);
+    const date =
+      typeof d === 'object' && 'seconds' in (d as object)
+        ? new Date((d as { seconds: number }).seconds * 1000)
+        : new Date(d as string);
     return !Number.isNaN(date.getTime()) && diaBr(date) === diaBr(new Date());
   }).length;
 
@@ -352,7 +403,6 @@ export default function PainelPedidos() {
 
   return (
     <div className="mx-auto max-w-6xl">
-
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -368,10 +418,15 @@ export default function PainelPedidos() {
         <div className="border mb-5 flex items-center gap-3 rounded-xl border-clay-l/30 bg-clay-l/10 px-4 py-3.5">
           <IconAlert size={18} className="shrink-0 text-clay" />
           <p className="flex-1 text-[15px] text-ink">
-            <strong>{needActionCount} pedido{needActionCount > 1 ? 's' : ''} pago{needActionCount > 1 ? 's' : ''}</strong> esperando você separar.
+            <strong>
+              {needActionCount} pedido{needActionCount > 1 ? 's' : ''} pago{needActionCount > 1 ? 's' : ''}
+            </strong>{' '}
+            esperando você separar.
           </p>
-          <button onClick={() => setFilter('enviar')}
-            className="min-h-11 shrink-0 rounded-full bg-clay px-4 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay-d active:scale-[0.96] sm:text-[14px]">
+          <button
+            onClick={() => setFilter('enviar')}
+            className="min-h-11 shrink-0 rounded-full bg-clay px-4 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay-d active:scale-[0.96] sm:text-[14px]"
+          >
             Ver quais
           </button>
         </div>
@@ -385,12 +440,21 @@ export default function PainelPedidos() {
           {FILTERS.map(f => {
             // Contagem exata só dos que pedem ação (carregados inteiros);
             // o histórico é paginado, então ali não mostra número.
-            const count = f.id === 'enviar' ? active.filter(o => PARA_ENVIAR.includes(o.status)).length
-              : ACTIVE_STATUSES.includes(f.id) ? active.filter(o => o.status === f.id).length : null;
+            const count =
+              f.id === 'enviar'
+                ? active.filter(o => PARA_ENVIAR.includes(o.status)).length
+                : ACTIVE_STATUSES.includes(f.id)
+                  ? active.filter(o => o.status === f.id).length
+                  : null;
             if (count === 0 && filter !== f.id) return null;
             return (
-              <button key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
-                className={`border flex min-h-11 shrink-0 items-center gap-1.5 px-3.5 py-2 text-[15px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] sm:text-[14px] ${ filter === f.id ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm' } rounded-full`}>
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                aria-pressed={filter === f.id}
+                className={`border flex min-h-11 shrink-0 items-center gap-1.5 px-3.5 py-2 text-[15px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] sm:text-[14px] ${filter === f.id ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist text-mid hover:bg-warm'} rounded-full`}
+              >
                 {f.Icon && <f.Icon size={14} className="shrink-0" />}
                 {f.label}
                 {count !== null && <span className="tabular-nums text-[15px] font-bold sm:text-[13px]">{count}</span>}
@@ -401,8 +465,18 @@ export default function PainelPedidos() {
 
         {/* Busca */}
         <div className="relative">
-          <svg aria-hidden="true" className="absolute top-1/2 left-3 -translate-y-1/2 text-faint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+          <svg
+            aria-hidden="true"
+            className="absolute top-1/2 left-3 -translate-y-1/2 text-faint"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="M21 21l-4.35-4.35" />
           </svg>
           {/* type=search: o teclado do celular troca o Enter por "Buscar"; o X
               nativo some (o do navegador é minúsculo) e entra um de 44px. */}
@@ -411,7 +485,12 @@ export default function PainelPedidos() {
             type="search"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Escape' && search) { e.preventDefault(); setSearch(''); } }}
+            onKeyDown={e => {
+              if (e.key === 'Escape' && search) {
+                e.preventDefault();
+                setSearch('');
+              }
+            }}
             placeholder="Nome do cliente ou nº do pedido"
             aria-label="Buscar pedidos"
             enterKeyHint="search"
@@ -422,8 +501,15 @@ export default function PainelPedidos() {
           />
           {!search && <DicaAtalho className="right-3.5" />}
           {search && (
-            <button type="button" onClick={() => { setSearch(''); searchRef.current?.focus(); }} aria-label="Limpar busca"
-              className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-faint transition-colors hover:text-ink">
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                searchRef.current?.focus();
+              }}
+              aria-label="Limpar busca"
+              className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-faint transition-colors hover:text-ink"
+            >
               <IconX size={14} />
             </button>
           )}
@@ -431,8 +517,10 @@ export default function PainelPedidos() {
       </div>
 
       {/* Lista */}
-      <div aria-busy={stale || undefined}
-        className={`border border-mist divide-y divide-mist overflow-hidden rounded-xl transition-opacity duration-150 ${stale ? 'opacity-55' : ''}`}>
+      <div
+        aria-busy={stale || undefined}
+        className={`border border-mist divide-y divide-mist overflow-hidden rounded-xl transition-opacity duration-150 ${stale ? 'opacity-55' : ''}`}
+      >
         {linhas.length === 0 ? (
           <div className="px-6 py-16 text-center">
             <IconSearch size={32} className="mx-auto mb-3 text-mist" />
@@ -440,130 +528,219 @@ export default function PainelPedidos() {
               {search ? `Nenhum pedido encontrado para "${search}".` : 'Nenhum pedido nessa categoria.'}
             </p>
             {search ? (
-              <button type="button" onClick={() => setSearch('')}
-                className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]">
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
+              >
                 Limpar busca
               </button>
-            ) : filter !== 'todos' && (
-              <button type="button" onClick={() => setFilter('todos')}
-                className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]">
-                Ver todos os pedidos
-              </button>
-            )}
-          </div>
-        ) : linhas.map(({ order, sai }) => (
-          // Linha inteira clicável (link "esticado" por cima); botões de ação
-          // ficam acima dele com z-index. Saindo: fora do toque e do leitor.
-          <div key={order.id} inert={sai || undefined} aria-hidden={sai || undefined}
-            ref={sai ? el => animarSaida(el, order.id) : undefined}
-            className="bg-white relative px-5 py-4 transition-colors hover:bg-paper active:bg-warm dark:bg-warm [&_button]:relative [&_button]:z-[1]">
-
-            {/* Linha principal */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                {/* Cliente + valor (valor fixo no canto, fora da linha que quebra) */}
-                <div className="flex items-start gap-3">
-                  {(() => {
-                    const name = (order as Order & { customerName?: string }).customerName || customers[order.userId]?.name;
-                    return name ? <p className="min-w-0 text-[16px] font-semibold break-words text-ink">{name}</p> : null;
-                  })()}
-                  <span className="tabular-nums ml-auto shrink-0 text-[16px] font-bold text-ink">
-                    {formatCurrency(order.totalCents)}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`${BADGE[order.status] ?? 'badge'}`}>
-                    {STATUS_LABEL[order.status] ?? order.status}
-                  </span>
-                  {order.cancelRequest && order.status !== 'cancelled' && (
-                    <span className="badge-cancelled">Quer desistir</span>
-                  )}
-                  <span className="rounded-md bg-warm px-1.5 py-0.5 font-mono text-[13px] text-faint sm:text-[12px]">
-                    #{order.id.slice(-8).toUpperCase()}
-                  </span>
-                </div>
-                {/* Detalhes */}
-                {/* Uma frase só, separada por pontos: em três "colunas" soltas
-                    a data, o pagamento e a cidade se misturavam ao quebrar a linha. */}
-                <p className="text-[15px] text-mid sm:text-[14px]">
-                  {[formatQuando(order.createdAt), paymentLabel(order), carrierLabel(order.delivery?.carrier),
-                    order.address?.city ? `${order.address.city}, ${order.address.state}` : ''].filter(Boolean).join(' · ')}
-                </p>
-                {/* Itens */}
-                {order.items?.length > 0 && (
-                  <p className="text-[15px] text-ink/80 sm:text-[14px]">
-                    {order.items.map(i => `${i.quantity}x ${i.productName ?? i.productId}`).join(' · ')}
-                  </p>
-                )}
-              </div>
-
-              <Link href={`/painel/pedidos/${order.id}`}
-                aria-label={`Ver pedido #${order.id.slice(-8).toUpperCase()}`}
-                className="flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full text-faint transition-colors after:absolute after:inset-0 after:content-[''] hover:bg-warm hover:text-ink">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-              </Link>
-            </div>
-
-            {/* CTA pago: texto em cima, botão largo embaixo (no celular não espreme). */}
-            {order.status === 'paid' && (
-              <div className="border mt-3 flex flex-col gap-2.5 rounded-xl border-clay-l/20 bg-clay-l/5 p-3 sm:flex-row sm:items-center">
-                <p className="flex-1 text-[15px] text-ink sm:text-[14px]"><strong>Próximo passo:</strong> pegue as peças e toque no botão quando começar.</p>
-                <button onClick={() => markPreparing(order.id)} disabled={updating === order.id} aria-busy={updating === order.id || undefined}
-                  className="min-h-12 shrink-0 rounded-full bg-clay px-5 text-[15px] font-bold text-paper transition-[background-color,transform] hover:bg-clay-d active:scale-[0.97] disabled:opacity-50">
-                  <BusyLabel busy={updating === order.id} idle="Comecei a separar" busyText="Atualizando…" spinner="none" />
+            ) : (
+              filter !== 'todos' && (
+                <button
+                  type="button"
+                  onClick={() => setFilter('todos')}
+                  className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:text-[13px]"
+                >
+                  Ver todos os pedidos
                 </button>
-              </div>
+              )
             )}
-
-            {/* CTA separando */}
-            {order.status === 'preparing' && (() => {
-              const correios = order.delivery?.carrier === 'correios_pac' || order.delivery?.carrier === 'correios_sedex';
-              const etiqueta = (order.delivery as { prePostagem?: { codigoObjeto: string; coleta: boolean } } | undefined)?.prePostagem;
-              return (
-              <div className="border mt-3 flex flex-col gap-2.5 rounded-xl border-ink/10 bg-ink/5 p-3 sm:flex-row sm:items-center">
-                <div className="flex-1">
-                  <p className="text-[15px] font-semibold text-ink sm:text-[14px]">Próximo passo</p>
-                  <p className="text-[15px] text-mid sm:text-[14px]">
-                    {etiqueta
-                      ? <>Etiqueta <span className="font-mono">{etiqueta.codigoObjeto}</span>. {etiqueta.coleta ? 'Quando os Correios coletarem, o pedido muda sozinho.' : 'Quando postar na agência, o pedido muda sozinho.'}</>
-                      : correios ? 'Falta gerar a etiqueta dos Correios.'
-                      : order.delivery?.carrier === 'pickup' ? 'Quando o cliente buscar, toque em Cliente retirou.'
-                      : order.delivery?.carrier === 'uber_direct' ? 'Embalou? Chame o motoboy.'
-                      : 'Quando postar, informe o código de rastreio.'}
-                  </p>
-                </div>
-                {order.delivery?.carrier === 'uber_direct' || order.delivery?.carrier === 'pickup' ? (
-                  <button onClick={() => dispatch(order.id)} disabled={dispatching === order.id} aria-busy={dispatching === order.id || undefined}
-                    className="min-h-12 shrink-0 rounded-full bg-ink px-5 text-[15px] font-bold text-paper transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
-                    <BusyLabel busy={dispatching === order.id} idle={order.delivery?.carrier === 'pickup' ? 'Cliente retirou' : 'Chamar motoboy'} busyText="Enviando…" spinner="none" />
-                  </button>
-                ) : (
-                  <Link href={`/painel/pedidos/${order.id}`}
-                    className="flex min-h-12 shrink-0 items-center justify-center rounded-full bg-ink px-5 text-[15px] font-bold text-paper transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97]">
-                    {etiqueta ? 'Ver pedido' : correios ? 'Gerar etiqueta' : 'Informar rastreio'}
-                  </Link>
-                )}
-              </div>
-              );
-            })()}
           </div>
-        ))}
+        ) : (
+          linhas.map(({ order, sai }) => (
+            // Linha inteira clicável (link "esticado" por cima); botões de ação
+            // ficam acima dele com z-index. Saindo: fora do toque e do leitor.
+            <div
+              key={order.id}
+              inert={sai || undefined}
+              aria-hidden={sai || undefined}
+              ref={sai ? el => animarSaida(el, order.id) : undefined}
+              className="bg-white relative px-5 py-4 transition-colors hover:bg-paper active:bg-warm dark:bg-warm [&_button]:relative [&_button]:z-[1]"
+            >
+              {/* Linha principal */}
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  {/* Cliente + valor (valor fixo no canto, fora da linha que quebra) */}
+                  <div className="flex items-start gap-3">
+                    {(() => {
+                      const name =
+                        (order as Order & { customerName?: string }).customerName || customers[order.userId]?.name;
+                      return name ? (
+                        <p className="min-w-0 text-[16px] font-semibold break-words text-ink">{name}</p>
+                      ) : null;
+                    })()}
+                    <span className="tabular-nums ml-auto shrink-0 text-[16px] font-bold text-ink">
+                      {formatCurrency(order.totalCents)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`${BADGE[order.status] ?? 'badge'}`}>
+                      {STATUS_LABEL[order.status] ?? order.status}
+                    </span>
+                    {order.cancelRequest && order.status !== 'cancelled' && (
+                      <span className="badge-cancelled">Quer desistir</span>
+                    )}
+                    <span className="rounded-md bg-warm px-1.5 py-0.5 font-mono text-[13px] text-faint sm:text-[12px]">
+                      #{order.id.slice(-8).toUpperCase()}
+                    </span>
+                  </div>
+                  {/* Detalhes */}
+                  {/* Uma frase só, separada por pontos: em três "colunas" soltas
+                    a data, o pagamento e a cidade se misturavam ao quebrar a linha. */}
+                  <p className="text-[15px] text-mid sm:text-[14px]">
+                    {[
+                      formatQuando(order.createdAt),
+                      paymentLabel(order),
+                      carrierLabel(order.delivery?.carrier),
+                      order.address?.city ? `${order.address.city}, ${order.address.state}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  {/* Itens */}
+                  {order.items?.length > 0 && (
+                    <p className="text-[15px] text-ink/80 sm:text-[14px]">
+                      {order.items.map(i => `${i.quantity}x ${i.productName ?? i.productId}`).join(' · ')}
+                    </p>
+                  )}
+                </div>
+
+                <Link
+                  href={`/painel/pedidos/${order.id}`}
+                  aria-label={`Ver pedido #${order.id.slice(-8).toUpperCase()}`}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full text-faint transition-colors after:absolute after:inset-0 after:content-[''] hover:bg-warm hover:text-ink"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 18l6-6-6-6" />
+                  </svg>
+                </Link>
+              </div>
+
+              {/* CTA pago: texto em cima, botão largo embaixo (no celular não espreme). */}
+              {order.status === 'paid' && (
+                <div className="border mt-3 flex flex-col gap-2.5 rounded-xl border-clay-l/20 bg-clay-l/5 p-3 sm:flex-row sm:items-center">
+                  <p className="flex-1 text-[15px] text-ink sm:text-[14px]">
+                    <strong>Próximo passo:</strong> pegue as peças e toque no botão quando começar.
+                  </p>
+                  <button
+                    onClick={() => markPreparing(order.id)}
+                    disabled={updating === order.id}
+                    aria-busy={updating === order.id || undefined}
+                    className="min-h-12 shrink-0 rounded-full bg-clay px-5 text-[15px] font-bold text-paper transition-[background-color,transform] hover:bg-clay-d active:scale-[0.97] disabled:opacity-50"
+                  >
+                    <BusyLabel
+                      busy={updating === order.id}
+                      idle="Comecei a separar"
+                      busyText="Atualizando…"
+                      spinner="none"
+                    />
+                  </button>
+                </div>
+              )}
+
+              {/* CTA separando */}
+              {order.status === 'preparing' &&
+                (() => {
+                  const correios =
+                    order.delivery?.carrier === 'correios_pac' || order.delivery?.carrier === 'correios_sedex';
+                  const etiqueta = (
+                    order.delivery as { prePostagem?: { codigoObjeto: string; coleta: boolean } } | undefined
+                  )?.prePostagem;
+                  return (
+                    <div className="border mt-3 flex flex-col gap-2.5 rounded-xl border-ink/10 bg-ink/5 p-3 sm:flex-row sm:items-center">
+                      <div className="flex-1">
+                        <p className="text-[15px] font-semibold text-ink sm:text-[14px]">Próximo passo</p>
+                        <p className="text-[15px] text-mid sm:text-[14px]">
+                          {etiqueta ? (
+                            <>
+                              Etiqueta <span className="font-mono">{etiqueta.codigoObjeto}</span>.{' '}
+                              {etiqueta.coleta
+                                ? 'Quando os Correios coletarem, o pedido muda sozinho.'
+                                : 'Quando postar na agência, o pedido muda sozinho.'}
+                            </>
+                          ) : correios ? (
+                            'Falta gerar a etiqueta dos Correios.'
+                          ) : order.delivery?.carrier === 'pickup' ? (
+                            'Quando o cliente buscar, toque em Cliente retirou.'
+                          ) : order.delivery?.carrier === 'uber_direct' ? (
+                            'Embalou? Chame o motoboy.'
+                          ) : (
+                            'Quando postar, informe o código de rastreio.'
+                          )}
+                        </p>
+                      </div>
+                      {order.delivery?.carrier === 'uber_direct' || order.delivery?.carrier === 'pickup' ? (
+                        <button
+                          onClick={() => dispatch(order.id)}
+                          disabled={dispatching === order.id}
+                          aria-busy={dispatching === order.id || undefined}
+                          className="min-h-12 shrink-0 rounded-full bg-ink px-5 text-[15px] font-bold text-paper transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50"
+                        >
+                          <BusyLabel
+                            busy={dispatching === order.id}
+                            idle={order.delivery?.carrier === 'pickup' ? 'Cliente retirou' : 'Chamar motoboy'}
+                            busyText="Enviando…"
+                            spinner="none"
+                          />
+                        </button>
+                      ) : (
+                        <Link
+                          href={`/painel/pedidos/${order.id}`}
+                          className="flex min-h-12 shrink-0 items-center justify-center rounded-full bg-ink px-5 text-[15px] font-bold text-paper transition-[background-color,transform] hover:bg-ink/80 active:scale-[0.97]"
+                        >
+                          {etiqueta ? 'Ver pedido' : correios ? 'Gerar etiqueta' : 'Informar rastreio'}
+                        </Link>
+                      )}
+                    </div>
+                  );
+                })()}
+            </div>
+          ))
+        )}
       </div>
 
       {hasMore && !search.trim() && (
         <button
           type="button"
-          onClick={() => { setLoadingMore(true); setPageSize(n => n + PAGE); }}
+          onClick={() => {
+            setLoadingMore(true);
+            setPageSize(n => n + PAGE);
+          }}
           disabled={loadingMore}
           className="border border-mist bg-paper mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.99] disabled:opacity-60 sm:text-[14px]"
         >
-          {loadingMore ? <><span className="spinner-dark" />Carregando…</> : 'Carregar mais pedidos'}
+          {loadingMore ? (
+            <>
+              <span className="spinner-dark" />
+              Carregando…
+            </>
+          ) : (
+            'Carregar mais pedidos'
+          )}
         </button>
       )}
       {hasMore && search.trim() && (
         <p className="mt-3 text-center text-[13px] text-faint sm:text-[12px]">
           A busca olha os pedidos já carregados.{' '}
-          <button type="button" onClick={() => { setLoadingMore(true); setPageSize(n => n + PAGE); }} className="font-semibold text-clay underline underline-offset-2">
+          <button
+            type="button"
+            onClick={() => {
+              setLoadingMore(true);
+              setPageSize(n => n + PAGE);
+            }}
+            className="font-semibold text-clay underline underline-offset-2"
+          >
             Carregar mais
           </button>
         </p>
@@ -575,14 +752,22 @@ export default function PainelPedidos() {
           <p className="text-[15px] text-mid sm:text-[14px]">
             {cancelledCount} pedido{cancelledCount > 1 ? 's' : ''} cancelado{cancelledCount > 1 ? 's' : ''} na lista.
           </p>
-          <button onClick={handleDeleteCancelled}
-            className="border min-h-11 rounded-full border-red-200 px-4 text-[15px] font-semibold text-red-700 transition-colors hover:bg-red-50 sm:text-[14px] dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10">
+          <button
+            onClick={handleDeleteCancelled}
+            className="border min-h-11 rounded-full border-red-200 px-4 text-[15px] font-semibold text-red-700 transition-colors hover:bg-red-50 sm:text-[14px] dark:border-red-500/40 dark:text-red-300 dark:hover:bg-red-500/10"
+          >
             Apagar cancelados antigos
           </button>
         </div>
       )}
 
-      <Toast open={!!aviso} duration={4000} onTimeout={() => setAviso(null)} resetKey={aviso} className="above-panel-tabbar-toast fixed right-4 left-4 z-50 sm:right-6 sm:left-auto sm:w-auto">
+      <Toast
+        open={!!aviso}
+        duration={4000}
+        onTimeout={() => setAviso(null)}
+        resetKey={aviso}
+        className="above-panel-tabbar-toast fixed right-4 left-4 z-50 sm:right-6 sm:left-auto sm:w-auto"
+      >
         {aviso && (
           <div className="flex items-center gap-3 rounded-lg bg-ink px-5 py-3.5 text-[15px] font-semibold text-paper shadow-lg">
             <IconCheck size={16} className="shrink-0" />

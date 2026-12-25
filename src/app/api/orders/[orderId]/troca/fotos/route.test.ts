@@ -6,7 +6,13 @@ vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests
 vi.mock('@/lib/firebase/admin', async () => ({
   ...(await import('@/app/api/__tests__/fakeFirestore')).adminModule,
   adminStorage: {
-    bucket: () => ({ file: (path: string) => ({ save: async (buf: Buffer, opts: unknown) => { saved.push({ path, bytes: buf.length, opts }); } }) }),
+    bucket: () => ({
+      file: (path: string) => ({
+        save: async (buf: Buffer, opts: unknown) => {
+          saved.push({ path, bytes: buf.length, opts });
+        },
+      }),
+    }),
   },
 }));
 let permitido = true;
@@ -21,7 +27,11 @@ const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 function enviar(body: Uint8Array | string, { orderId = 'o1', n = '0', token = 'cliente' as string | null } = {}) {
   const headers: Record<string, string> = { 'Content-Type': 'image/jpeg', 'x-forwarded-for': '203.0.113.7' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const req = new NextRequest(`https://mikma.com.br/api/orders/${orderId}/troca/fotos?n=${n}`, { method: 'POST', headers, body: body as BodyInit });
+  const req = new NextRequest(`https://mikma.com.br/api/orders/${orderId}/troca/fotos?n=${n}`, {
+    method: 'POST',
+    headers,
+    body: body as BodyInit,
+  });
   return POST(req, { params: Promise.resolve({ orderId }) });
 }
 
@@ -31,8 +41,18 @@ describe('POST /api/orders/[orderId]/troca/fotos', () => {
     saved.length = 0;
     permitido = true;
     rateLimit.mockClear();
-    seed('orders/o1', { userId: 'cliente1', status: 'delivered', delivery: { carrier: 'correios_pac', deliveredAt: new Date().toISOString() }, createdAt: new Date().toISOString() });
-    seed('orders/velho', { userId: 'cliente1', status: 'delivered', delivery: { carrier: 'correios_pac', deliveredAt: '2020-01-01T12:00:00.000Z' }, createdAt: '2020-01-01T12:00:00.000Z' });
+    seed('orders/o1', {
+      userId: 'cliente1',
+      status: 'delivered',
+      delivery: { carrier: 'correios_pac', deliveredAt: new Date().toISOString() },
+      createdAt: new Date().toISOString(),
+    });
+    seed('orders/velho', {
+      userId: 'cliente1',
+      status: 'delivered',
+      delivery: { carrier: 'correios_pac', deliveredAt: '2020-01-01T12:00:00.000Z' },
+      createdAt: '2020-01-01T12:00:00.000Z',
+    });
   });
 
   it('dono do pedido no prazo: grava em returns/{uid}/ e devolve o caminho que a troca aceita', async () => {

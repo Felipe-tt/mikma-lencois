@@ -33,7 +33,7 @@ export async function openPayment(
   limits: { name: 'pix' | 'checkout'; perIpPerHour: number; perUserPerHour: number },
 ): Promise<NextResponse | PaymentCaller> {
   const ipKey = `${limits.name}:ip:${ip}`;
-  if (!await rateLimit(ipKey, limits.perIpPerHour, 60 * 60 * 1000)) {
+  if (!(await rateLimit(ipKey, limits.perIpPerHour, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(ipKey));
   }
 
@@ -57,7 +57,7 @@ export async function openPayment(
   if (untrusted) return untrusted;
 
   const uidKey = `${limits.name}:uid:${uid}`;
-  if (!await rateLimit(uidKey, limits.perUserPerHour, 60 * 60 * 1000)) {
+  if (!(await rateLimit(uidKey, limits.perUserPerHour, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(uidKey));
   }
 

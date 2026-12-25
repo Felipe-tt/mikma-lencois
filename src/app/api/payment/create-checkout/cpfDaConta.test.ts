@@ -35,6 +35,10 @@ describe('pagadorDaConta', () => {
   });
 
   it.each([{ phone: '' }, { phone: '123' }, { name: '', displayName: '' }])('cadastro incompleto (%o): 400', falta => {
-    expect(pagadorDaConta({ ...perfil, ...falta }, '52998224725')).toMatchObject({ ok: false, status: 400, code: 'PROFILE_INCOMPLETE' });
+    expect(pagadorDaConta({ ...perfil, ...falta }, '52998224725')).toMatchObject({
+      ok: false,
+      status: 400,
+      code: 'PROFILE_INCOMPLETE',
+    });
   });
 });

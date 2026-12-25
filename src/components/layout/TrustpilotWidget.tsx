@@ -8,7 +8,9 @@ const REVIEW_COLLECTOR = '56278e9abfbbba0bdcd568bc';
 const SCRIPT = 'https://widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js';
 
 declare global {
-  interface Window { Trustpilot?: { loadFromElement: (el: HTMLElement, force?: boolean) => void } }
+  interface Window {
+    Trustpilot?: { loadFromElement: (el: HTMLElement, force?: boolean) => void };
+  }
 }
 
 /**
@@ -23,16 +25,22 @@ export function TrustpilotWidget() {
     const el = ref.current;
     if (!el) return;
     const load = () => window.Trustpilot?.loadFromElement(el, true);
-    const io = new IntersectionObserver(entries => {
-      if (!entries.some(e => e.isIntersecting)) return;
-      io.disconnect();
-      if (window.Trustpilot) { load(); return; }
-      const s = document.createElement('script');
-      s.src = SCRIPT;
-      s.async = true;
-      s.onload = load;
-      document.head.appendChild(s);
-    }, { rootMargin: '400px' });
+    const io = new IntersectionObserver(
+      entries => {
+        if (!entries.some(e => e.isIntersecting)) return;
+        io.disconnect();
+        if (window.Trustpilot) {
+          load();
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = SCRIPT;
+        s.async = true;
+        s.onload = load;
+        document.head.appendChild(s);
+      },
+      { rootMargin: '400px' },
+    );
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -50,7 +58,12 @@ export function TrustpilotWidget() {
       data-style-width="100%"
       data-theme="dark"
     >
-      <a href="https://br.trustpilot.com/review/mikma.com.br" target="_blank" rel="noopener noreferrer" className="relative text-[13px] text-paper/70 underline underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-paper">
+      <a
+        href="https://br.trustpilot.com/review/mikma.com.br"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="relative text-[13px] text-paper/70 underline underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-paper"
+      >
         Avalie a Mikma no Trustpilot
       </a>
     </div>

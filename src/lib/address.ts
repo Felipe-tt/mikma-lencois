@@ -1,6 +1,14 @@
 import type { Address } from '@/types';
 
-export const EMPTY_ADDRESS: Address = { cep: '', street: '', number: '', complement: '', neighborhood: '', city: '', state: '' };
+export const EMPTY_ADDRESS: Address = {
+  cep: '',
+  street: '',
+  number: '',
+  complement: '',
+  neighborhood: '',
+  city: '',
+  state: '',
+};
 
 /**
  * Endereço salvo no perfil, sempre no formato atual. Contas antigas podem
@@ -13,8 +21,13 @@ export function toAddress(raw: unknown): Address | null {
   const r = raw as Record<string, unknown>;
   const str = (k: keyof Address) => (typeof r[k] === 'string' ? (r[k] as string) : '');
   const a: Address = {
-    cep: str('cep'), street: str('street'), number: str('number'), complement: str('complement'),
-    neighborhood: str('neighborhood'), city: str('city'), state: str('state'),
+    cep: str('cep'),
+    street: str('street'),
+    number: str('number'),
+    complement: str('complement'),
+    neighborhood: str('neighborhood'),
+    city: str('city'),
+    state: str('state'),
   };
   return Object.values(a).some(v => v.trim()) ? a : null;
 }

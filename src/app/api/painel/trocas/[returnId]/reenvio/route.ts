@@ -48,8 +48,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     if (!snap.exists) return { error: 'Troca não encontrada', status: 404 } as const;
     const t = { id: snap.id, ...snap.data() } as Troca;
     const jaCriado = t.reenvioOrderId;
-    if (jaCriado) return { existe: jaCriado, saldo: t.saldoCents ?? 0, short: t.orderId.slice(-8).toUpperCase() } as const;
-    if (t.type !== 'troca' || !t.novos?.length || !t.freteNovo) return { error: 'Esta troca não tem peça nova escolhida.', status: 400 } as const;
+    if (jaCriado)
+      return { existe: jaCriado, saldo: t.saldoCents ?? 0, short: t.orderId.slice(-8).toUpperCase() } as const;
+    if (t.type !== 'troca' || !t.novos?.length || !t.freteNovo)
+      return { error: 'Esta troca não tem peça nova escolhida.', status: 400 } as const;
     if (t.status !== 'aprovada') return { error: 'Aprove a troca antes.', status: 409 } as const;
     const original = (await tx.get(adminDb.collection('orders').doc(t.orderId))).data() as Order | undefined;
     if (!original) return { error: 'Pedido original não encontrado', status: 404 } as const;
@@ -60,12 +62,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     const invSnaps = invRefs.length ? await tx.getAll(...invRefs) : [];
     for (let i = 0; i < lines.length; i++) {
       const inv = invSnaps[i].data();
-      if (inv && ((inv.quantity ?? 0) - (inv.reserved ?? 0)) < lines[i].quantity) {
-        return { error: `Sem estoque da peça nova (${items.find(it => it.sku === lines[i].sku)?.productName ?? lines[i].sku}). Combine outra peça com o cliente.`, status: 409 } as const;
+      if (inv && (inv.quantity ?? 0) - (inv.reserved ?? 0) < lines[i].quantity) {
+        return {
+          error: `Sem estoque da peça nova (${items.find(it => it.sku === lines[i].sku)?.productName ?? lines[i].sku}). Combine outra peça com o cliente.`,
+          status: 409,
+        } as const;
       }
     }
     lines.forEach((l, i) => {
-      if (invSnaps[i].exists) tx.update(invRefs[i], { reserved: FieldValue.increment(l.quantity), updatedAt: FieldValue.serverTimestamp() });
+      if (invSnaps[i].exists)
+        tx.update(invRefs[i], { reserved: FieldValue.increment(l.quantity), updatedAt: FieldValue.serverTimestamp() });
     });
 
     const productsCents = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
@@ -76,8 +82,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
     const short = t.orderId.slice(-8).toUpperCase();
     // Quanto das peças devolvidas o cliente pagou de verdade: numa troca
     // desta peça depois, conta como pago (lib/returns/reenvio.ts).
-    const devolvidosCents = (t.items ?? []).reduce((s, i) => s + (original.items?.find(b => b.sku === i.sku)?.unitPrice ?? 0) * i.quantity, 0);
-    const creditoPagoCents = creditoPagoDaTroca(original as Parameters<typeof creditoPagoDaTroca>[0], devolvidosCents, saldo);
+    const devolvidosCents = (t.items ?? []).reduce(
+      (s, i) => s + (original.items?.find(b => b.sku === i.sku)?.unitPrice ?? 0) * i.quantity,
+      0,
+    );
+    const creditoPagoCents = creditoPagoDaTroca(
+      original as Parameters<typeof creditoPagoDaTroca>[0],
+      devolvidosCents,
+      saldo,
+    );
     tx.set(orderRef, {
       userId: original.userId,
       customerName: original.customerName ?? '',
@@ -90,8 +103,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
       // As peças devolvidas pagam a peça nova: entram como desconto.
       discountCents: productsCents + freteCents - totalCents,
       totalCents,
-      payment: { method: 'pix', abacateSandbox: !!(original.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox },
-      delivery: { carrier: f.carrier, label: f.label, priceCents: freteCents, estimatedDays: f.estimatedDays, uberSandbox: f.uberSandbox },
+      payment: {
+        method: 'pix',
+        abacateSandbox: !!(original.payment as { abacateSandbox?: boolean } | undefined)?.abacateSandbox,
+      },
+      delivery: {
+        carrier: f.carrier,
+        label: f.label,
+        priceCents: freteCents,
+        estimatedDays: f.estimatedDays,
+        uberSandbox: f.uberSandbox,
+      },
       selectedShipping: { carrier: f.carrier, label: f.label, priceCents: freteCents, estimatedDays: f.estimatedDays },
       troca: { returnId, origemOrderId: t.orderId, aguardandoPecas: true, creditoPagoCents },
       timeline: [{ status: 'created', at: now, note: `Peça nova da troca do pedido #${short}` }],
@@ -113,7 +135,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   // ele ficava aguardando pagamento e o cron cancelava em 48 h. Pedido já
   // pago não muda (confirmOrderPaid ignora quem não está aguardando).
   if (r.saldo <= 0) {
-    await confirmOrderPaid(id, `troca-${returnId}`, `Troca do pedido #${r.short}: nada a pagar`, { uid: who.uid, note: 'Troca sem valor a pagar' });
+    await confirmOrderPaid(id, `troca-${returnId}`, `Troca do pedido #${r.short}: nada a pagar`, {
+      uid: who.uid,
+      note: 'Troca sem valor a pagar',
+    });
   }
   return NextResponse.json({ orderId: id, aPagarCents: Math.max(0, r.saldo) });
 }
@@ -125,13 +150,21 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ re
   if (who instanceof NextResponse) return who;
   const t = (await adminDb.collection('returns').doc(returnId).get()).data() as Troca | undefined;
   if (!t?.reenvioOrderId) return NextResponse.json({ ok: true, nada: true });
-  if (t.status !== 'concluida') return NextResponse.json({ error: 'Conclua a troca (peças conferidas) antes de liberar o envio.' }, { status: 409 });
+  if (t.status !== 'concluida')
+    return NextResponse.json(
+      { error: 'Conclua a troca (peças conferidas) antes de liberar o envio.' },
+      { status: 409 },
+    );
   const ref = adminDb.collection('orders').doc(t.reenvioOrderId);
   const b = adminDb.batch();
   b.update(ref, {
     'troca.aguardandoPecas': false,
     updatedAt: FieldValue.serverTimestamp(),
-    ...timelineNoPedido(b, ref, { status: 'paid', at: new Date().toISOString(), note: 'Peças da troca conferidas: liberado para envio' }),
+    ...timelineNoPedido(b, ref, {
+      status: 'paid',
+      at: new Date().toISOString(),
+      note: 'Peças da troca conferidas: liberado para envio',
+    }),
   });
   await b.commit();
   return NextResponse.json({ ok: true, orderId: t.reenvioOrderId });

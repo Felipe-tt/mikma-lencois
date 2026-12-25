@@ -63,7 +63,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   if (result === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   if (result === 'ALREADY') return NextResponse.json({ error: 'O estorno já foi registrado.' }, { status: 409 });
-  if (result === 'NOTHING') return NextResponse.json({ error: 'Este pedido não tem valor a estornar.' }, { status: 400 });
+  if (result === 'NOTHING')
+    return NextResponse.json({ error: 'Este pedido não tem valor a estornar.' }, { status: 400 });
   // Cliente fica sabendo que o dinheiro voltou (o cancelamento só dizia "será devolvido").
   if (refunded) await notifyOrderRefunded(orderId, refunded, false);
   return NextResponse.json({ ok: true });

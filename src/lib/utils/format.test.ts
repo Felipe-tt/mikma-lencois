@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { diaBr, formatDate, formatDateTime, formatQuando, formatTs, inicioDoDiaBr, inicioDoMesBr, parseBrlToCents } from './format';
+import {
+  diaBr,
+  formatDate,
+  formatDateTime,
+  formatQuando,
+  formatTs,
+  inicioDoDiaBr,
+  inicioDoMesBr,
+  parseBrlToCents,
+} from './format';
 
 describe('datas no horário de Brasília', () => {
   // 01:30 UTC do dia 5 = 22:30 do dia 4 em Brasília.

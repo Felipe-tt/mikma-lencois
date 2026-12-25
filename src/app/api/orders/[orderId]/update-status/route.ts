@@ -4,10 +4,7 @@ import { updateStatusSchema } from './schema';
 import { advanceOrderStatus, StatusError } from '@/lib/orders/advanceStatus';
 import { invalidDocId, isDocId } from '@/lib/docId';
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ orderId: string }> }
-) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   if (!isDocId(orderId)) return invalidDocId();
 
@@ -23,7 +20,10 @@ export async function POST(
   const body = parsedBody.data;
 
   try {
-    const { next, emailError } = await advanceOrderStatus(orderId, { fromStatus: body.fromStatus, trackingCode: body.trackingCode });
+    const { next, emailError } = await advanceOrderStatus(orderId, {
+      fromStatus: body.fromStatus,
+      trackingCode: body.trackingCode,
+    });
     return NextResponse.json({ ok: true, newStatus: next, emailError });
   } catch (err) {
     if (err instanceof StatusError) return NextResponse.json({ error: err.message }, { status: err.status });

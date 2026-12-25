@@ -44,13 +44,30 @@ export interface ContabilState {
 
 /** Ano-mês e dia em Brasília (a virada do mês é a de lá, não a UTC). */
 export function brMonth(now: number): { month: string; day: number } {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' })
-    .formatToParts(new Date(now));
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(now));
   const get = (t: string) => parts.find(p => p.type === t)?.value ?? '';
   return { month: `${get('year')}-${get('month')}`, day: Number(get('day')) };
 }
 
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MESES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
 /** "2027-03" para "março de 2027". */
 export function monthLabel(month: string): string {
   const [y, m] = month.split('-');
@@ -64,7 +81,11 @@ export const hashToken = (t: string) => createHash('sha256').update(t).digest('h
  * (dia 5 ou 10 sem resposta) ou nada. Só para Simples (CRT 1), com e-mail
  * cadastrado e a partir do mês em que a nota passa a levar o IBS e a CBS.
  */
-export function contabilAction(state: ContabilState, config: Pick<NfeConfig, 'crt' | 'rtcInicio'>, now: number): 'enviar' | 'lembrar' | null {
+export function contabilAction(
+  state: ContabilState,
+  config: Pick<NfeConfig, 'crt' | 'rtcInicio'>,
+  now: number,
+): 'enviar' | 'lembrar' | null {
   if (config.crt !== 1 || !state.email) return null;
   const { month, day } = brMonth(now);
   if (month < config.rtcInicio.slice(0, 7)) return null;
@@ -105,7 +126,12 @@ export function normalizeRate(v: unknown): string | null {
   return n === null ? null : String(n).replace('.', ',');
 }
 
-function contabilEmail(month: string, url: string, expiresAt: number, lembrete: boolean): { subject: string; text: string; html: string } {
+function contabilEmail(
+  month: string,
+  url: string,
+  expiresAt: number,
+  lembrete: boolean,
+): { subject: string; text: string; html: string } {
   const mes = monthLabel(month);
   const ate = new Date(expiresAt).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
   const subject = `${lembrete ? 'Lembrete: ' : ''}alíquotas do IBS e da CBS de ${mes} (Mikma Lençóis)`;
@@ -113,14 +139,17 @@ function contabilEmail(month: string, url: string, expiresAt: number, lembrete: 
   const passo = 'É só abrir o link e digitar as duas. Leva um minuto e não precisa de cadastro.';
   const fim = `O link vale até ${ate} e pode ser usado de novo para corrigir. Qualquer dúvida, é só responder este e-mail.`;
   const text = `${intro}\n\n${passo}\n\n${url}\n\n${fim}`;
-  const html = emailLayout(`
+  const html = emailLayout(
+    `
     <div style="padding:32px 28px 8px;">
       ${emailParagraph(escapeHtml(intro))}
       ${emailParagraph(escapeHtml(passo))}
       ${emailCta('Informar as alíquotas', url)}
       ${emailParagraph(escapeHtml(fim), { muted: true })}
     </div>
-    ${emailSignature()}`, { preheader: `Alíquotas do IBS e da CBS de ${mes}` });
+    ${emailSignature()}`,
+    { preheader: `Alíquotas do IBS e da CBS de ${mes}` },
+  );
   return { subject, text, html };
 }
 
@@ -140,20 +169,34 @@ function claimFor(state: ContabilState, month: string, now: number, lembrete: bo
  * mês e a hora de antes, para o cron tentar de novo; o link do e-mail
  * anterior deixa de valer (o próximo leva um novo).
  */
-async function deliver(state: ContabilState, month: string, claim: ReturnType<typeof claimFor>, lembrete: boolean): Promise<void> {
+async function deliver(
+  state: ContabilState,
+  month: string,
+  claim: ReturnType<typeof claimFor>,
+  lembrete: boolean,
+): Promise<void> {
   const mail = contabilEmail(month, claim.link.url, claim.link.fields.tokenExpiresAt!, lembrete);
   try {
     await sendEmail({ to: state.email!, ...mail, from: 'contato' });
   } catch (err) {
     const prev = (v: unknown) => (v === undefined ? FieldValue.delete() : v);
-    await contabilDoc().set({ tokenMonth: prev(state.tokenMonth), sends: prev(state.sends), lastSentAt: prev(state.lastSentAt) }, { merge: true })
+    await contabilDoc()
+      .set(
+        { tokenMonth: prev(state.tokenMonth), sends: prev(state.sends), lastSentAt: prev(state.lastSentAt) },
+        { merge: true },
+      )
       .catch(e => console.error('[contabilidade] desfazer registro do envio', e));
     throw err;
   }
 }
 
 /** Manda o link (novo) para a contabilidade, registrando o envio antes. */
-export async function sendContabilLink(state: ContabilState, month: string, now: number, lembrete: boolean): Promise<void> {
+export async function sendContabilLink(
+  state: ContabilState,
+  month: string,
+  now: number,
+  lembrete: boolean,
+): Promise<void> {
   if (!state.email) throw new Error('Sem e-mail da contabilidade');
   const claim = claimFor(state, month, now, lembrete);
   await contabilDoc().set(claim.fields, { merge: true });
@@ -165,7 +208,13 @@ export async function warnAdminsLate(month: string): Promise<void> {
   const to = await adminEmails();
   const mes = monthLabel(month);
   const text = `A contabilidade ainda não informou as alíquotas do IBS e da CBS de ${mes}. As notas continuam saindo com as do mês anterior. Vale falar com ela; o link foi reenviado hoje.`;
-  await Promise.all(to.map(addr => sendEmail({ to: addr, subject: `Alíquotas do IBS e da CBS de ${mes} ainda não vieram`, text }).catch(err => console.error('[contabilidade] aviso admin', err))));
+  await Promise.all(
+    to.map(addr =>
+      sendEmail({ to: addr, subject: `Alíquotas do IBS e da CBS de ${mes} ainda não vieram`, text }).catch(err =>
+        console.error('[contabilidade] aviso admin', err),
+      ),
+    ),
+  );
 }
 
 /**
@@ -176,7 +225,7 @@ export async function warnAdminsLate(month: string): Promise<void> {
 export async function runContabil(config: NfeConfig, now = Date.now()): Promise<string> {
   const { month } = brMonth(now);
   const claimed = await adminDb.runTransaction(async tx => {
-    const state = (await tx.get(contabilDoc())).data() as ContabilState | undefined ?? {};
+    const state = ((await tx.get(contabilDoc())).data() as ContabilState | undefined) ?? {};
     const action = contabilAction(state, config, now);
     if (!action) return null;
     const claim = claimFor(state, month, now, action === 'lembrar');
@@ -195,7 +244,13 @@ export async function runContabil(config: NfeConfig, now = Date.now()): Promise<
  * Grava as alíquotas que a contabilidade digitou: vão para as settings (de
  * onde a nota lê) e para o histórico. Avisa os admins do que mudou.
  */
-export async function saveContabilRates(state: ContabilState, ibs: string, cbs: string, now: number, by: string): Promise<void> {
+export async function saveContabilRates(
+  state: ContabilState,
+  ibs: string,
+  cbs: string,
+  now: number,
+  by: string,
+): Promise<void> {
   const month = state.tokenMonth!;
   const store = adminDb.collection('settings').doc('store');
   const before = (await store.get()).data() ?? {};
@@ -208,7 +263,13 @@ export async function saveContabilRates(state: ContabilState, ibs: string, cbs: 
   const was = (v: unknown) => (typeof v === 'string' && v.trim() ? v : 'vazia');
   const text = `A contabilidade informou as alíquotas de ${mes}:\n\nIBS: ${ibs}% (antes ${was(before.nfePIBSSN)})\nCBS: ${cbs}% (antes ${was(before.nfePCBSSN)})\n\nAs próximas notas já saem com elas.`;
   const to = await adminEmails().catch(() => []);
-  await Promise.all(to.map(addr => sendEmail({ to: addr, subject: `Alíquotas do IBS e da CBS de ${mes} atualizadas`, text }).catch(err => console.error('[contabilidade] aviso admin', err))));
+  await Promise.all(
+    to.map(addr =>
+      sendEmail({ to: addr, subject: `Alíquotas do IBS e da CBS de ${mes} atualizadas`, text }).catch(err =>
+        console.error('[contabilidade] aviso admin', err),
+      ),
+    ),
+  );
 }
 
 /** Resumo para o painel (sem o hash do link). */

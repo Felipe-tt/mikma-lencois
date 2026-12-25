@@ -7,9 +7,7 @@ import { PackageIcon, PixIcon, TruckIcon } from '@/components/product/TrustIcons
 
 function EmptyTableHint({ label }: { label: string }) {
   return (
-    <p className="border border-dashed border-[#E4DED5] py-6 text-center text-[12px] text-faint italic">
-      {label}
-    </p>
+    <p className="border border-dashed border-[#E4DED5] py-6 text-center text-[12px] text-faint italic">{label}</p>
   );
 }
 
@@ -29,7 +27,9 @@ export function ProductTrustPreview({ s }: { s: StoreSettings }) {
       <div className="border-mist flex max-w-[420px] flex-col gap-2.5 border-t pt-5">
         {items.map(({ text, Icon }, i) => (
           <div key={i} className="flex items-center gap-3 text-[13px] text-mid">
-            <span className="shrink-0 text-clay/80"><Icon /></span>
+            <span className="shrink-0 text-clay/80">
+              <Icon />
+            </span>
             <span>{text}</span>
           </div>
         ))}

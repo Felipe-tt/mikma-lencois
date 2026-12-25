@@ -6,9 +6,15 @@ import { withStoreDefaults } from '@/lib/store-settings';
 
 const settings = withStoreDefaults({ pixDiscountThresholdCents: 180000, pixDiscountPct: 10 });
 const product = {
-  id: 'lencol-casal', name: 'Lençol com elástico', description: 'Malha', category: 'Lençóis',
-  url: 'https://mikma.com.br/produtos/lencol-casal', images: [], priceCents: 18990,
-  material: 'Malha', composition: '100% algodão',
+  id: 'lencol-casal',
+  name: 'Lençol com elástico',
+  description: 'Malha',
+  category: 'Lençóis',
+  url: 'https://mikma.com.br/produtos/lencol-casal',
+  images: [],
+  priceCents: 18990,
+  material: 'Malha',
+  composition: '100% algodão',
   variants: [{ sku: 'lencol-casal_v1', size: 'Casal', sizeKey: 'casal', color: 'Branco', inStock: true }],
 };
 
@@ -38,7 +44,13 @@ describe('preço enviado ao Google', () => {
   });
 
   it('JSON-LD: Offer.price igual ao da página e ao do feed', () => {
-    const offer = productOfferJsonLd({ url: product.url, priceCents: product.priceCents, cardFees: publicCardFees(settings), sellable: true, now: new Date('2026-12-17T12:00:00Z') });
+    const offer = productOfferJsonLd({
+      url: product.url,
+      priceCents: product.priceCents,
+      cardFees: publicCardFees(settings),
+      sellable: true,
+      now: new Date('2026-12-17T12:00:00Z'),
+    });
     expect(offer.price).toBe(shownBrl);
     expect(offer.priceValidUntil).toBe('2027-12-17');
   });

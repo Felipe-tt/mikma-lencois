@@ -18,7 +18,8 @@ const { POST, DELETE } = await import('./route');
 
 const ctx = { params: Promise.resolve({ orderId: 'pedido1' }) };
 const desistir = (token: string | null = 'cliente') => POST(apiReq('/api/orders/pedido1/desistir', { token }), ctx);
-const manter = (token: string | null = 'cliente') => DELETE(apiReq('/api/orders/pedido1/desistir', { method: 'DELETE', token }), ctx);
+const manter = (token: string | null = 'cliente') =>
+  DELETE(apiReq('/api/orders/pedido1/desistir', { method: 'DELETE', token }), ctx);
 const order = () => read('orders/pedido1') as Record<string, unknown>;
 
 describe('/api/orders/[orderId]/desistir', () => {

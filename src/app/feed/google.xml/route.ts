@@ -28,8 +28,16 @@ const photo = (id: string, i: number, src: string) =>
   `${SITE_URL}/feed/foto/${encodeURIComponent(id)}/${i}?v=${createHash('sha256').update(src).digest('hex').slice(0, 10)}`;
 
 /** A linha da tabela deste tamanho. Sem linha do tamanho certo, nada (melhor que medida errada). */
-function contentsLine(lines: PackageLine[], p: { category: string; fronhaCount?: number }, v: { size: string; sizeKey: string }): PackageLine | undefined {
-  const found = linesForProduct(lines, { category: p.category, sizes: [v.sizeKey, v.size].filter(Boolean), fronhaCount: p.fronhaCount });
+function contentsLine(
+  lines: PackageLine[],
+  p: { category: string; fronhaCount?: number },
+  v: { size: string; sizeKey: string },
+): PackageLine | undefined {
+  const found = linesForProduct(lines, {
+    category: p.category,
+    sizes: [v.sizeKey, v.size].filter(Boolean),
+    fronhaCount: p.fronhaCount,
+  });
   if (plain(p.category).startsWith('fronha')) return found[0];
   const wanted = new Set([plain(v.size), plain(v.sizeKey)].filter(Boolean));
   return found.find(l => wanted.has(plain(l.size)));
@@ -47,14 +55,31 @@ export async function GET() {
   const cardFees = publicCardFees(s);
   const items = products.flatMap(p => {
     const price = listedPriceCents(p.priceCents, cardFees);
-    const variants = p.variants.length > 0 ? p.variants : [{ sku: p.id, size: '', sizeKey: '', color: '', inStock: false }];
+    const variants =
+      p.variants.length > 0 ? p.variants : [{ sku: p.id, size: '', sizeKey: '', color: '', inStock: false }];
     return variants.map(v => {
-      const title = feedTitle({ name: p.name, category: p.category, size: v.size, color: v.color, material: p.material, composition: p.composition });
+      const title = feedTitle({
+        name: p.name,
+        category: p.category,
+        size: v.size,
+        color: v.color,
+        material: p.material,
+        composition: p.composition,
+      });
       const line = contentsLine(lines, p, v);
-      const description = feedDescription({ title, description: p.description, composition: p.composition, yarnCount: p.yarnCount, contents: line ? packageLineText(line) : undefined });
+      const description = feedDescription({
+        title,
+        description: p.description,
+        composition: p.composition,
+        yarnCount: p.yarnCount,
+        contents: line ? packageLineText(line) : undefined,
+      });
       // Compras pausadas no painel: o Google não mostra o que não dá para comprar agora.
       const inStock = v.inStock && !paused;
-      const extra = p.images.slice(1, 11).map((u, i) => `<g:additional_image_link>${escapeXml(photo(p.id, i + 1, u))}</g:additional_image_link>`).join('');
+      const extra = p.images
+        .slice(1, 11)
+        .map((u, i) => `<g:additional_image_link>${escapeXml(photo(p.id, i + 1, u))}</g:additional_image_link>`)
+        .join('');
       return `<item>
 <g:id>${escapeXml(v.sku)}</g:id>
 <g:item_group_id>${escapeXml(p.id)}</g:item_group_id>
@@ -83,5 +108,7 @@ ${v.size ? `<g:size>${escapeXml(v.size)}</g:size>` : ''}${v.color ? `<g:color>${
 ${items.join('\n')}
 </channel>
 </rss>`;
-  return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300, s-maxage=600' } });
+  return new Response(xml, {
+    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=300, s-maxage=600' },
+  });
 }

@@ -16,6 +16,9 @@ export async function GET(req: NextRequest) {
     // sendo criado) no corpo, para o log do workflow dizer o motivo.
     const e = err as { code?: unknown; message?: string };
     console.error('[review-reminders] falhou', err);
-    return NextResponse.json({ ok: false, code: String(e.code ?? ''), error: String(e.message ?? '').slice(0, 200) }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, code: String(e.code ?? ''), error: String(e.message ?? '').slice(0, 200) },
+      { status: 500 },
+    );
   }
 }

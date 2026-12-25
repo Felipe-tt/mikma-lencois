@@ -5,11 +5,23 @@ const AR = 'Authentication-Results';
 
 describe('senderAuthFrom', () => {
   it('DMARC pass: autenticado', () => {
-    expect(senderAuthFrom({ [AR]: 'mx.example; spf=pass smtp.mailfrom=gmail.com; dkim=pass header.d=gmail.com; dmarc=pass header.from=gmail.com' }, 'ana@gmail.com')).toBe('pass');
+    expect(
+      senderAuthFrom(
+        {
+          [AR]: 'mx.example; spf=pass smtp.mailfrom=gmail.com; dkim=pass header.d=gmail.com; dmarc=pass header.from=gmail.com',
+        },
+        'ana@gmail.com',
+      ),
+    ).toBe('pass');
   });
 
   it('DMARC fail: falha, mesmo com um "pass" forjado junto', () => {
-    expect(senderAuthFrom({ [AR]: ['x; dmarc=pass header.from=gmail.com', 'mx; spf=fail; dmarc=fail header.from=gmail.com'] }, 'ana@gmail.com')).toBe('fail');
+    expect(
+      senderAuthFrom(
+        { [AR]: ['x; dmarc=pass header.from=gmail.com', 'mx; spf=fail; dmarc=fail header.from=gmail.com'] },
+        'ana@gmail.com',
+      ),
+    ).toBe('fail');
   });
 
   it('DKIM pass de outro domínio não autentica o From', () => {
@@ -17,11 +29,15 @@ describe('senderAuthFrom', () => {
   });
 
   it('DKIM pass alinhado (subdomínio, .com.br) autentica', () => {
-    expect(senderAuthFrom({ 'authentication-results': 'mx; dkim=pass header.d=mail.loja.com.br' }, 'ana@loja.com.br')).toBe('pass');
+    expect(
+      senderAuthFrom({ 'authentication-results': 'mx; dkim=pass header.d=mail.loja.com.br' }, 'ana@loja.com.br'),
+    ).toBe('pass');
   });
 
   it('Received-SPF fail sem DKIM: falha', () => {
-    expect(senderAuthFrom({ 'Received-SPF': 'Fail (mx: domain does not designate 1.2.3.4)' }, 'ana@gmail.com')).toBe('fail');
+    expect(senderAuthFrom({ 'Received-SPF': 'Fail (mx: domain does not designate 1.2.3.4)' }, 'ana@gmail.com')).toBe(
+      'fail',
+    );
   });
 
   it('pass só em comentário não conta', () => {

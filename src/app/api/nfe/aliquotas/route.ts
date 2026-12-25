@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { contabilDoc, monthLabel, normalizeRate, saveContabilRates, tokenValid, type ContabilState } from '@/lib/nfe/contabilidade';
+import {
+  contabilDoc,
+  monthLabel,
+  normalizeRate,
+  saveContabilRates,
+  tokenValid,
+  type ContabilState,
+} from '@/lib/nfe/contabilidade';
 import { adminDb } from '@/lib/firebase/admin';
 
 /**
@@ -21,7 +28,8 @@ const INVALID = 'Este link não vale mais. Use o do e-mail mais recente ou respo
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
-  if (!await rateLimit(`nfe-aliquotas:${ip}`, 20, 10 * 60_000)) return tooManyRequests(rateLimitRetryAfter(`nfe-aliquotas:${ip}`));
+  if (!(await rateLimit(`nfe-aliquotas:${ip}`, 20, 10 * 60_000)))
+    return tooManyRequests(rateLimitRetryAfter(`nfe-aliquotas:${ip}`));
   const parsed = await validateBody(req, bodySchema);
   if (!parsed.ok) return parsed.response;
   const { t, ibs, cbs } = parsed.data;
@@ -43,7 +51,10 @@ export async function POST(req: NextRequest) {
   const ibsN = normalizeRate(ibs);
   const cbsN = normalizeRate(cbs);
   if (ibsN === null || cbsN === null) {
-    return NextResponse.json({ error: 'Use números de 0 a 99,9999, com até 4 casas depois da vírgula (ex.: 1,2345).' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Use números de 0 a 99,9999, com até 4 casas depois da vírgula (ex.: 1,2345).' },
+      { status: 400 },
+    );
   }
   await saveContabilRates(state, ibsN, cbsN, now, 'contabilidade');
   return NextResponse.json({ ok: true, mes: monthLabel(month), ibs: ibsN, cbs: cbsN });

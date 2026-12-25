@@ -11,8 +11,17 @@ vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: async () => {} }));
 import { seed, read, resetDb, FakeDocRef } from '@/app/api/__tests__/fakeFirestore';
 import { GET } from './route';
 
-const req = () => new NextRequest('https://mikma.com.br/api/cron/low-stock', { headers: { 'x-cron-secret': 'segredo' } });
-const inv = (sku: string, quantity: number) => seed(`inventory/${sku}`, { productId: 'p1', sku, quantity, reserved: 0, lowStockThreshold: 2, variant: { size: 'casal' } });
+const req = () =>
+  new NextRequest('https://mikma.com.br/api/cron/low-stock', { headers: { 'x-cron-secret': 'segredo' } });
+const inv = (sku: string, quantity: number) =>
+  seed(`inventory/${sku}`, {
+    productId: 'p1',
+    sku,
+    quantity,
+    reserved: 0,
+    lowStockThreshold: 2,
+    variant: { size: 'casal' },
+  });
 
 describe('cron low-stock', () => {
   beforeEach(() => {
@@ -27,11 +36,11 @@ describe('cron low-stock', () => {
   afterEach(() => vi.useRealTimers());
 
   it('avisa só quem mudou de situação e lê stockAlerts uma vez, não por SKU', async () => {
-    inv('novo', 1);        // baixo, sem alerta: avisa
-    inv('piorou', 0);      // era baixo, zerou: avisa
-    inv('melhorou', 1);    // era zerado, ficou baixo: só atualiza
-    inv('igual', 0);       // continua zerado: nada
-    inv('ok', 10);         // saudável com alerta antigo: limpa
+    inv('novo', 1); // baixo, sem alerta: avisa
+    inv('piorou', 0); // era baixo, zerou: avisa
+    inv('melhorou', 1); // era zerado, ficou baixo: só atualiza
+    inv('igual', 0); // continua zerado: nada
+    inv('ok', 10); // saudável com alerta antigo: limpa
     seed('stockAlerts/piorou', { level: 'low' });
     seed('stockAlerts/melhorou', { level: 'zero' });
     seed('stockAlerts/igual', { level: 'zero' });

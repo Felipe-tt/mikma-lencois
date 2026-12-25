@@ -38,7 +38,11 @@ export const FIRST_SYNC_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
  * @returns {CacheHandler}
  */
 export function createSyncedCacheHandler({
-  inner, store, now = Date.now, intervalMs = SYNC_INTERVAL_MS, waitMs = SYNC_WAIT_MS,
+  inner,
+  store,
+  now = Date.now,
+  intervalMs = SYNC_INTERVAL_MS,
+  waitMs = SYNC_WAIT_MS,
   log = (msg, err) => console.error(`[cacheTagSync] ${msg}`, err ?? ''),
 }) {
   /** Hora de cada tag já aplicada aqui (limpa por nós ou vista no banco). */
@@ -84,11 +88,18 @@ export function createSyncedCacheHandler({
       lastSyncAt = now();
       inflight ??= sync()
         .catch(err => warnOnce('falha ao ler as tags das outras instâncias', err))
-        .finally(() => { inflight = null; });
+        .finally(() => {
+          inflight = null;
+        });
       // Banco lento: a página segue com o cache local e a leitura termina
       // sozinha, valendo para os próximos pedidos.
       let timer;
-      await Promise.race([inflight, new Promise(r => { timer = setTimeout(r, waitMs); })]);
+      await Promise.race([
+        inflight,
+        new Promise(r => {
+          timer = setTimeout(r, waitMs);
+        }),
+      ]);
       clearTimeout(timer);
     },
 
@@ -131,12 +142,15 @@ function getFirestoreStore() {
     if (!app) {
       const raw = process.env.FIREBASE_PRIVATE_KEY?.trim().replace(/^(["'])([\s\S]*)\1$/, '$2');
       const privateKey = raw?.replace(/\\n/g, '\n').trim();
-      app = initializeApp({
-        projectId,
-        credential: privateKey
-          ? cert({ projectId, clientEmail: process.env.FIREBASE_CLIENT_EMAIL, privateKey })
-          : applicationDefault(),
-      }, NAME);
+      app = initializeApp(
+        {
+          projectId,
+          credential: privateKey
+            ? cert({ projectId, clientEmail: process.env.FIREBASE_CLIENT_EMAIL, privateKey })
+            : applicationDefault(),
+        },
+        NAME,
+      );
     }
     const ref = getFirestore(app).collection('cacheTags').doc('site');
     return {

@@ -1,4 +1,7 @@
-export interface EstoqueVariacao { quantity: number; reserved: number }
+export interface EstoqueVariacao {
+  quantity: number;
+  reserved: number;
+}
 
 /**
  * Variações que saem do produto ao salvar a edição, a partir do estoque

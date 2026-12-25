@@ -18,12 +18,14 @@ export async function POST(req: NextRequest) {
   // já que não há mais digitação manual sujeita a erro de dedo, só
   // protege contra tentativas de adivinhar/forçar o token).
   const ipKey = `verify-code:${ip}`;
-  if (!await rateLimit(ipKey, 10, 15 * 60 * 1000)) {
+  if (!(await rateLimit(ipKey, 10, 15 * 60 * 1000))) {
     return tooManyWaitMinutes(ipKey);
   }
 
   let body: unknown;
-  try { body = await readJson(req); } catch {
+  try {
+    body = await readJson(req);
+  } catch {
     return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
   }
 

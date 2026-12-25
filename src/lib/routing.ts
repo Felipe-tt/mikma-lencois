@@ -41,7 +41,7 @@ export function vehicleTypeToProfile(vehicleType?: string): string {
 export async function fetchRoute(
   origin: RoutePoint,
   destination: RoutePoint,
-  vehicleType?: string
+  vehicleType?: string,
 ): Promise<RoutePoint[] | null> {
   return (await fetchOrsRoute(origin, destination, vehicleType)) ?? fetchOsrmRoute(origin, destination, vehicleType);
 }
@@ -56,10 +56,11 @@ function vehicleTypeToOsrm(vehicleType?: string): string {
 async function fetchOsrmRoute(
   origin: RoutePoint,
   destination: RoutePoint,
-  vehicleType?: string
+  vehicleType?: string,
 ): Promise<RoutePoint[] | null> {
-  const url = `https://routing.openstreetmap.de/${vehicleTypeToOsrm(vehicleType)}/`
-    + `${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`;
+  const url =
+    `https://routing.openstreetmap.de/${vehicleTypeToOsrm(vehicleType)}/` +
+    `${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`;
   try {
     const res = await fetch(url, {
       headers: { 'User-Agent': 'MikmaLencoisTracking/1.0 (+https://mikma.com.br)' },
@@ -82,7 +83,7 @@ async function fetchOsrmRoute(
 async function fetchOrsRoute(
   origin: RoutePoint,
   destination: RoutePoint,
-  vehicleType?: string
+  vehicleType?: string,
 ): Promise<RoutePoint[] | null> {
   const apiKey = process.env.ORS_API_KEY;
   if (!apiKey) return null;
@@ -94,7 +95,7 @@ async function fetchOrsRoute(
     const res = await fetch(url, {
       method: 'POST',
       headers: {
-        'Authorization': apiKey,
+        Authorization: apiKey,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

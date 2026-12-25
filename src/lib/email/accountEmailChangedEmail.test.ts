@@ -3,7 +3,10 @@ import { accountEmailChangedEmail, maskEmail } from './accountEmailChangedEmail'
 
 describe('aviso de e-mail trocado fora do site', () => {
   it('mostra o e-mail novo mascarado, a hora e o que fazer', () => {
-    const { subject, html, text } = accountEmailChangedEmail({ newEmail: 'invasor@gmail.com', when: new Date('2026-11-22T04:10:00Z') });
+    const { subject, html, text } = accountEmailChangedEmail({
+      newEmail: 'invasor@gmail.com',
+      when: new Date('2026-11-22T04:10:00Z'),
+    });
     expect(subject).toBe('O e-mail da sua conta na Mikma foi trocado');
     for (const out of [html, text]) {
       expect(out).toContain('in***@gmail.com');

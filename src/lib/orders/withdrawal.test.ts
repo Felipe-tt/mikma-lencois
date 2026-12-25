@@ -19,7 +19,11 @@ describe('desistir da compra pelo site', () => {
       { status: 'cancel_requested', at: '2026-11-20T11:00:00Z', note: 'Cliente pediu para desistir da compra' },
       { status: 'cancelled', at: '2026-11-20T12:00:00Z', note: 'Cancelado a pedido do cliente' },
     ];
-    expect(customerTimeline(timeline).map(e => e.title)).toEqual(['Pagamento confirmado', 'Você pediu para desistir da compra', 'Pedido cancelado']);
+    expect(customerTimeline(timeline).map(e => e.title)).toEqual([
+      'Pagamento confirmado',
+      'Você pediu para desistir da compra',
+      'Pedido cancelado',
+    ]);
     expect(customerCancelReason(timeline)).toBe('Cancelado a seu pedido');
   });
 });

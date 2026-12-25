@@ -23,7 +23,12 @@ describe('layout dos e-mails escapa o que é texto', () => {
   });
 
   it('link do botão só aceita http(s) e mailto', () => {
-    for (const bad of ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'vbscript:x']) {
+    for (const bad of [
+      'javascript:alert(1)',
+      ' JavaScript:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'vbscript:x',
+    ]) {
       expect(emailCta('Ver', bad)).toContain('href="#"');
       expect(emailCta('Ver', bad, { secondary: true })).toContain('href="#"');
     }

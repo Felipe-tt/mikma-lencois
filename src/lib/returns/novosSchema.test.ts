@@ -3,10 +3,18 @@ import { devolvidosSchema, novosSchema } from './novosSchema';
 
 describe('devolvidosSchema', () => {
   it('aceita SKUs diferentes', () => {
-    expect(devolvidosSchema.safeParse([{ sku: 'a', quantity: 1 }, { sku: 'b', quantity: 2 }]).success).toBe(true);
+    expect(
+      devolvidosSchema.safeParse([
+        { sku: 'a', quantity: 1 },
+        { sku: 'b', quantity: 2 },
+      ]).success,
+    ).toBe(true);
   });
   it('recusa o mesmo SKU duas vezes (devolveria mais do que comprou)', () => {
-    const r = devolvidosSchema.safeParse([{ sku: 'a', quantity: 1 }, { sku: 'a', quantity: 1 }]);
+    const r = devolvidosSchema.safeParse([
+      { sku: 'a', quantity: 1 },
+      { sku: 'a', quantity: 1 },
+    ]);
     expect(r.success).toBe(false);
     expect(r.error?.issues[0]?.message).toBe('Peça repetida na lista.');
   });

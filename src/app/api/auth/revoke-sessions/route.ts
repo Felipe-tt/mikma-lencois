@@ -19,9 +19,17 @@ export async function POST(req: NextRequest) {
   // O banco também: as regras do Firestore não sabem de revogação.
   await forgetTrustedLogins(adminDb, auth.decoded.uid);
   // Mudança feita pelo site: a marca da conta acompanha (lib/auth/authStamp.ts).
-  await restampAccount(adminDb, adminAuth, auth.decoded.uid).catch(err => console.error('[revoke-sessions] marca', err));
+  await restampAccount(adminDb, adminAuth, auth.decoded.uid).catch(err =>
+    console.error('[revoke-sessions] marca', err),
+  );
 
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(STAFF_SESSION_COOKIE, '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
+  res.cookies.set(STAFF_SESSION_COOKIE, '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 0,
+  });
   return res;
 }

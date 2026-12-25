@@ -38,8 +38,10 @@ vi.mock('@/lib/firebase/admin', () => {
   const apply = (path: string, patch: Record<string, unknown>, merge: boolean) => {
     const cur: Record<string, unknown> = merge ? { ...(db.docs.get(path) ?? {}) } : {};
     for (const [k, v] of Object.entries(patch)) {
-      if (v && typeof v === 'object' && '__inc' in v) cur[k] = ((cur[k] as number | undefined) ?? 0) + (v as { __inc: number }).__inc;
-      else if (v && typeof v === 'object' && '__union' in v) cur[k] = [...new Set([...((cur[k] as unknown[] | undefined) ?? []), ...(v as { __union: unknown[] }).__union])];
+      if (v && typeof v === 'object' && '__inc' in v)
+        cur[k] = ((cur[k] as number | undefined) ?? 0) + (v as { __inc: number }).__inc;
+      else if (v && typeof v === 'object' && '__union' in v)
+        cur[k] = [...new Set([...((cur[k] as unknown[] | undefined) ?? []), ...(v as { __union: unknown[] }).__union])];
       else cur[k] = v;
     }
     db.docs.set(path, cur);
@@ -51,7 +53,10 @@ vi.mock('@/lib/firebase/admin', () => {
     delete: (ref: { path: string }) => db.docs.delete(ref.path),
   };
   return {
-    adminDb: { collection: (name: string) => colRef(name), runTransaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx) },
+    adminDb: {
+      collection: (name: string) => colRef(name),
+      runTransaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
+    },
     adminAuth: { getUser: async (uid: string) => db.auth[uid] ?? {} },
   };
 });
@@ -63,7 +68,9 @@ const { cpfBlindIndex } = await import('@/lib/piiCrypto');
 const KEY = Buffer.alloc(32, 7).toString('base64');
 const use = async (uid: string) => {
   const keys = await customerCouponKeys(uid);
-  await adminDb.runTransaction(async tx => { consumeCouponUse(tx, 'BEMVINDO', uid, keys); });
+  await adminDb.runTransaction(async tx => {
+    consumeCouponUse(tx, 'BEMVINDO', uid, keys);
+  });
 };
 const usos = async (uid: string) => (await couponCustomerUsage('BEMVINDO', uid, undefined, false)).uses;
 
@@ -103,7 +110,9 @@ describe('limite do cupom por cliente, cruzando contas', () => {
     await use('a');
     expect(await usos('b')).toBe(0);
     // Gravar só aceita chave de CPF.
-    await adminDb.runTransaction(async tx => { consumeCouponUse(tx, 'BEMVINDO', 'c', ['email_x']); });
+    await adminDb.runTransaction(async tx => {
+      consumeCouponUse(tx, 'BEMVINDO', 'c', ['email_x']);
+    });
     expect(db.docs.has('coupons/BEMVINDO/clientes/email_x')).toBe(false);
     expect(db.docs.get('coupons/BEMVINDO/clientes/c')?.chaves).toBeUndefined();
     // Ler também: um contador email_ antigo não soma.

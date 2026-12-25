@@ -22,7 +22,12 @@ export async function POST(req: NextRequest) {
   const parsed = await validateBody(req, schema);
   if (!parsed.ok) return parsed.response;
   try {
-    const { saleId } = await saidaPecas(parsed.data.codigos, parsed.data.motivo, await staffName(decoded), parsed.data.confirmado === true);
+    const { saleId } = await saidaPecas(
+      parsed.data.codigos,
+      parsed.data.motivo,
+      await staffName(decoded),
+      parsed.data.confirmado === true,
+    );
     return NextResponse.json({ ok: true, saleId });
   } catch (err) {
     return respostaErro(err);

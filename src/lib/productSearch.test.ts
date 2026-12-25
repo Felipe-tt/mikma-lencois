@@ -5,7 +5,12 @@ const base = { description: '', tags: [] as string[], variants: [] as never[] };
 const products = [
   { ...base, name: 'Lençol Casal Percal 200 fios Branco', category: 'Lençóis' },
   { ...base, name: 'Fronha Avulsa Algodão Cinza', category: 'Fronhas', tags: ['algodão'] },
-  { ...base, name: 'Edredom Queen', category: 'Edredons', variants: [{ id: 'v1', size: 'queen', color: '#000', colorName: 'Terracota', fabric: 'malha' }] as never[] },
+  {
+    ...base,
+    name: 'Edredom Queen',
+    category: 'Edredons',
+    variants: [{ id: 'v1', size: 'queen', color: '#000', colorName: 'Terracota', fabric: 'malha' }] as never[],
+  },
 ];
 
 describe('normalizeSearch', () => {
@@ -38,15 +43,21 @@ describe('searchProducts', () => {
 });
 
 describe('busca tolerante', () => {
-  const v = (size: string, colorName: string) => [{ id: 'v1', size, color: '#fff', colorName, fabric: 'malha' }] as never[];
+  const v = (size: string, colorName: string) =>
+    [{ id: 'v1', size, color: '#fff', colorName, fabric: 'malha' }] as never[];
   const catalog = [
     { ...base, name: 'Lençol Casal Malha Branco', category: 'Lençóis', variants: v('casal', 'Branco') },
     { ...base, name: 'Lençol Queen Malha Areia', category: 'Lençóis', variants: v('queen', 'Areia') },
     { ...base, name: 'Jogo de Cama King Malha Cinza', category: 'Jogos de cama', variants: v('king', 'Cinza') },
     { ...base, name: 'Fronha Avulsa Malha Azul', category: 'Fronhas', variants: v('unico', 'Azul') },
   ];
-  const measures: Record<string, number[]> = { casal: [138, 188, 40], queen: [158, 198, 40], king: [193, 198, 40, 50, 70], unico: [50, 70] };
-  const opts = { measuresOf: (p: typeof catalog[number]) => measures[(p.variants[0] as { size: string }).size] };
+  const measures: Record<string, number[]> = {
+    casal: [138, 188, 40],
+    queen: [158, 198, 40],
+    king: [193, 198, 40, 50, 70],
+    unico: [50, 70],
+  };
+  const opts = { measuresOf: (p: (typeof catalog)[number]) => measures[(p.variants[0] as { size: string }).size] };
   const names = (q: string) => searchProducts(catalog, q, opts).map(p => p.name);
 
   it('aceita erro de digitação', () => {

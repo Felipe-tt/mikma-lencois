@@ -2,7 +2,9 @@ import { test, expect } from '@playwright/test';
 import { prepare, staffLogin } from './helpers';
 import { forgetPasskeys } from './db';
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 test('painel: estoque por tamanho mostra as pilhas, abre a foto e lembra a tela escolhida', async ({ page }) => {
   await forgetPasskeys('equipe5@e2e.mikma');

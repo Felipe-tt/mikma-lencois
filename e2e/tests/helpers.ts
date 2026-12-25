@@ -16,7 +16,10 @@ export async function prepare(ctx: BrowserContext) {
   visitors = (visitors % 250) + 1;
   await ctx.setExtraHTTPHeaders({ 'x-mikma-edge': 'e2e-edge', 'cf-connecting-ip': `203.0.113.${visitors}` });
   await ctx.addInitScript(() => {
-    localStorage.setItem('mikma-cookie-consent', JSON.stringify({ necessary: true, analytics: false, date: new Date().toISOString() }));
+    localStorage.setItem(
+      'mikma-cookie-consent',
+      JSON.stringify({ necessary: true, analytics: false, date: new Date().toISOString() }),
+    );
     localStorage.setItem('mikma-theme', 'light');
   });
 }
@@ -32,8 +35,14 @@ export async function login(page: Page, email: string, password: string) {
 /** Coloca um produto no carrinho pela página dele. */
 export async function addToCart(page: Page, productId: string) {
   await page.goto(`/produtos/${productId}`);
-  await page.getByRole('button', { name: /^Adicionar ao carrinho$/ }).first().click();
-  await page.getByText(/adicionado|no carrinho/i).first().waitFor();
+  await page
+    .getByRole('button', { name: /^Adicionar ao carrinho$/ })
+    .first()
+    .click();
+  await page
+    .getByText(/adicionado|no carrinho/i)
+    .first()
+    .waitFor();
 }
 
 /**
@@ -68,7 +77,11 @@ export async function expirePix(chargeId: string) {
 /** Simula o pagamento: marca paga na "AbacatePay" e manda o webhook assinado. */
 export async function payPix(baseURL: string, chargeId: string, orderId: string, amount: number) {
   await fetch(`${ABACATE}/__e2e/pay?id=${chargeId}`, { method: 'POST' });
-  const body = JSON.stringify({ event: 'transparent.completed', devMode: false, data: { transparent: { id: chargeId, externalId: orderId, status: 'PAID', amount } } });
+  const body = JSON.stringify({
+    event: 'transparent.completed',
+    devMode: false,
+    data: { transparent: { id: chargeId, externalId: orderId, status: 'PAID', amount } },
+  });
   const signature = createHmac('sha256', WEBHOOK_SECRET).update(body).digest('base64');
   return fetch(`${baseURL}/api/payment/webhook`, {
     method: 'POST',
@@ -97,8 +110,11 @@ export async function virtualAuthenticator(page: Page) {
   await cdp.send('WebAuthn.enable');
   const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
     options: {
-      protocol: 'ctap2', transport: 'internal',
-      hasResidentKey: true, hasUserVerification: true, isUserVerified: true,
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
       automaticPresenceSimulation: true,
     },
   });

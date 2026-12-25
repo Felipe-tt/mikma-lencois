@@ -37,8 +37,14 @@ export const SERVER_TS = 'SERVER_TIMESTAMP';
  */
 const versions = new Map<string, number>();
 class VersionedDocs extends Map<string, Data> {
-  set(path: string, data: Data) { versions.set(path, (versions.get(path) ?? 0) + 1); return super.set(path, data); }
-  delete(path: string) { versions.set(path, (versions.get(path) ?? 0) + 1); return super.delete(path); }
+  set(path: string, data: Data) {
+    versions.set(path, (versions.get(path) ?? 0) + 1);
+    return super.set(path, data);
+  }
+  delete(path: string) {
+    versions.set(path, (versions.get(path) ?? 0) + 1);
+    return super.delete(path);
+  }
 }
 const docs = new VersionedDocs();
 let autoId = 0;
@@ -67,7 +73,8 @@ function isOp(v: unknown): v is FieldOp {
 function applyValue(current: unknown, value: unknown): unknown {
   if (!isOp(value)) return structuredClone(value);
   switch (value[OP]) {
-    case 'inc': return (typeof current === 'number' ? current : 0) + (value.v as number);
+    case 'inc':
+      return (typeof current === 'number' ? current : 0) + (value.v as number);
     case 'union': {
       const arr = Array.isArray(current) ? [...current] : [];
       for (const item of value.v as unknown[]) {
@@ -75,8 +82,10 @@ function applyValue(current: unknown, value: unknown): unknown {
       }
       return arr;
     }
-    case 'ts': return SERVER_TS;
-    case 'del': return undefined;
+    case 'ts':
+      return SERVER_TS;
+    case 'del':
+      return undefined;
   }
 }
 
@@ -124,19 +133,33 @@ function snapshot(ref: FakeDocRef) {
 
 export class FakeDocRef {
   constructor(public readonly path: string) {}
-  get id(): string { return this.path.split('/').pop()!; }
+  get id(): string {
+    return this.path.split('/').pop()!;
+  }
   /** Coleção do documento ({ id, parent: documento acima ou null }). */
   get parent(): { id: string; parent: FakeDocRef | null } {
     const parts = this.path.split('/');
     const up = parts.slice(0, -2).join('/');
     return { id: parts[parts.length - 2], parent: up ? new FakeDocRef(up) : null };
   }
-  collection(name: string) { return new FakeQuery(`${this.path}/${name}`); }
-  async get() { return snapshot(this); }
-  async set(data: Data, opts?: { merge?: boolean; mergeFields?: string[] }) { writeSet(this, data, opts); }
-  async update(data: Data) { writeUpdate(this, data); }
-  async create(data: Data) { writeCreate(this, data); }
-  async delete() { docs.delete(this.path); }
+  collection(name: string) {
+    return new FakeQuery(`${this.path}/${name}`);
+  }
+  async get() {
+    return snapshot(this);
+  }
+  async set(data: Data, opts?: { merge?: boolean; mergeFields?: string[] }) {
+    writeSet(this, data, opts);
+  }
+  async update(data: Data) {
+    writeUpdate(this, data);
+  }
+  async create(data: Data) {
+    writeCreate(this, data);
+  }
+  async delete() {
+    docs.delete(this.path);
+  }
 }
 
 function checkId(id: string): void {
@@ -170,7 +193,12 @@ function writeCreate(ref: FakeDocRef, data: Data) {
 type Filter = [string, string, unknown];
 
 export class FakeQuery {
-  constructor(public readonly path: string, private filters: Filter[] = [], private max = Infinity, private group = false) {}
+  constructor(
+    public readonly path: string,
+    private filters: Filter[] = [],
+    private max = Infinity,
+    private group = false,
+  ) {}
   doc(id?: string) {
     const docId = id ?? `auto${++autoId}`;
     checkId(docId);
@@ -182,8 +210,12 @@ export class FakeQuery {
   orderBy(field: string) {
     return new FakeQuery(this.path, [...this.filters, [field, 'exists', null]], this.max, this.group);
   }
-  select() { return this; }
-  limit(n: number) { return new FakeQuery(this.path, this.filters, n, this.group); }
+  select() {
+    return this;
+  }
+  limit(n: number) {
+    return new FakeQuery(this.path, this.filters, n, this.group);
+  }
   async add(data: Data) {
     const ref = this.doc();
     writeSet(ref, data);
@@ -192,17 +224,22 @@ export class FakeQuery {
   async get() {
     const depth = this.path.split('/').length + 1;
     const inScope = this.group
-      ? (p: string) => { const parts = p.split('/'); return parts.length % 2 === 0 && parts[parts.length - 2] === this.path; }
+      ? (p: string) => {
+          const parts = p.split('/');
+          return parts.length % 2 === 0 && parts[parts.length - 2] === this.path;
+        }
       : (p: string) => p.startsWith(`${this.path}/`) && p.split('/').length === depth;
     const matches = [...docs.keys()]
       .filter(inScope)
-      .filter(p => this.filters.every(([f, op, v]) => {
-        const actual = getPath(docs.get(p), f);
-        if (op === 'exists') return actual !== undefined;
-        if (op === '==') return actual === v;
-        if (op === 'in') return (v as unknown[]).includes(actual);
-        throw new Error(`operador não suportado no fake: ${op}`);
-      }))
+      .filter(p =>
+        this.filters.every(([f, op, v]) => {
+          const actual = getPath(docs.get(p), f);
+          if (op === 'exists') return actual !== undefined;
+          if (op === '==') return actual === v;
+          if (op === 'in') return (v as unknown[]).includes(actual);
+          throw new Error(`operador não suportado no fake: ${op}`);
+        }),
+      )
       .slice(0, this.max)
       .map(p => snapshot(new FakeDocRef(p)));
     reads.docs += matches.length;
@@ -215,14 +252,34 @@ async function runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
     const writes: Array<() => void> = [];
     // Versão de cada documento no momento da leitura (síncrono, antes do await).
     const seen = new Map<string, number>();
-    const track = (ref: FakeDocRef) => { if (!seen.has(ref.path)) seen.set(ref.path, versions.get(ref.path) ?? 0); };
+    const track = (ref: FakeDocRef) => {
+      if (!seen.has(ref.path)) seen.set(ref.path, versions.get(ref.path) ?? 0);
+    };
     const tx = {
-      get: (ref: FakeDocRef | FakeQuery) => { if (ref instanceof FakeDocRef) track(ref); return ref.get(); },
-      getAll: (...refs: FakeDocRef[]) => { refs.forEach(track); return Promise.all(refs.map(r => r.get())); },
-      update: (ref: FakeDocRef, data: Data) => { writes.push(() => writeUpdate(ref, data)); return tx; },
-      set: (ref: FakeDocRef, data: Data, opts?: { merge?: boolean }) => { writes.push(() => writeSet(ref, data, opts)); return tx; },
-      create: (ref: FakeDocRef, data: Data) => { writes.push(() => writeCreate(ref, data)); return tx; },
-      delete: (ref: FakeDocRef) => { writes.push(() => docs.delete(ref.path)); return tx; },
+      get: (ref: FakeDocRef | FakeQuery) => {
+        if (ref instanceof FakeDocRef) track(ref);
+        return ref.get();
+      },
+      getAll: (...refs: FakeDocRef[]) => {
+        refs.forEach(track);
+        return Promise.all(refs.map(r => r.get()));
+      },
+      update: (ref: FakeDocRef, data: Data) => {
+        writes.push(() => writeUpdate(ref, data));
+        return tx;
+      },
+      set: (ref: FakeDocRef, data: Data, opts?: { merge?: boolean }) => {
+        writes.push(() => writeSet(ref, data, opts));
+        return tx;
+      },
+      create: (ref: FakeDocRef, data: Data) => {
+        writes.push(() => writeCreate(ref, data));
+        return tx;
+      },
+      delete: (ref: FakeDocRef) => {
+        writes.push(() => docs.delete(ref.path));
+        return tx;
+      },
     };
     const result = await fn(tx);
     const changed = [...seen].some(([path, v]) => (versions.get(path) ?? 0) !== v);
@@ -238,10 +295,21 @@ async function runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
 function batch() {
   const writes: Array<() => void> = [];
   const b = {
-    update: (ref: FakeDocRef, data: Data) => { writes.push(() => writeUpdate(ref, data)); return b; },
-    set: (ref: FakeDocRef, data: Data, opts?: { merge?: boolean }) => { writes.push(() => writeSet(ref, data, opts)); return b; },
-    delete: (ref: FakeDocRef) => { writes.push(() => docs.delete(ref.path)); return b; },
-    commit: async () => { for (const w of writes) w(); },
+    update: (ref: FakeDocRef, data: Data) => {
+      writes.push(() => writeUpdate(ref, data));
+      return b;
+    },
+    set: (ref: FakeDocRef, data: Data, opts?: { merge?: boolean }) => {
+      writes.push(() => writeSet(ref, data, opts));
+      return b;
+    },
+    delete: (ref: FakeDocRef) => {
+      writes.push(() => docs.delete(ref.path));
+      return b;
+    },
+    commit: async () => {
+      for (const w of writes) w();
+    },
   };
   return b;
 }
@@ -289,7 +357,11 @@ export const adminModule = { adminDb, adminAuth };
 /** Requisição para a rota, com o token (ou sem, se null) e corpo JSON. */
 export function apiReq(
   url: string,
-  { method = 'POST', token = null as string | null, body }: { method?: string; token?: string | null; body?: unknown } = {},
+  {
+    method = 'POST',
+    token = null as string | null,
+    body,
+  }: { method?: string; token?: string | null; body?: unknown } = {},
 ): NextRequest {
   const headers: Record<string, string> = { 'x-forwarded-for': '203.0.113.7' };
   if (token) headers.Authorization = `Bearer ${token}`;

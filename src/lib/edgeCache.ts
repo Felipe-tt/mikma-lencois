@@ -17,11 +17,8 @@ export function edgeHtmlCache(req: NextRequest, maintenanceActive: boolean): str
   // e no-store quando falha). Os 2 min daqui valiam por cima na Cloudflare e
   // cada passada do Google reconvertia as fotos no servidor.
   if (req.nextUrl.pathname.startsWith('/feed/')) return null;
-  if (
-    maintenanceActive ||
-    (req.method !== 'GET' && req.method !== 'HEAD') ||
-    req.cookies.has(STAFF_SESSION_COOKIE)
-  ) return 'no-store';
+  if (maintenanceActive || (req.method !== 'GET' && req.method !== 'HEAD') || req.cookies.has(STAFF_SESSION_COOKIE))
+    return 'no-store';
   // 2 min fresco e até 10 min servindo o antigo enquanto busca o novo.
   return 'public, max-age=120, stale-while-revalidate=600';
 }

@@ -23,22 +23,30 @@ export async function GET(req: NextRequest) {
 
 // .pfx de A1 tem poucos KB; 100 KB em base64 cobre com folga.
 const bodySchema = z.object({
-  pfxBase64: z.string().min(100).max(140_000).regex(/^[A-Za-z0-9+/=]+$/),
+  pfxBase64: z
+    .string()
+    .min(100)
+    .max(140_000)
+    .regex(/^[A-Za-z0-9+/=]+$/),
   password: z.string().min(1).max(200),
 });
 
 export async function POST(req: NextRequest) {
   const who = await requireAdmin(req);
   if (who instanceof NextResponse) return who;
-  if (!await rateLimit(`nfe-cert:${who.uid}`, 10, 60 * 60_000)) return tooManyRequests(rateLimitRetryAfter(`nfe-cert:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
+  if (!(await rateLimit(`nfe-cert:${who.uid}`, 10, 60 * 60_000)))
+    return tooManyRequests(rateLimitRetryAfter(`nfe-cert:${who.uid}`), 'Muitas tentativas. Aguarde um pouco.');
   // O teto padrão (8 KB) recusava o .pfx em base64 antes do schema.
   const parsed = await validateBody(req, bodySchema, 150_000);
   if (!parsed.ok) return parsed.response;
   try {
-    const config = nfeConfigFrom(await getSettings() as unknown as Record<string, unknown>);
+    const config = nfeConfigFrom((await getSettings()) as unknown as Record<string, unknown>);
     const info = await saveCertificate(Buffer.from(parsed.data.pfxBase64, 'base64'), parsed.data.password, config.cnpj);
     // Só a validade vai para as settings (públicas): o painel sabe que há certificado.
-    await adminDb.collection('settings').doc('store').set({ nfeCertificado: { validTo: info.validTo } }, { merge: true });
+    await adminDb
+      .collection('settings')
+      .doc('store')
+      .set({ nfeCertificado: { validTo: info.validTo } }, { merge: true });
     return NextResponse.json({ certificate: info });
   } catch (err) {
     if (err instanceof CertificateError) return NextResponse.json({ error: err.message }, { status: 400 });

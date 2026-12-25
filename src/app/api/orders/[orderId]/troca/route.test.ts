@@ -8,7 +8,9 @@ let gravadasNoMeio: Record<string, unknown>[] = [];
 const criadas: Record<string, unknown>[] = [];
 
 const order = {
-  userId: 'u1', status: 'delivered', customerName: 'Ana',
+  userId: 'u1',
+  status: 'delivered',
+  customerName: 'Ana',
   delivery: { carrier: 'correios_pac', deliveredAt: new Date().toISOString() },
   items: [{ sku: 'p_v', productId: 'p', productName: 'Lençol', quantity: 1, unitPrice: 10000 }],
 };
@@ -22,17 +24,20 @@ const query = (docs: () => Record<string, unknown>[]) => ({
 
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {
-    collection: (name: string) => name === 'orders'
-      ? { doc: (id: string) => ({ get: async () => ({ exists: true, id, data: () => order }) }) }
-      : {
-          where: () => query(() => gravadas),
-          doc: () => ({ id: 'ret1' }),
-        },
-    runTransaction: async <T,>(fn: (tx: unknown) => Promise<T>) => {
+    collection: (name: string) =>
+      name === 'orders'
+        ? { doc: (id: string) => ({ get: async () => ({ exists: true, id, data: () => order }) }) }
+        : {
+            where: () => query(() => gravadas),
+            doc: () => ({ id: 'ret1' }),
+          },
+    runTransaction: async <T>(fn: (tx: unknown) => Promise<T>) => {
       gravadas = [...gravadas, ...gravadasNoMeio];
       return fn({
         get: (q: { get: () => Promise<unknown> }) => q.get(),
-        create: (_ref: unknown, data: Record<string, unknown>) => { criadas.push(data); },
+        create: (_ref: unknown, data: Record<string, unknown>) => {
+          criadas.push(data);
+        },
       });
     },
   },
@@ -56,16 +61,27 @@ vi.mock('@/lib/returns/reenvio', () => ({ calcularTroca: vi.fn() }));
 
 import { POST } from './route';
 
-const pedir = () => POST(
-  new NextRequest('http://x/api/orders/o1/troca', {
-    method: 'POST',
-    body: JSON.stringify({ type: 'devolucao', motivo: 'Desisti da compra', reason: '', semUso: true, items: [{ sku: 'p_v', quantity: 1 }] }),
-  }),
-  { params: Promise.resolve({ orderId: 'o1' }) },
-);
+const pedir = () =>
+  POST(
+    new NextRequest('http://x/api/orders/o1/troca', {
+      method: 'POST',
+      body: JSON.stringify({
+        type: 'devolucao',
+        motivo: 'Desisti da compra',
+        reason: '',
+        semUso: true,
+        items: [{ sku: 'p_v', quantity: 1 }],
+      }),
+    }),
+    { params: Promise.resolve({ orderId: 'o1' }) },
+  );
 
 describe('POST /api/orders/[orderId]/troca', () => {
-  beforeEach(() => { gravadas = []; gravadasNoMeio = []; criadas.length = 0; });
+  beforeEach(() => {
+    gravadas = [];
+    gravadasNoMeio = [];
+    criadas.length = 0;
+  });
 
   it('cria a devolução', async () => {
     const res = await pedir();

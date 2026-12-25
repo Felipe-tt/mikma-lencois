@@ -15,7 +15,7 @@
 
 interface SiteVerifyResponse {
   success: boolean;
-  score?: number;       // v3: 0.0 (bot) a 1.0 (humano)
+  score?: number; // v3: 0.0 (bot) a 1.0 (humano)
   action?: string;
   challenge_ts?: string;
   hostname?: string;
@@ -23,9 +23,9 @@ interface SiteVerifyResponse {
 }
 
 type Verdict =
-  | { kind: 'off' }                      // nenhuma chave configurada
-  | { kind: 'missing' }                  // chave configurada, token ausente
-  | { kind: 'unavailable' }              // API fora do ar/timeout (fail-open)
+  | { kind: 'off' } // nenhuma chave configurada
+  | { kind: 'missing' } // chave configurada, token ausente
+  | { kind: 'unavailable' } // API fora do ar/timeout (fail-open)
   | { kind: 'checked'; ok: boolean; score?: number };
 
 async function verifyToken(token: string | undefined, expectedAction: string): Promise<Verdict> {
@@ -72,7 +72,7 @@ async function verifyToken(token: string | undefined, expectedAction: string): P
 export async function verifyRecaptcha(
   token: string | undefined,
   expectedAction: string,
-  minScore = 0.5
+  minScore = 0.5,
 ): Promise<boolean> {
   const v = await verifyToken(token, expectedAction);
   if (v.kind === 'off' || v.kind === 'unavailable') return true;
@@ -101,7 +101,7 @@ type RecaptchaOutcome = 'pass' | 'challenge' | 'block';
 export async function checkRecaptchaScore(
   token: string | undefined,
   expectedAction: string,
-  { passScore = 0.5, challengeScore = 0.3 }: { passScore?: number; challengeScore?: number } = {}
+  { passScore = 0.5, challengeScore = 0.3 }: { passScore?: number; challengeScore?: number } = {},
 ): Promise<RecaptchaOutcome> {
   const v = await verifyToken(token, expectedAction);
   if (v.kind === 'off' || v.kind === 'unavailable') return 'pass';

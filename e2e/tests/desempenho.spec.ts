@@ -22,7 +22,9 @@ const JS_KB = {
   produto: 290, // medido: 202
 };
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 async function measure(page: Page, path: string) {
   const cdp = await page.context().newCDPSession(page);
@@ -30,15 +32,20 @@ async function measure(page: Page, path: string) {
   await cdp.send('Network.enable');
   // "4G lento" do Lighthouse: 150 ms de latência, 1,6 Mbps de download.
   await cdp.send('Network.emulateNetworkConditions', {
-    offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8,
+    offline: false,
+    latency: 150,
+    downloadThroughput: (1.6 * 1024 * 1024) / 8,
+    uploadThroughput: (750 * 1024) / 8,
   });
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
 
   await page.addInitScript(() => {
     const w = window as unknown as { __lcp: number; __cls: number };
-    w.__lcp = 0; w.__cls = 0;
-    new PerformanceObserver(l => { for (const e of l.getEntries()) w.__lcp = e.startTime; })
-      .observe({ type: 'largest-contentful-paint', buffered: true });
+    w.__lcp = 0;
+    w.__cls = 0;
+    new PerformanceObserver(l => {
+      for (const e of l.getEntries()) w.__lcp = e.startTime;
+    }).observe({ type: 'largest-contentful-paint', buffered: true });
     new PerformanceObserver(l => {
       for (const e of l.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
         if (!e.hadRecentInput) w.__cls += e.value;
@@ -56,16 +63,25 @@ async function measure(page: Page, path: string) {
   // depois, sob demanda ou pré-carregando links, varia com o tempo de rede
   // e não entra (antes a conta mudava de 202 para 459 KB entre rodadas).
   const html = await (await page.request.get(path)).text();
-  const critical = [...html.matchAll(/<script[^>]+src="([^"]+\.js)"|<link[^>]+rel="preload"[^>]+as="script"[^>]+href="([^"]+)"|<link[^>]+href="([^"]+\.js)"[^>]+rel="preload"/g)]
-    .map(m => m[1] ?? m[2] ?? m[3]);
+  const critical = [
+    ...html.matchAll(
+      /<script[^>]+src="([^"]+\.js)"|<link[^>]+rel="preload"[^>]+as="script"[^>]+href="([^"]+)"|<link[^>]+href="([^"]+\.js)"[^>]+rel="preload"/g,
+    ),
+  ].map(m => m[1] ?? m[2] ?? m[3]);
 
-  return page.evaluate((criticalPaths) => {
+  return page.evaluate(criticalPaths => {
     const w = window as unknown as { __lcp: number; __cls: number };
     const wanted = new Set(criticalPaths.map(p => new URL(p, location.href).pathname));
-    const js = performance.getEntriesByType('resource')
+    const js = performance
+      .getEntriesByType('resource')
       .filter(r => new URL(r.name).origin === location.origin && wanted.has(new URL(r.name).pathname))
       .reduce((s, r) => s + (r as PerformanceResourceTiming).encodedBodySize, 0);
-    return { lcpMs: Math.round(w.__lcp), cls: Number(w.__cls.toFixed(3)), jsKb: Math.round(js / 1024), scripts: wanted.size };
+    return {
+      lcpMs: Math.round(w.__lcp),
+      cls: Number(w.__cls.toFixed(3)),
+      jsKb: Math.round(js / 1024),
+      scripts: wanted.size,
+    };
   }, critical);
 }
 
@@ -93,7 +109,9 @@ test('orçamento de desempenho no celular: página de produto', async ({ page })
 test('home pré-carrega só a foto do hero, e no celular o cartão baixa uma foto só', async ({ page }) => {
   // Foto de produto pré-carregada na home disputava a banda com o hero (LCP).
   const html = await (await page.request.get('/')).text();
-  const preloads = [...html.matchAll(/<link[^>]+rel="preload"[^>]*>/g)].map(m => m[0]).filter(l => /as="image"/.test(l));
+  const preloads = [...html.matchAll(/<link[^>]+rel="preload"[^>]*>/g)]
+    .map(m => m[0])
+    .filter(l => /as="image"/.test(l));
   expect(preloads, 'preloads de imagem da home').toHaveLength(1);
 
   // Pixel 7 não tem mouse: a segunda foto (que só aparece no hover) não vai para a página.

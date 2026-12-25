@@ -39,7 +39,12 @@ export type PendingUnits = {
  * pagar até o teto, e a dona ficava sem comprar por 48h. As outras contas
  * continuam somando os pedidos de todas com o mesmo CPF (a dona inclusa).
  */
-export async function pendingUnitsInTx(tx: Transaction | null, uid: string, cpfHashes: Array<string | null | undefined>, excludeOrderId?: string): Promise<PendingUnits> {
+export async function pendingUnitsInTx(
+  tx: Transaction | null,
+  uid: string,
+  cpfHashes: Array<string | null | undefined>,
+  excludeOrderId?: string,
+): Promise<PendingUnits> {
   const allHashes = [...new Set(cpfHashes.filter((h): h is string => typeof h === 'string' && h.length > 0))];
   const lockRefs = [uid, ...allHashes.map(h => `cpf_${h}`)].map(id => adminDb.collection(RESERVA_LOCKS).doc(id));
   const orders = adminDb.collection('orders');

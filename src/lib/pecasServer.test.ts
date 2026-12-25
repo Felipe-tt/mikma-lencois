@@ -39,7 +39,9 @@ vi.mock('@/lib/firebase/admin', () => {
         const tx = {
           get: async (r: { id: string; path: string }) => snap(r),
           getAll: async (...rs: Array<{ id: string; path: string }>) => rs.map(snap),
-          update: (r: { path: string }, data: Record<string, unknown>) => { escritas.push([r.path, data]); },
+          update: (r: { path: string }, data: Record<string, unknown>) => {
+            escritas.push([r.path, data]);
+          },
         };
         const out = await fn(tx);
         for (const [p, d] of escritas) aplicar(p, d);
@@ -53,11 +55,17 @@ const { saidaPecas, desfazerSaida, PecaErro } = await import('./pecasServer');
 
 function peca(codigo: string, sku = 'p1_v1') {
   db.docs.set(`pecas/${codigo}`, {
-    codigo, sku, productId: 'p1', produto: 'Jogo de lençol', variacao: 'Casal', status: 'estoque',
+    codigo,
+    sku,
+    productId: 'p1',
+    produto: 'Jogo de lençol',
+    variacao: 'Casal',
+    status: 'estoque',
     entrada: { em: '2026-01-01T00:00:00.000Z', por: 'Ana', lote: 'L', existente: false },
   });
 }
-const estoque = (sku = 'p1_v1') => db.docs.get(`inventory/${sku}`) as { quantity: number; history?: Array<{ quantity: number }> };
+const estoque = (sku = 'p1_v1') =>
+  db.docs.get(`inventory/${sku}`) as { quantity: number; history?: Array<{ quantity: number }> };
 
 beforeEach(() => {
   db.docs.clear();

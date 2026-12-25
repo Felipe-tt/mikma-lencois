@@ -13,7 +13,8 @@ import type { NfeRecord } from '@/lib/nfe/types';
  */
 export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
-  if (!await rateLimit(`nfe-doc:${ip}`, 30, 60_000)) return tooManyRequests(rateLimitRetryAfter(`nfe-doc:${ip}`), 'Muitas tentativas');
+  if (!(await rateLimit(`nfe-doc:${ip}`, 30, 60_000)))
+    return tooManyRequests(rateLimitRetryAfter(`nfe-doc:${ip}`), 'Muitas tentativas');
   const q = req.nextUrl.searchParams;
   const orderId = q.get('o') ?? '';
   const env = q.get('e') === 'homologacao' ? 'homologacao' : 'producao';
@@ -31,18 +32,33 @@ export async function GET(req: NextRequest) {
   const fileName = `NFe${rec.chave}`;
 
   if (tipo === 'xml') {
-    if (!doc.xml) return NextResponse.json({ error: 'XML não disponível. Baixe pelo portal nacional da NF-e com a chave de acesso.' }, { status: 404 });
+    if (!doc.xml)
+      return NextResponse.json(
+        { error: 'XML não disponível. Baixe pelo portal nacional da NF-e com a chave de acesso.' },
+        { status: 404 },
+      );
     return new Response(doc.xml as string, {
-      headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Content-Disposition': `attachment; filename="${fileName}.xml"`, 'Cache-Control': 'private, no-store' },
+      headers: {
+        'Content-Type': 'application/xml; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${fileName}.xml"`,
+        'Cache-Control': 'private, no-store',
+      },
     });
   }
 
   // Com o XML autorizado, a DANFE sai dele; senão, da nota enviada + protocolo.
   const source = doc.xml
     ? (doc.xml as string)
-    : { NFe: JSON.parse(doc.nfe as string).NFe, ...(doc.protNFe ? { protNFe: JSON.parse(doc.protNFe as string) } : {}) };
+    : {
+        NFe: JSON.parse(doc.nfe as string).NFe,
+        ...(doc.protNFe ? { protNFe: JSON.parse(doc.protNFe as string) } : {}),
+      };
   const pdf = await danfePdf(source, rec.chave, { cancelada: rec.status === 'cancelada' });
   return new Response(new Uint8Array(pdf), {
-    headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${fileName}.pdf"`, 'Cache-Control': 'private, no-store' },
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `inline; filename="${fileName}.pdf"`,
+      'Cache-Control': 'private, no-store',
+    },
   });
 }

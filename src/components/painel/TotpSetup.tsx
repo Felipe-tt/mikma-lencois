@@ -1,11 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  multiFactor,
-  TotpMultiFactorGenerator,
-  type MultiFactorInfo,
-  type TotpSecret,
-} from 'firebase/auth';
+import { multiFactor, TotpMultiFactorGenerator, type MultiFactorInfo, type TotpSecret } from 'firebase/auth';
 import { auth } from '@/lib/firebase/client';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { callApi } from '@/lib/callApi';
@@ -15,9 +10,11 @@ const errCode = (e: unknown) => (e as { code?: string } | null)?.code ?? '';
 
 function friendly(e: unknown): string {
   const c = errCode(e);
-  if (c === 'auth/requires-recent-login') return 'Por segurança, saia e entre de novo antes de mexer na verificação em duas etapas.';
+  if (c === 'auth/requires-recent-login')
+    return 'Por segurança, saia e entre de novo antes de mexer na verificação em duas etapas.';
   if (c === 'auth/invalid-verification-code') return 'Código incorreto. Confira no app e tente de novo.';
-  if (c === 'auth/operation-not-allowed') return 'A verificação por app ainda não foi ligada no Firebase. Avise o admin.';
+  if (c === 'auth/operation-not-allowed')
+    return 'A verificação por app ainda não foi ligada no Firebase. Avise o admin.';
   if (c === 'auth/unverified-email') return 'Confirme seu e-mail antes de ligar a verificação em duas etapas.';
   return 'Não foi possível concluir. Tente de novo.';
 }
@@ -52,13 +49,16 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
       setFactors([...multiFactor(auth.currentUser).enrolledFactors]);
       setApproved(approvedFactorIds(t.claims));
     });
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
 
   async function start() {
     const u = auth.currentUser;
     if (!u) return;
-    setBusy(true); setMsg(null);
+    setBusy(true);
+    setMsg(null);
     try {
       // Avisa o servidor antes: o TOTP só vale se o cadastro começou numa
       // sessão com a segunda etapa (ou for o primeiro fator da conta).
@@ -82,11 +82,14 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
     e.preventDefault();
     const u = auth.currentUser;
     if (!u || !secret) return;
-    setBusy(true); setMsg(null);
+    setBusy(true);
+    setMsg(null);
     try {
       const before = new Set(multiFactor(u).enrolledFactors.map(f => f.uid));
       await multiFactor(u).enroll(TotpMultiFactorGenerator.assertionForEnrollment(secret, code), 'App autenticador');
-      setSecret(null); setQr(''); setUri('');
+      setSecret(null);
+      setQr('');
+      setUri('');
       const added = multiFactor(u).enrolledFactors.find(f => !before.has(f.uid));
       const { res, data } = added
         ? await callApi('/api/auth/totp', { method: 'POST', body: { step: 'approve', factorId: added.uid } })
@@ -116,7 +119,8 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
       variant: 'danger',
     });
     if (!confirmed) return;
-    setBusy(true); setMsg(null);
+    setBusy(true);
+    setMsg(null);
     try {
       await multiFactor(u).unenroll(f);
       setMsg({ ok: true, text: 'App autenticador desligado.' });
@@ -135,8 +139,8 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
     <section className={bare ? '' : 'border border-mist bg-paper rounded-2xl p-5 sm:p-6'}>
       <p className="text-[15px] font-semibold text-ink sm:text-[14px]">App autenticador</p>
       <p className="mt-1 text-[13px] leading-relaxed text-mid sm:text-[12.5px]">
-        Google Authenticator, Microsoft Authenticator, Authy ou o app de senhas do iPhone. A cada login com senha
-        ou Google, o site pede o código de 6 dígitos que aparece no app.
+        Google Authenticator, Microsoft Authenticator, Authy ou o app de senhas do iPhone. A cada login com senha ou
+        Google, o site pede o código de 6 dígitos que aparece no app.
       </p>
 
       {totp.length > 0 && (
@@ -145,12 +149,20 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
             <li key={f.uid} className="border border-mist flex items-center justify-between gap-3 rounded-xl px-4 py-3">
               <span className="text-[15px] text-ink sm:text-[13.5px]">
                 {f.displayName || 'App autenticador'}
-                <span className="block text-[13px] text-faint sm:text-[12px]">Ligado em {new Date(f.enrollmentTime).toLocaleDateString('pt-BR')}</span>
+                <span className="block text-[13px] text-faint sm:text-[12px]">
+                  Ligado em {new Date(f.enrollmentTime).toLocaleDateString('pt-BR')}
+                </span>
                 {!approved.includes(f.uid) && !(Date.parse(f.enrollmentTime) < TOTP_CUTOFF_MS) && (
-                  <span className="block text-[13px] font-medium text-red-700 sm:text-[12px]">Não aprovado: não vale para entrar. Se não foi você, desligue e troque a senha.</span>
+                  <span className="block text-[13px] font-medium text-red-700 sm:text-[12px]">
+                    Não aprovado: não vale para entrar. Se não foi você, desligue e troque a senha.
+                  </span>
                 )}
               </span>
-              <button onClick={() => remove(f)} disabled={busy} className="-my-3 py-3 text-[15px] font-medium text-mid hover:text-red-600 disabled:opacity-50 sm:text-[13px]">
+              <button
+                onClick={() => remove(f)}
+                disabled={busy}
+                className="-my-3 py-3 text-[15px] font-medium text-mid hover:text-red-600 disabled:opacity-50 sm:text-[13px]"
+              >
                 Desligar
               </button>
             </li>
@@ -159,7 +171,13 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
       )}
 
       {totp.length === 0 && !secret && (
-        <button onClick={start} disabled={busy} className={bare ? 'btn-primary mt-5 h-12 w-full text-[15px] font-semibold sm:text-[14px]' : 'btn-outline mt-4'}>
+        <button
+          onClick={start}
+          disabled={busy}
+          className={
+            bare ? 'btn-primary mt-5 h-12 w-full text-[15px] font-semibold sm:text-[14px]' : 'btn-outline mt-4'
+          }
+        >
           {busy ? 'Preparando…' : 'Ligar app autenticador'}
         </button>
       )}
@@ -168,11 +186,27 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
         <form onSubmit={confirm} className="mt-5 flex flex-col gap-4">
           <ol className="list-decimal space-y-1.5 pl-5 text-[15px] text-mid sm:text-[13px]">
             <li>No app autenticador, toque em adicionar e leia o QR code.</li>
-            <li>Ou, no mesmo celular, <a href={uri} className="text-ink underline">abra direto no app</a>, ou digite a chave abaixo.</li>
+            <li>
+              Ou, no mesmo celular,{' '}
+              <a href={uri} className="text-ink underline">
+                abra direto no app
+              </a>
+              , ou digite a chave abaixo.
+            </li>
             <li>Digite o código de 6 dígitos que o app mostrar.</li>
           </ol>
-          {qr && <img src={qr} alt="QR code para o app autenticador" width={220} height={220} className="border border-mist self-start rounded-xl" />}
-          <code className="self-start rounded-lg bg-warm px-3 py-2 text-[15px] tracking-wider break-all text-ink sm:text-[13px]">{groupedKey}</code>
+          {qr && (
+            <img
+              src={qr}
+              alt="QR code para o app autenticador"
+              width={220}
+              height={220}
+              className="border border-mist self-start rounded-xl"
+            />
+          )}
+          <code className="self-start rounded-lg bg-warm px-3 py-2 text-[15px] tracking-wider break-all text-ink sm:text-[13px]">
+            {groupedKey}
+          </code>
           <input
             value={code}
             onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -183,14 +217,30 @@ export function TotpSetup({ onEnrolled, bare = false }: { onEnrolled?: () => voi
             className="border border-mist w-40 rounded-xl px-4 py-3 text-center text-[18px] tracking-[0.3em] outline-none focus:border-ink"
           />
           <div className="flex gap-2">
-            <button type="button" onClick={() => { setSecret(null); setQr(''); }} className="btn-outline">Cancelar</button>
-            <button type="submit" disabled={busy || code.length !== 6} className="btn-primary disabled:opacity-50">Confirmar</button>
+            <button
+              type="button"
+              onClick={() => {
+                setSecret(null);
+                setQr('');
+              }}
+              className="btn-outline"
+            >
+              Cancelar
+            </button>
+            <button type="submit" disabled={busy || code.length !== 6} className="btn-primary disabled:opacity-50">
+              Confirmar
+            </button>
           </div>
         </form>
       )}
 
       {msg && (
-        <p role="status" className={`mt-3 text-[15px] font-medium sm:text-[12.5px] ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{msg.text}</p>
+        <p
+          role="status"
+          className={`mt-3 text-[15px] font-medium sm:text-[12.5px] ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}
+        >
+          {msg.text}
+        </p>
       )}
     </section>
   );

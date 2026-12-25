@@ -19,11 +19,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orde
   const viewer = await pollingViewer(req);
   if (viewer instanceof NextResponse) return viewer;
   const key = `uber-proof:${viewer.uid}`;
-  if (!await rateLimit(key, 30, 60_000)) return tooManyRequests(rateLimitRetryAfter(key));
+  if (!(await rateLimit(key, 30, 60_000))) return tooManyRequests(rateLimitRetryAfter(key));
 
   const order = (await adminDb.collection('orders').doc(orderId).get()).data();
   if (!order) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
-  if (!viewer.staff && order.userId !== viewer.uid) return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  if (!viewer.staff && order.userId !== viewer.uid)
+    return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
 
   const path = order.delivery?.proof?.picture;
   if (typeof path !== 'string' || !path.startsWith(`entregas-uber/${orderId}/`)) {

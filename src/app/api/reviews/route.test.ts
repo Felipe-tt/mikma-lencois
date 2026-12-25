@@ -28,7 +28,11 @@ describe('POST /api/reviews', () => {
     trusted = true;
     vi.mocked(rateLimit).mockResolvedValue(true);
     revalidateTag.mockClear();
-    seed('orders/pedido1', { userId: 'cliente1', status: 'delivered', items: [{ productId: 'lencol1' }, { productId: 'fronha1' }] });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'delivered',
+      items: [{ productId: 'lencol1' }, { productId: 'fronha1' }],
+    });
   });
 
   it('sem login: 401', async () => {
@@ -78,7 +82,12 @@ describe('POST /api/reviews', () => {
     const json = await res.json();
     expect(json).toEqual({ id: publicReviewId('pedido1_lencol1'), userName: 'Maria S.' });
     expect(read('reviews/pedido1_lencol1')).toMatchObject({
-      productId: 'lencol1', orderId: 'pedido1', userId: 'cliente1', userName: 'Maria S.', rating: 5, comment: 'Muito bom',
+      productId: 'lencol1',
+      orderId: 'pedido1',
+      userId: 'cliente1',
+      userName: 'Maria S.',
+      rating: 5,
+      comment: 'Muito bom',
     });
     expect(revalidateTag).toHaveBeenCalledWith('avaliacoes-lencol1', { expire: 0 });
   });
@@ -134,7 +143,7 @@ describe('DELETE /api/reviews', () => {
     expect((await del(null)).status).toBe(400);
   });
 
-  it.each(['a/b', 'reviews/pedido1_lencol1', '.', '..', '__x__'])('id inválido (%s): 400', async (id) => {
+  it.each(['a/b', 'reviews/pedido1_lencol1', '.', '..', '__x__'])('id inválido (%s): 400', async id => {
     expect((await del(id)).status).toBe(400);
     expect(read('reviews/pedido1_lencol1')).toBeDefined();
   });

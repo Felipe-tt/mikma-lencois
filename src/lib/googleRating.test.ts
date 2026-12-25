@@ -7,7 +7,12 @@ const { toGoogleRating } = await import('@/lib/googleRating');
 
 const NOW = Date.UTC(2026, 11, 7);
 const at = (ms: number) => ({ toMillis: () => ms });
-const ok = { rating: 4.84, userRatingCount: 23, mapsUri: 'https://maps.google.com/?cid=123', updatedAt: at(NOW - 3_600_000) };
+const ok = {
+  rating: 4.84,
+  userRatingCount: 23,
+  mapsUri: 'https://maps.google.com/?cid=123',
+  updatedAt: at(NOW - 3_600_000),
+};
 
 describe('toGoogleRating', () => {
   it('nota válida vira o selo, arredondada em uma casa', () => {
@@ -22,8 +27,14 @@ describe('toGoogleRating', () => {
   });
 
   it('link só para o Google, em https', () => {
-    for (const mapsUri of ['http://maps.google.com/?cid=1', 'https://evil.com/?google.com', 'https://google.com.evil.com/',
-      'javascript:alert(1)', 'https://user:x@maps.google.com/', '']) {
+    for (const mapsUri of [
+      'http://maps.google.com/?cid=1',
+      'https://evil.com/?google.com',
+      'https://google.com.evil.com/',
+      'javascript:alert(1)',
+      'https://user:x@maps.google.com/',
+      '',
+    ]) {
       expect(toGoogleRating({ ...ok, mapsUri }, NOW)).toBeNull();
     }
   });

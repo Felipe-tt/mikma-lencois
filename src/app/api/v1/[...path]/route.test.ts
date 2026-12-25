@@ -16,18 +16,28 @@ const { honeyApiKey } = await import('@/lib/honeytoken');
 const ctx = { params: Promise.resolve({ path: ['pedidos'] }) };
 
 describe('/api/v1 (armadilha)', () => {
-  beforeEach(() => { triggerHoneytoken.mockClear(); });
+  beforeEach(() => {
+    triggerHoneytoken.mockClear();
+  });
 
   it('chave qualquer: 401 sem alerta', async () => {
-    const res = await GET(new NextRequest('https://mikma.com.br/api/v1/pedidos', { headers: { authorization: 'Bearer mk_live_qualquer' } }), ctx);
+    const res = await GET(
+      new NextRequest('https://mikma.com.br/api/v1/pedidos', { headers: { authorization: 'Bearer mk_live_qualquer' } }),
+      ctx,
+    );
     expect(res.status).toBe(401);
     expect(triggerHoneytoken).not.toHaveBeenCalled();
   });
 
   it('chave falsa do banco: 401 e alerta', async () => {
     const key = honeyApiKey('segredo-de-teste');
-    const res = await POST(new NextRequest('https://mikma.com.br/api/v1/pedidos', { method: 'POST', headers: { 'x-api-key': key } }), ctx);
+    const res = await POST(
+      new NextRequest('https://mikma.com.br/api/v1/pedidos', { method: 'POST', headers: { 'x-api-key': key } }),
+      ctx,
+    );
     expect(res.status).toBe(401);
-    expect(triggerHoneytoken).toHaveBeenCalledWith(expect.objectContaining({ kind: 'chave-api', detail: 'POST /api/v1/pedidos' }));
+    expect(triggerHoneytoken).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'chave-api', detail: 'POST /api/v1/pedidos' }),
+    );
   });
 });

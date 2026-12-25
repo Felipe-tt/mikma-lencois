@@ -6,12 +6,12 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
   memoryLocalCache,
-} from 'firebase/firestore'
-import app, { supportsIndexedDbPersistence } from '@/lib/firebase/client'
-import { ensureAppCheck } from '@/lib/firebase/appCheck'
+} from 'firebase/firestore';
+import app, { supportsIndexedDbPersistence } from '@/lib/firebase/client';
+import { ensureAppCheck } from '@/lib/firebase/appCheck';
 
 // Antes do primeiro pedido ao banco (ver appCheck.ts).
-ensureAppCheck()
+ensureAppCheck();
 
 // Cache local persistente (IndexedDB): o app continua funcionando com
 // internet ruim/instável na loja, as vendas ficam guardadas no
@@ -27,13 +27,13 @@ export const db = initializeFirestore(app, {
     typeof window !== 'undefined' && supportsIndexedDbPersistence()
       ? persistentLocalCache({ tabManager: persistentMultipleTabManager() })
       : memoryLocalCache(),
-})
+});
 
 // Desenvolvimento local com Firebase Emulator Suite (Firestore):
 // NEXT_PUBLIC_FIREBASE_EMULATORS=1 no .env.local. Nunca setado em produção.
 if (process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === '1' && typeof window !== 'undefined') {
   try {
-    connectFirestoreEmulator(db, '127.0.0.1', 8080)
+    connectFirestoreEmulator(db, '127.0.0.1', 8080);
   } catch {
     // Já conectado (hot-reload em dev)
   }

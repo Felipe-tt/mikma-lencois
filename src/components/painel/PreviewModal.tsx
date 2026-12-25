@@ -19,12 +19,38 @@ const VIEWPORTS: { id: Viewport; label: string; icon: React.ReactNode }[] = [
   {
     id: 'desktop',
     label: 'Desktop',
-    icon: <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="4" width="20" height="13" rx="1.5"/><path d="M8 21h8M12 17v4"/></svg>,
+    icon: (
+      <svg
+        aria-hidden="true"
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
+        <rect x="2" y="4" width="20" height="13" rx="1.5" />
+        <path d="M8 21h8M12 17v4" />
+      </svg>
+    ),
   },
   {
     id: 'mobile',
     label: 'Mobile',
-    icon: <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>,
+    icon: (
+      <svg
+        aria-hidden="true"
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
+        <rect x="6" y="2" width="12" height="20" rx="2" />
+        <path d="M11 18h2" />
+      </svg>
+    ),
   },
 ];
 
@@ -90,7 +116,17 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
               className="flex h-8 w-8 items-center justify-center rounded-lg text-paper/60 transition-[color,background-color,transform] duration-150 hover:bg-paper/10 hover:text-paper active:scale-90"
               aria-label="Fechar pré-visualização"
             >
-              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              <svg
+                aria-hidden="true"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
             </button>
           </div>
         </div>
@@ -106,15 +142,20 @@ export function PreviewModal({ open, onClose, title, routeLabel, children }: Pro
 
         {/* ── Footer hint ── */}
         <div className="bg-paper border-mist flex shrink-0 items-center justify-between border-t px-4 py-2.5">
-          <p className="text-[13px] text-faint sm:text-[12px]">Pré-visualização ao vivo, reflete o que você digitou, ainda não salvo</p>
-          <button type="button" onClick={onClose} className="text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:text-[12px]">
+          <p className="text-[13px] text-faint sm:text-[12px]">
+            Pré-visualização ao vivo, reflete o que você digitou, ainda não salvo
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:text-[12px]"
+          >
             Fechar
           </button>
         </div>
       </div>
-
     </div>,
-    document.body
+    document.body,
   );
 }
 
@@ -126,7 +167,15 @@ export function PreviewButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       className="flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-clay transition-colors hover:text-ink sm:text-[12px]"
     >
-      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg
+        aria-hidden="true"
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
         <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
         <circle cx="12" cy="12" r="3" />
       </svg>

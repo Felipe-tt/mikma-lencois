@@ -36,7 +36,9 @@ export function useLoginChallengePoll(
         return;
       }
       try {
-        const res = await fetch(`/api/auth/login-challenge-status?email=${encodeURIComponent(email)}&challenge=${encodeURIComponent(readLoginTicket() ?? '')}`);
+        const res = await fetch(
+          `/api/auth/login-challenge-status?email=${encodeURIComponent(email)}&challenge=${encodeURIComponent(readLoginTicket() ?? '')}`,
+        );
         const d = await res.json().catch(() => ({}));
         if (cancelled) return;
         if (d.expired) {
@@ -62,6 +64,9 @@ export function useLoginChallengePoll(
       }
     }, POLL_MS);
 
-    return () => { cancelled = true; clearInterval(interval); };
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, [awaiting, email, password, setAwaiting, setExpired, setError]);
 }

@@ -25,7 +25,8 @@ export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req);
   if (!auth.ok) return auth.response;
   const uid = auth.decoded.uid;
-  if (!await rateLimit(`cart-share:${uid}`, 10, 60 * 60_000)) return tooManyRequests(rateLimitRetryAfter(`cart-share:${uid}`), 'Muitos links criados. Tente mais tarde.');
+  if (!(await rateLimit(`cart-share:${uid}`, 10, 60 * 60_000)))
+    return tooManyRequests(rateLimitRetryAfter(`cart-share:${uid}`), 'Muitos links criados. Tente mais tarde.');
   const token = randomBytes(16).toString('base64url');
   const expiresAt = Timestamp.fromMillis(Date.now() + SHARE_DAYS * 86_400_000);
   const cartRef = adminDb.collection('carts').doc(uid);
@@ -66,7 +67,7 @@ export async function PATCH(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const auth = await verifyAuth(req);
   if (!auth.ok) return auth.response;
-  if (!await rateLimit(`cart-share-ping:${auth.decoded.uid}`, 6, 60_000)) return NextResponse.json({ ok: true });
+  if (!(await rateLimit(`cart-share-ping:${auth.decoded.uid}`, 6, 60_000))) return NextResponse.json({ ok: true });
   const cartRef = adminDb.collection('carts').doc(auth.decoded.uid);
   const share = (await cartRef.get()).data()?.share;
   if (!share?.token) return NextResponse.json({ ok: false });

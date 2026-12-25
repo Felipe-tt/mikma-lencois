@@ -15,7 +15,9 @@ const applyUberStatus = vi.fn(async (..._a: unknown[]) => {});
 const recordUberRefund = vi.fn(async (..._a: unknown[]) => {});
 const applyUberReturnStatus = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/uberDeliverySync', () => ({
-  applyUberStatus, recordUberRefund, applyUberReturnStatus,
+  applyUberStatus,
+  recordUberRefund,
+  applyUberReturnStatus,
   courierUpdate: () => ({ 'delivery.courierName': 'João' }),
   ensureRoutePoints: vi.fn(async () => {}),
   gravarLigacaoEntregador: vi.fn(async () => {}),
@@ -30,13 +32,21 @@ const { POST } = await import('./route');
 function hook(body: unknown, { secret = 'seg-prod', signature }: { secret?: string; signature?: string } = {}) {
   const raw = JSON.stringify(body);
   const sig = signature ?? createHmac('sha256', secret).update(raw).digest('hex');
-  return POST(new NextRequest('https://mikma.com.br/api/shipping/uber-webhook', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-uber-signature': sig }, body: raw,
-  }));
+  return POST(
+    new NextRequest('https://mikma.com.br/api/shipping/uber-webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-uber-signature': sig },
+      body: raw,
+    }),
+  );
 }
 
-const status = (deliveryId: string, s = 'pickup_complete', extra: Record<string, unknown> = {}) =>
-  ({ kind: 'event.delivery_status', delivery_id: deliveryId, data: { id: deliveryId, status: s }, ...extra });
+const status = (deliveryId: string, s = 'pickup_complete', extra: Record<string, unknown> = {}) => ({
+  kind: 'event.delivery_status',
+  delivery_id: deliveryId,
+  data: { id: deliveryId, status: s },
+  ...extra,
+});
 
 describe('POST /api/shipping/uber-webhook', () => {
   beforeEach(() => {
@@ -75,7 +85,11 @@ describe('POST /api/shipping/uber-webhook', () => {
 
   it('segredo do app de teste também vale (com o prefixo sha256=)', async () => {
     const body = status('del_1', 'pickup_complete', { live_mode: false });
-    seed('orders/pedido1', { userId: 'cliente1', status: 'shipped', delivery: { uberDirectDeliveryId: 'del_1', uberSandbox: true } });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'shipped',
+      delivery: { uberDirectDeliveryId: 'del_1', uberSandbox: true },
+    });
     const sig = 'sha256=' + createHmac('sha256', 'seg-teste').update(JSON.stringify(body)).digest('hex');
     expect((await hook(body, { signature: sig })).status).toBe(200);
     expect(applyUberStatus).toHaveBeenCalledTimes(1);
@@ -92,7 +106,12 @@ describe('POST /api/shipping/uber-webhook', () => {
   });
 
   it('posição do entregador: grava no pedido', async () => {
-    await hook({ kind: 'event.courier_update', delivery_id: 'del_1', location: { lat: -26.9, lng: -49.0 }, data: { courier: { name: 'João' } } });
+    await hook({
+      kind: 'event.courier_update',
+      delivery_id: 'del_1',
+      location: { lat: -26.9, lng: -49.0 },
+      data: { courier: { name: 'João' } },
+    });
     expect(read('orders/pedido1')).toMatchObject({ delivery: { courierName: 'João' } });
   });
 
@@ -103,7 +122,11 @@ describe('POST /api/shipping/uber-webhook', () => {
   });
 
   it('corrida de volta (ret_): aplica o status da volta', async () => {
-    seed('orders/pedido1', { userId: 'cliente1', status: 'shipped', delivery: { uberDirectDeliveryId: 'del_1', uberReturn: { id: 'ret_1' } } });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'shipped',
+      delivery: { uberDirectDeliveryId: 'del_1', uberReturn: { id: 'ret_1' } },
+    });
     await hook(status('ret_1', 'returned'));
     expect(applyUberReturnStatus.mock.calls[0].slice(1, 3)).toEqual(['ret_1', 'returned']);
   });

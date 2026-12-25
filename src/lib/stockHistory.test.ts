@@ -5,8 +5,14 @@ describe('orderStockLog', () => {
   it('venda online sai do estoque com o código curto do pedido', () => {
     const log = orderStockLog('abcdefgh12345678', 'online_sale', 2, 0, '2026-10-17T10:00:00.000Z');
     expect(log).toEqual({
-      type: 'out', quantity: 2, reason: 'Pedido #12345678', date: '2026-10-17T10:00:00.000Z',
-      by: 'sistema', source: 'online_sale', order: '12345678', line: 0,
+      type: 'out',
+      quantity: 2,
+      reason: 'Pedido #12345678',
+      date: '2026-10-17T10:00:00.000Z',
+      by: 'sistema',
+      source: 'online_sale',
+      order: '12345678',
+      line: 0,
     });
   });
 

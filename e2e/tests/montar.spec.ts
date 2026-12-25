@@ -19,16 +19,22 @@ async function createLink(page: Page) {
   // aberto antes some. Espera os itens e tenta de novo se o botão sumir.
   await page.getByRole('link', { name: 'Finalizar compra' }).first().waitFor();
   await expect(async () => {
-    if (!await criar.isVisible()) await page.getByRole('button', { name: 'Montar junto com alguém' }).click({ timeout: 3_000 });
+    if (!(await criar.isVisible()))
+      await page.getByRole('button', { name: 'Montar junto com alguém' }).click({ timeout: 3_000 });
     await criar.click({ timeout: 3_000 });
   }).toPass({ timeout: 30_000 });
   const href = await painel(page).getByRole('link', { name: 'WhatsApp' }).getAttribute('href');
   return new URL(decodeURIComponent(href!).match(/https?:\/\/\S+\/montar\/[\w-]+/)![0]).pathname;
 }
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
-test('montar junto: quem abre o link vê o carrinho, e o link trocado corta quem tinha o antigo', async ({ page, browser }) => {
+test('montar junto: quem abre o link vê o carrinho, e o link trocado corta quem tinha o antigo', async ({
+  page,
+  browser,
+}) => {
   test.setTimeout(120_000);
   await emptyCart('junto@e2e.mikma');
   await login(page, 'junto@e2e.mikma', 'senha-e2e-123');
@@ -79,7 +85,9 @@ test('montar junto: a fronha que a amiga troca aparece para o dono, que também 
   await friend.getByRole('button', { name: 'Entrar no carrinho' }).click();
   await friend.getByRole('button', { name: 'Trocar a estampa' }).filter({ visible: true }).first().click();
   await friend.getByRole('radio', { name: 'Azul' }).click();
-  await expect(friend.getByRole('button', { name: 'Trocar a estampa (Azul)' }).filter({ visible: true }).first()).toBeVisible();
+  await expect(
+    friend.getByRole('button', { name: 'Trocar a estampa (Azul)' }).filter({ visible: true }).first(),
+  ).toBeVisible();
   await other.close();
 
   // O dono vê a fronha escolhida pela amiga na linha do jogo...

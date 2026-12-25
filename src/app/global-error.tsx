@@ -5,13 +5,7 @@ import './globals.css';
 
 // Só chega aqui erro do layout raiz: os da loja e do painel param no
 // error.tsx de cada um, que mantém o cabeçalho.
-export default function GlobalError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     // Substitui o layout raiz inteiro, então traz as próprias fontes e o
     // CSS (sem isso o título caía no serif do sistema).

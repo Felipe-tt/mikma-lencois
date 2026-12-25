@@ -21,7 +21,10 @@ function sealed(data: Buffer, tagBytes = 16): string {
 const info = { subject: 'Loja', cnpj: '00000000000000', validFrom: '', validTo: '' };
 
 describe('certificado A1 guardado', () => {
-  beforeEach(() => { resetDb(); process.env.STAFF_SESSION_SECRET = SECRET; });
+  beforeEach(() => {
+    resetDb();
+    process.env.STAFF_SESSION_SECRET = SECRET;
+  });
 
   it('abre o que foi guardado', async () => {
     seed('secureConfig/nfeCert', { pfx: sealed(Buffer.from('pfx')), password: sealed(Buffer.from('senha')), info });

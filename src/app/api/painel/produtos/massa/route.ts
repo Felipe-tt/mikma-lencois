@@ -11,11 +11,16 @@ import { revalidateProduct } from '@/lib/revalidateProduct';
 
 const VALID_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
-const bodySchema = z.object({
-  ids: z.array(z.string().regex(VALID_ID)).min(1).max(MAX_BULK_PRODUCTS)
-    .refine(ids => new Set(ids).size === ids.length, 'Produto repetido'),
-  changes: bulkChangesSchema,
-}).strict();
+const bodySchema = z
+  .object({
+    ids: z
+      .array(z.string().regex(VALID_ID))
+      .min(1)
+      .max(MAX_BULK_PRODUCTS)
+      .refine(ids => new Set(ids).size === ids.length, 'Produto repetido'),
+    changes: bulkChangesSchema,
+  })
+  .strict();
 
 /**
  * POST /api/painel/produtos/massa: muda preço, visibilidade ou peso de
@@ -26,7 +31,13 @@ const bodySchema = z.object({
 export async function POST(req: NextRequest) {
   const staff = await requireStaff(req);
   if (staff instanceof NextResponse) return staff;
-  const limited = await limitPerMinute(req, 'produtos-massa', staff.uid, 10, 'Muitas alterações seguidas. Aguarde um minuto.');
+  const limited = await limitPerMinute(
+    req,
+    'produtos-massa',
+    staff.uid,
+    10,
+    'Muitas alterações seguidas. Aguarde um minuto.',
+  );
   if (limited) return limited;
 
   const body = await safeJson(req, 16384);
@@ -46,15 +57,24 @@ export async function POST(req: NextRequest) {
   const plans: { ref: FirebaseFirestore.DocumentReference; id: string; update: BulkUpdate }[] = [];
   const problems: string[] = [];
   for (const [i, snap] of snaps.entries()) {
-    if (!snap.exists) { problems.push(`${snap.id}: produto não existe mais`); continue; }
+    if (!snap.exists) {
+      problems.push(`${snap.id}: produto não existe mais`);
+      continue;
+    }
     const data = snap.data()!;
     // Preço da loja física: interno primeiro, depois o campo antigo (lib/productInternal).
     const out = bulkUpdateFor(withStorePrice(data, internals[i].data()), changes, rule);
-    if ('error' in out) { problems.push(`${String(data.name ?? snap.id)}: ${out.error}`); continue; }
+    if ('error' in out) {
+      problems.push(`${String(data.name ?? snap.id)}: ${out.error}`);
+      continue;
+    }
     plans.push({ ref: snap.ref, id: snap.id, update: out.update });
   }
   if (problems.length) {
-    return NextResponse.json({ error: `Nada foi alterado. ${problems.slice(0, 3).join('; ')}${problems.length > 3 ? '…' : ''}` }, { status: 422 });
+    return NextResponse.json(
+      { error: `Nada foi alterado. ${problems.slice(0, 3).join('; ')}${problems.length > 3 ? '…' : ''}` },
+      { status: 422 },
+    );
   }
 
   const batch = adminDb.batch();
@@ -67,7 +87,11 @@ export async function POST(req: NextRequest) {
       updatedAt: FieldValue.serverTimestamp(),
     });
     if (storePrice !== undefined) {
-      batch.set(adminDb.doc(productInternalPath(p.id)), { storePrice, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      batch.set(
+        adminDb.doc(productInternalPath(p.id)),
+        { storePrice, updatedAt: FieldValue.serverTimestamp() },
+        { merge: true },
+      );
     }
   }
   await batch.commit();

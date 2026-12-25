@@ -10,25 +10,62 @@ import { db, forgetPasskeys } from './db';
  */
 const CONVERSA = 'e2e-html-perigoso';
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
-test.afterEach(async () => { await db().recursiveDelete(db().collection('conversations').doc(CONVERSA)); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
+test.afterEach(async () => {
+  await db().recursiveDelete(db().collection('conversations').doc(CONVERSA));
+});
 
 test('e-mail recebido aparece sem rodar script no painel', async ({ page }) => {
   const now = new Date().toISOString();
   const conversa = db().collection('conversations').doc(CONVERSA);
-  await conversa.set({ customerEmail: 'golpe@e2e.mikma', customerName: 'Golpe', lastMessagePreview: 'Segue o comprovante', lastMessageAt: now, unread: true, messageCount: 1, createdAt: now });
-  // Conversa longa: o e-mail em HTML por último, que só ganha altura depois de carregar.
-  await Promise.all(Array.from({ length: 8 }, (_, i) => conversa.collection('messages').doc(`t${i}`).set({
-    direction: i % 2 ? 'outbound' : 'inbound', from: 'golpe@e2e.mikma', text: `Mensagem ${i + 1} da conversa`,
-    attachments: [], createdAt: new Date(Date.now() - 60_000 + i * 1000).toISOString(),
-  })));
-  await conversa.collection('messages').doc('m1').set({
-    direction: 'inbound', from: 'golpe@e2e.mikma', to: 'contato@mikma.com.br', subject: 'Comprovante', text: 'Segue o comprovante',
-    html: '<p>Segue o comprovante</p><img src="x" onerror="window.parent.__invadiu=1"><script>window.parent.__invadiu=2</script>'
-      + '<a id="link" href="/sobre">ver loja</a>',
-    attachments: [{ filename: 'fatura‮fdp.exe', contentType: 'application/octet-stream', path: 'email-attachments/m1/1_fatura.exe', isImage: false }],
+  await conversa.set({
+    customerEmail: 'golpe@e2e.mikma',
+    customerName: 'Golpe',
+    lastMessagePreview: 'Segue o comprovante',
+    lastMessageAt: now,
+    unread: true,
+    messageCount: 1,
     createdAt: now,
   });
+  // Conversa longa: o e-mail em HTML por último, que só ganha altura depois de carregar.
+  await Promise.all(
+    Array.from({ length: 8 }, (_, i) =>
+      conversa
+        .collection('messages')
+        .doc(`t${i}`)
+        .set({
+          direction: i % 2 ? 'outbound' : 'inbound',
+          from: 'golpe@e2e.mikma',
+          text: `Mensagem ${i + 1} da conversa`,
+          attachments: [],
+          createdAt: new Date(Date.now() - 60_000 + i * 1000).toISOString(),
+        }),
+    ),
+  );
+  await conversa
+    .collection('messages')
+    .doc('m1')
+    .set({
+      direction: 'inbound',
+      from: 'golpe@e2e.mikma',
+      to: 'contato@mikma.com.br',
+      subject: 'Comprovante',
+      text: 'Segue o comprovante',
+      html:
+        '<p>Segue o comprovante</p><img src="x" onerror="window.parent.__invadiu=1"><script>window.parent.__invadiu=2</script>' +
+        '<a id="link" href="/sobre">ver loja</a>',
+      attachments: [
+        {
+          filename: 'fatura‮fdp.exe',
+          contentType: 'application/octet-stream',
+          path: 'email-attachments/m1/1_fatura.exe',
+          isImage: false,
+        },
+      ],
+      createdAt: now,
+    });
 
   await forgetPasskeys('atende@e2e.mikma');
   await staffLogin(page, 'atende@e2e.mikma', 'senha-e2e-123');
@@ -47,7 +84,9 @@ test('e-mail recebido aparece sem rodar script no painel', async ({ page }) => {
 
   // Abre no fim da conversa, mesmo com o quadro crescendo depois de carregar.
   const conversaRolando = page.locator('div.overflow-y-auto.flex-col').last();
-  await expect.poll(() => conversaRolando.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(2);
+  await expect
+    .poll(() => conversaRolando.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight))
+    .toBeLessThan(2);
 
   // Nome do anexo sem o caractere que inverte o texto e esconde o .exe.
   await expect(page.getByText('faturafdp.exe')).toBeVisible();

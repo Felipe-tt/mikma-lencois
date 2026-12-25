@@ -7,8 +7,19 @@ import emailSpellChecker, { POPULAR_DOMAINS, POPULAR_TLDS } from '@zootools/emai
  */
 
 const BR_DOMAINS = [
-  'uol.com', 'uol.com.br', 'bol.com.br', 'terra.com.br', 'ig.com.br', 'globo.com', 'r7.com',
-  'live.com', 'msn.com', 'proton.me', 'protonmail.com', 'icloud.com', 'me.com',
+  'uol.com',
+  'uol.com.br',
+  'bol.com.br',
+  'terra.com.br',
+  'ig.com.br',
+  'globo.com',
+  'r7.com',
+  'live.com',
+  'msn.com',
+  'proton.me',
+  'protonmail.com',
+  'icloud.com',
+  'me.com',
 ];
 const BR_TLDS = ['com.br', 'net.br', 'org.br', 'gov.br', 'edu.br', 'br'];
 

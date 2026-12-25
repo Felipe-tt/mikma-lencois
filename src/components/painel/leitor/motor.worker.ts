@@ -40,7 +40,10 @@ const fonte: Fonte = {
     const a = atual && atual.q === q ? atual : null;
     if (!a) return () => undefined;
     a.usos++;
-    return () => { a.usos--; soltarSeLivre(a); };
+    return () => {
+      a.usos--;
+      soltarSeLivre(a);
+    };
   },
 };
 
@@ -51,13 +54,20 @@ async function iniciar(perfil?: Perfil) {
     const formatos = await Ctor.getSupportedFormats?.();
     if (formatos && !formatos.includes('qr_code')) throw new Error('sem qr');
     const leitores = await aquecer(Ctor, perfil?.leitores);
-    motor = iniciarMotor(leitores, fonte, achados => { if (achados.length) eu.postMessage({ tipo: 'achados', achados }); }, {
-      perfil,
-      movendo: () => movendo,
-      baixar: () => eu.postMessage({ tipo: 'baixar' }),
-      aoFocar: p => eu.postMessage({ tipo: 'focar', p }),
-      aoAmpliar: p => eu.postMessage({ tipo: 'ampliar', p }),
-    });
+    motor = iniciarMotor(
+      leitores,
+      fonte,
+      achados => {
+        if (achados.length) eu.postMessage({ tipo: 'achados', achados });
+      },
+      {
+        perfil,
+        movendo: () => movendo,
+        baixar: () => eu.postMessage({ tipo: 'baixar' }),
+        aoFocar: p => eu.postMessage({ tipo: 'focar', p }),
+        aoAmpliar: p => eu.postMessage({ tipo: 'ampliar', p }),
+      },
+    );
     timerEst = setInterval(() => eu.postMessage({ tipo: 'estatistica', est: motor?.estatistica() }), 500);
     eu.postMessage({ tipo: 'pronto', ok: true });
   } catch {
@@ -66,7 +76,10 @@ async function iniciar(perfil?: Perfil) {
 }
 
 function chegou(quadro: VideoFrame) {
-  if (atual) { atual.trocado = true; soltarSeLivre(atual); }
+  if (atual) {
+    atual.trocado = true;
+    soltarSeLivre(atual);
+  }
   atual = { q: { img: quadro, w: quadro.displayWidth, h: quadro.displayHeight, n: ++n }, usos: 0, trocado: false };
   const a = acordar;
   acordar = [];
@@ -89,11 +102,14 @@ async function lerTrilha(quadros: ReadableStream<VideoFrame>, retrato: boolean) 
     for (;;) {
       const { value, done } = await r.read();
       if (done || !value) break;
-      if (lendoTrilha !== r) { value.close(); break; }
+      if (lendoTrilha !== r) {
+        value.close();
+        break;
+      }
       if (primeiro) {
         primeiro = false;
         const giro = (value as VideoFrame & { rotation?: number }).rotation ?? 0;
-        if (giro !== 0 || (value.displayHeight > value.displayWidth) !== retrato) {
+        if (giro !== 0 || value.displayHeight > value.displayWidth !== retrato) {
           value.close();
           eu.postMessage({ tipo: 'semTrilha' });
           break;
@@ -111,17 +127,37 @@ async function lerTrilha(quadros: ReadableStream<VideoFrame>, retrato: boolean) 
 
 eu.onmessage = (e: MessageEvent<Entrada>) => {
   const m = e.data;
-  if (m.tipo === 'iniciar') { void iniciar(m.perfil); return; }
-  if (m.tipo === 'pausar') { motor?.pausar(m.pausado); return; }
-  if (m.tipo === 'quadro') { movendo = m.movendo; chegou(m.quadro); return; }
-  if (m.tipo === 'movendo') { movendo = m.movendo; return; }
-  if (m.tipo === 'trilha') { void lerTrilha(m.quadros, m.retrato); return; }
+  if (m.tipo === 'iniciar') {
+    void iniciar(m.perfil);
+    return;
+  }
+  if (m.tipo === 'pausar') {
+    motor?.pausar(m.pausado);
+    return;
+  }
+  if (m.tipo === 'quadro') {
+    movendo = m.movendo;
+    chegou(m.quadro);
+    return;
+  }
+  if (m.tipo === 'movendo') {
+    movendo = m.movendo;
+    return;
+  }
+  if (m.tipo === 'trilha') {
+    void lerTrilha(m.quadros, m.retrato);
+    return;
+  }
   if (m.tipo === 'parar') {
     lendoTrilha = null;
     motor?.parar();
     motor = null;
     clearInterval(timerEst);
-    if (atual) { atual.trocado = true; soltarSeLivre(atual); atual = null; }
+    if (atual) {
+      atual.trocado = true;
+      soltarSeLivre(atual);
+      atual = null;
+    }
     for (const f of acordar) f();
     acordar = [];
   }

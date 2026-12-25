@@ -23,10 +23,13 @@ const orderRiskRef = (orderId: string) => adminDb.collection('orderRisk').doc(or
 
 /** Avaliação gravada: a da coleção da equipe ou, em pedido antigo, a do próprio pedido. */
 export async function readStoredRisk(orderId: string): Promise<OrderRisk | null> {
-  const [priv, order] = await Promise.all([orderRiskRef(orderId).get(), adminDb.collection('orders').doc(orderId).get()]);
+  const [priv, order] = await Promise.all([
+    orderRiskRef(orderId).get(),
+    adminDb.collection('orders').doc(orderId).get(),
+  ]);
   if (priv.exists) return priv.data() as OrderRisk;
   const legacy = order.get('risk') as Partial<OrderRisk> | undefined;
-  return legacy && Array.isArray(legacy.signals) ? legacy as OrderRisk : null;
+  return legacy && Array.isArray(legacy.signals) ? (legacy as OrderRisk) : null;
 }
 const declinesRef = (uid: string) => adminDb.collection('cardDeclines').doc(uid);
 
@@ -58,7 +61,8 @@ export async function assessOrderRisk(orderId: string): Promise<RiskAssessment |
     adminAuth.getUser(uid).catch(() => null),
   ]);
   const seen = new Map<string, Order>();
-  for (const qs of [byAddress, byIp]) for (const d of qs?.docs ?? []) seen.set(d.id, { id: d.id, ...d.data() } as Order);
+  for (const qs of [byAddress, byIp])
+    for (const d of qs?.docs ?? []) seen.set(d.id, { id: d.id, ...d.data() } as Order);
 
   // CPF criptografado: compara pelo HMAC (cpfHash) e, enquanto houver perfis
   // antigos em claro, também pelo campo cpf (ver lib/piiCrypto.ts).
@@ -74,7 +78,9 @@ export async function assessOrderRisk(orderId: string): Promise<RiskAssessment |
   }
 
   const orderTime = Date.parse(order.createdAt) || Date.now();
-  const declines = ((declinesSnap.get('at') as number[] | undefined) ?? []).filter(t => t <= orderTime + 60 * 60_000 && orderTime - t < DAY);
+  const declines = ((declinesSnap.get('at') as number[] | undefined) ?? []).filter(
+    t => t <= orderTime + 60 * 60_000 && orderTime - t < DAY,
+  );
   const created = authUser?.metadata.creationTime ? Date.parse(authUser.metadata.creationTime) : NaN;
 
   return assessRisk(order, {
@@ -100,7 +106,9 @@ export async function storeOrderRisk(orderId: string): Promise<OrderRisk | null>
       assessedAt: new Date().toISOString(),
       // Já liberado por alguém: reavaliar não volta a segurar.
       hold: assessment.level === 'alto' && !prev?.releasedBy,
-      ...(prev?.releasedBy ? { releasedBy: prev.releasedBy, ...(prev.releasedAt ? { releasedAt: prev.releasedAt } : {}) } : {}),
+      ...(prev?.releasedBy
+        ? { releasedBy: prev.releasedBy, ...(prev.releasedAt ? { releasedAt: prev.releasedAt } : {}) }
+        : {}),
     };
     const batch = adminDb.batch();
     batch.set(orderRiskRef(orderId), risk);
@@ -109,13 +117,22 @@ export async function storeOrderRisk(orderId: string): Promise<OrderRisk | null>
     await batch.commit();
     if (risk.hold && !prev?.hold) {
       const code = orderId.slice(-8).toUpperCase();
-      await adminDb.collection('notifications').doc('seller').collection('items').doc().set({
-        type: 'risk_hold',
-        orderId,
-        message: `Pedido #${code} parece suspeito (${assessment.signals.map(s => s.reason).join('; ').slice(0, 250)}). Confira antes de enviar.`,
-        read: false,
-        createdAt: FieldValue.serverTimestamp(),
-      }).catch(() => {});
+      await adminDb
+        .collection('notifications')
+        .doc('seller')
+        .collection('items')
+        .doc()
+        .set({
+          type: 'risk_hold',
+          orderId,
+          message: `Pedido #${code} parece suspeito (${assessment.signals
+            .map(s => s.reason)
+            .join('; ')
+            .slice(0, 250)}). Confira antes de enviar.`,
+          read: false,
+          createdAt: FieldValue.serverTimestamp(),
+        })
+        .catch(() => {});
       await notifySeller({
         title: 'Pedido suspeito: confira antes de enviar',
         body: `#${code} · ${assessment.signals[0]?.reason ?? 'vários sinais'}`,
@@ -147,7 +164,11 @@ export async function releaseOrderRisk(orderId: string, by: string): Promise<boo
     tx.update(ref, {
       // releasedAt: o cron da NF-e acha o pedido liberado depois dos 3 dias.
       risk: { hold: false, releasedAt: at },
-      ...timelineNoPedido(tx, ref, { status: snap.get('status'), at, note: 'Pedido conferido pela equipe: envio liberado' }),
+      ...timelineNoPedido(tx, ref, {
+        status: snap.get('status'),
+        at,
+        note: 'Pedido conferido pela equipe: envio liberado',
+      }),
       updatedAt: FieldValue.serverTimestamp(),
     });
     return true;

@@ -47,7 +47,6 @@ export function remainingCartItems<T extends CartLine>(cart: T[], bought: CartLi
   });
 }
 
-
 /**
  * Confirma um pedido como pago: status -> 'paid', debita estoque real,
  * libera a reserva, limpa o carrinho, notifica o vendedor e envia o e-mail
@@ -86,7 +85,7 @@ export async function confirmOrderPaid(
   let underpaidOrder: { paidCents: number; totalCents: number } | null = null;
   let duplicate: { message: string } | null = null;
   try {
-    order = await adminDb.runTransaction(async (tx) => {
+    order = await adminDb.runTransaction(async tx => {
       const orderSnap = await tx.get(orderRef);
       if (!orderSnap.exists) return null;
       const data = orderSnap.data()!;
@@ -96,7 +95,13 @@ export async function confirmOrderPaid(
       // a quantidade (sem mexer em reserved). O webhook continua exigindo
       // pending_payment.
       const wasExpired = data.status === 'payment_expired';
-      const pay = (data.payment ?? {}) as { txId?: string; paidAt?: unknown; duplicateTxIds?: string[]; confirmedManually?: boolean; confirmedManuallyBy?: string };
+      const pay = (data.payment ?? {}) as {
+        txId?: string;
+        paidAt?: unknown;
+        duplicateTxIds?: string[];
+        confirmedManually?: boolean;
+        confirmedManuallyBy?: string;
+      };
 
       // Reenvio do aviso de um pagamento já contado (o pedido foi pago e
       // depois cancelado/estornado): não é pagamento novo.
@@ -164,8 +169,12 @@ export async function confirmOrderPaid(
       const auditNote = [
         note,
         txMismatch ? `ATENÇÃO: txId do evento difere do registrado (${registeredTxId.slice(-8)})` : '',
-        underpaid ? `ATENÇÃO: valor recebido ${formatCurrency(paidCents)} é menor que o total ${formatCurrency(totalCents)}` : '',
-      ].filter(Boolean).join(' · ');
+        underpaid
+          ? `ATENÇÃO: valor recebido ${formatCurrency(paidCents)} é menor que o total ${formatCurrency(totalCents)}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
 
       // Leituras antes das escritas (exigência da transação). SKU sem
       // documento de estoque (produto/variação apagado depois do pedido)
@@ -201,14 +210,20 @@ export async function confirmOrderPaid(
         ...(txMismatch ? { 'payment.txIdMismatch': true, 'payment.previousTxId': registeredTxId } : {}),
         ...(underpaid ? { 'payment.amountMismatch': { paidCents, totalCents } } : {}),
         // Pagamento atrasado aceito: não há mais o que estornar.
-        ...((data.payment as { lateCaptureTxId?: string } | undefined)?.lateCaptureTxId ? { 'payment.refundStatus': FieldValue.delete() } : {}),
+        ...((data.payment as { lateCaptureTxId?: string } | undefined)?.lateCaptureTxId
+          ? { 'payment.refundStatus': FieldValue.delete() }
+          : {}),
         // Quem marcou e a observação ficam com a equipe (o cliente lê o pedido).
         ...(manual ? { 'payment.confirmedManually': true } : {}),
         updatedAt: FieldValue.serverTimestamp(),
         ...timelineNoPedido(tx, orderRef, { status: 'paid', at: now, note: auditNote }),
       });
       if (manual) {
-        tx.set(custosRef(orderRef), { confirmedManuallyBy: manual.uid, confirmedManuallyNote: manual.note }, { merge: true });
+        tx.set(
+          custosRef(orderRef),
+          { confirmedManuallyBy: manual.uid, confirmedManuallyNote: manual.note },
+          { merge: true },
+        );
       }
       if (donoSnap && cpfHash && buyer) gravarDonaNaTx(tx, cpfHash, buyer, donoSnap);
 
@@ -219,7 +234,8 @@ export async function confirmOrderPaid(
       lines.forEach((line, i) => {
         if (!invSnaps[i].exists) {
           Sentry.captureMessage('confirm-order-paid: SKU sem documento de estoque', {
-            level: 'warning', extra: { orderId, sku: line.sku },
+            level: 'warning',
+            extra: { orderId, sku: line.sku },
           });
           return;
         }
@@ -251,13 +267,19 @@ export async function confirmOrderPaid(
   if (duplicate) {
     const { message } = duplicate;
     Sentry.captureMessage('confirm-order-paid: cobrança paga em dobro', { level: 'error', extra: { orderId, txId } });
-    await adminDb.collection('notifications').doc('seller').collection('items').doc().set({
-      type: 'duplicate_payment',
-      orderId,
-      message: `Pedido #${orderId.slice(-8).toUpperCase()}: ${message}`,
-      read: false,
-      createdAt: FieldValue.serverTimestamp(),
-    }).catch(() => {});
+    await adminDb
+      .collection('notifications')
+      .doc('seller')
+      .collection('items')
+      .doc()
+      .set({
+        type: 'duplicate_payment',
+        orderId,
+        message: `Pedido #${orderId.slice(-8).toUpperCase()}: ${message}`,
+        read: false,
+        createdAt: FieldValue.serverTimestamp(),
+      })
+      .catch(() => {});
     await notifySeller({
       title: 'Pagamento em dobro',
       body: `#${orderId.slice(-8).toUpperCase()} · confira e estorne`,
@@ -275,14 +297,23 @@ export async function confirmOrderPaid(
 
   if (underpaidOrder) {
     const { paidCents: got, totalCents: due } = underpaidOrder;
-    Sentry.captureMessage('confirm-order-paid: valor recebido menor que o total', { level: 'error', extra: { orderId, got, due } });
-    await adminDb.collection('notifications').doc('seller').collection('items').doc().set({
-      type: 'amount_mismatch',
-      orderId,
-      message: `Pedido #${orderId.slice(-8).toUpperCase()}: recebido ${formatCurrency(got)}, total ${formatCurrency(due)}. Confira antes de enviar.`,
-      read: false,
-      createdAt: FieldValue.serverTimestamp(),
-    }).catch(() => {});
+    Sentry.captureMessage('confirm-order-paid: valor recebido menor que o total', {
+      level: 'error',
+      extra: { orderId, got, due },
+    });
+    await adminDb
+      .collection('notifications')
+      .doc('seller')
+      .collection('items')
+      .doc()
+      .set({
+        type: 'amount_mismatch',
+        orderId,
+        message: `Pedido #${orderId.slice(-8).toUpperCase()}: recebido ${formatCurrency(got)}, total ${formatCurrency(due)}. Confira antes de enviar.`,
+        read: false,
+        createdAt: FieldValue.serverTimestamp(),
+      })
+      .catch(() => {});
   }
 
   // ── Caixa de frete: registra o que foi de fato cobrado do cliente ─────
@@ -310,37 +341,59 @@ export async function confirmOrderPaid(
       const cartData = snap.data()!;
       // "Montar junto" ligado: quem estava montando vê que o pedido saiu.
       const share = cartData.share;
-      const finished = share?.token && !share.paidAt
-        ? { 'share.paidAt': Date.now(), 'share.paidItems': ((order.items ?? []) as { quantity?: number }[]).reduce((a, i) => a + (i.quantity ?? 0), 0) }
-        : {};
+      const finished =
+        share?.token && !share.paidAt
+          ? {
+              'share.paidAt': Date.now(),
+              'share.paidItems': ((order.items ?? []) as { quantity?: number }[]).reduce(
+                (a, i) => a + (i.quantity ?? 0),
+                0,
+              ),
+            }
+          : {};
       // Tira só o que foi comprado: o que o cliente pôs no carrinho depois de
       // gerar o PIX continua lá (antes o carrinho era esvaziado inteiro).
       const items = remainingCartItems((cartData.items ?? []) as CartLine[], (order.items ?? []) as CartLine[]);
       // Cupom usado neste pedido sai do carrinho: com limite por cliente ele
       // não vale de novo, e ficava lá parecendo aplicado na próxima compra.
-      const usedCoupon = order.couponCode && cartData.couponCode === order.couponCode ? { couponCode: FieldValue.delete() } : {};
+      const usedCoupon =
+        order.couponCode && cartData.couponCode === order.couponCode ? { couponCode: FieldValue.delete() } : {};
       tx.update(cartRef, { items, updatedAt: FieldValue.serverTimestamp(), ...finished, ...usedCoupon });
     });
   } catch (err) {
-    console.warn('[confirm-order-paid] falha ao limpar o carrinho (best-effort), pedido %s já confirmado:', orderId, err);
+    console.warn(
+      '[confirm-order-paid] falha ao limpar o carrinho (best-effort), pedido %s já confirmado:',
+      orderId,
+      err,
+    );
   }
 
   // Separado do carrinho: sem carrinho (ou com erro nele) o aviso ao
   // vendedor não pode sumir junto.
-  await adminDb.collection('notifications').doc('seller').collection('items').doc().set({
-    type: 'new_order',
-    orderId,
-    message: manual
-      ? `Pedido marcado como pago manualmente: #${orderId.slice(-8).toUpperCase()}`
-      : `Novo pedido pago: #${orderId.slice(-8).toUpperCase()}`,
-    read: false,
-    createdAt: FieldValue.serverTimestamp(),
-  }).catch(err => console.warn('[confirm-order-paid] falha ao avisar o vendedor, pedido %s já confirmado:', orderId, err));
+  await adminDb
+    .collection('notifications')
+    .doc('seller')
+    .collection('items')
+    .doc()
+    .set({
+      type: 'new_order',
+      orderId,
+      message: manual
+        ? `Pedido marcado como pago manualmente: #${orderId.slice(-8).toUpperCase()}`
+        : `Novo pedido pago: #${orderId.slice(-8).toUpperCase()}`,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    })
+    .catch(err =>
+      console.warn('[confirm-order-paid] falha ao avisar o vendedor, pedido %s já confirmado:', orderId, err),
+    );
   console.log(`Order ${orderId} confirmed, ${note}`);
 
   // Pedido velho com o PIX vencido que este substitui (o cliente refez a
   // compra): sai agora, sem e-mail (lib/orders/replacedOrder.ts).
-  await cancelOrdersReplacedBy(orderId, order).catch(err => console.warn('[confirm-order-paid] pedido refeito %s:', orderId, err));
+  await cancelOrdersReplacedBy(orderId, order).catch(err =>
+    console.warn('[confirm-order-paid] pedido refeito %s:', orderId, err),
+  );
 
   // Push pro vendedor (best-effort, nunca deve afetar a confirmação do pedido)
   const payMethodLabel = (order.payment as { method: string }).method === 'pix' ? 'PIX' : 'Cartão';
@@ -354,7 +407,10 @@ export async function confirmOrderPaid(
   // ── Email de confirmação ao cliente ───────────────────────────────────
   // Fora do batch (best-effort, falha de email não reverte o pedido)
   try {
-    const userSnap = await adminDb.collection('users').doc(order.userId as string).get();
+    const userSnap = await adminDb
+      .collection('users')
+      .doc(order.userId as string)
+      .get();
     const userData = userSnap.data() ?? {};
     // Primeiro nome, como nos outros e-mails ("Olá, Maria!", não o nome inteiro).
     const customerName = String(userData.name ?? userData.displayName ?? '').split(' ')[0] || 'cliente';
@@ -374,7 +430,19 @@ export async function confirmOrderPaid(
       // template (antes entravam crus no HTML). replyTo: o e-mail convida a
       // responder, e antes a resposta ia pro noreply e se perdia.
       const payload = buildConfirmed(
-        { id: orderId, items: order.items as EmailItem[], totalCents: order.totalCents as number, payment: order.payment as { method: string }, productsCents: order.productsCents as number | undefined, shippingCents: order.shippingCents as number | undefined, pixDiscountCents: order.pixDiscountCents as number | undefined, couponDiscountCents: order.couponDiscountCents as number | undefined, discountCents: order.discountCents as number | undefined, couponCode: order.couponCode as string | undefined, delivery: order.delivery as { label?: string; estimatedDays?: number; carrier?: string | null } | undefined },
+        {
+          id: orderId,
+          items: order.items as EmailItem[],
+          totalCents: order.totalCents as number,
+          payment: order.payment as { method: string },
+          productsCents: order.productsCents as number | undefined,
+          shippingCents: order.shippingCents as number | undefined,
+          pixDiscountCents: order.pixDiscountCents as number | undefined,
+          couponDiscountCents: order.couponDiscountCents as number | undefined,
+          discountCents: order.discountCents as number | undefined,
+          couponCode: order.couponCode as string | undefined,
+          delivery: order.delivery as { label?: string; estimatedDays?: number; carrier?: string | null } | undefined,
+        },
         customerName,
         new Date(),
         guestOrderLink(orderId, order.userId as string, userData, GUEST_EMAIL_LINK_TTL_MS),
@@ -417,16 +485,22 @@ async function alertLateCapture(orderId: string, order: FirebaseFirestore.Docume
   const what = expired ? 'estava com o PIX vencido' : 'já estava cancelado';
   const action = expired ? 'Marque como pago se ainda tiver os itens, ou estorne.' : 'Estorne o cliente.';
   Sentry.captureMessage('confirm-order-paid: pagamento depois do cancelamento', {
-    level: 'error', extra: { orderId, status: order.status },
+    level: 'error',
+    extra: { orderId, status: order.status },
   });
   try {
-    await adminDb.collection('notifications').doc('seller').collection('items').doc().set({
-      type: 'late_payment',
-      orderId,
-      message: `Pagamento de ${total} recebido no pedido #${code}, que ${what}. ${action}`,
-      read: false,
-      createdAt: FieldValue.serverTimestamp(),
-    });
+    await adminDb
+      .collection('notifications')
+      .doc('seller')
+      .collection('items')
+      .doc()
+      .set({
+        type: 'late_payment',
+        orderId,
+        message: `Pagamento de ${total} recebido no pedido #${code}, que ${what}. ${action}`,
+        read: false,
+        createdAt: FieldValue.serverTimestamp(),
+      });
   } catch (err) {
     console.warn('[confirm-order-paid] falha ao notificar pagamento atrasado do pedido %s:', orderId, err);
   }

@@ -8,13 +8,25 @@ const KEY = 'mikma-login-ticket';
 
 export function rememberLoginTicket(ticket: unknown): void {
   if (typeof ticket !== 'string' || !ticket) return;
-  try { sessionStorage.setItem(KEY, ticket); } catch { /* sem storage: o login segue sem o ticket */ }
+  try {
+    sessionStorage.setItem(KEY, ticket);
+  } catch {
+    /* sem storage: o login segue sem o ticket */
+  }
 }
 
 export function readLoginTicket(): string | null {
-  try { return sessionStorage.getItem(KEY); } catch { return null; }
+  try {
+    return sessionStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
 }
 
 export function forgetLoginTicket(): void {
-  try { sessionStorage.removeItem(KEY); } catch { /* sem storage */ }
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    /* sem storage */
+  }
 }

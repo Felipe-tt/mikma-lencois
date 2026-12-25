@@ -13,7 +13,10 @@ export async function POST(req: NextRequest) {
   if (!link.ok) return link.response;
   const { ref, data, email } = link;
   if (data.denied === true) {
-    return NextResponse.json({ error: 'Esta tentativa foi bloqueada pelo "Não fui eu". Para entrar, faça login de novo.' }, { status: 400 });
+    return NextResponse.json(
+      { error: 'Esta tentativa foi bloqueada pelo "Não fui eu". Para entrar, faça login de novo.' },
+      { status: 400 },
+    );
   }
   if (data.confirmed === true) return NextResponse.json({ ok: true });
 
@@ -25,11 +28,14 @@ export async function POST(req: NextRequest) {
   // a senha trocada fora do site) passa a valer (lib/auth/authStamp.ts).
   // Só se o e-mail da conta ainda for este.
   const user = await adminAuth.getUserByEmail(email).catch(() => null);
-  if (user && user.email?.toLowerCase() === email) await saveAuthStamp(adminDb, user).catch(err => console.error('[login-confirm] marca', err));
+  if (user && user.email?.toLowerCase() === email)
+    await saveAuthStamp(adminDb, user).catch(err => console.error('[login-confirm] marca', err));
   // A senha foi conferida antes do e-mail sair: a aba que espera (e só ela,
   // que tem o id do desafio) entra e o login vale para a conta.
   if (typeof data.challengeHash === 'string') {
-    await issueChallengeTicket(adminDb, email, data.challengeHash).catch(err => console.error('[login-confirm] ticket', err));
+    await issueChallengeTicket(adminDb, email, data.challengeHash).catch(err =>
+      console.error('[login-confirm] ticket', err),
+    );
   }
 
   return NextResponse.json({ ok: true });

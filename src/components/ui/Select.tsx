@@ -134,16 +134,17 @@ export function Select({
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       const opt = options[activeIndex];
-      if (opt && !opt.disabled) { onChange(opt.value); close(); }
+      if (opt && !opt.disabled) {
+        onChange(opt.value);
+        close();
+      }
     } else if (e.key === 'Tab') {
       setOpen(false);
     }
   }
 
   // pointer-coarse: no dedo o campo pequeno chega a 44px de altura.
-  const sizeClasses = size === 'sm'
-    ? 'px-3 py-2.5 text-sm pointer-coarse:min-h-11'
-    : 'px-4 py-3 text-sm';
+  const sizeClasses = size === 'sm' ? 'px-3 py-2.5 text-sm pointer-coarse:min-h-11' : 'px-4 py-3 text-sm';
 
   const defaultTrigger = `w-full ${sizeClasses} bg-white dark:bg-warm text-ink text-left
     border border-mist rounded-xl outline-none flex items-center justify-between gap-2
@@ -168,12 +169,16 @@ export function Select({
         onKeyDown={handleTriggerKeyDown}
         className={triggerClassName ?? defaultTrigger}
       >
-        <span className={selected ? '' : 'text-faint'}>
-          {selected ? selected.label : placeholder}
-        </span>
-        <svg aria-hidden="true"
+        <span className={selected ? '' : 'text-faint'}>{selected ? selected.label : placeholder}</span>
+        <svg
+          aria-hidden="true"
           className={`shrink-0 text-faint transition-transform duration-micro ease-standard ${open ? 'rotate-180' : ''}`}
-          width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+          width="11"
+          height="11"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
         >
           <path d="M6 9l6 6 6-6" />
         </svg>
@@ -216,7 +221,16 @@ export function Select({
               >
                 <span className={fitContentEnd ? 'whitespace-nowrap' : undefined}>{opt.label}</span>
                 {isSelected && (
-                  <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="shrink-0 text-clay">
+                  <svg
+                    aria-hidden="true"
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    className="shrink-0 text-clay"
+                  >
                     <path d="M20 6L9 17l-5-5" />
                   </svg>
                 )}

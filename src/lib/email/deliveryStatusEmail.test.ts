@@ -5,11 +5,17 @@ const sent: { to: string; text: string; html?: string }[] = [];
 
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: { collection: () => ({ doc: (id: string) => ({ get: async () => ({ data: () => users[id] }) }) }) },
-  adminAuth: { getUser: async () => { throw new Error('not found'); } },
+  adminAuth: {
+    getUser: async () => {
+      throw new Error('not found');
+    },
+  },
 }));
 vi.mock('@/lib/email', () => ({
   emailEnabled: () => true,
-  sendEmail: async (m: { to: string; text: string; html?: string }) => { sent.push(m); },
+  sendEmail: async (m: { to: string; text: string; html?: string }) => {
+    sent.push(m);
+  },
 }));
 
 // Link de acesso do convidado é assinado com a chave de PII.
@@ -25,7 +31,11 @@ beforeEach(() => {
 describe('e-mail de entrega Uber', () => {
   it('convidado recebe o link de acesso do pedido (sem senha para entrar)', async () => {
     users.g1 = { guest: true, email: 'c@x.com' };
-    await notifyCustomerDeliveryStatus('pedido123', { userId: 'g1', customerEmail: 'c@x.com', customerName: 'Cris' }, 'pickup_complete');
+    await notifyCustomerDeliveryStatus(
+      'pedido123',
+      { userId: 'g1', customerEmail: 'c@x.com', customerName: 'Cris' },
+      'pickup_complete',
+    );
     expect(sent).toHaveLength(1);
     expect(sent[0].text).toMatch(/\/pedidos\/pedido123\?acesso=/);
     expect(sent[0].html).toMatch(/\/pedidos\/pedido123\?acesso=/);
@@ -33,7 +43,11 @@ describe('e-mail de entrega Uber', () => {
 
   it('cliente com conta recebe o link normal do pedido', async () => {
     users.u1 = { email: 'ana@x.com' };
-    await notifyCustomerDeliveryStatus('pedido456', { userId: 'u1', customerEmail: 'ana@x.com', customerName: 'Ana' }, 'delivered');
+    await notifyCustomerDeliveryStatus(
+      'pedido456',
+      { userId: 'u1', customerEmail: 'ana@x.com', customerName: 'Ana' },
+      'delivered',
+    );
     expect(sent).toHaveLength(1);
     expect(sent[0].text).toMatch(/\/pedidos\/pedido456$/);
     expect(sent[0].text).not.toContain('acesso=');
@@ -41,7 +55,11 @@ describe('e-mail de entrega Uber', () => {
 
   it('cumprimenta pelo primeiro nome', async () => {
     users.u2 = { email: 'm@x.com' };
-    await notifyCustomerDeliveryStatus('pedido789', { userId: 'u2', customerEmail: 'm@x.com', customerName: 'Maria da Silva' }, 'delivered');
+    await notifyCustomerDeliveryStatus(
+      'pedido789',
+      { userId: 'u2', customerEmail: 'm@x.com', customerName: 'Maria da Silva' },
+      'delivered',
+    );
     expect(sent[0].html).toContain('Olá, Maria!');
   });
 });

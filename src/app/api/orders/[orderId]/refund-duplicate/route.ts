@@ -39,11 +39,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     const snap = await tx.get(ref);
     if (!snap.exists) return { error: 'Pedido não encontrado', status: 404 } as const;
     const p = (snap.data()!.payment ?? {}) as {
-      duplicateTxIds?: string[]; duplicateRefundedTxIds?: string[];
-      duplicateRefundClaims?: Record<string, number>; abacateSandbox?: boolean;
+      duplicateTxIds?: string[];
+      duplicateRefundedTxIds?: string[];
+      duplicateRefundClaims?: Record<string, number>;
+      abacateSandbox?: boolean;
     };
-    if (!(p.duplicateTxIds ?? []).includes(chargeId)) return { error: 'Essa cobrança não é uma cobrança em dobro deste pedido.', status: 400 } as const;
-    if ((p.duplicateRefundedTxIds ?? []).includes(chargeId)) return { error: 'Essa cobrança já foi estornada.', status: 409 } as const;
+    if (!(p.duplicateTxIds ?? []).includes(chargeId))
+      return { error: 'Essa cobrança não é uma cobrança em dobro deste pedido.', status: 400 } as const;
+    if ((p.duplicateRefundedTxIds ?? []).includes(chargeId))
+      return { error: 'Essa cobrança já foi estornada.', status: 409 } as const;
     if (Date.now() - (p.duplicateRefundClaims?.[chargeId] ?? 0) < 5 * 60_000) {
       return { error: 'Já existe um estorno em andamento para essa cobrança.', status: 409 } as const;
     }
@@ -60,29 +64,52 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     // Sem resposta: o estorno pode ter sido feito. A trava segura um novo
     // clique por 5 minutos e o aviso do estorno (webhook) fecha se tiver ido.
     if (result.status === 0) {
-      return NextResponse.json({ error: 'A AbacatePay não respondeu. O estorno pode ter sido feito: confira em alguns minutos antes de tentar de novo.' }, { status: 504 });
+      return NextResponse.json(
+        {
+          error:
+            'A AbacatePay não respondeu. O estorno pode ter sido feito: confira em alguns minutos antes de tentar de novo.',
+        },
+        { status: 504 },
+      );
     }
     await ref.update({ [claimKey]: FieldValue.delete() });
     if (result.status === 401) {
-      return NextResponse.json({ error: 'A chave da AbacatePay não tem permissão de estorno. Ative a permissão de reembolso na chave ou estorne pelo painel da AbacatePay.' }, { status: 502 });
+      return NextResponse.json(
+        {
+          error:
+            'A chave da AbacatePay não tem permissão de estorno. Ative a permissão de reembolso na chave ou estorne pelo painel da AbacatePay.',
+        },
+        { status: 502 },
+      );
     }
     logErroPagamento('refund-duplicate', result.status, result.error);
-    return NextResponse.json({ error: 'O estorno não foi aceito agora. Tente de novo daqui a pouco.' }, { status: 502 });
+    return NextResponse.json(
+      { error: 'O estorno não foi aceito agora. Tente de novo daqui a pouco.' },
+      { status: 502 },
+    );
   }
 
   const closedHere = await adminDb.runTransaction(async tx => {
     const snap = await tx.get(ref);
-    const done = ((snap.data()?.payment as { duplicateRefundedTxIds?: string[] } | undefined)?.duplicateRefundedTxIds ?? []).includes(chargeId);
+    const done = (
+      (snap.data()?.payment as { duplicateRefundedTxIds?: string[] } | undefined)?.duplicateRefundedTxIds ?? []
+    ).includes(chargeId);
     tx.update(ref, {
       [claimKey]: FieldValue.delete(),
       updatedAt: FieldValue.serverTimestamp(),
       // O aviso do estorno pode ter chegado antes e já registrado.
-      ...(done ? {} : {
-        'payment.duplicateRefundedTxIds': FieldValue.arrayUnion(chargeId),
-        ...timelineNoPedido(tx, ref, { status: snap.data()?.status, at: new Date().toISOString(), note: `Cobrança em dobro estornada pela AbacatePay por ${quem} (id ${chargeId.slice(-8)}). O pedido continua pago.` }),
-      }),
+      ...(done
+        ? {}
+        : {
+            'payment.duplicateRefundedTxIds': FieldValue.arrayUnion(chargeId),
+            ...timelineNoPedido(tx, ref, {
+              status: snap.data()?.status,
+              at: new Date().toISOString(),
+              note: `Cobrança em dobro estornada pela AbacatePay por ${quem} (id ${chargeId.slice(-8)}). O pedido continua pago.`,
+            }),
+          }),
     });
-    return done ? null : snap.data() ?? null;
+    return done ? null : (snap.data() ?? null);
   });
   // Só quem registrou manda o e-mail (o aviso do estorno pode ter chegado antes).
   if (closedHere) await notifyDuplicateRefunded(orderId, closedHere, chargeId);

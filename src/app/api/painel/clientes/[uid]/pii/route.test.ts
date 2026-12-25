@@ -14,25 +14,36 @@ vi.mock('@/lib/piiCrypto', () => ({ readPii: () => ({ cpf: '52998224725', phone:
 vi.mock('@/lib/security', () => ({
   getClientIp: () => '203.0.113.9',
   tooManyRequests: (_ms: number, error: string) => NextResponse.json({ error }, { status: 429 }),
-  verifyAuth: async () => (role === 'seller' || role === 'admin'
-    ? { ok: true, decoded: { uid: 'vendedor1', email: 'vendedor@mikma.com.br' } }
-    : { ok: false, response: NextResponse.json({ error: 'Acesso negado' }, { status: 403 }) }),
+  verifyAuth: async () =>
+    role === 'seller' || role === 'admin'
+      ? { ok: true, decoded: { uid: 'vendedor1', email: 'vendedor@mikma.com.br' } }
+      : { ok: false, response: NextResponse.json({ error: 'Acesso negado' }, { status: 403 }) },
 }));
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {
-    collection: (c: string) => c === 'piiAccessLog'
-      ? { add: async (d: unknown) => { logged.push(d); } }
-      : { doc: (id: string) => ({ get: async () => ({ exists: id === 'cliente1', data: () => ({}) }) }) },
+    collection: (c: string) =>
+      c === 'piiAccessLog'
+        ? {
+            add: async (d: unknown) => {
+              logged.push(d);
+            },
+          }
+        : { doc: (id: string) => ({ get: async () => ({ exists: id === 'cliente1', data: () => ({}) }) }) },
   },
 }));
 
 const { GET } = await import('./route');
-const call = (uid: string) => GET(new NextRequest(`https://mikma.com.br/api/painel/clientes/${uid}/pii`), { params: Promise.resolve({ uid }) });
+const call = (uid: string) =>
+  GET(new NextRequest(`https://mikma.com.br/api/painel/clientes/${uid}/pii`), { params: Promise.resolve({ uid }) });
 
 describe('CPF e telefone de cliente para a equipe', () => {
   beforeEach(() => {
-    allowed = true; alertAllowed = true; role = 'seller'; logged.length = 0;
-    rateLimit.mockClear(); notifyPiiScan.mockClear();
+    allowed = true;
+    alertAllowed = true;
+    role = 'seller';
+    logged.length = 0;
+    rateLimit.mockClear();
+    notifyPiiScan.mockClear();
   });
 
   it('abre e registra quem abriu de quem', async () => {
@@ -48,7 +59,9 @@ describe('CPF e telefone de cliente para a equipe', () => {
     const res = await call('cliente1');
     expect(res.status).toBe(429);
     expect(logged).toEqual([]);
-    expect(notifyPiiScan).toHaveBeenCalledWith(expect.objectContaining({ uid: 'vendedor1', email: 'vendedor@mikma.com.br', perHour: 120 }));
+    expect(notifyPiiScan).toHaveBeenCalledWith(
+      expect.objectContaining({ uid: 'vendedor1', email: 'vendedor@mikma.com.br', perHour: 120 }),
+    );
     alertAllowed = false;
     expect((await call('cliente1')).status).toBe(429);
     expect(notifyPiiScan).toHaveBeenCalledTimes(1);

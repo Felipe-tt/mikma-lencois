@@ -13,10 +13,22 @@ describe('readShippingLedger', () => {
     seed('orders/p1', { status: 'paid', shippingCents: 999 });
     // O fake não guarda função: o Timestamp (toDate) entra pela leitura.
     vi.spyOn(FakeDocRef.prototype, 'get').mockResolvedValueOnce({
-      exists: true, id: 'shipping-ledger', ref: new FakeDocRef('stats/shipping-ledger'), get: () => undefined,
-      data: () => ({ collectedCents: 5000, spentCents: 7000, updatedAt: { toDate: () => new Date('2026-12-01T00:00:00Z') } }),
+      exists: true,
+      id: 'shipping-ledger',
+      ref: new FakeDocRef('stats/shipping-ledger'),
+      get: () => undefined,
+      data: () => ({
+        collectedCents: 5000,
+        spentCents: 7000,
+        updatedAt: { toDate: () => new Date('2026-12-01T00:00:00Z') },
+      }),
     });
-    expect(await readShippingLedger()).toEqual({ collectedCents: 5000, spentCents: 7000, balanceCents: -2000, updatedAt: '2026-12-01T00:00:00.000Z' });
+    expect(await readShippingLedger()).toEqual({
+      collectedCents: 5000,
+      spentCents: 7000,
+      balanceCents: -2000,
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    });
     expect(reads.docs).toBe(0);
   });
 

@@ -13,16 +13,25 @@ describe('remask', () => {
     const raw = '123.46.789-09';
     expect(remask(raw, 5, prev, maskCpf, 'deleteContentBackward')).toEqual({ value: '123.467.890-9', caret: 5 });
     // E digita o 8 no lugar: entra ali, não no fim.
-    expect(remask('123.4867.890-9', 6, '123.467.890-9', maskCpf, 'insertText')).toEqual({ value: '123.486.789-09', caret: 6 });
+    expect(remask('123.4867.890-9', 6, '123.467.890-9', maskCpf, 'insertText')).toEqual({
+      value: '123.486.789-09',
+      caret: 6,
+    });
   });
 
   it('backspace logo depois do separador apaga o dígito anterior', () => {
     // Cursor depois do "-" do CEP: o navegador tira só o "-".
-    expect(remask('12345678', 5, '12345-678', maskCep, 'deleteContentBackward')).toEqual({ value: '12346-78', caret: 4 });
+    expect(remask('12345678', 5, '12345-678', maskCep, 'deleteContentBackward')).toEqual({
+      value: '12346-78',
+      caret: 4,
+    });
   });
 
   it('delete antes do separador apaga o dígito seguinte', () => {
-    expect(remask('12345678', 5, '12345-678', maskCep, 'deleteContentForward')).toEqual({ value: '12345-78', caret: 5 });
+    expect(remask('12345678', 5, '12345-678', maskCep, 'deleteContentForward')).toEqual({
+      value: '12345-78',
+      caret: 5,
+    });
   });
 
   it('celular: corrigir o DDD não joga o cursor para o fim', () => {
@@ -34,10 +43,16 @@ describe('remask', () => {
   });
 
   it('digitando no meio do campo cheio, o dígito entra ali e o cursor fica depois dele', () => {
-    expect(remask('529.1982.247-25', 5, '529.982.247-25', maskCpf, 'insertText')).toEqual({ value: '529.198.224-72', caret: 5 });
+    expect(remask('529.1982.247-25', 5, '529.982.247-25', maskCpf, 'insertText')).toEqual({
+      value: '529.198.224-72',
+      caret: 5,
+    });
   });
 
   it('colado com mais dígitos do que cabe: cursor no fim', () => {
-    expect(remask('123456789012345', 3, '', maskCpf, 'insertFromPaste')).toEqual({ value: '123.456.789-01', caret: 14 });
+    expect(remask('123456789012345', 3, '', maskCpf, 'insertFromPaste')).toEqual({
+      value: '123.456.789-01',
+      caret: 14,
+    });
   });
 });

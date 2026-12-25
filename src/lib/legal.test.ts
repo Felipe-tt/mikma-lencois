@@ -24,17 +24,26 @@ describe('dados legais', () => {
 });
 
 describe('storeIdentity (Decreto 7.962/2013)', () => {
-  const base = { storeName: 'Mikma Lençóis', storeCnpj: '', storeCity: 'Blumenau', storeState: 'SC' } as unknown as StoreSettings;
+  const base = {
+    storeName: 'Mikma Lençóis',
+    storeCnpj: '',
+    storeCity: 'Blumenau',
+    storeState: 'SC',
+  } as unknown as StoreSettings;
 
   it('mostra a razão social quando é diferente do nome da loja', () => {
-    expect(storeIdentity({ ...base, nfeRazaoSocial: 'Mikma Comércio de Enxovais Ltda' }).legalName).toBe('Mikma Comércio de Enxovais Ltda');
+    expect(storeIdentity({ ...base, nfeRazaoSocial: 'Mikma Comércio de Enxovais Ltda' }).legalName).toBe(
+      'Mikma Comércio de Enxovais Ltda',
+    );
     expect(storeIdentity({ ...base, nfeRazaoSocial: 'MIKMA LENÇÓIS' }).legalName).toBe('');
     expect(storeIdentity(base).legalName).toBe('');
   });
 
   it('usa o CNPJ da nota fiscal quando o da loja está vazio, já formatado', () => {
     expect(storeIdentity({ ...base, nfeCnpj: '05338341000195' }).cnpj).toBe('05.338.341/0001-95');
-    expect(storeIdentity({ ...base, storeCnpj: '11.222.333/0001-81', nfeCnpj: '05338341000195' }).cnpj).toBe('11.222.333/0001-81');
+    expect(storeIdentity({ ...base, storeCnpj: '11.222.333/0001-81', nfeCnpj: '05338341000195' }).cnpj).toBe(
+      '11.222.333/0001-81',
+    );
     expect(storeIdentity(base).cnpj).toBe('');
   });
 });

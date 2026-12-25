@@ -29,9 +29,17 @@ export function bipe(tipo: 'ok' | 'erro'): void {
     if (ctx.state === 'suspended') void ctx.resume();
     // Leitura de várias etiquetas no mesmo quadro: um bipe atrás do outro.
     const atraso = Math.max(0, livreEm - ctx.currentTime);
-    if (tipo === 'ok') { tom(1760, atraso, 0.07); livreEm = ctx.currentTime + atraso + 0.1; }
-    else { tom(330, atraso, 0.14); tom(330, atraso + 0.2, 0.14); livreEm = ctx.currentTime + atraso + 0.38; }
-  } catch { /* sem som no aparelho: fica a vibração */ }
+    if (tipo === 'ok') {
+      tom(1760, atraso, 0.07);
+      livreEm = ctx.currentTime + atraso + 0.1;
+    } else {
+      tom(330, atraso, 0.14);
+      tom(330, atraso + 0.2, 0.14);
+      livreEm = ctx.currentTime + atraso + 0.38;
+    }
+  } catch {
+    /* sem som no aparelho: fica a vibração */
+  }
   // Uma vibração nova corta a anterior: em rajada, vale a primeira (ou um erro).
   const agora = performance.now();
   if (tipo === 'erro' || agora - vibrouEm > 250) {

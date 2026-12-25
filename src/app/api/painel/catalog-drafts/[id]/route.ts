@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -8,13 +7,15 @@ import { CatalogDraftPatchSchema, removedDraftImagePaths } from '@/lib/catalogDr
 import { invalidDocId, isDocId } from '@/lib/docId';
 
 async function deleteDraftFiles(paths: string[]) {
-  await Promise.all(paths.map(async (path) => {
-    try {
-      await adminStorage.bucket().file(path).delete({ ignoreNotFound: true });
-    } catch {
-      // não bloqueia a operação; a limpeza diária (cron retention) tenta de novo
-    }
-  }));
+  await Promise.all(
+    paths.map(async path => {
+      try {
+        await adminStorage.bucket().file(path).delete({ ignoreNotFound: true });
+      } catch {
+        // não bloqueia a operação; a limpeza diária (cron retention) tenta de novo
+      }
+    }),
+  );
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -22,7 +23,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!auth.ok) return auth.response;
 
   const key = `catalog-drafts:edit:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 300, 60 * 60 * 1000)) {
+  if (!(await rateLimit(key, 300, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(key));
   }
 

@@ -45,7 +45,10 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
     (async () => {
       try {
         const snap = await getDoc(doc(db, 'orders', id));
-        if (!snap.exists()) { setNotFound(true); return; }
+        if (!snap.exists()) {
+          setNotFound(true);
+          return;
+        }
         const o = { id: snap.id, ...snap.data() } as Order;
         setOrder(o);
         const uSnap = await getDoc(doc(db, 'users', o.userId));
@@ -62,37 +65,44 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
 
   // Esqueleto com o desenho da folha (barra de cima + folha branca), em vez
   // de uma linha de texto que depois "virava" a página inteira.
-  if (loading) return (
-    <div aria-busy="true" aria-label="Carregando etiqueta" className="max-w-2xl animate-pulse">
-      <div className="mb-6 flex items-center justify-between">
-        <div className="h-4 w-32 rounded-md bg-mist" />
-        <div className="h-10 w-32 rounded-[var(--panel-radius-sm)] bg-mist" />
+  if (loading)
+    return (
+      <div aria-busy="true" aria-label="Carregando etiqueta" className="max-w-2xl animate-pulse">
+        <div className="mb-6 flex items-center justify-between">
+          <div className="h-4 w-32 rounded-md bg-mist" />
+          <div className="h-10 w-32 rounded-[var(--panel-radius-sm)] bg-mist" />
+        </div>
+        <div className="border border-mist bg-white flex h-[420px] flex-col gap-4 rounded-[var(--panel-radius-sm)] p-8 dark:bg-warm">
+          <div className="h-6 w-40 rounded-md bg-mist" />
+          <div className="h-3.5 w-2/3 rounded-md bg-warm" />
+          <div className="h-3.5 w-1/2 rounded-md bg-warm" />
+        </div>
       </div>
-      <div className="border border-mist bg-white flex h-[420px] flex-col gap-4 rounded-[var(--panel-radius-sm)] p-8 dark:bg-warm">
-        <div className="h-6 w-40 rounded-md bg-mist" />
-        <div className="h-3.5 w-2/3 rounded-md bg-warm" />
-        <div className="h-3.5 w-1/2 rounded-md bg-warm" />
-      </div>
-    </div>
-  );
+    );
   if (notFound || !order) {
     return (
       <div className="panel-card panel-empty max-w-2xl">
         <p className="text-[13px] font-medium text-ink">Pedido não encontrado.</p>
         <p className="mt-1 text-[12px] text-faint">Ele pode ter sido apagado, ou o link está incompleto.</p>
-        <Link href="/painel/pedidos" className="btn-outline mt-4 inline-flex min-h-11 items-center px-5 text-[12px]">Voltar pros pedidos</Link>
+        <Link href="/painel/pedidos" className="btn-outline mt-4 inline-flex min-h-11 items-center px-5 text-[12px]">
+          Voltar pros pedidos
+        </Link>
       </div>
     );
   }
 
   const totalItems = order.items.reduce((s, it) => s + it.quantity, 0);
   // Etiqueta oficial dos Correios gerada no pedido (contrato), se houver.
-  const prePostagem = (order.delivery as { prePostagem?: { codigoObjeto: string; coleta: boolean } } | undefined)?.prePostagem;
+  const prePostagem = (order.delivery as { prePostagem?: { codigoObjeto: string; coleta: boolean } } | undefined)
+    ?.prePostagem;
 
   return (
     <div className="max-w-2xl">
       <div data-no-print className="mb-6 flex items-center justify-between">
-        <Link href={`/painel/pedidos/${order.id}`} className="flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-mid transition-colors hover:text-ink">
+        <Link
+          href={`/painel/pedidos/${order.id}`}
+          className="flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-mid transition-colors hover:text-ink"
+        >
           <IconArrowRight size={13} className="rotate-180" /> Voltar pro pedido
         </Link>
         <button
@@ -127,18 +137,22 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
               {order.address.complement ? `, ${order.address.complement}` : ''}
             </p>
             <p className="text-[13px]">{order.address.neighborhood}</p>
-            <p className="text-[13px]">{order.address.city}, {order.address.state}</p>
+            <p className="text-[13px]">
+              {order.address.city}, {order.address.state}
+            </p>
             <p className="mt-0.5 text-[13px] font-semibold">CEP {order.address.cep}</p>
           </div>
           <div>
             <p className="mb-1.5 text-[10px] font-bold tracking-wide text-neutral-500 uppercase">Envio</p>
-            <p className="text-[13px]">{order.delivery.carrier ? carrierNameVendor(order.delivery.carrier) : 'A definir'}</p>
+            <p className="text-[13px]">
+              {order.delivery.carrier ? carrierNameVendor(order.delivery.carrier) : 'A definir'}
+            </p>
             {order.delivery.trackingCode && (
-              <p className="mt-0.5 text-[13px]">Rastreio: <strong>{order.delivery.trackingCode}</strong></p>
+              <p className="mt-0.5 text-[13px]">
+                Rastreio: <strong>{order.delivery.trackingCode}</strong>
+              </p>
             )}
-            {order.couponCode && (
-              <p className="mt-0.5 text-[13px]">Cupom: {order.couponCode}</p>
-            )}
+            {order.couponCode && <p className="mt-0.5 text-[13px]">Cupom: {order.couponCode}</p>}
           </div>
         </div>
 
@@ -184,32 +198,37 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
               Só sem a etiqueta oficial do contrato (gerada no pedido): com ela,
               esta seria uma segunda etiqueta no mesmo pacote. */}
           {!prePostagem && (
-          <div className="border border-mist bg-white mt-8 p-8 text-black print:break-before-page print:border-0 print:p-0">
-            <p data-no-print className="mb-3 text-[11px] font-semibold text-mid">
-              Etiqueta — recorte a caixa abaixo e cole na embalagem
-            </p>
-            <div className="border-2 border-dashed border-neutral-400 p-6">
-              <div className="mb-6">
-                <p className="mb-1 text-[10px] font-bold tracking-wide text-neutral-500 uppercase">Remetente</p>
-                <p className="text-[14px] font-bold">{settings.storeName || STORE_NAME}</p>
-                <p className="text-[13px]">{settings.storeAddress || STORE_ADDRESS || 'Endereço da loja não cadastrado em Configurações'}</p>
-                {settings.storeCep && <p className="text-[13px]">CEP {settings.storeCep}</p>}
-                {settings.storeCnpj && <p className="mt-0.5 text-[12px] text-neutral-600">CNPJ {settings.storeCnpj}</p>}
-              </div>
-              <div className="border-t-2 border-black pt-4">
-                <p className="mb-1 text-[10px] font-bold tracking-wide text-neutral-500 uppercase">Destinatário</p>
-                <p className="text-[20px] font-bold">{customer?.name || 'Cliente'}</p>
-                <p className="mt-1 text-[16px]">
-                  {order.address.street}, {order.address.number}
-                  {order.address.complement ? `, ${order.address.complement}` : ''}
-                </p>
-                <p className="text-[16px]">{order.address.neighborhood}</p>
-                <p className="text-[16px]">{order.address.city} - {order.address.state}</p>
-                <p className="mt-1 text-[18px] font-bold">CEP {order.address.cep}</p>
+            <div className="border border-mist bg-white mt-8 p-8 text-black print:break-before-page print:border-0 print:p-0">
+              <p data-no-print className="mb-3 text-[11px] font-semibold text-mid">
+                Etiqueta — recorte a caixa abaixo e cole na embalagem
+              </p>
+              <div className="border-2 border-dashed border-neutral-400 p-6">
+                <div className="mb-6">
+                  <p className="mb-1 text-[10px] font-bold tracking-wide text-neutral-500 uppercase">Remetente</p>
+                  <p className="text-[14px] font-bold">{settings.storeName || STORE_NAME}</p>
+                  <p className="text-[13px]">
+                    {settings.storeAddress || STORE_ADDRESS || 'Endereço da loja não cadastrado em Configurações'}
+                  </p>
+                  {settings.storeCep && <p className="text-[13px]">CEP {settings.storeCep}</p>}
+                  {settings.storeCnpj && (
+                    <p className="mt-0.5 text-[12px] text-neutral-600">CNPJ {settings.storeCnpj}</p>
+                  )}
+                </div>
+                <div className="border-t-2 border-black pt-4">
+                  <p className="mb-1 text-[10px] font-bold tracking-wide text-neutral-500 uppercase">Destinatário</p>
+                  <p className="text-[20px] font-bold">{customer?.name || 'Cliente'}</p>
+                  <p className="mt-1 text-[16px]">
+                    {order.address.street}, {order.address.number}
+                    {order.address.complement ? `, ${order.address.complement}` : ''}
+                  </p>
+                  <p className="text-[16px]">{order.address.neighborhood}</p>
+                  <p className="text-[16px]">
+                    {order.address.city} - {order.address.state}
+                  </p>
+                  <p className="mt-1 text-[18px] font-bold">CEP {order.address.cep}</p>
+                </div>
               </div>
             </div>
-          </div>
-
           )}
 
           {/* ── Declaração de Conteúdo, exigida pelos Correios pra postar mercadoria ── */}
@@ -226,8 +245,12 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
               <div>
                 <p className="mb-1 text-[10px] font-bold tracking-wide text-neutral-500 uppercase">Destinatário</p>
                 <p className="text-[13px] font-semibold">{customer?.name || 'Cliente'}</p>
-                <p className="text-[12px]">{order.address.street}, {order.address.number} - {order.address.neighborhood}</p>
-                <p className="text-[12px]">{order.address.city}/{order.address.state} - CEP {order.address.cep}</p>
+                <p className="text-[12px]">
+                  {order.address.street}, {order.address.number} - {order.address.neighborhood}
+                </p>
+                <p className="text-[12px]">
+                  {order.address.city}/{order.address.state} - CEP {order.address.cep}
+                </p>
                 {customer?.cpf && <p className="text-[12px]">CPF {customer.cpf}</p>}
               </div>
             </div>
@@ -236,7 +259,9 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
               <thead>
                 <tr className="bg-neutral-100 text-left text-[10px] tracking-wide text-neutral-600 uppercase">
                   <th className="border-r border-neutral-400 px-2 py-1.5 font-semibold">Qtd.</th>
-                  <th className="border-r border-neutral-400 px-2 py-1.5 font-semibold">Espécie (descrição do conteúdo)</th>
+                  <th className="border-r border-neutral-400 px-2 py-1.5 font-semibold">
+                    Espécie (descrição do conteúdo)
+                  </th>
                   <th className="border-r border-neutral-400 px-2 py-1.5 text-right font-semibold">Valor unitário</th>
                   <th className="px-2 py-1.5 text-right font-semibold">Valor total</th>
                 </tr>
@@ -255,15 +280,19 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
               </tbody>
               <tfoot>
                 <tr className="border-t-2 border-black">
-                  <td colSpan={3} className="px-2 py-2 text-right font-bold">Valor total declarado</td>
-                  <td className="px-2 py-2 text-right font-bold">{formatCurrency(order.totalCents - (order.delivery.priceCents ?? 0))}</td>
+                  <td colSpan={3} className="px-2 py-2 text-right font-bold">
+                    Valor total declarado
+                  </td>
+                  <td className="px-2 py-2 text-right font-bold">
+                    {formatCurrency(order.totalCents - (order.delivery.priceCents ?? 0))}
+                  </td>
                 </tr>
               </tfoot>
             </table>
 
             <p className="mt-4 text-[10px] leading-relaxed text-neutral-500">
-              Declaro que o conteúdo descrito acima corresponde à mercadoria contida nesta encomenda,
-              conforme exigido pelos Correios para o envio de mercadorias.
+              Declaro que o conteúdo descrito acima corresponde à mercadoria contida nesta encomenda, conforme exigido
+              pelos Correios para o envio de mercadorias.
             </p>
 
             <div className="mt-10 grid grid-cols-2 gap-6">
@@ -272,9 +301,8 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
             </div>
 
             <p data-no-print className="border-mist mt-6 border-t pt-4 text-[11px] text-mid">
-              A agência costuma ter o formulário próprio em duas vias — se ela pedir, é só preencher
-              lá com as mesmas informações desta folha. Esta impressão serve pra você não ter que
-              descobrir os dados na hora, na fila.
+              A agência costuma ter o formulário próprio em duas vias — se ela pedir, é só preencher lá com as mesmas
+              informações desta folha. Esta impressão serve pra você não ter que descobrir os dados na hora, na fila.
             </p>
           </div>
 
@@ -284,14 +312,28 @@ export default function EtiquetaPage({ params }: { params: Promise<{ id: string 
             <ul className="list-inside list-disc space-y-1 text-[12px] text-mid">
               {prePostagem ? (
                 <>
-                  <li>Cole no pacote a etiqueta dos Correios ({prePostagem.codigoObjeto}), do botão &quot;Imprimir etiqueta&quot; no pedido.</li>
+                  <li>
+                    Cole no pacote a etiqueta dos Correios ({prePostagem.codigoObjeto}), do botão &quot;Imprimir
+                    etiqueta&quot; no pedido.
+                  </li>
                   <li>A declaração de conteúdo desta folha vai dentro do pacote.</li>
-                  <li>{prePostagem.coleta ? 'Os Correios passam na loja para buscar.' : 'Leve o pacote a uma agência dos Correios.'} Quando pegarem o pacote, o pedido muda para Enviado sozinho e o cliente recebe o rastreio.</li>
+                  <li>
+                    {prePostagem.coleta
+                      ? 'Os Correios passam na loja para buscar.'
+                      : 'Leve o pacote a uma agência dos Correios.'}{' '}
+                    Quando pegarem o pacote, o pedido muda para Enviado sozinho e o cliente recebe o rastreio.
+                  </li>
                 </>
               ) : (
                 <>
-                  <li>Gere a etiqueta dos Correios no pedido (botão &quot;Gerar etiqueta e pedir coleta&quot;): sai o código de rastreio e os Correios passam na loja.</li>
-                  <li>Sem etiqueta do contrato, leve esta folha à agência e confirme o despacho no pedido com o código que a atendente te der.</li>
+                  <li>
+                    Gere a etiqueta dos Correios no pedido (botão &quot;Gerar etiqueta e pedir coleta&quot;): sai o
+                    código de rastreio e os Correios passam na loja.
+                  </li>
+                  <li>
+                    Sem etiqueta do contrato, leve esta folha à agência e confirme o despacho no pedido com o código que
+                    a atendente te der.
+                  </li>
                   <li>A declaração de conteúdo vai dentro do pacote.</li>
                 </>
               )}

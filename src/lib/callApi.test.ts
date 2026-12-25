@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const current: { user: { getIdToken: () => Promise<string> } | null } = { user: null };
-vi.mock('@/lib/firebase/client', () => ({ auth: { get currentUser() { return current.user; } } }));
+vi.mock('@/lib/firebase/client', () => ({
+  auth: {
+    get currentUser() {
+      return current.user;
+    },
+  },
+}));
 
 import { callApi } from './callApi';
 

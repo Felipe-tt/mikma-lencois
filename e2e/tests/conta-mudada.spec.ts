@@ -32,16 +32,22 @@ async function restore(request: APIRequestContext, uid: string, email: string) {
 
 /** Quem tem a senha entra direto no Firebase e muda a conta por lá. */
 async function changeOutside(request: APIRequestContext, email: string, change: { password?: string; email?: string }) {
-  const signIn = await request.post(`${AUTH}/accounts:signInWithPassword?key=e2e-fake-api-key`, { data: { email, password: SENHA, returnSecureToken: true } });
+  const signIn = await request.post(`${AUTH}/accounts:signInWithPassword?key=e2e-fake-api-key`, {
+    data: { email, password: SENHA, returnSecureToken: true },
+  });
   expect(signIn.ok()).toBe(true);
-  const res = await request.post(`${AUTH}/accounts:update?key=e2e-fake-api-key`, { data: { idToken: (await signIn.json()).idToken, ...change, returnSecureToken: true } });
+  const res = await request.post(`${AUTH}/accounts:update?key=e2e-fake-api-key`, {
+    data: { idToken: (await signIn.json()).idToken, ...change, returnSecureToken: true },
+  });
   expect(res.ok()).toBe(true);
 }
 
 const siteLogin = (request: APIRequestContext, email: string, password: string) =>
   request.post('/api/auth/login', { headers: visitor(), data: { email, password } });
 
-test('senha trocada direto no Firebase: entrar pelo site com a nova não dá ticket, pede confirmação no e-mail', async ({ request }) => {
+test('senha trocada direto no Firebase: entrar pelo site com a nova não dá ticket, pede confirmação no e-mail', async ({
+  request,
+}) => {
   const EMAIL = 'troca-senha@e2e.mikma';
   const uid = await uidOf(EMAIL);
   await restore(request, uid, EMAIL);
@@ -84,7 +90,9 @@ test('e-mail trocado direto no Firebase: com o e-mail novo não entra nem recebe
   }
 });
 
-test('conta sem mudança por fora segue entrando com ticket, e a senha nova pelo site não trava nada', async ({ request }) => {
+test('conta sem mudança por fora segue entrando com ticket, e a senha nova pelo site não trava nada', async ({
+  request,
+}) => {
   const EMAIL = 'troca-senha@e2e.mikma';
   const uid = await uidOf(EMAIL);
   await restore(request, uid, EMAIL);
@@ -92,10 +100,26 @@ test('conta sem mudança por fora segue entrando com ticket, e a senha nova pelo
     expect(await (await siteLogin(request, EMAIL, SENHA)).json()).toEqual({ ok: true, ticket: expect.any(String) });
     // Senha nova pelo "esqueci minha senha" do site (o link que o e-mail traria).
     const token = 'r'.repeat(43);
-    await db().collection('password_resets').doc(EMAIL).set({ email: EMAIL, token, expiresAt: Date.now() + 15 * 60_000, attempts: 0, ip: 'x', createdAt: new Date().toISOString() });
-    const reset = await request.post('/api/auth/reset-password', { headers: visitor(), data: { email: EMAIL, token, newPassword: 'Outra-Senha-Boa-42' } });
+    await db()
+      .collection('password_resets')
+      .doc(EMAIL)
+      .set({
+        email: EMAIL,
+        token,
+        expiresAt: Date.now() + 15 * 60_000,
+        attempts: 0,
+        ip: 'x',
+        createdAt: new Date().toISOString(),
+      });
+    const reset = await request.post('/api/auth/reset-password', {
+      headers: visitor(),
+      data: { email: EMAIL, token, newPassword: 'Outra-Senha-Boa-42' },
+    });
     expect(reset.ok()).toBe(true);
-    expect(await (await siteLogin(request, EMAIL, 'Outra-Senha-Boa-42')).json()).toEqual({ ok: true, ticket: expect.any(String) });
+    expect(await (await siteLogin(request, EMAIL, 'Outra-Senha-Boa-42')).json()).toEqual({
+      ok: true,
+      ticket: expect.any(String),
+    });
   } finally {
     await restore(request, uid, EMAIL);
   }
@@ -104,9 +128,19 @@ test('conta sem mudança por fora segue entrando com ticket, e a senha nova pelo
 /** Entrada pelo Google no emulador: o id_token de teste é um JSON com sub e e-mail. */
 const googlePostBody = (sub: string, email: string) =>
   `id_token=${encodeURIComponent(JSON.stringify({ sub, email, email_verified: true }))}&providerId=google.com`;
-async function signInWithGoogle(request: APIRequestContext, sub: string, email: string, linkTo?: string): Promise<string> {
+async function signInWithGoogle(
+  request: APIRequestContext,
+  sub: string,
+  email: string,
+  linkTo?: string,
+): Promise<string> {
   const res = await request.post(`${AUTH}/accounts:signInWithIdp?key=e2e-fake-api-key`, {
-    data: { postBody: googlePostBody(sub, email), requestUri: 'http://localhost', returnSecureToken: true, ...(linkTo ? { idToken: linkTo } : {}) },
+    data: {
+      postBody: googlePostBody(sub, email),
+      requestUri: 'http://localhost',
+      returnSecureToken: true,
+      ...(linkTo ? { idToken: linkTo } : {}),
+    },
   });
   expect(res.ok(), await res.text()).toBe(true);
   return (await res.json()).idToken;
@@ -116,19 +150,25 @@ const bearer = (token: string) => ({ ...visitor(), Authorization: `Bearer ${toke
 test('Google de outra pessoa vinculado com a senha da conta não abre a conta', async ({ request }) => {
   const EMAIL = 'vinculo@e2e.mikma';
   const uid = await uidOf(EMAIL);
-  const unlink = () => request.post(`${AUTH}/projects/${PROJECT}/accounts:update`, {
-    headers: { Authorization: 'Bearer owner' }, data: { localId: uid, deleteProvider: ['google.com'] },
-  });
+  const unlink = () =>
+    request.post(`${AUTH}/projects/${PROJECT}/accounts:update`, {
+      headers: { Authorization: 'Bearer owner' },
+      data: { localId: uid, deleteProvider: ['google.com'] },
+    });
   await unlink();
   await restore(request, uid, EMAIL);
   try {
     // Quem tem a senha entra direto e vincula o próprio Google à conta.
-    const signIn = await request.post(`${AUTH}/accounts:signInWithPassword?key=e2e-fake-api-key`, { data: { email: EMAIL, password: SENHA, returnSecureToken: true } });
+    const signIn = await request.post(`${AUTH}/accounts:signInWithPassword?key=e2e-fake-api-key`, {
+      data: { email: EMAIL, password: SENHA, returnSecureToken: true },
+    });
     await signInWithGoogle(request, 'google-do-invasor', 'invasor-google@exemplo.com', (await signIn.json()).idToken);
     // Depois entra pelo Google dele, já na conta da pessoa.
     const token = await signInWithGoogle(request, 'google-do-invasor', 'invasor-google@exemplo.com');
     expect(JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).user_id).toBe(uid);
-    expect(await (await request.post('/api/auth/trust', { headers: bearer(token) })).json()).toEqual({ trusted: false });
+    expect(await (await request.post('/api/auth/trust', { headers: bearer(token) })).json()).toEqual({
+      trusted: false,
+    });
     const pii = await request.get('/api/user/pii', { headers: bearer(token) });
     expect(pii.status()).toBe(403);
     expect((await pii.json()).code).toBe('login_check');

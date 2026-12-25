@@ -5,10 +5,10 @@
  */
 export const JOBS = {
   expirarPedidos: '/api/cron/expire-orders', // a cada 15 min
-  notasFiscais: '/api/cron/nfe',             // a cada 10 min
+  notasFiscais: '/api/cron/nfe', // a cada 10 min
   avisoReposicao: '/api/cron/restock-requests', // de hora em hora
-  estoqueBaixo: '/api/cron/low-stock',       // a cada 6 h
-  retencao: '/api/cron/retention',           // 1 vez por dia (LGPD)
+  estoqueBaixo: '/api/cron/low-stock', // a cada 6 h
+  retencao: '/api/cron/retention', // 1 vez por dia (LGPD)
   rastreioCorreios: '/api/cron/correios-rastreio', // a cada 30 min
 };
 

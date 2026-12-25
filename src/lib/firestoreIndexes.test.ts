@@ -16,17 +16,28 @@ describe('firestore.indexes.json', () => {
   });
 
   it('tem o índice do lembrete de avaliação (status + entrega)', () => {
-    expect(indexes.some(i => i.collectionGroup === 'orders'
-      && i.fields.map(f => f.fieldPath).join(',') === 'status,delivery.deliveredAt')).toBe(true);
+    expect(
+      indexes.some(
+        i =>
+          i.collectionGroup === 'orders' && i.fields.map(f => f.fieldPath).join(',') === 'status,delivery.deliveredAt',
+      ),
+    ).toBe(true);
   });
 
   it('tem o índice do rastreio dos Correios (transportadora + status)', () => {
-    expect(indexes.some(i => i.collectionGroup === 'orders'
-      && i.fields.map(f => f.fieldPath).join(',') === 'delivery.carrier,status')).toBe(true);
+    expect(
+      indexes.some(
+        i => i.collectionGroup === 'orders' && i.fields.map(f => f.fieldPath).join(',') === 'delivery.carrier,status',
+      ),
+    ).toBe(true);
   });
 
   it('tem o índice da fila da NF-e (nfePendente + pagamento)', () => {
-    expect(indexes.some(i => i.collectionGroup === 'orders'
-      && i.fields.map(f => f.fieldPath).join(',') === 'nfePendente,payment.paidAt')).toBe(true);
+    expect(
+      indexes.some(
+        i =>
+          i.collectionGroup === 'orders' && i.fields.map(f => f.fieldPath).join(',') === 'nfePendente,payment.paidAt',
+      ),
+    ).toBe(true);
   });
 });

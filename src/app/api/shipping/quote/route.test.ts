@@ -2,7 +2,11 @@ import { describe, it, expect, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 vi.mock('@/lib/firebase/admin', () => ({
-  adminAuth: { verifyIdToken: async () => { throw new Error('auth/id-token-expired'); } },
+  adminAuth: {
+    verifyIdToken: async () => {
+      throw new Error('auth/id-token-expired');
+    },
+  },
   adminDb: {},
 }));
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));

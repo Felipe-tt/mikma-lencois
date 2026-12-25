@@ -10,7 +10,9 @@ import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 
 const restock = (token: string | null = 'vendedor') =>
-  POST(apiReq('/api/painel/pedidos/pedido1/repor-estoque', { token }), { params: Promise.resolve({ orderId: 'pedido1' }) });
+  POST(apiReq('/api/painel/pedidos/pedido1/repor-estoque', { token }), {
+    params: Promise.resolve({ orderId: 'pedido1' }),
+  });
 
 const items = [
   { sku: 'lencol1_casal', productId: 'lencol1', quantity: 2, swapSku: 'fronha1_branca', swapQtyPerUnit: 1 },
@@ -51,7 +53,9 @@ describe('POST /api/painel/pedidos/[orderId]/repor-estoque', () => {
     expect(read('inventory/lencol1_casal')?.quantity).toBe(5);
     expect(read('inventory/fronha1_branca')?.quantity).toBe(2);
     expect(read('inventory/sumiu_x')).toBeUndefined();
-    expect(read('inventory/lencol1_casal')?.history).toEqual([expect.objectContaining({ type: 'in', quantity: 2, source: 'order_cancel' })]);
+    expect(read('inventory/lencol1_casal')?.history).toEqual([
+      expect.objectContaining({ type: 'in', quantity: 2, source: 'order_cancel' }),
+    ]);
     expect(read('orders/pedido1')).toMatchObject({ restockPending: false });
     expect(liberarPecasDoPedido).toHaveBeenCalledWith('pedido1');
   });

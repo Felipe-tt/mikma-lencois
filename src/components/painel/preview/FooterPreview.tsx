@@ -16,16 +16,15 @@ export function FooterPreview({ s }: { s: StoreSettings }) {
     <footer className="bg-ink text-paper">
       <div className="border-t border-paper/[0.07] px-6 py-10 sm:px-10">
         <div className="grid grid-cols-2 gap-8 border-b border-paper/[0.07] pb-9 sm:grid-cols-4">
-
           <div className="col-span-2 flex flex-col gap-4 sm:col-span-1">
             <div className="h-5 w-24 rounded-sm bg-paper/15" />
-            <p className="max-w-[20ch] text-[12px] leading-relaxed text-paper/45">
-              {s.storeSlogan}
-            </p>
+            <p className="max-w-[20ch] text-[12px] leading-relaxed text-paper/45">{s.storeSlogan}</p>
             {socialLabels.length > 0 && (
               <div className="mt-1 flex items-center gap-3">
                 {socialLabels.map(label => (
-                  <span key={label} className="text-[10px] font-semibold tracking-[0.12em] text-paper/40 uppercase">{label}</span>
+                  <span key={label} className="text-[10px] font-semibold tracking-[0.12em] text-paper/40 uppercase">
+                    {label}
+                  </span>
                 ))}
               </div>
             )}
@@ -52,7 +51,9 @@ export function FooterPreview({ s }: { s: StoreSettings }) {
             <ul className="flex flex-col gap-2.5">
               {status && (
                 <li className="flex items-center gap-1.5">
-                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${status.isOpen ? 'bg-green-400' : 'bg-paper/25'}`} />
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${status.isOpen ? 'bg-green-400' : 'bg-paper/25'}`}
+                  />
                   <span className={`text-[12px] ${status.isOpen ? 'text-green-400/90' : 'text-paper/50'}`}>
                     {status.isOpen ? 'Aberto agora' : 'Fechado agora'}
                   </span>
@@ -73,7 +74,9 @@ export function FooterPreview({ s }: { s: StoreSettings }) {
             <span className="text-paper/10">·</span>
             <span className="text-[9px] font-semibold tracking-[0.1em] text-paper/25 uppercase">PIX</span>
             <span className="text-paper/10">·</span>
-            <span className="text-[9px] tracking-[0.16em] text-paper/25 uppercase">{(s.storeCity || '').toUpperCase().replace(', ', '\u00a0·\u00a0')}</span>
+            <span className="text-[9px] tracking-[0.16em] text-paper/25 uppercase">
+              {(s.storeCity || '').toUpperCase().replace(', ', '\u00a0·\u00a0')}
+            </span>
           </div>
         </div>
       </div>

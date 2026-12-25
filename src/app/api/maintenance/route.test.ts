@@ -9,7 +9,8 @@ vi.mock('next/cache', () => ({ revalidatePath: () => {}, revalidateTag: () => {}
 const { apiReq, read, resetDb, seed } = await import('@/app/api/__tests__/fakeFirestore');
 const { POST } = await import('./route');
 
-const toggle = (body: object) => POST(apiReq('/api/maintenance', { token: 'vendedor', body: { action: 'toggle', ...body } }));
+const toggle = (body: object) =>
+  POST(apiReq('/api/maintenance', { token: 'vendedor', body: { action: 'toggle', ...body } }));
 
 describe('POST /api/maintenance toggle', () => {
   beforeEach(() => resetDb());

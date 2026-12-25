@@ -19,7 +19,7 @@ export interface TrackingResult {
   code: string;
   service?: string;
   events: TrackingEvent[];
-  trackingUrl?: string | null;  // URL externa para rastrear (Jadlog, Correios, etc)
+  trackingUrl?: string | null; // URL externa para rastrear (Jadlog, Correios, etc)
   expectedDate?: string | null; // previsão de entrega dos Correios (ISO), enquanto não entregue
   updatedAt: string;
   source: 'cache' | 'live';
@@ -27,7 +27,7 @@ export interface TrackingResult {
 
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
-const LT_USER  = process.env.LINKETRACK_USER;
+const LT_USER = process.env.LINKETRACK_USER;
 const LT_TOKEN = process.env.LINKETRACK_TOKEN;
 
 /**
@@ -57,23 +57,25 @@ async function fetchLinketrack(code: string): Promise<TrackingResult | null> {
     const data = await res.json();
     if (!data || data.quantidade === 0) return null;
 
-    const events: TrackingEvent[] = (data.eventos ?? []).map((ev: {
-      data: string; hora: string; local: string; status: string; subStatus?: string[];
-    }) => ({
-      date: ev.data, time: ev.hora, location: ev.local,
-      status: ev.status, subStatus: ev.subStatus ?? [],
-    }));
+    const events: TrackingEvent[] = (data.eventos ?? []).map(
+      (ev: { data: string; hora: string; local: string; status: string; subStatus?: string[] }) => ({
+        date: ev.data,
+        time: ev.hora,
+        location: ev.local,
+        status: ev.status,
+        subStatus: ev.subStatus ?? [],
+      }),
+    );
 
     return { code, service: data.servico, events, updatedAt: new Date().toISOString(), source: 'live' };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ code: string }> }
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const ip = getClientIp(req);
-  if (!await rateLimit(`tracking:${ip}`, 30, 60_000)) {
+  if (!(await rateLimit(`tracking:${ip}`, 30, 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(`tracking:${ip}`));
   }
 
@@ -124,7 +126,7 @@ export async function GET(
       }
 
       const trackCode = order.delivery?.trackingCode as string | undefined;
-      const carrier   = (order.delivery?.carrier ?? order.selectedShipping?.carrier) as string | undefined;
+      const carrier = (order.delivery?.carrier ?? order.selectedShipping?.carrier) as string | undefined;
 
       if (!trackCode) {
         return NextResponse.json({ error: 'Envio ainda sem código de rastreio' }, { status: 404 });
@@ -134,8 +136,8 @@ export async function GET(
         code: trackCode,
         service: carrier ? carrierName(carrier) : undefined,
         events: [],
-        trackingUrl: (order.delivery?.trackingUrl as string | undefined)
-          ?? (carrier ? trackingUrl(carrier, trackCode) : null),
+        trackingUrl:
+          (order.delivery?.trackingUrl as string | undefined) ?? (carrier ? trackingUrl(carrier, trackCode) : null),
         updatedAt: new Date().toISOString(),
         source: 'live',
       };
@@ -169,7 +171,9 @@ export async function GET(
   const cacheRef = adminDb.collection('trackingCache').doc(clean);
   const cacheSnap = await cacheRef.get();
   // expireAt é só para o TTL do Firestore, não vai na resposta.
-  const { expireAt: _expireAt, ...cached } = (cacheSnap.data() ?? {}) as Partial<TrackingResult> & { expireAt?: unknown };
+  const { expireAt: _expireAt, ...cached } = (cacheSnap.data() ?? {}) as Partial<TrackingResult> & {
+    expireAt?: unknown;
+  };
   if (cacheSnap.exists && Date.now() - new Date(cached.updatedAt!).getTime() < CACHE_TTL_MS) {
     return NextResponse.json({ ...cached, source: 'cache' });
   }

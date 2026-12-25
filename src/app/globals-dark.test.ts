@@ -21,7 +21,11 @@ function files(dir: string): string[] {
 }
 
 const CLASS = /(?<![\w:-])(bg|border|text)-(red|green|emerald|amber)-(\d{2,3})(\/\d+)?(?![\w/-])/g;
-const LIGHT: Record<string, string[]> = { bg: ['50', '100'], border: ['100', '200', '300'], text: ['600', '700', '800', '900'] };
+const LIGHT: Record<string, string[]> = {
+  bg: ['50', '100'],
+  border: ['100', '200', '300'],
+  text: ['600', '700', '800', '900'],
+};
 
 describe('modo escuro das faixas de status', () => {
   it('toda cor clara de status usada sem dark: tem troca no globals.css', () => {
@@ -32,7 +36,8 @@ describe('modo escuro das faixas de status', () => {
         for (const m of attr.matchAll(CLASS)) {
           const [token, prop, , shade] = m;
           if (!LIGHT[prop].includes(shade) || attr.includes(`dark:${prop}-`)) continue;
-          if (!new RegExp(`\\.${token.replace('/', '\\\\/')}\\s*[,)]`).test(css)) missing.add(`${token} (${file.slice(ROOT.length + 1)})`);
+          if (!new RegExp(`\\.${token.replace('/', '\\\\/')}\\s*[,)]`).test(css))
+            missing.add(`${token} (${file.slice(ROOT.length + 1)})`);
         }
       }
     }

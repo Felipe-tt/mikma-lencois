@@ -9,14 +9,26 @@ const EVENTOS = [
   { status: 'created', at: at(0), note: 'Pedido criado' },
   { status: 'payment_initiated', at: at(0), note: 'Cartão no site (3x)' },
   { status: 'payment_initiated', at: at(1), note: 'Cartão salvo VISA final 1234 (1x)' },
-  { status: 'paid', at: at(2), note: 'Pago manualmente por fora · Dinheiro na retirada · ATENÇÃO: txId do evento difere do registrado (abcd1234)' },
+  {
+    status: 'paid',
+    at: at(2),
+    note: 'Pago manualmente por fora · Dinheiro na retirada · ATENÇÃO: txId do evento difere do registrado (abcd1234)',
+  },
   { status: 'paid', at: at(3), note: 'Pedido conferido pela equipe: envio liberado' },
-  { status: 'shipped', at: at(4), note: 'Despachado via Uber Direct · status: pending · ATENÇÃO: custo R$ 26,00 acima do cotado no checkout (R$ 15,00)' },
+  {
+    status: 'shipped',
+    at: at(4),
+    note: 'Despachado via Uber Direct · status: pending · ATENÇÃO: custo R$ 26,00 acima do cotado no checkout (R$ 15,00)',
+  },
   { status: 'shipped', at: at(5), note: 'Entregador a caminho do cliente' },
   { status: 'preparing', at: at(6), note: 'Entrega Uber Direct cancelada' },
   { status: 'delivery_cancelled', at: at(7), note: 'Entrega cancelada por Maria · Motivo: endereço errado' },
   { status: 'cancelled', at: at(8), note: 'Produto em falta, pedimos desculpas' },
-  { status: 'cancelled', at: at(8), note: 'O pacote já estava com a transportadora: as peças voltam ao estoque quando ele chegar de volta na loja.' },
+  {
+    status: 'cancelled',
+    at: at(8),
+    note: 'O pacote já estava com a transportadora: as peças voltam ao estoque quando ele chegar de volta na loja.',
+  },
   { status: 'cancelled', at: at(9), note: 'Estorno de R$ 99,00 feito pela AbacatePay por Maria' },
   { status: 'delivered', at: at(10), note: 'Confirmado pelo cliente' },
   { status: 'delivered', at: at(11) },
@@ -33,7 +45,8 @@ describe('separarTimeline', () => {
 
   it('nada de nome da equipe, custo, txId ou AbacatePay no pedido', () => {
     const texto = JSON.stringify(pedido);
-    for (const s of ['Maria', 'R$', 'txId', 'AbacatePay', 'ATENÇÃO', 'VISA', 'endereço errado', 'conferido']) expect(texto).not.toContain(s);
+    for (const s of ['Maria', 'R$', 'txId', 'AbacatePay', 'ATENÇÃO', 'VISA', 'endereço errado', 'conferido'])
+      expect(texto).not.toContain(s);
     expect(pedido).toContainEqual({ status: 'cancelled', at: at(9), note: 'Estorno' });
     expect(pedido).toContainEqual({ status: 'cancelled', at: at(8), note: 'Produto em falta, pedimos desculpas' });
   });

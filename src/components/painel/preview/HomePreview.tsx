@@ -41,25 +41,19 @@ export function HeroPreview({ s }: { s: StoreSettings }) {
             {city}, SC · Fábrica própria · {new Date().getFullYear()}
           </p>
 
-          <h1
-            className="font-display text-[clamp(2.2rem,7vw,4.5rem)] leading-[0.96] font-normal tracking-[-0.025em] text-ink"
-          >
+          <h1 className="font-display text-[clamp(2.2rem,7vw,4.5rem)] leading-[0.96] font-normal tracking-[-0.025em] text-ink">
             <span className="block">{heroLine1}</span>
             <span className="block text-mid italic">{heroLine2}</span>
             <span className="block">{heroLine3}</span>
           </h1>
 
           <div className="mt-8 flex flex-col justify-between gap-6 sm:mt-10 sm:flex-row sm:items-end">
-            <p className="max-w-[38ch] text-[14px] leading-relaxed font-light text-mid">
-              {heroSubtitle}
-            </p>
+            <p className="max-w-[38ch] text-[14px] leading-relaxed font-light text-mid">{heroSubtitle}</p>
             <div className="flex shrink-0 items-center gap-4">
               <span className="inline-flex h-10 items-center justify-center bg-ink px-5 text-[12px] font-medium tracking-[0.05em] text-paper">
                 Ver produtos
               </span>
-              <span className="border-b border-faint-l pb-px text-[12px] text-faint">
-                Sobre nós
-              </span>
+              <span className="border-b border-faint-l pb-px text-[12px] text-faint">Sobre nós</span>
             </div>
           </div>
 
@@ -83,9 +77,7 @@ export function FeaturedPreview({ s }: { s: StoreSettings }) {
   return (
     <section className="bg-paper">
       <div className="flex items-baseline justify-between gap-6 px-6 pt-10 pb-6 sm:px-10 sm:pt-14">
-        <h2 className="font-display text-xl font-normal text-ink sm:text-2xl">
-          {s.featuredTitle || 'Destaques'}
-        </h2>
+        <h2 className="font-display text-xl font-normal text-ink sm:text-2xl">{s.featuredTitle || 'Destaques'}</h2>
         <span className="border-b border-transparent pb-px font-mono text-[10px] tracking-[0.14em] text-faint uppercase">
           Ver todos
         </span>
@@ -117,10 +109,10 @@ export function CtaPreview({ s }: { s: StoreSettings }) {
         <p className="mb-6 font-mono text-[9px] tracking-[0.28em] text-mid uppercase">
           {city} · Est. {s.foundedYear || ''}
         </p>
-        <h2
-          className="font-display mb-7 max-w-2xl text-[clamp(1.6rem,4.5vw,3rem)] leading-[1.04] font-normal tracking-[-0.02em] text-paper"
-        >
-          {ctaLine1}<br /><em className="text-clay-d not-italic">{ctaLine2}</em>
+        <h2 className="font-display mb-7 max-w-2xl text-[clamp(1.6rem,4.5vw,3rem)] leading-[1.04] font-normal tracking-[-0.02em] text-paper">
+          {ctaLine1}
+          <br />
+          <em className="text-clay-d not-italic">{ctaLine2}</em>
         </h2>
         <div className="flex flex-col gap-3 sm:flex-row">
           <span className="inline-flex h-10 items-center justify-center bg-mid px-5 text-[12px] font-medium tracking-[0.05em] text-paper">

@@ -22,13 +22,20 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ uid:
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return NextResponse.json({ error: 'Cliente inválido' }, { status: 400 });
 
   const viewer = auth.decoded.uid;
-  if (!await rateLimit(`pii-view:${viewer}`, PII_VIEWS_PER_HOUR, HOUR)) {
+  if (!(await rateLimit(`pii-view:${viewer}`, PII_VIEWS_PER_HOUR, HOUR))) {
     // Um aviso por hora para os admins (e para a própria pessoa).
     if (await rateLimit(`pii-view-alert:${viewer}`, 1, HOUR)) {
-      await notifyPiiScan({ uid: viewer, email: auth.decoded.email, ip: getClientIp(req), perHour: PII_VIEWS_PER_HOUR })
-        .catch(err => console.error('[pii] alerta falhou:', err));
+      await notifyPiiScan({
+        uid: viewer,
+        email: auth.decoded.email,
+        ip: getClientIp(req),
+        perHour: PII_VIEWS_PER_HOUR,
+      }).catch(err => console.error('[pii] alerta falhou:', err));
     }
-    return tooManyRequests(rateLimitRetryAfter(`pii-view:${viewer}`), 'Muitas consultas de CPF e telefone em pouco tempo. Tente de novo mais tarde.');
+    return tooManyRequests(
+      rateLimitRetryAfter(`pii-view:${viewer}`),
+      'Muitas consultas de CPF e telefone em pouco tempo. Tente de novo mais tarde.',
+    );
   }
 
   const snap = await adminDb.collection('users').doc(uid).get();

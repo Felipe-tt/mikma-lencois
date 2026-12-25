@@ -30,21 +30,27 @@ function Linha({ vaos, className }: { vaos: number[]; className: string }) {
   const d = `M0 0 ${vaos.map((f, i) => `Q${i * 100 + 50} ${(f * 2 * 12).toFixed(1)} ${(i + 1) * 100} 0`).join(' ')}`;
   return (
     <div className={`absolute inset-0 ${className}`}>
-      <svg className="absolute inset-x-0 top-0 h-[12px] w-full overflow-visible" viewBox={`0 0 ${n * 100} 12`} preserveAspectRatio="none">
+      <svg
+        className="absolute inset-x-0 top-0 h-[12px] w-full overflow-visible"
+        viewBox={`0 0 ${n * 100} 12`}
+        preserveAspectRatio="none"
+      >
         <path d={d} fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
       </svg>
       {vaos.map((f, i) => (
         <span
           key={i}
           className="natal-luz"
-          style={{
-            left: `${((i + 0.5) / n) * 100}%`,
-            // A curva Q passa no meio do vão a metade da altura do ponto de controle.
-            top: `${(f * 12).toFixed(1)}px`,
-            '--i': i,
-            // Respiração: cada luz no seu tempo, sem nunca coincidir.
-            '--r': `${(6.2 + ((i * 1.7) % 3.1)).toFixed(1)}s`,
-          } as React.CSSProperties}
+          style={
+            {
+              left: `${((i + 0.5) / n) * 100}%`,
+              // A curva Q passa no meio do vão a metade da altura do ponto de controle.
+              top: `${(f * 12).toFixed(1)}px`,
+              '--i': i,
+              // Respiração: cada luz no seu tempo, sem nunca coincidir.
+              '--r': `${(6.2 + ((i * 1.7) % 3.1)).toFixed(1)}s`,
+            } as React.CSSProperties
+          }
         />
       ))}
     </div>
@@ -54,7 +60,11 @@ function Linha({ vaos, className }: { vaos: number[]; className: string }) {
 /** Linha com luzinhas pendurada embaixo do cabeçalho (5 no celular, 9 no computador). */
 export function LinhaDeLuzes() {
   return (
-    <div aria-hidden="true" data-luzes={LUZES} className="natal-linha pointer-events-none absolute inset-x-0 top-full h-[20px]">
+    <div
+      aria-hidden="true"
+      data-luzes={LUZES}
+      className="natal-linha pointer-events-none absolute inset-x-0 top-full h-[20px]"
+    >
       <Linha vaos={CELULAR} className="sm:hidden" />
       <Linha vaos={COMPUTADOR} className="max-sm:hidden" />
     </div>
@@ -66,33 +76,25 @@ export function LinhaDeLuzes() {
  * de enxoval. Linha a linha, X é ponto e . é tecido.
  */
 const DESENHOS = {
-  pinheiro: [
-    '...x...',
-    '..xxx..',
-    '.xxxxx.',
-    '..xxx..',
-    '.xxxxx.',
-    'xxxxxxx',
-    '...x...',
-  ],
-  floco: [
-    '..x..',
-    '.x.x.',
-    'x.x.x',
-    '.x.x.',
-    '..x..',
-  ],
+  pinheiro: ['...x...', '..xxx..', '.xxxxx.', '..xxx..', '.xxxxx.', 'xxxxxxx', '...x...'],
+  floco: ['..x..', '.x.x.', 'x.x.x', '.x.x.', '..x..'],
 } as const;
 
 export function PontoCruz({ desenho, className = '' }: { desenho: keyof typeof DESENHOS; className?: string }) {
   const linhas = DESENHOS[desenho];
   const w = linhas[0].length * 4;
   const h = linhas.length * 4;
-  const d = linhas.flatMap((l, y) => [...l].flatMap((c, x) => {
-    if (c !== 'x') return [];
-    const a = x * 4 + 0.9, b = y * 4 + 0.9, e = 2.2;
-    return [`M${a} ${b}l${e} ${e}M${a + e} ${b}l${-e} ${e}`];
-  })).join('');
+  const d = linhas
+    .flatMap((l, y) =>
+      [...l].flatMap((c, x) => {
+        if (c !== 'x') return [];
+        const a = x * 4 + 0.9,
+          b = y * 4 + 0.9,
+          e = 2.2;
+        return [`M${a} ${b}l${e} ${e}M${a + e} ${b}l${-e} ${e}`];
+      }),
+    )
+    .join('');
   return (
     <svg aria-hidden="true" viewBox={`0 0 ${w} ${h}`} className={className}>
       <path d={d} fill="none" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" />
@@ -111,10 +113,21 @@ const NEVE_BORDA = NEVE_FUNDOS.map((d, i) => {
 /** Neve acumulada pendurada na borda de cima de uma seção. Estática. */
 export function NeveAcumulada({ className = '' }: { className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 1200 30" preserveAspectRatio="none"
-      className={`natal-neve-acumulada pointer-events-none absolute inset-x-0 top-0 block h-[14px] w-full sm:h-[22px] ${className}`}>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1200 30"
+      preserveAspectRatio="none"
+      className={`natal-neve-acumulada pointer-events-none absolute inset-x-0 top-0 block h-[14px] w-full sm:h-[22px] ${className}`}
+    >
       <path d={`M0 0V8 ${NEVE_BORDA} V0z`} fill="#FBFAF8" />
-      <path d={`M0 8 ${NEVE_BORDA}`} fill="none" stroke="#D5DEEA" strokeOpacity=".7" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      <path
+        d={`M0 8 ${NEVE_BORDA}`}
+        fill="none"
+        stroke="#D5DEEA"
+        strokeOpacity=".7"
+        strokeWidth="1"
+        vectorEffect="non-scaling-stroke"
+      />
     </svg>
   );
 }

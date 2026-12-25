@@ -40,7 +40,10 @@ export function encryptPii(plain: string): string {
 export function decryptPii(value: unknown): string {
   if (typeof value !== 'string' || !value) return '';
   if (!value.startsWith(PREFIX)) return value;
-  const [iv, data, tag] = value.slice(PREFIX.length).split('.').map(p => Buffer.from(p, 'base64url'));
+  const [iv, data, tag] = value
+    .slice(PREFIX.length)
+    .split('.')
+    .map(p => Buffer.from(p, 'base64url'));
   // Tag de 16 bytes, sempre: sem authTagLength o Node aceita uma tag cortada
   // (até 4 bytes, o começo da certa), e a autenticação cai para 32 bits.
   if (iv?.length !== 12 || tag?.length !== 16) throw new Error('valor criptografado inválido');
@@ -67,7 +70,9 @@ export function emailOptOutMac(label: 'id' | 'link', value: string): string {
 
 /** HMAC do CPF (só dígitos): igual para o mesmo CPF, sem revelar qual é. */
 export function cpfBlindIndex(cpf: string): string {
-  return createHmac('sha256', key()).update(`cpf:${cpf.replace(/\D/g, '')}`).digest('base64url');
+  return createHmac('sha256', key())
+    .update(`cpf:${cpf.replace(/\D/g, '')}`)
+    .digest('base64url');
 }
 
 /** HMAC do e-mail (minúsculo, sem espaços), com rótulo próprio. */
@@ -85,7 +90,9 @@ export function readPii(profile: Record<string, unknown> | undefined | null): { 
 }
 
 /** O perfil com cpf e phone já abertos, para quem só lê esses dois campos. */
-export function withPii<T extends Record<string, unknown>>(profile: T | undefined | null): T & { cpf: string; phone: string } {
+export function withPii<T extends Record<string, unknown>>(
+  profile: T | undefined | null,
+): T & { cpf: string; phone: string } {
   return { ...(profile ?? ({} as T)), ...readPii(profile) };
 }
 
@@ -99,8 +106,13 @@ export function piiPatch(values: { cpf?: string; phone?: string }, { newDoc = fa
   const del = () => FieldValue.delete();
   if (values.cpf !== undefined) {
     const cpf = values.cpf.replace(/\D/g, '');
-    if (cpf) { patch.cpfEnc = encryptPii(cpf); patch.cpfHash = cpfBlindIndex(cpf); }
-    else if (!newDoc) { patch.cpfEnc = del(); patch.cpfHash = del(); }
+    if (cpf) {
+      patch.cpfEnc = encryptPii(cpf);
+      patch.cpfHash = cpfBlindIndex(cpf);
+    } else if (!newDoc) {
+      patch.cpfEnc = del();
+      patch.cpfHash = del();
+    }
     if (!newDoc) patch.cpf = del();
   }
   if (values.phone !== undefined) {

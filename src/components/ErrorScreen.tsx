@@ -8,7 +8,10 @@ import { isChunkError, reloadOnce, reloadIfStale } from '@/lib/chunkErrorReload'
 function subscribeOnline(cb: () => void) {
   window.addEventListener('online', cb);
   window.addEventListener('offline', cb);
-  return () => { window.removeEventListener('online', cb); window.removeEventListener('offline', cb); };
+  return () => {
+    window.removeEventListener('online', cb);
+    window.removeEventListener('offline', cb);
+  };
 }
 
 // O miolo da tela de erro: usado pelo global-error (que troca o site
@@ -31,7 +34,11 @@ export function ErrorScreen({
   className?: string;
 }) {
   const isChunk = isChunkError(error?.message);
-  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
   const router = useRouter();
   const [trying, startTrying] = useTransition();
   function retry() {
@@ -59,13 +66,18 @@ export function ErrorScreen({
   useEffect(() => {
     const back = () => {
       if (isChunk) reloadOnce();
-      else startTrying(() => { router.refresh(); reset(); });
+      else
+        startTrying(() => {
+          router.refresh();
+          reset();
+        });
     };
     window.addEventListener('online', back, { once: true });
     return () => window.removeEventListener('online', back);
   }, [isChunk, router, reset]);
 
-  const linkCls = 'relative border-b border-mist-d pb-px text-[13px] text-mid transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 hover:border-ink hover:text-ink';
+  const linkCls =
+    'relative border-b border-mist-d pb-px text-[13px] text-mid transition-colors after:absolute after:-inset-x-2 after:-inset-y-3 hover:border-ink hover:text-ink';
   const title = 'font-display mb-6 text-[clamp(3rem,10vw,6rem)] leading-none font-normal tracking-[-0.02em] text-ink';
 
   return (
@@ -91,12 +103,22 @@ export function ErrorScreen({
             Já fomos avisados do erro. Tente de novo e, se continuar, fale com a loja.
           </p>
           <div className="flex flex-col items-center gap-5 sm:flex-row">
-            <button type="button" onClick={retry} disabled={trying} aria-busy={trying || undefined} className="btn-primary px-8 py-3.5 text-[13px]">
+            <button
+              type="button"
+              onClick={retry}
+              disabled={trying}
+              aria-busy={trying || undefined}
+              className="btn-primary px-8 py-3.5 text-[13px]"
+            >
               {/* Os dois textos no mesmo lugar: o botão não muda de largura. */}
               <span className="grid">
                 <span className={`col-start-1 row-start-1 ${trying ? 'invisible' : ''}`}>Tentar de novo</span>
-                <span aria-hidden={!trying} className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 ${trying ? '' : 'invisible'}`}>
-                  <span className="spinner" aria-hidden="true" />Tentando…
+                <span
+                  aria-hidden={!trying}
+                  className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 ${trying ? '' : 'invisible'}`}
+                >
+                  <span className="spinner" aria-hidden="true" />
+                  Tentando…
                 </span>
               </span>
             </button>

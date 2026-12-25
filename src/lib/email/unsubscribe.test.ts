@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
 process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 
-const { optOutId, unsubscribeToken, readUnsubscribeToken, unsubscribeUrl, unsubscribeHeaders } = await import('./unsubscribe');
+const { optOutId, unsubscribeToken, readUnsubscribeToken, unsubscribeUrl, unsubscribeHeaders } =
+  await import('./unsubscribe');
 
 describe('descadastro: token', () => {
   it('mesmo id para o mesmo e-mail, sem o endereço no link', () => {

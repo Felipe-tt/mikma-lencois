@@ -98,7 +98,8 @@ export { suggestEmailFix } from './emailTypo';
 export function validatePhone(raw: string): FieldResult {
   if (!raw.trim()) return ok('');
   const parsed = parsePhoneNumberFromString(raw, 'BR');
-  if (!parsed || parsed.country !== 'BR' || !parsed.isValid() || !isValidBrPhone(parsed.nationalNumber)) return fail('Telefone inválido. Use DDD + número.');
+  if (!parsed || parsed.country !== 'BR' || !parsed.isValid() || !isValidBrPhone(parsed.nationalNumber))
+    return fail('Telefone inválido. Use DDD + número.');
   return ok(parsed.nationalNumber);
 }
 

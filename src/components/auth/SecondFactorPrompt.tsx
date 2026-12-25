@@ -12,14 +12,19 @@ export function SecondFactorPromptHost() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    registerSecondFactorPrompt((factor, retry) => new Promise(resolve => {
-      setValue('');
-      setPending({ factor, retry, resolve });
-    }));
+    registerSecondFactorPrompt(
+      (factor, retry) =>
+        new Promise(resolve => {
+          setValue('');
+          setPending({ factor, retry, resolve });
+        }),
+    );
     return () => registerSecondFactorPrompt(null);
   }, []);
 
-  useEffect(() => { if (pending) inputRef.current?.focus(); }, [pending]);
+  useEffect(() => {
+    if (pending) inputRef.current?.focus();
+  }, [pending]);
 
   // Esc cancela, como nas outras janelas da loja.
   useEffect(() => {
@@ -43,14 +48,24 @@ export function SecondFactorPromptHost() {
   const digits = value.replace(/\D/g, '').slice(0, 6);
 
   return createPortal(
-    <div className="fixed inset-0 z-[1000] flex animate-fade-in items-center justify-center bg-ink/50 p-4" role="dialog" aria-modal="true" aria-labelledby="mfa-title">
+    <div
+      className="fixed inset-0 z-[1000] flex animate-fade-in items-center justify-center bg-ink/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mfa-title"
+    >
       {/* Entrada igual à dos outros modais (overlay-enter: sobe e aparece,
           só fade com menos movimento). Antes surgia seco. */}
       <form
         className="bg-paper overlay-enter w-full max-w-sm rounded-2xl p-6 shadow-xl"
-        onSubmit={e => { e.preventDefault(); if (digits.length === 6) finish(digits); }}
+        onSubmit={e => {
+          e.preventDefault();
+          if (digits.length === 6) finish(digits);
+        }}
       >
-        <h2 id="mfa-title" className="text-[17px] font-semibold text-ink">Verificação em duas etapas</h2>
+        <h2 id="mfa-title" className="text-[17px] font-semibold text-ink">
+          Verificação em duas etapas
+        </h2>
         <p className="mt-1.5 text-[13px] leading-relaxed text-mid">
           Digite o código de 6 dígitos do <strong className="text-ink">{pending.factor}</strong>.
         </p>
@@ -65,10 +80,18 @@ export function SecondFactorPromptHost() {
           className="border border-mist bg-paper tabular-nums mt-4 w-full rounded-xl px-4 py-3 text-center text-[22px] tracking-[0.4em] text-ink outline-none focus:border-ink focus-visible:ring-2 focus-visible:ring-clay/30"
           placeholder="000000"
         />
-        {pending.retry && <p role="alert" className="mt-2 text-[12.5px] font-medium text-red-700">Código incorreto. Confira no app e tente de novo.</p>}
+        {pending.retry && (
+          <p role="alert" className="mt-2 text-[12.5px] font-medium text-red-700">
+            Código incorreto. Confira no app e tente de novo.
+          </p>
+        )}
         <div className="mt-5 flex gap-2">
-          <button type="button" onClick={() => finish(null)} className="btn-outline flex-1">Cancelar</button>
-          <button type="submit" disabled={digits.length !== 6} className="btn-primary flex-1 disabled:opacity-50">Confirmar</button>
+          <button type="button" onClick={() => finish(null)} className="btn-outline flex-1">
+            Cancelar
+          </button>
+          <button type="submit" disabled={digits.length !== 6} className="btn-primary flex-1 disabled:opacity-50">
+            Confirmar
+          </button>
         </div>
       </form>
     </div>,

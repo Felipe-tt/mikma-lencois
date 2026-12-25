@@ -15,17 +15,28 @@ const MAGIC = Buffer.from('MIKMABK1');
 
 /** Coleções descartáveis: códigos temporários, cache e filas. */
 export const SKIP_COLLECTIONS = new Set([
-  'maintenance_queue', 'password_resets', 'login_challenges', 'email_verifications',
-  'webauthnChallenges', 'geocache', '_cache', 'trackingCache', 'webhook_deliveries',
-  'rateLimits', 'whatsappAuth', 'whatsappAuthKeys',
+  'maintenance_queue',
+  'password_resets',
+  'login_challenges',
+  'email_verifications',
+  'webauthnChallenges',
+  'geocache',
+  '_cache',
+  'trackingCache',
+  'webhook_deliveries',
+  'rateLimits',
+  'whatsappAuth',
+  'whatsappAuthKeys',
 ]);
 
 /** Firestore -> JSON, marcando Timestamp, GeoPoint, referência e bytes. */
 export function encodeValue(v) {
   if (v === null || v === undefined || typeof v !== 'object') return v;
   if (Array.isArray(v)) return v.map(encodeValue);
-  if (typeof v.toDate === 'function' && 'seconds' in v && 'nanoseconds' in v) return { __t: 'ts', s: v.seconds, n: v.nanoseconds };
-  if ('latitude' in v && 'longitude' in v && typeof v.isEqual === 'function') return { __t: 'geo', lat: v.latitude, lng: v.longitude };
+  if (typeof v.toDate === 'function' && 'seconds' in v && 'nanoseconds' in v)
+    return { __t: 'ts', s: v.seconds, n: v.nanoseconds };
+  if ('latitude' in v && 'longitude' in v && typeof v.isEqual === 'function')
+    return { __t: 'geo', lat: v.latitude, lng: v.longitude };
   if (typeof v.path === 'string' && v.firestore) return { __t: 'ref', path: v.path };
   if (Buffer.isBuffer(v) || v instanceof Uint8Array) return { __t: 'bytes', b64: Buffer.from(v).toString('base64') };
   const out = {};
@@ -38,10 +49,14 @@ export function decodeValue(v, make) {
   if (v === null || typeof v !== 'object') return v;
   if (Array.isArray(v)) return v.map(x => decodeValue(x, make));
   switch (v.__t) {
-    case 'ts': return make.timestamp(v.s, v.n);
-    case 'geo': return make.geoPoint(v.lat, v.lng);
-    case 'ref': return make.ref(v.path);
-    case 'bytes': return Buffer.from(v.b64, 'base64');
+    case 'ts':
+      return make.timestamp(v.s, v.n);
+    case 'geo':
+      return make.geoPoint(v.lat, v.lng);
+    case 'ref':
+      return make.ref(v.path);
+    case 'bytes':
+      return Buffer.from(v.b64, 'base64');
   }
   const out = {};
   for (const [k, x] of Object.entries(v)) out[k] = decodeValue(x, make);
@@ -62,7 +77,8 @@ export async function collectDocs(collections, { skip = SKIP_COLLECTIONS, maxDoc
   async function dump(collection, root) {
     const snap = await collection.get();
     for (const doc of snap.docs) {
-      if (lines.length >= maxDocs) throw new Error(`Mais de ${maxDocs} documentos: ajuste BACKUP_MAX_DOCS (custo de leitura)`);
+      if (lines.length >= maxDocs)
+        throw new Error(`Mais de ${maxDocs} documentos: ajuste BACKUP_MAX_DOCS (custo de leitura)`);
       lines.push(JSON.stringify({ p: doc.ref.path, d: encodeValue(doc.data()) }));
       counts[root] = (counts[root] ?? 0) + 1;
       for (const sub of await doc.ref.listCollections()) await dump(sub, root);

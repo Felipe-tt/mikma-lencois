@@ -25,41 +25,48 @@ if (dsn && typeof window !== 'undefined') {
   window.addEventListener('error', onError);
   window.addEventListener('unhandledrejection', onRejection);
 
-  const start = () => import('@/lib/sentryClient').then(Sentry => {
-    Sentry.init({
-      dsn,
-      environment: process.env.NODE_ENV,
-      // Nada de dados pessoais nem conteúdo de request/response (ver sentryPrivacy.ts).
-      dataCollection: SENTRY_DATA_COLLECTION,
-      // Sem "sessões" (saúde de release): mandavam um aviso ao Sentry a cada
-      // página vista, cada um passando pelo servidor no túnel /monitoring.
-      integrations: defaults => defaults.filter(i => i.name !== 'BrowserSession'),
-      // Sem session replay, não faz sentido pra esse porte de loja e evita
-      // capturar sem querer algo sensível digitado em algum formulário.
+  const start = () =>
+    import('@/lib/sentryClient')
+      .then(Sentry => {
+        Sentry.init({
+          dsn,
+          environment: process.env.NODE_ENV,
+          // Nada de dados pessoais nem conteúdo de request/response (ver sentryPrivacy.ts).
+          dataCollection: SENTRY_DATA_COLLECTION,
+          // Sem "sessões" (saúde de release): mandavam um aviso ao Sentry a cada
+          // página vista, cada um passando pelo servidor no túnel /monitoring.
+          integrations: defaults => defaults.filter(i => i.name !== 'BrowserSession'),
+          // Sem session replay, não faz sentido pra esse porte de loja e evita
+          // capturar sem querer algo sensível digitado em algum formulário.
 
-      // "Database is closing/hidden" (@firebase/auth/.../indexed_db.ts): erro
-      // conhecido e benigno do próprio SDK do Firebase Auth — a conexão
-      // IndexedDB fecha no meio de uma escrita de persistência quando a aba
-      // troca de visibilidade/navega rápido, o SDK trata isso internamente e
-      // tenta de novo, mas a promise rejeitada ainda escapa como
-      // unhandledrejection. Não é um bug do nosso código, não afeta o login
-      // (initializeAuth já tem fallback pra browserLocalPersistence/
-      // inMemoryPersistence em client.ts) — só ruído não-acionável no Sentry.
-      // "Transition was aborted ... Viewport size changed": o navegador cancela
-      // a transição de tela quando a barra do celular some/aparece no meio
-      // dela; a navegação acontece normalmente, sem a animação.
-      // "auth/network-request-failed": o aparelho do visitante ficou sem
-      // internet no meio de uma chamada do Firebase Auth. Não é falha do site.
-      ignoreErrors: [
-        /Database is closing\/hidden/,
-        /Transition was aborted because of invalid state/,
-        /auth\/network-request-failed/,
-      ],
-    });
-    window.removeEventListener('error', onError);
-    window.removeEventListener('unhandledrejection', onRejection);
-    flushErrors(err => { Sentry.captureException(err); });
-  }).catch(() => { /* sem Sentry nessa visita */ });
+          // "Database is closing/hidden" (@firebase/auth/.../indexed_db.ts): erro
+          // conhecido e benigno do próprio SDK do Firebase Auth — a conexão
+          // IndexedDB fecha no meio de uma escrita de persistência quando a aba
+          // troca de visibilidade/navega rápido, o SDK trata isso internamente e
+          // tenta de novo, mas a promise rejeitada ainda escapa como
+          // unhandledrejection. Não é um bug do nosso código, não afeta o login
+          // (initializeAuth já tem fallback pra browserLocalPersistence/
+          // inMemoryPersistence em client.ts) — só ruído não-acionável no Sentry.
+          // "Transition was aborted ... Viewport size changed": o navegador cancela
+          // a transição de tela quando a barra do celular some/aparece no meio
+          // dela; a navegação acontece normalmente, sem a animação.
+          // "auth/network-request-failed": o aparelho do visitante ficou sem
+          // internet no meio de uma chamada do Firebase Auth. Não é falha do site.
+          ignoreErrors: [
+            /Database is closing\/hidden/,
+            /Transition was aborted because of invalid state/,
+            /auth\/network-request-failed/,
+          ],
+        });
+        window.removeEventListener('error', onError);
+        window.removeEventListener('unhandledrejection', onRejection);
+        flushErrors(err => {
+          Sentry.captureException(err);
+        });
+      })
+      .catch(() => {
+        /* sem Sentry nessa visita */
+      });
 
   if ('requestIdleCallback' in window) requestIdleCallback(() => void start(), { timeout: 4000 });
   else setTimeout(() => void start(), 2000);

@@ -53,9 +53,9 @@ export async function POST(req: NextRequest) {
     const decoded = await requireStaff(req);
     if (decoded instanceof NextResponse) return decoded;
 
-    const ip    = getClientIp(req);
+    const ip = getClientIp(req);
     const rlKey = `delivery:${ip}`;
-    if (!await rateLimit(rlKey, 30, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(rlKey));
+    if (!(await rateLimit(rlKey, 30, 60 * 60 * 1000))) return tooManyRequests(rateLimitRetryAfter(rlKey));
 
     const parsedBody = await validateBody(req, dispatchSchema);
     if (!parsedBody.ok) return parsedBody.response;
@@ -72,17 +72,17 @@ export async function POST(req: NextRequest) {
 
     if (!['paid', 'preparing'].includes(order.status)) {
       // Sem o status em inglês ("paid", "shipped") na tela da vendedora.
-      return NextResponse.json({ error: 'Este pedido não está esperando envio. Atualize a página para ver em que pé ele está.' }, { status: 409 });
+      return NextResponse.json(
+        { error: 'Este pedido não está esperando envio. Atualize a página para ver em que pé ele está.' },
+        { status: 409 },
+      );
     }
     const blocked = shippingBlockReason(order, { nfeProducao: settings.nfeEnvironment === 'producao' });
     if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
 
     // Prioridade: body (painel) → selectedShipping (escolha do cliente) → delivery.carrier → fallback
     const orderAny = order as unknown as { selectedShipping?: { carrier?: string } };
-    const carrier = bodyCarrier
-      ?? orderAny.selectedShipping?.carrier
-      ?? order.delivery?.carrier
-      ?? 'correios_pac';
+    const carrier = bodyCarrier ?? orderAny.selectedShipping?.carrier ?? order.delivery?.carrier ?? 'correios_pac';
 
     // ── Retirada na loja ────────────────────────────────────────────────────
     if (carrier === 'pickup') {
@@ -111,7 +111,8 @@ export async function POST(req: NextRequest) {
         });
         return true;
       });
-      if (ok === 'despachado') return NextResponse.json({ error: 'Este pedido já foi despachado. Atualize a página.' }, { status: 409 });
+      if (ok === 'despachado')
+        return NextResponse.json({ error: 'Este pedido já foi despachado. Atualize a página.' }, { status: 409 });
       if (ok !== true) return NextResponse.json({ error: ok }, { status: 409 });
 
       // E-mail de entregue (best-effort, o pedido já foi atualizado).
@@ -120,7 +121,11 @@ export async function POST(req: NextRequest) {
         const userData = uSnap.data() as { email?: string; name?: string; guest?: boolean } | undefined;
         if (userData?.email) {
           const firstName = (userData.name ?? '').split(' ')[0] || 'cliente';
-          const payload = buildDelivered({ ...order, status: 'delivered' }, firstName, guestOrderLink(orderId, order.userId, userData, GUEST_EMAIL_LINK_TTL_MS));
+          const payload = buildDelivered(
+            { ...order, status: 'delivered' },
+            firstName,
+            guestOrderLink(orderId, order.userId, userData, GUEST_EMAIL_LINK_TTL_MS),
+          );
           await sendEmail({
             to: userData.email,
             subject: payload.subject,
@@ -141,10 +146,15 @@ export async function POST(req: NextRequest) {
       const uberSandbox = !!settings.uberDirectSandboxMode;
       if (!uberDirectConfigured(uberSandbox)) {
         // Os nomes das variáveis ficam só no log do servidor.
-        console.error(uberSandbox
-          ? '[delivery] Uber desligada: UBER_DIRECT_SANDBOX_CLIENT_ID / SECRET / CUSTOMER_ID ausentes'
-          : '[delivery] Uber desligada: UBER_DIRECT_CLIENT_ID / SECRET / CUSTOMER_ID ausentes');
-        return NextResponse.json({ error: 'A entrega pela Uber não está ligada na loja. Avise quem cuida do site.' }, { status: 503 });
+        console.error(
+          uberSandbox
+            ? '[delivery] Uber desligada: UBER_DIRECT_SANDBOX_CLIENT_ID / SECRET / CUSTOMER_ID ausentes'
+            : '[delivery] Uber desligada: UBER_DIRECT_CLIENT_ID / SECRET / CUSTOMER_ID ausentes',
+        );
+        return NextResponse.json(
+          { error: 'A entrega pela Uber não está ligada na loja. Avise quem cuida do site.' },
+          { status: 503 },
+        );
       }
 
       const addr = order.address;
@@ -153,32 +163,33 @@ export async function POST(req: NextRequest) {
       }
 
       // Busca dados do cliente (nome + telefone)
-      const userSnap   = await adminDb.collection('users').doc(order.userId).get();
-      const userData   = withPii(userSnap.data());
-      const customerName  = (order.customerName as string | undefined) || (userData.name as string | undefined) || 'Cliente';
+      const userSnap = await adminDb.collection('users').doc(order.userId).get();
+      const userData = withPii(userSnap.data());
+      const customerName =
+        (order.customerName as string | undefined) || (userData.name as string | undefined) || 'Cliente';
       // Sem celular no cadastro, o entregador liga para a loja (antes ia um
       // número inventado, de alguém qualquer).
       const customerPhone = formatPhone((userData.phone as string | undefined) || settings.storePhone || '47000000000');
 
       // Monta endereços no formato JSON string exigido pela API Uber Direct
       const pickupAddress = buildUberAddress({
-        street:  settings.storeAddress ?? '',
-        number:  settings.storeNumber  ?? '',
-        complement:   settings.storeComplement,
+        street: settings.storeAddress ?? '',
+        number: settings.storeNumber ?? '',
+        complement: settings.storeComplement,
         neighborhood: settings.storeNeighborhood,
-        city:    settings.storeCity    ?? '',
-        state:   settings.storeState   ?? '',
-        zipCode: settings.originCep    ?? '',
+        city: settings.storeCity ?? '',
+        state: settings.storeState ?? '',
+        zipCode: settings.originCep ?? '',
       });
 
       const dropoffAddress = buildUberAddress({
-        street:     addr.street      ?? '',
-        number:     addr.number      ?? '',
+        street: addr.street ?? '',
+        number: addr.number ?? '',
         complement: addr.complement,
         neighborhood: addr.neighborhood,
-        city:       addr.city        ?? '',
-        state:      addr.state       ?? '',
-        zipCode:    addr.cep         ?? '',
+        city: addr.city ?? '',
+        state: addr.state ?? '',
+        zipCode: addr.cep ?? '',
       });
 
       // manifest_items é OBRIGATÓRIO, array com cada item do pedido
@@ -186,9 +197,12 @@ export async function POST(req: NextRequest) {
       // mandar um veículo que caiba o pedido (doc: dimensions + weight).
       const weights = await productWeights(order.items.map(i => i.productId));
       const manifestItems: UberManifestItem[] = order.items.map(i => ({
-        name:     `${i.productName}${i.variant ? ` (${i.variant.size} ${i.variant.colorName ?? i.variant.color})` : ''}`.slice(0, 80),
+        name: `${i.productName}${i.variant ? ` (${i.variant.size} ${i.variant.colorName ?? i.variant.color})` : ''}`.slice(
+          0,
+          80,
+        ),
         quantity: i.quantity,
-        price:    i.unitPrice,
+        price: i.unitPrice,
         ...uberItemSize(weights.get(i.productId)),
       }));
 
@@ -208,7 +222,7 @@ export async function POST(req: NextRequest) {
       } catch (err) {
         return NextResponse.json(
           { error: `Não foi possível recotar o frete Uber Direct antes do despacho: ${uberErrorMessage(err)}.` },
-          { status: 502 }
+          { status: 502 },
         );
       }
 
@@ -218,11 +232,12 @@ export async function POST(req: NextRequest) {
       // subido o preço. O frete grátis já é limitado pelo caixa de frete.
       // Custo fica no documento de custos (lib/orders/custosInternos.ts);
       // pedido antigo ainda o tem no próprio pedido.
-      const custos = (await custosRef(adminDb.collection('orders').doc(orderId)).get()).data() as CustosInternos | undefined;
+      const custos = (await custosRef(adminDb.collection('orders').doc(orderId)).get()).data() as
+        CustosInternos | undefined;
       const chargedCents = comCustosInternos(order.delivery, custos).realPriceCents ?? order.delivery?.priceCents ?? 0;
       const marginCents = Math.max(
         settings.uberOverspendMarginCents ?? 0,
-        Math.round(chargedCents * ((settings.uberOverspendMarginPct ?? 0) / 100))
+        Math.round(chargedCents * ((settings.uberOverspendMarginPct ?? 0) / 100)),
       );
       const overspendCents = currentFeeCents - chargedCents;
 
@@ -236,7 +251,7 @@ export async function POST(req: NextRequest) {
             marginCents,
             overspendCents,
           },
-          { status: 409 }
+          { status: 409 },
         );
       }
 
@@ -259,44 +274,62 @@ export async function POST(req: NextRequest) {
         return attempt;
       });
       if (!locked) {
-        return NextResponse.json({ error: 'Este pedido já está sendo despachado. Atualize a página em instantes.' }, { status: 409 });
+        return NextResponse.json(
+          { error: 'Este pedido já está sendo despachado. Atualize a página em instantes.' },
+          { status: 409 },
+        );
       }
 
       const itemsCents = order.items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
       const dropoffRules = uberDropoffRules(settings, itemsCents);
       let uberDelivery: Awaited<ReturnType<typeof uberCreateDelivery>>;
       try {
-      uberDelivery = await uberCreateDelivery({
-        orderId:             orderId,
-        attempt:             locked,
-        pickupName:          settings.storeName || 'Mikma Lençóis',
-        pickupAddress,
-        pickupPhoneNumber:   formatPhone(settings.storePhone || '47000000000'),
-        dropoffName:         customerName,
-        dropoffAddress,
-        dropoffPhoneNumber:  customerPhone,
-        manifestItems,
-        // Valor dos itens (doc: manifest_total_value), sem frete nem desconto.
-        manifestTotalValue:  itemsCents,
-        // Foto, assinatura e código na entrega, e o que fazer sem ninguém em
-        // casa, conforme as configurações (Uber Direct, entrega).
-        dropoffVerification: dropoffRules.verification,
-        undeliverableAction: dropoffRules.undeliverableAction,
-        dropoffNotes:        `Pedido ${orderId.slice(-8).toUpperCase()} da ${settings.storeName || 'Mikma Lençóis'}.`
-          + (addr.complement ? ` Complemento: ${addr.complement}.` : ''),
-        // Usa a cotação FRESCA feita agora mesmo (linhas acima), não a do
-        // checkout, essa já expirou. Garante que o valor cobrado é
-        // exatamente o que acabamos de checar contra a margem tolerada.
-        quoteId:             freshQuoteId,
-      }, uberSandbox);
+        uberDelivery = await uberCreateDelivery(
+          {
+            orderId: orderId,
+            attempt: locked,
+            pickupName: settings.storeName || 'Mikma Lençóis',
+            pickupAddress,
+            pickupPhoneNumber: formatPhone(settings.storePhone || '47000000000'),
+            dropoffName: customerName,
+            dropoffAddress,
+            dropoffPhoneNumber: customerPhone,
+            manifestItems,
+            // Valor dos itens (doc: manifest_total_value), sem frete nem desconto.
+            manifestTotalValue: itemsCents,
+            // Foto, assinatura e código na entrega, e o que fazer sem ninguém em
+            // casa, conforme as configurações (Uber Direct, entrega).
+            dropoffVerification: dropoffRules.verification,
+            undeliverableAction: dropoffRules.undeliverableAction,
+            dropoffNotes:
+              `Pedido ${orderId.slice(-8).toUpperCase()} da ${settings.storeName || 'Mikma Lençóis'}.` +
+              (addr.complement ? ` Complemento: ${addr.complement}.` : ''),
+            // Usa a cotação FRESCA feita agora mesmo (linhas acima), não a do
+            // checkout, essa já expirou. Garante que o valor cobrado é
+            // exatamente o que acabamos de checar contra a margem tolerada.
+            quoteId: freshQuoteId,
+          },
+          uberSandbox,
+        );
       } catch (err) {
         // Recusa clara (4xx): nada foi criado, o próximo despacho usa chave
         // nova. Sem resposta ou 5xx: pode ter sido criada, repete a mesma.
         const recusa = uberCreateRejectedStatus(err);
-        await orderRef.update({ 'delivery.dispatchLockAt': FieldValue.delete(), ...(recusa ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}) }).catch(() => {});
+        await orderRef
+          .update({
+            'delivery.dispatchLockAt': FieldValue.delete(),
+            ...(recusa ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}),
+          })
+          .catch(() => {});
         console.error('[delivery] Uber recusou a corrida:', err);
         if (recusa === 409) {
-          return NextResponse.json({ error: 'A Uber diz que já existe uma corrida para este pedido. Confira no painel da Uber antes de chamar de novo.' }, { status: 409 });
+          return NextResponse.json(
+            {
+              error:
+                'A Uber diz que já existe uma corrida para este pedido. Confira no painel da Uber antes de chamar de novo.',
+            },
+            { status: 409 },
+          );
         }
         return NextResponse.json(
           { error: `A Uber não aceitou a corrida agora: ${uberErrorMessage(err)}. Tente de novo em instantes.` },
@@ -307,8 +340,13 @@ export async function POST(req: NextRequest) {
       if (uberDelivery.status === 'canceled' || uberDelivery.status === 'returned') {
         // Chave de uma corrida já cancelada (de antes de a tentativa passar a
         // avançar só no cancelamento): avança e pede para despachar de novo.
-        await orderRef.update({ 'delivery.dispatchLockAt': FieldValue.delete(), 'delivery.uberAttempts': FieldValue.increment(1) }).catch(() => {});
-        return NextResponse.json({ error: 'A corrida anterior deste pedido estava cancelada. Toque de novo para chamar o motoboy.' }, { status: 409 });
+        await orderRef
+          .update({ 'delivery.dispatchLockAt': FieldValue.delete(), 'delivery.uberAttempts': FieldValue.increment(1) })
+          .catch(() => {});
+        return NextResponse.json(
+          { error: 'A corrida anterior deste pedido estava cancelada. Toque de novo para chamar o motoboy.' },
+          { status: 409 },
+        );
       }
 
       // Transação: o pedido pode ter sido cancelado durante a chamada à Uber
@@ -322,9 +360,20 @@ export async function POST(req: NextRequest) {
         return false;
       });
       if (!stillDispatchable) {
-        try { await uberCancelDelivery(uberDelivery.deliveryId, 'other', 'Pedido cancelado durante o despacho', uberSandbox); }
-        catch (err) { console.error('[delivery] corrida Uber órfã não cancelada:', uberDelivery.deliveryId, err); }
-        return NextResponse.json({ error: 'O pedido foi cancelado enquanto o motoboy era chamado. A corrida foi cancelada.' }, { status: 409 });
+        try {
+          await uberCancelDelivery(
+            uberDelivery.deliveryId,
+            'other',
+            'Pedido cancelado durante o despacho',
+            uberSandbox,
+          );
+        } catch (err) {
+          console.error('[delivery] corrida Uber órfã não cancelada:', uberDelivery.deliveryId, err);
+        }
+        return NextResponse.json(
+          { error: 'O pedido foi cancelado enquanto o motoboy era chamado. A corrida foi cancelada.' },
+          { status: 409 },
+        );
       }
 
       // Pedido e custo juntos: o custo fica fora do pedido, que o cliente lê.
@@ -332,39 +381,43 @@ export async function POST(req: NextRequest) {
       shippedBatch.set(custosRef(uberOrderRef), { shippingCostCents: uberDelivery.feeCents }, { merge: true });
       shippedBatch.update(uberOrderRef, {
         status: 'shipped',
-        'delivery.carrier':               'uber_direct',
-        'delivery.uberDirectDeliveryId':  uberDelivery.deliveryId,
-        'delivery.uberSandbox':           uberSandbox,
-        'delivery.trackingUrl':           uberDelivery.trackingUrl,
-        'delivery.trackingCode':          null,
-        'delivery.dispatchedAt':          FieldValue.serverTimestamp(),
-        'delivery.dispatchLockAt':        FieldValue.delete(),
+        'delivery.carrier': 'uber_direct',
+        'delivery.uberDirectDeliveryId': uberDelivery.deliveryId,
+        'delivery.uberSandbox': uberSandbox,
+        'delivery.trackingUrl': uberDelivery.trackingUrl,
+        'delivery.trackingCode': null,
+        'delivery.dispatchedAt': FieldValue.serverTimestamp(),
+        'delivery.dispatchLockAt': FieldValue.delete(),
         // Código que o cliente fala para o entregador (null quando a corrida
         // não pede; se a Uber não devolveu ainda, a sincronização preenche).
-        'delivery.pinRequired':           dropoffRules.pin,
-        'delivery.pin':                   uberDelivery.pincode ?? null,
-        updatedAt:                        FieldValue.serverTimestamp(),
+        'delivery.pinRequired': dropoffRules.pin,
+        'delivery.pin': uberDelivery.pincode ?? null,
+        updatedAt: FieldValue.serverTimestamp(),
         // Custo e status da Uber ficam só no histórico da equipe.
         ...timelineNoPedido(shippedBatch, uberOrderRef, {
           status: 'shipped',
-          at:     new Date().toISOString(),
-          note:   overspendCents > marginCents
-            ? `Despachado via Uber Direct · status: ${uberDelivery.status} · ATENÇÃO: custo ${formatCurrency(currentFeeCents)} acima do cotado no checkout (${formatCurrency(chargedCents)}), confirmado manualmente pelo vendedor (diferença ${formatCurrency(overspendCents)})`
-            : `Despachado via Uber Direct · status: ${uberDelivery.status}`,
+          at: new Date().toISOString(),
+          note:
+            overspendCents > marginCents
+              ? `Despachado via Uber Direct · status: ${uberDelivery.status} · ATENÇÃO: custo ${formatCurrency(currentFeeCents)} acima do cotado no checkout (${formatCurrency(chargedCents)}), confirmado manualmente pelo vendedor (diferença ${formatCurrency(overspendCents)})`
+              : `Despachado via Uber Direct · status: ${uberDelivery.status}`,
         }),
       });
       await shippedBatch.commit();
 
       // Registra o custo real no caixa de frete (best-effort, nunca trava o despacho já feito)
-      try { await recordShippingSpent(uberDelivery.feeCents); }
-      catch (err) { console.warn('[shipping-ledger] falha ao registrar gasto Uber do pedido %s:', orderId, err); }
+      try {
+        await recordShippingSpent(uberDelivery.feeCents);
+      } catch (err) {
+        console.warn('[shipping-ledger] falha ao registrar gasto Uber do pedido %s:', orderId, err);
+      }
 
       return NextResponse.json({
-        carrier:     'uber_direct',
-        deliveryId:  uberDelivery.deliveryId,
+        carrier: 'uber_direct',
+        deliveryId: uberDelivery.deliveryId,
         trackingUrl: uberDelivery.trackingUrl,
-        feeCents:    uberDelivery.feeCents,
-        labelUrl:    null,
+        feeCents: uberDelivery.feeCents,
+        labelUrl: null,
       });
     }
 
@@ -375,7 +428,7 @@ export async function POST(req: NextRequest) {
     // /api/orders/[id]/update-status pra marcar como despachado.
     return NextResponse.json(
       { error: 'Envios por Correios/Jadlog são despachados informando o código de rastreio no painel.' },
-      { status: 400 }
+      { status: 400 },
     );
   } catch (err) {
     console.error('[delivery/dispatch]', err);
@@ -398,9 +451,9 @@ export async function DELETE(req: NextRequest) {
     const decoded = await requireStaff(req);
     if (decoded instanceof NextResponse) return decoded;
 
-    const ip    = getClientIp(req);
+    const ip = getClientIp(req);
     const rlKey = `delivery-cancel:${ip}`;
-    if (!await rateLimit(rlKey, 30, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(rlKey));
+    if (!(await rateLimit(rlKey, 30, 60 * 60 * 1000))) return tooManyRequests(rateLimitRetryAfter(rlKey));
 
     const parsedBody = await validateBody(req, cancelDeliverySchema);
     if (!parsedBody.ok) return parsedBody.response;
@@ -413,8 +466,11 @@ export async function DELETE(req: NextRequest) {
 
     if (order.status !== 'shipped') {
       return NextResponse.json(
-        { error: 'Só dá para cancelar a entrega de um pedido que já saiu para entrega. Atualize a página para ver em que pé ele está.' },
-        { status: 409 }
+        {
+          error:
+            'Só dá para cancelar a entrega de um pedido que já saiu para entrega. Atualize a página para ver em que pé ele está.',
+        },
+        { status: 409 },
       );
     }
 
@@ -430,8 +486,11 @@ export async function DELETE(req: NextRequest) {
       } catch (err) {
         console.error('[delivery/cancel] uberCancelDelivery falhou:', err);
         return NextResponse.json(
-          { error: 'Não foi possível cancelar a entrega no Uber Direct. Verifique o status no painel do Uber antes de tentar novamente.' },
-          { status: 502 }
+          {
+            error:
+              'Não foi possível cancelar a entrega no Uber Direct. Verifique o status no painel do Uber antes de tentar novamente.',
+          },
+          { status: 502 },
         );
       }
     }
@@ -446,7 +505,11 @@ export async function DELETE(req: NextRequest) {
     // voltava para "preparando".
     const voltou = await adminDb.runTransaction(async tx => {
       const atual = (await tx.get(cancelRef)).data();
-      const evento = { status: 'delivery_cancelled', at: new Date().toISOString(), note: `Entrega cancelada por ${quem} · Motivo: ${reason}` };
+      const evento = {
+        status: 'delivery_cancelled',
+        at: new Date().toISOString(),
+        note: `Entrega cancelada por ${quem} · Motivo: ${reason}`,
+      };
       // O aviso de cancelamento da Uber chegou primeiro e já devolveu o
       // pedido para a fila: só registra quem cancelou.
       if (uberDirectDeliveryId && atual?.status === 'preparing' && !atual.delivery?.uberDirectDeliveryId) {
@@ -462,13 +525,14 @@ export async function DELETE(req: NextRequest) {
         // Volta pra transportadora que o cliente escolheu. Antes ficava null e
         // o novo despacho saía sem nome de transportadora nem link de rastreio
         // (e-mail, página do pedido) e fora do caixa de frete.
-        'delivery.carrier': (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier ?? null,
-        'delivery.trackingCode':         null,
-        'delivery.melhorEnvioOrderId':   null,
+        'delivery.carrier':
+          (order as unknown as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier ?? null,
+        'delivery.trackingCode': null,
+        'delivery.melhorEnvioOrderId': null,
         'delivery.uberDirectDeliveryId': null,
         // Próximo despacho pela Uber usa uma chave nova (a mesma devolveria a corrida cancelada).
         ...(mesmaCorrida ? { 'delivery.uberAttempts': FieldValue.increment(1) } : {}),
-        'delivery.labelUrl':             null,
+        'delivery.labelUrl': null,
         // Entregador, mapa, código e último status da corrida cancelada: se
         // ficassem, o "a caminho da loja" da próxima corrida era descartado
         // como repetido e o mapa mostrava o motoboy antigo.
@@ -480,7 +544,10 @@ export async function DELETE(req: NextRequest) {
       return true;
     });
     if (!voltou) {
-      return NextResponse.json({ error: 'O pedido mudou enquanto a entrega era cancelada. Atualize a página.' }, { status: 409 });
+      return NextResponse.json(
+        { error: 'O pedido mudou enquanto a entrega era cancelada. Atualize a página.' },
+        { status: 409 },
+      );
     }
 
     return NextResponse.json({ ok: true });

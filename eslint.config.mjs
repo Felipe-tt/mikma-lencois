@@ -37,13 +37,25 @@ const eslintConfig = [
       // Classes de CSS puro (fora do @layer, o plugin não enxerga): as do
       // globals.css, as de <style> da própria página (manutenção, mapa,
       // entrega) e o gancho do teste e2e do botão do WhatsApp.
-      'better-tailwindcss/no-unknown-classes': ['error', {
-        ignore: [
-          '^mnt-', '^mapa-', '^sd-', '^mfa-', '^leitor-', '^overlay-', '^paid-', '^staff-insight-', '^natal-', '^fda-',
-          '^animate-(badge-bump|heart-pop|drawer-item|pulse-subtle|measure-in)$',
-          '^(theme-locked|cookie-glass|nav-progress|is-on|wa-float|etiquetas-impressao)$',
-        ],
-      }],
+      'better-tailwindcss/no-unknown-classes': [
+        'error',
+        {
+          ignore: [
+            '^mnt-',
+            '^mapa-',
+            '^sd-',
+            '^mfa-',
+            '^leitor-',
+            '^overlay-',
+            '^paid-',
+            '^staff-insight-',
+            '^natal-',
+            '^fda-',
+            '^animate-(badge-bump|heart-pop|drawer-item|pulse-subtle|measure-in)$',
+            '^(theme-locked|cookie-glass|nav-progress|is-on|wa-float|etiquetas-impressao)$',
+          ],
+        },
+      ],
     },
   },
   // Por último: desliga as regras de estilo que o Prettier já decide.

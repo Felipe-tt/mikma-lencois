@@ -2,14 +2,24 @@ import { test, expect } from '@playwright/test';
 import { addToCart, charges, goToPayment, login, payPix, prepare } from './helpers';
 import { db, emptyCart } from './db';
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 test('cupom de 1 uso por cliente: vale na primeira compra e depois não', async ({ page, baseURL }) => {
   test.setTimeout(180_000);
   const code = `UMAVEZ${Date.now().toString(36).toUpperCase()}`;
   await db().collection('coupons').doc(code).set({
-    code, type: 'percent', value: 10, minOrderCents: 0, maxUses: 100, usedCount: 0,
-    active: true, expiresAt: null, maxUsesPerCustomer: 1, firstPurchaseOnly: false,
+    code,
+    type: 'percent',
+    value: 10,
+    minOrderCents: 0,
+    maxUses: 100,
+    usedCount: 0,
+    active: true,
+    expiresAt: null,
+    maxUsesPerCustomer: 1,
+    firstPurchaseOnly: false,
   });
   await emptyCart('cliente@e2e.mikma');
   await login(page, 'cliente@e2e.mikma', 'senha-e2e-123');
@@ -55,8 +65,16 @@ async function cupomQueVence(prefixo: string) {
   const code = `${prefixo}${Date.now().toString(36).toUpperCase()}`;
   const ref = db().collection('coupons').doc(code);
   await ref.set({
-    code, type: 'percent', value: 10, minOrderCents: 0, maxUses: 100, usedCount: 0,
-    active: true, expiresAt: new Date(Date.now() + 86_400_000).toISOString(), maxUsesPerCustomer: null, firstPurchaseOnly: false,
+    code,
+    type: 'percent',
+    value: 10,
+    minOrderCents: 0,
+    maxUses: 100,
+    usedCount: 0,
+    active: true,
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    maxUsesPerCustomer: null,
+    firstPurchaseOnly: false,
   });
   return { code, vence: () => ref.update({ expiresAt: new Date(Date.now() - 60_000).toISOString() }) };
 }
@@ -87,7 +105,7 @@ test('cupom vencido guardado no carrinho: sai do resumo e o PIX sai sem desconto
     payPixButton.click(),
   ]);
   expect(response.status()).toBe(200);
-  const { orderId } = await response.json() as { orderId: string };
+  const { orderId } = (await response.json()) as { orderId: string };
   const order = (await db().collection('orders').doc(orderId).get()).data()!;
   expect(order.couponCode).toBeUndefined();
   expect(order.couponDiscountCents).toBe(0);

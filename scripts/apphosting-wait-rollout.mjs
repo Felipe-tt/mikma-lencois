@@ -64,7 +64,10 @@ try {
       .sort((a, b) => Date.parse(b.createTime) - Date.parse(a.createTime));
     const newest = fresh[0];
     const state = newest ? `${newest.name.split('/').pop()}: ${newest.state}` : 'nenhum rollout novo ainda';
-    if (state !== last) { console.log(state); last = state; }
+    if (state !== last) {
+      console.log(state);
+      last = state;
+    }
     if (newest && DONE.has(newest.state)) {
       // A troca de versão leva mais um instante depois do rollout concluir.
       if (newest.state === 'SUCCEEDED') {
@@ -73,8 +76,14 @@ try {
       }
       break;
     }
-    if (!newest && Date.now() - started > NO_ROLLOUT_MS) { console.log('Sem rollout novo: segue com a versão que está no ar.'); break; }
-    if (Date.now() - started > maxWaitMs) { console.log('Tempo esgotado esperando o rollout: segue com a versão que está no ar.'); break; }
+    if (!newest && Date.now() - started > NO_ROLLOUT_MS) {
+      console.log('Sem rollout novo: segue com a versão que está no ar.');
+      break;
+    }
+    if (Date.now() - started > maxWaitMs) {
+      console.log('Tempo esgotado esperando o rollout: segue com a versão que está no ar.');
+      break;
+    }
     await sleep(20_000);
   }
 } catch (err) {

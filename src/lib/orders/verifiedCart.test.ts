@@ -12,7 +12,9 @@ const db = vi.hoisted(() => ({ docs: {} as Record<string, Record<string, unknown
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {
     collection: (col: string) => ({
-      doc: (id: string) => ({ get: async () => ({ id, exists: !!db.docs[`${col}/${id}`], data: () => db.docs[`${col}/${id}`] }) }),
+      doc: (id: string) => ({
+        get: async () => ({ id, exists: !!db.docs[`${col}/${id}`], data: () => db.docs[`${col}/${id}`] }),
+      }),
     }),
   },
 }));
@@ -25,9 +27,26 @@ const { loadVerifiedCart } = await import('./placeOrder');
 const settings = { defaultItemWeightKg: 1 } as Parameters<typeof loadVerifiedCart>[2];
 const decoded = { uid: 'u' } as DecodedIdToken;
 const casal = { id: 'v1', size: 'casal', color: '#fff', colorName: 'Branco', fabric: 'percal' };
-const jogo = { name: 'Jogo Casal', price: 20000, active: true, category: 'Jogos de cama', fronhaCount: 2, images: ['https://img/jogo.jpg'], variants: [casal] };
-const fronha = { name: 'Par de Fronhas Verde', price: 5000, active: true, category: 'Fronhas', images: ['https://img/fronha.jpg'], variants: [{ id: 'f1', size: 'unico', color: '#0f0', colorName: 'Verde', fabric: 'percal' }] };
-const cartWith = (items: unknown[]) => { db.docs['carts/u'] = { items }; };
+const jogo = {
+  name: 'Jogo Casal',
+  price: 20000,
+  active: true,
+  category: 'Jogos de cama',
+  fronhaCount: 2,
+  images: ['https://img/jogo.jpg'],
+  variants: [casal],
+};
+const fronha = {
+  name: 'Par de Fronhas Verde',
+  price: 5000,
+  active: true,
+  category: 'Fronhas',
+  images: ['https://img/fronha.jpg'],
+  variants: [{ id: 'f1', size: 'unico', color: '#0f0', colorName: 'Verde', fabric: 'percal' }],
+};
+const cartWith = (items: unknown[]) => {
+  db.docs['carts/u'] = { items };
+};
 const load = () => loadVerifiedCart('u', decoded, settings);
 
 describe('loadVerifiedCart', () => {
@@ -45,10 +64,31 @@ describe('loadVerifiedCart', () => {
   });
 
   it('variação, preço, nome e foto do pedido vêm do catálogo, não do carrinho', async () => {
-    cartWith([{ productId: 'jogo', sku: 'jogo_v1', quantity: 2, unitPrice: 1, productName: 'X', image: 'https://outro/site.png', variant: { id: 'v1', size: 'king', fabric: 'seda', color: '#000' }, extra: 'lixo' }]);
+    cartWith([
+      {
+        productId: 'jogo',
+        sku: 'jogo_v1',
+        quantity: 2,
+        unitPrice: 1,
+        productName: 'X',
+        image: 'https://outro/site.png',
+        variant: { id: 'v1', size: 'king', fabric: 'seda', color: '#000' },
+        extra: 'lixo',
+      },
+    ]);
     const res = await load();
     if (res instanceof NextResponse) throw new Error(`recusou: ${res.status}`);
-    expect(res.verifiedItems).toEqual([{ productId: 'jogo', sku: 'jogo_v1', quantity: 2, unitPrice: 20000, productName: 'Jogo Casal', variant: casal, image: 'https://img/jogo.jpg' }]);
+    expect(res.verifiedItems).toEqual([
+      {
+        productId: 'jogo',
+        sku: 'jogo_v1',
+        quantity: 2,
+        unitPrice: 20000,
+        productName: 'Jogo Casal',
+        variant: casal,
+        image: 'https://img/jogo.jpg',
+      },
+    ]);
     expect(res.productsCents).toBe(40000);
   });
 
@@ -60,15 +100,39 @@ describe('loadVerifiedCart', () => {
   });
 
   it('fronha trocada válida: nota, pares e foto gerados no servidor', async () => {
-    cartWith([{ productId: 'jogo', sku: 'jogo_v1', quantity: 1, swapSku: 'fronha_f1', swapQtyPerUnit: 9, note: 'qualquer', swapImage: 'https://outro/x.png' }]);
+    cartWith([
+      {
+        productId: 'jogo',
+        sku: 'jogo_v1',
+        quantity: 1,
+        swapSku: 'fronha_f1',
+        swapQtyPerUnit: 9,
+        note: 'qualquer',
+        swapImage: 'https://outro/x.png',
+      },
+    ]);
     const res = await load();
     if (res instanceof NextResponse) throw new Error(`recusou: ${res.status}`);
-    expect(res.verifiedItems[0]).toMatchObject({ swapSku: 'fronha_f1', swapQtyPerUnit: 1, note: 'Fronha trocada: Fronhas Verde', swapImage: 'https://img/fronha.jpg' });
+    expect(res.verifiedItems[0]).toMatchObject({
+      swapSku: 'fronha_f1',
+      swapQtyPerUnit: 1,
+      note: 'Fronha trocada: Fronhas Verde',
+      swapImage: 'https://img/fronha.jpg',
+    });
     expect(res.sanitizedItems[0]).toMatchObject({ swapSku: 'fronha_f1', swapQtyPerUnit: 1 });
   });
 
   it('fronha trocada com variação removida: a troca cai e o estoque dela não é reservado', async () => {
-    cartWith([{ productId: 'jogo', sku: 'jogo_v1', quantity: 1, swapSku: 'fronha_f9', swapQtyPerUnit: 1, note: 'Fronha trocada: Fronhas Verde' }]);
+    cartWith([
+      {
+        productId: 'jogo',
+        sku: 'jogo_v1',
+        quantity: 1,
+        swapSku: 'fronha_f9',
+        swapQtyPerUnit: 1,
+        note: 'Fronha trocada: Fronhas Verde',
+      },
+    ]);
     const res = await load();
     if (res instanceof NextResponse) throw new Error(`recusou: ${res.status}`);
     expect(res.sanitizedItems[0]).toEqual({ productId: 'jogo', sku: 'jogo_v1', quantity: 1 });

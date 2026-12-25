@@ -22,7 +22,7 @@ function toResult(u: UserRecord) {
     email: u.email ?? null,
     displayName: u.displayName ?? null,
     photoURL: u.photoURL ?? null,
-    role: ((u.customClaims as { role?: string } | undefined)?.role) ?? 'buyer',
+    role: (u.customClaims as { role?: string } | undefined)?.role ?? 'buyer',
   };
 }
 
@@ -58,5 +58,9 @@ export async function GET(req: NextRequest) {
     if (!pageToken) break;
   }
 
-  return NextResponse.json({ users: found.map(toResult), scanned, truncated: !!pageToken && found.length < MAX_RESULTS });
+  return NextResponse.json({
+    users: found.map(toResult),
+    scanned,
+    truncated: !!pageToken && found.length < MAX_RESULTS,
+  });
 }

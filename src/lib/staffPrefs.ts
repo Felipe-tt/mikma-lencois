@@ -38,7 +38,7 @@ export async function getStaffPrefs(uid: string): Promise<StaffPrefs> {
 export async function setStaffPref<K extends keyof StaffPrefs>(
   uid: string,
   key: K,
-  value: StaffPrefs[K]
+  value: StaffPrefs[K],
 ): Promise<void> {
   // Usa dot-notation no campo em vez de aninhar o objeto: com merge:true o
   // Firestore substitui mapas aninhados inteiros, então {staffPrefs:{x:1}}

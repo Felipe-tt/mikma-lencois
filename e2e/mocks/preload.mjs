@@ -17,8 +17,15 @@ globalThis.fetch = async (input, init) => {
   }
   if (url.startsWith('https://api.correios.com.br/')) return correiosMock(url, init);
   if (url.startsWith('https://melhorenvio.com.br/')) return melhorEnvioMock(url, init);
-  if (/^https:\/\/(api\.linketrack\.com|auth\.uber\.com|sandbox-api\.uber\.com|api\.uber\.com|routing\.openstreetmap\.de)\//.test(url)) {
-    return new Response(JSON.stringify({ error: 'indisponível nos testes' }), { status: 503, headers: { 'content-type': 'application/json' } });
+  if (
+    /^https:\/\/(api\.linketrack\.com|auth\.uber\.com|sandbox-api\.uber\.com|api\.uber\.com|routing\.openstreetmap\.de)\//.test(
+      url,
+    )
+  ) {
+    return new Response(JSON.stringify({ error: 'indisponível nos testes' }), {
+      status: 503,
+      headers: { 'content-type': 'application/json' },
+    });
   }
   return original(input, init);
 };

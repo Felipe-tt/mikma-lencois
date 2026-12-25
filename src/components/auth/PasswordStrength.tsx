@@ -18,16 +18,31 @@ export function PasswordStrength({ password, email, id }: { password: string; em
     if (password.length < PASSWORD_MIN) return;
     let cancelled = false;
     const t = setTimeout(() => {
-      checkPassword(password, { email }).then(r => { if (!cancelled) setReport({ for: password, r }); });
+      checkPassword(password, { email }).then(r => {
+        if (!cancelled) setReport({ for: password, r });
+      });
     }, 400);
-    return () => { cancelled = true; clearTimeout(t); };
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [password, email]);
 
   if (!password) {
-    return <p id={id} className="mt-2 text-xs text-faint">Use {PASSWORD_MIN} ou mais caracteres. Uma frase longa é melhor que símbolos.</p>;
+    return (
+      <p id={id} className="mt-2 text-xs text-faint">
+        Use {PASSWORD_MIN} ou mais caracteres. Uma frase longa é melhor que símbolos.
+      </p>
+    );
   }
   if (password.length < PASSWORD_MIN) {
-    return <p id={id} className="mt-2 text-xs text-faint" aria-live="polite">{PASSWORD_MIN - password.length === 1 ? 'Falta 1 caractere.' : `Faltam ${PASSWORD_MIN - password.length} caracteres.`}</p>;
+    return (
+      <p id={id} className="mt-2 text-xs text-faint" aria-live="polite">
+        {PASSWORD_MIN - password.length === 1
+          ? 'Falta 1 caractere.'
+          : `Faltam ${PASSWORD_MIN - password.length} caracteres.`}
+      </p>
+    );
   }
   // Sem resultado ainda: as barras ficam no lugar (sem pulo de altura) e o
   // texto avisa que está conferindo. Resultado de uma senha anterior fica
@@ -39,7 +54,10 @@ export function PasswordStrength({ password, email, id }: { password: string; em
     <div id={id} className="mt-2 space-y-1.5" aria-live="polite">
       <div className={`flex gap-1 transition-opacity duration-200 ${stale ? 'opacity-50' : ''}`} aria-hidden="true">
         {[1, 2, 3, 4].map(i => (
-          <div key={i} className={`h-1 flex-1 rounded-full transition-colors duration-200 ${r && i <= filled ? STRENGTH_COLORS[r.score] : 'bg-mist'}`} />
+          <div
+            key={i}
+            className={`h-1 flex-1 rounded-full transition-colors duration-200 ${r && i <= filled ? STRENGTH_COLORS[r.score] : 'bg-mist'}`}
+          />
         ))}
       </div>
       {!r ? (
@@ -47,9 +65,14 @@ export function PasswordStrength({ password, email, id }: { password: string; em
       ) : (
         <>
           <p className={`text-xs ${r.ok ? 'text-green-700' : 'text-red-600'}`}>
-            {STRENGTH_LABELS[r.score]}{r.error ? `. ${r.error}` : ''}
+            {STRENGTH_LABELS[r.score]}
+            {r.error ? `. ${r.error}` : ''}
           </p>
-          {r.suggestions.slice(0, 2).map(sug => <p key={sug} className="text-xs text-faint">{sug}</p>)}
+          {r.suggestions.slice(0, 2).map(sug => (
+            <p key={sug} className="text-xs text-faint">
+              {sug}
+            </p>
+          ))}
         </>
       )}
     </div>

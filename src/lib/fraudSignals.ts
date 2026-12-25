@@ -29,18 +29,18 @@ interface OrderLike extends Pick<Order, 'id' | 'userId' | 'address' | 'totalCent
  */
 export function computeFraudSignals(order: OrderLike, candidates: OrderLike[]): FraudSignal[] {
   const signals: FraudSignal[] = [];
-  const others = candidates.filter((c) => c.id !== order.id);
+  const others = candidates.filter(c => c.id !== order.id);
 
   // Mesmo endereço de entrega, usuário diferente: padrão clássico de
   // e-mail descartável reutilizando o mesmo endereço físico.
   const addrKey = normalizeAddressKey(order.address);
   const sameAddressDifferentUser = others.filter(
-    (c) => normalizeAddressKey(c.address) === addrKey && c.userId !== order.userId
+    c => normalizeAddressKey(c.address) === addrKey && c.userId !== order.userId,
   );
   if (sameAddressDifferentUser.length > 0) {
     signals.push({
       reason: `Mesmo endereço de entrega usado por ${sameAddressDifferentUser.length === 1 ? 'outra conta' : `${sameAddressDifferentUser.length} outras contas`}`,
-      relatedOrderIds: sameAddressDifferentUser.map((c) => c.id),
+      relatedOrderIds: sameAddressDifferentUser.map(c => c.id),
     });
   }
 
@@ -49,15 +49,14 @@ export function computeFraudSignals(order: OrderLike, candidates: OrderLike[]): 
   // família), mas some com valor alto vira sinal de teste de cartão/fraude.
   if (order.clientIp) {
     const sameIpDifferentUser = others.filter(
-      (c) => c.clientIp && c.clientIp === order.clientIp && c.userId !== order.userId
+      c => c.clientIp && c.clientIp === order.clientIp && c.userId !== order.userId,
     );
     const highValueInvolved =
-      order.totalCents >= HIGH_VALUE_CENTS ||
-      sameIpDifferentUser.some((c) => c.totalCents >= HIGH_VALUE_CENTS);
+      order.totalCents >= HIGH_VALUE_CENTS || sameIpDifferentUser.some(c => c.totalCents >= HIGH_VALUE_CENTS);
     if (sameIpDifferentUser.length > 0 && highValueInvolved) {
       signals.push({
         reason: `Mesmo IP usado por ${sameIpDifferentUser.length === 1 ? 'outra conta' : `${sameIpDifferentUser.length} outras contas`}, com pedido de valor alto`,
-        relatedOrderIds: sameIpDifferentUser.map((c) => c.id),
+        relatedOrderIds: sameIpDifferentUser.map(c => c.id),
       });
     }
   }
@@ -109,9 +108,26 @@ export const RISK_HIGH = 60;
 
 // Domínios de e-mail temporário mais comuns (lista curta e conservadora).
 const DISPOSABLE_DOMAINS = new Set([
-  'mailinator.com', 'guerrillamail.com', 'guerrillamail.net', 'sharklasers.com', '10minutemail.com', 'temp-mail.org',
-  'tempmail.com', 'tempmail.net', 'yopmail.com', 'yopmail.net', 'trashmail.com', 'getnada.com', 'dispostable.com',
-  'maildrop.cc', 'fakeinbox.com', 'throwawaymail.com', 'mohmal.com', 'emailondeck.com', 'mintemail.com', 'tempr.email',
+  'mailinator.com',
+  'guerrillamail.com',
+  'guerrillamail.net',
+  'sharklasers.com',
+  '10minutemail.com',
+  'temp-mail.org',
+  'tempmail.com',
+  'tempmail.net',
+  'yopmail.com',
+  'yopmail.net',
+  'trashmail.com',
+  'getnada.com',
+  'dispostable.com',
+  'maildrop.cc',
+  'fakeinbox.com',
+  'throwawaymail.com',
+  'mohmal.com',
+  'emailondeck.com',
+  'mintemail.com',
+  'tempr.email',
 ]);
 
 export function isDisposableEmail(email: string | undefined): boolean {
@@ -119,7 +135,16 @@ export function isDisposableEmail(email: string | undefined): boolean {
   return !!domain && DISPOSABLE_DOMAINS.has(domain);
 }
 
-const POINTS = { address: 30, ip: 25, cpf: 35, declines: 30, manyDeclines: 40, newAccount: 15, guest: 10, disposable: 15 };
+const POINTS = {
+  address: 30,
+  ip: 25,
+  cpf: 35,
+  declines: 30,
+  manyDeclines: 40,
+  newAccount: 15,
+  guest: 10,
+  disposable: 15,
+};
 
 export function assessRisk(order: OrderLike, ctx: RiskContext): RiskAssessment {
   const signals: RiskSignal[] = computeFraudSignals(order, ctx.candidates).map(s => ({
@@ -131,17 +156,23 @@ export function assessRisk(order: OrderLike, ctx: RiskContext): RiskAssessment {
   if (ctx.sameCpfAccounts > 0) {
     signals.push({
       reason: `CPF já cadastrado em ${ctx.sameCpfAccounts === 1 ? 'outra conta' : `${ctx.sameCpfAccounts} outras contas`}`,
-      relatedOrderIds: [], points: POINTS.cpf,
+      relatedOrderIds: [],
+      points: POINTS.cpf,
     });
   }
   if (ctx.cardDeclines24h >= 3) {
     signals.push({
       reason: `${ctx.cardDeclines24h} cartões recusados nas últimas 24h antes deste pagamento`,
-      relatedOrderIds: [], points: ctx.cardDeclines24h >= 5 ? POINTS.manyDeclines : POINTS.declines,
+      relatedOrderIds: [],
+      points: ctx.cardDeclines24h >= 5 ? POINTS.manyDeclines : POINTS.declines,
     });
   }
   if (high && !ctx.pickup && ctx.accountAgeMs !== undefined && ctx.accountAgeMs < 30 * 60_000) {
-    signals.push({ reason: 'Conta criada minutos antes de uma compra de valor alto', relatedOrderIds: [], points: POINTS.newAccount });
+    signals.push({
+      reason: 'Conta criada minutos antes de uma compra de valor alto',
+      relatedOrderIds: [],
+      points: POINTS.newAccount,
+    });
   }
   if (high && ctx.isGuest) {
     signals.push({ reason: 'Compra de valor alto sem conta (convidado)', relatedOrderIds: [], points: POINTS.guest });

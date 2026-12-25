@@ -10,7 +10,9 @@ vi.mock('@/lib/auth/loginTicket', () => ({
 }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({ ok: true }));
 vi.mock('@/lib/email', () => ({ sendEmail }));
-vi.mock('@/lib/email/orderStatusEmails', () => ({ buildDelivered: () => ({ subject: 'Entregue', html: '<p/>', text: '' }) }));
+vi.mock('@/lib/email/orderStatusEmails', () => ({
+  buildDelivered: () => ({ subject: 'Entregue', html: '<p/>', text: '' }),
+}));
 vi.mock('@/lib/guestAccess', () => ({ GUEST_EMAIL_LINK_TTL_MS: 1, guestOrderLink: () => undefined }));
 
 import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';

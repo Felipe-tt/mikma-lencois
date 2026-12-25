@@ -25,7 +25,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   // Por pedido, não por pessoa: cliente e painel abertos juntos dividem a
   // mesma cota e a Uber recebe no máximo uma consulta a cada 8s.
-  if (!await rateLimit(`uber-sync:${orderId}`, 1, 8_000)) {
+  if (!(await rateLimit(`uber-sync:${orderId}`, 1, 8_000))) {
     return NextResponse.json({ status: 'skipped' });
   }
 

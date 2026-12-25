@@ -6,10 +6,13 @@ let human = true;
 
 vi.mock('@/lib/firebase/admin', () => ({ getAdminAppCheck: () => ({ createToken }) }));
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
-vi.mock('@/lib/recaptcha', () => ({ verifyRecaptcha: async (t?: string, action?: string) => human && !!t && action === 'app_check' }));
+vi.mock('@/lib/recaptcha', () => ({
+  verifyRecaptcha: async (t?: string, action?: string) => human && !!t && action === 'app_check',
+}));
 
 const { POST } = await import('./route');
-const call = (body: unknown) => POST(new NextRequest('http://localhost/api/app-check', { method: 'POST', body: JSON.stringify(body) }));
+const call = (body: unknown) =>
+  POST(new NextRequest('http://localhost/api/app-check', { method: 'POST', body: JSON.stringify(body) }));
 
 describe('POST /api/app-check', () => {
   beforeEach(() => {

@@ -24,7 +24,7 @@ import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
  */
 export async function expirePixOrder(orderId: string, txId: string | undefined, note: string): Promise<boolean> {
   const orderRef = adminDb.collection('orders').doc(orderId);
-  const order = await adminDb.runTransaction(async (tx) => {
+  const order = await adminDb.runTransaction(async tx => {
     const snap = await tx.get(orderRef);
     if (!snap.exists) return null;
     const data = snap.data()!;
@@ -48,15 +48,28 @@ export async function expirePixOrder(orderId: string, txId: string | undefined, 
   // "PIX expirou" (lib/orders/replacedOrder.ts).
   const replacedBy = await paidReplacement(order).catch(() => null);
   if (replacedBy) {
-    await cancelReplaced(orderId, replacedBy).catch(err => console.warn('[expirePixOrder] pedido refeito %s:', orderId, err));
+    await cancelReplaced(orderId, replacedBy).catch(err =>
+      console.warn('[expirePixOrder] pedido refeito %s:', orderId, err),
+    );
     return true;
   }
 
   try {
     const contact = await customerContact(order.userId as string);
     if (contact) {
-      const payload = buildPixExpired({ id: orderId, totalCents: order.totalCents as number }, contact.firstName, guestOrderLink(orderId, order.userId as string, contact.userData));
-      await sendEmail({ to: contact.email, subject: payload.subject, text: payload.text, html: payload.html, from: 'noreply', replyTo: CONTACT_EMAIL });
+      const payload = buildPixExpired(
+        { id: orderId, totalCents: order.totalCents as number },
+        contact.firstName,
+        guestOrderLink(orderId, order.userId as string, contact.userData),
+      );
+      await sendEmail({
+        to: contact.email,
+        subject: payload.subject,
+        text: payload.text,
+        html: payload.html,
+        from: 'noreply',
+        replyTo: CONTACT_EMAIL,
+      });
     }
   } catch (err) {
     console.error('[expirePixOrder] e-mail de PIX expirado falhou (ignorado):', err);

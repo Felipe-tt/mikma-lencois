@@ -18,7 +18,8 @@ const DRY = process.env.DRY_RUN === '1';
 
 function out(key, value) {
   console.log(`${key}: ${value}`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${String(value).replace(/\n/g, ' ')}\n`);
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${String(value).replace(/\n/g, ' ')}\n`);
 }
 
 async function api(path, init = {}) {
@@ -28,7 +29,8 @@ async function api(path, init = {}) {
     signal: AbortSignal.timeout(30_000),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`${init.method ?? 'GET'} ${path}: HTTP ${res.status} ${JSON.stringify(body).slice(0, 300)}`);
+  if (!res.ok)
+    throw new Error(`${init.method ?? 'GET'} ${path}: HTTP ${res.status} ${JSON.stringify(body).slice(0, 300)}`);
   return body;
 }
 
@@ -52,7 +54,9 @@ async function findBackend() {
     const domains = await listAll(`${b.name}/domains`, 'domains').catch(() => []);
     if (domains.some(d => [DOMAIN, `www.${DOMAIN}`].includes(String(d.name).split('/').pop()))) return b.name;
   }
-  throw new Error(`nenhum backend com o domínio ${DOMAIN} (backends: ${backends.map(b => b.name.split('/').pop()).join(', ')})`);
+  throw new Error(
+    `nenhum backend com o domínio ${DOMAIN} (backends: ${backends.map(b => b.name.split('/').pop()).join(', ')})`,
+  );
 }
 
 try {
@@ -73,7 +77,10 @@ try {
     process.exit(0);
   }
   const rolloutId = `${AUTO_PREFIX}${Date.now()}`;
-  await api(`${backend}/rollouts?rolloutId=${rolloutId}`, { method: 'POST', body: JSON.stringify({ build: decision.to.build }) });
+  await api(`${backend}/rollouts?rolloutId=${rolloutId}`, {
+    method: 'POST',
+    body: JSON.stringify({ build: decision.to.build }),
+  });
   out('action', 'rollback');
   out('rollout', rolloutId);
 } catch (err) {

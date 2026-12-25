@@ -40,7 +40,11 @@ interface SendEmailInput {
  * linha não pode virar cabeçalho extra, e espaço repetido parece spam.
  */
 export function cleanSubject(subject: string): string {
-  return subject.replace(/[\r\n\t\u0000-\u001F\u007F\u2028\u2029]+/g, ' ').replace(/ {2,}/g, ' ').trim().slice(0, 200);
+  return subject
+    .replace(/[\r\n\t\u0000-\u001F\u007F\u2028\u2029]+/g, ' ')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+    .slice(0, 200);
 }
 
 export interface EmailAttachment {
@@ -62,13 +66,25 @@ function buildReplyHtml(text: string): string {
     .map(para => emailParagraph(escapeHtml(para).replace(/\n/g, '<br>')))
     .join('');
   const preview = text.replace(/\s+/g, ' ').trim().slice(0, 110);
-  return emailLayout(`
+  return emailLayout(
+    `
     <div style="padding:32px 28px 8px;">${bodyHtml}</div>
-    ${emailSignature()}`, { preheader: preview });
+    ${emailSignature()}`,
+    { preheader: preview },
+  );
 }
 
 /** Envia um e-mail via Resend. Lança erro se a API key não estiver configurada ou o envio falhar. */
-export async function sendEmail({ to, subject, text, html, from = 'noreply', replyTo, attachments, headers }: SendEmailInput) {
+export async function sendEmail({
+  to,
+  subject,
+  text,
+  html,
+  from = 'noreply',
+  replyTo,
+  attachments,
+  headers,
+}: SendEmailInput) {
   const resend = getResend();
 
   // Se não vier HTML customizado, gera o template padrão bonito

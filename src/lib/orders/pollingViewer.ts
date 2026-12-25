@@ -25,8 +25,13 @@ export async function pollingViewer(req: NextRequest): Promise<NextResponse | { 
     return NextResponse.json({ error: 'Token inválido' }, { status: 401 });
   }
   const role = (decoded as { role?: string }).role ?? '';
-  const staff = (role === 'seller' || role === 'admin') && hasSecondFactor(decoded)
-    && await adminAuth.verifyIdToken(bearer.token, true).then(() => true, () => false);
+  const staff =
+    (role === 'seller' || role === 'admin') &&
+    hasSecondFactor(decoded) &&
+    (await adminAuth.verifyIdToken(bearer.token, true).then(
+      () => true,
+      () => false,
+    ));
   if (!staff) {
     const refused = await requireTrustedLogin(adminDb, decoded);
     if (refused) return refused;

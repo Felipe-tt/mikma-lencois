@@ -14,7 +14,11 @@ export function headerText(value: string | null | undefined): string {
   return fixed.includes('�') ? v : fixed;
 }
 
-const clean = (s: string) => s.replace(/[\u0000-\u001f\u007f<>]/g, '').slice(0, 60).trim();
+const clean = (s: string) =>
+  s
+    .replace(/[\u0000-\u001f\u007f<>]/g, '')
+    .slice(0, 60)
+    .trim();
 
 function countryName(code: string): string {
   if (code === 'T1') return 'rede Tor';

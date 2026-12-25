@@ -19,9 +19,10 @@ describe('agenda do Worker de rotinas', () => {
 
   it('cada rotina roda o número certo de vezes por dia', () => {
     const count: Record<string, number> = {};
-    for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m += 5) {
-      for (const p of dueJobs(at(h, m))) count[p] = (count[p] ?? 0) + 1;
-    }
+    for (let h = 0; h < 24; h++)
+      for (let m = 0; m < 60; m += 5) {
+        for (const p of dueJobs(at(h, m))) count[p] = (count[p] ?? 0) + 1;
+      }
     expect(count).toEqual({
       [JOBS.expirarPedidos]: 96,
       [JOBS.notasFiscais]: 144,

@@ -41,7 +41,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
         restockPending: false,
         restockedAt: now,
         updatedAt: FieldValue.serverTimestamp(),
-        ...timelineNoPedido(tx, ref, { status: 'cancelled', at: now, note: `Pacote de volta na loja: peças devolvidas ao estoque por ${who}.` }),
+        ...timelineNoPedido(tx, ref, {
+          status: 'cancelled',
+          at: now,
+          note: `Pacote de volta na loja: peças devolvidas ao estoque por ${who}.`,
+        }),
       });
       lines.forEach((line, i) => {
         if (!invSnaps[i].exists) return;
@@ -57,7 +61,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   } catch (err) {
     const message = err instanceof Error ? err.message : '';
     if (message === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
-    if (message === 'NOTHING_PENDING') return NextResponse.json({ error: 'As peças deste pedido já voltaram ao estoque.' }, { status: 409 });
+    if (message === 'NOTHING_PENDING')
+      return NextResponse.json({ error: 'As peças deste pedido já voltaram ao estoque.' }, { status: 409 });
     throw err;
   }
   await liberarPecasDoPedido(orderId);

@@ -1,20 +1,41 @@
 import { describe, it, expect } from 'vitest';
 import {
-  validateName, stripNameChars, validateEmail, suggestEmailFix, normalizeEmail,
-  validatePhone, validateCpf,
+  validateName,
+  stripNameChars,
+  validateEmail,
+  suggestEmailFix,
+  normalizeEmail,
+  validatePhone,
+  validateCpf,
 } from './signup';
 
 describe('validateName', () => {
   it('aceita nomes reais de varios alfabetos', () => {
     for (const n of [
-      'Maria da Silva', "João D'Ávila", 'Ana-Maria Souza', 'José Álvaro Jr.', 'Zoë Müller',
-      'Nguyễn Văn An', 'Åsa Öberg', 'Мария Иванова', '李 小龙', '山田 太郎',
+      'Maria da Silva',
+      "João D'Ávila",
+      'Ana-Maria Souza',
+      'José Álvaro Jr.',
+      'Zoë Müller',
+      'Nguyễn Văn An',
+      'Åsa Öberg',
+      'Мария Иванова',
+      '李 小龙',
+      '山田 太郎',
     ]) {
       expect(validateName(n).ok, n).toBe(true);
     }
   });
   it('rejeita numeros, simbolos, markup e emoji', () => {
-    for (const n of ['12345 67890', 'Maria 2 Silva', 'Maria <b>Silva</b>', 'João @ Silva', 'Ana 😀 Lima', 'Maria\u0000 Silva', 'Ana\u200b Lima']) {
+    for (const n of [
+      '12345 67890',
+      'Maria 2 Silva',
+      'Maria <b>Silva</b>',
+      'João @ Silva',
+      'Ana 😀 Lima',
+      'Maria\u0000 Silva',
+      'Ana\u200b Lima',
+    ]) {
       expect(validateName(n).ok, n).toBe(false);
     }
   });
@@ -50,11 +71,26 @@ describe('validateEmail', () => {
   });
   it('rejeita e-mails invalidos', () => {
     for (const e of [
-      '', 'maria', 'maria@', '@gmail.com', 'maria@gmail', 'maria@gmail.', 'maria@.com',
-      'maria..silva@gmail.com', '.maria@gmail.com', 'ma ria@gmail.com',
-      'maria@@gmail.com', 'maria@gmail..com', 'maria@-gmail.com', 'maria@gmail.c',
-      'maria@gmail.123', 'a@b.com;c@d.com', '<x>@gmail.com', 'João <joao@gmail.com>',
-      'maria@[127.0.0.1]', 'jose@gmail.com\r\nBcc: x@y.com',
+      '',
+      'maria',
+      'maria@',
+      '@gmail.com',
+      'maria@gmail',
+      'maria@gmail.',
+      'maria@.com',
+      'maria..silva@gmail.com',
+      '.maria@gmail.com',
+      'ma ria@gmail.com',
+      'maria@@gmail.com',
+      'maria@gmail..com',
+      'maria@-gmail.com',
+      'maria@gmail.c',
+      'maria@gmail.123',
+      'a@b.com;c@d.com',
+      '<x>@gmail.com',
+      'João <joao@gmail.com>',
+      'maria@[127.0.0.1]',
+      'jose@gmail.com\r\nBcc: x@y.com',
     ]) {
       expect(validateEmail(e).ok, e).toBe(false);
     }
@@ -69,7 +105,14 @@ describe('suggestEmailFix', () => {
     expect(suggestEmailFix('maria@gmail.con')).toBe('maria@gmail.com');
   });
   it('nao sugere nada para dominios corretos, inclusive brasileiros', () => {
-    for (const e of ['maria@gmail.com', 'a@uol.com.br', 'a@uol.com', 'a@empresa.com.br', 'a@bol.com.br', 'sem-arroba']) {
+    for (const e of [
+      'maria@gmail.com',
+      'a@uol.com.br',
+      'a@uol.com',
+      'a@empresa.com.br',
+      'a@bol.com.br',
+      'sem-arroba',
+    ]) {
       expect(suggestEmailFix(e), e).toBeNull();
     }
   });

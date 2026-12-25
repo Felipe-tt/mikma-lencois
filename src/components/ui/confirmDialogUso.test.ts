@@ -24,9 +24,12 @@ const ERRADO = [
 describe('uso do confirmDialog', () => {
   it('sempre lê o confirmed do resultado, em todo o src', () => {
     const errados = arquivos('src')
-      .flatMap(f => readFileSync(f, 'utf8').split('\n')
-        .map((linha, i) => ({ f, i: i + 1, linha }))
-        .filter(({ linha }) => ERRADO.some(re => re.test(linha))))
+      .flatMap(f =>
+        readFileSync(f, 'utf8')
+          .split('\n')
+          .map((linha, i) => ({ f, i: i + 1, linha }))
+          .filter(({ linha }) => ERRADO.some(re => re.test(linha))),
+      )
       .map(({ f, i }) => `${f}:${i}`);
     expect(errados).toEqual([]);
   });
@@ -34,6 +37,8 @@ describe('uso do confirmDialog', () => {
   it('o padrão pega os erros que já aconteceram', () => {
     expect(ERRADO.some(re => re.test("    const ok = await confirmDialog({ message: 'Manter?' });"))).toBe(true);
     expect(ERRADO.some(re => re.test('    if (!(await confirmDialog({ message: "x" }))) return;'))).toBe(true);
-    expect(ERRADO.some(re => re.test("    const { confirmed } = await confirmDialog({ message: 'Manter?' });"))).toBe(false);
+    expect(ERRADO.some(re => re.test("    const { confirmed } = await confirmDialog({ message: 'Manter?' });"))).toBe(
+      false,
+    );
   });
 });

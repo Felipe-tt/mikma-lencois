@@ -2,7 +2,11 @@
  * Medidas de peça (guia de medidas): sempre largura × comprimento × altura,
  * em centímetros. A altura é opcional (fronha não tem).
  */
-export interface Measure { l?: number; c?: number; a?: number }
+export interface Measure {
+  l?: number;
+  c?: number;
+  a?: number;
+}
 
 const num = (v: string) => Number(v.replace(',', '.'));
 
@@ -11,7 +15,11 @@ const num = (v: string) => Number(v.replace(',', '.'));
  * Número menor que 5 é tratado como metro e vira centímetro (0,88 → 88).
  */
 export function parseMeasure(text: string | undefined | null): Measure {
-  const parts = (text ?? '').match(/\d+(?:[.,]\d+)?/g)?.slice(0, 3).map(num) ?? [];
+  const parts =
+    (text ?? '')
+      .match(/\d+(?:[.,]\d+)?/g)
+      ?.slice(0, 3)
+      .map(num) ?? [];
   const cm = parts.map(n => (n > 0 && n < 5 ? Math.round(n * 1000) / 10 : n));
   return { l: cm[0], c: cm[1], a: cm[2] };
 }

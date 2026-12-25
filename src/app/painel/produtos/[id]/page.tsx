@@ -21,13 +21,17 @@ export default function EditarProdutoPage({ params }: { params: Promise<{ id: st
     });
   }, [id]);
 
-  if (loading) return (
-    <div className="flex flex-col gap-3">
-      {[1,2,3,4].map(i => <div key={i} className="skeleton border border-mist h-14 rounded-xl" />)}
-    </div>
-  );
+  if (loading)
+    return (
+      <div className="flex flex-col gap-3">
+        {[1, 2, 3, 4].map(i => (
+          <div key={i} className="skeleton border border-mist h-14 rounded-xl" />
+        ))}
+      </div>
+    );
 
-  if (!product) return <div className="py-8 text-center text-[15px] text-red-700 sm:text-sm">Produto não encontrado.</div>;
+  if (!product)
+    return <div className="py-8 text-center text-[15px] text-red-700 sm:text-sm">Produto não encontrado.</div>;
 
   return (
     <div>

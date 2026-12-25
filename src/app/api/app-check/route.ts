@@ -19,12 +19,12 @@ const APP_CHECK_TTL_MS = 12 * 60 * 60 * 1000;
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const key = `app-check:ip:${ip}`;
-  if (!await rateLimit(key, 30, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key));
+  if (!(await rateLimit(key, 30, 60 * 60 * 1000))) return tooManyRequests(rateLimitRetryAfter(key));
 
   const body = await safeJson<{ token?: unknown }>(req, 4096);
   if (!body.ok) return body.response;
   const token = typeof body.data?.token === 'string' ? body.data.token : undefined;
-  if (!await verifyRecaptcha(token, 'app_check')) {
+  if (!(await verifyRecaptcha(token, 'app_check'))) {
     return NextResponse.json({ error: 'Verificação falhou' }, { status: 403 });
   }
 

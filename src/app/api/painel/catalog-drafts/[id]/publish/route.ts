@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from 'next/server';
 import { getSettings } from '@/lib/settings';
 import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
@@ -21,7 +20,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!auth.ok) return auth.response;
 
   const key = `catalog-drafts:publish:${auth.decoded.uid}`;
-  if (!await rateLimit(key, 30, 60 * 60 * 1000)) {
+  if (!(await rateLimit(key, 30, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(key));
   }
 
@@ -52,54 +51,57 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // Relê o rascunho dentro da transação: a checagem de "já publicado"
   // acima roda solta, e dois toques seguidos criavam dois produtos.
   try {
-  await adminDb.runTransaction(async (tx) => {
-    const fresh = await tx.get(ref);
-    if (fresh.data()?.status === 'published') throw new Error('ALREADY_PUBLISHED');
-    tx.set(productRef, {
-      name: draft.name.trim(),
-      description: draft.description?.trim() || draft.name.trim(),
-      price: sitePrice,
-      weightKg: draft.weightKg,
-      ...(draft.pieceCount ? { pieceCount: draft.pieceCount } : {}),
-      images: draft.images.map((img) => img.url),
-      category: draft.category,
-      tags: [],
-      variants: [
-        {
-          id: variantId,
-          size,
-          color: draft.colorHex || '',
-          fabric: draft.fabric || '',
-        },
-      ],
-      active: true,
-      sellerId: auth.decoded.uid,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-      importedFromDraftId: id,
-    });
+    await adminDb.runTransaction(async tx => {
+      const fresh = await tx.get(ref);
+      if (fresh.data()?.status === 'published') throw new Error('ALREADY_PUBLISHED');
+      tx.set(productRef, {
+        name: draft.name.trim(),
+        description: draft.description?.trim() || draft.name.trim(),
+        price: sitePrice,
+        weightKg: draft.weightKg,
+        ...(draft.pieceCount ? { pieceCount: draft.pieceCount } : {}),
+        images: draft.images.map(img => img.url),
+        category: draft.category,
+        tags: [],
+        variants: [
+          {
+            id: variantId,
+            size,
+            color: draft.colorHex || '',
+            fabric: draft.fabric || '',
+          },
+        ],
+        active: true,
+        sellerId: auth.decoded.uid,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+        importedFromDraftId: id,
+      });
 
-    // Preço da loja física: só a equipe lê (lib/productInternal).
-    tx.set(adminDb.doc(productInternalPath(productRef.id)), { storePrice: priceCents, updatedAt: FieldValue.serverTimestamp() });
+      // Preço da loja física: só a equipe lê (lib/productInternal).
+      tx.set(adminDb.doc(productInternalPath(productRef.id)), {
+        storePrice: priceCents,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
 
-    const sku = `${productRef.id}_${variantId}`;
-    tx.set(adminDb.collection('inventory').doc(sku), {
-      sku,
-      productId: productRef.id,
-      variant: { id: variantId, size, color: draft.colorHex || '', fabric: draft.fabric || '' },
-      quantity: 0,
-      reserved: 0,
-      lowStockThreshold: 5,
-      history: [],
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+      const sku = `${productRef.id}_${variantId}`;
+      tx.set(adminDb.collection('inventory').doc(sku), {
+        sku,
+        productId: productRef.id,
+        variant: { id: variantId, size, color: draft.colorHex || '', fabric: draft.fabric || '' },
+        quantity: 0,
+        reserved: 0,
+        lowStockThreshold: 5,
+        history: [],
+        updatedAt: FieldValue.serverTimestamp(),
+      });
 
-    tx.update(ref, {
-      status: 'published',
-      publishedProductId: productRef.id,
-      updatedAt: FieldValue.serverTimestamp(),
+      tx.update(ref, {
+        status: 'published',
+        publishedProductId: productRef.id,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
     });
-  });
   } catch (err) {
     if (err instanceof Error && err.message === 'ALREADY_PUBLISHED') {
       return NextResponse.json({ error: 'Este rascunho já foi publicado' }, { status: 409 });

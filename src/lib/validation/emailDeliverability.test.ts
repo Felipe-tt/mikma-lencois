@@ -3,7 +3,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 const resolveMx = vi.fn();
 const resolve4 = vi.fn();
 const resolve6 = vi.fn();
-vi.mock('node:dns', () => ({ promises: { resolveMx: (d: string) => resolveMx(d), resolve4: (d: string) => resolve4(d), resolve6: (d: string) => resolve6(d) } }));
+vi.mock('node:dns', () => ({
+  promises: {
+    resolveMx: (d: string) => resolveMx(d),
+    resolve4: (d: string) => resolve4(d),
+    resolve6: (d: string) => resolve6(d),
+  },
+}));
 
 const load = async () => (await import('./emailDeliverability')).checkEmailDeliverability;
 const dnsErr = (code: string) => Object.assign(new Error(code), { code });
@@ -11,8 +17,11 @@ const dnsErr = (code: string) => Object.assign(new Error(code), { code });
 describe('checkEmailDeliverability', () => {
   beforeEach(() => {
     vi.resetModules();
-    resolveMx.mockReset(); resolve4.mockReset(); resolve6.mockReset();
-    resolve4.mockResolvedValue([]); resolve6.mockResolvedValue([]);
+    resolveMx.mockReset();
+    resolve4.mockReset();
+    resolve6.mockReset();
+    resolve4.mockResolvedValue([]);
+    resolve6.mockResolvedValue([]);
   });
   afterEach(() => vi.restoreAllMocks());
 

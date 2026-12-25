@@ -12,11 +12,15 @@ export function LegalSkeleton() {
       <div className="border-mist border-t">
         <div className="container-shop grid gap-8 py-10 pb-20 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
           <div className="flex flex-wrap gap-2 lg:hidden">
-            {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-10 w-28 !rounded-full" />)}
+            {[1, 2, 3, 4].map(i => (
+              <Skeleton key={i} className="h-10 w-28 !rounded-full" />
+            ))}
           </div>
           <div className="hidden flex-col gap-2 lg:flex">
             <Skeleton className="mb-2 h-2.5 w-20" />
-            {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-4 w-40" />)}
+            {[1, 2, 3, 4].map(i => (
+              <Skeleton key={i} className="h-4 w-40" />
+            ))}
           </div>
           <div className="flex max-w-[70ch] flex-col gap-3">
             {[0, 1, 2].map(s => (

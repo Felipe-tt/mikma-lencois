@@ -14,11 +14,18 @@ export function ReturnPhotos({ paths, size = 64 }: { paths?: string[]; size?: nu
     if (!paths?.length) return;
     let vivo = true;
     (async () => {
-      const [{ storage }, { ref, getDownloadURL }] = await Promise.all([import('@/lib/firebase/storage'), import('firebase/storage')]);
+      const [{ storage }, { ref, getDownloadURL }] = await Promise.all([
+        import('@/lib/firebase/storage'),
+        import('firebase/storage'),
+      ]);
       const out = await Promise.all(paths.map(p => getDownloadURL(ref(storage, p)).catch(() => null)));
       if (vivo) setUrls(out);
-    })().catch(() => { if (vivo) setUrls(paths.map(() => null)); });
-    return () => { vivo = false; };
+    })().catch(() => {
+      if (vivo) setUrls(paths.map(() => null));
+    });
+    return () => {
+      vivo = false;
+    };
   }, [paths]);
 
   if (!paths?.length) return null;
@@ -29,11 +36,27 @@ export function ReturnPhotos({ paths, size = 64 }: { paths?: string[]; size?: nu
         return (
           <li key={p}>
             {url ? (
-              <a href={url} target="_blank" rel="noopener noreferrer" className="border border-mist block overflow-hidden rounded-lg transition-colors hover:border-ink">
-                <img src={url} alt={`Foto ${i + 1} do cliente`} width={size} height={size} className="object-cover" style={{ width: size, height: size }} />
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="border border-mist block overflow-hidden rounded-lg transition-colors hover:border-ink"
+              >
+                <img
+                  src={url}
+                  alt={`Foto ${i + 1} do cliente`}
+                  width={size}
+                  height={size}
+                  className="object-cover"
+                  style={{ width: size, height: size }}
+                />
               </a>
             ) : (
-              <span className="border border-mist block rounded-lg bg-warm" style={{ width: size, height: size }} aria-label={urls ? 'Foto indisponível' : 'Carregando foto'} />
+              <span
+                className="border border-mist block rounded-lg bg-warm"
+                style={{ width: size, height: size }}
+                aria-label={urls ? 'Foto indisponível' : 'Carregando foto'}
+              />
             )}
           </li>
         );

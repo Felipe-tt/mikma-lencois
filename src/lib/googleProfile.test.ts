@@ -9,11 +9,21 @@ describe('links do perfil no Google', () => {
       'https://www.google.com/maps/place/Mikma',
       'https://search.google.com/local/writereview?placeid=abc',
       'https://www.google.com.br/maps/place/Mikma',
-    ]) expect(isGoogleUrl(u)).toBe(true);
+    ])
+      expect(isGoogleUrl(u)).toBe(true);
   });
 
   it('recusa link que não é do Google ou sem https', () => {
-    for (const u of ['http://g.page/r/abc', 'https://g.page.evil.com/r', 'https://evilgoogle.com/x', 'https://google.evil.com/x', 'https://maps.google.com.evil.io/x', 'javascript:alert(1)', '', 'mikma']) {
+    for (const u of [
+      'http://g.page/r/abc',
+      'https://g.page.evil.com/r',
+      'https://evilgoogle.com/x',
+      'https://google.evil.com/x',
+      'https://maps.google.com.evil.io/x',
+      'javascript:alert(1)',
+      '',
+      'mikma',
+    ]) {
       expect(isGoogleUrl(u)).toBe(false);
     }
     expect(googleUrl('https://exemplo.com')).toBe('');

@@ -14,7 +14,9 @@ import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { GET } = await import('./route');
 
 const track = (code: string, token: string | null = null) =>
-  GET(apiReq(`/api/tracking/${encodeURIComponent(code)}`, { method: 'GET', token }), { params: Promise.resolve({ code }) });
+  GET(apiReq(`/api/tracking/${encodeURIComponent(code)}`, { method: 'GET', token }), {
+    params: Promise.resolve({ code }),
+  });
 
 describe('GET /api/tracking/[code]', () => {
   beforeEach(() => {
@@ -37,7 +39,10 @@ describe('GET /api/tracking/[code]', () => {
   });
 
   it('por pedido: só o dono ou a equipe', async () => {
-    seed('orders/ord_0123456789abcdef', { userId: 'cliente1', delivery: { trackingCode: 'AB123456789BR', carrier: 'correios' } });
+    seed('orders/ord_0123456789abcdef', {
+      userId: 'cliente1',
+      delivery: { trackingCode: 'AB123456789BR', carrier: 'correios' },
+    });
     expect((await track('ord_0123456789abcdef')).status).toBe(401);
     expect((await track('ord_0123456789abcdef', 'outro')).status).toBe(403);
     expect((await track('ord_0123456789abcdef', 'cliente')).status).toBe(200);

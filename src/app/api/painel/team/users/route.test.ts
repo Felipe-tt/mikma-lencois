@@ -22,13 +22,24 @@ vi.mock('@/lib/firebase/admin', () => ({
 }));
 
 const { GET } = await import('./route');
-const call = async (q: string) => (await GET(new NextRequest(`https://x/api/painel/team/users?q=${encodeURIComponent(q)}`))).json();
+const call = async (q: string) =>
+  (await GET(new NextRequest(`https://x/api/painel/team/users?q=${encodeURIComponent(q)}`))).json();
 
 const guest = (i: number) => ({ uid: `g${i}`, disabled: false, providerData: [] });
-const person = (uid: string, email: string, name = '') => ({ uid, email, displayName: name, disabled: false, providerData: [{ providerId: 'password' }] });
+const person = (uid: string, email: string, name = '') => ({
+  uid,
+  email,
+  displayName: name,
+  disabled: false,
+  providerData: [{ providerId: 'password' }],
+});
 
 describe('busca de contas para a equipe', () => {
-  beforeEach(() => { state.pages = []; state.byEmail = {}; state.listCalls = 0; });
+  beforeEach(() => {
+    state.pages = [];
+    state.byEmail = {};
+    state.listCalls = 0;
+  });
 
   it('e-mail completo acha a conta direto, sem percorrer a lista', async () => {
     state.byEmail['ana@x.com'] = person('u1', 'ana@x.com', 'Ana');

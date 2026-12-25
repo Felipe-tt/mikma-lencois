@@ -6,7 +6,9 @@ const db = vi.hoisted(() => ({ docs: {} as Record<string, Record<string, unknown
 vi.mock('@/lib/firebase/admin', () => {
   const ref = (path: string) => ({
     get: async () => ({ data: () => db.docs[path] }),
-    set: async (v: Record<string, unknown>) => { db.docs[path] = { ...db.docs[path], ...v }; },
+    set: async (v: Record<string, unknown>) => {
+      db.docs[path] = { ...db.docs[path], ...v };
+    },
   });
   return {
     adminAuth: {},
@@ -14,21 +16,37 @@ vi.mock('@/lib/firebase/admin', () => {
       collection: (c: string) => ({ doc: (d: string) => ({ path: `${c}/${d}`, ...ref(`${c}/${d}`) }) }),
       batch: () => {
         const ops: [string, Record<string, unknown>][] = [];
-        return { set: (r: { path: string }, v: Record<string, unknown>) => { ops.push([r.path, v]); }, commit: async () => { for (const [p, v] of ops) db.docs[p] = { ...db.docs[p], ...v }; } };
+        return {
+          set: (r: { path: string }, v: Record<string, unknown>) => {
+            ops.push([r.path, v]);
+          },
+          commit: async () => {
+            for (const [p, v] of ops) db.docs[p] = { ...db.docs[p], ...v };
+          },
+        };
       },
     },
   };
 });
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
-vi.mock('@/lib/email', () => ({ sendEmail: async ({ subject }: { subject: string }) => { db.mails.push(subject); } }));
+vi.mock('@/lib/email', () => ({
+  sendEmail: async ({ subject }: { subject: string }) => {
+    db.mails.push(subject);
+  },
+}));
 vi.mock('@/lib/adminEmails', () => ({ adminEmails: async () => ['dono@mikma.com.br'] }));
 
 const { POST } = await import('./route');
 const { newLink } = await import('@/lib/nfe/contabilidade');
 
-const post = (body: object) => POST(new NextRequest('http://localhost/api/nfe/aliquotas', {
-  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
-}));
+const post = (body: object) =>
+  POST(
+    new NextRequest('http://localhost/api/nfe/aliquotas', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  );
 
 let token = '';
 beforeEach(() => {

@@ -21,7 +21,15 @@ const patch = (body: unknown, token: string | null = 'cliente', id = ID) =>
 const del = (token: string | null = 'cliente', id = ID) =>
   DELETE(apiReq(`/api/user/cards/${id}`, { method: 'DELETE', token }), ctx(id));
 
-const card = { uid: 'cliente1', env: 'prod', brand: 'visa', last4: '4242', cardToken: 'tok_secreto', isDefault: true, label: 'Meu' };
+const card = {
+  uid: 'cliente1',
+  env: 'prod',
+  brand: 'visa',
+  last4: '4242',
+  cardToken: 'tok_secreto',
+  isDefault: true,
+  label: 'Meu',
+};
 
 describe('/api/user/cards/[id]', () => {
   beforeEach(() => {

@@ -1,4 +1,3 @@
-
 import { shareMeta } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
 import { MARCA_INPI, storeIdentity } from '@/lib/legal';
@@ -8,7 +7,11 @@ import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 export const metadata = {
   title: 'Termos de Uso',
   description: 'As regras do site e da compra: conta, pagamento, entrega, trocas e os seus direitos.',
-  ...shareMeta({ title: 'Termos de Uso', description: 'As regras do site e da compra: conta, pagamento, entrega, trocas e os seus direitos.', path: '/termos' }),
+  ...shareMeta({
+    title: 'Termos de Uso',
+    description: 'As regras do site e da compra: conta, pagamento, entrega, trocas e os seus direitos.',
+    path: '/termos',
+  }),
   alternates: { canonical: '/termos' },
   // Página jurídica: fica no site, mas fora da busca, para não aparecer no
   // lugar da home quando procuram a loja no Google.
@@ -28,9 +31,11 @@ export default async function TermosPage() {
         clause(
           <>
             Este site é da <B>{id.name}</B>
-            {(id.legalName || id.cnpj) && <> ({[id.legalName, id.cnpj && `CNPJ ${id.cnpj}`].filter(Boolean).join(', ')})</>}, de {id.address || id.cityState}. Quando falamos
-            “nós” ou “a loja”, somos nós. Quando falamos “você”, é quem visita o site ou compra
-            nele.
+            {(id.legalName || id.cnpj) && (
+              <> ({[id.legalName, id.cnpj && `CNPJ ${id.cnpj}`].filter(Boolean).join(', ')})</>
+            )}
+            , de {id.address || id.cityState}. Quando falamos “nós” ou “a loja”, somos nós. Quando falamos “você”, é
+            quem visita o site ou compra nele.
           </>,
         ),
         contactClause(id, 'Para falar com a gente:'),
@@ -42,9 +47,8 @@ export default async function TermosPage() {
       clauses: [
         clause(
           <>
-            Ao navegar, criar uma conta ou fazer um pedido, você concorda com estes Termos e com as
-            nossas políticas de <A href="/privacidade">Privacidade</A>,{' '}
-            <A href="/politica-de-cookies">Cookies</A> e{' '}
+            Ao navegar, criar uma conta ou fazer um pedido, você concorda com estes Termos e com as nossas políticas de{' '}
+            <A href="/privacidade">Privacidade</A>, <A href="/politica-de-cookies">Cookies</A> e{' '}
             <A href="/trocas-e-devolucoes">Trocas e Devoluções</A>.
           </>,
         ),
@@ -63,9 +67,7 @@ export default async function TermosPage() {
         clause(
           'Os dados que você informa (nome, e-mail, telefone, CPF e endereço) precisam estar certos. Dados errados podem travar o pagamento, a nota fiscal ou a entrega.',
         ),
-        clause(
-          'Guarde bem a sua senha. Se desconfiar que alguém usou a sua conta, avise a gente na hora.',
-        ),
+        clause('Guarde bem a sua senha. Se desconfiar que alguém usou a sua conta, avise a gente na hora.'),
         clause(
           'Podemos suspender contas usadas para fraude ou contra estes Termos. Se houver pedido já pago, ele é entregue ou devolvemos o dinheiro.',
         ),
@@ -88,11 +90,10 @@ export default async function TermosPage() {
         ),
         clause(
           <>
-            Para manter as peças disponíveis para todos, cada cliente pode ter até{' '}
-            <B>{unitLimit} peças reservadas</B>, somando os pedidos que ainda aguardam pagamento
-            (contamos pela conta e pelo CPF). Se um pedido novo passar disso, o site avisa antes:
-            é só pagar ou cancelar o pedido em aberto em <B>Meus pedidos</B>. Para uma compra maior,
-            fale com a gente pelo WhatsApp.
+            Para manter as peças disponíveis para todos, cada cliente pode ter até <B>{unitLimit} peças reservadas</B>,
+            somando os pedidos que ainda aguardam pagamento (contamos pela conta e pelo CPF). Se um pedido novo passar
+            disso, o site avisa antes: é só pagar ou cancelar o pedido em aberto em <B>Meus pedidos</B>. Para uma compra
+            maior, fale com a gente pelo WhatsApp.
           </>,
         ),
         clause(
@@ -112,21 +113,18 @@ export default async function TermosPage() {
         ),
         clause('Aceitamos PIX e cartão de crédito:', [
           <>
-            <B>PIX:</B> o código vale por 15 minutos. Se vencer, você gera outro em{' '}
-            <B>Meus pedidos</B>. O pagamento é confirmado na hora.
+            <B>PIX:</B> o código vale por 15 minutos. Se vencer, você gera outro em <B>Meus pedidos</B>. O pagamento é
+            confirmado na hora.
           </>,
           <>
-            <B>Cartão:</B> o total no cartão inclui a taxa da operadora, que aparece separada antes
-            de você pagar. Os dados do cartão vão direto para a empresa de pagamento e não passam
-            por nós.
+            <B>Cartão:</B> o total no cartão inclui a taxa da operadora, que aparece separada antes de você pagar. Os
+            dados do cartão vão direto para a empresa de pagamento e não passam por nós.
           </>,
         ]),
         clause(
           'Pedido que não for pago em 48 horas é cancelado sozinho, e as peças que ainda estavam reservadas voltam para o estoque.',
         ),
-        clause(
-          'Se houver sinais de fraude no pagamento, podemos cancelar o pedido e devolver todo o valor pago.',
-        ),
+        clause('Se houver sinais de fraude no pagamento, podemos cancelar o pedido e devolver todo o valor pago.'),
         clause('A nota fiscal sai com os dados que você informou no pedido.'),
       ],
     },
@@ -139,13 +137,13 @@ export default async function TermosPage() {
         ),
         clause('Temos dois jeitos de entregar:', [
           <>
-            <B>Entrega local</B> ({id.cityState} e região próxima): um entregador leva o pedido em
-            cerca de 1 hora depois de sair da loja. Pode demorar mais com trânsito, chuva ou falta
-            de entregadores. Quando disponível, você acompanha o trajeto na página do pedido.
+            <B>Entrega local</B> ({id.cityState} e região próxima): um entregador leva o pedido em cerca de 1 hora
+            depois de sair da loja. Pode demorar mais com trânsito, chuva ou falta de entregadores. Quando disponível,
+            você acompanha o trajeto na página do pedido.
           </>,
           <>
-            <B>Resto do Brasil:</B> enviamos por transportadora. O prazo, em dias úteis, aparece no
-            cálculo do frete, e o código de rastreio fica na página do pedido.
+            <B>Resto do Brasil:</B> enviamos por transportadora. O prazo, em dias úteis, aparece no cálculo do frete, e
+            o código de rastreio fica na página do pedido.
           </>,
         ]),
         clause(
@@ -153,8 +151,8 @@ export default async function TermosPage() {
         ),
         clause(
           <>
-            Ao receber, confira a embalagem. Se vier danificada, recuse a entrega ou avise a gente
-            com fotos, como explicado em <A href="/trocas-e-devolucoes">Trocas e Devoluções</A>.
+            Ao receber, confira a embalagem. Se vier danificada, recuse a entrega ou avise a gente com fotos, como
+            explicado em <A href="/trocas-e-devolucoes">Trocas e Devoluções</A>.
           </>,
         ),
       ],
@@ -165,8 +163,8 @@ export default async function TermosPage() {
       clauses: [
         clause(
           <>
-            Você pode desistir da compra em até 7 dias depois de receber, trocar produto com defeito
-            e muito mais. Está tudo em <A href="/trocas-e-devolucoes">Trocas e Devoluções</A>.
+            Você pode desistir da compra em até 7 dias depois de receber, trocar produto com defeito e muito mais. Está
+            tudo em <A href="/trocas-e-devolucoes">Trocas e Devoluções</A>.
           </>,
         ),
       ],
@@ -245,8 +243,8 @@ export default async function TermosPage() {
         ),
         clause(
           <>
-            Como cuidamos dos seus dados está na <A href="/privacidade">Política de Privacidade</A>,
-            e os cookies, na <A href="/politica-de-cookies">Política de Cookies</A>.
+            Como cuidamos dos seus dados está na <A href="/privacidade">Política de Privacidade</A>, e os cookies, na{' '}
+            <A href="/politica-de-cookies">Política de Cookies</A>.
           </>,
         ),
       ],
@@ -255,9 +253,7 @@ export default async function TermosPage() {
       id: 'problemas',
       title: 'Se algo der errado',
       clauses: [
-        clause(
-          'Fale com a gente primeiro: queremos resolver rápido e de forma amigável.',
-        ),
+        clause('Fale com a gente primeiro: queremos resolver rápido e de forma amigável.'),
         clause(
           <>
             Se não resolvermos, você pode procurar o Procon do seu estado ou o site{' '}
@@ -267,9 +263,7 @@ export default async function TermosPage() {
         clause(
           'Valem as leis brasileiras. Se for preciso ir à Justiça, o processo corre na cidade onde você mora, como garante o Código de Defesa do Consumidor (art. 101, I).',
         ),
-        clause(
-          'Se alguma regra destes Termos for considerada inválida, as outras continuam valendo.',
-        ),
+        clause('Se alguma regra destes Termos for considerada inválida, as outras continuam valendo.'),
       ],
     },
   ];
@@ -280,8 +274,8 @@ export default async function TermosPage() {
       current="/termos"
       intro={
         <>
-          Estas são as regras do site e da compra na {id.name}, escritas do jeito mais simples
-          possível. Vale a pena dar uma lida antes de comprar.
+          Estas são as regras do site e da compra na {id.name}, escritas do jeito mais simples possível. Vale a pena dar
+          uma lida antes de comprar.
         </>
       }
       summary={[

@@ -29,5 +29,7 @@ const started = Date.now();
 const { lines, counts } = await collectDocs(await db.listCollections(), { maxDocs: MAX_DOCS });
 const file = seal(lines.join('\n'), password);
 writeFileSync(out, file);
-console.log(`Backup: ${lines.length} documentos, ${(file.length / 1024).toFixed(1)} KB, ${((Date.now() - started) / 1000).toFixed(1)}s`);
+console.log(
+  `Backup: ${lines.length} documentos, ${(file.length / 1024).toFixed(1)} KB, ${((Date.now() - started) / 1000).toFixed(1)}s`,
+);
 for (const [c, n] of Object.entries(counts).sort((a, b) => b[1] - a[1])) console.log(`  ${c.padEnd(22)} ${n}`);

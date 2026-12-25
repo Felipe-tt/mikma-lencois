@@ -14,7 +14,9 @@ export default function SegurancaPage() {
     auth.currentUser?.getIdTokenResult().then(t => {
       if (alive) setSessionOk(hasSecondFactor(t.claims as MfaClaims));
     });
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
 
   return (

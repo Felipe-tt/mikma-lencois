@@ -20,14 +20,20 @@ const validCents = (v: unknown): v is number => typeof v === 'number' && Number.
  * produto), ou undefined quando nenhum dos dois tem. Quem precisa de um
  * número sempre usa currentStorePrice (lib/bulkProducts), que cai no price.
  */
-export function savedStorePrice(product: { storePrice?: unknown } | null | undefined, internal: { storePrice?: unknown } | null | undefined): number | undefined {
+export function savedStorePrice(
+  product: { storePrice?: unknown } | null | undefined,
+  internal: { storePrice?: unknown } | null | undefined,
+): number | undefined {
   if (validCents(internal?.storePrice)) return internal.storePrice;
   if (validCents(product?.storePrice)) return product.storePrice;
   return undefined;
 }
 
 /** O produto com o storePrice do interno (ou o antigo, se ainda não migrou). */
-export function withStorePrice<T extends { storePrice?: unknown }>(product: T, internal: { storePrice?: unknown } | null | undefined): T {
+export function withStorePrice<T extends { storePrice?: unknown }>(
+  product: T,
+  internal: { storePrice?: unknown } | null | undefined,
+): T {
   const store = savedStorePrice(product, internal);
   const { storePrice: _old, ...rest } = product;
   void _old;

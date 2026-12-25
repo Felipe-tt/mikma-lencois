@@ -8,7 +8,9 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { invalidDocId, isDocId } from '@/lib/docId';
 import { readJson } from '@/lib/body';
 
-interface Params { params: Promise<{ id: string }> }
+interface Params {
+  params: Promise<{ id: string }>;
+}
 
 const bodySchema = z.object({ messageId: z.string().regex(/^[\w-]{1,100}$/) });
 
@@ -24,7 +26,8 @@ export async function POST(req: NextRequest, { params }: Params) {
   if (staff instanceof NextResponse) return staff;
 
   const key = `email-anexos:${staff.uid}`;
-  if (!await rateLimit(key, 30, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
+  if (!(await rateLimit(key, 30, 60 * 60 * 1000)))
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
 
   // Corpo com teto: req.json() lia qualquer tamanho antes de validar.
   const parsed = bodySchema.safeParse(await readJson(req, 1024).catch(() => null));
@@ -45,7 +48,10 @@ export async function POST(req: NextRequest, { params }: Params) {
   const resend = getResend();
   const { data: email } = await resend.emails.receiving.get(parsed.data.messageId);
   if (!email) {
-    return NextResponse.json({ error: 'Os anexos deste e-mail não estão mais guardados no serviço de e-mail.' }, { status: 404 });
+    return NextResponse.json(
+      { error: 'Os anexos deste e-mail não estão mais guardados no serviço de e-mail.' },
+      { status: 404 },
+    );
   }
   const { ok, attachments } = await saveInboundAttachments(resend, parsed.data.messageId, email.html ?? '');
   if (!ok) {

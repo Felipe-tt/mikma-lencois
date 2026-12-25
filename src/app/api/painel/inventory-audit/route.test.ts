@@ -19,7 +19,7 @@ vi.mock('firebase-admin/firestore', () => ({
 }));
 vi.mock('@/lib/firebase/admin', () => {
   const invDoc = () => ({ productId: 'p1', reserved: state.reserved });
-  const afterRead = <T,>(result: T): T => {
+  const afterRead = <T>(result: T): T => {
     if (++state.reads === 1) state.betweenReads?.();
     return result;
   };
@@ -50,10 +50,13 @@ vi.mock('@/lib/firebase/admin', () => {
   return {
     adminDb: {
       collection,
-      runTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({
-        get: async () => ({ exists: true, data: invDoc }),
-        update: (_ref: unknown, data: { reserved: number }) => { state.reserved = data.reserved; },
-      }),
+      runTransaction: async (fn: (tx: unknown) => Promise<unknown>) =>
+        fn({
+          get: async () => ({ exists: true, data: invDoc }),
+          update: (_ref: unknown, data: { reserved: number }) => {
+            state.reserved = data.reserved;
+          },
+        }),
     },
   };
 });

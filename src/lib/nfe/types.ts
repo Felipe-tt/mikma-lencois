@@ -2,12 +2,12 @@ import type { NfeEnvironment } from './config';
 
 /** Situação da nota guardada no pedido (`order.nfe` produção, `order.nfeTeste` homologação). */
 export type NfeStatus =
-  | 'processando'    // enviada, aguardando a SEFAZ (ou sem resposta: o cron consulta)
+  | 'processando' // enviada, aguardando a SEFAZ (ou sem resposta: o cron consulta)
   | 'autorizada'
-  | 'erro'           // rejeitada pela SEFAZ; corrige e emite de novo (mesmo número)
+  | 'erro' // rejeitada pela SEFAZ; corrige e emite de novo (mesmo número)
   | 'denegada'
   | 'cancelada'
-  | 'inutilizada'    // número inutilizado (rejeitada e pedido cancelado)
+  | 'inutilizada' // número inutilizado (rejeitada e pedido cancelado)
   | 'pendente_dados'; // faltam dados; nenhum número foi usado
 
 export interface NfeRecord {

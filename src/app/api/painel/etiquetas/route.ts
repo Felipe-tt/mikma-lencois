@@ -64,6 +64,9 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     if (err instanceof CorreiosError) return NextResponse.json({ error: err.message }, { status: err.status });
     console.error('[etiquetas-pdf]', err);
-    return NextResponse.json({ error: 'Não foi possível falar com os Correios agora. Tente de novo.' }, { status: 502 });
+    return NextResponse.json(
+      { error: 'Não foi possível falar com os Correios agora. Tente de novo.' },
+      { status: 502 },
+    );
   }
 }

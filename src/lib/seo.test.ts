@@ -5,7 +5,10 @@ describe('catalogIndexing', () => {
   const categories = ['Lençóis', 'Fronhas'];
   it('indexa o catálogo geral e as categorias que existem', () => {
     expect(catalogIndexing({ categories })).toEqual({ canonical: '/produtos', index: true });
-    expect(catalogIndexing({ categoria: 'Lençóis', categories })).toEqual({ canonical: '/produtos?categoria=Len%C3%A7%C3%B3is', index: true });
+    expect(catalogIndexing({ categoria: 'Lençóis', categories })).toEqual({
+      canonical: '/produtos?categoria=Len%C3%A7%C3%B3is',
+      index: true,
+    });
   });
   it('categoria que não existe fica fora e aponta para o catálogo', () => {
     expect(catalogIndexing({ categoria: 'Edredons', categories })).toEqual({ canonical: '/produtos', index: false });
@@ -45,10 +48,10 @@ describe('reviewsJsonLd', () => {
     expect(out.review[1].reviewBody).toBe('Ótimo');
   });
   it('lista cortada: total e média vêm do resumo de todas', () => {
-    const out = reviewsJsonLd(
-      [{ userName: 'Ana S.', rating: 5, createdAt: '2026-01-01T00:00:00.000Z' }],
-      { count: 140, average: 4.25 },
-    ) as { aggregateRating: Record<string, unknown> };
+    const out = reviewsJsonLd([{ userName: 'Ana S.', rating: 5, createdAt: '2026-01-01T00:00:00.000Z' }], {
+      count: 140,
+      average: 4.25,
+    }) as { aggregateRating: Record<string, unknown> };
     expect(out.aggregateRating).toMatchObject({ ratingValue: '4.3', ratingCount: 140 });
   });
 });

@@ -12,7 +12,7 @@ import { runContabil } from '@/lib/nfe/contabilidade';
 export async function GET(req: NextRequest) {
   const unauthorized = cronUnauthorized(req);
   if (unauthorized) return unauthorized;
-  const config = nfeConfigFrom(await getSettings() as unknown as Record<string, unknown>);
+  const config = nfeConfigFrom((await getSettings()) as unknown as Record<string, unknown>);
   const action = await runContabil(config);
   console.log('[cron nfe-contabilidade]', action);
   return NextResponse.json({ ok: true, action });

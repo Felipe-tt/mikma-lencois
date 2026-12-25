@@ -16,7 +16,10 @@ import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 const KEY = process.env.GOOGLE_PLACES_API_KEY;
-if (!KEY) { console.error('Falta o secret GOOGLE_PLACES_API_KEY.'); process.exit(2); }
+if (!KEY) {
+  console.error('Falta o secret GOOGLE_PLACES_API_KEY.');
+  process.exit(2);
+}
 const API = 'https://places.googleapis.com/v1';
 const say = line => {
   console.log(line);
@@ -46,16 +49,25 @@ let placeId = process.env.PLACE_ID?.trim() || saved.placeId;
 if (!placeId) {
   const store = (await db.collection('settings').doc('store').get()).data() ?? {};
   const query = [store.storeName || 'Mikma Lençóis', store.storeCity || 'Blumenau'].join(' ');
-  const found = await places('/places:searchText', 'places.id,places.displayName,places.formattedAddress',
-    { textQuery: query, languageCode: 'pt-BR', regionCode: 'BR', pageSize: 3 });
+  const found = await places('/places:searchText', 'places.id,places.displayName,places.formattedAddress', {
+    textQuery: query,
+    languageCode: 'pt-BR',
+    regionCode: 'BR',
+    pageSize: 3,
+  });
   const first = found.places?.[0];
-  if (!first) { say(`Nenhum lugar no Google para "${query}". Rode de novo com o id do lugar.`); process.exit(1); }
+  if (!first) {
+    say(`Nenhum lugar no Google para "${query}". Rode de novo com o id do lugar.`);
+    process.exit(1);
+  }
   placeId = first.id;
   say(`Lugar achado pela busca "${query}": ${first.displayName?.text} (${first.formattedAddress}).`);
 }
 
-const place = await places(`/places/${encodeURIComponent(placeId)}?languageCode=pt-BR`,
-  'id,displayName,rating,userRatingCount,googleMapsUri');
+const place = await places(
+  `/places/${encodeURIComponent(placeId)}?languageCode=pt-BR`,
+  'id,displayName,rating,userRatingCount,googleMapsUri',
+);
 const rating = typeof place.rating === 'number' ? place.rating : null;
 const count = Number.isInteger(place.userRatingCount) ? place.userRatingCount : 0;
 
@@ -64,7 +76,8 @@ await ref.set({
   name: place.displayName?.text ?? '',
   rating,
   userRatingCount: count,
-  mapsUri: typeof place.googleMapsUri === 'string' && place.googleMapsUri.startsWith('https://') ? place.googleMapsUri : '',
+  mapsUri:
+    typeof place.googleMapsUri === 'string' && place.googleMapsUri.startsWith('https://') ? place.googleMapsUri : '',
   updatedAt: FieldValue.serverTimestamp(),
 });
 say(`${place.displayName?.text}: nota ${rating ?? 'sem nota'}, ${count} avaliações. Gravado.`);

@@ -62,7 +62,9 @@ export async function GET(req: NextRequest) {
     firestore = true;
     storeData = store.data();
     originCep = String(storeData?.originCep ?? '');
-  } catch { /* firestore = false */ }
+  } catch {
+    /* firestore = false */
+  }
   let signing: boolean | null = null;
   if (process.env.K_SERVICE) {
     try {
@@ -82,14 +84,20 @@ export async function GET(req: NextRequest) {
       appCheck = false;
     }
   }
-  let correios: (Awaited<ReturnType<typeof checkCorreiosContrato>> & { etiqueta?: string[]; rastreioAt?: string | null }) | null = null;
+  let correios:
+    (Awaited<ReturnType<typeof checkCorreiosContrato>> & { etiqueta?: string[]; rastreioAt?: string | null }) | null =
+    null;
   if (req.nextUrl.searchParams.get('correios') === '1') {
     try {
       correios = await checkCorreiosContrato(originCep, '01310100', packageFor(1.5));
       // Dados da loja que a etiqueta precisa (só o que falta, sem valores).
       if (storeData) correios.etiqueta = remetenteProblems(remetenteFrom(withStoreDefaults(storeData)));
       // Última rodada da rotina que acompanha o rastreio (a cada 30 min).
-      const run = await adminDb.collection('ops').doc('correios-rastreio').get().catch(() => null);
+      const run = await adminDb
+        .collection('ops')
+        .doc('correios-rastreio')
+        .get()
+        .catch(() => null);
       correios.rastreioAt = (run?.get('lastRunAt') as string | undefined) ?? null;
     } catch (err) {
       console.error('[health] cotação pelo contrato dos Correios falhou', err);
@@ -105,7 +113,19 @@ export async function GET(req: NextRequest) {
   const env = Object.fromEntries(REQUIRED_ENV.map(k => [k, !!process.env[k]]));
   const ok = firestore && Object.values(env).every(Boolean) && (signing !== false || !!envPrivateKey());
   return NextResponse.json(
-    { ok, firestore, signing, appCheck, ...(login === null ? {} : { login }), ...(cookie === null ? {} : { cookie }), env, ...(correios ? { correios } : {}), freteCache: shippingQuoteCacheStats(), version: process.env.NEXT_PUBLIC_BUILD_VERSION ?? '', ms: Date.now() - started },
+    {
+      ok,
+      firestore,
+      signing,
+      appCheck,
+      ...(login === null ? {} : { login }),
+      ...(cookie === null ? {} : { cookie }),
+      env,
+      ...(correios ? { correios } : {}),
+      freteCache: shippingQuoteCacheStats(),
+      version: process.env.NEXT_PUBLIC_BUILD_VERSION ?? '',
+      ms: Date.now() - started,
+    },
     { status: ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } },
   );
 }

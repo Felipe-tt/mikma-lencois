@@ -63,6 +63,8 @@ describe('rotas conferem se o login foi revogado', () => {
     const rel = file.slice(API.length + 1);
     const calls = verifyCalls(readFileSync(file, 'utf8'));
     if (!calls.length) continue;
-    it(rel, () => { for (const c of calls) expect(c).toMatch(/,\s*true\)$/); });
+    it(rel, () => {
+      for (const c of calls) expect(c).toMatch(/,\s*true\)$/);
+    });
   }
 });

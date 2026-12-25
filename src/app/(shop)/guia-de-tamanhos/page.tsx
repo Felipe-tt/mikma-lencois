@@ -7,10 +7,15 @@ import { getStoreSettings } from '@/lib/settings';
 import { parseMattressWidthsFromSizeGuide } from '@/lib/mattressSizeMatch';
 
 async function getActiveProducts(): Promise<Product[]> {
-  try { return await getCatalog(); } catch { return []; }
+  try {
+    return await getCatalog();
+  } catch {
+    return [];
+  }
 }
 
-const GUIA_DESCRIPTION = 'Não sabe se seu colchão é Solteiro, Casal, Queen ou King? Informe as medidas e a gente te mostra o tamanho certo, sem achismo.';
+const GUIA_DESCRIPTION =
+  'Não sabe se seu colchão é Solteiro, Casal, Queen ou King? Informe as medidas e a gente te mostra o tamanho certo, sem achismo.';
 
 // Sem o "| Mikma Lençóis" no título: o template do layout já adiciona
 // (antes saía "… | Mikma Lençóis | Mikma Lençóis").

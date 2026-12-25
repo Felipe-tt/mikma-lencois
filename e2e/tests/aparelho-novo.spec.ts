@@ -26,7 +26,10 @@ async function loginAndSettle(page: Page) {
   expect(await (await trust).json()).toEqual({ trusted: true });
 }
 
-test('o aparelho do cadastro só entra na lista; um aparelho novo gera o aviso, e o conhecido não', async ({ page, browser }) => {
+test('o aparelho do cadastro só entra na lista; um aparelho novo gera o aviso, e o conhecido não', async ({
+  page,
+  browser,
+}) => {
   const uid = await uidOf(EMAIL);
   await db().collection('userDevices').doc(uid).delete();
   await forgetTrustedLogins(EMAIL);
@@ -89,12 +92,17 @@ test('"Criar senha nova" do aviso abre o Esqueci minha senha, mesmo com a conta 
 /** Entra direto no Firebase Auth (emulador), como o navegador faz depois da checagem do site. */
 async function directSignIn(request: APIRequestContext): Promise<string> {
   const auth = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099'}/identitytoolkit.googleapis.com/v1`;
-  const res = await request.post(`${auth}/accounts:signInWithPassword?key=e2e-fake-api-key`, { data: { email: EMAIL, password: SENHA, returnSecureToken: true } });
+  const res = await request.post(`${auth}/accounts:signInWithPassword?key=e2e-fake-api-key`, {
+    data: { email: EMAIL, password: SENHA, returnSecureToken: true },
+  });
   expect(res.ok()).toBe(true);
   return (await res.json()).idToken;
 }
 
-test('senha certa num aparelho novo, de um país de onde a conta nunca entrou, pede a confirmação por e-mail', async ({ playwright, baseURL }) => {
+test('senha certa num aparelho novo, de um país de onde a conta nunca entrou, pede a confirmação por e-mail', async ({
+  playwright,
+  baseURL,
+}) => {
   const uid = await uidOf(EMAIL);
   await db().collection('userDevices').doc(uid).delete();
   await db().collection('login_challenges').doc(EMAIL).delete();
@@ -103,7 +111,10 @@ test('senha certa num aparelho novo, de um país de onde a conta nunca entrou, p
   // Cada aparelho é um contexto à parte: só manda o cookie de aparelho que receber aqui.
   const devices: APIRequestContext[] = [];
   const device = async (cookie?: string) => {
-    const ctx = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { 'x-mikma-edge': 'e2e-edge', ...(cookie ? { Cookie: cookie } : {}) } });
+    const ctx = await playwright.request.newContext({
+      baseURL,
+      extraHTTPHeaders: { 'x-mikma-edge': 'e2e-edge', ...(cookie ? { Cookie: cookie } : {}) },
+    });
     devices.push(ctx);
     return ctx;
   };
@@ -117,7 +128,10 @@ test('senha certa num aparelho novo, de um país de onde a conta nunca entrou, p
     const pre = await (await siteLogin(celular, 'BR')).json();
     expect(pre).toEqual({ ok: true, ticket: expect.any(String) });
     const token = await directSignIn(celular);
-    const trust = await celular.post('/api/auth/trust', { headers: { ...from('BR'), Authorization: `Bearer ${token}` }, data: { ticket: pre.ticket } });
+    const trust = await celular.post('/api/auth/trust', {
+      headers: { ...from('BR'), Authorization: `Bearer ${token}` },
+      data: { ticket: pre.ticket },
+    });
     expect(await trust.json()).toEqual({ trusted: true });
     const cookie = /mikma_dev=[A-Za-z0-9_-]+/.exec(trust.headers()['set-cookie'] ?? '')?.[0];
     expect(cookie).toBeTruthy();
@@ -130,7 +144,10 @@ test('senha certa num aparelho novo, de um país de onde a conta nunca entrou, p
     await db().collection('login_challenges').doc(EMAIL).delete();
 
     // O celular de sempre, viajando: entra direto.
-    expect(await (await siteLogin(await device(cookie), 'PT')).json()).toEqual({ ok: true, ticket: expect.any(String) });
+    expect(await (await siteLogin(await device(cookie), 'PT')).json()).toEqual({
+      ok: true,
+      ticket: expect.any(String),
+    });
     // Aparelho novo, mas do Brasil: entra (e o aviso de acesso novo avisa a dona).
     expect(await (await siteLogin(await device(), 'BR')).json()).toEqual({ ok: true, ticket: expect.any(String) });
     // Pela rede Tor, num aparelho novo: confirmação por e-mail.

@@ -25,7 +25,12 @@ interface TrocaParaEtapas {
   recebidaEm?: string;
 }
 
-interface Etapa { id: EtapaId; label: string; feita: boolean; quando?: string }
+interface Etapa {
+  id: EtapaId;
+  label: string;
+  feita: boolean;
+  quando?: string;
+}
 
 export function etapasDaTroca(t: TrocaParaEtapas): { etapas: Etapa[]; atual: EtapaId | 'recusada' } {
   const por = t.devolverPor ?? 'correios';
@@ -40,7 +45,16 @@ export function etapasDaTroca(t: TrocaParaEtapas): { etapas: Etapa[]; atual: Eta
   const etapas: Etapa[] = [
     { id: 'solicitada', label: 'Pedido enviado', feita: true, quando: t.createdAt },
     { id: 'aprovada', label: 'Aprovada', feita: aprovada, quando: por === 'uber' ? undefined : r?.createdAt },
-    ...(por === 'loja' ? [] : [{ id: 'postada' as const, label: por === 'uber' ? 'Coletada' : 'Postada nos Correios', feita: postada, quando: saiuEm }]),
+    ...(por === 'loja'
+      ? []
+      : [
+          {
+            id: 'postada' as const,
+            label: por === 'uber' ? 'Coletada' : 'Postada nos Correios',
+            feita: postada,
+            quando: saiuEm,
+          },
+        ]),
     { id: 'chegou', label: por === 'loja' ? 'Entregue na loja' : 'Chegou na loja', feita: chegou, quando: chegouEm },
     { id: 'concluida', label: 'Concluída', feita: concluida, quando: concluida ? t.updatedAt : undefined },
   ];

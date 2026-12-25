@@ -32,7 +32,7 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
 
   useEffect(() => {
     getDocs(query(collection(db, 'products'), orderBy('createdAt', 'desc'), fbLimit(80)))
-      .then(snap => setProducts(snap.docs.map(d => ({ id: d.id, ...d.data() } as Product))))
+      .then(snap => setProducts(snap.docs.map(d => ({ id: d.id, ...d.data() }) as Product)))
       .catch(() => setLoadError('Não foi possível carregar os produtos. Feche e tente de novo.'))
       .finally(() => setLoading(false));
   }, []);
@@ -47,58 +47,85 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
       labelledBy="duplicate-title"
       className="bg-paper flex max-h-[80dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl shadow-xl"
     >
-      {close => (<>
-        <div className="border-mist shrink-0 border-b p-4">
-          <h2 id="duplicate-title" className="mb-2 text-[17px] font-bold text-ink sm:text-[14px]">Duplicar produto existente</h2>
-          <p className="mb-3 text-[13px] text-faint sm:text-[11px]">
-            Copia nome, categoria, tamanho, tecidos, peso e especificações. Fotos, cores e estoque ficam em branco pra você preencher.
-          </p>
-          <input
-            autoFocus
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Buscar produto..."
-            className="input"
-          />
-        </div>
+      {close => (
+        <>
+          <div className="border-mist shrink-0 border-b p-4">
+            <h2 id="duplicate-title" className="mb-2 text-[17px] font-bold text-ink sm:text-[14px]">
+              Duplicar produto existente
+            </h2>
+            <p className="mb-3 text-[13px] text-faint sm:text-[11px]">
+              Copia nome, categoria, tamanho, tecidos, peso e especificações. Fotos, cores e estoque ficam em branco pra
+              você preencher.
+            </p>
+            <input
+              autoFocus
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Buscar produto..."
+              className="input"
+            />
+          </div>
 
-        <div className="flex-1 overflow-y-auto">
-          {loading && <div className="p-3"><div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton h-14 !rounded-lg" />)}</div></div>}
-          {loadError && <p role="alert" className="py-8 text-center text-[15px] text-red-600 sm:text-[12px]">{loadError}</p>}
-          {!loading && !loadError && filtered.length === 0 && (
-            <p className="py-8 text-center text-[15px] text-faint sm:text-[12px]">Nenhum produto encontrado</p>
-          )}
-          {!loading && filtered.map(p => (
-            <button
-              key={p.id}
-              type="button"
-              // Com o preço da loja física, que fica no interno (lib/productInternal).
-              onClick={() => { void loadInternalStorePrices([p.id]).then(m => onPick(withStorePrice(p, m.get(p.id)))); }}
-              className="flex w-full items-center gap-3 border-b border-mist/50 px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-warm"
-            >
-              {p.images?.[0] ? (
-                <span className="border border-mist relative h-10 w-10 shrink-0 overflow-hidden rounded-xl"><Thumb src={p.images[0]} sizes="40px" /></span>
-              ) : (
-                <div className="h-10 w-10 shrink-0 rounded-xl bg-mist/40" />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-medium text-ink sm:text-[13px]">{p.name}</p>
-                <p className="truncate text-[13px] text-faint sm:text-[11px]">
-                  {p.category}
-                  {p.variants?.[0]?.size && ` · ${SIZE_LABEL[p.variants[0].size] ?? p.variants[0].size}`}
-                  {' · '}{formatCurrency(p.price)}
-                </p>
+          <div className="flex-1 overflow-y-auto">
+            {loading && (
+              <div className="p-3">
+                <div className="flex flex-col gap-2" aria-busy="true" aria-label="Carregando">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="skeleton h-14 !rounded-lg" />
+                  ))}
+                </div>
               </div>
-            </button>
-          ))}
-        </div>
+            )}
+            {loadError && (
+              <p role="alert" className="py-8 text-center text-[15px] text-red-600 sm:text-[12px]">
+                {loadError}
+              </p>
+            )}
+            {!loading && !loadError && filtered.length === 0 && (
+              <p className="py-8 text-center text-[15px] text-faint sm:text-[12px]">Nenhum produto encontrado</p>
+            )}
+            {!loading &&
+              filtered.map(p => (
+                <button
+                  key={p.id}
+                  type="button"
+                  // Com o preço da loja física, que fica no interno (lib/productInternal).
+                  onClick={() => {
+                    void loadInternalStorePrices([p.id]).then(m => onPick(withStorePrice(p, m.get(p.id))));
+                  }}
+                  className="flex w-full items-center gap-3 border-b border-mist/50 px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-warm"
+                >
+                  {p.images?.[0] ? (
+                    <span className="border border-mist relative h-10 w-10 shrink-0 overflow-hidden rounded-xl">
+                      <Thumb src={p.images[0]} sizes="40px" />
+                    </span>
+                  ) : (
+                    <div className="h-10 w-10 shrink-0 rounded-xl bg-mist/40" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-medium text-ink sm:text-[13px]">{p.name}</p>
+                    <p className="truncate text-[13px] text-faint sm:text-[11px]">
+                      {p.category}
+                      {p.variants?.[0]?.size && ` · ${SIZE_LABEL[p.variants[0].size] ?? p.variants[0].size}`}
+                      {' · '}
+                      {formatCurrency(p.price)}
+                    </p>
+                  </div>
+                </button>
+              ))}
+          </div>
 
-        <div className="border-mist shrink-0 border-t p-3">
-          <button type="button" onClick={close} className="border border-mist w-full rounded-xl px-4 py-2.5 text-[15px] font-medium text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.98] sm:text-[13px]">
-            Cancelar
-          </button>
-        </div>
-      </>)}
+          <div className="border-mist shrink-0 border-t p-3">
+            <button
+              type="button"
+              onClick={close}
+              className="border border-mist w-full rounded-xl px-4 py-2.5 text-[15px] font-medium text-mid transition-[background-color,color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-[0.98] sm:text-[13px]"
+            >
+              Cancelar
+            </button>
+          </div>
+        </>
+      )}
     </Overlay>
   );
 }

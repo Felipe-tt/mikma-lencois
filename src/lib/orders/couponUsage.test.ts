@@ -18,7 +18,12 @@ vi.mock('@/lib/firebase/admin', () => {
       if (name === 'orders' && filters.some(([f]) => f === 'cpfHash')) {
         const hash = filters.find(([f]) => f === 'cpfHash')?.[1];
         const status = filters.find(([f]) => f === 'status')?.[1] as string[] | undefined;
-        return { docs: db.ordersByCpf.filter(o => o.cpfHash === hash && (!status || status.includes(o.status))).slice(0, max).map(o => ({ get: (k: string) => o[k as 'status'] })) };
+        return {
+          docs: db.ordersByCpf
+            .filter(o => o.cpfHash === hash && (!status || status.includes(o.status)))
+            .slice(0, max)
+            .map(o => ({ get: (k: string) => o[k as 'status'] })),
+        };
       }
       if (name === 'orders') {
         const uid = filters.find(([f]) => f === 'userId')?.[1] as string;
@@ -26,7 +31,11 @@ vi.mock('@/lib/firebase/admin', () => {
       }
       if (filters.some(([f]) => f === 'cpfHash')) return { docs: [] };
       const cpf = filters.find(([f]) => f === 'cpf')?.[1];
-      return { docs: Object.entries(db.users).filter(([, u]) => u.cpf === cpf).map(([id]) => ({ id })) };
+      return {
+        docs: Object.entries(db.users)
+          .filter(([, u]) => u.cpf === cpf)
+          .map(([id]) => ({ id })),
+      };
     },
     doc: (id: string) => ({ get: async () => ({ data: () => db.users[id] }) }),
   });
@@ -40,7 +49,9 @@ const TEST_KEY = Buffer.alloc(32, 7).toString('base64');
 describe('customerHasPaidOrder (cupom de primeira compra)', () => {
   beforeEach(() => {
     vi.stubEnv('PII_ENCRYPTION_KEY', '');
-    db.users = {}; db.paid = new Set(); db.ordersByCpf = [];
+    db.users = {};
+    db.paid = new Set();
+    db.ordersByCpf = [];
   });
 
   it('conta nova sem pedido e sem CPF: primeira compra', async () => {

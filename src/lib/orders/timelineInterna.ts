@@ -13,7 +13,11 @@
  */
 import { eventoParaPedido } from '@/lib/orders/customerTimeline';
 
-export interface EventoTimeline { status: string; at: string; note?: string }
+export interface EventoTimeline {
+  status: string;
+  at: string;
+  note?: string;
+}
 
 const mesmo = (a: EventoTimeline | null, b: EventoTimeline) =>
   !!a && a.status === b.status && a.at === b.at && (a.note ?? '') === (b.note ?? '');
@@ -48,11 +52,15 @@ export function juntarTimeline<E extends EventoTimeline>(pedido: E[] | undefined
   for (const e of pedido ?? []) {
     const k = chave(e);
     const n = resumos.get(k) ?? 0;
-    if (n > 0) { resumos.set(k, n - 1); continue; }
+    if (n > 0) {
+      resumos.set(k, n - 1);
+      continue;
+    }
     out.push(e);
   }
   out.push(...(interno ?? []));
-  return out.map((e, i) => [e, i] as const)
+  return out
+    .map((e, i) => [e, i] as const)
     .sort(([a, i], [b, j]) => (a.at < b.at ? -1 : a.at > b.at ? 1 : i - j))
     .map(([e]) => e);
 }

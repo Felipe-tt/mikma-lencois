@@ -26,17 +26,17 @@ export const MOTIVO_SAIDA_LABEL: Record<MotivoSaida, string> = {
 };
 
 export interface Peca {
-  codigo: string
-  sku: string
-  productId: string
+  codigo: string;
+  sku: string;
+  productId: string;
   /** Nome e variação na hora da entrada, para a etiqueta e o leitor. */
-  produto: string
-  variacao: string
-  status: StatusPeca
-  entrada: { em: string; por: string; lote: string; existente: boolean }
+  produto: string;
+  variacao: string;
+  status: StatusPeca;
+  entrada: { em: string; por: string; lote: string; existente: boolean };
   /** semBaixa: perdida que não desceu o número do estoque (ver marcarPerdidas). */
-  saida?: { motivo: MotivoSaida; em: string; por: string; semBaixa?: boolean }
-  pedido?: { orderId: string; em: string; por: string }
+  saida?: { motivo: MotivoSaida; em: string; por: string; semBaixa?: boolean };
+  pedido?: { orderId: string; em: string; por: string };
 }
 
 export function novoCodigo(random: (n: number) => Uint8Array = n => crypto.getRandomValues(new Uint8Array(n))): string {
@@ -77,7 +77,12 @@ export function conteudoQr(codigo: string): string {
  * peças que já saíram sem bipar, num pedido enviado sem conferir: o número
  * já as descontou, então elas não descontam de novo.
  */
-export function baixaDasPerdidas(v: { perdidas: number; quantidade: number; etiquetadas: number; pagas: number }): number {
+export function baixaDasPerdidas(v: {
+  perdidas: number;
+  quantidade: number;
+  etiquetadas: number;
+  pagas: number;
+}): number {
   const sobra = Math.max(0, v.etiquetadas - v.quantidade - v.pagas);
   return Math.min(v.quantidade, Math.max(0, v.perdidas - sobra));
 }

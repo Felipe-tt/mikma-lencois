@@ -22,7 +22,11 @@ const extra = EXTRA ? { [EXTRA[1].trim()]: EXTRA[2] } : {};
 async function get(path, headers = {}) {
   const started = Date.now();
   try {
-    const res = await fetch(BASE + path, { headers: { 'user-agent': UA, ...extra, ...headers }, redirect: 'follow', signal: AbortSignal.timeout(20_000) });
+    const res = await fetch(BASE + path, {
+      headers: { 'user-agent': UA, ...extra, ...headers },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(20_000),
+    });
     const body = await res.text();
     return { status: res.status, body, ms: Date.now() - started, cache: res.headers.get('cf-cache-status') ?? '' };
   } catch (err) {
@@ -39,7 +43,8 @@ async function round() {
   const home = await get('/');
   if (blocked(home.status)) add('home', 'inconclusive', `HTTP ${home.status}`);
   else if (home.status !== 200) add('home', 'fail', `HTTP ${home.status} ${home.body.slice(0, 120)}`);
-  else if (!/Mikma/i.test(home.body) || /Application error|Internal Server Error/i.test(home.body)) add('home', 'fail', 'página sem o conteúdo esperado');
+  else if (!/Mikma/i.test(home.body) || /Application error|Internal Server Error/i.test(home.body))
+    add('home', 'fail', 'página sem o conteúdo esperado');
   else add('home', 'ok', `${home.ms}ms`);
 
   // Asset JS da home: deploy com chunk faltando quebra o site inteiro no navegador.
@@ -52,17 +57,44 @@ async function round() {
       const fresh = await get(`/?saude=${Date.now()}`);
       const freshChunk = fresh.status === 200 ? fresh.body.match(/\/_next\/static\/chunks\/[\w.-]+\.js/)?.[0] : null;
       const freshJs = freshChunk ? await get(freshChunk) : { status: 0 };
-      if (freshJs.status === 200) add('asset', 'aviso', `${chunk} HTTP 404 no HTML guardado na borda (${home.cache}); direto da origem ${freshChunk} HTTP 200`);
-      else add('asset', blocked(freshJs.status) ? 'inconclusive' : 'fail', `${chunk} HTTP 404; direto da origem ${freshChunk ?? 'sem JS'} HTTP ${freshJs.status}`);
+      if (freshJs.status === 200)
+        add(
+          'asset',
+          'aviso',
+          `${chunk} HTTP 404 no HTML guardado na borda (${home.cache}); direto da origem ${freshChunk} HTTP 200`,
+        );
+      else
+        add(
+          'asset',
+          blocked(freshJs.status) ? 'inconclusive' : 'fail',
+          `${chunk} HTTP 404; direto da origem ${freshChunk ?? 'sem JS'} HTTP ${freshJs.status}`,
+        );
     } else {
-      add('asset', blocked(js.status) ? 'inconclusive' : js.status === 200 ? 'ok' : 'fail', `${chunk} HTTP ${js.status}`);
+      add(
+        'asset',
+        blocked(js.status) ? 'inconclusive' : js.status === 200 ? 'ok' : 'fail',
+        `${chunk} HTTP ${js.status}`,
+      );
     }
   }
 
   for (const path of ['/produtos', '/api/products']) {
     const r = await get(path);
-    const okJson = path.startsWith('/api') ? (() => { try { JSON.parse(r.body); return true; } catch { return false; } })() : true;
-    add(path, blocked(r.status) ? 'inconclusive' : r.status === 200 && okJson ? 'ok' : 'fail', `HTTP ${r.status} ${r.ms}ms`);
+    const okJson = path.startsWith('/api')
+      ? (() => {
+          try {
+            JSON.parse(r.body);
+            return true;
+          } catch {
+            return false;
+          }
+        })()
+      : true;
+    add(
+      path,
+      blocked(r.status) ? 'inconclusive' : r.status === 200 && okJson ? 'ok' : 'fail',
+      `HTTP ${r.status} ${r.ms}ms`,
+    );
   }
 
   // Cache do HTML na Cloudflare: a segunda visita à home deve vir da borda.
@@ -78,7 +110,11 @@ async function round() {
     // cookie=1: o servidor diz se o cookie de teste chegou até ele (ver a rota).
     const h = await get('/api/cron/health?login=1&cookie=1', { 'x-cron-secret': SECRET, cookie: 'mikma_probe=1' });
     let data = {};
-    try { data = JSON.parse(h.body); } catch { /* corpo não-JSON */ }
+    try {
+      data = JSON.parse(h.body);
+    } catch {
+      /* corpo não-JSON */
+    }
     // 401/404: segredo ou rota fora de sincronia (configuração), não site quebrado.
     if (blocked(h.status) || h.status === 401 || h.status === 404) add('health', 'inconclusive', `HTTP ${h.status}`);
     else if (h.status === 503 && data.firestore === false && Object.values(data.env ?? {}).every(Boolean)) {
@@ -87,16 +123,32 @@ async function round() {
     } else add('health', h.status === 200 && data.ok ? 'ok' : 'fail', `HTTP ${h.status} ${h.body.slice(0, 200)}`);
     // Só aviso (nunca derruba o veredito): Firebase Auth fora não é culpa do deploy.
     if (typeof data.login === 'boolean') {
-      add('login', data.login ? 'ok' : 'aviso', data.login ? 'senha conferida pelo servidor' : 'o servidor não conseguiu conferir senha no Firebase: logins ficam sem ticket');
+      add(
+        'login',
+        data.login ? 'ok' : 'aviso',
+        data.login
+          ? 'senha conferida pelo servidor'
+          : 'o servidor não conseguiu conferir senha no Firebase: logins ficam sem ticket',
+      );
     }
     // Só aviso: cookie cortado no caminho não derruba o site, mas o aviso de
     // aparelho novo passaria a disparar em todo login.
     if (typeof data.cookie === 'boolean') {
-      add('cookie', data.cookie ? 'ok' : 'aviso', data.cookie ? 'cookie comum chega ao servidor' : 'a hospedagem cortou o cookie de teste: o cookie do aparelho não chega e o aviso de acesso novo dispara em todo login');
+      add(
+        'cookie',
+        data.cookie ? 'ok' : 'aviso',
+        data.cookie
+          ? 'cookie comum chega ao servidor'
+          : 'a hospedagem cortou o cookie de teste: o cookie do aparelho não chega e o aviso de acesso novo dispara em todo login',
+      );
     }
   }
 
-  const verdict = checks.some(c => c.verdict === 'fail') ? 'fail' : checks.some(c => c.verdict === 'inconclusive') ? 'inconclusive' : 'ok';
+  const verdict = checks.some(c => c.verdict === 'fail')
+    ? 'fail'
+    : checks.some(c => c.verdict === 'inconclusive')
+      ? 'inconclusive'
+      : 'ok';
   return { verdict, checks };
 }
 
@@ -109,15 +161,22 @@ for (let i = 0; i < rounds; i++) {
   if (r.verdict !== 'fail') break; // só insiste quando está falhando
   if (i < rounds - 1) await new Promise(res => setTimeout(res, gapMs));
 }
-const final = results.every(r => r.verdict === 'fail') && results.length === rounds ? 'fail'
-  : results.at(-1).verdict === 'ok' ? 'ok' : results.at(-1).verdict === 'fail' ? 'inconclusive' : results.at(-1).verdict;
+const final =
+  results.every(r => r.verdict === 'fail') && results.length === rounds
+    ? 'fail'
+    : results.at(-1).verdict === 'ok'
+      ? 'ok'
+      : results.at(-1).verdict === 'fail'
+        ? 'inconclusive'
+        : results.at(-1).verdict;
 console.log(`resultado: ${final}`);
 // Anotações do run: aparecem na tela do Actions e na API de checks, sem
 // precisar abrir o log (que a ferramenta de proteção do runner enche).
 const esc = s => String(s).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
 for (const c of results.at(-1).checks) {
   if (c.verdict === 'fail') console.log(`::error title=Saúde do site::${esc(`${c.name}: ${c.detail}`)}`);
-  if (c.name === 'login' || c.name === 'cookie') console.log(`::${c.verdict === 'ok' ? 'notice' : 'warning'} title=Saúde do site::${esc(`${c.name}: ${c.detail}`)}`);
+  if (c.name === 'login' || c.name === 'cookie')
+    console.log(`::${c.verdict === 'ok' ? 'notice' : 'warning'} title=Saúde do site::${esc(`${c.name}: ${c.detail}`)}`);
 }
 if (process.env.GITHUB_OUTPUT) {
   const { appendFileSync } = await import('node:fs');

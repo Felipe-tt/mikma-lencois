@@ -8,7 +8,10 @@ describe('splitHistory', () => {
   });
 
   it('arquiva as mais antigas e deixa as últimas', () => {
-    expect(splitHistory([1, 2, 3, 4, 5], 2)).toEqual([[1, 2, 3], [4, 5]]);
+    expect(splitHistory([1, 2, 3, 4, 5], 2)).toEqual([
+      [1, 2, 3],
+      [4, 5],
+    ]);
   });
 });
 

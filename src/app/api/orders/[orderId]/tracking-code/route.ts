@@ -56,8 +56,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   });
 
   if (result === 'NOT_FOUND') return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
-  if (result === 'NOT_SHIPPED') return NextResponse.json({ error: 'Só dá pra corrigir o código de um pedido já enviado.' }, { status: 409 });
-  if (result === 'NOT_MANUAL') return NextResponse.json({ error: 'Esta entrega não usa código de rastreio.' }, { status: 400 });
-  if (result === 'INVALID') return NextResponse.json({ error: 'Código de rastreio inválido para esta transportadora.' }, { status: 400 });
+  if (result === 'NOT_SHIPPED')
+    return NextResponse.json({ error: 'Só dá pra corrigir o código de um pedido já enviado.' }, { status: 409 });
+  if (result === 'NOT_MANUAL')
+    return NextResponse.json({ error: 'Esta entrega não usa código de rastreio.' }, { status: 400 });
+  if (result === 'INVALID')
+    return NextResponse.json({ error: 'Código de rastreio inválido para esta transportadora.' }, { status: 400 });
   return NextResponse.json({ ok: true, trackingCode: code });
 }

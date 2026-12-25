@@ -14,21 +14,21 @@
 export type Nivel = 'fraco' | 'medio' | 'forte';
 
 export type Perfil = {
-  nivel: Nivel
+  nivel: Nivel;
   /** Resolução pedida à câmera (4:3, o formato do sensor). */
-  camera: { w: number; h: number }
+  camera: { w: number; h: number };
   /** Leitores do aparelho em paralelo, no máximo (o motor prova se o segundo ajuda). */
-  leitores: number
+  leitores: number;
   /** Parte do tempo que cada leitor pode ficar ocupado (0 a 1): o resto fica para a câmera e a tela. */
-  ocupacao: number
+  ocupacao: number;
   /** Leituras por segundo no máximo. */
-  maxPorS: number
+  maxPorS: number;
   /** De quanto em quanto tempo a GPU refaz o mapa de onde há cara de QR. */
-  mapaMs: number
+  mapaMs: number;
   /** Densidade máxima do desenho por cima da câmera. */
-  dpr: number
+  dpr: number;
   /** Quadros por segundo do desenho por cima da câmera. */
-  fpsCena: number
+  fpsCena: number;
 };
 
 /** Degraus de resolução da câmera, do maior ao menor. */
@@ -51,7 +51,7 @@ export type Pistas = { hardwareConcurrency?: number; deviceMemory?: number };
  * Celular barato também tem 8 núcleos, então a memória pesa mais. Sem
  * pista nenhuma (iPhone, Firefox), fica no médio.
  */
-export function nivelDoAparelho(p: Pistas = typeof navigator !== 'undefined' ? navigator as Pistas : {}): Nivel {
+export function nivelDoAparelho(p: Pistas = typeof navigator !== 'undefined' ? (navigator as Pistas) : {}): Nivel {
   const nucleos = p.hardwareConcurrency;
   const memoria = p.deviceMemory;
   if ((memoria !== undefined && memoria <= 2) || (nucleos !== undefined && nucleos <= 4)) return 'fraco';
@@ -77,7 +77,10 @@ export function degrauAbaixo(w: number, h: number): { w: number; h: number } | n
  */
 export class Orcamento {
   private media = 0;
-  constructor(private ocupacao: number, private maxPorS: number) {}
+  constructor(
+    private ocupacao: number,
+    private maxPorS: number,
+  ) {}
 
   registrar(ms: number) {
     if (!(ms >= 0)) return;
@@ -90,8 +93,8 @@ export class Orcamento {
 
   /** Espera (ms) depois de uma leitura que levou `ms`; `paralelos`: leitores lendo juntos (dividem o `maxPorS`). */
   espera(ms: number, paralelos = 1): number {
-    const porTaxa = paralelos * 1000 / this.maxPorS - ms;
-    const porOcupacao = (this.ocupacao >= 1 ? 0 : Math.max(ms, this.media) * (1 / this.ocupacao - 1));
+    const porTaxa = (paralelos * 1000) / this.maxPorS - ms;
+    const porOcupacao = this.ocupacao >= 1 ? 0 : Math.max(ms, this.media) * (1 / this.ocupacao - 1);
     return Math.max(0, Math.round(Math.max(porTaxa, porOcupacao)));
   }
 }

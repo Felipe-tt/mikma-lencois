@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { getClientIp } from '@/lib/security';
@@ -24,7 +23,7 @@ export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
   // Rate limit: 20 req/min por IP, cobre um polling de ~20s com folga. Estourou:
   // 429, e o cliente não muda de página (o proxy já barra quem não pode ver).
-  if (!session && !await rateLimit(`maintenance-status:${ip}`, 20, 60 * 1000)) {
+  if (!session && !(await rateLimit(`maintenance-status:${ip}`, 20, 60 * 1000))) {
     return NextResponse.json({ error: 'Muitas consultas' }, { status: 429, ...NO_STORE });
   }
 
@@ -35,9 +34,12 @@ export async function GET(req: NextRequest) {
     // Sem manutenção (o normal): a CDN pode responder por 10s, então cada
     // visita deixa de bater no Cloud Run, Upstash e Firestore. Com manutenção
     // ativa a resposta segue sem cache (depende do IP e do cookie).
-    return NextResponse.json({ active: false, released: false }, {
-      headers: { 'Cache-Control': 'public, max-age=0, s-maxage=10, stale-while-revalidate=20' },
-    });
+    return NextResponse.json(
+      { active: false, released: false },
+      {
+        headers: { 'Cache-Control': 'public, max-age=0, s-maxage=10, stale-while-revalidate=20' },
+      },
+    );
   }
 
   // Mesma checagem de bypass do proxy.ts: sem isso, o MaintenanceGate

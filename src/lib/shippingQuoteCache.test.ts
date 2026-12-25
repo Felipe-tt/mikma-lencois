@@ -29,7 +29,7 @@ const fake = vi.hoisted(() => {
   return { store, state, client };
 });
 
-vi.mock('@/lib/redis', async (orig) => ({ ...(await orig<typeof import('./redis')>()), redis: fake.client }));
+vi.mock('@/lib/redis', async orig => ({ ...(await orig<typeof import('./redis')>()), redis: fake.client }));
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: { collection: () => ({ doc: () => ({ get: async () => ({ exists: false }), set: async () => {} }) }) },
 }));
@@ -38,21 +38,37 @@ vi.mock('@/lib/uber-direct', () => ({
   uberDirectConfigured: () => true,
   getUberToken: async () => 'uber-token',
   buildUberAddress: () => '{}',
-  uberQuote: async () => { uber.quotes++; return { feeCents: 1500 + uber.quotes, quoteId: `q${uber.quotes}` }; },
+  uberQuote: async () => {
+    uber.quotes++;
+    return { feeCents: 1500 + uber.quotes, quoteId: `q${uber.quotes}` };
+  },
 }));
-vi.mock('@/lib/shipping-ledger', async (orig) => ({
+vi.mock('@/lib/shipping-ledger', async orig => ({
   ...(await orig<typeof import('./shipping-ledger')>()),
   getShippingLedgerBalanceCents: async () => 100_000,
 }));
 
 import { computeShippingOptions } from './shipping-pricing';
 import { resetCorreiosToken } from './correiosContrato';
-import { resetShippingQuoteCache, shippingQuoteCacheStats, cachedCarrierQuote, shippingQuoteKey } from './shippingQuoteCache';
+import {
+  resetShippingQuoteCache,
+  shippingQuoteCacheStats,
+  cachedCarrierQuote,
+  shippingQuoteKey,
+} from './shippingQuoteCache';
 import { chooseShipping, type VerifiedCart } from './orders/placeOrder';
 import type { StoreSettings } from './store-settings';
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-const settings = { originCep: '89042300', originLat: -26.87, originLng: -49.08, localDeliveryRadiusKm: 10, freeShippingThresholdCents: 0, freeShippingMaxLossCents: 0 } as StoreSettings;
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+const settings = {
+  originCep: '89042300',
+  originLat: -26.87,
+  originLng: -49.08,
+  localDeliveryRadiusKm: 10,
+  freeShippingThresholdCents: 0,
+  freeShippingMaxLossCents: 0,
+} as StoreSettings;
 const melhorEnvio = [
   { id: 1, name: 'PAC', price: '27.50', custom_price: '27.50', delivery_time: 7, custom_delivery_time: 7 },
   { id: 2, name: 'SEDEX', price: '41.80', custom_price: '41.80', delivery_time: 3, custom_delivery_time: 3 },
@@ -64,20 +80,38 @@ let carrierDelayMs = 0;
 let correiosResponde: (kind: string, servico: string) => Response;
 let meResponde: () => Response;
 const contratoOk = (kind: string, servico: string) =>
-  kind === 'preco' ? json({ pcFinal: servico === '03298' ? '24,07' : '37,69' }) : json({ prazoEntrega: servico === '03298' ? 5 : 1 });
+  kind === 'preco'
+    ? json({ pcFinal: servico === '03298' ? '24,07' : '37,69' })
+    : json({ prazoEntrega: servico === '03298' ? 5 : 1 });
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 function stubFetch(local = false) {
-  vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => {
-    const url = String(input);
-    if (url.includes('viacep.com.br')) return local ? json({ logradouro: 'Rua X', localidade: 'Blumenau', uf: 'SC' }) : json({ erro: true });
-    if (url.includes('nominatim')) return json([{ lat: '-26.88', lon: '-49.07' }]);
-    if (url.includes('/token/v1/autentica/cartaopostagem')) return json({ token: 't', expiraEm: '2099-01-01T10:00:00', cartaoPostagem: { contrato: '9912490489', dr: 68 } }, 201);
-    const m = url.match(/api\.correios\.com\.br\/(preco|prazo)\/v1\/nacional\/(\d{5})/);
-    if (m) { if (m[1] === 'preco') calls.correios++; await sleep(carrierDelayMs); return correiosResponde(m[1], m[2]); }
-    if (url.includes('melhorenvio.com.br')) { calls.me++; await sleep(carrierDelayMs); return meResponde(); }
-    throw new Error(`chamada não simulada: ${url}`);
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string | URL) => {
+      const url = String(input);
+      if (url.includes('viacep.com.br'))
+        return local ? json({ logradouro: 'Rua X', localidade: 'Blumenau', uf: 'SC' }) : json({ erro: true });
+      if (url.includes('nominatim')) return json([{ lat: '-26.88', lon: '-49.07' }]);
+      if (url.includes('/token/v1/autentica/cartaopostagem'))
+        return json(
+          { token: 't', expiraEm: '2099-01-01T10:00:00', cartaoPostagem: { contrato: '9912490489', dr: 68 } },
+          201,
+        );
+      const m = url.match(/api\.correios\.com\.br\/(preco|prazo)\/v1\/nacional\/(\d{5})/);
+      if (m) {
+        if (m[1] === 'preco') calls.correios++;
+        await sleep(carrierDelayMs);
+        return correiosResponde(m[1], m[2]);
+      }
+      if (url.includes('melhorenvio.com.br')) {
+        calls.me++;
+        await sleep(carrierDelayMs);
+        return meResponde();
+      }
+      throw new Error(`chamada não simulada: ${url}`);
+    }),
+  );
 }
 
 const summary = (r: Awaited<ReturnType<typeof computeShippingOptions>>) =>
@@ -102,7 +136,11 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   stubFetch();
 });
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('cache das cotações das transportadoras', () => {
   it('a mesma cotação repetida não chama a transportadora de novo e sai igual', async () => {
@@ -122,7 +160,8 @@ describe('cache das cotações das transportadoras', () => {
       expect(ex).toBe(6 * 3600);
       expect(key).toMatch(/^frete:v1:(correios|melhorenvio):prod:[0-9a-f]{64}$/);
       expect(key).not.toContain('01310100');
-      for (const o of JSON.parse(value as string)) expect(Object.keys(o).sort()).toEqual(expect.arrayContaining(['carrier', 'priceCents', 'estimatedDays']));
+      for (const o of JSON.parse(value as string))
+        expect(Object.keys(o).sort()).toEqual(expect.arrayContaining(['carrier', 'priceCents', 'estimatedDays']));
       expect(value).not.toContain('realPriceCents');
     }
   });
@@ -146,8 +185,27 @@ describe('cache das cotações das transportadoras', () => {
     expect([calls.correios, calls.me]).toEqual([4, 3]);
     await quote('04538133', 49990, 2.5);
     expect([calls.correios, calls.me]).toEqual([6, 4]);
-    expect(shippingQuoteKey({ carrier: 'melhorenvio', sandbox: false, fromCep: '1', toCep: '01310-100', pkg: { weightKg: 1, heightCm: 1, widthCm: 1, lengthCm: 1 }, services: 's', declaredValueCents: 1 }))
-      .not.toBe(shippingQuoteKey({ carrier: 'melhorenvio', sandbox: true, fromCep: '1', toCep: '01310100', pkg: { weightKg: 1, heightCm: 1, widthCm: 1, lengthCm: 1 }, services: 's', declaredValueCents: 1 }));
+    expect(
+      shippingQuoteKey({
+        carrier: 'melhorenvio',
+        sandbox: false,
+        fromCep: '1',
+        toCep: '01310-100',
+        pkg: { weightKg: 1, heightCm: 1, widthCm: 1, lengthCm: 1 },
+        services: 's',
+        declaredValueCents: 1,
+      }),
+    ).not.toBe(
+      shippingQuoteKey({
+        carrier: 'melhorenvio',
+        sandbox: true,
+        fromCep: '1',
+        toCep: '01310100',
+        pkg: { weightKg: 1, heightCm: 1, widthCm: 1, lengthCm: 1 },
+        services: 's',
+        declaredValueCents: 1,
+      }),
+    );
   });
 
   it('erro, lista vazia e resposta incompleta não são guardados', async () => {
@@ -168,7 +226,14 @@ describe('cache das cotações das transportadoras', () => {
 
   it('preço zero da transportadora não é guardado', async () => {
     const fetcher = vi.fn(async () => [{ carrier: 'x', label: 'x', priceCents: 0, estimatedDays: 3, available: true }]);
-    const k = { carrier: 'melhorenvio' as const, sandbox: false, fromCep: '89042300', toCep: '01310100', pkg: { weightKg: 1, heightCm: 1, widthCm: 1, lengthCm: 1 }, services: 's' };
+    const k = {
+      carrier: 'melhorenvio' as const,
+      sandbox: false,
+      fromCep: '89042300',
+      toCep: '01310100',
+      pkg: { weightKg: 1, heightCm: 1, widthCm: 1, lengthCm: 1 },
+      services: 's',
+    };
     await cachedCarrierQuote(k, fetcher, { cacheable: () => true });
     await cachedCarrierQuote(k, fetcher, { cacheable: () => true });
     expect(fetcher).toHaveBeenCalledTimes(2);
@@ -195,7 +260,10 @@ describe('cache das cotações das transportadoras', () => {
   it('Redis com lixo na chave: ignora e cota de novo', async () => {
     await quote();
     await sleep(0);
-    for (const k of fake.store.keys()) fake.store.set(k, { value: JSON.stringify([{ carrier: 'correios_pac', label: 'x', priceCents: -1, estimatedDays: 1 }]) });
+    for (const k of fake.store.keys())
+      fake.store.set(k, {
+        value: JSON.stringify([{ carrier: 'correios_pac', label: 'x', priceCents: -1, estimatedDays: 1 }]),
+      });
     resetShippingQuoteCache();
     await quote();
     expect([calls.correios, calls.me]).toEqual([4, 2]);
@@ -215,19 +283,32 @@ describe('cache das cotações das transportadoras', () => {
     // Frete grátis ligado no painel: zera na hora, custo real é o guardado.
     const gratis = await quote('01310100', 39990, 1.5, { ...settings, freeShippingThresholdCents: 30000 });
     expect(gratis.freeShipping).toBe(true);
-    expect(gratis.options.find(o => o.carrier === 'correios_pac')).toMatchObject({ priceCents: 0, realPriceCents: 2407 });
+    expect(gratis.options.find(o => o.carrier === 'correios_pac')).toMatchObject({
+      priceCents: 0,
+      realPriceCents: 2407,
+    });
     // Cupom derruba a base abaixo do mínimo: volta a cobrar.
     const cupom = await quote('01310100', 39990, 1.5, { ...settings, freeShippingThresholdCents: 30000 }, 25000);
     expect(cupom.freeShipping).toBe(false);
     expect(cupom.options.find(o => o.carrier === 'correios_pac')).toMatchObject({ priceCents: 2407 });
     // Caixa de frete estourada: frete grátis suspenso.
-    const caixa = await computeShippingOptions('01310100', { ...settings, freeShippingThresholdCents: 30000, freeShippingMaxLossCents: 1000 }, 39990, 1.5, -5000, 39990);
+    const caixa = await computeShippingOptions(
+      '01310100',
+      { ...settings, freeShippingThresholdCents: 30000, freeShippingMaxLossCents: 1000 },
+      39990,
+      1.5,
+      -5000,
+      39990,
+    );
     expect(caixa.freeShipping).toBe(false);
     // Dias para postar entram na hora, sobre o prazo cru guardado.
     const postar = await quote('01310100', 39990, 1.5, { ...settings, handlingDays: 2 });
     expect(postar.options.find(o => o.carrier === 'correios_pac')).toMatchObject({ estimatedDays: 7, transitDays: 5 });
     const semPostar = await quote();
-    expect(semPostar.options.find(o => o.carrier === 'correios_pac')).toMatchObject({ estimatedDays: 5, priceCents: 2407 });
+    expect(semPostar.options.find(o => o.carrier === 'correios_pac')).toMatchObject({
+      estimatedDays: 5,
+      priceCents: 2407,
+    });
     expect([calls.correios, calls.me]).toEqual([2, 1]);
   });
 

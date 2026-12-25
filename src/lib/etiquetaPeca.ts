@@ -26,12 +26,18 @@ function linhas(ctx: CanvasRenderingContext2D, texto: string, largura: number, m
   let i = 0;
   for (; i < palavras.length; i++) {
     const tentativa = atual ? `${atual} ${palavras[i]}` : palavras[i];
-    if (ctx.measureText(tentativa).width <= largura || !atual) { atual = tentativa; continue; }
+    if (ctx.measureText(tentativa).width <= largura || !atual) {
+      atual = tentativa;
+      continue;
+    }
     out.push(atual);
     atual = palavras[i];
     if (out.length === max) break;
   }
-  if (out.length < max && atual) { out.push(atual); i = palavras.length; }
+  if (out.length < max && atual) {
+    out.push(atual);
+    i = palavras.length;
+  }
   if (i < palavras.length || ctx.measureText(out[out.length - 1] ?? '').width > largura) {
     let ultima = out[out.length - 1] ?? '';
     while (ultima && ctx.measureText(`${ultima}…`).width > largura) ultima = ultima.slice(0, -1).trimEnd();
@@ -60,10 +66,15 @@ function desenharQr(ctx: CanvasRenderingContext2D, texto: string, x0: number, y0
   ctx.fillStyle = '#000';
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
-      if (!olho(r, c) && qr.modules.get(r, c)) retangulo(ctx, x0 + c * modulo, y0 + r * modulo, modulo, modulo, modulo * 0.3);
+      if (!olho(r, c) && qr.modules.get(r, c))
+        retangulo(ctx, x0 + c * modulo, y0 + r * modulo, modulo, modulo, modulo * 0.3);
     }
   }
-  for (const [r, c] of [[0, 0], [0, n - 7], [n - 7, 0]]) {
+  for (const [r, c] of [
+    [0, 0],
+    [0, n - 7],
+    [n - 7, 0],
+  ]) {
     const x = x0 + c * modulo;
     const y = y0 + r * modulo;
     ctx.fillStyle = '#000';
@@ -120,11 +131,17 @@ export function desenharEtiqueta(canvas: HTMLCanvasElement, peca: PecaEtiqueta):
   }
 
   ctx.font = `700 18px ${FONTE}`;
-  for (const l of linhas(ctx, peca.produto, largura, 2)) { ctx.fillText(l, tx, y); y += 21; }
+  for (const l of linhas(ctx, peca.produto, largura, 2)) {
+    ctx.fillText(l, tx, y);
+    y += 21;
+  }
   if (resto.length) {
     ctx.font = `400 16px ${FONTE}`;
     const cabem = Math.max(1, Math.floor((ETIQUETA_H - 8 - y) / 19));
-    for (const l of linhas(ctx, resto.join(' · '), largura, cabem)) { ctx.fillText(l, tx, y + 2); y += 19; }
+    for (const l of linhas(ctx, resto.join(' · '), largura, cabem)) {
+      ctx.fillText(l, tx, y + 2);
+      y += 19;
+    }
   }
   return canvas;
 }

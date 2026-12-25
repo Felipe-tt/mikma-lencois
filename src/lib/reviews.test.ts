@@ -3,8 +3,14 @@ import type { Review } from '@/types';
 import { publicReviewId, shortReviewerName, toPublicReview } from './reviews';
 
 const review = {
-  id: 'ord_0123456789abcdef_p1', productId: 'p1', orderId: 'ord_0123456789abcdef', userId: 'uid-da-maria',
-  userName: 'Maria Silva Souza', rating: 5, comment: 'Macio.', createdAt: '2026-11-01T10:00:00.000Z',
+  id: 'ord_0123456789abcdef_p1',
+  productId: 'p1',
+  orderId: 'ord_0123456789abcdef',
+  userId: 'uid-da-maria',
+  userName: 'Maria Silva Souza',
+  rating: 5,
+  comment: 'Macio.',
+  createdAt: '2026-11-01T10:00:00.000Z',
 } as unknown as Review;
 
 describe('avaliação pública', () => {

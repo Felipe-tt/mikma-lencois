@@ -14,8 +14,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // passa a ignorar o lastmod do sitemap inteiro (inclusive o dos produtos,
   // que é real). A home e o catálogo mudam junto com os produtos: usam a data
   // do produto salvo mais recentemente.
-  const fixed = (path: string, priority: number, changeFrequency: 'daily' | 'monthly' | 'yearly') =>
-    ({ url: `${BASE}${path}`, changeFrequency, priority });
+  const fixed = (path: string, priority: number, changeFrequency: 'daily' | 'monthly' | 'yearly') => ({
+    url: `${BASE}${path}`,
+    changeFrequency,
+    priority,
+  });
   // Termos, Privacidade e Cookies ficam fora: são noindex (ver as páginas).
   const statics: MetadataRoute.Sitemap = [
     fixed('', 1, 'daily'),
@@ -27,11 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Product pages
   try {
-    const snap = await adminDb
-      .collection('products')
-      .where('active', '==', true)
-      .select('updatedAt', 'category')
-      .get();
+    const snap = await adminDb.collection('products').where('active', '==', true).select('updatedAt', 'category').get();
 
     const products: MetadataRoute.Sitemap = snap.docs.map(d => ({
       url: `${BASE}/produtos/${d.id}`,
@@ -46,7 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const d of snap.docs) {
       const cat = d.data().category;
       if (typeof cat !== 'string' || !cat) continue;
-      const at = d.data().updatedAt?.toDate ? d.data().updatedAt.toDate() as Date : undefined;
+      const at = d.data().updatedAt?.toDate ? (d.data().updatedAt.toDate() as Date) : undefined;
       const prev = byCategory.get(cat);
       byCategory.set(cat, at && (!prev || at > prev) ? at : prev);
     }

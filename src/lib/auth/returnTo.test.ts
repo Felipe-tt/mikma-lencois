@@ -11,7 +11,17 @@ describe('volta depois do login: só caminho do próprio site', () => {
   });
 
   it('recusa o que o navegador abriria em outro domínio', () => {
-    for (const evil of ['//evil.com', '/\\evil.com', '/\\/evil.com', '/\t/evil.com', '/\n/evil.com', 'https://evil.com', 'javascript:alert(1)', 'evil.com', '']) {
+    for (const evil of [
+      '//evil.com',
+      '/\\evil.com',
+      '/\\/evil.com',
+      '/\t/evil.com',
+      '/\n/evil.com',
+      'https://evil.com',
+      'javascript:alert(1)',
+      'evil.com',
+      '',
+    ]) {
       expect(internalPath(evil, ORIGIN), JSON.stringify(evil)).toBeNull();
     }
     expect(internalPath(null, ORIGIN)).toBeNull();

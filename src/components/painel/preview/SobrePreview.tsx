@@ -3,13 +3,19 @@
 import type { StoreSettings } from '@/lib/store-settings';
 import { parseBusinessHours, getOpenStatus, groupConsecutiveDays } from '@/lib/business-hours';
 
-interface TimelineItem { year: string; label: string; desc: string }
+interface TimelineItem {
+  year: string;
+  label: string;
+  desc: string;
+}
 
 function parseTimeline(json: string): TimelineItem[] {
   try {
     const arr = JSON.parse(json || '[]');
     return Array.isArray(arr) ? arr.filter((t: TimelineItem) => t.year && t.desc) : [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 /** Espelha src/app/(shop)/sobre/page.tsx */
@@ -46,13 +52,14 @@ export function SobrePreview({ s }: { s: StoreSettings }) {
       {/* Corpo */}
       <div className="px-6 py-10 sm:px-10 sm:py-14">
         <div className="grid items-start gap-10 lg:grid-cols-[1fr_280px] lg:gap-14">
-
           {/* Texto + Timeline */}
           <div className="flex flex-col gap-9">
             {paras.length > 0 && (
               <div className="flex flex-col gap-4">
                 {paras.map((para, i) => (
-                  <p key={i} className={`leading-relaxed text-mid ${i === 0 ? 'text-[1rem]' : 'text-[13px]'}`}>{para}</p>
+                  <p key={i} className={`leading-relaxed text-mid ${i === 0 ? 'text-[1rem]' : 'text-[13px]'}`}>
+                    {para}
+                  </p>
                 ))}
               </div>
             )}
@@ -67,7 +74,9 @@ export function SobrePreview({ s }: { s: StoreSettings }) {
                       <div key={i} className="flex items-start gap-5">
                         <div className="flex w-[38px] shrink-0 flex-col items-center pt-0.5">
                           <div className="relative z-10 h-2 w-2 shrink-0 rotate-45 bg-clay-l" />
-                          <span className="font-display tabular-nums mt-2 text-[0.85rem] leading-none font-normal text-clay-l/60">{item.year}</span>
+                          <span className="font-display tabular-nums mt-2 text-[0.85rem] leading-none font-normal text-clay-l/60">
+                            {item.year}
+                          </span>
                         </div>
                         <div className="flex-1 border-b border-[#E4DED5]/60 pb-1.5">
                           <p className="mb-1 text-[10px] font-bold tracking-[0.1em] text-ink uppercase">{item.label}</p>
@@ -105,10 +114,14 @@ export function SobrePreview({ s }: { s: StoreSettings }) {
               return (
                 <div className="border border-[#E4DED5] px-4 py-3.5">
                   <div className="mb-2.5 flex items-center justify-between">
-                    <p className="text-[8px] font-bold tracking-[0.22em] text-faint uppercase">Horário de funcionamento</p>
-                    <span className={`flex shrink-0 items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold tracking-wide uppercase ${
-                      status.isOpen ? 'bg-green-100 text-green-700' : 'bg-paper text-faint'
-                    }`}>
+                    <p className="text-[8px] font-bold tracking-[0.22em] text-faint uppercase">
+                      Horário de funcionamento
+                    </p>
+                    <span
+                      className={`flex shrink-0 items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold tracking-wide uppercase ${
+                        status.isOpen ? 'bg-green-100 text-green-700' : 'bg-paper text-faint'
+                      }`}
+                    >
                       <span className={`h-1 w-1 rounded-full ${status.isOpen ? 'bg-green-500' : 'bg-faint'}`} />
                       {status.isOpen ? 'Aberto' : 'Fechado'}
                     </span>
@@ -118,8 +131,12 @@ export function SobrePreview({ s }: { s: StoreSettings }) {
                     {groups.map(g => (
                       <div key={g.label} className="flex items-start justify-between gap-3 text-[11px]">
                         <dt className="shrink-0 pt-px text-faint">{g.label}</dt>
-                        <dd className={`tabular-nums flex flex-col items-end gap-0.5 text-right ${g.text === 'Fechado' ? 'text-faint' : 'text-ink'}`}>
-                          {g.ranges.map((r, idx) => <span key={idx}>{r}</span>)}
+                        <dd
+                          className={`tabular-nums flex flex-col items-end gap-0.5 text-right ${g.text === 'Fechado' ? 'text-faint' : 'text-ink'}`}
+                        >
+                          {g.ranges.map((r, idx) => (
+                            <span key={idx}>{r}</span>
+                          ))}
                         </dd>
                       </div>
                     ))}
@@ -132,8 +149,13 @@ export function SobrePreview({ s }: { s: StoreSettings }) {
               <div className="border border-[#E4DED5] px-4 py-3.5">
                 <p className="mb-2 text-[8px] font-bold tracking-[0.22em] text-faint uppercase">Endereço</p>
                 <address className="text-[12px] leading-relaxed text-mid not-italic">
-                  {s.storeAddress}{s.storeNumber && `, ${s.storeNumber}`}{s.storeComplement && `, ${s.storeComplement}`}<br />
-                  {s.storeNeighborhood && <>{s.storeNeighborhood} · </>}{s.storeCity}<br />
+                  {s.storeAddress}
+                  {s.storeNumber && `, ${s.storeNumber}`}
+                  {s.storeComplement && `, ${s.storeComplement}`}
+                  <br />
+                  {s.storeNeighborhood && <>{s.storeNeighborhood} · </>}
+                  {s.storeCity}
+                  <br />
                   {s.storeCep && <>CEP {s.storeCep}</>}
                 </address>
               </div>
@@ -141,7 +163,14 @@ export function SobrePreview({ s }: { s: StoreSettings }) {
 
             <div className="flex items-center justify-between bg-ink px-4 py-3 text-paper">
               <span className="text-[12px] font-semibold">{whatsappLabel}</span>
-              <svg aria-hidden="true" className="h-3.5 w-3.5 opacity-60" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <svg
+                aria-hidden="true"
+                className="h-3.5 w-3.5 opacity-60"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                viewBox="0 0 24 24"
+              >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
               </svg>
             </div>

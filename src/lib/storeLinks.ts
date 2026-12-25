@@ -10,7 +10,7 @@
  * mudou uma, muda a outra. Caminho só com caracteres de URL (sem espaço,
  * aspas, < > ou barra invertida).
  */
-const PATH = "(/[A-Za-z0-9._~:/?#@!$&()*+,;=%-]*)?";
+const PATH = '(/[A-Za-z0-9._~:/?#@!$&()*+,;=%-]*)?';
 
 export const STORE_LINK_PATTERNS = {
   instagramUrl: `https://(www\\.)?instagram\\.com${PATH}`,

@@ -5,7 +5,9 @@ vi.mock('@/lib/abacatepayApi', () => api);
 import { verifyChargePaid } from './verifyCharge';
 
 const ok = (data: object) => ({ ok: true, data });
-beforeEach(() => { Object.values(api).forEach(f => f.mockReset()); });
+beforeEach(() => {
+  Object.values(api).forEach(f => f.mockReset());
+});
 
 describe('verifyChargePaid', () => {
   it('PIX pago confirma, com a chave do ambiente do pedido', async () => {

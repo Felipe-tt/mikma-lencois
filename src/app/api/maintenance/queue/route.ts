@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase/admin';
 import { getClientIp } from '@/lib/security';
@@ -29,12 +28,16 @@ export async function POST(req: NextRequest) {
     return new NextResponse(null, { status: 204 });
   }
 
-  if (!await rateLimit(`maintenance-queue:${ip}`, 3, 10 * 60_000)) {
+  if (!(await rateLimit(`maintenance-queue:${ip}`, 3, 10 * 60_000))) {
     return new NextResponse(null, { status: 204 });
   }
 
   let body: { waitedMs?: unknown; path?: unknown } = {};
-  try { body = await readJson<typeof body>(req); } catch { /* corpo vazio */ }
+  try {
+    body = await readJson<typeof body>(req);
+  } catch {
+    /* corpo vazio */
+  }
   // A página só chama depois de ficar alguns segundos aberta e visível.
   if (typeof body.waitedMs !== 'number' || body.waitedMs < 2500) {
     return new NextResponse(null, { status: 204 });

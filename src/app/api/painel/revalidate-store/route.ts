@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   if (!auth.ok) return auth.response;
 
-  const body = await readJson(req).catch(() => null) as { productId?: unknown; estoque?: unknown } | null;
+  const body = (await readJson(req).catch(() => null)) as { productId?: unknown; estoque?: unknown } | null;
 
   // Com { estoque: [ids] }: o painel mexeu no estoque direto no Firestore
   // (venda no balcão, contagem, troca). Só limpa a página desses produtos,

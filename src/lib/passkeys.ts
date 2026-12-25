@@ -32,7 +32,12 @@ const MAX_PASSKEYS = 10;
 const CHALLENGE_TTL_MS = 5 * 60_000;
 
 export class PasskeyError extends Error {
-  constructor(message: string, public status = 400) { super(message); }
+  constructor(
+    message: string,
+    public status = 400,
+  ) {
+    super(message);
+  }
 }
 
 interface PasskeyRecord {
@@ -75,7 +80,15 @@ async function saveChallenge(challenge: string, kind: ChallengeKind, uid?: strin
   const id = randomBytes(16).toString('hex');
   // expireAt (Timestamp) permite ligar uma política de TTL no Firestore
   // para apagar desafios abandonados.
-  await challenges().doc(id).set({ challenge, kind, uid: uid ?? null, expiresAt: Date.now() + CHALLENGE_TTL_MS, expireAt: new Date(Date.now() + CHALLENGE_TTL_MS) });
+  await challenges()
+    .doc(id)
+    .set({
+      challenge,
+      kind,
+      uid: uid ?? null,
+      expiresAt: Date.now() + CHALLENGE_TTL_MS,
+      expireAt: new Date(Date.now() + CHALLENGE_TTL_MS),
+    });
   return id;
 }
 
@@ -108,26 +121,39 @@ export async function listPasskeys(uid: string): Promise<Array<{ id: string } & 
 /** Nome legível do aparelho, a partir do navegador que cadastrou. */
 export function deviceLabel(userAgent: string | null): string {
   const ua = userAgent ?? '';
-  const device =
-    /iPhone/.test(ua) ? 'iPhone' :
-    /iPad/.test(ua) ? 'iPad' :
-    /Android/.test(ua) ? 'Android' :
-    /Mac OS X|Macintosh/.test(ua) ? 'Mac' :
-    /Windows/.test(ua) ? 'Windows' :
-    /CrOS/.test(ua) ? 'Chromebook' :
-    /Linux/.test(ua) ? 'Linux' : 'Aparelho';
-  const browser =
-    /Edg\//.test(ua) ? 'Edge' :
-    /SamsungBrowser/.test(ua) ? 'Samsung Internet' :
-    /Firefox\//.test(ua) ? 'Firefox' :
-    /Chrome\//.test(ua) ? 'Chrome' :
-    /Safari\//.test(ua) ? 'Safari' : '';
+  const device = /iPhone/.test(ua)
+    ? 'iPhone'
+    : /iPad/.test(ua)
+      ? 'iPad'
+      : /Android/.test(ua)
+        ? 'Android'
+        : /Mac OS X|Macintosh/.test(ua)
+          ? 'Mac'
+          : /Windows/.test(ua)
+            ? 'Windows'
+            : /CrOS/.test(ua)
+              ? 'Chromebook'
+              : /Linux/.test(ua)
+                ? 'Linux'
+                : 'Aparelho';
+  const browser = /Edg\//.test(ua)
+    ? 'Edge'
+    : /SamsungBrowser/.test(ua)
+      ? 'Samsung Internet'
+      : /Firefox\//.test(ua)
+        ? 'Firefox'
+        : /Chrome\//.test(ua)
+          ? 'Chrome'
+          : /Safari\//.test(ua)
+            ? 'Safari'
+            : '';
   return browser ? `${device} · ${browser}` : device;
 }
 
 export async function registrationOptions(user: { uid: string; email: string; name?: string }) {
   const existing = await listPasskeys(user.uid);
-  if (existing.length >= MAX_PASSKEYS) throw new PasskeyError(`Limite de ${MAX_PASSKEYS} passkeys. Remova uma para criar outra.`);
+  if (existing.length >= MAX_PASSKEYS)
+    throw new PasskeyError(`Limite de ${MAX_PASSKEYS} passkeys. Remova uma para criar outra.`);
   const { rpID, rpName } = relyingParty();
   const options = await generateRegistrationOptions({
     rpName,
@@ -144,7 +170,12 @@ export async function registrationOptions(user: { uid: string; email: string; na
   return { options, challengeId };
 }
 
-export async function registerPasskey(uid: string, challengeId: unknown, response: RegistrationResponseJSON, userAgent: string | null): Promise<PasskeySummary> {
+export async function registerPasskey(
+  uid: string,
+  challengeId: unknown,
+  response: RegistrationResponseJSON,
+  userAgent: string | null,
+): Promise<PasskeySummary> {
   const expectedChallenge = await consumeChallenge(challengeId, 'register', uid);
   if (!expectedChallenge) throw new PasskeyError('O pedido expirou. Tente de novo.');
   const { rpID, origins } = relyingParty();
@@ -193,7 +224,10 @@ export async function authenticationOptions() {
 }
 
 /** Confere a passkey e devolve o custom token do Firebase para entrar. */
-export async function authenticate(challengeId: unknown, response: AuthenticationResponseJSON): Promise<{ token: string; uid: string }> {
+export async function authenticate(
+  challengeId: unknown,
+  response: AuthenticationResponseJSON,
+): Promise<{ token: string; uid: string }> {
   const expectedChallenge = await consumeChallenge(challengeId, 'login');
   if (!expectedChallenge) throw new PasskeyError('O pedido expirou. Tente de novo.');
   if (typeof response?.id !== 'string' || !/^[A-Za-z0-9_-]{16,1400}$/.test(response.id)) {
@@ -233,7 +267,11 @@ export async function authenticate(challengeId: unknown, response: Authenticatio
   if (!user) throw new PasskeyError('Conta não encontrada.', 404);
   if (user.disabled) throw new PasskeyError('Esta conta está desativada. Fale com a loja pelo WhatsApp.', 403);
 
-  await ref.update({ counter: verification.authenticationInfo.newCounter, lastUsedAt: new Date().toISOString(), backedUp: verification.authenticationInfo.credentialBackedUp });
+  await ref.update({
+    counter: verification.authenticationInfo.newCounter,
+    lastUsedAt: new Date().toISOString(),
+    backedUp: verification.authenticationInfo.credentialBackedUp,
+  });
   // passkey: true vai no token de ID desta sessão: a passkey já é login
   // forte (aparelho + biometria/PIN) e vale como verificação em duas etapas
   // para quem é da equipe (ver hasSecondFactor em lib/staffMfa.ts).

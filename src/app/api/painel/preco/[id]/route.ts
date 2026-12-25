@@ -12,7 +12,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   // Só lê: vale na loja mesmo sem a segunda etapa do painel nesta sessão.
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'], allowWithoutSecondFactor: true });
   if (!auth.ok) return auth.response;
-  const limited = await limitPerMinute(req, 'preco-detalhe', auth.decoded.uid, 120, 'Muitas consultas. Aguarde um pouco.');
+  const limited = await limitPerMinute(
+    req,
+    'preco-detalhe',
+    auth.decoded.uid,
+    120,
+    'Muitas consultas. Aguarde um pouco.',
+  );
   if (limited) return limited;
   const { id } = await params;
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return NextResponse.json({ error: 'Produto inválido' }, { status: 400 });

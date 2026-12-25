@@ -30,7 +30,7 @@ export interface PublicSettings {
 export async function fetchPublicSettings(): Promise<Partial<PublicSettings>> {
   try {
     const res = await fetch('/api/settings/public');
-    return res.ok ? await res.json() as Partial<PublicSettings> : {};
+    return res.ok ? ((await res.json()) as Partial<PublicSettings>) : {};
   } catch {
     return {};
   }

@@ -30,12 +30,19 @@ vi.mock('@/lib/firebase/admin', () => {
     limit: () => query(name, filters),
     get: async () => {
       const uid = filters.find(([f]) => f === 'userId')?.[1];
-      const docs = name === 'orders'
-        ? Object.entries(db.orders).filter(([, o]) => o.userId === uid).map(([id, o]) => ({ ref: { id }, get: (k: string) => o[k] }))
-        : [];
+      const docs =
+        name === 'orders'
+          ? Object.entries(db.orders)
+              .filter(([, o]) => o.userId === uid)
+              .map(([id, o]) => ({ ref: { id }, get: (k: string) => o[k] }))
+          : [];
       return { docs, empty: docs.length === 0, size: docs.length };
     },
-    doc: (id: string) => ({ col: name, id, get: async () => ({ data: () => (name === 'users' ? db.users[id] : undefined) }) }),
+    doc: (id: string) => ({
+      col: name,
+      id,
+      get: async () => ({ data: () => (name === 'users' ? db.users[id] : undefined) }),
+    }),
   });
   return {
     adminAuth: {
@@ -44,13 +51,26 @@ vi.mock('@/lib/firebase/admin', () => {
     },
     adminDb: {
       collection: (name: string) => query(name),
-      runTransaction: async (fn: (tx: unknown) => Promise<void>) => fn({
-        get: async (ref: { col: string; id: string }) => ({ data: () => ({ users: db.users, carts: db.carts, inventory: db.inventory } as Record<string, Record<string, Record<string, unknown>>>)[ref.col]?.[ref.id] }),
-        set: (ref: { col: string; id: string }, data: Record<string, unknown>) => { db.sets.push({ col: ref.col, id: ref.id, data }); },
-        delete: () => {},
-      }),
+      runTransaction: async (fn: (tx: unknown) => Promise<void>) =>
+        fn({
+          get: async (ref: { col: string; id: string }) => ({
+            data: () =>
+              (
+                ({ users: db.users, carts: db.carts, inventory: db.inventory }) as Record<
+                  string,
+                  Record<string, Record<string, unknown>>
+                >
+              )[ref.col]?.[ref.id],
+          }),
+          set: (ref: { col: string; id: string }, data: Record<string, unknown>) => {
+            db.sets.push({ col: ref.col, id: ref.id, data });
+          },
+          delete: () => {},
+        }),
       batch: () => ({
-        update: (ref: { id: string }, data: Record<string, unknown>) => { db.updates.push({ id: ref.id, data }); },
+        update: (ref: { id: string }, data: Record<string, unknown>) => {
+          db.updates.push({ id: ref.id, data });
+        },
         delete: () => {},
         commit: async () => {},
       }),
@@ -61,11 +81,14 @@ vi.mock('@/lib/firebase/admin', () => {
 const { POST } = await import('./route');
 const { cpfBlindIndex, readPii } = await import('@/lib/piiCrypto');
 
-const merge = () => POST(new NextRequest('http://localhost/api/auth/merge-guest', {
-  method: 'POST',
-  headers: { authorization: 'Bearer conta', 'content-type': 'application/json' },
-  body: JSON.stringify({ guestToken: 'convidado-token-aaaaaaaaaaaaaaa' }),
-}));
+const merge = () =>
+  POST(
+    new NextRequest('http://localhost/api/auth/merge-guest', {
+      method: 'POST',
+      headers: { authorization: 'Bearer conta', 'content-type': 'application/json' },
+      body: JSON.stringify({ guestToken: 'convidado-token-aaaaaaaaaaaaaaa' }),
+    }),
+  );
 
 describe('merge-guest: CPF do convidado nos pedidos', () => {
   beforeEach(() => {
@@ -82,7 +105,9 @@ describe('merge-guest: CPF do convidado nos pedidos', () => {
   it('pedido passa para a conta levando o HMAC do CPF do convidado', async () => {
     const res = await merge();
     expect(res.status).toBe(200);
-    expect(db.updates).toEqual([{ id: 'p1', data: { userId: 'conta', mergedFromGuest: 'convidado', cpfHash: cpfBlindIndex('52998224725') } }]);
+    expect(db.updates).toEqual([
+      { id: 'p1', data: { userId: 'conta', mergedFromGuest: 'convidado', cpfHash: cpfBlindIndex('52998224725') } },
+    ]);
   });
 
   it('convidado com o CPF já em HMAC no perfil usa o mesmo valor', async () => {
@@ -133,7 +158,10 @@ describe('merge-guest: CPF do convidado na conta', () => {
   });
 
   it('conta com outro CPF fica com o dela', async () => {
-    db.users = { convidado: { email: 'ana@exemplo.com', cpf: '52998224725' }, conta: { email: 'ana@exemplo.com', cpf: '11144477735' } };
+    db.users = {
+      convidado: { email: 'ana@exemplo.com', cpf: '52998224725' },
+      conta: { email: 'ana@exemplo.com', cpf: '11144477735' },
+    };
     await merge();
     expect(contaSets()).toEqual([]);
   });
@@ -152,8 +180,16 @@ describe('merge-guest: CPF do convidado na conta', () => {
 });
 
 describe('merge-guest: carrinho do convidado somado ao da conta', () => {
-  const item = (sku: string, quantity: number) => ({ productId: 'p', sku, quantity, productName: 'Lençol', unitPrice: 100, image: '' });
-  const contaCart = () => db.sets.find(x => x.col === 'carts' && x.id === 'conta')?.data.items as { sku: string; quantity: number }[];
+  const item = (sku: string, quantity: number) => ({
+    productId: 'p',
+    sku,
+    quantity,
+    productName: 'Lençol',
+    unitPrice: 100,
+    image: '',
+  });
+  const contaCart = () =>
+    db.sets.find(x => x.col === 'carts' && x.id === 'conta')?.data.items as { sku: string; quantity: number }[];
 
   beforeEach(() => {
     db.updates = [];

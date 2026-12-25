@@ -7,10 +7,10 @@ const widths = parseMattressWidthsFromSizeGuide(null);
 describe('parseMattressWidthsFromSizeGuide', () => {
   it('lê a largura do lençol na tabela de medidas usada no site', () => {
     const json = JSON.stringify([
-      { Tamanho: 'Solteiro', 'Lençol': '90×188×40 cm', Fronha: '50×70 cm' },
-      { Tamanho: 'Solteiro Plus', 'Lençol': '100×200×40 cm', Fronha: '50×70 cm' },
-      { Tamanho: 'Casal', 'Lençol': '138×188×40 cm', Fronha: '50×70 cm' },
-      { Tamanho: 'Queen', 'Lençol': '158 x 198 x 40', Fronha: '50×70 cm' },
+      { Tamanho: 'Solteiro', Lençol: '90×188×40 cm', Fronha: '50×70 cm' },
+      { Tamanho: 'Solteiro Plus', Lençol: '100×200×40 cm', Fronha: '50×70 cm' },
+      { Tamanho: 'Casal', Lençol: '138×188×40 cm', Fronha: '50×70 cm' },
+      { Tamanho: 'Queen', Lençol: '158 x 198 x 40', Fronha: '50×70 cm' },
       { Tamanho: 'King', lencol: '193×198×40', Fronha: '50×70 cm' },
     ]);
     const w = parseMattressWidthsFromSizeGuide(json);
@@ -21,7 +21,7 @@ describe('parseMattressWidthsFromSizeGuide', () => {
   });
 
   it('ignora linhas com nome que não é um dos 4 tamanhos vendidos (ex: Solteiro Plus)', () => {
-    const w = parseMattressWidthsFromSizeGuide(JSON.stringify([{ Tamanho: 'Solteiro Plus', 'Lençol': '100×200×40' }]));
+    const w = parseMattressWidthsFromSizeGuide(JSON.stringify([{ Tamanho: 'Solteiro Plus', Lençol: '100×200×40' }]));
     expect(w.solteiro.widthCm).toBe(88);
   });
 
@@ -94,9 +94,7 @@ describe('matchMattressSize', () => {
   });
 
   it('usa largura customizada vinda da tabela de configs em vez de fixa', () => {
-    const custom = parseMattressWidthsFromSizeGuide(JSON.stringify([
-      { Tamanho: 'Queen', 'Lençol': '160×198×40 cm' },
-    ]));
+    const custom = parseMattressWidthsFromSizeGuide(JSON.stringify([{ Tamanho: 'Queen', Lençol: '160×198×40 cm' }]));
     const r = matchMattressSize(custom, 160);
     expect(r.size).toBe('queen');
     expect(r.confidence).toBe('exata');
@@ -105,7 +103,7 @@ describe('matchMattressSize', () => {
 
 describe('altura do colchão', () => {
   it('avisa quando o colchão passa da altura do lençol daquele tamanho', () => {
-    const w = parseMattressWidthsFromSizeGuide(JSON.stringify([{ Tamanho: 'Casal', 'Lençol': '138×188×40 cm' }]));
+    const w = parseMattressWidthsFromSizeGuide(JSON.stringify([{ Tamanho: 'Casal', Lençol: '138×188×40 cm' }]));
     expect(matchMattressSize(w, 138, undefined, 38).heightWarning).toBeUndefined();
     expect(matchMattressSize(w, 138, undefined, 45).heightWarning).toContain('até 40 cm');
   });

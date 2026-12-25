@@ -28,8 +28,19 @@ function PaymentMarks() {
   return (
     <ul aria-label="Formas de pagamento" className="flex flex-wrap items-center justify-center gap-2">
       {PAYMENTS.map(p => (
-        <li key={p.file} title={p.label} className="bg-white flex h-9 w-14 items-center justify-center rounded-md shadow-[0_1px_2px_rgb(0_0_0/0.25)]">
-          <Image src={`/pagamento/${p.file}.svg`} alt={p.label} width={40} height={24} unoptimized className="h-6 w-10 object-contain" />
+        <li
+          key={p.file}
+          title={p.label}
+          className="bg-white flex h-9 w-14 items-center justify-center rounded-md shadow-[0_1px_2px_rgb(0_0_0/0.25)]"
+        >
+          <Image
+            src={`/pagamento/${p.file}.svg`}
+            alt={p.label}
+            width={40}
+            height={24}
+            unoptimized
+            className="h-6 w-10 object-contain"
+          />
         </li>
       ))}
     </ul>

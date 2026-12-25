@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
 vi.mock('@/lib/firebase/admin', () => ({
-  adminDb: { collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ guest: true, email: 'a@x.com' }) }) }) }) },
+  adminDb: {
+    collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ guest: true, email: 'a@x.com' }) }) }) }),
+  },
   adminAuth: {},
 }));
 const allow = vi.fn(async (..._args: unknown[]) => true);
@@ -36,7 +38,9 @@ describe('conta com e-mail não confirmado (cadastro direto no Firebase)', () =>
 
   it('conta com e-mail confirmado não passa por esses limites', async () => {
     allow.mockClear();
-    expect(await guardGuestPayment(tok({ sign_in_provider: 'password' }, { email_verified: true }), '1.2.3.4')).toBeNull();
+    expect(
+      await guardGuestPayment(tok({ sign_in_provider: 'password' }, { email_verified: true }), '1.2.3.4'),
+    ).toBeNull();
     expect(allow).not.toHaveBeenCalled();
   });
 

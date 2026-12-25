@@ -1,18 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addBusinessDays, buildCancelled, buildConfirmed, buildDelivered, buildDuplicateRefunded, buildRefunded, buildPaymentReminder, buildPixExpired, buildPixPending, buildPreparing, buildShipped, buildWithdrawalReceived,
+  addBusinessDays,
+  buildCancelled,
+  buildConfirmed,
+  buildDelivered,
+  buildDuplicateRefunded,
+  buildRefunded,
+  buildPaymentReminder,
+  buildPixExpired,
+  buildPixPending,
+  buildPreparing,
+  buildShipped,
+  buildWithdrawalReceived,
 } from './orderStatusEmails';
 import type { Order } from '@/types';
 
-const items = [{ productName: 'Lençol <Casal>', quantity: 2, unitPrice: 18990, variant: { size: 'casal', color: '#fff', colorName: 'Branco', fabric: 'Percal 200 fios' } }];
+const items = [
+  {
+    productName: 'Lençol <Casal>',
+    quantity: 2,
+    unitPrice: 18990,
+    variant: { size: 'casal', color: '#fff', colorName: 'Branco', fabric: 'Percal 200 fios' },
+  },
+];
 const base = { id: 'abcdefgh12345678', items, totalCents: 37980 };
 
 describe('assunto no padrão "Pedido #X ... | Mikma Lençóis"', () => {
   it('pagamento duplicado devolvido segue o mesmo padrão', () => {
-    expect(buildDuplicateRefunded(base, 'Ana', 'pix', 100).subject).toBe('Pedido #12345678 com pagamento duplicado devolvido | Mikma Lençóis');
+    expect(buildDuplicateRefunded(base, 'Ana', 'pix', 100).subject).toBe(
+      'Pedido #12345678 com pagamento duplicado devolvido | Mikma Lençóis',
+    );
   });
   it('confirmado', () => {
-    expect(buildConfirmed({ ...base, payment: { method: 'pix' } }, 'Ana').subject).toBe('Pedido #12345678 confirmado | Mikma Lençóis');
+    expect(buildConfirmed({ ...base, payment: { method: 'pix' } }, 'Ana').subject).toBe(
+      'Pedido #12345678 confirmado | Mikma Lençóis',
+    );
   });
   it('cancelado e PIX expirado', () => {
     expect(buildCancelled(base, 'Ana', { refund: false }).subject).toBe('Pedido #12345678 cancelado | Mikma Lençóis');
@@ -28,7 +50,11 @@ describe('conteúdo', () => {
   });
   it('confirmado: como chega, a previsão e o direito de desistir', () => {
     const { text, html } = buildConfirmed(
-      { ...base, payment: { method: 'pix' }, delivery: { label: 'Correios PAC', estimatedDays: 6, carrier: 'correios_pac' } },
+      {
+        ...base,
+        payment: { method: 'pix' },
+        delivery: { label: 'Correios PAC', estimatedDays: 6, carrier: 'correios_pac' },
+      },
       'Ana',
       new Date('2026-11-03T15:00:00Z'),
     );
@@ -38,7 +64,14 @@ describe('conteúdo', () => {
     expect(html).toContain('/trocas-e-devolucoes');
   });
   it('confirmado: retirada na loja não tem previsão de entrega', () => {
-    const { text } = buildConfirmed({ ...base, payment: { method: 'pix' }, delivery: { label: 'Retirar na loja', estimatedDays: 0, carrier: 'pickup' } }, 'Ana');
+    const { text } = buildConfirmed(
+      {
+        ...base,
+        payment: { method: 'pix' },
+        delivery: { label: 'Retirar na loja', estimatedDays: 0, carrier: 'pickup' },
+      },
+      'Ana',
+    );
     expect(text).toContain('Entrega: Retirada na loja.');
   });
   it('cancelado: linha de reembolso só quando foi pago', () => {
@@ -55,7 +88,11 @@ describe('conteúdo', () => {
     const p = buildPixPending(base, 'Ana', { copyPaste: '000201PIXCODE', qrCode: png });
     expect(p.html).toContain('src="cid:pix-qrcode"');
     expect(p.attachments).toHaveLength(1);
-    expect(p.attachments![0]).toMatchObject({ contentId: 'pix-qrcode', contentType: 'image/png', filename: 'qrcode-pix.png' });
+    expect(p.attachments![0]).toMatchObject({
+      contentId: 'pix-qrcode',
+      contentType: 'image/png',
+      filename: 'qrcode-pix.png',
+    });
     expect(p.attachments![0].content.toString()).toBe('fake-png');
   });
   it('PIX pendente sem imagem válida fica só com o copia e cola', () => {
@@ -65,7 +102,9 @@ describe('conteúdo', () => {
   });
   it('despachado mostra previsão quando há prazo e usa "Rastrear envio"', () => {
     const order = {
-      ...base, userId: 'u', status: 'shipped',
+      ...base,
+      userId: 'u',
+      status: 'shipped',
       payment: { method: 'pix', txId: 't' },
       delivery: { carrier: 'correios_pac', trackingCode: 'AA123456789BR', estimatedDays: 3 },
     } as unknown as Order;
@@ -74,9 +113,14 @@ describe('conteúdo', () => {
     expect(html).toContain('Rastrear envio');
     expect(html).not.toContain('Rastrear na');
   });
-  it.each([['correios_pac', 'Correios PAC'], ['correios_sedex', 'Correios SEDEX']])('despacho por %s leva o código e o link de rastreio dos Correios', (carrier, label) => {
+  it.each([
+    ['correios_pac', 'Correios PAC'],
+    ['correios_sedex', 'Correios SEDEX'],
+  ])('despacho por %s leva o código e o link de rastreio dos Correios', (carrier, label) => {
     const order = {
-      ...base, userId: 'u', status: 'shipped',
+      ...base,
+      userId: 'u',
+      status: 'shipped',
       payment: { method: 'pix', txId: 't' },
       delivery: { carrier, trackingCode: 'AB123456789BR', estimatedDays: 5 },
     } as unknown as Order;
@@ -85,7 +129,9 @@ describe('conteúdo', () => {
     expect(html).toContain(`Código de rastreio · ${label}`);
     expect(html).toContain('AB123456789BR');
     expect(html).toContain('https://rastreamento.correios.com.br/app/index.php?objetos=AB123456789BR');
-    expect(text).toContain('Rastreio: AB123456789BR (https://rastreamento.correios.com.br/app/index.php?objetos=AB123456789BR).');
+    expect(text).toContain(
+      'Rastreio: AB123456789BR (https://rastreamento.correios.com.br/app/index.php?objetos=AB123456789BR).',
+    );
   });
 });
 
@@ -97,7 +143,12 @@ describe('addBusinessDays', () => {
 });
 
 describe('em separação', () => {
-  const pedido = { ...base, status: 'preparing', payment: { method: 'pix' }, delivery: { carrier: 'correios_pac' } } as unknown as Parameters<typeof buildPreparing>[0];
+  const pedido = {
+    ...base,
+    status: 'preparing',
+    payment: { method: 'pix' },
+    delivery: { carrier: 'correios_pac' },
+  } as unknown as Parameters<typeof buildPreparing>[0];
   it('entrega: avisa que vem outro e-mail no despacho', () => {
     expect(buildPreparing(pedido, 'Ana').text).toContain('assim que ele for despachado');
   });
@@ -146,7 +197,13 @@ describe('convidado: os e-mails de pagamento já abrem o pedido', () => {
 
 describe('convidado: os e-mails do andamento também abrem o pedido', () => {
   const link = 'https://mikma.com.br/pedidos/abcdefgh12345678?acesso=xyz.789';
-  const doc = { ...base, payment: { method: 'pix' }, status: 'paid', userId: 'u1', delivery: { carrier: 'correios_pac', trackingCode: 'AA123456789BR', estimatedDays: 5 } } as unknown as Parameters<typeof buildShipped>[0];
+  const doc = {
+    ...base,
+    payment: { method: 'pix' },
+    status: 'paid',
+    userId: 'u1',
+    delivery: { carrier: 'correios_pac', trackingCode: 'AA123456789BR', estimatedDays: 5 },
+  } as unknown as Parameters<typeof buildShipped>[0];
   it('confirmado, em separação, despachado e entregue usam o link de acesso', () => {
     const emails = [
       buildConfirmed({ ...base, payment: { method: 'pix' } }, 'Ana', new Date(), link),
@@ -163,8 +220,19 @@ describe('convidado: os e-mails do andamento também abrem o pedido', () => {
 
 describe('convidado: avaliar e pós-venda pelo link de acesso', () => {
   const link = 'https://mikma.com.br/pedidos/abcdefgh12345678?acesso=rev.123';
-  const one = { ...base, items: [{ ...items[0], productId: 'p1' }], status: 'delivered', userId: 'u1' } as unknown as Parameters<typeof buildDelivered>[0];
-  const two = { ...one, items: [{ ...items[0], productId: 'p1' }, { ...items[0], productId: 'p2' }] } as unknown as Parameters<typeof buildDelivered>[0];
+  const one = {
+    ...base,
+    items: [{ ...items[0], productId: 'p1' }],
+    status: 'delivered',
+    userId: 'u1',
+  } as unknown as Parameters<typeof buildDelivered>[0];
+  const two = {
+    ...one,
+    items: [
+      { ...items[0], productId: 'p1' },
+      { ...items[0], productId: 'p2' },
+    ],
+  } as unknown as Parameters<typeof buildDelivered>[0];
   it('entregue: o "Avaliar" do convidado abre o pedido, não Minha conta', () => {
     for (const o of [one, two]) {
       const { text, html } = buildDelivered(o, 'Ana', link);

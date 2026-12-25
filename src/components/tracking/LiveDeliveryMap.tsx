@@ -25,8 +25,17 @@ interface Props {
 const VECTOR_STYLE = 'https://tiles.openfreemap.org/styles/positron';
 const RASTER_STYLE: StyleSpecification = {
   version: 8,
-  sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap' } },
-  layers: [{ id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-saturation': -0.85, 'raster-brightness-min': 0.15 } }],
+  sources: {
+    osm: {
+      type: 'raster',
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tileSize: 256,
+      attribution: '© OpenStreetMap',
+    },
+  },
+  layers: [
+    { id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-saturation': -0.85, 'raster-brightness-min': 0.15 } },
+  ],
 };
 
 const INK = '#111111';
@@ -42,7 +51,7 @@ function el(html: string, className = ''): HTMLDivElement {
 
 // Pino no estilo da Uber: ponto preto com etiqueta preta ao lado.
 function pinHtml(kind: 'store' | 'home', label: string): string {
-  const esc = label.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const esc = label.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
   return `<span class="sd-dot sd-dot-${kind}"></span><span class="sd-tag"><span class="sd-eta" hidden></span><span class="sd-tag-text">${esc}</span></span>`;
 }
 
@@ -50,8 +59,10 @@ function pinHtml(kind: 'store' | 'home', label: string): string {
 // Uber. Depois da coleta aparece o pacote verde em cima, como na Uber.
 const BOX = '#06C167';
 function boxSvg(x: number, y: number, w: number, h: number): string {
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.6" fill="${BOX}" stroke="#04883F" stroke-width="1"/>`
-    + `<path d="M${x + w / 2} ${y + 1}V${y + h - 1}M${x + 1} ${y + h / 2}H${x + w - 1}" stroke="#fff" stroke-opacity=".75" stroke-width="1.2"/>`;
+  return (
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.6" fill="${BOX}" stroke="#04883F" stroke-width="1"/>` +
+    `<path d="M${x + w / 2} ${y + 1}V${y + h - 1}M${x + 1} ${y + h / 2}H${x + w - 1}" stroke="#fff" stroke-opacity=".75" stroke-width="1.2"/>`
+  );
 }
 
 const CAR_ICON = (loaded: boolean) => `<svg viewBox="0 0 24 44" width="21" height="38" aria-hidden="true">
@@ -91,33 +102,50 @@ function courierIcon(vehicle: string | undefined, loaded: boolean): string {
 function bearing(a: Pt, b: Pt): number {
   const r = Math.PI / 180;
   const y = Math.sin((b.lng - a.lng) * r) * Math.cos(b.lat * r);
-  const x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lng - a.lng) * r);
+  const x =
+    Math.cos(a.lat * r) * Math.sin(b.lat * r) -
+    Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lng - a.lng) * r);
   return (Math.atan2(y, x) / r + 360) % 360;
 }
 
 function metersBetween(a: Pt, b: Pt): number {
   const r = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const dLat = (b.lat - a.lat) * r,
+    dLng = (b.lng - a.lng) * r;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
   return 6371000 * 2 * Math.asin(Math.sqrt(h));
 }
 
 /** Índice do ponto da rota mais perto do entregador (pra separar o já andado). */
 function nearestIndex(route: Pt[], p: Pt): number {
-  let best = 0, bestD = Infinity;
+  let best = 0,
+    bestD = Infinity;
   route.forEach((q, i) => {
     const d = (q.lat - p.lat) ** 2 + (q.lng - p.lng) ** 2;
-    if (d < bestD) { bestD = d; best = i; }
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
   });
   return best;
 }
 
 const line = (pts: Pt[]) => ({
-  type: 'Feature' as const, properties: {},
+  type: 'Feature' as const,
+  properties: {},
   geometry: { type: 'LineString' as const, coordinates: pts.map(p => [p.lng, p.lat]) },
 });
 
-export function LiveDeliveryMap({ routePoints, store, home, courier, phase, etaMinutes, storeLabel = 'Loja', homeLabel = 'Entrega' }: Props) {
+export function LiveDeliveryMap({
+  routePoints,
+  store,
+  home,
+  courier,
+  phase,
+  etaMinutes,
+  storeLabel = 'Loja',
+  homeLabel = 'Entrega',
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const mlRef = useRef<Ml | null>(null);
@@ -138,56 +166,89 @@ export function LiveDeliveryMap({ routePoints, store, home, courier, phase, etaM
     if (!containerRef.current) return;
     let cancelled = false;
     let map: MlMap | null = null;
-    import('maplibre-gl').then((mod) => {
-      const ml: Ml = mod;
-      // O maplibre 6 procura o worker ao lado do próprio arquivo, que o
-      // empacotador renomeia; aponta pro arquivo certo.
-      ml.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href);
-      if (cancelled || !containerRef.current) return;
-      try {
-        map = new ml.Map({
-          container: containerRef.current,
-          style: VECTOR_STYLE,
-          center: [-49.07, -26.92],
-          zoom: 12,
-          attributionControl: { compact: true },
-          cooperativeGestures: true,
-          pitchWithRotate: false,
-          dragRotate: false,
-          locale: {
-            'CooperativeGesturesHandler.WindowsHelpText': 'Use Ctrl + rolagem para dar zoom no mapa',
-            'CooperativeGesturesHandler.MacHelpText': 'Use ⌘ + rolagem para dar zoom no mapa',
-            'CooperativeGesturesHandler.MobileHelpText': 'Use dois dedos para mover o mapa',
-          },
-        });
-      } catch {
-        setFailed(true); // sem WebGL
-        return;
-      }
-      mapRef.current = map;
-      mlRef.current = ml;
-      let styled = false;
-      map.on('error', () => {
-        if (!styled && map) { styled = true; map.setStyle(RASTER_STYLE); }
-      });
-      map.on('load', () => { styled = true; });
-      map.on('style.load', () => {
-        const m = map!;
-        if (!m.getSource('route')) {
-          m.addSource('route', { type: 'geojson', data: line([]) });
-          m.addSource('done', { type: 'geojson', data: line([]) });
-          m.addSource('approach', { type: 'geojson', data: line([]) });
-          m.addLayer({ id: 'done', type: 'line', source: 'done', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#9CA3AF', 'line-width': 4 } });
-          m.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 8 } });
-          m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': INK, 'line-width': 4.5 } });
-          m.addLayer({ id: 'approach', type: 'line', source: 'approach', layout: { 'line-cap': 'round' }, paint: { 'line-color': INK, 'line-width': 3, 'line-dasharray': [0.5, 2] } });
+    import('maplibre-gl')
+      .then(mod => {
+        const ml: Ml = mod;
+        // O maplibre 6 procura o worker ao lado do próprio arquivo, que o
+        // empacotador renomeia; aponta pro arquivo certo.
+        ml.setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href);
+        if (cancelled || !containerRef.current) return;
+        try {
+          map = new ml.Map({
+            container: containerRef.current,
+            style: VECTOR_STYLE,
+            center: [-49.07, -26.92],
+            zoom: 12,
+            attributionControl: { compact: true },
+            cooperativeGestures: true,
+            pitchWithRotate: false,
+            dragRotate: false,
+            locale: {
+              'CooperativeGesturesHandler.WindowsHelpText': 'Use Ctrl + rolagem para dar zoom no mapa',
+              'CooperativeGesturesHandler.MacHelpText': 'Use ⌘ + rolagem para dar zoom no mapa',
+              'CooperativeGesturesHandler.MobileHelpText': 'Use dois dedos para mover o mapa',
+            },
+          });
+        } catch {
+          setFailed(true); // sem WebGL
+          return;
         }
-        setReady(true);
-      });
-      // Mexeu no mapa: para de enquadrar sozinho e mostra "Centralizar".
-      map.on('dragstart', () => setFollowed(false));
-      map.on('zoomstart', e => { if ((e as { originalEvent?: unknown }).originalEvent) setFollowed(false); });
-    }).catch(() => setFailed(true));
+        mapRef.current = map;
+        mlRef.current = ml;
+        let styled = false;
+        map.on('error', () => {
+          if (!styled && map) {
+            styled = true;
+            map.setStyle(RASTER_STYLE);
+          }
+        });
+        map.on('load', () => {
+          styled = true;
+        });
+        map.on('style.load', () => {
+          const m = map!;
+          if (!m.getSource('route')) {
+            m.addSource('route', { type: 'geojson', data: line([]) });
+            m.addSource('done', { type: 'geojson', data: line([]) });
+            m.addSource('approach', { type: 'geojson', data: line([]) });
+            m.addLayer({
+              id: 'done',
+              type: 'line',
+              source: 'done',
+              layout: { 'line-cap': 'round', 'line-join': 'round' },
+              paint: { 'line-color': '#9CA3AF', 'line-width': 4 },
+            });
+            m.addLayer({
+              id: 'route-casing',
+              type: 'line',
+              source: 'route',
+              layout: { 'line-cap': 'round', 'line-join': 'round' },
+              paint: { 'line-color': '#fff', 'line-width': 8 },
+            });
+            m.addLayer({
+              id: 'route',
+              type: 'line',
+              source: 'route',
+              layout: { 'line-cap': 'round', 'line-join': 'round' },
+              paint: { 'line-color': INK, 'line-width': 4.5 },
+            });
+            m.addLayer({
+              id: 'approach',
+              type: 'line',
+              source: 'approach',
+              layout: { 'line-cap': 'round' },
+              paint: { 'line-color': INK, 'line-width': 3, 'line-dasharray': [0.5, 2] },
+            });
+          }
+          setReady(true);
+        });
+        // Mexeu no mapa: para de enquadrar sozinho e mostra "Centralizar".
+        map.on('dragstart', () => setFollowed(false));
+        map.on('zoomstart', e => {
+          if ((e as { originalEvent?: unknown }).originalEvent) setFollowed(false);
+        });
+      })
+      .catch(() => setFailed(true));
 
     return () => {
       cancelled = true;
@@ -220,7 +281,9 @@ export function LiveDeliveryMap({ routePoints, store, home, courier, phase, etaM
       }
       if (homePt) {
         if (!m.home) {
-          m.home = pin('home', homeLabel, !storeEast && !!storePt).setLngLat(homePt).addTo(map);
+          m.home = pin('home', homeLabel, !storeEast && !!storePt)
+            .setLngLat(homePt)
+            .addTo(map);
           m.eta = m.home.getElement().querySelector('.sd-eta') as HTMLElement;
         }
         m.home!.setLngLat(homePt);
@@ -270,9 +333,14 @@ export function LiveDeliveryMap({ routePoints, store, home, courier, phase, etaM
     {
       const m = markers.current;
       if (!m.courier) {
-        const node = el(`<div class="sd-halo"></div><div class="sd-vehicle">${courierIcon(courier.vehicle, phase === 'to_customer')}</div>`, 'sd-courier');
+        const node = el(
+          `<div class="sd-halo"></div><div class="sd-vehicle">${courierIcon(courier.vehicle, phase === 'to_customer')}</div>`,
+          'sd-courier',
+        );
         const b = route ? bearing(target, route[Math.min(nearestIndex(route, target) + 1, route.length - 1)]) : 0;
-        m.courier = new ml.Marker({ element: node, rotationAlignment: 'map', rotation: b }).setLngLat(target).addTo(map);
+        m.courier = new ml.Marker({ element: node, rotationAlignment: 'map', rotation: b })
+          .setLngLat(target)
+          .addTo(map);
         shown.current = { pos: target, bearing: b };
         return;
       }
@@ -286,7 +354,10 @@ export function LiveDeliveryMap({ routePoints, store, home, courier, phase, etaM
       const step = (now: number) => {
         const t = Math.min(1, (now - start) / ANIM_MS);
         const e = t; // linear: velocidade constante entre as posições
-        const pos = { lat: from.pos.lat + (target.lat - from.pos.lat) * e, lng: from.pos.lng + (target.lng - from.pos.lng) * e };
+        const pos = {
+          lat: from.pos.lat + (target.lat - from.pos.lat) * e,
+          lng: from.pos.lng + (target.lng - from.pos.lng) * e,
+        };
         const rot = (from.bearing + delta * Math.min(1, t * 6) + 360) % 360;
         m.courier?.setLngLat(pos).setRotation(rot);
         shown.current = { pos, bearing: rot };
@@ -311,14 +382,35 @@ export function LiveDeliveryMap({ routePoints, store, home, courier, phase, etaM
     const map = mapRef.current;
     if (!map) return;
     const pts: Pt[] = [];
-    if (phase === 'to_store') { if (courier) pts.push(courier); if (storePt) pts.push(storePt); if (homePt) pts.push(homePt); }
-    else if (phase === 'to_customer') { if (courier) pts.push(courier); if (homePt) pts.push(homePt); if (!courier && route) pts.push(...route); }
-    else { if (route) pts.push(...route); else { if (storePt) pts.push(storePt); if (homePt) pts.push(homePt); } }
+    if (phase === 'to_store') {
+      if (courier) pts.push(courier);
+      if (storePt) pts.push(storePt);
+      if (homePt) pts.push(homePt);
+    } else if (phase === 'to_customer') {
+      if (courier) pts.push(courier);
+      if (homePt) pts.push(homePt);
+      if (!courier && route) pts.push(...route);
+    } else {
+      if (route) pts.push(...route);
+      else {
+        if (storePt) pts.push(storePt);
+        if (homePt) pts.push(homePt);
+      }
+    }
     if (!pts.length) return;
-    if (pts.length === 1) { map.easeTo({ center: pts[0], zoom: 15, duration: animate ? 800 : 0 }); return; }
-    const lngs = pts.map(p => p.lng), lats = pts.map(p => p.lat);
-    map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
-      { padding: { top: 56, bottom: 40, left: 48, right: 48 }, maxZoom: 16, duration: animate ? 800 : 0 });
+    if (pts.length === 1) {
+      map.easeTo({ center: pts[0], zoom: 15, duration: animate ? 800 : 0 });
+      return;
+    }
+    const lngs = pts.map(p => p.lng),
+      lats = pts.map(p => p.lat);
+    map.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      { padding: { top: 56, bottom: 40, left: 48, right: 48 }, maxZoom: 16, duration: animate ? 800 : 0 },
+    );
   };
   useEffect(() => {
     if (!ready || !followed) return;
@@ -346,10 +438,25 @@ export function LiveDeliveryMap({ routePoints, store, home, courier, phase, etaM
       {!followed && (
         <button
           type="button"
-          onClick={() => { setFollowed(true); fit(true); }}
+          onClick={() => {
+            setFollowed(true);
+            fit(true);
+          }}
           className="bg-white absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-semibold text-[#111] shadow-[0_2px_10px_rgba(0,0,0,0.18)] transition-colors hover:bg-[#F3F3F3]"
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+          </svg>
           Centralizar
         </button>
       )}

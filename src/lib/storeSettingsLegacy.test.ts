@@ -10,7 +10,11 @@ describe('withStoreDefaults', () => {
 
   it('corrige o texto antigo gravado no banco e mantém o resto', () => {
     const saved = JSON.stringify([
-      { year: '2020', label: 'Entrega local', desc: 'Lançamos entrega em até 1h para toda Blumenau, sem custo adicional.' },
+      {
+        year: '2020',
+        label: 'Entrega local',
+        desc: 'Lançamos entrega em até 1h para toda Blumenau, sem custo adicional.',
+      },
       { year: '2024', label: 'Loja online', desc: 'Texto da loja.' },
     ]);
     const s = withStoreDefaults({ aboutTimeline: saved, storeName: 'Outra' });

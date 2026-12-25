@@ -8,8 +8,18 @@ describe('comCustosInternos', () => {
   });
 
   it('pedido novo: custos vêm do documento e valem mais que o pedido', () => {
-    const r = comCustosInternos({ carrier: 'uber_direct', priceCents: 0, shippingCostCents: 1 }, { realPriceCents: 1800, shippingCostCents: 1900, uberFinalFeeCents: 2100, uberFeeCheckedFor: 'del_1' });
-    expect(r).toMatchObject({ carrier: 'uber_direct', priceCents: 0, realPriceCents: 1800, shippingCostCents: 1900, uberFinalFeeCents: 2100, uberFeeCheckedFor: 'del_1' });
+    const r = comCustosInternos(
+      { carrier: 'uber_direct', priceCents: 0, shippingCostCents: 1 },
+      { realPriceCents: 1800, shippingCostCents: 1900, uberFinalFeeCents: 2100, uberFeeCheckedFor: 'del_1' },
+    );
+    expect(r).toMatchObject({
+      carrier: 'uber_direct',
+      priceCents: 0,
+      realPriceCents: 1800,
+      shippingCostCents: 1900,
+      uberFinalFeeCents: 2100,
+      uberFeeCheckedFor: 'del_1',
+    });
   });
 
   it('listas somam o pedido antigo e o documento novo', () => {
@@ -23,7 +33,10 @@ describe('comCustosInternos', () => {
 
   it('volta do pacote: valores só da volta atual (pelo id)', () => {
     const ret = { id: 'ret_2', fromDeliveryId: 'del_1', status: 'delivered', startedAt: 'x' };
-    const r = comCustosInternos({ uberReturn: ret }, { uberReturnFees: { ret_1: { feeCents: 999 }, ret_2: { fromShippingCostCents: 1500, feeCents: 800 } } });
+    const r = comCustosInternos(
+      { uberReturn: ret },
+      { uberReturnFees: { ret_1: { feeCents: 999 }, ret_2: { fromShippingCostCents: 1500, feeCents: 800 } } },
+    );
     expect(r.uberReturn).toEqual({ ...ret, fromShippingCostCents: 1500, feeCents: 800 });
     // Volta antiga com valores no pedido e nada no documento: mantém.
     const antiga = { ...ret, feeCents: 700 };
@@ -34,16 +47,19 @@ describe('comCustosInternos', () => {
 describe('ligação do entregador e pagamento por fora', () => {
   it('ligação só aparece para a corrida atual', () => {
     const call = { deliveryId: 'del_1', phone: '+5511999990000', pin: '1234' };
-    expect(comCustosInternos({ uberDirectDeliveryId: 'del_1' }, { courierCall: call }))
-      .toMatchObject({ courierCallPhone: '+5511999990000', courierCallPin: '1234' });
+    expect(comCustosInternos({ uberDirectDeliveryId: 'del_1' }, { courierCall: call })).toMatchObject({
+      courierCallPhone: '+5511999990000',
+      courierCallPin: '1234',
+    });
     const outra = comCustosInternos({ uberDirectDeliveryId: 'del_2' }, { courierCall: call });
     expect(outra.courierCallPhone).toBeUndefined();
     expect(outra.courierCallPin).toBeUndefined();
   });
 
   it('pedido antigo com a ligação no próprio pedido continua com ela', () => {
-    expect(comCustosInternos({ uberDirectDeliveryId: 'del_1', courierCallPhone: '+551100', courierCallPin: '9' }, null))
-      .toMatchObject({ courierCallPhone: '+551100', courierCallPin: '9' });
+    expect(
+      comCustosInternos({ uberDirectDeliveryId: 'del_1', courierCallPhone: '+551100', courierCallPin: '9' }, null),
+    ).toMatchObject({ courierCallPhone: '+551100', courierCallPin: '9' });
   });
 
   it('pagoPorFora: pedido novo (booleano) e antigo (uid no pedido)', () => {

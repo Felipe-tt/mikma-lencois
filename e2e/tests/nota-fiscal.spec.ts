@@ -3,13 +3,18 @@ import { prepare, staffLogin } from './helpers';
 import { createHash, randomBytes } from 'crypto';
 import { db, forgetPasskeys } from './db';
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 test('painel: IBS e CBS do Simples na aba Nota fiscal, conferidos ao salvar', async ({ page }) => {
   await forgetPasskeys('admin@e2e.mikma');
   await staffLogin(page, 'admin@e2e.mikma', 'senha-e2e-123');
   await page.goto('/painel/configuracoes');
-  await page.getByRole('button', { name: /Nota fiscal/ }).first().click();
+  await page
+    .getByRole('button', { name: /Nota fiscal/ })
+    .first()
+    .click();
   await expect(page.getByText('Reforma tributária: IBS e CBS do Simples')).toBeVisible();
   await expect(page.getByLabel('Início na nota')).toHaveValue('2027-03-01');
   await expect(page.getByLabel('Atividade do Simples (cAtivSN)')).toHaveValue('01');
@@ -27,7 +32,10 @@ test('painel: IBS e CBS do Simples na aba Nota fiscal, conferidos ao salvar', as
 
   // Gravou de verdade: volta igual depois de recarregar.
   await page.reload();
-  await page.getByRole('button', { name: /Nota fiscal/ }).first().click();
+  await page
+    .getByRole('button', { name: /Nota fiscal/ })
+    .first()
+    .click();
   await expect(page.getByLabel('Alíquota efetiva da CBS (%)')).toHaveValue('1,2345');
   await expect(page.getByLabel('Alíquota efetiva do IBS (%)')).toHaveValue('0');
 });
@@ -36,7 +44,10 @@ test('painel: e-mail da contabilidade salvo fora das configurações públicas',
   await forgetPasskeys('admin@e2e.mikma');
   await staffLogin(page, 'admin@e2e.mikma', 'senha-e2e-123');
   await page.goto('/painel/configuracoes');
-  await page.getByRole('button', { name: /Nota fiscal/ }).first().click();
+  await page
+    .getByRole('button', { name: /Nota fiscal/ })
+    .first()
+    .click();
   await page.getByLabel('E-mail da contabilidade').fill('Fiscal@Contab-E2E.com.br');
   await page.getByRole('button', { name: 'Salvar e-mail' }).click();
   await expect(page.getByText('E-mail salvo.')).toBeVisible();
@@ -48,10 +59,20 @@ test('painel: e-mail da contabilidade salvo fora das configurações públicas',
 
 test('contabilidade: abre o link do e-mail, digita as alíquotas e salva', async ({ page }) => {
   const token = randomBytes(32).toString('base64url');
-  await db().collection('nfePrivado').doc('contabilidade').set({
-    email: 'fiscal@contab-e2e.com.br', tokenHash: createHash('sha256').update(token).digest('hex'),
-    tokenMonth: '2027-03', tokenExpiresAt: Date.now() + 86_400_000, sends: 1, filledMonth: '',
-  }, { merge: true });
+  await db()
+    .collection('nfePrivado')
+    .doc('contabilidade')
+    .set(
+      {
+        email: 'fiscal@contab-e2e.com.br',
+        tokenHash: createHash('sha256').update(token).digest('hex'),
+        tokenMonth: '2027-03',
+        tokenExpiresAt: Date.now() + 86_400_000,
+        sends: 1,
+        filledMonth: '',
+      },
+      { merge: true },
+    );
 
   // Sem o link: só pede para abrir pelo e-mail.
   await page.goto('/contabilidade');

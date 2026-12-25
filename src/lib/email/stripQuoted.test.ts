@@ -4,7 +4,9 @@ import { stripQuotedHtml } from './stripQuoted';
 describe('histórico citado do e-mail recebido', () => {
   it('tira blockquote, citação do Gmail e do Outlook', () => {
     expect(stripQuotedHtml('<p>Oi</p><blockquote type="cite">antes</blockquote>')).toBe('<p>Oi</p>');
-    expect(stripQuotedHtml('<p>Oi</p><div class="gmail_quote gmail_quote_container">Em ter, X escreveu</div>')).toBe('<p>Oi</p>');
+    expect(stripQuotedHtml('<p>Oi</p><div class="gmail_quote gmail_quote_container">Em ter, X escreveu</div>')).toBe(
+      '<p>Oi</p>',
+    );
     expect(stripQuotedHtml('<p>Oi</p><DIV id="divRplyFwdMsg">De: X</DIV>')).toBe('<p>Oi</p>');
     expect(stripQuotedHtml('<p>Oi</p><div\nid="appendonsend"></div>')).toBe('<p>Oi</p>');
     expect(stripQuotedHtml('<p>Oi</p><hr style="x"><p>De: X</p>')).toBe('<p>Oi</p><p>De: X</p>');

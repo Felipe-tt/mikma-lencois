@@ -12,13 +12,28 @@ let fontCssCache: string | null = null;
 function siteFontCss(): string {
   if (fontCssCache !== null) return fontCssCache;
   const family = getComputedStyle(document.documentElement).getPropertyValue('--font-inter').trim();
-  const names = family.split(',').map(f => f.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean);
+  const names = family
+    .split(',')
+    .map(f => f.trim().replace(/^['"]|['"]$/g, ''))
+    .filter(Boolean);
   const rules: string[] = [];
   for (const sheet of Array.from(document.styleSheets)) {
     let list: CSSRuleList;
-    try { list = sheet.cssRules; } catch { continue; } // folha de outro site
+    try {
+      list = sheet.cssRules;
+    } catch {
+      continue;
+    } // folha de outro site
     for (const rule of Array.from(list)) {
-      if (rule instanceof CSSFontFaceRule && names.includes(rule.style.getPropertyValue('font-family').trim().replace(/^['"]|['"]$/g, ''))) {
+      if (
+        rule instanceof CSSFontFaceRule &&
+        names.includes(
+          rule.style
+            .getPropertyValue('font-family')
+            .trim()
+            .replace(/^['"]|['"]$/g, ''),
+        )
+      ) {
         rules.push(rule.cssText);
       }
     }
@@ -58,7 +73,10 @@ export function EmailHtmlFrame({ html, onResize }: { html: string; onResize?: ()
       measure();
       inner?.disconnect();
       const el = content();
-      if (el) { inner = new ResizeObserver(measure); inner.observe(el, { box: 'border-box' }); }
+      if (el) {
+        inner = new ResizeObserver(measure);
+        inner.observe(el, { box: 'border-box' });
+      }
     };
     frame.addEventListener('load', onLoad);
     if (content()) onLoad();
@@ -75,7 +93,9 @@ export function EmailHtmlFrame({ html, onResize }: { html: string; onResize?: ()
     };
   }, [doc]);
 
-  useEffect(() => { if (height) onResize?.(); }, [height, onResize]);
+  useEffect(() => {
+    if (height) onResize?.();
+  }, [height, onResize]);
 
   return (
     <iframe

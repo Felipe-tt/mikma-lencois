@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { prepare } from './helpers';
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 test('visitante navega pela loja sem erros', async ({ page }) => {
   const errors: string[] = [];
@@ -33,7 +35,12 @@ test('rodapé mostra a nota do Google Maps com link para o Google', async ({ pag
 });
 
 test('páginas de máquina respondem (feed, llms.txt, catálogo, security.txt)', async ({ request }) => {
-  for (const [path, type] of [['/feed/google.xml', 'xml'], ['/llms.txt', 'text/plain'], ['/catalogo.json', 'json'], ['/.well-known/security.txt', 'text/plain']]) {
+  for (const [path, type] of [
+    ['/feed/google.xml', 'xml'],
+    ['/llms.txt', 'text/plain'],
+    ['/catalogo.json', 'json'],
+    ['/.well-known/security.txt', 'text/plain'],
+  ]) {
     const res = await request.get(path);
     expect(res.status(), path).toBe(200);
     expect(res.headers()['content-type'], path).toContain(type);
@@ -54,7 +61,10 @@ test('busca aceita erro de digitação e medida', async ({ page }) => {
 
 test('filtro de tamanho mostra só aquele tamanho', async ({ page }) => {
   await page.goto('/produtos');
-  await page.getByRole('navigation', { name: 'Tamanho' }).getByRole('link', { name: /^Casal/ }).click();
+  await page
+    .getByRole('navigation', { name: 'Tamanho' })
+    .getByRole('link', { name: /^Casal/ })
+    .click();
   await expect(page).toHaveURL(/tamanho=casal/);
   await expect(page.getByText('Lençol Casal Malha Branco').filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText('Lençol Queen Malha Areia')).toHaveCount(0);

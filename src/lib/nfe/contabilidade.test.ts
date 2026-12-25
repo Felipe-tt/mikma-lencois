@@ -4,7 +4,8 @@ vi.mock('@/lib/firebase/admin', () => ({ adminDb: {}, adminAuth: {} }));
 vi.mock('@/lib/email', () => ({ sendEmail: async () => ({}) }));
 vi.mock('@/lib/adminEmails', () => ({ adminEmails: async () => [] }));
 
-const { brMonth, contabilAction, hashToken, monthLabel, newLink, normalizeRate, tokenValid } = await import('./contabilidade');
+const { brMonth, contabilAction, hashToken, monthLabel, newLink, normalizeRate, tokenValid } =
+  await import('./contabilidade');
 
 // Meio-dia em Brasília (15h UTC) do dia pedido.
 const br = (iso: string) => Date.parse(`${iso}T15:00:00Z`);
@@ -44,7 +45,13 @@ describe('alíquotas pela contabilidade: quando o site manda o e-mail', () => {
   });
 
   it('mês novo: manda de novo, mesmo com o anterior respondido', () => {
-    expect(contabilAction({ email, tokenMonth: '2027-03', sends: 1, filledMonth: '2027-03', lastSentAt: br('2027-03-01') }, config, br('2027-04-01'))).toBe('enviar');
+    expect(
+      contabilAction(
+        { email, tokenMonth: '2027-03', sends: 1, filledMonth: '2027-03', lastSentAt: br('2027-03-01') },
+        config,
+        br('2027-04-01'),
+      ),
+    ).toBe('enviar');
   });
 });
 

@@ -20,11 +20,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (!isDocId(orderId)) return invalidDocId();
   const ip = getClientIp(req);
   const ipKey = `guest-access:ip:${ip}`;
-  if (!await rateLimit(ipKey, 5, HOUR)) return tooManyRequests(rateLimitRetryAfter(ipKey));
+  if (!(await rateLimit(ipKey, 5, HOUR))) return tooManyRequests(rateLimitRetryAfter(ipKey));
   const done = NextResponse.json({ ok: true });
   if (!/^ord_[a-f0-9]{16}$/.test(orderId)) return done;
   // Um link por vez para o mesmo pedido: ninguém enche a caixa de alguém.
-  if (!await rateLimit(`guest-access:order:${orderId}`, 3, HOUR)) return done;
+  if (!(await rateLimit(`guest-access:order:${orderId}`, 3, HOUR))) return done;
 
   const uid = (await adminDb.collection('orders').doc(orderId).get()).get('userId');
   if (typeof uid !== 'string' || !uid) return done;
@@ -35,7 +35,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (typeof email !== 'string' || !email.includes('@')) return done;
 
   const payload = buildGuestAccess(orderId, `${BASE_URL}/pedidos/${orderId}?acesso=${guestAccessToken(orderId, uid)}`);
-  await sendEmail({ to: email, subject: payload.subject, text: payload.text, html: payload.html, from: 'noreply', replyTo: CONTACT_EMAIL })
-    .catch(err => console.error('[guest-access] e-mail do link falhou:', err));
+  await sendEmail({
+    to: email,
+    subject: payload.subject,
+    text: payload.text,
+    html: payload.html,
+    from: 'noreply',
+    replyTo: CONTACT_EMAIL,
+  }).catch(err => console.error('[guest-access] e-mail do link falhou:', err));
   return done;
 }

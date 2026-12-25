@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   // O carrinho mostra o frete antes do checkout (CartShipping) e cota de novo
   // quando a quantidade muda: limite próprio, para não gastar o do checkout.
   const bucket = req.nextUrl.searchParams.get('from') === 'carrinho' ? 'shipping-cart' : 'shipping';
-  if (!await rateLimit(`${bucket}:ip:${ip}`, 30, 60 * 60 * 1000)) {
+  if (!(await rateLimit(`${bucket}:ip:${ip}`, 30, 60 * 60 * 1000))) {
     return tooManyRequests(rateLimitRetryAfter(`${bucket}:ip:${ip}`));
   }
 
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     }
     const uid = decoded.uid;
 
-    if (!await rateLimit(`${bucket}:uid:${uid}`, 20, 60 * 60 * 1000)) {
+    if (!(await rateLimit(`${bucket}:uid:${uid}`, 20, 60 * 60 * 1000))) {
       return tooManyRequests(rateLimitRetryAfter(`${bucket}:uid:${uid}`));
     }
 
@@ -43,10 +43,7 @@ export async function POST(req: NextRequest) {
 
     // Configurações lidas agora, como no pagamento: a cotação mostrada no
     // checkout é a mesma que será cobrada (o cache de 1 min é por instância).
-    const [{ settings }, cartSnap] = await Promise.all([
-      getSettingsNow(),
-      adminDb.collection('carts').doc(uid).get(),
-    ]);
+    const [{ settings }, cartSnap] = await Promise.all([getSettingsNow(), adminDb.collection('carts').doc(uid).get()]);
 
     if (!cartSnap.exists || !cartSnap.data()?.items?.length) {
       return NextResponse.json({ error: 'Carrinho vazio' }, { status: 400 });
@@ -66,7 +63,10 @@ export async function POST(req: NextRequest) {
     }
 
     const productValueCents = cartItems.reduce((s, i) => s + (priceMap[i.productId] ?? 0) * i.quantity, 0);
-    const totalWeightKg = cartItems.reduce((s, i) => s + (weightMap[i.productId] ?? unitWeightKg(undefined, settings.defaultItemWeightKg)) * i.quantity, 0);
+    const totalWeightKg = cartItems.reduce(
+      (s, i) => s + (weightMap[i.productId] ?? unitWeightKg(undefined, settings.defaultItemWeightKg)) * i.quantity,
+      0,
+    );
 
     // Frete grátis conta os produtos menos o cupom do carrinho, igual ao
     // pagamento (senão a cotação mostrava grátis e o checkout cobrava).
@@ -74,7 +74,14 @@ export async function POST(req: NextRequest) {
       getShippingLedgerBalanceCents(),
       cartCouponDiscountCents(cartSnap.data()!.couponCode as string | undefined, productValueCents, uid),
     ]);
-    const result = await computeShippingOptions(destCep, settings, productValueCents, totalWeightKg, ledgerBalanceCents, productValueCents - couponCents);
+    const result = await computeShippingOptions(
+      destCep,
+      settings,
+      productValueCents,
+      totalWeightKg,
+      ledgerBalanceCents,
+      productValueCents - couponCents,
+    );
 
     return NextResponse.json({
       // realPriceCents é informação interna (custo real de despacho) -

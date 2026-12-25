@@ -19,8 +19,12 @@ vi.mock('@/lib/firebase/admin', () => {
   const docRef = (id: string) => ({
     id,
     get: async () => ({ exists: !!state.docs[id], data: () => state.docs[id], ref: docRef(id) }),
-    set: async (data: Record<string, unknown>) => { state.docs[id] = { ...state.docs[id], ...data }; },
-    delete: async () => { delete state.docs[id]; },
+    set: async (data: Record<string, unknown>) => {
+      state.docs[id] = { ...state.docs[id], ...data };
+    },
+    delete: async () => {
+      delete state.docs[id];
+    },
   });
   return {
     adminDb: {
@@ -28,19 +32,28 @@ vi.mock('@/lib/firebase/admin', () => {
         doc: docRef,
         where: (_f: string, _op: string, uid: string) => ({
           get: async () => ({
-            docs: Object.entries(state.docs).filter(([, d]) => d.uid === uid).map(([id, d]) => ({ id, data: () => d })),
+            docs: Object.entries(state.docs)
+              .filter(([, d]) => d.uid === uid)
+              .map(([id, d]) => ({ id, data: () => d })),
           }),
         }),
       }),
-      runTransaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn({
-        get: (ref: ReturnType<typeof docRef>) => ref.get(),
-        set: (ref: ReturnType<typeof docRef>, data: Record<string, unknown>) => { void ref.set(data); },
-      }),
+      runTransaction: async <T>(fn: (tx: unknown) => Promise<T>) =>
+        fn({
+          get: (ref: ReturnType<typeof docRef>) => ref.get(),
+          set: (ref: ReturnType<typeof docRef>, data: Record<string, unknown>) => {
+            void ref.set(data);
+          },
+        }),
       batch: () => {
         const ids: string[] = [];
         return {
-          delete: (ref: { id: string }) => { ids.push(ref.id); },
-          commit: async () => { for (const id of ids) delete state.docs[id]; },
+          delete: (ref: { id: string }) => {
+            ids.push(ref.id);
+          },
+          commit: async () => {
+            for (const id of ids) delete state.docs[id];
+          },
         };
       },
     },
@@ -50,20 +63,29 @@ vi.mock('@/lib/firebase/admin', () => {
 const { POST, DELETE } = await import('./route');
 const TOKEN_CEL = 'token-do-celular-xxxxxxxxxxxx';
 const TOKEN_PC = 'token-do-computador-xxxxxxxx';
-const register = (token: string, device?: string) => POST(new NextRequest('https://x/api/painel/push-token', {
-  method: 'POST',
-  body: JSON.stringify({ token }),
-  headers: { 'content-type': 'application/json', ...(device ? { cookie: `mikma_dev=${device}` } : {}) },
-}));
+const register = (token: string, device?: string) =>
+  POST(
+    new NextRequest('https://x/api/painel/push-token', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+      headers: { 'content-type': 'application/json', ...(device ? { cookie: `mikma_dev=${device}` } : {}) },
+    }),
+  );
 
-const unregister = (token: string) => DELETE(new NextRequest('https://x/api/painel/push-token', {
-  method: 'DELETE',
-  body: JSON.stringify({ token }),
-  headers: { 'content-type': 'application/json' },
-}));
+const unregister = (token: string) =>
+  DELETE(
+    new NextRequest('https://x/api/painel/push-token', {
+      method: 'DELETE',
+      body: JSON.stringify({ token }),
+      headers: { 'content-type': 'application/json' },
+    }),
+  );
 
 describe('POST /api/painel/push-token', () => {
-  beforeEach(() => { state.docs = {}; state.uid = 'u1'; });
+  beforeEach(() => {
+    state.docs = {};
+    state.uid = 'u1';
+  });
 
   it('recusa token com "/" ou grande demais', async () => {
     expect((await register('aaaaaaaaaa/subcolecao/doc')).status).toBe(400);

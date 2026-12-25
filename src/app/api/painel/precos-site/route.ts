@@ -11,7 +11,13 @@ import { repriceSite } from '@/lib/repriceSite';
 export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });
   if (!auth.ok) return auth.response;
-  const limited = await limitPerMinute(req, 'precos-site', auth.decoded.uid, 5, 'Muitas tentativas. Aguarde um minuto.');
+  const limited = await limitPerMinute(
+    req,
+    'precos-site',
+    auth.decoded.uid,
+    5,
+    'Muitas tentativas. Aguarde um minuto.',
+  );
   if (limited) return limited;
   const out = await repriceSite();
   return NextResponse.json({ ok: true, ...out });

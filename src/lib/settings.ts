@@ -84,7 +84,9 @@ export async function getStoreSettings(): Promise<StoreSettings> {
       getShippingLedgerBalanceCents(),
     ]);
     cacheLife({ stale: 60, revalidate: 60, expire: 86_400 });
-    return serialize<StoreSettings>(withPublicOffer(withStoreDefaults(snap.exists ? snap.data() : undefined), ledgerBalanceCents));
+    return serialize<StoreSettings>(
+      withPublicOffer(withStoreDefaults(snap.exists ? snap.data() : undefined), ledgerBalanceCents),
+    );
   } catch {
     cacheLife({ stale: 30, revalidate: 60, expire: 300 });
     return STORE_DEFAULTS;

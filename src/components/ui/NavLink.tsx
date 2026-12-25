@@ -21,7 +21,7 @@ export function NavLink({ children, onClick, ...props }: NavLinkProps) {
 
   function handleClick(e: React.MouseEvent<HTMLAnchorElement>) {
     // Only trigger if navigating to a different page
-    const href = typeof props.href === 'string' ? props.href : props.href?.pathname ?? '';
+    const href = typeof props.href === 'string' ? props.href : (props.href?.pathname ?? '');
     const targetPath = href.split('?')[0];
     if (targetPath !== window.location.pathname) {
       startNavigation();

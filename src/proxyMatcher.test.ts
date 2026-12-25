@@ -10,7 +10,14 @@ const passa = (path: string) => regexps.some(r => r.test(path));
 
 describe('matcher do proxy', () => {
   it('páginas com extensão no fim passam pelo proxy (CSP, X-Frame-Options, manutenção)', () => {
-    for (const p of ['/painel/pedidos/abc.png', '/painel/produtos/x.txt', '/pedidos/abc.svg', '/produtos/lencol.jpg', '/montar/tok.xml', '/conta/x.ico']) {
+    for (const p of [
+      '/painel/pedidos/abc.png',
+      '/painel/produtos/x.txt',
+      '/pedidos/abc.svg',
+      '/produtos/lencol.jpg',
+      '/montar/tok.xml',
+      '/conta/x.ico',
+    ]) {
       expect(passa(p), p).toBe(true);
     }
   });
@@ -22,9 +29,23 @@ describe('matcher do proxy', () => {
   });
 
   it('arquivos estáticos de verdade continuam fora', () => {
-    for (const p of ['/logo.png', '/og-mikma.jpg', '/hero-mikma.jpg', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/llms.txt',
-      '/security.txt', '/.well-known/security.txt', '/natal/mikma-natal.jpg', '/pagamento/visa.svg', '/brand/logo-bimi.svg',
-      '/feed/google.xml', '/_next/static/chunks/a.js', '/_next/image']) {
+    for (const p of [
+      '/logo.png',
+      '/og-mikma.jpg',
+      '/hero-mikma.jpg',
+      '/favicon.ico',
+      '/robots.txt',
+      '/sitemap.xml',
+      '/llms.txt',
+      '/security.txt',
+      '/.well-known/security.txt',
+      '/natal/mikma-natal.jpg',
+      '/pagamento/visa.svg',
+      '/brand/logo-bimi.svg',
+      '/feed/google.xml',
+      '/_next/static/chunks/a.js',
+      '/_next/image',
+    ]) {
       expect(passa(p), p).toBe(false);
     }
   });

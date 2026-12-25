@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { municipioDoCep } from './ibge';
 
-const resposta = (status: number, body: unknown) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
+const resposta = (status: number, body: unknown) =>
+  new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
 const fetchCom = (...respostas: (Response | Error)[]) => {
   const fn = vi.fn(async () => {
     const r = respostas.shift();
@@ -12,7 +13,9 @@ const fetchCom = (...respostas: (Response | Error)[]) => {
   return fn;
 };
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('município pelo CEP (ViaCEP)', () => {
   it('rede, tempo esgotado, 5xx, limite ou página de erro: falha passageira', async () => {
@@ -27,7 +30,11 @@ describe('município pelo CEP (ViaCEP)', () => {
   });
 
   it('CEP inexistente, mal formado ou de outra UF: definitivo', async () => {
-    const fn = fetchCom(resposta(200, { erro: 'true' }), resposta(400, 'bad'), resposta(200, { ibge: '3304557', uf: 'RJ' }));
+    const fn = fetchCom(
+      resposta(200, { erro: 'true' }),
+      resposta(400, 'bad'),
+      resposta(200, { ibge: '3304557', uf: 'RJ' }),
+    );
     expect(await municipioDoCep('99999-999', 'SP')).toEqual({ falha: 'invalido' });
     expect(await municipioDoCep('01001-002', 'SP')).toEqual({ falha: 'invalido' });
     expect(await municipioDoCep('20010-000', 'SP')).toEqual({ falha: 'invalido' });

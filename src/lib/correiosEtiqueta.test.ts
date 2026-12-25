@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
-vi.mock('@/lib/settings', () => ({ getSettings: vi.fn(async () => ({ nfeEnvironment: 'homologacao', defaultItemWeightKg: 1 })) }));
+vi.mock('@/lib/settings', () => ({
+  getSettings: vi.fn(async () => ({ nfeEnvironment: 'homologacao', defaultItemWeightKg: 1 })),
+}));
 
 const createPrePostagem = vi.fn();
 const cancelPrePostagem = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/correiosPrepostagem', async (orig) => ({
+vi.mock('@/lib/correiosPrepostagem', async orig => ({
   ...(await orig<typeof import('@/lib/correiosPrepostagem')>()),
   createPrePostagem: (...a: unknown[]) => createPrePostagem(...a),
   cancelPrePostagem: (...a: unknown[]) => cancelPrePostagem(...a),

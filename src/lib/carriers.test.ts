@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { carrierName, carrierNameVendor, trackingUrl, isCorreios, normalizeTrackingCode, isCorreiosTrackingCode } from './carriers';
+import {
+  carrierName,
+  carrierNameVendor,
+  trackingUrl,
+  isCorreios,
+  normalizeTrackingCode,
+  isCorreiosTrackingCode,
+} from './carriers';
 
 describe('carrierName', () => {
   it('retorna nome amigável pro cliente', () => {
@@ -22,8 +29,9 @@ describe('carrierNameVendor', () => {
 
 describe('trackingUrl', () => {
   it('monta a URL dos Correios a partir do código', () => {
-    expect(trackingUrl('correios_sedex', 'AA123456789BR'))
-      .toBe('https://rastreamento.correios.com.br/app/index.php?objetos=AA123456789BR');
+    expect(trackingUrl('correios_sedex', 'AA123456789BR')).toBe(
+      'https://rastreamento.correios.com.br/app/index.php?objetos=AA123456789BR',
+    );
   });
 
   it('Uber Direct: repassa a URL recebida se já for uma URL', () => {

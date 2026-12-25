@@ -21,7 +21,11 @@ export async function POST(req: NextRequest) {
   if (!email || firebase?.sign_in_provider === 'anonymous') {
     return NextResponse.json({ error: 'Entre com sua conta para criar uma passkey.' }, { status: 403 });
   }
-  if (!await rateLimit(`passkey-register:${uid}`, 10, 10 * 60_000)) return tooManyRequests(rateLimitRetryAfter(`passkey-register:${uid}`), 'Muitas tentativas. Aguarde alguns minutos.');
+  if (!(await rateLimit(`passkey-register:${uid}`, 10, 10 * 60_000)))
+    return tooManyRequests(
+      rateLimitRetryAfter(`passkey-register:${uid}`),
+      'Muitas tentativas. Aguarde alguns minutos.',
+    );
   // Entrar com passkey vale como login confiável. Sem esta trava, quem tem só
   // a senha entrava direto no Firebase (pulando a checagem do site),
   // cadastrava a própria passkey e, entrando por ela, abria CPF, endereço,
@@ -29,25 +33,45 @@ export async function POST(req: NextRequest) {
   const untrusted = await requireTrustedLogin(adminDb, auth.decoded);
   if (untrusted) return untrusted;
 
-  const body = await readJson(req, 65_536).catch(() => null) as { step?: string; challengeId?: unknown; response?: unknown } | null;
+  const body = (await readJson(req, 65_536).catch(() => null)) as {
+    step?: string;
+    challengeId?: unknown;
+    response?: unknown;
+  } | null;
   try {
     // Equipe que já tem passkey só cria outra entrando com uma delas (ou
     // com o app autenticador): quem tiver só a senha não cadastra a própria
     // passkey e ganha a segunda etapa. A primeira passkey é livre, é ela que
     // a tela obrigatória do painel pede (ver PainelGuard).
     const role = (auth.decoded as { role?: string }).role;
-    if ((role === 'seller' || role === 'admin') && !hasSecondFactor(auth.decoded)
-      && (await listPasskeys(uid)).length > 0) {
-      return NextResponse.json({ error: 'Entre com a passkey que você já tem para criar outra.', code: 'mfa_required' }, { status: 403 });
+    if (
+      (role === 'seller' || role === 'admin') &&
+      !hasSecondFactor(auth.decoded) &&
+      (await listPasskeys(uid)).length > 0
+    ) {
+      return NextResponse.json(
+        { error: 'Entre com a passkey que você já tem para criar outra.', code: 'mfa_required' },
+        { status: 403 },
+      );
     }
     if (body?.step === 'options') {
-      return NextResponse.json(await registrationOptions({ uid, email, name: typeof name === 'string' ? name : undefined }));
+      return NextResponse.json(
+        await registrationOptions({ uid, email, name: typeof name === 'string' ? name : undefined }),
+      );
     }
     if (body?.step === 'verify' && body.response && typeof body.response === 'object') {
-      const passkey = await registerPasskey(uid, body.challengeId, body.response as Parameters<typeof registerPasskey>[2], req.headers.get('user-agent'));
+      const passkey = await registerPasskey(
+        uid,
+        body.challengeId,
+        body.response as Parameters<typeof registerPasskey>[2],
+        req.headers.get('user-agent'),
+      );
       // Aviso por e-mail: o alerta não pode impedir a passkey de ser criada.
       await notifyPasskeyAdded({
-        uid, email, role, claims: auth.decoded as MfaClaims,
+        uid,
+        email,
+        role,
+        claims: auth.decoded as MfaClaims,
         ip: getClientIp(req),
         userAgent: req.headers.get('user-agent'),
         place: requestPlace(req.headers),

@@ -19,13 +19,23 @@ vi.mock('@/lib/firebase/admin', () => ({
     collection: () => ({
       doc: () => ({
         get: async () => ({ exists: !!state.draft, data: () => state.draft }),
-        update: async (v: Record<string, unknown>) => { state.draft = { ...state.draft, ...v }; },
-        delete: async () => { state.removedDoc = true; },
+        update: async (v: Record<string, unknown>) => {
+          state.draft = { ...state.draft, ...v };
+        },
+        delete: async () => {
+          state.removedDoc = true;
+        },
       }),
     }),
   },
   adminStorage: {
-    bucket: () => ({ file: (p: string) => ({ delete: async () => { state.deleted.push(p); } }) }),
+    bucket: () => ({
+      file: (p: string) => ({
+        delete: async () => {
+          state.deleted.push(p);
+        },
+      }),
+    }),
   },
 }));
 
@@ -40,10 +50,11 @@ const img = (path: string) => ({
   path,
 });
 const params = { params: Promise.resolve({ id: 'd1' }) };
-const req = (method: string, body?: unknown) => new NextRequest('https://x/api/painel/catalog-drafts/d1', {
-  method,
-  ...(body ? { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } } : {}),
-});
+const req = (method: string, body?: unknown) =>
+  new NextRequest('https://x/api/painel/catalog-drafts/d1', {
+    method,
+    ...(body ? { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } } : {}),
+  });
 
 describe('rascunho do catálogo: arquivos no Storage', () => {
   beforeEach(() => {

@@ -74,7 +74,10 @@ function ConfirmContent() {
           <AuthStatusIcon tone="error" />
           <h1 className="font-display mb-2 text-2xl font-normal text-ink">Não foi possível confirmar</h1>
           <p className="mb-6 text-sm text-mid">{error}</p>
-          <Link href="/cadastro" className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold">
+          <Link
+            href="/cadastro"
+            className="btn-primary inline-flex h-12 items-center justify-center px-8 text-[13px] font-semibold"
+          >
             Tentar de novo
           </Link>
         </div>

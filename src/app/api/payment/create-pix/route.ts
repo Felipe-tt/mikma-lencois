@@ -24,9 +24,14 @@ import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/aba
 import { providerErrorBody } from '@/lib/sentryPrivacy';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
-import { quoteOrder, recentPendingOrder, deliveryFields, custosDoFrete, pendingLimitResponse, reserveStockAndCreateOrder } from '@/lib/orders/placeOrder';
-
-
+import {
+  quoteOrder,
+  recentPendingOrder,
+  deliveryFields,
+  custosDoFrete,
+  pendingLimitResponse,
+  reserveStockAndCreateOrder,
+} from '@/lib/orders/placeOrder';
 
 // Ambiente da AbacatePay é decidido por qual API key é usada (chave de Dev
 // Mode vs produção), não por outra base URL. settings.abacatePaySandboxMode
@@ -76,8 +81,15 @@ export async function POST(req: NextRequest) {
       const recent = await recentPendingOrder(uid, 'pix');
       const existing = recent?.data;
       if (
-        recent && existing &&
-        isSameOrderRequest(existing, { items: verifiedItems, address, carrier: matchedShipping.carrier, couponCode, totalCents: amountCents }) &&
+        recent &&
+        existing &&
+        isSameOrderRequest(existing, {
+          items: verifiedItems,
+          address,
+          carrier: matchedShipping.carrier,
+          couponCode,
+          totalCents: amountCents,
+        }) &&
         existing.payment?.pixQrCode
       ) {
         return NextResponse.json({
@@ -101,31 +113,39 @@ export async function POST(req: NextRequest) {
     const orderId = `ord_${randomBytes(8).toString('hex')}`;
     const orderRef = adminDb.collection('orders').doc(orderId);
     const now = new Date().toISOString();
-    const reserveError = await reserveStockAndCreateOrder({ uid, cart, coupon, orderRef, custos: custosDoFrete(shippingChoice), maxReservedUnits: maxReservedUnits(settings.maxReservedUnitsPerCustomer), order: {
-      userId: uid,
-      customerName,
-      customerEmail,
-      items: verifiedItems,
-      address,
-      status: 'pending_payment',
-      productsCents,
-      shippingCents,
-      discountCents: pixDiscountCents + couponDiscountCents,
-      pixDiscountCents,
-      couponDiscountCents,
-      ...(couponCode ? { couponCode } : {}),
-      totalCents: amountCents,
-      clientIp: ip,
-      addressKey: normalizeAddressKey(address),
-      payment: { method: 'pix', abacateSandbox },
-      ...deliveryFields(shippingChoice),
-      timeline: [
-        { status: 'created', at: now, note: 'Pedido criado' },
-        { status: 'payment_initiated', at: now, note: 'PIX gerado' },
-      ],
-      createdAt: now,
-      updatedAt: now,
-    } });
+    const reserveError = await reserveStockAndCreateOrder({
+      uid,
+      cart,
+      coupon,
+      orderRef,
+      custos: custosDoFrete(shippingChoice),
+      maxReservedUnits: maxReservedUnits(settings.maxReservedUnitsPerCustomer),
+      order: {
+        userId: uid,
+        customerName,
+        customerEmail,
+        items: verifiedItems,
+        address,
+        status: 'pending_payment',
+        productsCents,
+        shippingCents,
+        discountCents: pixDiscountCents + couponDiscountCents,
+        pixDiscountCents,
+        couponDiscountCents,
+        ...(couponCode ? { couponCode } : {}),
+        totalCents: amountCents,
+        clientIp: ip,
+        addressKey: normalizeAddressKey(address),
+        payment: { method: 'pix', abacateSandbox },
+        ...deliveryFields(shippingChoice),
+        timeline: [
+          { status: 'created', at: now, note: 'Pedido criado' },
+          { status: 'payment_initiated', at: now, note: 'PIX gerado' },
+        ],
+        createdAt: now,
+        updatedAt: now,
+      },
+    });
     if (reserveError) return reserveError;
 
     // Avisa o vendor que alguém iniciou um pagamento PIX (ainda não confirmado).
@@ -162,7 +182,7 @@ export async function POST(req: NextRequest) {
         // Sanitiza pra nunca mandar caractere fora do que a AbacatePay aceita
         // (bug real: "·" travava o PIX; nomes com acento tem o mesmo risco).
         description: sanitizePixDescription(
-          `Pedido #${orderId.slice(-8).toUpperCase()} - frete ${carrierName(matchedShipping.carrier)}${abacateSandbox ? ' - TESTE' : ''}`
+          `Pedido #${orderId.slice(-8).toUpperCase()} - frete ${carrierName(matchedShipping.carrier)}${abacateSandbox ? ' - TESTE' : ''}`,
         ),
         expiresIn: 900,
         externalId: orderId,
@@ -173,15 +193,17 @@ export async function POST(req: NextRequest) {
     // Timeout e uma nova tentativa em falha de rede/5xx: com o mesmo externalId
     // a AbacatePay devolve o PIX pendente já criado em vez de outro (docs v2),
     // então repetir não gera cobrança dupla.
-    const pixRes = await createPixWithRetry(() => fetch(`${ABACATEPAY_BASE}/transparents/create`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${ABACATEPAY_KEY}`,
-      },
-      body: JSON.stringify(pixPayload),
-      signal: AbortSignal.timeout(20_000),
-    }));
+    const pixRes = await createPixWithRetry(() =>
+      fetch(`${ABACATEPAY_BASE}/transparents/create`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${ABACATEPAY_KEY}`,
+        },
+        body: JSON.stringify(pixPayload),
+        signal: AbortSignal.timeout(20_000),
+      }),
+    );
 
     const pixText = await pixRes.text();
     // Só o status: o corpo traz o código PIX e dados do cliente, que não
@@ -202,7 +224,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Não foi possível iniciar o pagamento. Tente de novo.' }, { status: 502 });
     }
 
-    const pix = parseAbacateData<{ id?: string; brCode?: string; brCodeBase64?: string; expiresAt?: string; platformFee?: number }>(pixText);
+    const pix = parseAbacateData<{
+      id?: string;
+      brCode?: string;
+      brCodeBase64?: string;
+      expiresAt?: string;
+      platformFee?: number;
+    }>(pixText);
     if (!pix?.id || !pix.brCode) {
       Sentry.captureMessage('AbacatePay respondeu PIX sem o código', {
         level: 'error',
@@ -230,11 +258,22 @@ export async function POST(req: NextRequest) {
     // E-mail que ninguém confirmou (conta criada direto no Firebase) não
     // recebe: a loja não manda e-mail em nome dela para qualquer endereço.
     // O PIX aparece na tela do mesmo jeito.
-    const pendingEmailTo = isUnverifiedAccount(decoded) ? undefined : (userData.email as string | undefined) || decoded.email;
+    const pendingEmailTo = isUnverifiedAccount(decoded)
+      ? undefined
+      : (userData.email as string | undefined) || decoded.email;
     if (emailEnabled() && pendingEmailTo && pix.brCode) {
       const firstName = String(userData.name ?? userData.displayName ?? '').split(' ')[0] || 'cliente';
       const payload = buildPixPending(
-        { id: orderId, items: verifiedItems, totalCents: amountCents, productsCents, shippingCents, pixDiscountCents, couponDiscountCents, couponCode: couponCode ?? undefined },
+        {
+          id: orderId,
+          items: verifiedItems,
+          totalCents: amountCents,
+          productsCents,
+          shippingCents,
+          pixDiscountCents,
+          couponDiscountCents,
+          couponCode: couponCode ?? undefined,
+        },
         firstName,
         { copyPaste: pix.brCode, expiresAt: pix.expiresAt, qrCode: pix.brCodeBase64 },
         guestOrderLink(orderId, uid, userData),

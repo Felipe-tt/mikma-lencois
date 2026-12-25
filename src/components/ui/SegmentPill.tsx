@@ -10,17 +10,34 @@ import { cn } from '@/lib/utils/cn';
  * O pai precisa de `relative`; `inset` é o padding dele e `gap` o espaço
  * entre as opções (em px). Os botões ficam com `relative` por cima.
  */
-export function SegmentPill({ index, count, inset, gap = 0, className }: {
-  index: number; count: number; inset: number; gap?: number; className?: string;
+export function SegmentPill({
+  index,
+  count,
+  inset,
+  gap = 0,
+  className,
+}: {
+  index: number;
+  count: number;
+  inset: number;
+  gap?: number;
+  className?: string;
 }) {
   if (index < 0) return null;
   return (
-    <span aria-hidden="true"
-      className={cn('pointer-events-none absolute transition-[translate] duration-250 ease-(--ease-enter) motion-reduce:transition-none', className)}
+    <span
+      aria-hidden="true"
+      className={cn(
+        'pointer-events-none absolute transition-[translate] duration-250 ease-(--ease-enter) motion-reduce:transition-none',
+        className,
+      )}
       style={{
-        top: inset, bottom: inset, left: inset,
+        top: inset,
+        bottom: inset,
+        left: inset,
         width: `calc((100% - ${inset * 2 + (count - 1) * gap}px) / ${count})`,
         translate: `calc(${index} * (100% + ${gap}px)) 0`,
-      }} />
+      }}
+    />
   );
 }

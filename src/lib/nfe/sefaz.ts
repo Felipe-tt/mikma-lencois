@@ -11,7 +11,10 @@ import { gerarDanfe, type DanfeOpcoes } from './danfe';
  * service.ts decidir sem adivinhar.
  */
 
-export interface SefazCert { pfx: Buffer; password: string }
+export interface SefazCert {
+  pfx: Buffer;
+  password: string;
+}
 
 type AuthorizeResult =
   | { kind: 'autorizada'; nProt: string; dhRecbto?: string; xml?: string; proc: unknown }
@@ -41,7 +44,10 @@ export function rejeicaoPassageira(cStat: string, motivo: string): boolean {
   return PASSAGEIRA.has(cStat) || /servi[çc]o paralisado|erro n[ãa]o catalogado|consumo indevido/i.test(motivo);
 }
 const rejeitada = (cStat: string, motivo: string): AuthorizeResult => ({
-  kind: 'rejeitada', cStat, motivo, ...(rejeicaoPassageira(cStat, motivo) ? { passageira: true } : {}),
+  kind: 'rejeitada',
+  cStat,
+  motivo,
+  ...(rejeicaoPassageira(cStat, motivo) ? { passageira: true } : {}),
 });
 
 type Wizard = {
@@ -52,7 +58,13 @@ type Wizard = {
   NFE_Inutilizacao(data: unknown): Promise<unknown>;
 };
 
-async function withWizard<T>(env: NfeEnvironment, cert: SefazCert, uf: string, cnpj: string, fn: (w: Wizard, dir: string) => Promise<T>): Promise<T> {
+async function withWizard<T>(
+  env: NfeEnvironment,
+  cert: SefazCert,
+  uf: string,
+  cnpj: string,
+  fn: (w: Wizard, dir: string) => Promise<T>,
+): Promise<T> {
   const dir = await mkdtemp(path.join(tmpdir(), 'nfe-'));
   try {
     const mod = await import('nfewizard-io');
@@ -89,7 +101,7 @@ async function withWizard<T>(env: NfeEnvironment, cert: SefazCert, uf: string, c
   }
 }
 
-const first = <T,>(v: T | T[] | undefined): T | undefined => (Array.isArray(v) ? v[0] : v);
+const first = <T>(v: T | T[] | undefined): T | undefined => (Array.isArray(v) ? v[0] : v);
 const text = (v: unknown) => (v == null ? undefined : String(first(v as unknown[]) ?? ''));
 
 /**
@@ -101,8 +113,9 @@ const text = (v: unknown) => (v == null ? undefined : String(first(v as unknown[
 function isNetworkError(err: unknown): boolean {
   const e = err as { isAxiosError?: boolean; code?: string; message?: string };
   if (e?.isAxiosError) return true;
-  return /ECONNRESET|ECONNREFUSED|ETIMEDOUT|ECONNABORTED|ENOTFOUND|EAI_AGAIN|EPROTO|CERT_|certificate|socket hang up|timeout of \d+ms exceeded|Network Error|Request failed with status code|status code \d{3}/i
-    .test(String(e?.code ?? '') + ' ' + String(e?.message ?? ''));
+  return /ECONNRESET|ECONNREFUSED|ETIMEDOUT|ECONNABORTED|ENOTFOUND|EAI_AGAIN|EPROTO|CERT_|certificate|socket hang up|timeout of \d+ms exceeded|Network Error|Request failed with status code|status code \d{3}/i.test(
+    String(e?.code ?? '') + ' ' + String(e?.message ?? ''),
+  );
 }
 
 /**
@@ -112,14 +125,16 @@ function isNetworkError(err: unknown): boolean {
  */
 async function silenceLibLogs() {
   try {
-    const shared = await import('@nfewizard/shared') as unknown as {
+    const shared = (await import('@nfewizard/shared')) as unknown as {
       logger?: { isInitialized?: boolean; initialize?: (c: unknown) => void; logger?: { silent?: boolean } };
     };
     const lg = shared.logger;
     if (!lg) return;
     if (!lg.isInitialized) lg.initialize?.({ exibirLogNoConsole: false, armazenarLogs: false });
     if (lg.logger) lg.logger.silent = true;
-  } catch { /* sem o logger, nada a silenciar */ }
+  } catch {
+    /* sem o logger, nada a silenciar */
+  }
 }
 
 /**
@@ -134,20 +149,36 @@ function rejectionCode(message: string): string | null {
 const chaveNoMotivo = (motivo: string) => motivo.match(/chNFe\s*:?\s*(\d{44})/i)?.[1];
 const NUMERO_USADO = /duplicidade de nf-?e,? com diferen/i;
 
-export async function authorize(env: NfeEnvironment, cert: SefazCert, uf: string, cnpj: string, nfe: unknown, chave: string): Promise<AuthorizeResult> {
+export async function authorize(
+  env: NfeEnvironment,
+  cert: SefazCert,
+  uf: string,
+  cnpj: string,
+  nfe: unknown,
+  chave: string,
+): Promise<AuthorizeResult> {
   try {
     return await withWizard(env, cert, uf, cnpj, async w => {
       // A biblioteca altera o objeto recebido: sempre uma cópia (reenvios idênticos).
       const res = await w.NFE_Autorizacao(structuredClone(nfe));
       // 1.1.x devolve uma lista de { NFe, protNFe, xml, xmlAssinado }.
       const item = (Array.isArray(res) ? res[0] : res) as Record<string, unknown> | undefined;
-      const infProt = first((first(item?.protNFe as unknown[]) as Record<string, unknown> | undefined)?.infProt as unknown[]) as Record<string, unknown> | undefined;
+      const infProt = first(
+        (first(item?.protNFe as unknown[]) as Record<string, unknown> | undefined)?.infProt as unknown[],
+      ) as Record<string, unknown> | undefined;
       const cStat = text(infProt?.cStat) ?? '';
       const motivo = text(infProt?.xMotivo) ?? '';
       if (cStat === '100' || cStat === '150') {
-        if (text(infProt?.chNFe) && text(infProt?.chNFe) !== chave) return { kind: 'incerta', motivo: 'protocolo de outra chave' };
+        if (text(infProt?.chNFe) && text(infProt?.chNFe) !== chave)
+          return { kind: 'incerta', motivo: 'protocolo de outra chave' };
         const xml = typeof item?.xml === 'string' ? item.xml : undefined;
-        return { kind: 'autorizada', nProt: text(infProt?.nProt) ?? '', dhRecbto: text(infProt?.dhRecbto), xml, proc: item };
+        return {
+          kind: 'autorizada',
+          nProt: text(infProt?.nProt) ?? '',
+          dhRecbto: text(infProt?.dhRecbto),
+          xml,
+          proc: item,
+        };
       }
       if (DENEGADA.has(cStat)) return { kind: 'denegada', cStat, motivo };
       if (cStat === '539') return { kind: 'numero_usado', chaveExistente: chaveNoMotivo(motivo), motivo };
@@ -162,14 +193,22 @@ export async function authorize(env: NfeEnvironment, cert: SefazCert, uf: string
     const code = rejectionCode(message);
     // A 539 ("Duplicidade de NF-e, com diferença na Chave de Acesso") vem antes
     // da 204: as duas começam com "Duplicidade de NF-e".
-    if (code === '539' || NUMERO_USADO.test(message)) return { kind: 'numero_usado', chaveExistente: chaveNoMotivo(message), motivo };
+    if (code === '539' || NUMERO_USADO.test(message))
+      return { kind: 'numero_usado', chaveExistente: chaveNoMotivo(message), motivo };
     if (code === '204' || /duplicidade de nf-?e/i.test(message)) return { kind: 'duplicada' };
-    if ((code && DENEGADA.has(code)) || /uso denegado|denegad/i.test(message)) return { kind: 'denegada', cStat: code && DENEGADA.has(code) ? code : '110', motivo };
+    if ((code && DENEGADA.has(code)) || /uso denegado|denegad/i.test(message))
+      return { kind: 'denegada', cStat: code && DENEGADA.has(code) ? code : '110', motivo };
     return rejeitada(code ?? '?', motivo);
   }
 }
 
-export async function consult(env: NfeEnvironment, cert: SefazCert, uf: string, cnpj: string, chave: string): Promise<ConsultResult> {
+export async function consult(
+  env: NfeEnvironment,
+  cert: SefazCert,
+  uf: string,
+  cnpj: string,
+  chave: string,
+): Promise<ConsultResult> {
   try {
     return await withWizard(env, cert, uf, cnpj, async w => {
       const res = await w.NFE_ConsultaProtocolo(chave);
@@ -179,8 +218,10 @@ export async function consult(env: NfeEnvironment, cert: SefazCert, uf: string, 
       const protNFe = first(res.protNFe as unknown[]) as Record<string, unknown> | undefined;
       const infProt = first(protNFe?.infProt as unknown[]) as Record<string, unknown> | undefined;
       const protStat = text(infProt?.cStat) ?? cStat;
-      if (protStat === '100' || protStat === '150') return { kind: 'autorizada', nProt: text(infProt?.nProt) ?? '', dhRecbto: text(infProt?.dhRecbto), protNFe };
-      if (DENEGADA.has(protStat)) return { kind: 'denegada', motivo: text(infProt?.xMotivo) ?? text(res.xMotivo) ?? '' };
+      if (protStat === '100' || protStat === '150')
+        return { kind: 'autorizada', nProt: text(infProt?.nProt) ?? '', dhRecbto: text(infProt?.dhRecbto), protNFe };
+      if (DENEGADA.has(protStat))
+        return { kind: 'denegada', motivo: text(infProt?.xMotivo) ?? text(res.xMotivo) ?? '' };
       return { kind: 'erro', motivo: `${cStat} ${text(res.xMotivo) ?? ''}`.trim() };
     });
   } catch (err) {
@@ -198,7 +239,10 @@ export async function consult(env: NfeEnvironment, cert: SefazCert, uf: string, 
 export function eventoRetorno(res: unknown): { cStat: string; motivo: string } | null {
   const visit = (v: unknown, dentroRet: boolean): { cStat: string; motivo: string } | null => {
     if (Array.isArray(v)) {
-      for (const x of v) { const r = visit(x, dentroRet); if (r) return r; }
+      for (const x of v) {
+        const r = visit(x, dentroRet);
+        if (r) return r;
+      }
       return null;
     }
     if (!v || typeof v !== 'object') return null;
@@ -221,27 +265,35 @@ export function eventoRetorno(res: unknown): { cStat: string; motivo: string } |
 const CANCELAMENTO_OK = new Set(['135', '155']);
 
 export async function cancel(
-  env: NfeEnvironment, cert: SefazCert, uf: string, cnpj: string,
+  env: NfeEnvironment,
+  cert: SefazCert,
+  uf: string,
+  cnpj: string,
   args: { chave: string; nProt: string; justificativa: string; dhEvento: string; ufCode: number },
 ): Promise<{ ok: true } | { ok: false; motivo: string }> {
   try {
-    const res = await withWizard(env, cert, uf, cnpj, w => w.NFE_Cancelamento({
-      idLote: Date.now() % 1e15,
-      modelo: '55',
-      evento: [{
-        cOrgao: args.ufCode,
-        tpAmb: env === 'producao' ? 1 : 2,
-        CNPJ: cnpj,
-        chNFe: args.chave,
-        dhEvento: args.dhEvento,
-        tpEvento: '110111',
-        nSeqEvento: 1,
-        verEvento: '1.00',
-        detEvento: { descEvento: 'Cancelamento', nProt: args.nProt, xJust: args.justificativa },
-      }],
-    }));
+    const res = await withWizard(env, cert, uf, cnpj, w =>
+      w.NFE_Cancelamento({
+        idLote: Date.now() % 1e15,
+        modelo: '55',
+        evento: [
+          {
+            cOrgao: args.ufCode,
+            tpAmb: env === 'producao' ? 1 : 2,
+            CNPJ: cnpj,
+            chNFe: args.chave,
+            dhEvento: args.dhEvento,
+            tpEvento: '110111',
+            nSeqEvento: 1,
+            verEvento: '1.00',
+            detEvento: { descEvento: 'Cancelamento', nProt: args.nProt, xJust: args.justificativa },
+          },
+        ],
+      }),
+    );
     const ret = eventoRetorno(res);
-    if (ret && !CANCELAMENTO_OK.has(ret.cStat)) return { ok: false, motivo: `${ret.cStat} ${ret.motivo}`.trim().slice(0, 500) };
+    if (ret && !CANCELAMENTO_OK.has(ret.cStat))
+      return { ok: false, motivo: `${ret.cStat} ${ret.motivo}`.trim().slice(0, 500) };
     return { ok: true };
   } catch (err) {
     return { ok: false, motivo: String((err as Error)?.message ?? err).slice(0, 500) };
@@ -250,20 +302,25 @@ export async function cancel(
 
 /** Inutiliza um número que ficou sem nota (rejeitada e o pedido cancelado). */
 export async function inutilizar(
-  env: NfeEnvironment, cert: SefazCert, uf: string, cnpj: string,
+  env: NfeEnvironment,
+  cert: SefazCert,
+  uf: string,
+  cnpj: string,
   args: { serie: number; numero: number; ano: string; justificativa: string; ufCode: number },
 ): Promise<{ ok: true } | { ok: false; motivo: string }> {
   try {
-    await withWizard(env, cert, uf, cnpj, w => w.NFE_Inutilizacao({
-      cUF: args.ufCode,
-      ano: args.ano, // dois dígitos (AA)
-      CNPJ: cnpj,
-      mod: '55',
-      serie: String(args.serie),
-      nNFIni: String(args.numero),
-      nNFFin: String(args.numero),
-      xJust: args.justificativa,
-    }));
+    await withWizard(env, cert, uf, cnpj, w =>
+      w.NFE_Inutilizacao({
+        cUF: args.ufCode,
+        ano: args.ano, // dois dígitos (AA)
+        CNPJ: cnpj,
+        mod: '55',
+        serie: String(args.serie),
+        nNFIni: String(args.numero),
+        nNFFin: String(args.numero),
+        xJust: args.justificativa,
+      }),
+    );
     return { ok: true };
   } catch (err) {
     return { ok: false, motivo: String((err as Error)?.message ?? err).slice(0, 500) };

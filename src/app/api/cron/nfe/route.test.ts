@@ -27,7 +27,9 @@ vi.mock('@/lib/nfe/service', () => ({
     o.nfe = { status: 'autorizada' };
     delete o.nfePendente;
   },
-  retryNfePassageira: async (id: string) => { state.retried.push(id); },
+  retryNfePassageira: async (id: string) => {
+    state.retried.push(id);
+  },
   warnStaleNfeErrors: async () => 0,
 }));
 vi.mock('@/lib/firebase/admin', () => {
@@ -35,20 +37,29 @@ vi.mock('@/lib/firebase/admin', () => {
   const toDoc = (id: string): Doc => ({
     id,
     data: () => ({ ...state.orders.get(id) }),
-    ref: { update: async (d: Data) => {
-      const o = state.orders.get(id)!;
-      for (const [k, v] of Object.entries(d)) { if (v === DELETE) delete o[k]; else o[k] = v; }
-    } },
+    ref: {
+      update: async (d: Data) => {
+        const o = state.orders.get(id)!;
+        for (const [k, v] of Object.entries(d)) {
+          if (v === DELETE) delete o[k];
+          else o[k] = v;
+        }
+      },
+    },
   });
   // Consulta de mentira: where/orderBy/select/startAfter/limit sobre state.orders.
   const query = (filters: Filter[], after?: string, n?: number): unknown => ({
     where: (field: string, op: string, value: unknown) => {
       const get = (o: Data) => field.split('.').reduce<unknown>((v, k) => (v as Data | undefined)?.[k], o);
       const ms = (v: unknown) => (v instanceof Date ? v.getTime() : typeof v === 'string' ? Date.parse(v) : Number(v));
-      const f: Filter = op === '==' ? o => get(o) === value
-        : op === '>=' ? o => get(o) !== undefined && ms(get(o)) >= ms(value)
-          : op === '<' ? o => get(o) !== undefined && ms(get(o)) < ms(value)
-            : () => false;
+      const f: Filter =
+        op === '=='
+          ? o => get(o) === value
+          : op === '>='
+            ? o => get(o) !== undefined && ms(get(o)) >= ms(value)
+            : op === '<'
+              ? o => get(o) !== undefined && ms(get(o)) < ms(value)
+              : () => false;
       return query([...filters, f], after, n);
     },
     orderBy: () => query(filters, after, n),
@@ -68,7 +79,9 @@ vi.mock('@/lib/firebase/admin', () => {
   });
   const stats = {
     get: async () => ({ get: (f: string) => (f === 'marcadorDesde' ? state.marcadorDesde : undefined) }),
-    set: async (d: { marcadorDesde: number }) => { state.marcadorDesde = d.marcadorDesde; },
+    set: async (d: { marcadorDesde: number }) => {
+      state.marcadorDesde = d.marcadorDesde;
+    },
   };
   return { adminDb: { collection: (c: string) => (c === 'stats' ? { doc: () => stats } : query([])) } };
 });
@@ -77,7 +90,12 @@ const { GET } = await import('./route');
 const HOUR = 60 * 60 * 1000;
 let seq = 0;
 const add = (id: string, extra: Data = {}, hoursAgo = 1) => {
-  state.orders.set(id, { status: 'paid', nfePendente: true, payment: { paidAt: Date.now() - hoursAgo * HOUR - seq++ }, ...extra });
+  state.orders.set(id, {
+    status: 'paid',
+    nfePendente: true,
+    payment: { paidAt: Date.now() - hoursAgo * HOUR - seq++ },
+    ...extra,
+  });
 };
 const runCron = () => GET(new NextRequest('https://x/api/cron/nfe'));
 
@@ -135,7 +153,11 @@ describe('cron da NF-e: emissão automática', () => {
     const liberado = { risk: { hold: false, releasedAt: new Date().toISOString() } };
     add('semFila', { ...liberado, nfePendente: undefined }, 5 * 24);
     add('antesDeLigar', liberado, 24 * 365 * 40);
-    add('liberadoHaTempo', { risk: { hold: false, releasedAt: new Date(Date.now() - 4 * 24 * HOUR).toISOString() } }, 10 * 24);
+    add(
+      'liberadoHaTempo',
+      { risk: { hold: false, releasedAt: new Date(Date.now() - 4 * 24 * HOUR).toISOString() } },
+      10 * 24,
+    );
     await runCron();
     expect(state.issued).toEqual([]);
   });
@@ -181,7 +203,14 @@ describe('cron da NF-e: emissão automática', () => {
   it('rejeitada por falha passageira: fica na fila e tenta de novo depois da espera, até o teto', async () => {
     const MIN = 60_000;
     const passageira = (min: number, retentativas = 0) => ({
-      nfe: { status: 'erro', passageira: true, numero: 7, chave: '4'.repeat(44), retentativas, updatedAt: new Date(Date.now() - min * MIN).toISOString() },
+      nfe: {
+        status: 'erro',
+        passageira: true,
+        numero: 7,
+        chave: '4'.repeat(44),
+        retentativas,
+        updatedAt: new Date(Date.now() - min * MIN).toISOString(),
+      },
     });
     add('espera', passageira(2));
     add('pronta', passageira(15));
@@ -197,7 +226,12 @@ describe('cron da NF-e: emissão automática', () => {
   it('consulta do município fora do ar (sem número): fica na fila e tenta de novo depois da espera', async () => {
     const MIN = 60_000;
     const semMunicipio = (min: number) => ({
-      nfe: { status: 'pendente_dados', passageira: true, retentativas: 0, updatedAt: new Date(Date.now() - min * MIN).toISOString() },
+      nfe: {
+        status: 'pendente_dados',
+        passageira: true,
+        retentativas: 0,
+        updatedAt: new Date(Date.now() - min * MIN).toISOString(),
+      },
     });
     add('cepEspera', semMunicipio(2));
     add('cepPronta', semMunicipio(15));

@@ -55,7 +55,11 @@ describe('POST /api/orders/[orderId]/refund', () => {
   });
 
   it('pago por fora: 400 (devolve pelo mesmo meio)', async () => {
-    seed('orders/pedido1', { userId: 'cliente1', status: 'cancelled', payment: { ...paidPix, confirmedManuallyBy: 'vendedor1' } });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'cancelled',
+      payment: { ...paidPix, confirmedManuallyBy: 'vendedor1' },
+    });
     expect((await refund()).status).toBe(400);
     expect(refundCharge).not.toHaveBeenCalled();
   });
@@ -70,13 +74,21 @@ describe('POST /api/orders/[orderId]/refund', () => {
   });
 
   it('cartão pela página da AbacatePay: estorna o checkout', async () => {
-    seed('orders/pedido1', { userId: 'cliente1', status: 'cancelled', payment: { method: 'card', checkoutId: 'bill_9', txId: 'x', paidAt: 'p' } });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'cancelled',
+      payment: { method: 'card', checkoutId: 'bill_9', txId: 'x', paidAt: 'p' },
+    });
     expect((await refund()).status).toBe(200);
     expect(refundCharge.mock.calls[0].slice(0, 2)).toEqual(['checkout', 'bill_9']);
   });
 
   it('pagamento que chegou depois do cancelamento: estorna essa cobrança', async () => {
-    seed('orders/pedido1', { userId: 'cliente1', status: 'cancelled', payment: { method: 'pix', txId: 'pix_old', lateCaptureTxId: 'pix_late' } });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'cancelled',
+      payment: { method: 'pix', txId: 'pix_old', lateCaptureTxId: 'pix_late' },
+    });
     expect((await refund()).status).toBe(200);
     expect(refundCharge.mock.calls[0].slice(0, 2)).toEqual(['transparent', 'pix_late']);
   });
@@ -88,7 +100,11 @@ describe('POST /api/orders/[orderId]/refund', () => {
   });
 
   it('estorno em andamento (outra aba): 409', async () => {
-    seed('orders/pedido1', { userId: 'cliente1', status: 'cancelled', payment: { ...paidPix, refundStatus: 'processing', refundClaimAt: Date.now() } });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'cancelled',
+      payment: { ...paidPix, refundStatus: 'processing', refundClaimAt: Date.now() },
+    });
     expect((await refund()).status).toBe(409);
     expect(refundCharge).not.toHaveBeenCalled();
   });
@@ -99,7 +115,9 @@ describe('POST /api/orders/[orderId]/refund', () => {
     const res = await refund();
     expect(res.status).toBe(502);
     const { error } = await res.json();
-    expect(error).toBe('O estorno não foi aceito agora. Tente de novo daqui a pouco. Se continuar, devolva o dinheiro por fora e marque como feito.');
+    expect(error).toBe(
+      'O estorno não foi aceito agora. Tente de novo daqui a pouco. Se continuar, devolva o dinheiro por fora e marque como feito.',
+    );
     expect(error).not.toMatch(/abacate|insufficient/i);
     expect(String(log.mock.calls[0])).toContain('Insufficient balance');
     log.mockRestore();

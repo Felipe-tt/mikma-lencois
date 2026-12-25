@@ -31,7 +31,11 @@ describe('cookie da equipe depois de sair da equipe', () => {
 
   it('falha na leitura não barra a equipe', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await staffSessionRevoked(session(now), async () => { throw new Error('offline'); })).toBe(false);
+    expect(
+      await staffSessionRevoked(session(now), async () => {
+        throw new Error('offline');
+      }),
+    ).toBe(false);
   });
 
   it('guarda a leitura por um tempo', async () => {

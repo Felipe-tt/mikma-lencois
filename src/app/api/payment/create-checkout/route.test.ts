@@ -25,7 +25,10 @@ const recordCardDecline = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/risk', () => ({ recordCardDecline }));
 vi.mock('@/lib/savedCardAlert', () => ({ notifyCardSaved: vi.fn(async () => {}) }));
 type Charge = { ok: true; data: Record<string, unknown> } | { ok: false; status: number; error: string };
-const createCardCharge = vi.fn(async (..._a: unknown[]): Promise<Charge> => ({ ok: true, data: { id: 'char_card_1', status: 'APPROVED', lastFour: '4242' } }));
+const createCardCharge = vi.fn(async (..._a: unknown[]): Promise<Charge> => ({
+  ok: true,
+  data: { id: 'char_card_1', status: 'APPROVED', lastFour: '4242' },
+}));
 vi.mock('@/lib/abacatepayApi', async () => ({
   ...(await vi.importActual<object>('@/lib/abacatepayApi')),
   createCardCharge,
@@ -37,20 +40,33 @@ import { STORE_DEFAULTS } from '@/lib/store-settings';
 import { cardInstallmentTotalCents } from '@/lib/orderPricing';
 const { POST } = await import('./route');
 
-const ADDRESS = { cep: '01310-100', street: 'Av. Paulista', number: '1000', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP' };
+const ADDRESS = {
+  cep: '01310-100',
+  street: 'Av. Paulista',
+  number: '1000',
+  neighborhood: 'Bela Vista',
+  city: 'São Paulo',
+  state: 'SP',
+};
 const HOSTED = { address: ADDRESS, shipping: { carrier: 'correios_pac' }, installments: 1 };
 // Produto R$ 250 + frete R$ 20, à vista no cartão.
-const TOTAL = cardInstallmentTotalCents({ productsCents: 25000, couponDiscountCents: 0, shippingCents: 2000 }, 1, STORE_DEFAULTS);
+const TOTAL = cardInstallmentTotalCents(
+  { productsCents: 25000, couponDiscountCents: 0, shippingCents: 2000 },
+  1,
+  STORE_DEFAULTS,
+);
 const CUSTOMER = { name: 'Maria Silva Souza', taxId: '529.982.247-25', cellphone: '11987654321' };
 const ON_SITE = { ...HOSTED, cardToken: 'ctok_abcdef123456', expectedTotalCents: TOTAL, customer: CUSTOMER };
 
-const checkout = (body: unknown = HOSTED, token: string | null = 'cliente') => POST(apiReq('/api/payment/create-checkout', { token, body }));
+const checkout = (body: unknown = HOSTED, token: string | null = 'cliente') =>
+  POST(apiReq('/api/payment/create-checkout', { token, body }));
 
 const defaultFetch = async (url: unknown, ..._a: unknown[]) => {
   const u = String(url);
   if (u.endsWith('/products/create')) return Response.json({ data: { id: 'prod_abacate_1' } });
   if (u.endsWith('/customers/create')) return Response.json({ data: { id: 'cust_1' } });
-  if (u.endsWith('/checkouts/create')) return Response.json({ data: { id: 'bill_1', url: 'https://pay.example.com/bill_1' } });
+  if (u.endsWith('/checkouts/create'))
+    return Response.json({ data: { id: 'bill_1', url: 'https://pay.example.com/bill_1' } });
   return Response.json({ data: {} });
 };
 const fetchMock = vi.fn(defaultFetch);
@@ -66,9 +82,20 @@ describe('POST /api/payment/create-checkout', () => {
     fetchMock.mockImplementation(defaultFetch);
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('ABACATEPAY_API_KEY', 'chave-producao');
-    seed('users/cliente1', { name: 'Maria Silva Souza', email: 'maria@example.com', cpf: '52998224725', phone: '11987654321' });
+    seed('users/cliente1', {
+      name: 'Maria Silva Souza',
+      email: 'maria@example.com',
+      cpf: '52998224725',
+      phone: '11987654321',
+    });
     seed('carts/cliente1', { items: [{ sku: 'prod1_casal', productId: 'prod1', quantity: 1 }] });
-    seed('products/prod1', { name: 'Jogo de Cama Casal', price: 25000, active: true, category: 'lencol', variants: [{ id: 'casal', size: 'casal', color: '#fff', fabric: 'percal' }] });
+    seed('products/prod1', {
+      name: 'Jogo de Cama Casal',
+      price: 25000,
+      active: true,
+      category: 'lencol',
+      variants: [{ id: 'casal', size: 'casal', color: '#fff', fabric: 'percal' }],
+    });
     seed('inventory/prod1_casal', { quantity: 5, reserved: 0 });
   });
   afterEach(() => {
@@ -95,7 +122,13 @@ describe('POST /api/payment/create-checkout', () => {
   });
 
   it('abaixo do mínimo do cartão: 422', async () => {
-    seed('products/prod1', { name: 'Fronha', price: 3000, active: true, category: 'fronha', variants: [{ id: 'casal', size: 'casal', color: '#fff', fabric: 'percal' }] });
+    seed('products/prod1', {
+      name: 'Fronha',
+      price: 3000,
+      active: true,
+      category: 'fronha',
+      variants: [{ id: 'casal', size: 'casal', color: '#fff', fabric: 'percal' }],
+    });
     expect((await checkout()).status).toBe(422);
     expect(orders()).toEqual([]);
   });
@@ -134,7 +167,13 @@ describe('POST /api/payment/create-checkout', () => {
     const json = await res.json();
     expect(json.status).toBe('paid');
     const input = createCardCharge.mock.calls[0][0] as Record<string, unknown>;
-    expect(input).toMatchObject({ amount: TOTAL, installments: 1, token: 'ctok_abcdef123456', customer: { taxId: '52998224725', cellphone: '11987654321' }, metadata: { orderId: json.orderId } });
+    expect(input).toMatchObject({
+      amount: TOTAL,
+      installments: 1,
+      token: 'ctok_abcdef123456',
+      customer: { taxId: '52998224725', cellphone: '11987654321' },
+      metadata: { orderId: json.orderId },
+    });
     expect(confirmOrderPaid).toHaveBeenCalledWith(json.orderId, 'char_card_1', expect.any(String));
     expect(read(`orders/${json.orderId}`)?.payment).toMatchObject({ txId: 'char_card_1', cardLastFour: '4242' });
   });
@@ -172,7 +211,11 @@ describe('POST /api/payment/create-checkout', () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json).toMatchObject({ checkoutUrl: 'https://pay.example.com/bill_1', totalCents: TOTAL, installments: 1 });
-    expect(read(`orders/${json.orderId}`)?.payment).toMatchObject({ method: 'card', checkoutId: 'bill_1', checkoutUrl: 'https://pay.example.com/bill_1' });
+    expect(read(`orders/${json.orderId}`)?.payment).toMatchObject({
+      method: 'card',
+      checkoutId: 'bill_1',
+      checkoutUrl: 'https://pay.example.com/bill_1',
+    });
     const product = JSON.parse((calls('/products/create')[0][1] as RequestInit).body as string);
     expect(product.price).toBe(TOTAL);
   });
@@ -209,7 +252,9 @@ describe('POST /api/payment/create-checkout', () => {
 
   it('produto não criado (rede): 502 e pedido desfeito', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    fetchMock.mockImplementation(async () => { throw new Error('rede'); });
+    fetchMock.mockImplementation(async () => {
+      throw new Error('rede');
+    });
     expect((await checkout()).status).toBe(502);
     expect(orders()).toEqual([]);
     expect(read('inventory/prod1_casal')?.reserved).toBe(0);

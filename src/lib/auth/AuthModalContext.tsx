@@ -32,17 +32,31 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
   const [allowGuest, setAllowGuest] = useState(false);
   const pendingAction = useRef<(() => void) | null>(null);
 
-  const open = useCallback((m: Mode = 'login') => { setMode(m); setReason(null); setAllowGuest(false); setIsOpen(true); }, []);
-  const close = useCallback(() => { setIsOpen(false); pendingAction.current = null; }, []);
-
-  const requireAuth = useCallback((action: () => void, why?: string, opts?: { allowGuest?: boolean }) => {
-    if (user || (opts?.allowGuest && buyer)) { action(); return; }
-    pendingAction.current = action;
-    setMode('login');
-    setReason(why ?? null);
-    setAllowGuest(!!opts?.allowGuest);
+  const open = useCallback((m: Mode = 'login') => {
+    setMode(m);
+    setReason(null);
+    setAllowGuest(false);
     setIsOpen(true);
-  }, [user, buyer]);
+  }, []);
+  const close = useCallback(() => {
+    setIsOpen(false);
+    pendingAction.current = null;
+  }, []);
+
+  const requireAuth = useCallback(
+    (action: () => void, why?: string, opts?: { allowGuest?: boolean }) => {
+      if (user || (opts?.allowGuest && buyer)) {
+        action();
+        return;
+      }
+      pendingAction.current = action;
+      setMode('login');
+      setReason(why ?? null);
+      setAllowGuest(!!opts?.allowGuest);
+      setIsOpen(true);
+    },
+    [user, buyer],
+  );
 
   const continueAsGuest = useCallback(() => startGuest(), [startGuest]);
 
@@ -58,7 +72,9 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
   }, [user, buyer, allowGuest, isOpen]);
 
   return (
-    <AuthModalContext.Provider value={{ isOpen, mode, open, close, setMode, requireAuth, reason, allowGuest, continueAsGuest }}>
+    <AuthModalContext.Provider
+      value={{ isOpen, mode, open, close, setMode, requireAuth, reason, allowGuest, continueAsGuest }}
+    >
       {children}
     </AuthModalContext.Provider>
   );

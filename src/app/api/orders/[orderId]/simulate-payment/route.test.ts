@@ -17,7 +17,11 @@ describe('POST /api/orders/[orderId]/simulate-payment', () => {
     fetchMock.mockClear();
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('ABACATEPAY_SANDBOX_API_KEY', 'chave-teste');
-    seed('orders/pedido1', { userId: 'cliente1', status: 'pending_payment', payment: { method: 'pix', txId: 'pix_t', abacateSandbox: true } });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'pending_payment',
+      payment: { method: 'pix', txId: 'pix_t', abacateSandbox: true },
+    });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -35,21 +39,35 @@ describe('POST /api/orders/[orderId]/simulate-payment', () => {
   });
 
   it('pedido de produção: 400, nunca chama a AbacatePay', async () => {
-    seed('orders/pedido1', { userId: 'cliente1', status: 'pending_payment', payment: { method: 'pix', txId: 'pix_p' } });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'pending_payment',
+      payment: { method: 'pix', txId: 'pix_p' },
+    });
     expect((await simulate()).status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('pedido já pago ou de cartão: 400', async () => {
-    seed('orders/pedido1', { userId: 'cliente1', status: 'paid', payment: { method: 'pix', txId: 'pix_t', abacateSandbox: true } });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'paid',
+      payment: { method: 'pix', txId: 'pix_t', abacateSandbox: true },
+    });
     expect((await simulate()).status).toBe(400);
-    seed('orders/pedido1', { userId: 'cliente1', status: 'pending_payment', payment: { method: 'card', txId: 'card_t', abacateSandbox: true } });
+    seed('orders/pedido1', {
+      userId: 'cliente1',
+      status: 'pending_payment',
+      payment: { method: 'card', txId: 'card_t', abacateSandbox: true },
+    });
     expect((await simulate()).status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('pedido que não existe: 404', async () => {
-    const res = await POST(apiReq('/api/orders/x/simulate-payment', { token: 'vendedor' }), { params: Promise.resolve({ orderId: 'x' }) });
+    const res = await POST(apiReq('/api/orders/x/simulate-payment', { token: 'vendedor' }), {
+      params: Promise.resolve({ orderId: 'x' }),
+    });
     expect(res.status).toBe(404);
   });
 

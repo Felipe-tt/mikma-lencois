@@ -19,62 +19,62 @@ env:
   # "value:" e a forma correta pra dado nao-sensivel: fica so no
   # apphosting.yaml, sem custo de Secret Manager.
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
-    value: "AIzaSyDLrxG2vBbHf77UuTE7tFu_dKoHIFa8W9k"
+    value: 'AIzaSyDLrxG2vBbHf77UuTE7tFu_dKoHIFa8W9k'
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
-    value: "mikma-lencois.firebaseapp.com"
+    value: 'mikma-lencois.firebaseapp.com'
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
-    value: "mikma-lencois"
+    value: 'mikma-lencois'
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
-    value: "mikma-lencois.firebasestorage.app"
+    value: 'mikma-lencois.firebasestorage.app'
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
-    value: "915579306587"
+    value: '915579306587'
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_FIREBASE_APP_ID
-    value: "1:915579306587:web:12ff909a08105b75eb757e"
+    value: '1:915579306587:web:12ff909a08105b75eb757e'
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_FIREBASE_VAPID_KEY
-    value: "BMPHE3UA4YtvLAerqiSK6FEE0v4laVG4wGhTGqvQ2DttgTO0lh9RjNBZTLaxmLPjJmSXaxBCo9ilESUYmEzPKS0"
+    value: 'BMPHE3UA4YtvLAerqiSK6FEE0v4laVG4wGhTGqvQ2DttgTO0lh9RjNBZTLaxmLPjJmSXaxBCo9ilESUYmEzPKS0'
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_GOOGLE_CLIENT_ID
-    value: "915579306587-nil2egqv0d6n5mhki11a4cdhn29dfr46.apps.googleusercontent.com"
+    value: '915579306587-nil2egqv0d6n5mhki11a4cdhn29dfr46.apps.googleusercontent.com'
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_GA_MEASUREMENT_ID
-    value: "G-TFEFZHTCEG"
+    value: 'G-TFEFZHTCEG'
     availability: [BUILD, RUNTIME]
   # Cloudflare Turnstile (criado por .github/workflows/turnstile-setup.yml);
   # com ele, o reCAPTCHA fica só de reserva.
   - variable: NEXT_PUBLIC_TURNSTILE_SITE_KEY
-    value: "0x4AAAAAAFq3DYb8WEVPnGmi"
+    value: '0x4AAAAAAFq3DYb8WEVPnGmi'
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_RECAPTCHA_SITE_KEY
-    value: "6Lc-ehMtAAAAALcFa9kjxdxqXmXJi-VfYKzqjgXD"
+    value: '6Lc-ehMtAAAAALcFa9kjxdxqXmXJi-VfYKzqjgXD'
     availability: [BUILD, RUNTIME]
   # App Check com Turnstile (src/lib/firebase/appCheck.ts). O bloqueio no
   # Firestore e no Storage é ligado depois, pelo workflow de infra
   # (app_check: aplicar).
   - variable: NEXT_PUBLIC_APP_CHECK
-    value: "1"
+    value: '1'
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_SENTRY_DSN
-    value: "https://79c7607bec5f121b2c57e38c25f80ec7@o4511700453556224.ingest.us.sentry.io/4511700455653376"
+    value: 'https://79c7607bec5f121b2c57e38c25f80ec7@o4511700453556224.ingest.us.sentry.io/4511700455653376'
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_APP_URL
-    value: "https://mikma.com.br"
+    value: 'https://mikma.com.br'
     availability: [BUILD, RUNTIME]
   - variable: NEXT_PUBLIC_BASE_URL
-    value: "https://mikma.com.br"
+    value: 'https://mikma.com.br'
     availability: [BUILD, RUNTIME]
 
   # ── Só de build (Sentry sourcemap upload, config do webpack plugin) ──
   - variable: SENTRY_ORG
-    value: "mikma"
+    value: 'mikma'
     availability: [BUILD]
   - variable: SENTRY_PROJECT
-    value: "javascript-nextjs"
+    value: 'javascript-nextjs'
     availability: [BUILD]
   - variable: SENTRY_AUTH_TOKEN
     secret: SENTRY_AUTH_TOKEN
@@ -82,13 +82,13 @@ env:
 
   # ── Servidor, só runtime ──
   - variable: FIREBASE_PROJECT_ID
-    value: "mikma-lencois"
+    value: 'mikma-lencois'
     availability: [RUNTIME]
   # Sem chave JSON: o Cloud Run entrega a credencial da conta do próprio
   # servidor (firebase-app-hosting-compute), e as assinaturas (passkey,
   # envio de foto) saem pela API IAM. Ver src/lib/firebase/signer.ts.
   - variable: SENTRY_DSN
-    value: "https://79c7607bec5f121b2c57e38c25f80ec7@o4511700453556224.ingest.us.sentry.io/4511700455653376"
+    value: 'https://79c7607bec5f121b2c57e38c25f80ec7@o4511700453556224.ingest.us.sentry.io/4511700455653376'
     availability: [RUNTIME]
   - variable: RECAPTCHA_SECRET_KEY
     secret: RECAPTCHA_SECRET_KEY
@@ -130,12 +130,12 @@ env:
     secret: CORREIOS_CWS
     availability: [RUNTIME]
   - variable: CORREIOS_CARTAO
-    value: "0075520150"
+    value: '0075520150'
     availability: [RUNTIME]
   # Os Correios recusam conexões de fora do Brasil: as chamadas saem pela
   # ponte em São Paulo (workflow "Correios · ponte em São Paulo").
   - variable: CORREIOS_PONTE_URL
-    value: "https://correios-ponte-915579306587.southamerica-east1.run.app"
+    value: 'https://correios-ponte-915579306587.southamerica-east1.run.app'
     availability: [RUNTIME]
   - variable: RESEND_API_KEY
     secret: RESEND_API_KEY
@@ -144,10 +144,10 @@ env:
     secret: RESEND_WEBHOOK_SECRET
     availability: [RUNTIME]
   - variable: RESEND_FROM_EMAIL
-    value: "noreply@mikma.com.br"
+    value: 'noreply@mikma.com.br'
     availability: [RUNTIME]
   - variable: EMAIL_CONTATO_ADDRESS
-    value: "contato@mikma.com.br"
+    value: 'contato@mikma.com.br'
     availability: [RUNTIME]
   - variable: UPSTASH_REDIS_CREDS
     secret: UPSTASH_REDIS_CREDS

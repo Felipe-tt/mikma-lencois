@@ -8,16 +8,34 @@ import type { ReactNode } from 'react';
  *
  * `spinner`: "light" em botão escuro, "dark" em botão claro, "none" sem giro.
  */
-export function BusyLabel({ busy, idle, busyText, spinner = 'light' }: {
-  busy: boolean; idle: ReactNode; busyText: string; spinner?: 'light' | 'dark' | 'none';
+export function BusyLabel({
+  busy,
+  idle,
+  busyText,
+  spinner = 'light',
+}: {
+  busy: boolean;
+  idle: ReactNode;
+  busyText: string;
+  spinner?: 'light' | 'dark' | 'none';
 }) {
   return (
     <span className="inline-grid place-items-center">
-      <span className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${busy ? 'invisible' : ''}`}>{idle}</span>
-      <span aria-hidden={!busy || undefined} className={`col-start-1 row-start-1 inline-flex items-center gap-2 whitespace-nowrap ${busy ? '' : 'invisible'}`}>
+      <span className={`col-start-1 row-start-1 inline-flex items-center gap-1.5 ${busy ? 'invisible' : ''}`}>
+        {idle}
+      </span>
+      <span
+        aria-hidden={!busy || undefined}
+        className={`col-start-1 row-start-1 inline-flex items-center gap-2 whitespace-nowrap ${busy ? '' : 'invisible'}`}
+      >
         {/* O lugar do giro existe sempre (a largura não muda); o giro em si só
             quando está ocupado (a regra de botão ocupado procura por ele). */}
-        {spinner !== 'none' && <span aria-hidden="true" className={`${busy ? (spinner === 'dark' ? 'spinner-dark' : 'spinner') : 'inline-block'} h-3.5 w-3.5 shrink-0`} />}
+        {spinner !== 'none' && (
+          <span
+            aria-hidden="true"
+            className={`${busy ? (spinner === 'dark' ? 'spinner-dark' : 'spinner') : 'inline-block'} h-3.5 w-3.5 shrink-0`}
+          />
+        )}
         {busyText}
       </span>
     </span>

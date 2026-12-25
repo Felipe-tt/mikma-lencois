@@ -43,9 +43,12 @@ export function LegalToc({ sections }: { sections: { id: string; title: string }
 
     // Faixa no meio da tela: a seção que passa por ela é a que está sendo lida.
     const targets = links.map(a => document.getElementById(a.hash.slice(1))).filter((el): el is HTMLElement => !!el);
-    const io = new IntersectionObserver(entries => {
-      for (const e of entries) if (e.isIntersecting) mark(e.target.id);
-    }, { rootMargin: '-35% 0px -60% 0px' });
+    const io = new IntersectionObserver(
+      entries => {
+        for (const e of entries) if (e.isIntersecting) mark(e.target.id);
+      },
+      { rootMargin: '-35% 0px -60% 0px' },
+    );
     targets.forEach(t => io.observe(t));
     return () => io.disconnect();
   }, []);

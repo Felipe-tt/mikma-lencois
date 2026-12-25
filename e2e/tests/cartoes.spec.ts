@@ -17,7 +17,9 @@ const SENHA = 'senha-e2e-123';
 // Mesma chave do servidor dos testes (e2e/run.mjs).
 process.env.PII_ENCRYPTION_KEY ??= Buffer.alloc(32, 1).toString('base64');
 
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 async function uid(): Promise<string> {
   const snap = await db().collection('users').where('email', '==', EMAIL).limit(1).get();
@@ -38,14 +40,39 @@ async function seedCards(visaAddress = CASA, extra: Record<string, unknown> = {}
   const old = await db().collection('savedCards').where('uid', '==', owner).get();
   await Promise.all(old.docs.map(d => d.ref.delete()));
   const at = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
-  await db().collection('savedCards').doc(VISA_ID).set({
-    uid: owner, env: 'live', tokenEnc: sealCardToken('dev_card_4242', { id: VISA_ID, uid: owner, env: 'live' }), brand: 'VISA', lastFour: '4242',
-    label: '', isDefault: true, createdAt: at(30), lastUsedAt: at(10), addressTags: [cardAddressTag(owner, visaAddress)], chargingUntil: null, ...extra,
-  });
-  await db().collection('savedCards').doc('sc_e2eMasterVencidobbbb').set({
-    uid: owner, env: 'live', tokenEnc: sealCardToken('dev_card_vencido', { id: 'sc_e2eMasterVencidobbbb', uid: owner, env: 'live' }), brand: 'MASTERCARD', lastFour: '5454',
-    label: 'Cartão antigo', isDefault: false, createdAt: at(60), lastUsedAt: at(40), addressTags: [cardAddressTag(owner, CASA)], chargingUntil: null,
-  });
+  await db()
+    .collection('savedCards')
+    .doc(VISA_ID)
+    .set({
+      uid: owner,
+      env: 'live',
+      tokenEnc: sealCardToken('dev_card_4242', { id: VISA_ID, uid: owner, env: 'live' }),
+      brand: 'VISA',
+      lastFour: '4242',
+      label: '',
+      isDefault: true,
+      createdAt: at(30),
+      lastUsedAt: at(10),
+      addressTags: [cardAddressTag(owner, visaAddress)],
+      chargingUntil: null,
+      ...extra,
+    });
+  await db()
+    .collection('savedCards')
+    .doc('sc_e2eMasterVencidobbbb')
+    .set({
+      uid: owner,
+      env: 'live',
+      tokenEnc: sealCardToken('dev_card_vencido', { id: 'sc_e2eMasterVencidobbbb', uid: owner, env: 'live' }),
+      brand: 'MASTERCARD',
+      lastFour: '5454',
+      label: 'Cartão antigo',
+      isDefault: false,
+      createdAt: at(60),
+      lastUsedAt: at(40),
+      addressTags: [cardAddressTag(owner, CASA)],
+      chargingUntil: null,
+    });
 }
 
 /** Carrinho com p1, no pagamento com cartão. */
@@ -71,16 +98,24 @@ test('compra com o cartão salvo, sem digitar, e o que não vale mais sai da lis
 
   // Cartão vencido na AbacatePay: some da lista e o cliente escolhe outro.
   await master.click();
-  await page.getByRole('button', { name: /Pagar .* com cartão/ }).first().click();
+  await page
+    .getByRole('button', { name: /Pagar .* com cartão/ })
+    .first()
+    .click();
   await expect(page.getByText('Esse cartão não está mais disponível. Use outro cartão.').first()).toBeVisible();
   await expect(master).toHaveCount(0);
-  await expect.poll(async () => (await db().collection('savedCards').doc('sc_e2eMasterVencidobbbb').get()).exists).toBe(false);
+  await expect
+    .poll(async () => (await db().collection('savedCards').doc('sc_e2eMasterVencidobbbb').get()).exists)
+    .toBe(false);
 
   // Volta para o Visa e paga com um clique.
   await visa.click();
   await expect(visa).toHaveAttribute('aria-checked', 'true');
   const before = (await charges()).length;
-  await page.getByRole('button', { name: /Pagar .* com cartão/ }).first().click();
+  await page
+    .getByRole('button', { name: /Pagar .* com cartão/ })
+    .first()
+    .click();
   await page.waitForURL(/\/pedidos\/ord_/, { timeout: 30_000 });
   const orderId = new URL(page.url()).pathname.split('/').at(-1)!;
 
@@ -104,7 +139,10 @@ test('endereço novo: o cartão salvo não cobra com um toque, pede o cartão di
   const visa = pagarCom.getByRole('radio', { name: /Visa •••• 4242/ });
   await expect(visa).toHaveAttribute('aria-checked', 'true');
   const before = (await charges()).length;
-  await page.getByRole('button', { name: /Pagar .* com cartão/ }).first().click();
+  await page
+    .getByRole('button', { name: /Pagar .* com cartão/ })
+    .first()
+    .click();
   await expect(page.getByText(/Endereço novo: por segurança, digite o cartão/).first()).toBeVisible();
   await expect(pagarCom.getByRole('radio', { name: 'Usar outro cartão' })).toHaveAttribute('aria-checked', 'true');
   expect((await charges()).length, 'nenhuma cobrança no cartão salvo').toBe(before);
@@ -116,7 +154,10 @@ test('uma cobrança por vez no cartão salvo (clique duplo, outra aba)', async (
   const pagarCom = await toCardPayment(page);
   await expect(pagarCom.getByRole('radio', { name: /Visa •••• 4242/ })).toHaveAttribute('aria-checked', 'true');
   const before = (await charges()).length;
-  await page.getByRole('button', { name: /Pagar .* com cartão/ }).first().click();
+  await page
+    .getByRole('button', { name: /Pagar .* com cartão/ })
+    .first()
+    .click();
   await expect(page.getByText(/Já tem um pagamento com este cartão em andamento/).first()).toBeVisible();
   expect((await charges()).length).toBe(before);
 });
@@ -140,21 +181,30 @@ test('Minha conta: renomeia, troca o padrão e remove um cartão', async ({ page
   await apelido.fill('Cartão do dia a dia');
   await visa.getByRole('button', { name: 'Salvar' }).click();
   await expect(visa).toContainText('Cartão do dia a dia');
-  await expect.poll(async () => (await db().collection('savedCards').doc(VISA_ID).get()).get('label')).toBe('Cartão do dia a dia');
+  await expect
+    .poll(async () => (await db().collection('savedCards').doc(VISA_ID).get()).get('label'))
+    .toBe('Cartão do dia a dia');
 
   // Padrão
   await master.getByRole('button', { name: 'Usar como padrão' }).click();
   await expect(master).toContainText('Padrão');
   await expect(visa).not.toContainText('Padrão');
-  await expect.poll(async () => (await db().collection('savedCards').doc('sc_e2eMasterVencidobbbb').get()).get('isDefault')).toBe(true);
+  await expect
+    .poll(async () => (await db().collection('savedCards').doc('sc_e2eMasterVencidobbbb').get()).get('isDefault'))
+    .toBe(true);
   expect((await db().collection('savedCards').doc(VISA_ID).get()).get('isDefault')).toBe(false);
 
   // Remover o padrão: confirma, sai, e o outro vira o padrão.
   await master.getByRole('button', { name: 'Remover' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: /Remover/ }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Remover/ })
+    .click();
   await expect(master).toHaveCount(0);
   await expect(visa).toContainText('Padrão');
-  await expect.poll(async () => (await db().collection('savedCards').doc('sc_e2eMasterVencidobbbb').get()).exists).toBe(false);
+  await expect
+    .poll(async () => (await db().collection('savedCards').doc('sc_e2eMasterVencidobbbb').get()).exists)
+    .toBe(false);
 
   // A página não entrega o cardToken: só bandeira, final e apelido.
   expect(await page.content()).not.toContain('dev_card_4242');

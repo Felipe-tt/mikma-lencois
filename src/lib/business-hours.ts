@@ -6,16 +6,16 @@ export type WeekdayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 
 export const WEEKDAYS: { key: WeekdayKey; label: string; short: string }[] = [
   { key: 'mon', label: 'Segunda-feira', short: 'Seg' },
-  { key: 'tue', label: 'Terça-feira',   short: 'Ter' },
-  { key: 'wed', label: 'Quarta-feira',  short: 'Qua' },
-  { key: 'thu', label: 'Quinta-feira',  short: 'Qui' },
-  { key: 'fri', label: 'Sexta-feira',   short: 'Sex' },
-  { key: 'sat', label: 'Sábado',        short: 'Sáb' },
-  { key: 'sun', label: 'Domingo',       short: 'Dom' },
+  { key: 'tue', label: 'Terça-feira', short: 'Ter' },
+  { key: 'wed', label: 'Quarta-feira', short: 'Qua' },
+  { key: 'thu', label: 'Quinta-feira', short: 'Qui' },
+  { key: 'fri', label: 'Sexta-feira', short: 'Sex' },
+  { key: 'sat', label: 'Sábado', short: 'Sáb' },
+  { key: 'sun', label: 'Domingo', short: 'Dom' },
 ];
 
 export interface TimeRange {
-  open: string;  // "HH:mm", 24h
+  open: string; // "HH:mm", 24h
   close: string; // "HH:mm", 24h
 }
 
@@ -40,7 +40,7 @@ export const DEFAULT_BUSINESS_HOURS: BusinessHours = {
   thu: { closed: false, ranges: [{ open: '08:00', close: '18:00' }] },
   fri: { closed: false, ranges: [{ open: '08:00', close: '18:00' }] },
   sat: { closed: false, ranges: [{ open: '08:00', close: '12:00' }] },
-  sun: { closed: true,  ranges: [] },
+  sun: { closed: true, ranges: [] },
 };
 
 /** Horário da semana, com os dias especiais do fim de ano por cima (se ligado). */
@@ -61,12 +61,13 @@ function parseWeekHours(json: string | undefined | null): BusinessHours {
       if (day && typeof day === 'object' && Array.isArray(day.ranges)) {
         result[key] = {
           closed: !!day.closed,
-          ranges: day.ranges
-            .filter((r: unknown): r is TimeRange =>
-              !!r && typeof r === 'object' &&
+          ranges: day.ranges.filter(
+            (r: unknown): r is TimeRange =>
+              !!r &&
+              typeof r === 'object' &&
               typeof (r as TimeRange).open === 'string' &&
-              typeof (r as TimeRange).close === 'string'
-            ),
+              typeof (r as TimeRange).close === 'string',
+          ),
         };
       } else {
         result[key] = DEFAULT_BUSINESS_HOURS[key];
@@ -236,9 +237,8 @@ export function groupConsecutiveDays(hours: BusinessHours): { label: string; tex
     // Turnos separados (ex: manhã e tarde com intervalo pro almoço) viram
     // uma linha cada, em vez de um texto só espremido com vírgula, muito
     // mais legível quando o dia tem 2+ intervalos.
-    const ranges = dayHours.closed || dayHours.ranges.length === 0
-      ? ['Fechado']
-      : dayHours.ranges.map(r => `${r.open}–${r.close}`);
+    const ranges =
+      dayHours.closed || dayHours.ranges.length === 0 ? ['Fechado'] : dayHours.ranges.map(r => `${r.open}–${r.close}`);
     groups.push({ label, text, ranges });
     i = j + 1;
   }
@@ -276,7 +276,8 @@ export function nextDispatchWindow(
       const open = timeToMinutes(r.open);
       const close = timeToMinutes(r.close);
       const start = Math.max(open, minutes);
-      if (close - start >= prepMinutes) return { today: true, dayLabel: 'hoje', from: minutes < open ? r.open : null, date };
+      if (close - start >= prepMinutes)
+        return { today: true, dayLabel: 'hoje', from: minutes < open ? r.open : null, date };
     }
   }
   for (let i = 1; i <= lookahead(hours); i++) {
@@ -361,7 +362,10 @@ export function holidayTimeline(hours: BusinessHours, today: string): HolidayTil
   for (let i = 1; i <= 14; i++) {
     const d = addDays(end, i);
     const h = hoursOn(hours, d);
-    if (!h.closed && h.ranges.length) { end = d; break; }
+    if (!h.closed && h.ranges.length) {
+      end = d;
+      break;
+    }
   }
   if (today > end) return [];
   // Monta desde o primeiro dia marcado e só no fim tira o que já passou:

@@ -22,7 +22,7 @@ const millis = (v: unknown): number => {
 };
 
 const skusOf = (items: unknown): string[] =>
-  (Array.isArray(items) ? items as Array<{ sku?: unknown }> : [])
+  (Array.isArray(items) ? (items as Array<{ sku?: unknown }>) : [])
     .map(i => i?.sku)
     .filter((s): s is string => typeof s === 'string' && s.length > 0);
 
@@ -38,7 +38,8 @@ function sameShopping(older: OrderLike, newer: OrderLike): boolean {
 /** Pedido pago que refez este (o id), ou null. */
 export async function paidReplacement(order: OrderLike): Promise<string | null> {
   if (typeof order.userId !== 'string' || !order.userId || skusOf(order.items).length === 0) return null;
-  const paid = await adminDb.collection('orders')
+  const paid = await adminDb
+    .collection('orders')
     .where('userId', '==', order.userId)
     .where('status', 'in', PAID_STATUSES)
     .limit(50)
@@ -63,7 +64,11 @@ export async function cancelReplaced(orderId: string, paidId: string): Promise<b
       cancelledBy: 'sistema',
       replacedBy: paidId,
       updatedAt: FieldValue.serverTimestamp(),
-      timeline: FieldValue.arrayUnion({ status: 'cancelled', at, note: `Cancelado: o cliente refez a compra no pedido #${shortOrderId(paidId)}, já pago` }),
+      timeline: FieldValue.arrayUnion({
+        status: 'cancelled',
+        at,
+        note: `Cancelado: o cliente refez a compra no pedido #${shortOrderId(paidId)}, já pago`,
+      }),
     });
     return { code: snap.get('couponCode') as string | undefined, uid: snap.get('userId') as string | undefined };
   });
@@ -75,14 +80,15 @@ export async function cancelReplaced(orderId: string, paidId: string): Promise<b
 /** Pedido acabou de ser pago: tira os pedidos velhos que ele substitui. */
 export async function cancelOrdersReplacedBy(paidId: string, paid: OrderLike): Promise<number> {
   if (typeof paid.userId !== 'string' || !paid.userId) return 0;
-  const expired = await adminDb.collection('orders')
+  const expired = await adminDb
+    .collection('orders')
     .where('userId', '==', paid.userId)
     .where('status', '==', 'payment_expired')
     .limit(20)
     .get();
   let n = 0;
   for (const d of expired.docs) {
-    if (d.id !== paidId && sameShopping(d.data(), paid) && await cancelReplaced(d.id, paidId)) n++;
+    if (d.id !== paidId && sameShopping(d.data(), paid) && (await cancelReplaced(d.id, paidId))) n++;
   }
   return n;
 }

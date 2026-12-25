@@ -8,16 +8,25 @@ vi.mock('firebase-admin/firestore', () => ({
   FieldValue: { serverTimestamp: () => 'agora', arrayUnion: (...v: unknown[]) => ({ arrayUnion: v }) },
 }));
 vi.mock('@/lib/orders/couponUsage', () => ({
-  releaseCouponUse: async (code: unknown, uid: unknown) => { released.push([code, uid]); },
+  releaseCouponUse: async (code: unknown, uid: unknown) => {
+    released.push([code, uid]);
+  },
 }));
 vi.mock('@/lib/firebase/admin', () => {
-  const snap = (id: string) => ({ id, exists: !!orders[id], data: () => orders[id], get: (f: string) => orders[id]?.[f] });
+  const snap = (id: string) => ({
+    id,
+    exists: !!orders[id],
+    data: () => orders[id],
+    get: (f: string) => orders[id]?.[f],
+  });
   const query = (filters: [string, string, unknown][] = [], lim = Infinity) => ({
     where: (f: string, op: string, v: unknown) => query([...filters, [f, op, v]], lim),
     limit: (n: number) => query(filters, n),
     get: async () => {
       const docs = Object.keys(orders)
-        .filter(id => filters.every(([f, op, v]) => op === 'in' ? (v as unknown[]).includes(orders[id][f]) : orders[id][f] === v))
+        .filter(id =>
+          filters.every(([f, op, v]) => (op === 'in' ? (v as unknown[]).includes(orders[id][f]) : orders[id][f] === v)),
+        )
         .slice(0, lim)
         .map(snap);
       return { docs, size: docs.length, empty: docs.length === 0 };
@@ -26,10 +35,13 @@ vi.mock('@/lib/firebase/admin', () => {
   return {
     adminDb: {
       collection: () => ({ ...query(), doc: (id: string) => ({ id }) }),
-      runTransaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn({
-        get: async (ref: { id: string }) => snap(ref.id),
-        update: (ref: { id: string }, data: Doc) => { orders[ref.id] = { ...orders[ref.id], ...data }; },
-      }),
+      runTransaction: async <T>(fn: (tx: unknown) => Promise<T>) =>
+        fn({
+          get: async (ref: { id: string }) => snap(ref.id),
+          update: (ref: { id: string }, data: Doc) => {
+            orders[ref.id] = { ...orders[ref.id], ...data };
+          },
+        }),
     },
   };
 });
@@ -46,7 +58,12 @@ beforeEach(() => {
 
 describe('pedido refeito', () => {
   it('acha o pedido pago feito depois, com o mesmo produto', async () => {
-    orders.velho = { userId: 'u1', status: 'payment_expired', createdAt: at(10), items: [item('p1_v1'), item('p4_v1')] };
+    orders.velho = {
+      userId: 'u1',
+      status: 'payment_expired',
+      createdAt: at(10),
+      items: [item('p1_v1'), item('p4_v1')],
+    };
     orders.novo = { userId: 'u1', status: 'paid', createdAt: at(11), items: [item('p1_v1')] };
     expect(await paidReplacement(orders.velho)).toBe('novo');
   });
@@ -68,7 +85,13 @@ describe('pedido refeito', () => {
   });
 
   it('pago o pedido novo, o velho com o PIX vencido sai sem e-mail e devolve o cupom', async () => {
-    orders.velho = { userId: 'u1', status: 'payment_expired', createdAt: at(10), items: [item('p1_v1')], couponCode: 'BEMVINDO' };
+    orders.velho = {
+      userId: 'u1',
+      status: 'payment_expired',
+      createdAt: at(10),
+      items: [item('p1_v1')],
+      couponCode: 'BEMVINDO',
+    };
     orders.novo = { userId: 'u1', status: 'paid', createdAt: at(11), items: [item('p1_v1')] };
     expect(await cancelOrdersReplacedBy('novo', orders.novo)).toBe(1);
     expect(orders.velho).toMatchObject({ status: 'cancelled', replacedBy: 'novo', cancelledBy: 'sistema' });

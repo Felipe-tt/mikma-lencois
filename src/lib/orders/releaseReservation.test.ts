@@ -10,7 +10,9 @@ function fakeTx(existing: string[]) {
   const updates: { path: string; data: Record<string, unknown> }[] = [];
   const tx = {
     getAll: vi.fn(async (...refs: { path: string }[]) => refs.map(r => ({ exists: existing.includes(r.path) }))),
-    update: vi.fn((ref: { path: string }, data: Record<string, unknown>) => { updates.push({ path: ref.path, data }); }),
+    update: vi.fn((ref: { path: string }, data: Record<string, unknown>) => {
+      updates.push({ path: ref.path, data });
+    }),
   };
   return { tx, updates };
 }

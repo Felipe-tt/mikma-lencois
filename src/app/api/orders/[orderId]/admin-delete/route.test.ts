@@ -30,7 +30,13 @@ describe('POST /api/orders/[orderId]/admin-delete', () => {
   beforeEach(() => {
     resetDb();
     vi.clearAllMocks();
-    seed(`orders/${ID}`, { userId: 'cliente1', status: 'paid', items, couponCode: 'BEMVINDO', payment: { paidAt: 'p' } });
+    seed(`orders/${ID}`, {
+      userId: 'cliente1',
+      status: 'paid',
+      items,
+      couponCode: 'BEMVINDO',
+      payment: { paidAt: 'p' },
+    });
     seed('inventory/lencol1_casal', { quantity: 8, reserved: 0, history: [manual, sale] });
   });
 
@@ -108,7 +114,12 @@ describe('POST /api/orders/[orderId]/admin-delete', () => {
   });
 
   it('corrida da Uber em andamento: cancela a corrida', async () => {
-    seed(`orders/${ID}`, { userId: 'cliente1', status: 'shipped', items, delivery: { uberDirectDeliveryId: 'del_1', uberSandbox: true } });
+    seed(`orders/${ID}`, {
+      userId: 'cliente1',
+      status: 'shipped',
+      items,
+      delivery: { uberDirectDeliveryId: 'del_1', uberSandbox: true },
+    });
     expect((await del()).status).toBe(200);
     expect(uberCancelDelivery).toHaveBeenCalledWith('del_1', 'other', 'Pedido removido pela loja', true);
   });

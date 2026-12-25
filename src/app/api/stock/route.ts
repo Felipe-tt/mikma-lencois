@@ -13,15 +13,22 @@ const SKU = /^[A-Za-z0-9_-]{1,120}$/;
  * da equipe), então deixou de ser público: aqui sai só o número.
  */
 export async function GET(req: NextRequest) {
-  if (!await rateLimit(`stock:${getClientIp(req)}`, 60, 60_000)) return tooManyRequests(rateLimitRetryAfter(`stock:${getClientIp(req)}`), 'Muitas consultas. Aguarde um pouco.');
-  const skus = [...new Set((req.nextUrl.searchParams.get('skus') ?? '').split(',').map(s => s.trim()).filter(s => SKU.test(s)))].slice(0, 30);
+  if (!(await rateLimit(`stock:${getClientIp(req)}`, 60, 60_000)))
+    return tooManyRequests(rateLimitRetryAfter(`stock:${getClientIp(req)}`), 'Muitas consultas. Aguarde um pouco.');
+  const skus = [
+    ...new Set(
+      (req.nextUrl.searchParams.get('skus') ?? '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(s => SKU.test(s)),
+    ),
+  ].slice(0, 30);
   if (!skus.length) return NextResponse.json({});
 
   // Só os dois números: o documento também tem o histórico de movimentações.
-  const snaps = await adminDb.getAll(
-    ...skus.map(sku => adminDb.collection('inventory').doc(sku)),
-    { fieldMask: ['quantity', 'reserved'] },
-  );
+  const snaps = await adminDb.getAll(...skus.map(sku => adminDb.collection('inventory').doc(sku)), {
+    fieldMask: ['quantity', 'reserved'],
+  });
   const out: Record<string, number> = {};
   snaps.forEach((snap, i) => {
     const inv = snap.data();

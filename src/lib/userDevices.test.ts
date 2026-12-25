@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
-import { customerLoginVia, forgetUserDevices, isDeviceId, noteCustomerLogin, unusualLoginPlace, type DeviceAlertDeps } from './userDevices';
+import {
+  customerLoginVia,
+  forgetUserDevices,
+  isDeviceId,
+  noteCustomerLogin,
+  unusualLoginPlace,
+  type DeviceAlertDeps,
+} from './userDevices';
 
 type Data = Record<string, unknown>;
 
@@ -26,16 +33,22 @@ function fakeDb() {
       doc: (id: string) => ({
         path: `${col}/${id}`,
         get: async () => snapOf(`${col}/${id}`),
-        set: async (v: Data, opts?: { merge?: boolean }) => { write(`${col}/${id}`, v, opts); },
-        delete: async () => { docs.delete(`${col}/${id}`); },
+        set: async (v: Data, opts?: { merge?: boolean }) => {
+          write(`${col}/${id}`, v, opts);
+        },
+        delete: async () => {
+          docs.delete(`${col}/${id}`);
+        },
       }),
     }),
-    runTransaction: <T,>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
+    runTransaction: <T>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
       const run = async () => {
         const writes: Array<() => void> = [];
         const tx = {
           get: async (ref: { path: string }) => snapOf(ref.path),
-          set: (ref: { path: string }, v: Data, opts?: { merge?: boolean }) => { writes.push(() => write(ref.path, v, opts)); },
+          set: (ref: { path: string }, v: Data, opts?: { merge?: boolean }) => {
+            writes.push(() => write(ref.path, v, opts));
+          },
         };
         const out = await fn(tx);
         writes.forEach(w => w());
@@ -51,13 +64,21 @@ function fakeDb() {
 
 const NOW = Date.parse('2026-12-01T12:00:00Z');
 const DAY = 24 * 3600_000;
-const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
-const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const ANDROID =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
+const WINDOWS =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 const CELULAR = 'celular-da-maria-aaaaaa';
 const OUTRO = 'aparelho-de-outra-pessoa';
 
 function login(over: Record<string, unknown> = {}, provider = 'password'): DecodedIdToken {
-  return { uid: 'u1', email: 'maria@x.com', auth_time: (NOW - 30_000) / 1000, firebase: { sign_in_provider: provider }, ...over } as unknown as DecodedIdToken;
+  return {
+    uid: 'u1',
+    email: 'maria@x.com',
+    auth_time: (NOW - 30_000) / 1000,
+    firebase: { sign_in_provider: provider },
+    ...over,
+  } as unknown as DecodedIdToken;
 }
 
 function deps(over: Partial<DeviceAlertDeps> = {}) {
@@ -66,15 +87,24 @@ function deps(over: Partial<DeviceAlertDeps> = {}) {
     // Conta antiga: o primeiro aparelho registrado não é o do cadastro.
     getUser: async () => ({ metadata: { creationTime: new Date(NOW - 300 * DAY).toUTCString() } as never }),
     allowAlert: async () => true,
-    send: async mail => { sent.push(mail); },
+    send: async mail => {
+      sent.push(mail);
+    },
     appUrl: 'https://mikma.com.br',
     ...over,
   };
   return { d, sent };
 }
 
-const access = (deviceId: string, userAgent = ANDROID, country: string | null = 'BR') => ({ deviceId, userAgent, ip: '200.1.2.3', place: 'Blumenau, Santa Catarina, Brasil', country });
-const devicesOf = (db: ReturnType<typeof fakeDb>) => (db.docs.get('userDevices/u1')?.devices ?? []) as Array<{ label: string; lastSeen: string }>;
+const access = (deviceId: string, userAgent = ANDROID, country: string | null = 'BR') => ({
+  deviceId,
+  userAgent,
+  ip: '200.1.2.3',
+  place: 'Blumenau, Santa Catarina, Brasil',
+  country,
+});
+const devicesOf = (db: ReturnType<typeof fakeDb>) =>
+  (db.docs.get('userDevices/u1')?.devices ?? []) as Array<{ label: string; lastSeen: string }>;
 
 describe('quem recebe o aviso', () => {
   it('cliente que entrou com senha ou Google; equipe, passkey, convidado e outro provedor não', () => {
@@ -87,7 +117,8 @@ describe('quem recebe o aviso', () => {
 
   it('id do aparelho só no formato que o servidor gera', () => {
     expect(isDeviceId('AbCdEfGhIjKlMnOpQrStUvWx')).toBe(true);
-    for (const v of ['curto', 'a'.repeat(65), 'tem espaço no meio do id', 'aspas"no;cookie=x123456', undefined, 42]) expect(isDeviceId(v)).toBe(false);
+    for (const v of ['curto', 'a'.repeat(65), 'tem espaço no meio do id', 'aspas"no;cookie=x123456', undefined, 42])
+      expect(isDeviceId(v)).toBe(false);
   });
 });
 
@@ -106,14 +137,20 @@ describe('aviso de acesso por aparelho novo', () => {
 
   it('primeiro aparelho de conta criada agora é o do cadastro: só guarda', async () => {
     const db = fakeDb();
-    const { d, sent } = deps({ getUser: async () => ({ metadata: { creationTime: new Date(NOW - 60_000).toUTCString() } as never }) });
+    const { d, sent } = deps({
+      getUser: async () => ({ metadata: { creationTime: new Date(NOW - 60_000).toUTCString() } as never }),
+    });
     expect(await noteCustomerLogin(db, login(), access(CELULAR), d, NOW)).toBe('remembered');
     expect(sent).toHaveLength(0);
     expect(devicesOf(db)).toHaveLength(1);
   });
 
   it('sem saber quando a conta foi criada, avisa', async () => {
-    const { d, sent } = deps({ getUser: async () => { throw new Error('auth fora do ar'); } });
+    const { d, sent } = deps({
+      getUser: async () => {
+        throw new Error('auth fora do ar');
+      },
+    });
     expect(await noteCustomerLogin(fakeDb(), login(), access(CELULAR), d, NOW)).toBe('alerted');
     expect(sent).toHaveLength(1);
   });
@@ -123,7 +160,9 @@ describe('aviso de acesso por aparelho novo', () => {
     const { d, sent } = deps();
     await noteCustomerLogin(db, login(), access(CELULAR), d, NOW);
     const later = NOW + 5 * DAY;
-    expect(await noteCustomerLogin(db, login({ auth_time: (later - 10_000) / 1000 }), access(CELULAR), d, later)).toBe('known');
+    expect(await noteCustomerLogin(db, login({ auth_time: (later - 10_000) / 1000 }), access(CELULAR), d, later)).toBe(
+      'known',
+    );
     expect(sent).toHaveLength(1);
     expect(devicesOf(db)).toHaveLength(1);
     expect(devicesOf(db)[0].lastSeen).toBe(new Date(later).toISOString());
@@ -134,7 +173,9 @@ describe('aviso de acesso por aparelho novo', () => {
     const { d, sent } = deps();
     await noteCustomerLogin(db, login(), access(CELULAR), d, NOW);
     const later = NOW + DAY;
-    expect(await noteCustomerLogin(db, login({ auth_time: (later - 5_000) / 1000 }), access(OUTRO, WINDOWS), d, later)).toBe('alerted');
+    expect(
+      await noteCustomerLogin(db, login({ auth_time: (later - 5_000) / 1000 }), access(OUTRO, WINDOWS), d, later),
+    ).toBe('alerted');
     expect(sent).toHaveLength(2);
     expect(sent[1].subject).toBe('Novo acesso à sua conta da Mikma Lençóis');
     expect(sent[1].text).toContain('Windows · Chrome');
@@ -184,7 +225,9 @@ describe('aviso de acesso por aparelho novo', () => {
     const { d, sent } = deps();
     await noteCustomerLogin(db, login(), access(CELULAR), d, NOW);
     const later = NOW + 401 * DAY;
-    expect(await noteCustomerLogin(db, login({ auth_time: (later - 5_000) / 1000 }), access(CELULAR), d, later)).toBe('alerted');
+    expect(await noteCustomerLogin(db, login({ auth_time: (later - 5_000) / 1000 }), access(CELULAR), d, later)).toBe(
+      'alerted',
+    );
     expect(sent).toHaveLength(2);
     expect(devicesOf(db)).toHaveLength(1);
   });
@@ -192,7 +235,8 @@ describe('aviso de acesso por aparelho novo', () => {
   it('guarda no máximo 20 aparelhos, sem o id em claro', async () => {
     const db = fakeDb();
     const { d } = deps();
-    for (let i = 0; i < 25; i++) await noteCustomerLogin(db, login(), access(`aparelho-${String(i).padStart(2, '0')}-aaaaaaaaaaaa`), d, NOW + i);
+    for (let i = 0; i < 25; i++)
+      await noteCustomerLogin(db, login(), access(`aparelho-${String(i).padStart(2, '0')}-aaaaaaaaaaaa`), d, NOW + i);
     expect(devicesOf(db)).toHaveLength(20);
     expect(JSON.stringify(db.docs.get('userDevices/u1'))).not.toContain('aparelho-');
   });
@@ -215,8 +259,12 @@ describe('aviso de acesso por aparelho novo', () => {
   });
 
   it('falha no envio do e-mail sobe para quem chamou (a rota segura e segue o login)', async () => {
-    const send = vi.fn(async () => { throw new Error('resend fora do ar'); });
-    await expect(noteCustomerLogin(fakeDb(), login(), access(CELULAR), deps({ send }).d, NOW)).rejects.toThrow('resend fora do ar');
+    const send = vi.fn(async () => {
+      throw new Error('resend fora do ar');
+    });
+    await expect(noteCustomerLogin(fakeDb(), login(), access(CELULAR), deps({ send }).d, NOW)).rejects.toThrow(
+      'resend fora do ar',
+    );
   });
 });
 
@@ -233,7 +281,18 @@ describe('países de onde a conta entrou', () => {
     for (const [i, c] of ['AR', 'UY', 'CL', 'PY', 'BO', 'PE', 'CO', 'EC', 'VE', 'MX'].entries()) {
       await noteCustomerLogin(db, login(), access(CELULAR, ANDROID, c), d, NOW + 10 + i);
     }
-    expect(db.docs.get('userDevices/u1')?.countries).toEqual(['AR', 'UY', 'CL', 'PY', 'BO', 'PE', 'CO', 'EC', 'VE', 'MX']);
+    expect(db.docs.get('userDevices/u1')?.countries).toEqual([
+      'AR',
+      'UY',
+      'CL',
+      'PY',
+      'BO',
+      'PE',
+      'CO',
+      'EC',
+      'VE',
+      'MX',
+    ]);
   });
 });
 
@@ -283,6 +342,14 @@ describe('login que a dona acabou de confirmar pelo e-mail', () => {
     expect(await noteCustomerLogin(db, login(), access(OUTRO), confirmed.d, NOW)).toBe('remembered');
     expect(confirmed.sent).toHaveLength(0);
     const other = deps({ confirmedByEmail: async () => false });
-    expect(await noteCustomerLogin(db, login({ auth_time: (NOW - 1_000) / 1000 }), access('mais-um-aparelho-aaaaaaa'), other.d, NOW)).toBe('alerted');
+    expect(
+      await noteCustomerLogin(
+        db,
+        login({ auth_time: (NOW - 1_000) / 1000 }),
+        access('mais-um-aparelho-aaaaaaa'),
+        other.d,
+        NOW,
+      ),
+    ).toBe('alerted');
   });
 });

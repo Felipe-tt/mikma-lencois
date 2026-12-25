@@ -16,13 +16,22 @@ import { tooManyRequests } from '@/lib/security';
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { createHmac, timingSafeEqual }  from 'crypto';
-import { adminDb }                      from '@/lib/firebase/admin';
-import { FieldValue }                   from 'firebase-admin/firestore';
-import { getClientIp }                  from '@/lib/security';
-import { rateLimit }                    from '@/lib/rateLimit';
+import { createHmac, timingSafeEqual } from 'crypto';
+import { adminDb } from '@/lib/firebase/admin';
+import { FieldValue } from 'firebase-admin/firestore';
+import { getClientIp } from '@/lib/security';
+import { rateLimit } from '@/lib/rateLimit';
 import { uberDirectWebhookSecret, uberPincode, uberReturnId } from '@/lib/uber-direct';
-import { applyUberStatus, courierUpdate, ensureRoutePoints, gravarLigacaoEntregador, markCourierImminent, recordUberRefund, applyUberReturnStatus, type CourierInfo } from '@/lib/uberDeliverySync';
+import {
+  applyUberStatus,
+  courierUpdate,
+  ensureRoutePoints,
+  gravarLigacaoEntregador,
+  markCourierImminent,
+  recordUberRefund,
+  applyUberReturnStatus,
+  type CourierInfo,
+} from '@/lib/uberDeliverySync';
 import { uberWebhookSchema } from './schema';
 import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
 import { readBodyBytes } from '@/lib/body';
@@ -33,8 +42,7 @@ function verifySignature(rawBody: Buffer, header: string): boolean {
   // um webhook de qualquer um dos dois apps pode legitimamente chegar aqui.
   // uberDirectWebhookSecret le do secret consolidado UBER_DIRECT_CREDS/
   // UBER_DIRECT_SANDBOX_CREDS (JSON), com fallback pras vars antigas.
-  const secrets = [uberDirectWebhookSecret(false), uberDirectWebhookSecret(true)]
-    .filter((s): s is string => !!s);
+  const secrets = [uberDirectWebhookSecret(false), uberDirectWebhookSecret(true)].filter((s): s is string => !!s);
   if (secrets.length === 0) {
     console.error('[uber-webhook] nenhum UBER_DIRECT_WEBHOOK_SECRET configurado, rejeitando (fail-closed)');
     return false;
@@ -49,8 +57,10 @@ function verifySignature(rawBody: Buffer, header: string): boolean {
   return secrets.some(secret => {
     const expected = createHmac('sha256', secret).update(rawBody).digest('hex');
     try {
-      return receivedBuf.length === Buffer.from(expected, 'hex').length
-        && timingSafeEqual(receivedBuf, Buffer.from(expected, 'hex'));
+      return (
+        receivedBuf.length === Buffer.from(expected, 'hex').length &&
+        timingSafeEqual(receivedBuf, Buffer.from(expected, 'hex'))
+      );
     } catch {
       return false;
     }
@@ -61,24 +71,29 @@ export async function POST(req: NextRequest) {
   // Defesa contra flood, a Uber manda poucos eventos por corrida em
   // operação normal; isso só protege contra abuso/DoS na URL pública.
   const ip = getClientIp(req);
-  if (!await rateLimit(`uber-webhook-ip:${ip}`, 60, 60_000)) return tooManyRequests(rateLimitRetryAfter(`uber-webhook-ip:${ip}`), 'too many requests');
+  if (!(await rateLimit(`uber-webhook-ip:${ip}`, 60, 60_000)))
+    return tooManyRequests(rateLimitRetryAfter(`uber-webhook-ip:${ip}`), 'too many requests');
 
   // Evento da Uber tem poucos KB; corpo gigante é abuso. Sem Content-Length
   // (envio em partes) a leitura para assim que passa do teto.
   let rawBody: Buffer;
-  try { rawBody = Buffer.from(await readBodyBytes(req, 64 * 1024)); }
-  catch { return NextResponse.json({ error: 'payload too large' }, { status: 413 }); }
-  const sig     = req.headers.get('x-postmates-signature')
-                ?? req.headers.get('x-uber-signature')
-                ?? '';
+  try {
+    rawBody = Buffer.from(await readBodyBytes(req, 64 * 1024));
+  } catch {
+    return NextResponse.json({ error: 'payload too large' }, { status: 413 });
+  }
+  const sig = req.headers.get('x-postmates-signature') ?? req.headers.get('x-uber-signature') ?? '';
 
   if (!verifySignature(rawBody, sig)) {
     return NextResponse.json({ error: 'invalid signature' }, { status: 401 });
   }
 
   let payload: Record<string, unknown>;
-  try { payload = JSON.parse(rawBody.toString('utf-8')); }
-  catch { return NextResponse.json({ error: 'invalid json' }, { status: 400 }); }
+  try {
+    payload = JSON.parse(rawBody.toString('utf-8'));
+  } catch {
+    return NextResponse.json({ error: 'invalid json' }, { status: 400 });
+  }
 
   const validated = uberWebhookSchema.safeParse(payload);
   if (!validated.success) {
@@ -96,8 +111,8 @@ export async function POST(req: NextRequest) {
   // apareceu como erro pra ninguém notar). Confirmado nos exemplos oficiais:
   // developer.uber.com/docs/deliveries/daas/references/api/webhooks/
   // delivery-status-webhook e .../courier-update-webhook.
-  const eventType  = (payload.kind ?? payload.event_type) as string | undefined;
-  const data       = payload.data as Record<string, unknown> | undefined;
+  const eventType = (payload.kind ?? payload.event_type) as string | undefined;
+  const data = payload.data as Record<string, unknown> | undefined;
   // resource_id pode vir número (o schema aceita): sem String() o
   // startsWith abaixo quebrava e a Uber reenviava o evento sem fim.
   const rawId = payload.delivery_id ?? data?.id ?? payload.resource_id;
@@ -119,21 +134,30 @@ export async function POST(req: NextRequest) {
       const back = await adminDb.collection('orders').where('delivery.uberReturn.id', '==', deliveryId).limit(1).get();
       if (!back.empty) {
         if (eventType === 'event.delivery_status' && uberStatus) {
-          await applyUberReturnStatus(back.docs[0].ref, deliveryId, uberStatus, data?.tracking_url as string | undefined);
+          await applyUberReturnStatus(
+            back.docs[0].ref,
+            deliveryId,
+            uberStatus,
+            data?.tracking_url as string | undefined,
+          );
         }
         return NextResponse.json({ ok: true });
       }
     }
     // Corrida de coleta de troca (o entregador busca na casa do cliente).
-    if (eventType === 'event.delivery_status' && uberStatus
-      && await aplicarStatusColeta(deliveryId, uberStatus, data?.tracking_url as string | undefined)) {
+    if (
+      eventType === 'event.delivery_status' &&
+      uberStatus &&
+      (await aplicarStatusColeta(deliveryId, uberStatus, data?.tracking_url as string | undefined))
+    ) {
       return NextResponse.json({ ok: true });
     }
-    if (eventType !== 'event.courier_update') console.warn('[uber-webhook] pedido não encontrado para deliveryId:', deliveryId);
+    if (eventType !== 'event.courier_update')
+      console.warn('[uber-webhook] pedido não encontrado para deliveryId:', deliveryId);
     return NextResponse.json({ ok: true });
   }
 
-  const orderRef  = snap.docs[0].ref;
+  const orderRef = snap.docs[0].ref;
   const orderData = snap.docs[0].data();
 
   // Evento de teste (sandbox) não mexe em pedido de produção.
@@ -157,9 +181,9 @@ export async function POST(req: NextRequest) {
 
     await applyUberStatus(orderRef, deliveryId, uberStatus, {
       trackingUrl: data?.tracking_url as string | undefined,
-      dropoffEta:  data?.dropoff_eta as string | undefined,
-      courier:     data?.courier as CourierInfo | undefined,
-      returnId:    uberReturnId(data as Parameters<typeof uberReturnId>[0]),
+      dropoffEta: data?.dropoff_eta as string | undefined,
+      courier: data?.courier as CourierInfo | undefined,
+      returnId: uberReturnId(data as Parameters<typeof uberReturnId>[0]),
     });
     // Código da entrega (PIN), quando a criação da corrida não o devolveu.
     const pin = uberPincode(data as Parameters<typeof uberPincode>[0]);
@@ -184,7 +208,7 @@ export async function POST(req: NextRequest) {
     const update = {
       updatedAt: FieldValue.serverTimestamp(),
       ...courierUpdate(courier, location, {
-        pickupEta:  data?.pickup_eta as string | undefined,
+        pickupEta: data?.pickup_eta as string | undefined,
         dropoffEta: data?.dropoff_eta as string | undefined,
       }),
     };

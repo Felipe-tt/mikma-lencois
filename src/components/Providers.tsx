@@ -11,18 +11,14 @@ import { WishlistProvider } from '@/lib/hooks/useWishlist';
 // ssr: false garante que esses hosts nunca rodem no servidor.
 // createPortal / listeners de DOM dependem de document, não existe no
 // SSR, causaria hydration mismatch (React error #418) se carregado normalmente.
-const ConfirmDialogHost = dynamic(
-  () => import('@/components/ui/ConfirmDialog').then(m => m.ConfirmDialogHost),
-  { ssr: false }
-);
+const ConfirmDialogHost = dynamic(() => import('@/components/ui/ConfirmDialog').then(m => m.ConfirmDialogHost), {
+  ssr: false,
+});
 const SecondFactorPromptHost = dynamic(
   () => import('@/components/auth/SecondFactorPrompt').then(m => m.SecondFactorPromptHost),
-  { ssr: false }
+  { ssr: false },
 );
-const AuthModal = dynamic(
-  () => import('@/components/auth/AuthModal').then(m => m.AuthModal),
-  { ssr: false }
-);
+const AuthModal = dynamic(() => import('@/components/auth/AuthModal').then(m => m.AuthModal), { ssr: false });
 
 // O chunk do modal de login (validação de cadastro, libphonenumber, corretor
 // de e-mail) era baixado em toda página, mesmo sem ninguém abrir o modal.

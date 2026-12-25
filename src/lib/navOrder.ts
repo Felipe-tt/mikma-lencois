@@ -3,7 +3,10 @@
  * Guarda só os hrefs; item novo (que ainda não estava salvo) entra na
  * posição padrão, e item que saiu do menu some da lista salva.
  */
-export function applyNavOrder<T extends { href: string }>(items: readonly T[], order: readonly string[] | null | undefined): T[] {
+export function applyNavOrder<T extends { href: string }>(
+  items: readonly T[],
+  order: readonly string[] | null | undefined,
+): T[] {
   if (!order?.length) return [...items];
   const byHref = new Map(items.map(i => [i.href, i]));
   const saved = order.filter(h => byHref.has(h)).map(h => byHref.get(h)!);

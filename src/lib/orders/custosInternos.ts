@@ -53,18 +53,35 @@ export function custosRef(orderRef: DocumentReference): DocumentReference {
 }
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
-const list = <T,>(a: unknown, b: unknown): T[] | undefined =>
-  Array.isArray(a) || Array.isArray(b) ? [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])] as T[] : undefined;
+const list = <T>(a: unknown, b: unknown): T[] | undefined =>
+  Array.isArray(a) || Array.isArray(b)
+    ? ([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])] as T[])
+    : undefined;
 
-type ComCustos<D> = D & Pick<Delivery, 'realPriceCents' | 'shippingCostCents' | 'uberFinalFeeCents' | 'uberFeeCheckedFor'
-  | 'uberCanceledRides' | 'uberRefundRequests' | 'uberRefunds' | 'uberReturn' | 'courierCallPhone' | 'courierCallPin'>;
+type ComCustos<D> = D &
+  Pick<
+    Delivery,
+    | 'realPriceCents'
+    | 'shippingCostCents'
+    | 'uberFinalFeeCents'
+    | 'uberFeeCheckedFor'
+    | 'uberCanceledRides'
+    | 'uberRefundRequests'
+    | 'uberRefunds'
+    | 'uberReturn'
+    | 'courierCallPhone'
+    | 'courierCallPin'
+  >;
 
 /**
  * Entrega do pedido com os custos internos por cima. Valor do documento de
  * custos vale mais; sem ele, fica o que o pedido antigo tinha gravado. As
  * listas somam as duas partes (pedido antigo que ganhou item novo depois).
  */
-export function comCustosInternos<D extends object>(delivery: D | null | undefined, custos: CustosInternos | null | undefined): ComCustos<D> {
+export function comCustosInternos<D extends object>(
+  delivery: D | null | undefined,
+  custos: CustosInternos | null | undefined,
+): ComCustos<D> {
   const d = (delivery ?? {}) as D & Partial<Delivery>;
   const c = custos ?? {};
   const out: Record<string, unknown> = { ...d };
@@ -98,7 +115,8 @@ export function comCustosInternos<D extends object>(delivery: D | null | undefin
 }
 
 /** Pagamento marcado como pago por fora (pedido novo ou antigo). */
-export function pagoPorFora(p: { confirmedManually?: boolean; confirmedManuallyBy?: string } | null | undefined): boolean {
+export function pagoPorFora(
+  p: { confirmedManually?: boolean; confirmedManuallyBy?: string } | null | undefined,
+): boolean {
   return !!(p?.confirmedManually || p?.confirmedManuallyBy);
 }
-

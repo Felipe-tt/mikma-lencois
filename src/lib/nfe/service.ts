@@ -6,8 +6,20 @@ import { withPii } from '@/lib/piiCrypto';
 import { getSettings } from '@/lib/settings';
 import { nfeConfigFrom, type NfeConfig, type NfeEnvironment } from './config';
 import {
-  brasiliaIso, buildNfe, buildNfeDevolucao, valorVendido, chaveAcesso, ibsCbsDaNota, NfeDataError, nfeProblems, randomCNF, rtcSimples, UF_CODE,
-  type IbsCbsSN, type NfeOrder, type NfeOrderItem,
+  brasiliaIso,
+  buildNfe,
+  buildNfeDevolucao,
+  valorVendido,
+  chaveAcesso,
+  ibsCbsDaNota,
+  NfeDataError,
+  nfeProblems,
+  randomCNF,
+  rtcSimples,
+  UF_CODE,
+  type IbsCbsSN,
+  type NfeOrder,
+  type NfeOrderItem,
 } from './payload';
 import { loadCertificate } from './certificate';
 import { municipioDoCep, type MunicipioCep } from './ibge';
@@ -15,7 +27,6 @@ import { authorize, cancel, consult, inutilizar, type SefazCert } from './sefaz'
 import type { NfeRecord, NfeStatus } from './types';
 import { MAX_RETENTATIVAS, retentativaNfe } from './retentativa';
 import { foldText } from '@/lib/text';
-
 
 /**
  * Ciclo de vida da NF-e de um pedido, emitida direto na SEFAZ com o
@@ -33,7 +44,12 @@ import { foldText } from '@/lib/text';
  */
 
 export class NfeError extends Error {
-  constructor(message: string, public readonly httpStatus = 400) { super(message); }
+  constructor(
+    message: string,
+    public readonly httpStatus = 400,
+  ) {
+    super(message);
+  }
 }
 
 export const nfeField = (env: NfeEnvironment) => (env === 'producao' ? 'nfe' : 'nfeTeste');
@@ -71,7 +87,13 @@ export function checkDocToken(orderId: string, env: NfeEnvironment, token: strin
   return expected.length > 0 && expected.length === got.length && timingSafeEqual(expected, got);
 }
 
-async function writeRecord(orderId: string, env: NfeEnvironment, patch: Partial<NfeRecord>, slot = nfeField(env), noPedido: Record<string, unknown> = {}) {
+async function writeRecord(
+  orderId: string,
+  env: NfeEnvironment,
+  patch: Partial<NfeRecord>,
+  slot = nfeField(env),
+  noPedido: Record<string, unknown> = {},
+) {
   const field = slot;
   const update: Record<string, unknown> = { ...noPedido, [`${field}.updatedAt`]: new Date().toISOString() };
   for (const [k, v] of Object.entries(patch)) update[`${field}.${k}`] = v === undefined ? FieldValue.delete() : v;
@@ -84,28 +106,47 @@ async function writeRecord(orderId: string, env: NfeEnvironment, patch: Partial<
 async function notify(orderId: string, env: NfeEnvironment, message: string) {
   if (env !== 'producao') return;
   Sentry.captureMessage('nfe: atenção', { level: 'warning', extra: { orderId, message } });
-  await adminDb.collection('notifications').doc('seller').collection('items').doc().set({
-    type: 'nfe_error',
-    orderId,
-    message: `Nota fiscal do pedido #${orderId.slice(-8).toUpperCase()}: ${message.slice(0, 300)}`,
-    read: false,
-    createdAt: FieldValue.serverTimestamp(),
-  }).catch(() => {});
+  await adminDb
+    .collection('notifications')
+    .doc('seller')
+    .collection('items')
+    .doc()
+    .set({
+      type: 'nfe_error',
+      orderId,
+      message: `Nota fiscal do pedido #${orderId.slice(-8).toUpperCase()}: ${message.slice(0, 300)}`,
+      read: false,
+      createdAt: FieldValue.serverTimestamp(),
+    })
+    .catch(() => {});
 }
 
 async function loadCustomer(order: FirebaseFirestore.DocumentData) {
   const uid = order.userId as string | undefined;
   const user = withPii(uid ? (await adminDb.collection('users').doc(uid).get()).data() : {});
   let email = (user.email as string | undefined) || (order.customerEmail as string | undefined);
-  if (!email && uid) email = await adminAuth.getUser(uid).then(u => u.email, () => undefined);
-  return { name: String(user.name ?? user.displayName ?? order.customerName ?? ''), cpf: String(user.cpf ?? ''), email, phone: user.phone as string | undefined };
+  if (!email && uid)
+    email = await adminAuth.getUser(uid).then(
+      u => u.email,
+      () => undefined,
+    );
+  return {
+    name: String(user.name ?? user.displayName ?? order.customerName ?? ''),
+    cpf: String(user.cpf ?? ''),
+    email,
+    phone: user.phone as string | undefined,
+  };
 }
 
 async function loadContext() {
   const cert = await loadCertificate();
-  const config = nfeConfigFrom(await getSettings() as unknown as Record<string, unknown>);
+  const config = nfeConfigFrom((await getSettings()) as unknown as Record<string, unknown>);
   const validTo = cert?.info?.validTo;
-  return { cert: cert ? { pfx: cert.pfx, password: cert.password } as SefazCert : null, config, vencido: !!validTo && Date.parse(validTo) < Date.now() ? validTo : null };
+  return {
+    cert: cert ? ({ pfx: cert.pfx, password: cert.password } as SefazCert) : null,
+    config,
+    vencido: !!validTo && Date.parse(validTo) < Date.now() ? validTo : null,
+  };
 }
 
 /**
@@ -116,17 +157,25 @@ async function loadContext() {
 function semCertificadoVencido(vencido: string | null) {
   if (!vencido) return;
   const dia = new Date(vencido).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-  throw new NfeError(`O certificado digital venceu em ${dia}. Importe o novo em Configurações > Nota fiscal para emitir notas.`);
+  throw new NfeError(
+    `O certificado digital venceu em ${dia}. Importe o novo em Configurações > Nota fiscal para emitir notas.`,
+  );
 }
 
 const norm = (v: unknown) => foldText(String(v ?? '')).trim();
 /** Cliente da mesma cidade da loja: o código IBGE já é conhecido (sem consulta). */
 function sameCityCode(addr: { city?: string; state?: string } | undefined, config: NfeConfig): string | null {
-  return addr && norm(addr.city) === norm(config.municipio) && norm(addr.state) === norm(config.ufEmitente) ? config.codMunicipio : null;
+  return addr && norm(addr.city) === norm(config.municipio) && norm(addr.state) === norm(config.ufEmitente)
+    ? config.codMunicipio
+    : null;
 }
 
 /** Município do cliente: o da nota já montada, o da loja ou o da consulta do CEP. */
-async function municipioDestino(current: NfeRecord | undefined, addr: { cep?: string; city?: string; state?: string } | undefined, config: NfeConfig): Promise<MunicipioCep> {
+async function municipioDestino(
+  current: NfeRecord | undefined,
+  addr: { cep?: string; city?: string; state?: string } | undefined,
+  config: NfeConfig,
+): Promise<MunicipioCep> {
   const conhecido = current?.cMunDest ?? sameCityCode(addr, config);
   return conhecido ? { ibge: conhecido } : municipioDoCep(addr?.cep ?? '', addr?.state ?? '');
 }
@@ -165,10 +214,18 @@ function nextNfeRecord(
   const cNF = randomCNF(numero);
   const now = new Date().toISOString();
   return {
-    environment: env, status: 'processando', attempt: (prev?.attempt ?? 0) + 1,
-    numero, serie, cNF, dhEmi, cMunDest,
+    environment: env,
+    status: 'processando',
+    attempt: (prev?.attempt ?? 0) + 1,
+    numero,
+    serie,
+    cNF,
+    dhEmi,
+    cMunDest,
     chave: chaveAcesso(config.ufEmitente, dhEmi, config.cnpj, serie, numero, cNF),
-    requestedAt: now, updatedAt: now, mensagem: null,
+    requestedAt: now,
+    updatedAt: now,
+    mensagem: null,
     ...(by ? { by } : {}),
   };
 }
@@ -182,46 +239,88 @@ export function horaAutorizacao(dhRecbto: string | undefined, agora = new Date()
   return Number.isFinite(t) && t <= agora.getTime() ? new Date(t).toISOString() : agora.toISOString();
 }
 
-async function markAuthorized(orderId: string, env: NfeEnvironment, rec: NfeRecord, data: { nProt: string; dhRecbto?: string; xml?: string; protNFe?: unknown }, slot = nfeField(env)) {
+async function markAuthorized(
+  orderId: string,
+  env: NfeEnvironment,
+  rec: NfeRecord,
+  data: { nProt: string; dhRecbto?: string; xml?: string; protNFe?: unknown },
+  slot = nfeField(env),
+) {
   const now = horaAutorizacao(data.dhRecbto);
   if (rec.chave) {
-    await docsRef(orderId, rec.chave).set({
-      ...(data.xml ? { xml: data.xml } : {}),
-      ...(data.protNFe ? { protNFe: JSON.stringify(data.protNFe) } : {}),
-      authorizedAt: now,
-    }, { merge: true });
+    await docsRef(orderId, rec.chave).set(
+      {
+        ...(data.xml ? { xml: data.xml } : {}),
+        ...(data.protNFe ? { protNFe: JSON.stringify(data.protNFe) } : {}),
+        authorizedAt: now,
+      },
+      { merge: true },
+    );
   }
-  await writeRecord(orderId, env, {
-    status: 'autorizada', nProt: data.nProt, authorizedAt: rec.authorizedAt ?? now, mensagem: null,
-    docToken: nfeDocToken(orderId, env), xmlPendente: data.xml ? undefined : true,
-  }, slot);
+  await writeRecord(
+    orderId,
+    env,
+    {
+      status: 'autorizada',
+      nProt: data.nProt,
+      authorizedAt: rec.authorizedAt ?? now,
+      mensagem: null,
+      docToken: nfeDocToken(orderId, env),
+      xmlPendente: data.xml ? undefined : true,
+    },
+    slot,
+  );
 }
 
 /** Envia (ou reenvia) a nota já identificada no registro e aplica o resultado. */
-async function transmit(orderId: string, env: NfeEnvironment, rec: NfeRecord, cert: SefazCert, config: NfeConfig, slot = nfeField(env)): Promise<NfeStatus> {
+async function transmit(
+  orderId: string,
+  env: NfeEnvironment,
+  rec: NfeRecord,
+  cert: SefazCert,
+  config: NfeConfig,
+  slot = nfeField(env),
+): Promise<NfeStatus> {
   const doc = (await docsRef(orderId, rec.chave!).get()).data();
   if (!doc?.nfe) throw new Error('nota sem conteúdo salvo');
   const nfe = JSON.parse(doc.nfe as string);
   const result = await authorize(env, cert, config.ufEmitente, config.cnpj, nfe, rec.chave!);
   switch (result.kind) {
     case 'autorizada':
-      await markAuthorized(orderId, env, rec, { nProt: result.nProt, dhRecbto: result.dhRecbto, xml: result.xml }, slot);
+      await markAuthorized(
+        orderId,
+        env,
+        rec,
+        { nProt: result.nProt, dhRecbto: result.dhRecbto, xml: result.xml },
+        slot,
+      );
       return 'autorizada';
     case 'duplicada':
       return reconcile(orderId, env, rec, cert, config, false, slot);
     case 'numero_usado':
       return numeroUsado(orderId, env, rec, cert, config, result, slot);
     case 'incerta':
-      await writeRecord(orderId, env, { status: 'processando', mensagem: `SEFAZ sem resposta (${result.motivo}); conferindo de novo em instantes` }, slot);
+      await writeRecord(
+        orderId,
+        env,
+        { status: 'processando', mensagem: `SEFAZ sem resposta (${result.motivo}); conferindo de novo em instantes` },
+        slot,
+      );
       return 'processando';
     case 'denegada':
-      await writeRecord(orderId, env, { status: 'denegada', mensagem: `Uso denegado pela SEFAZ (${result.cStat}): ${result.motivo}` }, slot);
+      await writeRecord(
+        orderId,
+        env,
+        { status: 'denegada', mensagem: `Uso denegado pela SEFAZ (${result.cStat}): ${result.motivo}` },
+        slot,
+      );
       await notify(orderId, env, `uso denegado pela SEFAZ (${result.motivo.slice(0, 200)})`);
       return 'denegada';
     case 'rejeitada': {
       const mensagem = `Rejeitada pela SEFAZ${result.cStat === '?' ? '' : ` (${result.cStat})`}: ${result.motivo}`;
       // Só a nota de venda volta sozinha (o cron lê a fila dos pedidos).
-      if (result.passageira && slot === nfeField(env)) return falhaPassageira(orderId, env, rec.retentativas ?? 0, mensagem);
+      if (result.passageira && slot === nfeField(env))
+        return falhaPassageira(orderId, env, rec.retentativas ?? 0, mensagem);
       await writeRecord(orderId, env, { status: 'erro', mensagem, passageira: undefined }, slot);
       await notify(orderId, env, mensagem);
       return 'erro';
@@ -234,14 +333,35 @@ async function transmit(orderId: string, env: NfeEnvironment, rec: NfeRecord, ce
  * a chave, e o pedido volta para a fila do cron, que confere a chave e
  * reenvia o mesmo conteúdo (retryNfePassageira). No teto, para e avisa.
  */
-async function falhaPassageira(orderId: string, env: NfeEnvironment, feitas: number, mensagem: string): Promise<NfeStatus> {
+async function falhaPassageira(
+  orderId: string,
+  env: NfeEnvironment,
+  feitas: number,
+  mensagem: string,
+): Promise<NfeStatus> {
   if (feitas < MAX_RETENTATIVAS) {
-    await writeRecord(orderId, env, { status: 'erro', passageira: true, retentativas: feitas, mensagem: `${mensagem}. O sistema tenta de novo sozinho.` },
-      nfeField(env), env === 'producao' ? { nfePendente: true } : {});
+    await writeRecord(
+      orderId,
+      env,
+      {
+        status: 'erro',
+        passageira: true,
+        retentativas: feitas,
+        mensagem: `${mensagem}. O sistema tenta de novo sozinho.`,
+      },
+      nfeField(env),
+      env === 'producao' ? { nfePendente: true } : {},
+    );
     return 'erro';
   }
   const final = `${mensagem} (sem sucesso em ${feitas} novas tentativas automáticas; emita de novo pelo painel do pedido)`;
-  await writeRecord(orderId, env, { status: 'erro', passageira: undefined, retentativas: feitas, mensagem: final }, nfeField(env), semMarcadorPendente(env));
+  await writeRecord(
+    orderId,
+    env,
+    { status: 'erro', passageira: undefined, retentativas: feitas, mensagem: final },
+    nfeField(env),
+    semMarcadorPendente(env),
+  );
   await notify(orderId, env, final);
   return 'erro';
 }
@@ -253,47 +373,88 @@ async function falhaPassageira(orderId: string, env: NfeEnvironment, feitas: num
  * sistema, série repetida): a próxima tentativa usa um número novo.
  */
 async function numeroUsado(
-  orderId: string, env: NfeEnvironment, rec: NfeRecord, cert: SefazCert, config: NfeConfig,
-  result: { chaveExistente?: string; motivo: string }, slot: string,
+  orderId: string,
+  env: NfeEnvironment,
+  rec: NfeRecord,
+  cert: SefazCert,
+  config: NfeConfig,
+  result: { chaveExistente?: string; motivo: string },
+  slot: string,
 ): Promise<NfeStatus> {
   const outra = result.chaveExistente;
   const doc = outra && outra !== rec.chave ? (await docsRef(orderId, outra).get()).data() : undefined;
   if (outra && doc?.nfe && doc.environment === env) {
     let ide: { cNF?: string; dhEmi?: string } = {};
-    try { ide = JSON.parse(doc.nfe as string)?.NFe?.infNFe?.ide ?? {}; } catch { /* fica com o que dá para tirar da chave */ }
-    const adotada: NfeRecord = { ...rec, chave: outra, cNF: ide.cNF ?? outra.slice(35, 43), dhEmi: ide.dhEmi ?? rec.dhEmi, status: 'processando' };
-    await writeRecord(orderId, env, { chave: adotada.chave, cNF: adotada.cNF, dhEmi: adotada.dhEmi, status: 'processando', mensagem: null }, slot);
+    try {
+      ide = JSON.parse(doc.nfe as string)?.NFe?.infNFe?.ide ?? {};
+    } catch {
+      /* fica com o que dá para tirar da chave */
+    }
+    const adotada: NfeRecord = {
+      ...rec,
+      chave: outra,
+      cNF: ide.cNF ?? outra.slice(35, 43),
+      dhEmi: ide.dhEmi ?? rec.dhEmi,
+      status: 'processando',
+    };
+    await writeRecord(
+      orderId,
+      env,
+      { chave: adotada.chave, cNF: adotada.cNF, dhEmi: adotada.dhEmi, status: 'processando', mensagem: null },
+      slot,
+    );
     return reconcile(orderId, env, adotada, cert, config, false, slot);
   }
-  const mensagem = `O número ${rec.numero} da série ${rec.serie} já é de outra nota na SEFAZ${outra ? ` (chave ${outra})` : ''}. `
-    + 'Emita de novo para usar um número novo e confira a série e o próximo número em Configurações > Nota fiscal.';
+  const mensagem =
+    `O número ${rec.numero} da série ${rec.serie} já é de outra nota na SEFAZ${outra ? ` (chave ${outra})` : ''}. ` +
+    'Emita de novo para usar um número novo e confira a série e o próximo número em Configurações > Nota fiscal.';
   await writeRecord(orderId, env, { status: 'erro', numeroUsado: true, mensagem }, slot);
   await notify(orderId, env, mensagem);
   return 'erro';
 }
 
 /** Consulta a chave na SEFAZ e alinha o pedido. `resend`: reenviar se não constar. */
-async function reconcile(orderId: string, env: NfeEnvironment, rec: NfeRecord, cert: SefazCert, config: NfeConfig, resend: boolean, slot = nfeField(env)): Promise<NfeStatus> {
+async function reconcile(
+  orderId: string,
+  env: NfeEnvironment,
+  rec: NfeRecord,
+  cert: SefazCert,
+  config: NfeConfig,
+  resend: boolean,
+  slot = nfeField(env),
+): Promise<NfeStatus> {
   const res = await consult(env, cert, config.ufEmitente, config.cnpj, rec.chave!);
   return applyConsult(orderId, env, rec, res, cert, config, resend, slot);
 }
 
 async function applyConsult(
-  orderId: string, env: NfeEnvironment, rec: NfeRecord, res: Awaited<ReturnType<typeof consult>>,
-  cert: SefazCert, config: NfeConfig, resend: boolean, slot: string,
+  orderId: string,
+  env: NfeEnvironment,
+  rec: NfeRecord,
+  res: Awaited<ReturnType<typeof consult>>,
+  cert: SefazCert,
+  config: NfeConfig,
+  resend: boolean,
+  slot: string,
 ): Promise<NfeStatus> {
   switch (res.kind) {
     case 'autorizada':
       await markAuthorized(orderId, env, rec, { nProt: res.nProt, dhRecbto: res.dhRecbto, protNFe: res.protNFe }, slot);
       return 'autorizada';
     case 'cancelada':
-      await writeRecord(orderId, env, { status: 'cancelada', cancelledAt: rec.cancelledAt ?? new Date().toISOString(), mensagem: null }, slot);
+      await writeRecord(
+        orderId,
+        env,
+        { status: 'cancelada', cancelledAt: rec.cancelledAt ?? new Date().toISOString(), mensagem: null },
+        slot,
+      );
       return 'cancelada';
     case 'denegada':
       await writeRecord(orderId, env, { status: 'denegada', mensagem: `Uso denegado: ${res.motivo}` }, slot);
       return 'denegada';
     case 'inexistente':
-      if (resend && Date.now() - Date.parse(rec.requestedAt) > RESEND_AFTER_MS) return transmit(orderId, env, rec, cert, config, slot);
+      if (resend && Date.now() - Date.parse(rec.requestedAt) > RESEND_AFTER_MS)
+        return transmit(orderId, env, rec, cert, config, slot);
       return 'processando';
     case 'erro':
       await writeRecord(orderId, env, { mensagem: `Consulta à SEFAZ falhou: ${res.motivo}` }, slot);
@@ -305,7 +466,8 @@ async function applyConsult(
  * Pedido com nota de produção registrada sai da fila do cron (nfePendente,
  * marcado no pagamento): a partir daí o cron não precisa mais lê-lo.
  */
-export const semMarcadorPendente = (env: NfeEnvironment) => (env === 'producao' ? { nfePendente: FieldValue.delete() } : {});
+export const semMarcadorPendente = (env: NfeEnvironment) =>
+  env === 'producao' ? { nfePendente: FieldValue.delete() } : {};
 
 /**
  * Emite a nota do pedido (ou continua uma emissão em andamento). Seguro para
@@ -324,7 +486,8 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
   if (env === 'producao' && !PAID_STATUSES.has(order.status as string)) {
     throw new NfeError('A nota de produção só sai para pedido pago e não cancelado.');
   }
-  if (current?.status === 'autorizada' || current?.status === 'denegada' || current?.status === 'inutilizada') return current.status;
+  if (current?.status === 'autorizada' || current?.status === 'denegada' || current?.status === 'inutilizada')
+    return current.status;
   if (current?.status === 'processando') return syncNfe(orderId, env);
   semCertificadoVencido(vencido);
 
@@ -339,12 +502,16 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
   // tenta de novo com espera, como a falha passageira da SEFAZ.
   const passageira = falha === 'indisponivel';
   // Só conta como nova tentativa se a anterior já era essa mesma falha.
-  const feitas = passageira && current?.status === 'pendente_dados' && current.passageira ? (current.retentativas ?? 0) + 1 : 0;
+  const feitas =
+    passageira && current?.status === 'pendente_dados' && current.passageira ? (current.retentativas ?? 0) + 1 : 0;
   const retentar = passageira && feitas < MAX_RETENTATIVAS;
-  if (falha === 'invalido') problems.push('o CEP do cliente não foi encontrado ou não é do estado informado (corrija o endereço)');
+  if (falha === 'invalido')
+    problems.push('o CEP do cliente não foi encontrado ou não é do estado informado (corrija o endereço)');
   if (problems.length > 0 || passageira) {
-    const mensagem = !passageira ? `Faltam dados: ${problems.join('; ')}`
-      : retentar ? 'A consulta do município pelo CEP do cliente falhou agora. O sistema tenta de novo sozinho.'
+    const mensagem = !passageira
+      ? `Faltam dados: ${problems.join('; ')}`
+      : retentar
+        ? 'A consulta do município pelo CEP do cliente falhou agora. O sistema tenta de novo sozinho.'
         : `A consulta do município pelo CEP do cliente falhou (sem sucesso em ${feitas} novas tentativas automáticas; emita de novo pelo painel do pedido).`;
     // Relido na transação: outra emissão (webhook, cron, painel) pode ter
     // reservado número e enviado a nota nesse meio tempo, e gravar por cima
@@ -360,8 +527,13 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
       const fila = st === 'pendente_dados' && retentar;
       tx.update(orderRef(orderId), {
         [field]: {
-          ...(st === 'pendente_dados' ? resto : prev ?? {}), environment: env, status: st, attempt: prev?.attempt ?? 0,
-          requestedAt: prev?.requestedAt ?? now, updatedAt: now, mensagem,
+          ...(st === 'pendente_dados' ? resto : (prev ?? {})),
+          environment: env,
+          status: st,
+          attempt: prev?.attempt ?? 0,
+          requestedAt: prev?.requestedAt ?? now,
+          updatedAt: now,
+          mensagem,
           ...(st === 'pendente_dados' && passageira ? { retentativas: feitas } : {}),
           ...(fila ? { passageira: true } : {}),
         },
@@ -395,11 +567,19 @@ export async function issueNfe(orderId: string, env: NfeEnvironment, opts: { by?
   let nfe: unknown;
   try {
     nfe = buildNfe(nfeOrder, customer, config, {
-      numero: rec.numero!, serie: rec.serie!, cNF: rec.cNF!, dhEmi: rec.dhEmi!, homologacao, cMunDest: rec.cMunDest!,
+      numero: rec.numero!,
+      serie: rec.serie!,
+      cNF: rec.cNF!,
+      dhEmi: rec.dhEmi!,
+      homologacao,
+      cMunDest: rec.cMunDest!,
     }).nfe;
   } catch (err) {
     // O número já foi reservado: fica como erro e a próxima tentativa o reusa.
-    const mensagem = err instanceof NfeDataError ? `Faltam dados: ${err.problems.join('; ')}` : `Falha ao montar a nota: ${(err as Error).message}`;
+    const mensagem =
+      err instanceof NfeDataError
+        ? `Faltam dados: ${err.problems.join('; ')}`
+        : `Falha ao montar a nota: ${(err as Error).message}`;
     await writeRecord(orderId, env, { status: 'erro', mensagem });
     await notify(orderId, env, mensagem);
     return 'erro';
@@ -435,17 +615,32 @@ export async function retryNfePassageira(orderId: string, env: NfeEnvironment, n
   const feitas = rec.retentativas ?? 0;
   const res = await consult(env, cert, config.ufEmitente, config.cnpj, rec.chave!);
   if (res.kind === 'erro') return falhaPassageira(orderId, env, feitas + 1, `Consulta à SEFAZ falhou: ${res.motivo}`);
-  if (res.kind !== 'inexistente') return applyConsult(orderId, env, { ...rec, status: 'processando' }, res, cert, config, false, field);
+  if (res.kind !== 'inexistente')
+    return applyConsult(orderId, env, { ...rec, status: 'processando' }, res, cert, config, false, field);
 
   // Não consta na SEFAZ: volta a "processando" (a mesma de antes) e reenvia.
   const next = await adminDb.runTransaction(async (tx): Promise<NfeRecord | null> => {
     const o = (await tx.get(orderRef(orderId))).data();
     const prev = o?.[field] as NfeRecord | undefined;
     if (env === 'producao' && !PAID_STATUSES.has(o?.status as string)) return null;
-    if (!prev || prev.status !== 'erro' || !prev.passageira || prev.chave !== rec.chave || (prev.retentativas ?? 0) !== feitas) return null;
+    if (
+      !prev ||
+      prev.status !== 'erro' ||
+      !prev.passageira ||
+      prev.chave !== rec.chave ||
+      (prev.retentativas ?? 0) !== feitas
+    )
+      return null;
     const iso = new Date(now).toISOString();
     const { passageira: _, ...resto } = prev;
-    const proxima: NfeRecord = { ...resto, status: 'processando', retentativas: feitas + 1, requestedAt: iso, updatedAt: iso, mensagem: null };
+    const proxima: NfeRecord = {
+      ...resto,
+      status: 'processando',
+      retentativas: feitas + 1,
+      requestedAt: iso,
+      updatedAt: iso,
+      mensagem: null,
+    };
     tx.update(orderRef(orderId), { [field]: proxima });
     return proxima;
   });
@@ -456,16 +651,22 @@ export async function retryNfePassageira(orderId: string, env: NfeEnvironment, n
 /** Cancela a nota autorizada (até 24h depois da autorização). */
 export async function cancelNfe(orderId: string, env: NfeEnvironment, justificativa: string): Promise<NfeStatus> {
   const text = justificativa.replace(/\s+/g, ' ').trim();
-  if (text.length < 15 || text.length > 255) throw new NfeError('A justificativa precisa ter entre 15 e 255 caracteres.');
+  if (text.length < 15 || text.length > 255)
+    throw new NfeError('A justificativa precisa ter entre 15 e 255 caracteres.');
   const rec = (await orderRef(orderId).get()).get(nfeField(env)) as NfeRecord | undefined;
-  if (!rec || rec.status !== 'autorizada' || !rec.chave || !rec.nProt) throw new NfeError('Não há nota autorizada para cancelar.');
+  if (!rec || rec.status !== 'autorizada' || !rec.chave || !rec.nProt)
+    throw new NfeError('Não há nota autorizada para cancelar.');
   if (rec.authorizedAt && Date.now() - Date.parse(rec.authorizedAt) > CANCEL_WINDOW_MS) {
     throw new NfeError('Passou o prazo de 24h para cancelar a nota. Emita a nota de devolução no painel do pedido.');
   }
   const { cert, config } = await loadContext();
   if (!cert) throw new NfeError(NO_CERT);
   const res = await cancel(env, cert, config.ufEmitente, config.cnpj, {
-    chave: rec.chave, nProt: rec.nProt, justificativa: text, dhEvento: brasiliaIso(new Date()), ufCode: UF_CODE[config.ufEmitente],
+    chave: rec.chave,
+    nProt: rec.nProt,
+    justificativa: text,
+    dhEvento: brasiliaIso(new Date()),
+    ufCode: UF_CODE[config.ufEmitente],
   });
   if (res.ok) {
     await writeRecord(orderId, env, { status: 'cancelada', cancelledAt: new Date().toISOString(), mensagem: null });
@@ -484,13 +685,17 @@ export async function cancelNfe(orderId: string, env: NfeEnvironment, justificat
 /** Inutiliza o número de uma nota rejeitada (o pedido não vai mais ter nota). */
 export async function inutilizeNfe(orderId: string, env: NfeEnvironment): Promise<NfeStatus> {
   const rec = (await orderRef(orderId).get()).get(nfeField(env)) as NfeRecord | undefined;
-  if (!rec || rec.status !== 'erro' || !rec.numero || !rec.serie) throw new NfeError('Não há número de nota rejeitada para inutilizar.');
+  if (!rec || rec.status !== 'erro' || !rec.numero || !rec.serie)
+    throw new NfeError('Não há número de nota rejeitada para inutilizar.');
   if (rec.numeroUsado) throw new NfeError('Este número já é de outra nota na SEFAZ: não há o que inutilizar.');
   const { cert, config } = await loadContext();
   if (!cert) throw new NfeError(NO_CERT);
   const res = await inutilizar(env, cert, config.ufEmitente, config.cnpj, {
-    serie: rec.serie, numero: rec.numero, ano: (rec.dhEmi ?? brasiliaIso(new Date())).slice(2, 4),
-    justificativa: 'Numero nao utilizado: venda cancelada antes da emissao da nota', ufCode: UF_CODE[config.ufEmitente],
+    serie: rec.serie,
+    numero: rec.numero,
+    ano: (rec.dhEmi ?? brasiliaIso(new Date())).slice(2, 4),
+    justificativa: 'Numero nao utilizado: venda cancelada antes da emissao da nota',
+    ufCode: UF_CODE[config.ufEmitente],
   });
   if (!res.ok) {
     await writeRecord(orderId, env, { mensagem: `Inutilização recusada: ${res.motivo}` });
@@ -510,11 +715,17 @@ export async function handleNfeOnOrderCancel(orderId: string): Promise<void> {
     const rec = (await orderRef(orderId).get()).get('nfe') as NfeRecord | undefined;
     if (!rec) return;
     if (rec.status === 'erro' && rec.numero && !rec.numeroUsado) {
-      await inutilizeNfe(orderId, 'producao').catch(err => notify(orderId, 'producao', `pedido cancelado; inutilize o número ${rec.numero} (${(err as Error).message})`));
+      await inutilizeNfe(orderId, 'producao').catch(err =>
+        notify(orderId, 'producao', `pedido cancelado; inutilize o número ${rec.numero} (${(err as Error).message})`),
+      );
       return;
     }
     if (rec.status === 'processando') {
-      await notify(orderId, 'producao', 'pedido cancelado com a nota ainda em processamento. Confira no painel do pedido e cancele a nota se ela sair.');
+      await notify(
+        orderId,
+        'producao',
+        'pedido cancelado com a nota ainda em processamento. Confira no painel do pedido e cancele a nota se ela sair.',
+      );
       return;
     }
     if (rec.status !== 'autorizada') return;
@@ -527,7 +738,11 @@ export async function handleNfeOnOrderCancel(orderId: string): Promise<void> {
         console.warn('[nfe] cancelamento automático falhou (%s):', orderId, err);
       }
     }
-    await notify(orderId, 'producao', `pedido cancelado com a nota nº ${rec.numero} ainda válida. ${withinWindow ? 'Cancele a nota no painel do pedido.' : 'Passou o prazo de cancelamento: emita a nota de devolução no painel do pedido.'}`);
+    await notify(
+      orderId,
+      'producao',
+      `pedido cancelado com a nota nº ${rec.numero} ainda válida. ${withinWindow ? 'Cancele a nota no painel do pedido.' : 'Passou o prazo de cancelamento: emita a nota de devolução no painel do pedido.'}`,
+    );
   } catch (err) {
     console.error('[nfe] handleNfeOnOrderCancel falhou (%s):', orderId, err);
   }
@@ -543,9 +758,11 @@ const STALE_ERROR_MS = 3 * 24 * 60 * 60 * 1000;
  * Avisa a equipe uma vez por tentativa. Para o cron.
  */
 export async function warnStaleNfeErrors(now = Date.now()): Promise<number> {
-  const message = (rec: NfeRecord, what: string) => `${what} nº ${rec.numero} (série ${rec.serie}) foi rejeitada e o número está parado. `
-    + 'Corrija e emita de novo pelo painel do pedido ou, se o pedido não vai ter essa nota, inutilize o número até o dia 10 do mês seguinte.';
-  const parado = (rec: NfeRecord | undefined): rec is NfeRecord => !!rec?.numero && rec.status === 'erro' && !rec.numeroUsado && !rec.avisoNumero;
+  const message = (rec: NfeRecord, what: string) =>
+    `${what} nº ${rec.numero} (série ${rec.serie}) foi rejeitada e o número está parado. ` +
+    'Corrija e emita de novo pelo painel do pedido ou, se o pedido não vai ter essa nota, inutilize o número até o dia 10 do mês seguinte.';
+  const parado = (rec: NfeRecord | undefined): rec is NfeRecord =>
+    !!rec?.numero && rec.status === 'erro' && !rec.numeroUsado && !rec.avisoNumero;
   let warned = 0;
 
   const snap = await adminDb.collection('orders').where('nfe.status', '==', 'erro').limit(100).get();
@@ -563,7 +780,10 @@ export async function warnStaleNfeErrors(now = Date.now()): Promise<number> {
     let pendente = false;
     for (const [returnId, rec] of Object.entries((doc.get('nfeDev') ?? {}) as Record<string, NfeRecord>)) {
       if (!parado(rec)) continue;
-      if (now - Date.parse(rec.updatedAt) < STALE_ERROR_MS) { pendente = true; continue; }
+      if (now - Date.parse(rec.updatedAt) < STALE_ERROR_MS) {
+        pendente = true;
+        continue;
+      }
       await notify(doc.id, 'producao', message(rec, 'a nota de devolução'));
       await writeRecord(doc.id, 'producao', { avisoNumero: true }, nfeDevSlot('producao', returnId));
       warned++;
@@ -576,7 +796,7 @@ export async function warnStaleNfeErrors(now = Date.now()): Promise<number> {
 /** Emissão automática depois do pagamento (se ligada e com certificado). Nunca lança. */
 export async function autoIssueNfe(orderId: string): Promise<void> {
   try {
-    const config = nfeConfigFrom(await getSettings() as unknown as Record<string, unknown>);
+    const config = nfeConfigFrom((await getSettings()) as unknown as Record<string, unknown>);
     if (!config.autoEmit) return;
     if (!(await loadCertificate())) return; // sem certificado, não gera
     // Pedido suspeito segurado: a nota sai depois que a equipe liberar (cron).
@@ -593,10 +813,18 @@ export async function autoIssueNfe(orderId: string): Promise<void> {
  * Sem o conteúdo salvo da venda: venda anterior à reforma vai sem o grupo;
  * depois dela, vale a configuração (undefined).
  */
-async function espelhoDaVenda(orderId: string, venda: NfeRecord, config: NfeConfig): Promise<Map<string, IbsCbsSN | null> | undefined> {
+async function espelhoDaVenda(
+  orderId: string,
+  venda: NfeRecord,
+  config: NfeConfig,
+): Promise<Map<string, IbsCbsSN | null> | undefined> {
   const doc = venda.chave ? (await docsRef(orderId, venda.chave).get()).data() : undefined;
   if (typeof doc?.nfe === 'string') {
-    try { return ibsCbsDaNota(JSON.parse(doc.nfe)); } catch { /* conteúdo ilegível: decide pela data */ }
+    try {
+      return ibsCbsDaNota(JSON.parse(doc.nfe));
+    } catch {
+      /* conteúdo ilegível: decide pela data */
+    }
   }
   return venda.dhEmi && rtcSimples(config, venda.dhEmi) ? undefined : new Map();
 }
@@ -606,7 +834,8 @@ const devolveTudo = (vendidos: NfeOrderItem[], items: NfeOrderItem[]) =>
   vendidos.every(v => (items.find(i => i.sku === v.sku)?.quantity ?? 0) >= v.quantity);
 
 /** Onde fica a nota de devolução de uma troca/devolução, dentro do pedido. */
-const nfeDevSlot = (env: NfeEnvironment, returnId: string) => `${env === 'producao' ? 'nfeDev' : 'nfeDevTeste'}.${returnId}`;
+const nfeDevSlot = (env: NfeEnvironment, returnId: string) =>
+  `${env === 'producao' ? 'nfeDev' : 'nfeDevTeste'}.${returnId}`;
 
 /**
  * Peças desta devolução que passam do que a venda teve, contando as que já
@@ -616,7 +845,13 @@ const nfeDevSlot = (env: NfeEnvironment, returnId: string) => `${env === 'produc
  * foi vendida, com preço digitado) virava nota de devolução de novo.
  * Devolve o nome da primeira peça fora da conta, ou null.
  */
-async function pecaAlemDaVenda(order: Record<string, unknown>, env: NfeEnvironment, key: string, vendidos: NfeOrderItem[], items: NfeOrderItem[]): Promise<string | null> {
+async function pecaAlemDaVenda(
+  order: Record<string, unknown>,
+  env: NfeEnvironment,
+  key: string,
+  vendidos: NfeOrderItem[],
+  items: NfeOrderItem[],
+): Promise<string | null> {
   const vendido = new Map<string, number>();
   for (const v of vendidos) vendido.set(v.sku, (vendido.get(v.sku) ?? 0) + v.quantity);
   const notas = (order[env === 'producao' ? 'nfeDev' : 'nfeDevTeste'] ?? {}) as Record<string, NfeRecord | undefined>;
@@ -628,7 +863,8 @@ async function pecaAlemDaVenda(order: Record<string, unknown>, env: NfeEnvironme
   const saiu = new Map<string, number>();
   const docs = await Promise.all(outras.map(k => adminDb.collection('returns').doc(k).get()));
   for (const d of docs) {
-    for (const i of ((d.data()?.items ?? []) as NfeOrderItem[])) saiu.set(i.sku, (saiu.get(i.sku) ?? 0) + (Number(i.quantity) || 0));
+    for (const i of (d.data()?.items ?? []) as NfeOrderItem[])
+      saiu.set(i.sku, (saiu.get(i.sku) ?? 0) + (Number(i.quantity) || 0));
   }
   const pedidas = new Map<string, number>();
   for (const i of items) {
@@ -646,7 +882,12 @@ async function pecaAlemDaVenda(order: Record<string, unknown>, env: NfeEnvironme
  * a nota da venda do mesmo ambiente. Uma por troca/devolução, com a mesma
  * numeração e as mesmas garantias da nota de venda.
  */
-export async function issueNfeDevolucao(orderId: string, key: string, env: NfeEnvironment, opts: { by?: string } = {}): Promise<NfeStatus> {
+export async function issueNfeDevolucao(
+  orderId: string,
+  key: string,
+  env: NfeEnvironment,
+  opts: { by?: string } = {},
+): Promise<NfeStatus> {
   const { cert, config, vencido } = await loadContext();
   if (!cert) throw new NfeError(NO_CERT);
   const homologacao = env === 'homologacao';
@@ -661,48 +902,75 @@ export async function issueNfeDevolucao(orderId: string, key: string, env: NfeEn
   let items: NfeOrderItem[];
   let valorCents: number;
   if (key === 'cancelamento') {
-    if (order.status !== 'cancelled') throw new NfeError('Só pedido cancelado tem nota de devolução do pedido inteiro.');
+    if (order.status !== 'cancelled')
+      throw new NfeError('Só pedido cancelado tem nota de devolução do pedido inteiro.');
     items = vendidos;
     valorCents = order.totalCents as number;
   } else {
     const devSnap = await adminDb.collection('returns').doc(key).get();
-    const dev = devSnap.data() as { orderId: string; status: string; items: NfeOrderItem[]; estorno?: { cents?: number }; refundCents?: number; type: string } | undefined;
+    const dev = devSnap.data() as
+      | {
+          orderId: string;
+          status: string;
+          items: NfeOrderItem[];
+          estorno?: { cents?: number };
+          refundCents?: number;
+          type: string;
+        }
+      | undefined;
     if (!dev || dev.orderId !== orderId) throw new NfeError('Troca não encontrada', 404);
-    if (dev.status !== 'concluida') throw new NfeError('Conclua a troca ou devolução (peças conferidas) antes da nota de devolução.');
+    if (dev.status !== 'concluida')
+      throw new NfeError('Conclua a troca ou devolução (peças conferidas) antes da nota de devolução.');
     items = dev.items.map(i => ({ ...i, unitPrice: vendidos.find(v => v.sku === i.sku)?.unitPrice ?? i.unitPrice }));
     // Troca (ou devolução sem estorno registrado): o valor pelo qual as peças
     // saíram na nota da venda, já com o desconto, não o preço cheio. Voltou
     // tudo: o frete da venda entra na nota (buildNfeDevolucao), então entra
     // no valor; senão ele virava desconto e a nota ficava com vDesc a mais.
-    valorCents = dev.type === 'devolucao' && (dev.refundCents ?? dev.estorno?.cents)
-      ? (dev.refundCents ?? dev.estorno!.cents!)
-      : valorVendido({ id: orderId, ...order } as NfeOrder, items) + (devolveTudo(vendidos, items) ? Math.max(0, (order.shippingCents as number | undefined) ?? 0) : 0);
+    valorCents =
+      dev.type === 'devolucao' && (dev.refundCents ?? dev.estorno?.cents)
+        ? (dev.refundCents ?? dev.estorno!.cents!)
+        : valorVendido({ id: orderId, ...order } as NfeOrder, items) +
+          (devolveTudo(vendidos, items) ? Math.max(0, (order.shippingCents as number | undefined) ?? 0) : 0);
   }
   const inteira = devolveTudo(vendidos, items);
 
   const venda = order[nfeField(env)] as NfeRecord | undefined;
-  if (venda?.status !== 'autorizada' || !venda.chave) throw new NfeError('A venda não tem nota autorizada neste ambiente: não há nota a devolver.');
+  if (venda?.status !== 'autorizada' || !venda.chave)
+    throw new NfeError('A venda não tem nota autorizada neste ambiente: não há nota a devolver.');
   const current = snap.get(slot) as NfeRecord | undefined;
-  if (current?.status === 'autorizada' || current?.status === 'denegada' || current?.status === 'inutilizada') return current.status;
-  if (current?.status === 'processando' && current.chave) return reconcile(orderId, env, current, cert, config, true, slot);
+  if (current?.status === 'autorizada' || current?.status === 'denegada' || current?.status === 'inutilizada')
+    return current.status;
+  if (current?.status === 'processando' && current.chave)
+    return reconcile(orderId, env, current, cert, config, true, slot);
   semCertificadoVencido(vencido);
   if (key === 'cancelamento') {
     const notas = (order[env === 'producao' ? 'nfeDev' : 'nfeDevTeste'] ?? {}) as Record<string, NfeRecord | undefined>;
-    if (Object.entries(notas).some(([k, r]) => k !== key && (r?.status === 'autorizada' || r?.status === 'processando'))) {
-      throw new NfeError('Este pedido já tem nota de devolução de parte das peças: a do pedido inteiro devolveria essas peças de novo.', 409);
+    if (
+      Object.entries(notas).some(([k, r]) => k !== key && (r?.status === 'autorizada' || r?.status === 'processando'))
+    ) {
+      throw new NfeError(
+        'Este pedido já tem nota de devolução de parte das peças: a do pedido inteiro devolveria essas peças de novo.',
+        409,
+      );
     }
   } else {
     const alem = await pecaAlemDaVenda(order, env, key, vendidos, items);
-    if (alem) throw new NfeError(`"${alem}" passa do que foi vendido neste pedido (ou já saiu em outra nota de devolução). Confira as peças da troca.`, 409);
+    if (alem)
+      throw new NfeError(
+        `"${alem}" passa do que foi vendido neste pedido (ou já saiu em outra nota de devolução). Confira as peças da troca.`,
+        409,
+      );
   }
 
   const customer = await loadCustomer(order);
   const nfeOrder = { id: orderId, ...order } as NfeOrder;
   const municipio = await municipioDestino(current, order.address, config);
   if ('falha' in municipio) {
-    throw new NfeError(municipio.falha === 'invalido'
-      ? 'O CEP do cliente não foi encontrado ou não é do estado informado. Corrija o endereço do pedido.'
-      : 'Não foi possível consultar o município do CEP do cliente agora. Tente de novo em instantes.');
+    throw new NfeError(
+      municipio.falha === 'invalido'
+        ? 'O CEP do cliente não foi encontrado ou não é do estado informado. Corrija o endereço do pedido.'
+        : 'Não foi possível consultar o município do CEP do cliente agora. Tente de novo em instantes.',
+    );
   }
   const cMunDest = municipio.ibge;
   const espelho = await espelhoDaVenda(orderId, venda, config);
@@ -719,13 +987,29 @@ export async function issueNfeDevolucao(orderId: string, key: string, env: NfeEn
 
   let nfe: unknown;
   try {
-    nfe = buildNfeDevolucao(nfeOrder, { items, valorCents, inteira, refChave: venda.chave, returnId: key, espelho }, customer, config, {
-      numero: rec.numero!, serie: rec.serie!, cNF: rec.cNF!, dhEmi: rec.dhEmi!, homologacao, cMunDest: rec.cMunDest!,
-    }).nfe;
+    nfe = buildNfeDevolucao(
+      nfeOrder,
+      { items, valorCents, inteira, refChave: venda.chave, returnId: key, espelho },
+      customer,
+      config,
+      {
+        numero: rec.numero!,
+        serie: rec.serie!,
+        cNF: rec.cNF!,
+        dhEmi: rec.dhEmi!,
+        homologacao,
+        cMunDest: rec.cMunDest!,
+      },
+    ).nfe;
   } catch (err) {
     await writeRecord(orderId, env, { status: 'erro', mensagem: `Faltam dados: ${(err as Error).message}` }, slot);
     throw new NfeError(`Faltam dados para a nota de devolução: ${(err as Error).message}`);
   }
-  await docsRef(orderId, rec.chave!).set({ environment: env, nfe: JSON.stringify(nfe), createdAt: rec.requestedAt, devolucao: key });
+  await docsRef(orderId, rec.chave!).set({
+    environment: env,
+    nfe: JSON.stringify(nfe),
+    createdAt: rec.requestedAt,
+    devolucao: key,
+  });
   return transmit(orderId, env, rec, cert, config, slot);
 }

@@ -22,7 +22,10 @@ export async function POST(req: NextRequest) {
   const uid = decoded.uid;
   let name = sanitizeDisplayName(decoded.name as string | undefined) || 'Cliente';
 
-  if (!await rateLimit(`reviews:ip:${ip}`, 20, 60 * 60 * 1000) || !await rateLimit(`reviews:uid:${uid}`, 10, 60 * 60 * 1000)) {
+  if (
+    !(await rateLimit(`reviews:ip:${ip}`, 20, 60 * 60 * 1000)) ||
+    !(await rateLimit(`reviews:uid:${uid}`, 10, 60 * 60 * 1000))
+  ) {
     return tooManyRequests(rateLimitRetryAfter(`reviews:uid:${uid}`));
   }
 
@@ -55,7 +58,8 @@ export async function POST(req: NextRequest) {
 
     // Um review por (pedido, produto), evita duplicar se o comprador levou
     // mais de uma unidade/variante do mesmo produto no mesmo pedido.
-    const existing = await adminDb.collection('reviews')
+    const existing = await adminDb
+      .collection('reviews')
       .where('orderId', '==', orderId)
       .where('productId', '==', productId)
       .limit(1)
@@ -68,7 +72,8 @@ export async function POST(req: NextRequest) {
     if (name === 'Cliente') {
       const userSnap = await adminDb.collection('users').doc(uid).get();
       // Convidado: o nome que ele deu na compra.
-      const fromOrder = typeof order.customerName === 'string' && order.customerName.trim() ? order.customerName : 'Cliente';
+      const fromOrder =
+        typeof order.customerName === 'string' && order.customerName.trim() ? order.customerName : 'Cliente';
       name = (userSnap.data()?.name as string | undefined) ?? fromOrder;
     }
 
@@ -96,7 +101,11 @@ export async function POST(req: NextRequest) {
 
     // Sem isso a página do produto (cache de 5 min) não mostrava a avaliação
     // nova pra quem acabou de avaliar e recarregou.
-    try { revalidateTag(`avaliacoes-${productId}`, { expire: 0 }); } catch { /* best-effort */ }
+    try {
+      revalidateTag(`avaliacoes-${productId}`, { expire: 0 });
+    } catch {
+      /* best-effort */
+    }
 
     return NextResponse.json({ id: publicReviewId(ref.id), userName: shortReviewerName(name) }, { status: 201 });
   } catch (err) {
@@ -128,7 +137,11 @@ export async function DELETE(req: NextRequest) {
   const productId = snap.data()?.productId as string | undefined;
   await ref.delete();
   if (productId) {
-    try { revalidateTag(`avaliacoes-${productId}`, { expire: 0 }); } catch { /* best-effort */ }
+    try {
+      revalidateTag(`avaliacoes-${productId}`, { expire: 0 });
+    } catch {
+      /* best-effort */
+    }
   }
   return NextResponse.json({ ok: true });
 }

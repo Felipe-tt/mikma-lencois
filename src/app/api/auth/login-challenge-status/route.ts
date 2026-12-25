@@ -22,10 +22,14 @@ const schema = z.object({
  */
 export async function GET(req: NextRequest) {
   const ip = getClientIp(req);
-  if (!await rateLimit(`login-challenge-status:${ip}`, 60, 5 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(`login-challenge-status:${ip}`), 'Muitas tentativas.');
+  if (!(await rateLimit(`login-challenge-status:${ip}`, 60, 5 * 60 * 1000)))
+    return tooManyRequests(rateLimitRetryAfter(`login-challenge-status:${ip}`), 'Muitas tentativas.');
 
   const { searchParams } = new URL(req.url);
-  const parsed = schema.safeParse({ email: searchParams.get('email') ?? '', challenge: searchParams.get('challenge') ?? '' });
+  const parsed = schema.safeParse({
+    email: searchParams.get('email') ?? '',
+    challenge: searchParams.get('challenge') ?? '',
+  });
   if (!parsed.success) return NextResponse.json({ confirmed: false });
 
   const snap = await adminDb.collection('login_challenges').doc(parsed.data.email).get();
@@ -34,7 +38,8 @@ export async function GET(req: NextRequest) {
   const data = snap.data()!;
   const expected = Buffer.from(String(data.challengeHash ?? ''));
   const given = Buffer.from(hashTicket(parsed.data.challenge));
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return NextResponse.json({ confirmed: false });
+  if (expected.length !== given.length || !timingSafeEqual(expected, given))
+    return NextResponse.json({ confirmed: false });
   // A dona da conta clicou em "Não fui eu" no e-mail.
   if (data.denied === true) return NextResponse.json({ confirmed: false, denied: true });
   if (Date.now() > data.expiresAt) return NextResponse.json({ confirmed: false, expired: true });

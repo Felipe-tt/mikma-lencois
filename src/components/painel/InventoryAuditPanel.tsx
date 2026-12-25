@@ -65,7 +65,8 @@ export function InventoryAuditPanel() {
     if (!result) return;
     const { confirmed } = await confirmDialog({
       message: `Corrigir ${plural(result.summary.skuMismatchCount, 'reserva', 'reservas')}?`,
-      detail: 'Isso ajusta só a quantidade reservada para pedidos em aberto, recalculada a partir dos pedidos que existem agora. O estoque físico não é alterado, e cada ajuste fica registrado no histórico do item.',
+      detail:
+        'Isso ajusta só a quantidade reservada para pedidos em aberto, recalculada a partir dos pedidos que existem agora. O estoque físico não é alterado, e cada ajuste fica registrado no histórico do item.',
       confirmLabel: 'Corrigir reservas',
     });
     if (!confirmed) return;
@@ -73,7 +74,9 @@ export function InventoryAuditPanel() {
     setFixing(true);
     setError(null);
     try {
-      const { res, data } = await callApi<{ corrected: number; skipped: number }>('/api/painel/inventory-audit', { method: 'POST' });
+      const { res, data } = await callApi<{ corrected: number; skipped: number }>('/api/painel/inventory-audit', {
+        method: 'POST',
+      });
       if (!res.ok) {
         setError(data.error ?? 'Não foi possível corrigir.');
         return;
@@ -95,8 +98,8 @@ export function InventoryAuditPanel() {
         <div className="flex-1">
           <p className="text-[15px] font-semibold text-ink sm:text-[13px]">Peças presas em pedidos não pagos</p>
           <p className="mt-0.5 text-[13px] leading-relaxed text-faint sm:text-[12px]">
-            Peças separadas para pedidos que nunca foram pagos podem ficar presas e sumir da venda.
-            Aqui você confere e libera.
+            Peças separadas para pedidos que nunca foram pagos podem ficar presas e sumir da venda. Aqui você confere e
+            libera.
           </p>
         </div>
         <button
@@ -110,13 +113,16 @@ export function InventoryAuditPanel() {
       </div>
 
       {error && (
-        <p className="border mt-3 rounded-lg border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]">{error}</p>
+        <p className="border mt-3 rounded-lg border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]">
+          {error}
+        </p>
       )}
 
       {fixed && (
         <p className="border mt-3 rounded-lg border-emerald-200 bg-emerald-50 px-3 py-2 text-[13px] text-emerald-700 sm:text-[12px]">
           {plural(fixed.corrected, 'reserva corrigida', 'reservas corrigidas')}.
-          {fixed.skipped > 0 && ` ${plural(fixed.skipped, 'pulada porque mudou', 'puladas porque mudaram')} durante a correção, rode de novo para conferir.`}
+          {fixed.skipped > 0 &&
+            ` ${plural(fixed.skipped, 'pulada porque mudou', 'puladas porque mudaram')} durante a correção, rode de novo para conferir.`}
         </p>
       )}
 
@@ -129,7 +135,15 @@ export function InventoryAuditPanel() {
               </span>
               <p className="text-[15px] text-mid sm:text-[13px]">
                 Tudo certo. Nenhuma peça presa em pedido não pago
-                <span className="text-faint"> · {plural(result.summary.pendingOrdersChecked, 'pedido em aberto conferido', 'pedidos em aberto conferidos')}</span>
+                <span className="text-faint">
+                  {' '}
+                  ·{' '}
+                  {plural(
+                    result.summary.pendingOrdersChecked,
+                    'pedido em aberto conferido',
+                    'pedidos em aberto conferidos',
+                  )}
+                </span>
               </p>
             </div>
           ) : (
@@ -145,7 +159,10 @@ export function InventoryAuditPanel() {
 
               <div className="mb-3 flex flex-col gap-1.5">
                 {result.skuMismatches.slice(0, 8).map(m => (
-                  <div key={m.sku} className="flex items-center justify-between gap-3 rounded-lg bg-warm px-3 py-2 text-[13px] sm:text-[12px]">
+                  <div
+                    key={m.sku}
+                    className="flex items-center justify-between gap-3 rounded-lg bg-warm px-3 py-2 text-[13px] sm:text-[12px]"
+                  >
                     <span className="truncate font-mono text-faint">{m.sku}</span>
                     <span className="tabular-nums shrink-0 text-mid">
                       de {m.currentReserved} para <strong className="text-ink">{m.expectedReserved}</strong>
@@ -156,7 +173,9 @@ export function InventoryAuditPanel() {
                   </div>
                 ))}
                 {result.skuMismatches.length > 8 && (
-                  <p className="px-1 text-[13px] text-faint sm:text-[12px]">e mais {result.skuMismatches.length - 8}…</p>
+                  <p className="px-1 text-[13px] text-faint sm:text-[12px]">
+                    e mais {result.skuMismatches.length - 8}…
+                  </p>
                 )}
               </div>
 
@@ -173,8 +192,13 @@ export function InventoryAuditPanel() {
           {result.summary.suspiciousCancellationCount > 0 && (
             <div className="border-mist mt-4 border-t pt-3">
               <p className="border rounded-lg border-amber-200 bg-amber-50 px-3 py-2 text-[13px] leading-relaxed text-amber-800 sm:text-[12px]">
-                <strong>{result.summary.suspiciousCancellationCount === 1 ? '1 pedido cancelado que consta como pago.' : `${result.summary.suspiciousCancellationCount} pedidos cancelados que constam como pagos.`}</strong>{' '}
-                Isso não é corrigido automaticamente porque envolve dinheiro recebido, confira um a um no painel de pedidos.
+                <strong>
+                  {result.summary.suspiciousCancellationCount === 1
+                    ? '1 pedido cancelado que consta como pago.'
+                    : `${result.summary.suspiciousCancellationCount} pedidos cancelados que constam como pagos.`}
+                </strong>{' '}
+                Isso não é corrigido automaticamente porque envolve dinheiro recebido, confira um a um no painel de
+                pedidos.
               </p>
             </div>
           )}

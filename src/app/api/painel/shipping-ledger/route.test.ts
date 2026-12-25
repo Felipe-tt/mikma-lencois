@@ -11,7 +11,8 @@ import { apiReq } from '@/app/api/__tests__/fakeFirestore';
 import { rateLimit } from '@/lib/rateLimit';
 const { GET, POST } = await import('./route');
 
-const call = (method: 'GET' | 'POST', token: string | null) => (method === 'GET' ? GET : POST)(apiReq('/api/painel/shipping-ledger', { method, token }));
+const call = (method: 'GET' | 'POST', token: string | null) =>
+  (method === 'GET' ? GET : POST)(apiReq('/api/painel/shipping-ledger', { method, token }));
 
 describe('/api/painel/shipping-ledger', () => {
   beforeEach(() => {

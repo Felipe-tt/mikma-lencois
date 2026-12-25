@@ -10,7 +10,8 @@ import { apiReq, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 import { rateLimit } from '@/lib/rateLimit';
 const { POST } = await import('./route');
 
-const check = (body: unknown, token: string | null = 'cliente') => POST(apiReq('/api/checkout/validate-coupon', { token, body }));
+const check = (body: unknown, token: string | null = 'cliente') =>
+  POST(apiReq('/api/checkout/validate-coupon', { token, body }));
 const future = '2099-01-01T00:00:00Z';
 
 describe('POST /api/checkout/validate-coupon', () => {
@@ -61,15 +62,38 @@ describe('POST /api/checkout/validate-coupon', () => {
 
   it('cupom inativo, vencido ou esgotado: 400', async () => {
     seed('coupons/OFF', { code: 'OFF', type: 'percent', value: 10, expiresAt: future, usedCount: 0, active: false });
-    seed('coupons/VELHO', { code: 'VELHO', type: 'percent', value: 10, expiresAt: '2020-01-01T00:00:00Z', usedCount: 0, active: true });
-    seed('coupons/FIM', { code: 'FIM', type: 'percent', value: 10, expiresAt: future, usedCount: 5, maxUses: 5, active: true });
+    seed('coupons/VELHO', {
+      code: 'VELHO',
+      type: 'percent',
+      value: 10,
+      expiresAt: '2020-01-01T00:00:00Z',
+      usedCount: 0,
+      active: true,
+    });
+    seed('coupons/FIM', {
+      code: 'FIM',
+      type: 'percent',
+      value: 10,
+      expiresAt: future,
+      usedCount: 5,
+      maxUses: 5,
+      active: true,
+    });
     for (const code of ['OFF', 'VELHO', 'FIM']) {
       expect((await check({ code, orderCents: 10_000 })).status).toBe(400);
     }
   });
 
   it('cliente que já usou o limite dele: 400', async () => {
-    seed('coupons/UMA', { code: 'UMA', type: 'percent', value: 10, expiresAt: future, usedCount: 1, active: true, maxUsesPerCustomer: 1 });
+    seed('coupons/UMA', {
+      code: 'UMA',
+      type: 'percent',
+      value: 10,
+      expiresAt: future,
+      usedCount: 1,
+      active: true,
+      maxUsesPerCustomer: 1,
+    });
     couponCustomerUsage.mockResolvedValue({ uses: 1, hasPaidOrder: true });
     const res = await check({ code: 'UMA', orderCents: 10_000 });
     expect(res.status).toBe(400);

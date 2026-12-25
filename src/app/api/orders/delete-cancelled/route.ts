@@ -11,7 +11,8 @@ export async function DELETE(req: NextRequest) {
 
   // Rate limit: 10 chamadas por hora por usuário
   const key = `delete-cancelled:${staff.uid}`;
-  if (!await rateLimit(key, 10, 60 * 60 * 1000)) return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
+  if (!(await rateLimit(key, 10, 60 * 60 * 1000)))
+    return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas.');
 
   // Todos os cancelados, só com os campos que o filtro usa (o pedido
   // inteiro, com itens e endereço, não precisa vir).
@@ -45,7 +46,10 @@ export async function DELETE(req: NextRequest) {
 
   for (let i = 0; i < docs.length; i += BATCH_SIZE) {
     const batch = adminDb.batch();
-    docs.slice(i, i + BATCH_SIZE).forEach(d => { batch.delete(d.ref); batch.delete(custosRef(d.ref)); });
+    docs.slice(i, i + BATCH_SIZE).forEach(d => {
+      batch.delete(d.ref);
+      batch.delete(custosRef(d.ref));
+    });
     await batch.commit();
     deleted += Math.min(BATCH_SIZE, docs.length - i);
   }

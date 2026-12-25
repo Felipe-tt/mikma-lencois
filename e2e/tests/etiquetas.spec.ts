@@ -4,7 +4,9 @@ import { db, forgetPasskeys, stockOf } from './db';
 
 // Os testes seguem um depois do outro com as mesmas peças (o primeiro cria).
 test.describe.configure({ mode: 'serial' });
-test.beforeEach(async ({ context }) => { await prepare(context); });
+test.beforeEach(async ({ context }) => {
+  await prepare(context);
+});
 
 let novas: string[] = [];
 
@@ -24,7 +26,10 @@ test('painel: etiqueta peças novas, bipa a saída no balcão e desfaz', async (
   await page.getByRole('tab', { name: 'Etiquetar' }).click();
   await page.getByRole('button', { name: 'Escolher a peça' }).click();
   await page.getByLabel('Procurar pelo nome').fill('teste a');
-  await page.getByRole('dialog', { name: 'Qual peça?' }).getByRole('button', { name: /Lençol Solteiro Malha Teste A/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Qual peça?' })
+    .getByRole('button', { name: /Lençol Solteiro Malha Teste A/ })
+    .click();
   await page.getByLabel('Quantas etiquetas').fill('2');
   await page.getByRole('button', { name: 'Gerar 2 etiquetas' }).click();
   await expect(page.getByText('2 peças entraram no estoque')).toBeVisible();
@@ -39,7 +44,9 @@ test('painel: etiqueta peças novas, bipa a saída no balcão e desfaz', async (
   await page.getByText('Não, já estavam na loja').click();
   await page.getByLabel('Quantas etiquetas').fill('6');
   await page.getByRole('button', { name: 'Gerar 6 etiquetas' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Só 5 peças desta variação ainda sem etiqueta.' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Só 5 peças desta variação ainda sem etiqueta.' }),
+  ).toBeVisible();
 
   // Saída: código digitado (sem câmera no teste), repetido não entra duas vezes.
   await page.getByRole('tab', { name: 'Saída' }).click();
@@ -69,18 +76,51 @@ test('painel: confere as peças do pacote do pedido e devolve se o pedido volta'
   const agora = new Date().toISOString();
   // Dono de verdade: a tela do pedido busca os dados do cliente.
   const dono = (await db().collection('users').where('email', '==', 'equipe4@e2e.mikma').limit(1).get()).docs[0].id;
-  const item = { productId: 'm1', productName: 'Lençol Solteiro Malha Teste A', sku: 'm1_v1', variant: { id: 'v1', size: 'solteiro', fabric: 'Malha', colorName: 'Branco' }, quantity: 1, unitPrice: 9990 };
-  const orderRef = await db().collection('orders').add({
-    userId: dono, status: 'paid', customerName: 'Equipe 4', customerEmail: 'equipe4@e2e.mikma',
-    items: [item], address: { cep: '89010000', street: 'Rua XV de Novembro', number: '100', neighborhood: 'Centro', city: 'Blumenau', state: 'SC' },
-    totalCents: 9990, shippingCents: 0, delivery: { carrier: 'retirada', priceCents: 0 }, selectedShipping: { carrier: 'retirada' },
-    payment: { method: 'pix', paidAt: agora }, createdAt: agora, timeline: [{ status: 'paid', at: agora }],
-  });
+  const item = {
+    productId: 'm1',
+    productName: 'Lençol Solteiro Malha Teste A',
+    sku: 'm1_v1',
+    variant: { id: 'v1', size: 'solteiro', fabric: 'Malha', colorName: 'Branco' },
+    quantity: 1,
+    unitPrice: 9990,
+  };
+  const orderRef = await db()
+    .collection('orders')
+    .add({
+      userId: dono,
+      status: 'paid',
+      customerName: 'Equipe 4',
+      customerEmail: 'equipe4@e2e.mikma',
+      items: [item],
+      address: {
+        cep: '89010000',
+        street: 'Rua XV de Novembro',
+        number: '100',
+        neighborhood: 'Centro',
+        city: 'Blumenau',
+        state: 'SC',
+      },
+      totalCents: 9990,
+      shippingCents: 0,
+      delivery: { carrier: 'retirada', priceCents: 0 },
+      selectedShipping: { carrier: 'retirada' },
+      payment: { method: 'pix', paidAt: agora },
+      createdAt: agora,
+      timeline: [{ status: 'paid', at: agora }],
+    });
   // Etiqueta de outra peça, que não é deste pedido.
-  await db().collection('pecas').doc('WRNG0001').set({
-    codigo: 'WRNG0001', sku: 'x9_v1', productId: 'x9', produto: 'Fronha Teste', variacao: 'Azul', status: 'estoque',
-    entrada: { em: agora, por: 'Equipe', lote: 'TESTE000', existente: true },
-  });
+  await db()
+    .collection('pecas')
+    .doc('WRNG0001')
+    .set({
+      codigo: 'WRNG0001',
+      sku: 'x9_v1',
+      productId: 'x9',
+      produto: 'Fronha Teste',
+      variacao: 'Azul',
+      status: 'estoque',
+      entrada: { em: agora, por: 'Equipe', lote: 'TESTE000', existente: true },
+    });
   const estoque = await stockOf('m1_v1');
 
   await page.goto(`/painel/pedidos/${orderRef.id}`);
@@ -88,7 +128,9 @@ test('painel: confere as peças do pacote do pedido e devolve se o pedido volta'
   const campo = page.getByLabel('Código da etiqueta');
   await campo.fill('WRNG-0001');
   await campo.press('Enter');
-  await expect(page.getByRole('status').filter({ hasText: 'Peça errada: este pedido não tem Fronha Teste (Azul).' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Peça errada: este pedido não tem Fronha Teste (Azul).' }),
+  ).toBeVisible();
   await campo.fill(novas[0]);
   await campo.press('Enter');
   await expect(page.getByText('Pacote conferido: todas as peças certas.')).toBeVisible();
@@ -112,7 +154,10 @@ test('painel: inventário acha a peça que sumiu, dá baixa e devolve quando apa
   await page.getByRole('tab', { name: 'Conferir' }).click();
   await page.getByRole('radio', { name: 'Uma peça só' }).click();
   await page.getByLabel('Procurar pelo nome').fill('teste a');
-  await page.getByRole('dialog', { name: 'Qual peça vai conferir?' }).getByRole('button', { name: /Lençol Solteiro Malha Teste A/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Qual peça vai conferir?' })
+    .getByRole('button', { name: /Lençol Solteiro Malha Teste A/ })
+    .click();
   await expect(page.getByLabel('Procurar pelo nome')).toHaveCount(0);
   const campo = page.getByLabel('Código da etiqueta');
   await campo.fill(novas[0]);

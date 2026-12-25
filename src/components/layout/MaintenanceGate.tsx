@@ -31,7 +31,7 @@ export function MaintenanceGate() {
     fetch('/api/maintenance/status', { cache: 'no-store' })
       // Só uma resposta OK manda pra manutenção: erro ou limite (429) não
       // muda de página (o proxy já barra quem não pode ver).
-      .then((res) => (res.ok ? res.json() : {}))
+      .then(res => (res.ok ? res.json() : {}))
       .then((data: { active?: boolean; released?: boolean }) => {
         if (cancelled) return;
         if (data.active && !data.released) {

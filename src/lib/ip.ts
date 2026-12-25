@@ -6,7 +6,7 @@
 export function isPlausibleIp(value: string): boolean {
   if (value.length > 45) return false;
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(value)) {
-    return value.split('.').every((n) => Number(n) <= 255);
+    return value.split('.').every(n => Number(n) <= 255);
   }
   return value.includes(':') && /^[0-9a-f:.]+$/i.test(value);
 }
@@ -49,7 +49,10 @@ export function clientIpFromHeaders(headers: Headers): string {
 
   const fwd = headers.get('x-forwarded-for');
   if (fwd) {
-    const parts = fwd.split(',').map((p) => p.trim()).filter(Boolean);
+    const parts = fwd
+      .split(',')
+      .map(p => p.trim())
+      .filter(Boolean);
     const last = parts[parts.length - 1];
     if (last && isPlausibleIp(last)) return last;
   }

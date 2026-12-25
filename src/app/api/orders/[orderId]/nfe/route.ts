@@ -30,18 +30,22 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const { action, environment, justificativa } = parsed.data;
 
   try {
-    const status = action === 'emit'
-      ? await issueNfe(orderId, environment, { by: uid })
-      : action === 'sync'
-        ? await syncNfe(orderId, environment)
-        : action === 'cancel'
-          ? await cancelNfe(orderId, environment, justificativa ?? '')
-          : await inutilizeNfe(orderId, environment);
+    const status =
+      action === 'emit'
+        ? await issueNfe(orderId, environment, { by: uid })
+        : action === 'sync'
+          ? await syncNfe(orderId, environment)
+          : action === 'cancel'
+            ? await cancelNfe(orderId, environment, justificativa ?? '')
+            : await inutilizeNfe(orderId, environment);
     const nfe = (await adminDb.collection('orders').doc(orderId).get()).get(nfeField(environment)) ?? null;
     return NextResponse.json({ status, nfe });
   } catch (err) {
     if (err instanceof NfeError) return NextResponse.json({ error: err.message }, { status: err.httpStatus });
     console.error('[nfe route]', err);
-    return NextResponse.json({ error: 'Não foi possível falar com a SEFAZ agora. Tente de novo em instantes.' }, { status: 502 });
+    return NextResponse.json(
+      { error: 'Não foi possível falar com a SEFAZ agora. Tente de novo em instantes.' },
+      { status: 502 },
+    );
   }
 }

@@ -1,5 +1,13 @@
 import { escapeHtml, htmlToText } from '@/lib/html';
-import { emailCallout, emailCta, emailHref, emailLayout, emailParagraph, emailSection, emailSignature } from '@/lib/email/layout';
+import {
+  emailCallout,
+  emailCta,
+  emailHref,
+  emailLayout,
+  emailParagraph,
+  emailSection,
+  emailSignature,
+} from '@/lib/email/layout';
 
 /** introText, securityNote e expiryNote são HTML fixo do código (levam <strong>): nunca dado de fora. */
 interface ActionEmailInput {
@@ -35,7 +43,8 @@ export function deliveryStatusEmailHtml({
   buttonLabel,
   actionUrl,
 }: DeliveryStatusEmailInput): string {
-  return emailLayout(`
+  return emailLayout(
+    `
     ${emailSection({
       eyebrow: headline,
       title: `Olá, ${greetingName}!`,
@@ -43,12 +52,18 @@ export function deliveryStatusEmailHtml({
         ${emailParagraph(escapeHtml(bodyText))}
         ${emailCta(buttonLabel, actionUrl)}`,
     })}
-    ${emailSignature()}`, { preheader: plainPreview(bodyText) });
+    ${emailSignature()}`,
+    { preheader: plainPreview(bodyText) },
+  );
 }
 
 // Prévia da caixa de entrada a partir de um trecho com HTML.
 function plainPreview(html: string): string {
-  return htmlToText(html).replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110);
+  return htmlToText(html)
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 110);
 }
 
 /**
@@ -68,7 +83,8 @@ export function actionButtonEmailHtml({
   securityNote,
   expiryNote,
 }: ActionEmailInput): string {
-  return emailLayout(`
+  return emailLayout(
+    `
     ${emailSection({
       title: `Olá, ${greetingName}!`,
       html: `
@@ -81,5 +97,11 @@ export function actionButtonEmailHtml({
         </p>
         ${emailCallout(`<p style="margin:0;font-size:13px;color:#705A48;line-height:1.6;">${securityNote}</p>`)}`,
     })}
-    ${emailSignature()}`, { replyHint: false, footerNote: 'Este é um e-mail automático de segurança da sua conta.', preheader: plainPreview(introText) });
+    ${emailSignature()}`,
+    {
+      replyHint: false,
+      footerNote: 'Este é um e-mail automático de segurança da sua conta.',
+      preheader: plainPreview(introText),
+    },
+  );
 }

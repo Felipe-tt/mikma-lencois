@@ -4,5 +4,9 @@
  * ou durante a renderização no servidor, não faz nada.
  */
 export function vibrate(pattern: number | number[] = 12): void {
-  try { navigator.vibrate?.(pattern); } catch { /* sem vibração */ }
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    /* sem vibração */
+  }
 }

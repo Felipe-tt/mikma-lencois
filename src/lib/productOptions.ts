@@ -4,12 +4,19 @@
 
 // A Mikma vende só lençóis, fronhas e jogos de lençol.
 export const CATEGORIES = ['Lençóis', 'Fronhas', 'Jogos de cama'] as const;
-type Category = typeof CATEGORIES[number];
+type Category = (typeof CATEGORIES)[number];
 
 export const SIZES = ['solteiro', 'casal', 'queen', 'king', 'berco', 'unico'] as const;
-export type Size = typeof SIZES[number];
+export type Size = (typeof SIZES)[number];
 
-export const SIZE_LABEL: Record<string, string> = { solteiro: 'Solteiro', casal: 'Casal', queen: 'Queen', king: 'King', berco: 'Berço', unico: 'Único' };
+export const SIZE_LABEL: Record<string, string> = {
+  solteiro: 'Solteiro',
+  casal: 'Casal',
+  queen: 'Queen',
+  king: 'King',
+  berco: 'Berço',
+  unico: 'Único',
+};
 
 // A Mikma só trabalha com malha 100% algodão: um tecido só, e o cadastro
 // nem pergunta mais. O valor salvo continua 'Malha' (entra no ID da
@@ -26,8 +33,8 @@ export const DEFAULT_COMPOSITION = '100% Algodão';
 // tem regra própria (soma peças = lençol + fronhas, ver
 // suggestProductName).
 const CATEGORY_PREFIX: Partial<Record<Category, string>> = {
-  'Lençóis': 'Lençol',
-  'Fronhas': 'Fronha',
+  Lençóis: 'Lençol',
+  Fronhas: 'Fronha',
 };
 
 /**
@@ -52,7 +59,7 @@ const NAME_SIZE_LABEL: Record<string, string> = { ...SIZE_LABEL, casal: 'Casal P
 
 export function suggestProductName(params: {
   category: Category;
-  size?: string;       // size da primeira variação (variants[0]?.size)
+  size?: string; // size da primeira variação (variants[0]?.size)
   fronhaCount?: number; // só relevante pra category === 'Jogos de cama'
 }): string {
   const { category, size, fronhaCount } = params;

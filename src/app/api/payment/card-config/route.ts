@@ -11,6 +11,6 @@ export async function GET() {
   const key = (sandbox ? process.env.ABACATEPAY_SANDBOX_PUBLIC_KEY : process.env.ABACATEPAY_PUBLIC_KEY) ?? '';
   return NextResponse.json(
     { publicKey: key.startsWith('pk_') ? key : null },
-    { headers: { 'Cache-Control': 'no-store' } }
+    { headers: { 'Cache-Control': 'no-store' } },
   );
 }

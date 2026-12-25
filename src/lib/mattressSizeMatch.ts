@@ -14,15 +14,18 @@ import { foldText } from '@/lib/text';
 
 export type MattressSizeKey = 'solteiro' | 'casal' | 'queen' | 'king';
 
-export type MattressWidthMap = Record<MattressSizeKey, { widthCm: number; label: string; /** Altura máxima do colchão que o elástico do lençol cobre. */ heightCm?: number }>;
+export type MattressWidthMap = Record<
+  MattressSizeKey,
+  { widthCm: number; label: string; /** Altura máxima do colchão que o elástico do lençol cobre. */ heightCm?: number }
+>;
 
 // Fallback só pra quando a tabela está vazia ou ilegível: as medidas do
 // cartão que vai na embalagem.
 const FALLBACK_WIDTHS: MattressWidthMap = {
-  solteiro: { widthCm: 88,  label: 'Solteiro', heightCm: 40 },
-  casal:    { widthCm: 138, label: 'Casal',    heightCm: 40 },
-  queen:    { widthCm: 158, label: 'Queen',    heightCm: 40 },
-  king:     { widthCm: 193, label: 'King',     heightCm: 40 },
+  solteiro: { widthCm: 88, label: 'Solteiro', heightCm: 40 },
+  casal: { widthCm: 138, label: 'Casal', heightCm: 40 },
+  queen: { widthCm: 158, label: 'Queen', heightCm: 40 },
+  king: { widthCm: 193, label: 'King', heightCm: 40 },
 };
 
 const KEY_BY_NAME: Record<string, MattressSizeKey> = {
@@ -79,11 +82,18 @@ interface SizeMatchResult {
  * `widths` vem sempre de parseMattressWidthsFromSizeGuide (ou seja, das
  * configurações da loja), nunca de uma constante fixa no componente.
  */
-export function matchMattressSize(widths: MattressWidthMap, widthCm: number, _lengthCm?: number, heightCm?: number): SizeMatchResult {
-  const distances = (Object.keys(widths) as MattressSizeKey[]).map(key => ({
-    key,
-    d: Math.abs(widths[key].widthCm - widthCm),
-  })).sort((a, b) => a.d - b.d);
+export function matchMattressSize(
+  widths: MattressWidthMap,
+  widthCm: number,
+  _lengthCm?: number,
+  heightCm?: number,
+): SizeMatchResult {
+  const distances = (Object.keys(widths) as MattressSizeKey[])
+    .map(key => ({
+      key,
+      d: Math.abs(widths[key].widthCm - widthCm),
+    }))
+    .sort((a, b) => a.d - b.d);
 
   const [best, second] = distances;
 
@@ -101,7 +111,8 @@ export function matchMattressSize(widths: MattressWidthMap, widthCm: number, _le
     if (limit && heightCm > limit) {
       heightWarning = `Seu colchão tem ${heightCm} cm de altura e nosso lençol ${widths[best.key].label} vai até ${limit} cm. Pode ficar justo: se tiver dúvida, manda uma mensagem antes de comprar.`;
     } else if (!limit && heightCm > 35) {
-      heightWarning = 'Seu colchão é bem alto (mais de 35cm). Nossos lençóis têm elástico padrão de mercado, pode ficar justo. Se tiver dúvida, manda uma mensagem antes de comprar.';
+      heightWarning =
+        'Seu colchão é bem alto (mais de 35cm). Nossos lençóis têm elástico padrão de mercado, pode ficar justo. Se tiver dúvida, manda uma mensagem antes de comprar.';
     } else if (heightCm < 12) {
       heightWarning = 'Colchão fino (menos de 12cm). O elástico pode ficar folgado, mas geralmente segura bem.';
     }
@@ -123,10 +134,22 @@ export function matchMattressSize(widths: MattressWidthMap, widthCm: number, _le
  * mesmo (não faz sentido virar configuração editável).
  */
 const KNOWN_ALIASES: Record<string, { closest: MattressSizeKey; note: string }> = {
-  viuva:      { closest: 'solteiro', note: 'Colchão de viúva (128×188 ou 120×200) fica entre Solteiro e Casal. Nosso Solteiro (88×188) vai ficar largo demais. Meça a largura exata do seu colchão pra eu confirmar.' },
-  'meio casal': { closest: 'solteiro', note: 'Meio casal costuma ser 120×188 ou 128×188, mais largo que nosso Solteiro. Confirme a largura exata do colchão antes de comprar.' },
-  solteirao:  { closest: 'casal', note: 'Solteirão (96×203) é mais estreito que o Casal e mais comprido que o Solteiro. Vale medir certinho, pode não ter um encaixe perfeito no nosso catálogo.' },
-  'super king': { closest: 'king', note: 'Super King (193×203 ou maior). Nosso King deve servir, mas confirme a largura.' },
+  viuva: {
+    closest: 'solteiro',
+    note: 'Colchão de viúva (128×188 ou 120×200) fica entre Solteiro e Casal. Nosso Solteiro (88×188) vai ficar largo demais. Meça a largura exata do seu colchão pra eu confirmar.',
+  },
+  'meio casal': {
+    closest: 'solteiro',
+    note: 'Meio casal costuma ser 120×188 ou 128×188, mais largo que nosso Solteiro. Confirme a largura exata do colchão antes de comprar.',
+  },
+  solteirao: {
+    closest: 'casal',
+    note: 'Solteirão (96×203) é mais estreito que o Casal e mais comprido que o Solteiro. Vale medir certinho, pode não ter um encaixe perfeito no nosso catálogo.',
+  },
+  'super king': {
+    closest: 'king',
+    note: 'Super King (193×203 ou maior). Nosso King deve servir, mas confirme a largura.',
+  },
 };
 
 export function lookupAlias(name: string): { closest: MattressSizeKey; note: string } | null {

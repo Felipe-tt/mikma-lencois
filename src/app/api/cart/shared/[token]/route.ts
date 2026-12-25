@@ -3,21 +3,39 @@ import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
 import { getClientIp, validateBody, verifyAuth, tooManyRequests } from '@/lib/security';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { activeViewers, applySharedOp, CHAT_MAX, CHAT_TEXT_MAX, LOG_MAX, TOKEN_RE, withMember, type SharedOp } from '@/lib/sharedCart';
+import {
+  activeViewers,
+  applySharedOp,
+  CHAT_MAX,
+  CHAT_TEXT_MAX,
+  LOG_MAX,
+  TOKEN_RE,
+  withMember,
+  type SharedOp,
+} from '@/lib/sharedCart';
 import type { CartItem } from '@/types';
 
 const id = z.string().min(1).max(120);
 const schema = z.object({
   by: z.string().trim().max(24).optional(),
   // Id aleatório do navegador, pra lista de quem está online.
-  viewer: z.string().regex(/^[A-Za-z0-9]{8,24}$/).optional(),
+  viewer: z
+    .string()
+    .regex(/^[A-Za-z0-9]{8,24}$/)
+    .optional(),
   change: z.discriminatedUnion('op', [
     // Abriu o link: a sessão entra na lista de quem lê o carrinho ao vivo.
     z.object({ op: z.literal('join') }),
     z.object({ op: z.literal('ping') }),
     z.object({ op: z.literal('like'), sku: id }),
     z.object({ op: z.literal('msg'), text: z.string().trim().min(1).max(CHAT_TEXT_MAX) }),
-    z.object({ op: z.literal('add'), productId: id, variantId: id, swapSku: id.nullable().optional(), quantity: z.number().int().min(1).max(20).optional() }),
+    z.object({
+      op: z.literal('add'),
+      productId: id,
+      variantId: id,
+      swapSku: id.nullable().optional(),
+      quantity: z.number().int().min(1).max(20).optional(),
+    }),
     z.object({ op: z.literal('qty'), line: z.string().min(1).max(300), quantity: z.number().int() }),
     z.object({ op: z.literal('swap'), line: z.string().min(1).max(300), swapSku: id.nullable() }),
   ]),
@@ -27,7 +45,11 @@ const schema = z.object({
 export async function POST(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!TOKEN_RE.test(token)) return NextResponse.json({ error: 'Link inválido.' }, { status: 404 });
-  if (!await rateLimit(`cart-shared:${getClientIp(req)}`, 60, 60_000)) return tooManyRequests(rateLimitRetryAfter(`cart-shared:${getClientIp(req)}`), 'Muitas alterações seguidas. Aguarde um pouco.');
+  if (!(await rateLimit(`cart-shared:${getClientIp(req)}`, 60, 60_000)))
+    return tooManyRequests(
+      rateLimitRetryAfter(`cart-shared:${getClientIp(req)}`),
+      'Muitas alterações seguidas. Aguarde um pouco.',
+    );
   const parsed = await validateBody(req, schema);
   if (!parsed.ok) return parsed.response;
   const { by, viewer, change } = parsed.data;
@@ -68,13 +90,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       }
       // Dono finalizando a compra: o total não pode mudar no meio do pagamento.
       if (change.op !== 'msg' && change.op !== 'like' && share.lockedUntil && share.lockedUntil > now) {
-        return { error: `${share.ownerName || 'Quem compartilhou'} está finalizando a compra. O carrinho está travado.` };
+        return {
+          error: `${share.ownerName || 'Quem compartilhou'} está finalizando a compra. O carrinho está travado.`,
+        };
       }
       if (change.op === 'like') {
         const items = (cart.items ?? []) as CartItem[];
         if (!items.some(i => i.sku === change.sku)) return { error: 'Esse item já saiu do carrinho.' };
         const skus = new Set(items.map(i => i.sku));
-        const likes = Object.fromEntries(Object.entries((share.likes ?? {}) as Record<string, string[]>).filter(([k]) => skus.has(k)));
+        const likes = Object.fromEntries(
+          Object.entries((share.likes ?? {}) as Record<string, string[]>).filter(([k]) => skus.has(k)),
+        );
         const list = likes[change.sku] ?? [];
         likes[change.sku] = list.includes(who) ? list.filter(n => n !== who) : [...list, who].slice(-20);
         tx.update(cartRef, { 'share.likes': likes, 'share.viewers': viewers, ...joined });
@@ -82,14 +108,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
       }
       if (change.op === 'msg') {
         const msg = { by: who, text: change.text, at: now };
-        tx.update(cartRef, { 'share.chat': [...((share.chat ?? []) as unknown[]), msg].slice(-CHAT_MAX), 'share.viewers': viewers, ...joined });
+        tx.update(cartRef, {
+          'share.chat': [...((share.chat ?? []) as unknown[]), msg].slice(-CHAT_MAX),
+          'share.viewers': viewers,
+          ...joined,
+        });
         return { ok: true };
       }
       const r = await applySharedOp(adminDb, (cart.items ?? []) as CartItem[], change as SharedOp);
       if ('error' in r) return r;
       // Quem pôs cada produto (por SKU, que não muda ao trocar a fronha).
       const skus = new Set(r.items.map(i => i.sku));
-      const addedBy = Object.fromEntries(Object.entries((share.addedBy ?? {}) as Record<string, string>).filter(([k]) => skus.has(k)));
+      const addedBy = Object.fromEntries(
+        Object.entries((share.addedBy ?? {}) as Record<string, string>).filter(([k]) => skus.has(k)),
+      );
       if (change.op === 'add') {
         const sku = `${change.productId}_${change.variantId}`;
         if (!addedBy[sku]) addedBy[sku] = who;

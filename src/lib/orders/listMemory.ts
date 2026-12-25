@@ -10,7 +10,12 @@ import type { Order } from '@/types';
  * Só vale voltando do pedido: entrando em "Meus pedidos" por outro caminho,
  * a lista abre do começo, como sempre.
  */
-interface Memory { uid: string; orders: Order[]; pageSize: number; y: number }
+interface Memory {
+  uid: string;
+  orders: Order[];
+  pageSize: number;
+  y: number;
+}
 
 let memory: Memory | null = null;
 let onDetail = false;

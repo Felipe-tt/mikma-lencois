@@ -12,17 +12,31 @@ const DAY = 86_400_000;
 
 /** Dia do calendário de Brasília, como data UTC ao meio-dia. */
 function brasiliaDay(d: Date): Date {
-  const [y, m, day] = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
-    .format(d).split('-').map(Number);
+  const [y, m, day] = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+    .format(d)
+    .split('-')
+    .map(Number);
   return new Date(Date.UTC(y, m - 1, day, 12));
 }
 
 /** Domingo de Páscoa (algoritmo de Meeus/Jones/Butcher), ao meio-dia UTC. */
 function easter(year: number): Date {
-  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
-  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
-  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
-  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const a = year % 19,
+    b = Math.floor(year / 100),
+    c = year % 100;
+  const d = Math.floor(b / 4),
+    e = b % 4,
+    f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3),
+    h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4),
+    k = c % 4,
+    l = (32 + 2 * e + 2 * i - h - k) % 7;
   const m = Math.floor((a + 11 * h + 22 * l) / 451);
   const month = Math.floor((h + l - 7 * m + 114) / 31);
   const day = ((h + l - 7 * m + 114) % 31) + 1;
@@ -82,5 +96,10 @@ export function businessDaysUntil(target: string, from = new Date()): number {
 /** "Hoje" ou "sex., 21/11". */
 export function estimatedDate(days: number, from = new Date()): string {
   if (days === 0) return 'Hoje';
-  return addBusinessDays(from, days).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: TZ });
+  return addBusinessDays(from, days).toLocaleDateString('pt-BR', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: TZ,
+  });
 }

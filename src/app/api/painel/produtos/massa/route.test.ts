@@ -10,8 +10,12 @@ import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 const { POST } = await import('./route');
 const { GET: precoGET } = await import('../../preco/[id]/route');
 
-const massa = (ids: string[], changes: unknown) => POST(apiReq('/api/painel/produtos/massa', { token: 'vendedor', body: { ids, changes } }));
-const preco = (id: string) => precoGET(apiReq(`/api/painel/preco/${id}`, { method: 'GET', token: 'vendedor' }), { params: Promise.resolve({ id }) });
+const massa = (ids: string[], changes: unknown) =>
+  POST(apiReq('/api/painel/produtos/massa', { token: 'vendedor', body: { ids, changes } }));
+const preco = (id: string) =>
+  precoGET(apiReq(`/api/painel/preco/${id}`, { method: 'GET', token: 'vendedor' }), {
+    params: Promise.resolve({ id }),
+  });
 
 describe('preço da loja física no interno do produto', () => {
   beforeEach(() => {

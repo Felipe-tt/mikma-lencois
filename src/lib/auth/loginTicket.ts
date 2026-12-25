@@ -72,8 +72,11 @@ const providerOf = (decoded: DecodedIdToken) => (decoded.firebase as FirebaseCla
 function staffSecondFactor(decoded: DecodedIdToken): boolean {
   const role = (decoded as { role?: unknown }).role;
   // Só TOTP aprovado (lib/staffMfa.ts): o cadastrado por fora não isenta.
-  return hasSecondFactor(decoded as MfaClaims) && !!(decoded.firebase as FirebaseClaims)?.sign_in_second_factor
-    && (role === 'seller' || role === 'admin');
+  return (
+    hasSecondFactor(decoded as MfaClaims) &&
+    !!(decoded.firebase as FirebaseClaims)?.sign_in_second_factor &&
+    (role === 'seller' || role === 'admin')
+  );
 }
 
 /** Este login precisou passar pela checagem do site para ser confiável? */
@@ -99,7 +102,8 @@ function foreignProvider(decoded: DecodedIdToken): boolean {
   return decoded.auth_time * 1000 >= trustRequiredSinceMs('google.com');
 }
 
-const needsTrust = (decoded: DecodedIdToken) => needsTicket(decoded) || needsGoogleCheck(decoded) || foreignProvider(decoded);
+const needsTrust = (decoded: DecodedIdToken) =>
+  needsTicket(decoded) || needsGoogleCheck(decoded) || foreignProvider(decoded);
 const lower = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase() : '');
 
 /** Toda conta Google vinculada tem o e-mail da conta (o site nunca vincula outra). */
@@ -120,12 +124,20 @@ export function isTicketShape(value: unknown): value is string {
  * ticket, que vai só para o navegador que passou pela checagem. `ticket`
  * permite usar um valor que esse navegador já tem (o id do desafio por e-mail).
  */
-export async function issueLoginTicket(db: Firestore, email: string, now = Date.now(), ticket = randomBytes(32).toString('base64url')): Promise<string> {
-  await db.collection(TICKETS).doc(sha256(ticket)).set({
-    emailHash: emailHash(email),
-    issuedAt: now,
-    expiresAt: new Date(now + TICKET_TTL_MS).toISOString(),
-  });
+export async function issueLoginTicket(
+  db: Firestore,
+  email: string,
+  now = Date.now(),
+  ticket = randomBytes(32).toString('base64url'),
+): Promise<string> {
+  await db
+    .collection(TICKETS)
+    .doc(sha256(ticket))
+    .set({
+      emailHash: emailHash(email),
+      issuedAt: now,
+      expiresAt: new Date(now + TICKET_TTL_MS).toISOString(),
+    });
   return ticket;
 }
 
@@ -137,12 +149,20 @@ export const hashTicket = sha256;
  * pediu o login tem (o banco guarda o hash dele no desafio). O link do
  * e-mail pode ser aberto em outro aparelho; quem entra é a aba que esperava.
  */
-export async function issueChallengeTicket(db: Firestore, email: string, challengeHash: string, now = Date.now()): Promise<void> {
-  await db.collection(TICKETS).doc(challengeHash).set({
-    emailHash: emailHash(email),
-    issuedAt: now,
-    expiresAt: new Date(now + TICKET_TTL_MS).toISOString(),
-  });
+export async function issueChallengeTicket(
+  db: Firestore,
+  email: string,
+  challengeHash: string,
+  now = Date.now(),
+): Promise<void> {
+  await db
+    .collection(TICKETS)
+    .doc(challengeHash)
+    .set({
+      emailHash: emailHash(email),
+      issuedAt: now,
+      expiresAt: new Date(now + TICKET_TTL_MS).toISOString(),
+    });
 }
 
 /**
@@ -156,7 +176,13 @@ interface TrustDeps {
   getUser?: (uid: string) => Promise<Pick<UserRecord, 'uid' | 'email' | 'tokensValidAfterTime' | 'providerData'>>;
 }
 
-export async function trustLogin(db: Firestore, decoded: DecodedIdToken, ticket?: string, now = Date.now(), deps: TrustDeps = {}): Promise<boolean> {
+export async function trustLogin(
+  db: Firestore,
+  decoded: DecodedIdToken,
+  ticket?: string,
+  now = Date.now(),
+  deps: TrustDeps = {},
+): Promise<boolean> {
   if (needsGoogleCheck(decoded)) return trustGoogleLogin(db, decoded, now, deps);
   if (foreignProvider(decoded)) return false;
   if (!needsTicket(decoded)) return true;
@@ -185,7 +211,12 @@ export async function trustLogin(db: Firestore, decoded: DecodedIdToken, ticket?
  * por ela. Vale se todo Google vinculado tem o e-mail da conta e a conta
  * não mudou fora do site (lib/auth/authStamp.ts).
  */
-async function trustGoogleLogin(db: Firestore, decoded: DecodedIdToken, now: number, deps: TrustDeps): Promise<boolean> {
+async function trustGoogleLogin(
+  db: Firestore,
+  decoded: DecodedIdToken,
+  now: number,
+  deps: TrustDeps,
+): Promise<boolean> {
   const trustRef = db.collection(TRUSTED).doc(trustId(decoded));
   if ((await trustRef.get()).exists) return true;
   const user = await deps.getUser?.(decoded.uid).catch(() => null);

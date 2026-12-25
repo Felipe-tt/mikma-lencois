@@ -6,8 +6,16 @@ const LOCAL_TTL_MS = 60 * 60 * 1000;
 
 /** Guarda o caminho atual para voltar depois do login/cadastro. */
 export function setReturnTo(path: string) {
-  try { sessionStorage.setItem(KEY, path); } catch { /* sessionStorage indisponível (ex: modo privado) */ }
-  try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ path, at: Date.now() })); } catch { /* idem */ }
+  try {
+    sessionStorage.setItem(KEY, path);
+  } catch {
+    /* sessionStorage indisponível (ex: modo privado) */
+  }
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify({ path, at: Date.now() }));
+  } catch {
+    /* idem */
+  }
 }
 
 function readLocal(): string | null {
@@ -27,9 +35,15 @@ export function consumeReturnTo(): string | null {
   try {
     v = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
-  } catch { /* sessionStorage indisponível */ }
+  } catch {
+    /* sessionStorage indisponível */
+  }
   const local = readLocal();
-  try { localStorage.removeItem(LOCAL_KEY); } catch { /* idem */ }
+  try {
+    localStorage.removeItem(LOCAL_KEY);
+  } catch {
+    /* idem */
+  }
   return typeof window === 'undefined' ? null : internalPath(v ?? local, window.location.origin);
 }
 
@@ -50,7 +64,11 @@ export function internalPath(path: string | null | undefined, origin: string): s
 
 /** Lê sem apagar (pra mostrar no login por que a pessoa foi mandada pra lá). */
 export function peekReturnTo(): string | null {
-  try { return sessionStorage.getItem(KEY) ?? readLocal(); } catch { return null; }
+  try {
+    return sessionStorage.getItem(KEY) ?? readLocal();
+  } catch {
+    return null;
+  }
 }
 
 /** Frase curta para o login explicar o redirecionamento ("Entre para ver seu carrinho"). */
@@ -59,6 +77,7 @@ export function returnToReason(path: string | null): string | null {
   if (path.startsWith('/carrinho')) return 'Entre para ver seu carrinho.';
   if (path.startsWith('/checkout')) return 'Entre para finalizar sua compra.';
   if (path.startsWith('/favoritos')) return 'Entre para ver seus favoritos.';
-  if (path.startsWith('/conta') || path.startsWith('/perfil') || path.startsWith('/pedidos')) return 'Entre para acessar sua conta.';
+  if (path.startsWith('/conta') || path.startsWith('/perfil') || path.startsWith('/pedidos'))
+    return 'Entre para acessar sua conta.';
   return null;
 }

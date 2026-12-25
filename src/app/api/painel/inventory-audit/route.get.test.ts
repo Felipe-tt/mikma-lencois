@@ -16,7 +16,11 @@ describe('auditoria de estoque: leitura', () => {
     resetDb();
     seed('inventory/p1_v1', { productId: 'p1', reserved: 0 });
     for (let i = 0; i < 50; i++) seed(`orders/c${i}`, { status: 'cancelled', payment: { method: 'pix' } });
-    seed('orders/pago', { status: 'cancelled', totalCents: 9900, payment: { method: 'pix', paidAt: '2026-03-01T10:00:00.000Z' } });
+    seed('orders/pago', {
+      status: 'cancelled',
+      totalCents: 9900,
+      payment: { method: 'pix', paidAt: '2026-03-01T10:00:00.000Z' },
+    });
     const res = await GET(new NextRequest('https://x/api/painel/inventory-audit'));
     const body = await res.json();
     expect(body.summary.suspiciousCancellationCount).toBe(1);

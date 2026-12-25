@@ -23,11 +23,25 @@ const CPF = '52998224725';
 const HASH = cpfBlindIndex(CPF);
 
 describe('dono do CPF (cpfDono)', () => {
-  beforeEach(() => { resetDb(); });
+  beforeEach(() => {
+    resetDb();
+  });
 
   it('pedido pago grava a dona do CPF uma vez; o segundo pagador não toma o lugar', async () => {
-    seed('orders/p1', { userId: 'dona', status: 'pending_payment', cpfHash: HASH, items: [], payment: { method: 'pix' } });
-    seed('orders/p2', { userId: 'outra', status: 'pending_payment', cpfHash: HASH, items: [], payment: { method: 'pix' } });
+    seed('orders/p1', {
+      userId: 'dona',
+      status: 'pending_payment',
+      cpfHash: HASH,
+      items: [],
+      payment: { method: 'pix' },
+    });
+    seed('orders/p2', {
+      userId: 'outra',
+      status: 'pending_payment',
+      cpfHash: HASH,
+      items: [],
+      payment: { method: 'pix' },
+    });
     expect(await confirmOrderPaid('p1', 'tx1', 'PIX')).toBe(true);
     expect(read(`cpfDono/${HASH}`)?.uid).toBe('dona');
     expect(await confirmOrderPaid('p2', 'tx2', 'PIX')).toBe(true);
@@ -108,7 +122,10 @@ describe('limite do cupom por CPF com dona', () => {
     seed(`cpfDono/${HASH}`, { uid: 'dona' });
     seed('coupons/BEMVINDO/clientes/dona', { usos: 1, chaves: [KEY] });
     const usage = await couponCustomerUsage('BEMVINDO', 'dona', undefined, false, [KEY]);
-    expect(validateCoupon(cupom, 10_000, new Date(), usage)).toMatchObject({ valid: false, reason: 'Você já usou este cupom' });
+    expect(validateCoupon(cupom, 10_000, new Date(), usage)).toMatchObject({
+      valid: false,
+      reason: 'Você já usou este cupom',
+    });
   });
 
   it('conta que não é a dona soma os usos do CPF, sem dizer "você já usou"', async () => {

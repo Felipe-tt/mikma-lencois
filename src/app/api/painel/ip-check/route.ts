@@ -13,12 +13,15 @@ export async function GET(req: NextRequest) {
   const who = await requireAdmin(req);
   if (who instanceof NextResponse) return who;
   const h = req.headers;
-  return NextResponse.json({
-    usado: getClientIp(req),
-    viaCloudflare: cameThroughEdge(h),
-    'x-fah-client-ip': h.get('x-fah-client-ip'),
-    'cf-connecting-ip': h.get('cf-connecting-ip'),
-    'x-forwarded-for': h.get('x-forwarded-for'),
-    'fastly-client-ip': h.get('fastly-client-ip'),
-  }, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json(
+    {
+      usado: getClientIp(req),
+      viaCloudflare: cameThroughEdge(h),
+      'x-fah-client-ip': h.get('x-fah-client-ip'),
+      'cf-connecting-ip': h.get('cf-connecting-ip'),
+      'x-forwarded-for': h.get('x-forwarded-for'),
+      'fastly-client-ip': h.get('fastly-client-ip'),
+    },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }

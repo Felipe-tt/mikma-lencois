@@ -41,24 +41,25 @@ const FOOT_LINK = `color:${LINK};text-decoration:none;display:inline-block;paddi
  * Quem inverte as cores sem perguntar (app do Gmail) ignora isto; para ele
  * o logo tem o fundo creme embutido na imagem e continua legível.
  */
-const DARK_CSS = '@media (prefers-color-scheme: dark){'
-  + '.e-bg{background:#17110C!important}'
-  + '.e-card{background:#221A13!important}'
-  + '.e-callout{background:#2C2219!important}'
-  + '.e-logo{display:none!important}'
-  + '.e-logo-escuro{display:block!important}'
-  + '.e-btn{background:#F1E9E0!important}'
-  + '.e-btn-a{color:#1E1208!important}'
-  + '.e-btn2{border-color:#F1E9E0!important}'
-  + '.e-btn2-a{color:#F1E9E0!important}'
-  + '[style*="color:#1E1208"]{color:#F1E9E0!important}'
-  + '[style*="color:#2C1F14"]{color:#E6DCD1!important}'
-  + '[style*="color:#705A48"]{color:#C9B8A8!important}'
-  + '[style*="color:#7A6656"]{color:#BFAE9E!important}'
-  + '[style*="color:#9A4A28"]{color:#E3A27C!important}'
-  + '[style*="color:#2F6B3F"]{color:#8FD19E!important}'
-  + '[style*="#F0EBE1"]{border-color:#3A2E24!important}'
-  + '}';
+const DARK_CSS =
+  '@media (prefers-color-scheme: dark){' +
+  '.e-bg{background:#17110C!important}' +
+  '.e-card{background:#221A13!important}' +
+  '.e-callout{background:#2C2219!important}' +
+  '.e-logo{display:none!important}' +
+  '.e-logo-escuro{display:block!important}' +
+  '.e-btn{background:#F1E9E0!important}' +
+  '.e-btn-a{color:#1E1208!important}' +
+  '.e-btn2{border-color:#F1E9E0!important}' +
+  '.e-btn2-a{color:#F1E9E0!important}' +
+  '[style*="color:#1E1208"]{color:#F1E9E0!important}' +
+  '[style*="color:#2C1F14"]{color:#E6DCD1!important}' +
+  '[style*="color:#705A48"]{color:#C9B8A8!important}' +
+  '[style*="color:#7A6656"]{color:#BFAE9E!important}' +
+  '[style*="color:#9A4A28"]{color:#E3A27C!important}' +
+  '[style*="color:#2F6B3F"]{color:#8FD19E!important}' +
+  '[style*="#F0EBE1"]{border-color:#3A2E24!important}' +
+  '}';
 
 /**
  * Endereço para href de e-mail: só http(s) e mailto, já escapado para o
@@ -84,7 +85,10 @@ interface LayoutOptions {
   unsubscribeUrl?: string;
 }
 
-export function emailLayout(body: string, { footerNote, replyHint = true, preheader, unsubscribeUrl }: LayoutOptions = {}): string {
+export function emailLayout(
+  body: string,
+  { footerNote, replyHint = true, preheader, unsubscribeUrl }: LayoutOptions = {},
+): string {
   // Espaços invisíveis depois da prévia: impedem o cliente de completar a
   // linha com o começo do corpo do e-mail.
   const preheaderHtml = preheader
@@ -197,7 +201,9 @@ interface EmailOrderTotals extends EmailMoney {
 function itemMeta(v: EmailItem['variant']): string {
   if (!v) return '';
   return [v.size ? (SIZE_LABEL[v.size] ?? v.size) : undefined, v.colorName]
-    .filter(Boolean).map(x => escapeHtml(String(x))).join(' · ');
+    .filter(Boolean)
+    .map(x => escapeHtml(String(x)))
+    .join(' · ');
 }
 
 /**
@@ -206,11 +212,18 @@ function itemMeta(v: EmailItem['variant']): string {
  * embutido, e a soma não batia. Em pedido sem os valores separados, a
  * diferença entra como frete (se positiva) ou desconto (se negativa).
  */
-function orderTotalsRows(order: EmailOrderTotals): { label: string; cents: number; free?: boolean; discount?: boolean }[] {
+function orderTotalsRows(
+  order: EmailOrderTotals,
+): { label: string; cents: number; free?: boolean; discount?: boolean }[] {
   const products = order.productsCents ?? order.items.reduce((t, i) => t + i.unitPrice * i.quantity, 0);
-  const rows: { label: string; cents: number; free?: boolean; discount?: boolean }[] = [{ label: 'Subtotal', cents: products }];
-  const known = order.shippingCents !== undefined || order.discountCents !== undefined
-    || order.pixDiscountCents !== undefined || order.couponDiscountCents !== undefined;
+  const rows: { label: string; cents: number; free?: boolean; discount?: boolean }[] = [
+    { label: 'Subtotal', cents: products },
+  ];
+  const known =
+    order.shippingCents !== undefined ||
+    order.discountCents !== undefined ||
+    order.pixDiscountCents !== undefined ||
+    order.couponDiscountCents !== undefined;
   if (!known) {
     const diff = order.totalCents - products;
     if (diff > 0) rows.push({ label: 'Frete', cents: diff });
@@ -218,20 +231,22 @@ function orderTotalsRows(order: EmailOrderTotals): { label: string; cents: numbe
     else rows.push({ label: 'Frete', cents: 0, free: true });
     return rows;
   }
-  const discount = order.discountCents ?? ((order.pixDiscountCents ?? 0) + (order.couponDiscountCents ?? 0));
+  const discount = order.discountCents ?? (order.pixDiscountCents ?? 0) + (order.couponDiscountCents ?? 0);
   const shipping = order.shippingCents ?? Math.max(0, order.totalCents - products + discount);
   rows.push(shipping === 0 ? { label: 'Frete', cents: 0, free: true } : { label: 'Frete', cents: shipping });
   const pix = order.pixDiscountCents ?? 0;
   const coupon = order.couponDiscountCents ?? Math.max(0, discount - pix);
   if (pix > 0) rows.push({ label: 'Desconto no PIX', cents: pix, discount: true });
-  if (coupon > 0) rows.push({ label: order.couponCode ? `Cupom ${order.couponCode}` : 'Cupom', cents: coupon, discount: true });
+  if (coupon > 0)
+    rows.push({ label: order.couponCode ? `Cupom ${order.couponCode}` : 'Cupom', cents: coupon, discount: true });
   return rows;
 }
 
 export function emailItemsTable(order: EmailOrderTotals): string {
-  const rows = order.items.map(it => {
-    const meta = itemMeta(it.variant);
-    return `
+  const rows = order.items
+    .map(it => {
+      const meta = itemMeta(it.variant);
+      return `
     <tr>
       <td style="padding:10px 0;border-bottom:1px solid #F0EBE1;font-size:13px;color:#1E1208;">
         ${escapeHtml(it.productName)}<br>
@@ -241,12 +256,17 @@ export function emailItemsTable(order: EmailOrderTotals): string {
         ${formatCurrency(it.unitPrice * it.quantity)}
       </td>
     </tr>`;
-  }).join('');
-  const totals = orderTotalsRows(order).map((r, i) => `
+    })
+    .join('');
+  const totals = orderTotalsRows(order)
+    .map(
+      (r, i) => `
     <tr>
       <td style="padding:${i === 0 ? 12 : 4}px 0 0;font-size:13px;color:${r.discount ? '#2F6B3F' : MUTED};">${escapeHtml(r.label)}</td>
       <td style="padding:${i === 0 ? 12 : 4}px 0 0;font-size:13px;color:${r.discount ? '#2F6B3F' : MUTED};text-align:right;white-space:nowrap;">${r.free ? 'Grátis' : `${r.discount ? '− ' : ''}${formatCurrency(r.cents)}`}</td>
-    </tr>`).join('');
+    </tr>`,
+    )
+    .join('');
   return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 8px;">
     ${rows}
     ${totals}

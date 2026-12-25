@@ -36,11 +36,14 @@ const lower = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase() : 
 const timeOf = (v: unknown) => Date.parse(typeof v === 'string' ? v : '') || 0;
 
 export async function saveAuthStamp(db: Firestore, user: Account): Promise<void> {
-  await db.collection(STAMPS).doc(user.uid).set({
-    email: lower(user.email),
-    validAfter: user.tokensValidAfterTime ?? '',
-    at: new Date().toISOString(),
-  });
+  await db
+    .collection(STAMPS)
+    .doc(user.uid)
+    .set({
+      email: lower(user.email),
+      validAfter: user.tokensValidAfterTime ?? '',
+      at: new Date().toISOString(),
+    });
 }
 
 /**
@@ -59,12 +62,17 @@ export async function checkAuthStamp(db: Firestore, user: Account, emailOnRecord
   }
   const stampEmail = lower(snap.get('email'));
   if (stampEmail && stampEmail !== email) return { status: 'emailChanged', email: stampEmail };
-  if (timeOf(user.tokensValidAfterTime) > timeOf(snap.get('validAfter'))) return { status: 'changed', email: stampEmail || email };
+  if (timeOf(user.tokensValidAfterTime) > timeOf(snap.get('validAfter')))
+    return { status: 'changed', email: stampEmail || email };
   return { status: 'ok' };
 }
 
 /** Confere a conta deste e-mail (null se não existir ou não der para ler agora). */
-export async function checkAccountByEmail(db: Firestore, auth: Auth, email: string): Promise<(StampCheck & { uid: string }) | null> {
+export async function checkAccountByEmail(
+  db: Firestore,
+  auth: Auth,
+  email: string,
+): Promise<(StampCheck & { uid: string }) | null> {
   const user = await auth.getUserByEmail(email).catch(() => null);
   if (!user) return null;
   const recorded = (await db.collection('users').doc(user.uid).get()).get('email');

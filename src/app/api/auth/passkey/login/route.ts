@@ -14,11 +14,15 @@ import { readJson } from '@/lib/body';
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const key = `passkey-login:ip:${ip}`;
-  if (!await rateLimit(key, 30, 15 * 60_000)) {
+  if (!(await rateLimit(key, 30, 15 * 60_000))) {
     return tooManyRequests(rateLimitRetryAfter(key), 'Muitas tentativas. Tente novamente em alguns minutos.');
   }
 
-  const body = await readJson(req, 65_536).catch(() => null) as { step?: string; challengeId?: unknown; response?: unknown } | null;
+  const body = (await readJson(req, 65_536).catch(() => null)) as {
+    step?: string;
+    challengeId?: unknown;
+    response?: unknown;
+  } | null;
   try {
     if (body?.step === 'options') {
       return NextResponse.json(await authenticationOptions(), { headers: { 'Cache-Control': 'no-store' } });

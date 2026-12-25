@@ -20,7 +20,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const { uid, staff } = viewer;
 
   // Polling a cada ~6s por alguns minutos cabe com folga.
-  if (!await rateLimit(`check-payment:${uid}`, 30, 60_000)) {
+  if (!(await rateLimit(`check-payment:${uid}`, 30, 60_000))) {
     return NextResponse.json({ status: 'pending' });
   }
 

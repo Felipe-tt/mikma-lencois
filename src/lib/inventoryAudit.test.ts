@@ -5,7 +5,10 @@ describe('computeExpectedReserved', () => {
   it('soma itens simples de varios pedidos', () => {
     const expected = computeExpectedReserved([
       [{ productId: 'p1', sku: 'p1_a', quantity: 2 }],
-      [{ productId: 'p1', sku: 'p1_a', quantity: 3 }, { productId: 'p2', sku: 'p2_b', quantity: 1 }],
+      [
+        { productId: 'p1', sku: 'p1_a', quantity: 3 },
+        { productId: 'p2', sku: 'p2_b', quantity: 1 },
+      ],
     ]);
     expect(expected).toEqual({ p1_a: 5, p2_b: 1 });
   });
@@ -40,7 +43,10 @@ describe('computeExpectedReserved', () => {
 
   it('ignora itens sem sku em vez de quebrar', () => {
     const expected = computeExpectedReserved([
-      [{ productId: 'p1', sku: '', quantity: 2 }, { productId: 'p2', sku: 'p2_b', quantity: 1 }],
+      [
+        { productId: 'p1', sku: '', quantity: 2 },
+        { productId: 'p2', sku: 'p2_b', quantity: 1 },
+      ],
     ]);
     expect(expected).toEqual({ p2_b: 1 });
   });
@@ -52,35 +58,23 @@ describe('computeExpectedReserved', () => {
 
 describe('findReservedMismatches', () => {
   it('nao acusa nada quando bate certinho', () => {
-    const mismatches = findReservedMismatches(
-      [{ sku: 'p1_a', productId: 'p1', reserved: 5 }],
-      { p1_a: 5 }
-    );
+    const mismatches = findReservedMismatches([{ sku: 'p1_a', productId: 'p1', reserved: 5 }], { p1_a: 5 });
     expect(mismatches).toEqual([]);
   });
 
   it('pega reserva presa (sobrando) quando nao ha pedido pendente', () => {
-    const mismatches = findReservedMismatches(
-      [{ sku: 'p1_a', productId: 'p1', reserved: 3 }],
-      {}
-    );
+    const mismatches = findReservedMismatches([{ sku: 'p1_a', productId: 'p1', reserved: 3 }], {});
     expect(mismatches).toHaveLength(1);
     expect(mismatches[0]).toMatchObject({ sku: 'p1_a', currentReserved: 3, expectedReserved: 0, diff: 3 });
   });
 
   it('pega reserva faltando', () => {
-    const mismatches = findReservedMismatches(
-      [{ sku: 'p1_a', productId: 'p1', reserved: 1 }],
-      { p1_a: 4 }
-    );
+    const mismatches = findReservedMismatches([{ sku: 'p1_a', productId: 'p1', reserved: 1 }], { p1_a: 4 });
     expect(mismatches[0]).toMatchObject({ currentReserved: 1, expectedReserved: 4, diff: -3 });
   });
 
   it('trata reserved ausente como zero', () => {
-    const mismatches = findReservedMismatches(
-      [{ sku: 'p1_a', productId: 'p1' }],
-      { p1_a: 2 }
-    );
+    const mismatches = findReservedMismatches([{ sku: 'p1_a', productId: 'p1' }], { p1_a: 2 });
     expect(mismatches[0]).toMatchObject({ currentReserved: 0, expectedReserved: 2, diff: -2 });
   });
 
@@ -94,7 +88,7 @@ describe('findReservedMismatches', () => {
         { sku: 'jogo_casal', productId: 'jogo', reserved: 1 },
         { sku: 'fronha_malva', productId: 'fronha', reserved: 2 },
       ],
-      expected
+      expected,
     );
     expect(mismatches).toEqual([]);
   });
