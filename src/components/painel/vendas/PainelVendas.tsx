@@ -6,6 +6,7 @@ import { VendasSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { IconArrowRight, IconCalendar, IconCard, IconProducts, IconReceipt } from '@/components/ui/Icon';
 import { Rolling } from '@/components/ui/Rolling';
 import { Thumb } from '@/components/ui/Thumb';
+import { useVendasDoPeriodo } from '@/lib/hooks/useVendasDoPeriodo';
 import { msDaVenda, resumoVendas, type ResumoVendas } from '@/lib/orders/relatorio';
 import {
   deslocarPeriodo,
@@ -35,7 +36,6 @@ import {
   pedidosEValor,
   tituloDoPeriodo,
 } from './textos';
-import { useVendasDoPeriodo } from './useVendasDoPeriodo';
 
 const LINK_DA_LOJA = process.env.NEXT_PUBLIC_APP_URL || 'https://mikma.com.br';
 const WHATSAPP = `https://wa.me/?text=${encodeURIComponent(`Oi! Os lençóis da Mikma estão aqui, se quiser dar uma olhada: ${LINK_DA_LOJA}`)}`;

@@ -33,6 +33,7 @@ import { parseBusinessHours, serializeBusinessHours } from '@/lib/businessHours'
 import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
 import { isGoogleUrl } from '@/lib/googleProfile';
+import { useFlash } from '@/lib/hooks/useFlash';
 import { loadStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep } from '@/lib/masks';
@@ -42,7 +43,6 @@ import { DEFAULT_MAX_RESERVED_UNITS, MAX_RESERVED_UNITS_CAP, maxReservedUnits } 
 import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
 import { STORE_LINK_FIELDS, isValidStoreLink, normalizeStoreLink, storeLinksError } from '@/lib/storeLinks';
 import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/storeSettings';
-import { useFlash } from '@/lib/useFlash';
 import { formatCurrency } from '@/lib/utils/format';
 
 type Tab = 'loja' | 'vitrine' | 'produto' | 'entrega' | 'fiscal' | 'equipe';

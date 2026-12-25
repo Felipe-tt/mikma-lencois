@@ -19,7 +19,6 @@ import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { UberDeliveryProof, UberRefunds } from '@/components/tracking/UberDeliveryProof';
 import { UberReturnCard, UberCostCard, UberRefundRequest } from '@/components/tracking/UberPanelCards';
 import { UberTracking } from '@/components/tracking/UberTracking';
-import { useUberSync } from '@/components/tracking/useUberSync';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import {
@@ -48,6 +47,7 @@ import { callApi } from '@/lib/callApi';
 import { carrierNameVendor, trackingUrl, isCorreios, isManualDispatch, isValidTrackingCodeFor } from '@/lib/carriers';
 import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
+import { useUberSync } from '@/lib/hooks/useUberSync';
 import { formatKeepingCaret } from '@/lib/maskInput';
 import { maskCep, maskPhone } from '@/lib/masks';
 import {

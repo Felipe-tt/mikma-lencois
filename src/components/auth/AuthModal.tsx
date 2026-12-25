@@ -6,7 +6,6 @@ import { useState, useEffect, useRef } from 'react';
 import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
 import { PasskeySignInButton } from '@/components/auth/PasskeySignInButton';
 import { PasswordInput } from '@/components/auth/PasswordInput';
-import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
 import { BrandLogo } from '@/components/BrandLogo';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
 import { IconAlert } from '@/components/ui/Icon';
@@ -16,10 +15,11 @@ import { setReturnTo } from '@/lib/auth/returnTo';
 import { retypePassword } from '@/lib/auth/retypePassword';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
+import { useFlash } from '@/lib/hooks/useFlash';
+import { useLoginChallengePoll } from '@/lib/hooks/useLoginChallengePoll';
 import { useOverlay } from '@/lib/hooks/useOverlay';
 import { readPendingPurchase } from '@/lib/pendingPurchase';
 import { getRecaptchaToken } from '@/lib/recaptcha.client';
-import { useFlash } from '@/lib/useFlash';
 import { userMessage } from '@/lib/userMessage';
 import {
   validateName,

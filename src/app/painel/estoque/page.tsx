@@ -19,7 +19,6 @@ import { MapaEstoque } from '@/components/painel/estoque/MapaEstoque';
 import { InventoryAuditPanel } from '@/components/painel/InventoryAuditPanel';
 import { NovaVendaSheet } from '@/components/painel/NovaVendaSheet';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { useInventoryItems } from '@/components/painel/useInventoryItems';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import {
@@ -44,6 +43,7 @@ import { useAuth } from '@/lib/auth/AuthContext';
 import { avisarEstoque } from '@/lib/avisarEstoque';
 import { db } from '@/lib/firebase/db';
 import { useClientValue } from '@/lib/hooks/useClientOnly';
+import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { expandStockLines } from '@/lib/orderStockLines';
 import { plural } from '@/lib/plural';

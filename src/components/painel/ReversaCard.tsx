@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { callApi } from '@/lib/callApi';
-import { useFlash } from '@/lib/useFlash';
+import { useFlash } from '@/lib/hooks/useFlash';
 
 export interface ReversaView {
   codigoObjeto: string;

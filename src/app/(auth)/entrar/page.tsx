@@ -8,7 +8,6 @@ import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
 import { PasskeySignInButton, usePasskeyAutofill } from '@/components/auth/PasskeySignInButton';
 import { PasswordInput } from '@/components/auth/PasswordInput';
-import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
 import { BrandLogo } from '@/components/BrandLogo';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
 import { IconAlert } from '@/components/ui/Icon';
@@ -19,8 +18,9 @@ import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/return
 import { retypePassword } from '@/lib/auth/retypePassword';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
+import { useFlash } from '@/lib/hooks/useFlash';
+import { useLoginChallengePoll } from '@/lib/hooks/useLoginChallengePoll';
 import { getRecaptchaToken } from '@/lib/recaptcha.client';
-import { useFlash } from '@/lib/useFlash';
 import { userMessage } from '@/lib/userMessage';
 
 // ── Modal recuperação de senha ────────────────────────────────────────────────

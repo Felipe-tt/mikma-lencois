@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { useInventoryItems } from '@/components/painel/useInventoryItems';
 import { IconBox } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
+import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/stockHistory';
 import { variantLabel } from '@/lib/variantLabel';
 

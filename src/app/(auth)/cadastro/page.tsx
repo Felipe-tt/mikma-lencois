@@ -15,10 +15,10 @@ import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { consumeReturnTo } from '@/lib/auth/returnTo';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
+import { useFlash } from '@/lib/hooks/useFlash';
 import { maskInput } from '@/lib/maskInput';
 import { maskPhone, maskCpf } from '@/lib/masks';
 import { getRecaptchaToken } from '@/lib/recaptcha.client';
-import { useFlash } from '@/lib/useFlash';
 import { userMessage } from '@/lib/userMessage';
 import { checkPassword, PASSWORD_MAX } from '@/lib/validation/password';
 import {
