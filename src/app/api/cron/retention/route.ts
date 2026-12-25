@@ -5,7 +5,7 @@ import { cronUnauthorized } from '@/lib/cronAuth';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { archiveInventoryHistory } from '@/lib/inventoryHistoryArchive';
 import { runRetention } from '@/lib/retention';
-import { recomputeShippingLedger } from '@/lib/shipping-ledger';
+import { recomputeShippingLedger } from '@/lib/shippingLedger';
 import { storageFiles } from '@/lib/storageFiles';
 import { retryPendingUberProofs } from '@/lib/uberProof';
 

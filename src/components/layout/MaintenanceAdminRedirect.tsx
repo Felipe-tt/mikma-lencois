@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-import { useAuth } from '@/lib/auth/AuthContext';
+import { useAuth } from '@/components/providers/AuthContext';
 
 /**
  * Admin/seller logado que caiu em /manutencao (cookie de staff vencido ou

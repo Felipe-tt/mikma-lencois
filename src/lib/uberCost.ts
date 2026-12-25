@@ -1,7 +1,7 @@
 /**
  * src/lib/uberCost.ts
  * Conta do custo da Uber num pedido, sem acesso ao banco: usada pelo caixa
- * de frete (lib/shipping-ledger.ts) e pelo cartão de custo do painel.
+ * de frete (lib/shippingLedger.ts) e pelo cartão de custo do painel.
  */
 
 export interface UberCostFields {

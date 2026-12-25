@@ -7,7 +7,7 @@ import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
 import { checkAccountByEmail } from '@/lib/auth/authStamp';
 import { hashTicket, issueLoginTicket } from '@/lib/auth/loginTicket';
 import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
-import { generateActionToken } from '@/lib/auth-token';
+import { generateActionToken } from '@/lib/authToken';
 import { readJson } from '@/lib/body';
 import { sendEmail } from '@/lib/email';
 import { loginChallengeEmail, type LoginChallengeInfo } from '@/lib/email/loginChallengeEmail';

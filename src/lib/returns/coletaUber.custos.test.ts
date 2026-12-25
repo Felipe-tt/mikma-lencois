@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { read, resetDb, seed } from '@/test/fakeFirestore';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 vi.mock('./avisarCliente', () => ({ avisarCliente: vi.fn(async () => {}) }));
 const { aplicarStatusColeta } = await import('./coletaUber');

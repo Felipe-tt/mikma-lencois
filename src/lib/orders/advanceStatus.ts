@@ -11,7 +11,7 @@ import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { getSettings } from '@/lib/settings';
-import { recordShippingSpent } from '@/lib/shipping-ledger';
+import { recordShippingSpent } from '@/lib/shippingLedger';
 import type { Order, OrderStatus, User } from '@/types';
 
 /**

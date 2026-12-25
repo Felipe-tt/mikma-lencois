@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { withStoreDefaults } from '@/lib/store-settings';
+import { withStoreDefaults } from '@/lib/storeSettings';
 
 const product = {
   id: 'lencol-casal',

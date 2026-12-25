@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 
-const { adminDb, read, resetDb, seed } = await import('@/app/api/__tests__/fakeFirestore');
+const { adminDb, read, resetDb, seed } = await import('@/test/fakeFirestore');
 const { anotarTimeline, timelineNoPedido } = await import('./gravarTimeline');
 
 const ref = () => adminDb.collection('orders').doc('o1') as unknown as FirebaseFirestore.DocumentReference;

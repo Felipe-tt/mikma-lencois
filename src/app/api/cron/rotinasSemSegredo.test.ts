@@ -5,11 +5,11 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { resetDb, seed } from '@/test/fakeFirestore';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => ({
-  ...(await import('@/app/api/__tests__/fakeFirestore')).adminModule,
+  ...(await import('@/test/fakeFirestore')).adminModule,
   getAdminAppCheck: () => ({ createToken: async () => ({ token: 't' }) }),
 }));
 const runRetention = vi.fn(async (..._a: unknown[]) => ({ removed: 0 }));
@@ -18,7 +18,7 @@ vi.mock('@/lib/storageFiles', () => ({ storageFiles: () => ({}) }));
 const archiveInventoryHistory = vi.fn(async (..._a: unknown[]) => 0);
 vi.mock('@/lib/inventoryHistoryArchive', () => ({ archiveInventoryHistory }));
 vi.mock('@/lib/uberProof', () => ({ retryPendingUberProofs: vi.fn(async () => 0) }));
-vi.mock('@/lib/shipping-ledger', () => ({ recomputeShippingLedger: vi.fn(async () => {}) }));
+vi.mock('@/lib/shippingLedger', () => ({ recomputeShippingLedger: vi.fn(async () => {}) }));
 const notifyRestockRequests = vi.fn(async () => ({ sent: 0 }));
 vi.mock('@/lib/restockRequests', () => ({ notifyRestockRequests }));
 const confirmarTrocasPendentes = vi.fn(async () => ({ enviados: 1, erros: 0 }));

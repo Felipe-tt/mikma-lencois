@@ -8,7 +8,7 @@ import {
   type BusinessHours,
   type DayHours,
   type HolidayTile,
-} from '@/lib/business-hours';
+} from '@/lib/businessHours';
 
 /**
  * Texto do aviso de fim de ano da página inicial (FimDeAno), em frases

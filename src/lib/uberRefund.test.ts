@@ -5,9 +5,9 @@ vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn() }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn() }));
 vi.mock('@/lib/email/deliveryStatusEmail', () => ({ notifyCustomerDeliveryStatus: vi.fn() }));
 vi.mock('@/lib/settings', () => ({ getSettings: vi.fn() }));
-vi.mock('@/lib/shipping-pricing', () => ({ geocodeCep: vi.fn() }));
+vi.mock('@/lib/shippingPricing', () => ({ geocodeCep: vi.fn() }));
 vi.mock('@/lib/routing', () => ({ fetchRoute: vi.fn() }));
-vi.mock('@/lib/uber-direct', () => ({ uberGetDelivery: vi.fn() }));
+vi.mock('@/lib/uberDirect', () => ({ uberGetDelivery: vi.fn() }));
 vi.mock('@/lib/uberProof', () => ({ saveUberProof: vi.fn() }));
 const { parseUberRefund } = await import('./uberDeliverySync');
 

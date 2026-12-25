@@ -2,10 +2,10 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { generateActionToken } from '@/lib/auth-token';
+import { generateActionToken } from '@/lib/authToken';
 import { readJson } from '@/lib/body';
 import { sendEmail } from '@/lib/email';
-import { actionButtonEmailHtml } from '@/lib/email-templates';
+import { actionButtonEmailHtml } from '@/lib/emailTemplates';
 import { adminDb, adminAuth } from '@/lib/firebase/admin';
 import { authErrorCode } from '@/lib/firebase/authErrors';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';

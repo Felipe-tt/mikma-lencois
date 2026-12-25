@@ -10,7 +10,7 @@
  * a loja. A resposta traz `codigoObjeto` e `emailLogisticaReversaEnviado`.
  */
 import { cut, declaracaoItens, digits, endereco, phoneFields, type Remetente } from '@/lib/correiosPrepostagem';
-import { packageFor } from '@/lib/shipping-pricing';
+import { packageFor } from '@/lib/shippingPricing';
 import type { Address, Order, ReturnRequest } from '@/types';
 
 export const SERVICO_REVERSO = '03301'; // PAC reverso

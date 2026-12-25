@@ -2,12 +2,12 @@
 import { doc, runTransaction, updateDoc } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
 
-import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/montarUi';
+import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/MontarUi';
 import { callApi } from '@/lib/callApi';
 import { copyText } from '@/lib/clipboard';
 import { db } from '@/lib/firebase/db';
+import { useFlash } from '@/lib/hooks/useFlash';
 import { CHAT_MAX, VIEWER_TTL_MS } from '@/lib/sharedCart';
-import { useFlash } from '@/lib/useFlash';
 import type { Cart } from '@/types';
 
 /**

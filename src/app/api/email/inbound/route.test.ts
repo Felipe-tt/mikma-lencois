@@ -1,8 +1,8 @@
 import { NextRequest } from 'next/server';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 import { rateLimit } from '@/lib/rateLimit';
+import { paths, read, resetDb, seed } from '@/test/fakeFirestore';
 
 const receivingGet = vi.fn();
 const notifySeller = vi.fn(async (..._a: unknown[]) => {});
@@ -14,8 +14,8 @@ vi.mock('svix', () => ({
     }
   },
 }));
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/email', () => ({ getResend: () => ({ emails: { receiving: { get: receivingGet } } }) }));
 vi.mock('@/lib/email/inboundAttachments', () => ({ saveInboundAttachments: async () => ({ attachments: [] }) }));
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60 }));

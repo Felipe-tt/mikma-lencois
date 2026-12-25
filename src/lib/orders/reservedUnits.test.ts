@@ -1,7 +1,7 @@
 import type { DocumentReference } from 'firebase-admin/firestore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { adminDb, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { adminDb, paths, read, resetDb, seed } from '@/test/fakeFirestore';
 
 import {
   DEFAULT_MAX_RESERVED_UNITS,
@@ -11,8 +11,8 @@ import {
   unitsOf,
 } from './reservedUnits';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
 
 const { reserveStockAndCreateOrder } = await import('./placeOrder');

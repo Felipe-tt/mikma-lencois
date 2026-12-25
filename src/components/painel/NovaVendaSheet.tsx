@@ -2,6 +2,7 @@
 import { doc, getDoc, writeBatch, increment, arrayUnion, serverTimestamp } from 'firebase/firestore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import {
   IconBox,
@@ -13,7 +14,6 @@ import {
   IconPlusCircle,
 } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { avisarEstoque } from '@/lib/avisarEstoque';
 import { db } from '@/lib/firebase/db';
 import { vibrate } from '@/lib/haptics';

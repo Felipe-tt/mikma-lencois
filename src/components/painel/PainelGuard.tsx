@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { InicioSkeleton } from '@/components/painel/PainelAreaSkeletons';
 import { StaffMfaGate } from '@/components/painel/StaffMfaGate';
-import { useAuth } from '@/lib/auth/AuthContext';
+import { useAuth } from '@/components/providers/AuthContext';
 import { callApi } from '@/lib/callApi';
 import { auth } from '@/lib/firebase/client';
 import { hasSecondFactor, usedFirebaseSecondFactor, type MfaClaims } from '@/lib/staffMfa';

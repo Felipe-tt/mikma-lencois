@@ -17,7 +17,7 @@ import {
 import { adminDb } from '@/lib/firebase/admin';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { getSettings } from '@/lib/settings';
-import { unitWeightKg } from '@/lib/shipping-pricing';
+import { unitWeightKg } from '@/lib/shippingPricing';
 import type { Order } from '@/types';
 
 type OrderWithLabel = Order & {

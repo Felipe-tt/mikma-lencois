@@ -19,7 +19,7 @@ vi.mock('@/lib/firebase/admin', () => ({
   },
 }));
 vi.mock('@/lib/guestGuard', () => ({ guestUnitsBlock: () => null }));
-vi.mock('@/lib/shipping-ledger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
+vi.mock('@/lib/shippingLedger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
 
 const { loadVerifiedCart } = await import('./placeOrder');

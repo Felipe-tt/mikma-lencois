@@ -24,9 +24,9 @@ import { withPii } from '@/lib/piiCrypto';
 import { productWeights } from '@/lib/productWeights';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, requireStaff, tooManyRequests, validateBody } from '@/lib/security';
-import { recordShippingSpent } from '@/lib/shipping-ledger';
+import { recordShippingSpent } from '@/lib/shippingLedger';
 import { staffName } from '@/lib/staffName';
-import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
 import {
   uberCreateDelivery,
   uberCancelDelivery,
@@ -39,7 +39,7 @@ import {
   uberErrorMessage,
   uberDropoffRules,
   uberItemSize,
-} from '@/lib/uber-direct';
+} from '@/lib/uberDirect';
 import { limparCorridaUber } from '@/lib/uberRideReset';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
@@ -211,7 +211,7 @@ export async function POST(req: NextRequest) {
       }));
 
       // ── Recotação obrigatória no momento do despacho ──────────────────────
-      // O quoteId salvo no checkout expira em minutos (ver uber-direct.ts).
+      // O quoteId salvo no checkout expira em minutos (ver uberDirect.ts).
       // Como o despacho normalmente acontece horas/dias depois, esse quoteId
       // já está vencido e a Uber ignoraria o preço antigo, cobrando o valor
       // atual do cartão sem aviso. Por isso sempre recotamos aqui e

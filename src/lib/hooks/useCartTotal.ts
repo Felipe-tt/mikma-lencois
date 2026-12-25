@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { useAuth } from '@/lib/auth/AuthContext';
+import { useAuth } from '@/components/providers/AuthContext';
 import { watchDoc } from '@/lib/firebase/lazyDb';
 import type { Cart } from '@/types';
 

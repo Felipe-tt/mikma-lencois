@@ -6,7 +6,7 @@ import type { Remetente } from './correiosPrepostagem';
 import { brDate, buildReversa, reversaProblems, SERVICO_REVERSO, type ClienteReversa } from './correiosReversa';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
-vi.mock('@/lib/uber-direct', () => ({}));
+vi.mock('@/lib/uberDirect', () => ({}));
 
 const loja: Remetente = {
   nome: 'GPM Textil Ltda',

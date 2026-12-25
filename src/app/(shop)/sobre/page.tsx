@@ -3,7 +3,7 @@ import Image from 'next/image';
 
 import { JsonLd } from '@/components/seo/JsonLd';
 import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
-import { parseBusinessHours, WEEKDAYS } from '@/lib/business-hours';
+import { parseBusinessHours, WEEKDAYS } from '@/lib/businessHours';
 import { shareMeta, STORE_SUMMARY } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
 import { storeWhatsapp } from '@/lib/whatsapp';

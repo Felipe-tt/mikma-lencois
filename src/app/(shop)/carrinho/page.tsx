@@ -7,29 +7,29 @@ import { useEffect, useRef, useState } from 'react';
 
 import { CartShipping } from '@/components/cart/CartShipping';
 import { MontarJunto } from '@/components/cart/MontarJunto';
-import { LikeButton } from '@/components/cart/montarUi';
+import { LikeButton } from '@/components/cart/MontarUi';
 import { ReservedUnitsNotice } from '@/components/cart/ReservedUnitsNotice';
 import { SugestoesVazio } from '@/components/cart/SugestoesVazio';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
+import { useAuth } from '@/components/providers/AuthContext';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { Rolling } from '@/components/ui/Rolling';
 import { CartSkeleton } from '@/components/ui/Skeleton';
 import { SwipeToDismiss } from '@/components/ui/SwipeToDismiss';
 import { Toast } from '@/components/ui/Toast';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { callApi } from '@/lib/callApi';
 import { lineAvailable } from '@/lib/cartLine';
 import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
-import { loadCatalog } from '@/lib/catalogClient';
+import { loadCatalog } from '@/lib/catalog.client';
 import { db } from '@/lib/firebase/db';
 import { getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
 import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
 import { cardMinCents, computePixDiscountCents, interestFreeHint } from '@/lib/orderPricing';
 import { fetchPublicSettings } from '@/lib/publicSettings';
 import { LOG_MAX, lineKey as cartLineKey, swapFieldsFrom, withSwappedLine } from '@/lib/sharedCart';
-import { readShopProducts } from '@/lib/shopProductsClient';
+import { readShopProducts } from '@/lib/shopProducts.client';
 import { getStockUrgency } from '@/lib/stockUrgency';
 import { formatCurrency } from '@/lib/utils/format';
 import { variantLabel } from '@/lib/variantLabel';
@@ -193,7 +193,7 @@ export default function CartPage() {
   useEffect(() => {
     if (!productKey) return;
     let cancelled = false;
-    // Fora do catálogo ou excluído vira "indisponível" (lib/shopProductsClient).
+    // Fora do catálogo ou excluído vira "indisponível" (lib/shopProducts.client).
     readShopProducts(productKey.split(','))
       .then(reads =>
         reads.map(r => ({

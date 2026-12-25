@@ -7,9 +7,9 @@ import { remetenteFrom, remetenteProblems } from '@/lib/correiosPrepostagem';
 import { cronUnauthorized } from '@/lib/cronAuth';
 import { adminDb, getAdminAppCheck } from '@/lib/firebase/admin';
 import { envPrivateKey, signRsaSha256Hex } from '@/lib/firebase/signer';
-import { packageFor } from '@/lib/shipping-pricing';
+import { packageFor } from '@/lib/shippingPricing';
 import { shippingQuoteCacheStats } from '@/lib/shippingQuoteCache';
-import { withStoreDefaults } from '@/lib/store-settings';
+import { withStoreDefaults } from '@/lib/storeSettings';
 
 /**
  * GET /api/cron/health (com x-cron-secret): saúde do servidor para o

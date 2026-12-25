@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import { loadCatalog } from '@/lib/catalogClient';
+import { loadCatalog } from '@/lib/catalog.client';
 import { escolhaInicial, variacaoAoTrocarProduto, variacaoEfetiva, type Escolha } from '@/lib/trocaEscolha';
 import { formatCurrency } from '@/lib/utils/format';
 import { variantLabel } from '@/lib/variantLabel';

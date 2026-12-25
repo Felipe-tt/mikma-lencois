@@ -6,7 +6,7 @@ import { use, useEffect, useState } from 'react';
 import ProductForm from '@/components/seller/ProductForm';
 import { db } from '@/lib/firebase/db';
 import { withStorePrice } from '@/lib/productInternal';
-import { loadInternalStorePrices } from '@/lib/productInternalClient';
+import { loadInternalStorePrices } from '@/lib/productInternal.client';
 import type { Product } from '@/types';
 
 export default function EditarProdutoPage({ params }: { params: Promise<{ id: string }> }) {

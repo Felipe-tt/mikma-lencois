@@ -11,7 +11,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
 import { privateFileMetadata } from '@/lib/storageFiles';
-import { uberGetDelivery, type UberDropoffVerification } from '@/lib/uber-direct';
+import { uberGetDelivery, type UberDropoffVerification } from '@/lib/uberDirect';
 
 type DocRef = FirebaseFirestore.DocumentReference;
 

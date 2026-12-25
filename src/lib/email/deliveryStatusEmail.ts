@@ -1,6 +1,6 @@
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { BASE_URL, CONTACT_EMAIL, STORE_NAME } from '@/lib/email/layout';
-import { deliveryStatusEmailHtml } from '@/lib/email-templates';
+import { deliveryStatusEmailHtml } from '@/lib/emailTemplates';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
 

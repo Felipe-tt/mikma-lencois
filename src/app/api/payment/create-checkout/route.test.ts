@@ -1,26 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiReq, paths, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
 import { cardInstallmentTotalCents } from '@/lib/orderPricing';
 import { rateLimit } from '@/lib/rateLimit';
-import { STORE_DEFAULTS } from '@/lib/store-settings';
+import { STORE_DEFAULTS } from '@/lib/storeSettings';
+import { apiReq, paths, read, resetDb, seed } from '@/test/fakeFirestore';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 vi.mock('@/lib/settings', async () => {
-  const { STORE_DEFAULTS } = await vi.importActual<typeof import('@/lib/store-settings')>('@/lib/store-settings');
+  const { STORE_DEFAULTS } = await vi.importActual<typeof import('@/lib/storeSettings')>('@/lib/storeSettings');
   return { getSettingsNow: async () => ({ settings: STORE_DEFAULTS, pausedNotice: null }) };
 });
-vi.mock('@/lib/shipping-pricing', async () => ({
-  ...(await vi.importActual<object>('@/lib/shipping-pricing')),
+vi.mock('@/lib/shippingPricing', async () => ({
+  ...(await vi.importActual<object>('@/lib/shippingPricing')),
   computeShippingOptions: vi.fn(async () => ({
     options: [{ carrier: 'correios_pac', label: 'PAC', priceCents: 2000, estimatedDays: 6, available: true }],
     uberSandbox: false,
   })),
 }));
-vi.mock('@/lib/shipping-ledger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
+vi.mock('@/lib/shippingLedger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));

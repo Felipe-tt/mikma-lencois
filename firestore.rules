@@ -365,7 +365,7 @@ service cloud.firestore {
       // salvar recusado, em vez de o vendedor ganhar acesso a dinheiro sem
       // ninguém notar. Ficam com o admin: desconto PIX, frete grátis, mínimo
       // do cartão, margem da Uber, modos de teste, nota fiscal e taxas da
-      // AbacatePay. Conferida com StoreSettings em src/lib/store-settings.test.ts.
+      // AbacatePay. Conferida com StoreSettings em src/lib/storeSettings.test.ts.
       function sellerKeysOnly() {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           // Dados da loja e links

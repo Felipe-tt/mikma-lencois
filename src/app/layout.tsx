@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 import { Analytics } from '@/components/Analytics';
-import { Providers } from '@/components/Providers';
+import { Providers } from '@/components/providers/Providers';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { ThemeScript } from '@/components/ThemeScript';
 import { TrustedTypesScript } from '@/components/TrustedTypesScript';

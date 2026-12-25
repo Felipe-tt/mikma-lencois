@@ -8,19 +8,19 @@ import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { LoginChallengeWaiting } from '@/components/auth/LoginChallengeWaiting';
 import { PasskeySignInButton, usePasskeyAutofill } from '@/components/auth/PasskeySignInButton';
 import { PasswordInput } from '@/components/auth/PasswordInput';
-import { useLoginChallengePoll } from '@/components/auth/useLoginChallengePoll';
 import { BrandLogo } from '@/components/BrandLogo';
+import { useAuth } from '@/components/providers/AuthContext';
 import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
 import { IconAlert } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { rememberLoginTicket } from '@/lib/auth/loginTicketClient';
+import { rememberLoginTicket } from '@/lib/auth/loginTicket.client';
 import { consumeReturnTo, peekReturnTo, returnToReason } from '@/lib/auth/returnTo';
 import { retypePassword } from '@/lib/auth/retypePassword';
 import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
-import { getRecaptchaToken } from '@/lib/recaptcha-client';
-import { useFlash } from '@/lib/useFlash';
+import { useFlash } from '@/lib/hooks/useFlash';
+import { useLoginChallengePoll } from '@/lib/hooks/useLoginChallengePoll';
+import { getRecaptchaToken } from '@/lib/recaptcha.client';
 import { userMessage } from '@/lib/userMessage';
 
 // ── Modal recuperação de senha ────────────────────────────────────────────────

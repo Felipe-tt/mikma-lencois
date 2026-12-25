@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { BrandLogo } from '@/components/BrandLogo';
+import { useAuth } from '@/components/providers/AuthContext';
 import {
   IconHome,
   IconOrders,
@@ -19,7 +20,6 @@ import {
   IconStar,
   IconShield,
 } from '@/components/ui/Icon';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { db } from '@/lib/firebase/db';
 import { vibrate } from '@/lib/haptics';
 import { applyNavOrder, moveItem } from '@/lib/navOrder';

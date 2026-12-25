@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { Thumb } from '@/components/ui/Thumb';
 import { toAddress, streetLine, cityLine } from '@/lib/address';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { callApi } from '@/lib/callApi';
 import { auth } from '@/lib/firebase/client';

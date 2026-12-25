@@ -4,7 +4,7 @@ import { googleUrl } from '@/lib/googleProfile';
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import type { PublicSettings } from '@/lib/publicSettings';
 import { getSettings, getPauseNoticeNow, withPublicOffer } from '@/lib/settings';
-import { getShippingLedgerBalanceCents } from '@/lib/shipping-ledger';
+import { getShippingLedgerBalanceCents } from '@/lib/shippingLedger';
 import { storeLink } from '@/lib/storeLinks';
 
 // Expõe apenas campos públicos (sem dados sensíveis de logística/admin)

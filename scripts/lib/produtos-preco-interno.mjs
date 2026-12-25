@@ -3,7 +3,7 @@
  * (storePrice) do produto, que é público, para products/{id}/interno/loja,
  * que só a equipe lê. Puro, sem banco: usado por
  * scripts/produtos-preco-interno.mjs e testado em
- * src/lib/ops/produtosPrecoInterno.test.ts.
+ * scripts/lib/produtos-preco-interno.test.ts.
  *
  * Mesma precedência de savedStorePrice (src/lib/productInternal.ts): preço
  * que já está no interno vale mais que o do produto.

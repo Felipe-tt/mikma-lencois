@@ -3,15 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
-import { useInventoryItems } from '@/components/painel/useInventoryItems';
 import { IconCheck, IconPrint, IconSearch } from '@/components/ui/Icon';
 import { callApi } from '@/lib/callApi';
+import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { bluetoothDisponivel, impressoraConectada, imprimirEtiquetas } from '@/lib/niimbot';
 import { codigoLegivel, type Peca } from '@/lib/pecas';
 import { plural } from '@/lib/plural';
 
 import { botaoPrincipal, botaoSecundario, caixa, tituloPasso } from './estilos';
-import { Aviso, CartaoVariacao, EscolherVariacao, Pilulas } from './ui';
+import { Aviso, CartaoVariacao, EscolherVariacao, Pilulas } from './PecasUi';
 
 interface Item {
   id: string;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { uberCreateRejectedStatus } from './uber-direct';
+import { uberCreateRejectedStatus } from './uberDirect';
 
 describe('uberCreateRejectedStatus', () => {
   it('recusa clara (4xx) da criação', () => {

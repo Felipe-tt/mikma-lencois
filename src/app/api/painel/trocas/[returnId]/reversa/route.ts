@@ -10,7 +10,7 @@ import { readPii } from '@/lib/piiCrypto';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { requireStaff, limitPerMinute } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
-import { unitWeightKg } from '@/lib/shipping-pricing';
+import { unitWeightKg } from '@/lib/shippingPricing';
 import type { Order, ReturnRequest } from '@/types';
 
 /**

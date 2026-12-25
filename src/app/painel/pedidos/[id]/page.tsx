@@ -15,11 +15,11 @@ import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { PecasDoPacote } from '@/components/painel/PecasDoPacote';
 import { RegisterReturnModal } from '@/components/painel/RegisterReturnModal';
 import { RiskCard } from '@/components/painel/RiskCard';
+import { useAuth } from '@/components/providers/AuthContext';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { UberDeliveryProof, UberRefunds } from '@/components/tracking/UberDeliveryProof';
 import { UberReturnCard, UberCostCard, UberRefundRequest } from '@/components/tracking/UberPanelCards';
 import { UberTracking } from '@/components/tracking/UberTracking';
-import { useUberSync } from '@/components/tracking/useUberSync';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import {
@@ -43,11 +43,11 @@ import {
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
 import { toAddress, streetLine } from '@/lib/address';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
 import { carrierNameVendor, trackingUrl, isCorreios, isManualDispatch, isValidTrackingCodeFor } from '@/lib/carriers';
 import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
+import { useUberSync } from '@/lib/hooks/useUberSync';
 import { formatKeepingCaret } from '@/lib/maskInput';
 import { maskCep, maskPhone } from '@/lib/masks';
 import {
@@ -58,7 +58,7 @@ import {
   type CustosInternos,
 } from '@/lib/orders/custosInternos';
 import { juntarTimeline } from '@/lib/orders/timelineInterna';
-import { fetchCustomerPii } from '@/lib/piiClient';
+import { fetchCustomerPii } from '@/lib/pii.client';
 import { plural } from '@/lib/plural';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { formatCurrency, formatQuando as quando } from '@/lib/utils/format';

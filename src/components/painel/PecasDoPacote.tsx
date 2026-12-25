@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
-import { Aviso, FotoProduto } from '@/components/painel/pecas/ui';
+import { Aviso, FotoProduto } from '@/components/painel/pecas/PecasUi';
 import { IconBox, IconCamera, IconCheck, IconX } from '@/components/ui/Icon';
 import { bipe } from '@/lib/bipe';
 import { callApi } from '@/lib/callApi';

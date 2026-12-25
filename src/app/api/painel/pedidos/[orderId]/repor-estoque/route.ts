@@ -6,7 +6,7 @@ import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { orderStockLines } from '@/lib/orderStockLines';
-import { liberarPecasDoPedido } from '@/lib/pecasServer';
+import { liberarPecasDoPedido } from '@/lib/pecas.server';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { requireStaff, limitPerMinute } from '@/lib/security';
 import { staffName } from '@/lib/staffName';

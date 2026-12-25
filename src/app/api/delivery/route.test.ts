@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { adminAuth } from '@/lib/firebase/admin';
-import { uberDirectConfigured, uberQuote, uberCreateDelivery, uberCancelDelivery } from '@/lib/uber-direct';
+import { uberDirectConfigured, uberQuote, uberCreateDelivery, uberCancelDelivery } from '@/lib/uberDirect';
 
 import { POST, DELETE } from './route';
 
@@ -116,11 +116,11 @@ vi.mock('@/lib/rateLimit', () => ({
   rateLimitRetryAfter: vi.fn(() => 0),
 }));
 
-vi.mock('@/lib/shipping-ledger', () => ({
+vi.mock('@/lib/shippingLedger', () => ({
   recordShippingSpent: vi.fn(async () => {}),
 }));
 
-vi.mock('@/lib/uber-direct', () => ({
+vi.mock('@/lib/uberDirect', () => ({
   uberCreateDelivery: vi.fn(),
   uberCancelDelivery: vi.fn(),
   uberDirectConfigured: vi.fn(() => false),

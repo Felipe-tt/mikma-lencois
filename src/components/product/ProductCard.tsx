@@ -4,8 +4,8 @@ import { useLinkStatus } from 'next/link';
 import { useState, ViewTransition } from 'react';
 
 import { BrandLogo } from '@/components/BrandLogo';
+import { useAuthModal } from '@/components/providers/AuthModalContext';
 import { NavLink } from '@/components/ui/NavLink';
-import { useAuthModal } from '@/lib/auth/AuthModalContext';
 import { useCardFees } from '@/lib/hooks/useCardFees';
 import { useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { useWishlist } from '@/lib/hooks/useWishlist';

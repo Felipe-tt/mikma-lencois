@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { ligarPecaAoPedido, soltarPecaDoPedido } from '@/lib/pecasServer';
+import { ligarPecaAoPedido, soltarPecaDoPedido } from '@/lib/pecas.server';
 import { requireStaff, limitPerMinute, validateBody } from '@/lib/security';
 import { staffName } from '@/lib/staffName';
 

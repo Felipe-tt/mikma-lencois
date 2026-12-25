@@ -7,7 +7,7 @@ import { ChristmasHero } from '@/components/christmas/ChristmasHero';
 import { FimDeAno } from '@/components/christmas/FimDeAno';
 import { NeveAcumulada } from '@/components/christmas/NatalDecor';
 import { ProductCard } from '@/components/product/ProductCard';
-import { parseHolidayHours } from '@/lib/business-hours';
+import { parseHolidayHours } from '@/lib/businessHours';
 import { getCatalog } from '@/lib/catalog';
 import { pickFeatured } from '@/lib/featuredPicks';
 import { pauseNotice } from '@/lib/salesPause';

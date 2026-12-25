@@ -9,7 +9,7 @@ import {
   passkeyErrorText,
   passkeySupported,
   signInWithPasskey,
-} from '@/lib/auth/passkeyClient';
+} from '@/lib/auth/passkey.client';
 
 const noopSubscribe = () => () => {};
 

@@ -20,7 +20,7 @@
 import { createHash } from 'node:crypto';
 
 import { redis, withTimeout } from '@/lib/redis';
-import type { PackageDimensions, ShippingOption } from '@/lib/shipping-pricing';
+import type { PackageDimensions, ShippingOption } from '@/lib/shippingPricing';
 
 const PREFIX = 'frete:v1';
 const REDIS_TTL_S = 6 * 60 * 60;

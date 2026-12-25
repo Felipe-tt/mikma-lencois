@@ -25,6 +25,8 @@ import { CardFields, cardFieldsErrorMessage, type CardFieldsHandle } from '@/com
 import { PIXModal } from '@/components/checkout/PIXModal';
 import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
 import { WhatsAppInline } from '@/components/contact/WhatsApp';
+import { useAuth } from '@/components/providers/AuthContext';
+import { useAuthModal } from '@/components/providers/AuthModalContext';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
@@ -33,15 +35,13 @@ import { Select } from '@/components/ui/Select';
 import { CheckoutSkeleton } from '@/components/ui/Skeleton';
 import { toAddress, streetLine, cityLine } from '@/lib/address';
 import { trackBeginCheckout } from '@/lib/analytics';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { useAuthModal } from '@/lib/auth/AuthModalContext';
 import { callApi } from '@/lib/callApi';
 import { readTypedCep } from '@/lib/cartCep';
 import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
 import { estimatedDate } from '@/lib/deliveryDate';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
-import { ESPERA_SERVIDOR } from '@/lib/firebase/snapshotServidor';
+import { ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
 import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
 import { LEGAL_VERSION } from '@/lib/legal';
 import { maskInput } from '@/lib/maskInput';
@@ -58,15 +58,15 @@ import {
   annualRate,
 } from '@/lib/orderPricing';
 import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
-import { fetchMyPii, saveMyPii } from '@/lib/piiClient';
+import { fetchMyPii, saveMyPii } from '@/lib/pii.client';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { fetchPublicSettings } from '@/lib/publicSettings';
-import { getRecaptchaToken } from '@/lib/recaptcha-client';
-import { fetchSavedCards, type SavedCard } from '@/lib/savedCardsClient';
+import { getRecaptchaToken } from '@/lib/recaptcha.client';
+import { fetchSavedCards, type SavedCard } from '@/lib/savedCards.client';
 import { isCheckoutPath } from '@/lib/scriptOrigins';
 import { CHECKOUT_LOCK_MS } from '@/lib/sharedCart';
-import type { ShippingOption } from '@/lib/shipping-pricing';
-import { readShopProducts } from '@/lib/shopProductsClient';
+import type { ShippingOption } from '@/lib/shippingPricing';
+import { readShopProducts } from '@/lib/shopProducts.client';
 import { userMessage } from '@/lib/userMessage';
 import { formatCurrency } from '@/lib/utils/format';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
@@ -737,7 +737,7 @@ export default function CheckoutPage() {
     const productIds = productKey.split(',');
     let cancelled = false;
     // As regras só deixam o cliente ler produto à venda: inativo ou excluído
-    // é recusado e conta como indisponível (lib/shopProductsClient). Antes,
+    // é recusado e conta como indisponível (lib/shopProducts.client). Antes,
     // uma consulta por id com `in`, recusada inteira nesse caso.
     readShopProducts(productIds)
       .then(reads => {

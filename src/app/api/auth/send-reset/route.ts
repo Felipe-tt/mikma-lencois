@@ -4,10 +4,10 @@ import { z } from 'zod';
 
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
 import { checkAuthStamp } from '@/lib/auth/authStamp';
-import { generateActionToken } from '@/lib/auth-token';
+import { generateActionToken } from '@/lib/authToken';
 import { readJson } from '@/lib/body';
 import { sendEmail } from '@/lib/email';
-import { actionButtonEmailHtml } from '@/lib/email-templates';
+import { actionButtonEmailHtml } from '@/lib/emailTemplates';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { verifyRecaptcha } from '@/lib/recaptcha';

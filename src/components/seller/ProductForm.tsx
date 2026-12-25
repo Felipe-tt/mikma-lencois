@@ -44,11 +44,11 @@ import { useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useRef } from 'react';
 
 import { BrandLogo } from '@/components/BrandLogo';
+import { useAuth } from '@/components/providers/AuthContext';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert } from '@/components/ui/Icon';
 import { Stepper } from '@/components/ui/Stepper';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
 import { colorKey, formatColorName, matchColorName, sortBySimilarity } from '@/lib/colorNameMatch';
 import { hexToColorName, sampleDominantColor, TEXTILE_COLORS } from '@/lib/colorNames';
@@ -60,7 +60,7 @@ import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { parseBRL, centsToInput, maskBRL } from '@/lib/parseBRL';
 import { PRODUCT_DRAFT_KEY } from '@/lib/productDraft';
 import { productInternalPath, savedStorePrice } from '@/lib/productInternal';
-import { loadInternalStorePrices } from '@/lib/productInternalClient';
+import { loadInternalStorePrices } from '@/lib/productInternal.client';
 import {
   CATEGORIES,
   SIZES,
@@ -75,7 +75,7 @@ import {
 import { siteRuleFrom, sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
 import { staffActor } from '@/lib/staffActor';
 import { getStaffPrefs, setStaffPref } from '@/lib/staffPrefs';
-import { STORE_DEFAULTS, type StoreSettings } from '@/lib/store-settings';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
 import { formatProductName } from '@/lib/textFormat';
 import { formatCurrency } from '@/lib/utils/format';
 import { variacoesRemovidas, type EstoqueVariacao } from '@/lib/variacoesRemovidas';

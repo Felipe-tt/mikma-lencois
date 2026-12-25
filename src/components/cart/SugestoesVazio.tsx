@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { ProductCard } from '@/components/product/ProductCard';
 import { ProductCardSkeleton } from '@/components/ui/Skeleton';
-import { loadCatalog } from '@/lib/catalogClient';
+import { loadCatalog } from '@/lib/catalog.client';
 import { pickFeatured } from '@/lib/featuredPicks';
 import type { Product } from '@/types';
 

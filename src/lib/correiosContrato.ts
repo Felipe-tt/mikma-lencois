@@ -8,7 +8,7 @@
  * cartão de postagem. O token dura cerca de 24 h e fica guardado em memória.
  */
 import { correiosFetch } from '@/lib/correiosFetch';
-import type { PackageDimensions, ShippingOption } from '@/lib/shipping-pricing';
+import type { PackageDimensions, ShippingOption } from '@/lib/shippingPricing';
 
 const API = 'https://api.correios.com.br';
 

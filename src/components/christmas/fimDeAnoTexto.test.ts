@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseBusinessHours } from '@/lib/business-hours';
+import { parseBusinessHours } from '@/lib/businessHours';
 
 import { holidayNotice } from './fimDeAnoTexto';
 

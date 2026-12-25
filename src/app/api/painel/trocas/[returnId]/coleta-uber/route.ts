@@ -11,7 +11,7 @@ import { coletaComCustos, custosDaColeta, custosTrocaRef, type CustosTroca } fro
 import type { ColetaUber } from '@/lib/returns/returnSteps';
 import { requireStaff, limitPerMinute } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
-import { recordShippingSpent } from '@/lib/shipping-ledger';
+import { recordShippingSpent } from '@/lib/shippingLedger';
 import {
   buildUberAddress,
   formatPhone,
@@ -22,7 +22,7 @@ import {
   uberCreateRejectedStatus,
   uberErrorMessage,
   uberItemSize,
-} from '@/lib/uber-direct';
+} from '@/lib/uberDirect';
 import type { Order, ReturnRequest } from '@/types';
 
 /**

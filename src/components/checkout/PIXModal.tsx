@@ -12,9 +12,9 @@ import { copyText } from '@/lib/clipboard';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { vibrate } from '@/lib/haptics';
+import { useFlash } from '@/lib/hooks/useFlash';
 import { useOverlay, OVERLAY_EXIT_MS } from '@/lib/hooks/useOverlay';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
-import { useFlash } from '@/lib/useFlash';
 import { userMessage } from '@/lib/userMessage';
 import { formatCurrency } from '@/lib/utils/format';
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useAuth } from '@/lib/auth/AuthContext';
+import { useAuth } from '@/components/providers/AuthContext';
 import { callApi } from '@/lib/callApi';
 import { useMediaQuery } from '@/lib/hooks/useClientOnly';
 import { sitePriceCents, type SitePriceRounding } from '@/lib/sitePrice';

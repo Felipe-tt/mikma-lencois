@@ -1,8 +1,13 @@
 import nextCoreWebVitals from 'eslint-config-next/core-web-vitals';
 import prettier from 'eslint-config-prettier';
 import tailwind from 'eslint-plugin-better-tailwindcss';
+import checkFile from 'eslint-plugin-check-file';
 import importPlugin from 'eslint-plugin-import';
 import tseslint from 'typescript-eslint';
+
+// Padrões do eslint-plugin-check-file, para compor exceções nas rotas do Next.
+const CAMEL = '+([a-z])*([a-z0-9])*([A-Z]*([a-z0-9]))';
+const PASCAL = '*([A-Z]*([a-z0-9]))';
 
 const eslintConfig = [
   ...nextCoreWebVitals,
@@ -108,6 +113,49 @@ const eslintConfig = [
           destructuredArrayIgnorePattern: '^_',
           ignoreRestSiblings: true,
         },
+      ],
+    },
+  },
+  {
+    // Nomes de arquivo e pasta: componente em PascalCase.tsx, hook useAlgo
+    // em src/lib/hooks, o resto camelCase; camada no sufixo (.server.ts,
+    // .client.ts). Comandos (e2e, scripts e workers) e pastas em kebab-case.
+    // Rotas do Next seguem o padrão do App Router.
+    files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
+    plugins: { 'check-file': checkFile },
+    rules: {
+      'check-file/filename-naming-convention': [
+        'error',
+        {
+          'src/components/**/*.tsx': 'PASCAL_CASE',
+          'src/components/**/*.ts': 'CAMEL_CASE',
+          'src/lib/hooks/*.{ts,tsx}': 'use+([A-Z])*([a-zA-Z0-9])',
+          'src/lib/!(hooks)/**/*.{ts,tsx,mjs}': 'CAMEL_CASE',
+          'src/lib/*.{ts,tsx,mjs}': 'CAMEL_CASE',
+          'src/{test,types}/**/*.ts': 'CAMEL_CASE',
+          'src/*.ts': `@(instrumentation-client|${CAMEL})`,
+          'src/app/**/*.{ts,tsx}': `@(not-found|global-error|globals-dark|${CAMEL}|${PASCAL})`,
+          '{e2e,scripts,workers}/**/*.{ts,mjs,js}': 'KEBAB_CASE',
+        },
+        { ignoreMiddleExtensions: true },
+      ],
+      'check-file/filename-blocklist': [
+        'error',
+        {
+          'src/*/**/*@(Client|Server|Servidor|-client|-server).{ts,tsx}': '*.@(client|server).ts',
+          'src/{app,components}/**/use[A-Z]*.{ts,tsx}': 'src/lib/hooks/use*.ts',
+          'src/lib/use[A-Z]*.{ts,tsx}': 'src/lib/hooks/use*.ts',
+          'src/lib/!(hooks)/**/use[A-Z]*.{ts,tsx}': 'src/lib/hooks/use*.ts',
+        },
+      ],
+      'check-file/folder-naming-convention': [
+        'error',
+        {
+          'src/!(app)/**/': 'KEBAB_CASE',
+          'src/app/**/': 'NEXT_JS_APP_ROUTER_CASE',
+          '{e2e,scripts,workers}/**/': 'KEBAB_CASE',
+        },
+        { ignoreWords: ['firebase-messaging-sw.js'] },
       ],
     },
   },

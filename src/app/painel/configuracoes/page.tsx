@@ -11,6 +11,8 @@ import { HeroPreview, FeaturedPreview, CtaPreview } from '@/components/painel/pr
 import { ProductTrustPreview, SizeGuidePreview } from '@/components/painel/preview/ProductPreview';
 import { SobrePreview } from '@/components/painel/preview/SobrePreview';
 import { PreviewModal } from '@/components/painel/PreviewModal';
+import { GatewayFeesCard } from '@/components/painel/settings/GatewayFeesCard';
+import { HolidayHoursEditor } from '@/components/painel/settings/HolidayHoursEditor';
 import {
   CARD_ICON_MAP,
   Card,
@@ -23,16 +25,15 @@ import {
   Num,
   TableEditor,
   TimelineEditor,
-} from '@/components/painel/settings/fields';
-import { GatewayFeesCard } from '@/components/painel/settings/GatewayFeesCard';
-import { HolidayHoursEditor } from '@/components/painel/settings/HolidayHoursEditor';
+} from '@/components/painel/settings/SettingsFields';
 import { TeamPanel } from '@/components/painel/settings/TeamPanel';
+import { useAuth } from '@/components/providers/AuthContext';
 import { Select } from '@/components/ui/Select';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { parseBusinessHours, serializeBusinessHours } from '@/lib/business-hours';
+import { parseBusinessHours, serializeBusinessHours } from '@/lib/businessHours';
 import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
 import { isGoogleUrl } from '@/lib/googleProfile';
+import { useFlash } from '@/lib/hooks/useFlash';
 import { loadStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
 import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep } from '@/lib/masks';
@@ -40,9 +41,8 @@ import { CATIV_SN, NFE_DEFAULTS, percent } from '@/lib/nfe/config';
 import { cardMinCents } from '@/lib/orderPricing';
 import { DEFAULT_MAX_RESERVED_UNITS, MAX_RESERVED_UNITS_CAP, maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
-import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/store-settings';
 import { STORE_LINK_FIELDS, isValidStoreLink, normalizeStoreLink, storeLinksError } from '@/lib/storeLinks';
-import { useFlash } from '@/lib/useFlash';
+import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';
 
 type Tab = 'loja' | 'vitrine' | 'produto' | 'entrega' | 'fiscal' | 'equipe';

@@ -2,7 +2,7 @@
  * Verificação server-side da prova de humano: Cloudflare Turnstile
  * (TURNSTILE_SECRET_KEY) quando configurado, senão reCAPTCHA v3
  * (RECAPTCHA_SECRET_KEY). O cliente usa o mesmo provedor (ver
- * recaptcha-client.ts), escolhido pelas chaves públicas equivalentes.
+ * recaptcha.client.ts), escolhido pelas chaves públicas equivalentes.
  *
  * Antes desta correção, o campo `recaptchaToken` era aceito como opcional
  * no schema de /api/auth/register mas NUNCA verificado contra a API do
@@ -37,7 +37,7 @@ async function verifyToken(token: string | undefined, expectedAction: string): P
   const url = turnstile
     ? 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
     : 'https://www.google.com/recaptcha/api/siteverify';
-  // Turnstile só aceita letras, números, - e _ na ação (ver recaptcha-client.ts).
+  // Turnstile só aceita letras, números, - e _ na ação (ver recaptcha.client.ts).
   const action = turnstile ? expectedAction.replace(/[^\w-]/g, '_').slice(0, 32) : expectedAction;
   try {
     const res = await fetch(url, {
@@ -62,7 +62,7 @@ async function verifyToken(token: string | undefined, expectedAction: string): P
  * - Sem secret configurada (dev/CI): passa, não há o que verificar.
  * - Secret configurada e token AUSENTE: bloqueia. Antes isto passava, o que
  *   anulava o CAPTCHA: qualquer bot só precisava omitir o campo. O front
- *   sempre envia o token (ver recaptcha-client.ts); quem não consegue gerar
+ *   sempre envia o token (ver recaptcha.client.ts); quem não consegue gerar
  *   (script bloqueado) recebe a mensagem para recarregar/desbloquear.
  * - Falha da API (rede/timeout/5xx): passa (fail-open), para um soluço de
  *   terceiros não derrubar cadastro/login. O atacante não controla isso, e

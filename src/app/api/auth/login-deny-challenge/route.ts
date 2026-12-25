@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { restampAccount } from '@/lib/auth/authStamp';
 import { readChallengeLinkRequest, DENY_WINDOW_MS } from '@/lib/auth/loginChallenge';
 import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
-import { generateActionToken } from '@/lib/auth-token';
+import { generateActionToken } from '@/lib/authToken';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
 /**

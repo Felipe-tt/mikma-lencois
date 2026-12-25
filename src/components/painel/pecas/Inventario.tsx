@@ -2,11 +2,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
-import { useInventoryItems } from '@/components/painel/useInventoryItems';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert, IconCheck, IconInfo, IconListCheck, IconSearch, IconStore } from '@/components/ui/Icon';
 import { bipe } from '@/lib/bipe';
 import { callApi } from '@/lib/callApi';
+import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { avisoFalhas, enviarEmLotes } from '@/lib/lotesPecas';
 import { codigoLegivel, type Peca } from '@/lib/pecas';
 import { plural } from '@/lib/plural';
@@ -23,7 +23,7 @@ import {
   partesVariacao,
   SeloTamanho,
   type ItemVariacao,
-} from './ui';
+} from './PecasUi';
 
 type Item = ItemVariacao & { quantity: number };
 interface Resumo {

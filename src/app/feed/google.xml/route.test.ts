@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { publicCardFees } from '@/lib/gatewayFees';
 import { interestFreeHint } from '@/lib/orderPricing';
 import { productOfferJsonLd } from '@/lib/seo';
-import { withStoreDefaults } from '@/lib/store-settings';
+import { withStoreDefaults } from '@/lib/storeSettings';
 
 import { GET } from './route';
 

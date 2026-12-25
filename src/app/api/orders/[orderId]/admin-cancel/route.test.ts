@@ -1,25 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiReq, read, resetDb, seed } from '@/app/api/__tests__/fakeFirestore';
+import { apiReq, read, resetDb, seed } from '@/test/fakeFirestore';
 
-vi.mock('firebase-admin/firestore', async () => (await import('@/app/api/__tests__/fakeFirestore')).firestoreModule);
-vi.mock('@/lib/firebase/admin', async () => (await import('@/app/api/__tests__/fakeFirestore')).adminModule);
+vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
+vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const handleNfeOnOrderCancel = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/nfe/service', () => ({ handleNfeOnOrderCancel }));
 const recordShippingCollected = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/shipping-ledger', () => ({ recordShippingCollected }));
+vi.mock('@/lib/shippingLedger', () => ({ recordShippingCollected }));
 const releaseCouponUse = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse }));
 const uberCancelDelivery = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/uber-direct', () => ({ uberCancelDelivery }));
+vi.mock('@/lib/uberDirect', () => ({ uberCancelDelivery }));
 const cancelPrePostagem = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/correiosPrepostagem', () => ({ cancelPrePostagem }));
 const notifyOrderCancelled = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderCancelled }));
 vi.mock('@/lib/abacatepayApi', () => ({ archiveOrderProduct: vi.fn(async () => {}) }));
 const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/pecasServer', () => ({ liberarPecasDoPedido }));
+vi.mock('@/lib/pecas.server', () => ({ liberarPecasDoPedido }));
 vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
 const { POST } = await import('./route');
 

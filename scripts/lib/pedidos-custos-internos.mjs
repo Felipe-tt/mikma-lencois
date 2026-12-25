@@ -3,7 +3,7 @@
  * direto do banco) os custos e notas da equipe e leva para
  * orders/{id}/interno/custos. Puro, sem banco: usado por
  * scripts/pedidos-custos-internos.mjs e testado em
- * src/lib/ops/pedidosCustosInternos.test.ts.
+ * scripts/lib/pedidos-custos-internos.test.ts.
  *
  * Mesma precedência de comCustosInternos (src/lib/orders/custosInternos.ts):
  * valor que já está no documento de custos vale mais; listas somam as duas
