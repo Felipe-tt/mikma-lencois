@@ -193,7 +193,7 @@ export default function AccountPage() {
         <div className="container-shop flex animate-fade-up items-center gap-4 py-6 sm:gap-8 sm:py-9">
           <span
             aria-hidden="true"
-            className="font-display flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-clay text-[1.6rem] text-paper shadow-[0_12px_28px_-14px_rgba(180,87,68,0.7)] ring-4 ring-paper sm:h-20 sm:w-20 sm:text-[2.3rem]"
+            className="font-display flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-clay text-[1.6rem] text-paper ring-4 ring-paper sm:h-20 sm:w-20 sm:text-[2.3rem]"
           >
             {initial}
           </span>
@@ -221,7 +221,7 @@ export default function AccountPage() {
       <div className="container-shop flex flex-col gap-8 py-6 pb-20 sm:gap-10 sm:py-8">
         {/* ── Pedido em andamento ── */}
         <section aria-labelledby="pedido-atual" className="animate-fade-up [animation-delay:60ms]">
-          <h2 id="pedido-atual" className="mb-3 font-sans text-[10px] font-bold tracking-[0.18em] text-faint uppercase">
+          <h2 id="pedido-atual" className="font-display mb-3 text-[1.15rem] leading-tight font-normal text-ink">
             Pedido em andamento
           </h2>
           {orders === null ? (
@@ -362,7 +362,7 @@ function CurrentOrderCard({ order }: { order: Order }) {
 
           {pending ? (
             <p className="border mt-4 inline-flex items-center gap-2 rounded-full border-amber-200/80 bg-amber-50 px-3 py-1.5 text-[12px] font-medium text-amber-800">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" aria-hidden="true" />
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
               Aguardando pagamento
             </p>
           ) : (

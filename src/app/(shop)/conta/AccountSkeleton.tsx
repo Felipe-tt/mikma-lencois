@@ -19,7 +19,7 @@ export function AccountSkeleton() {
       </div>
       <div className="container-shop flex flex-col gap-8 py-6 pb-20 sm:gap-10 sm:py-8">
         <div>
-          <span className="skeleton mb-3 block h-2.5 w-32" />
+          <span className="skeleton mb-3 block h-[23px] w-48" />
           <span className="skeleton block h-[148px] !rounded-3xl" />
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
