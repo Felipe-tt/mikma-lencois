@@ -1,13 +1,13 @@
 /**
  * Validação do cadastro que roda no navegador e no servidor.
- * Sintaxe de e-mail, telefone e CPF vêm de bibliotecas mantidas
- * (validator, libphonenumber-js, brazilian-utils), nao de regex proprio.
+ * Sintaxe de e-mail vem do validator; telefone e CPF usam as regras de
+ * lib/shared/masks (brazilian-utils), as mesmas do checkout.
  * Senha fica em ./password (async, usa zxcvbn e Have I Been Pwned).
  * Checagem de entregabilidade do e-mail fica em ./emailDeliverability (so servidor).
  */
-import { isValidCpf as isValidCpfLib, isValidPhone as isValidBrPhone } from '@brazilian-utils/brazilian-utils';
-import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import isEmail from 'validator/lib/isEmail';
+
+import { isValidCpf, isValidPhone, nationalPhone, onlyDigits } from '@/lib/shared/masks';
 
 type FieldResult = { ok: true; value: string } | { ok: false; error: string };
 
@@ -90,23 +90,16 @@ export { suggestEmailFix } from './emailTypo';
 
 // ── Telefone e CPF (opcionais) ───────────────────────────────────────────────
 
-/**
- * Telefone brasileiro: libphonenumber (plano de numeracao) mais a lista oficial
- * de DDDs do brazilian-utils (o libphonenumber aceita DDDs que nao existem).
- * Retorna so os digitos nacionais.
- */
+/** Telefone brasileiro (isValidPhone). Retorna so os digitos nacionais. */
 export function validatePhone(raw: string): FieldResult {
   if (!raw.trim()) return ok('');
-  const parsed = parsePhoneNumberFromString(raw, 'BR');
-  if (!parsed || parsed.country !== 'BR' || !parsed.isValid() || !isValidBrPhone(parsed.nationalNumber)) {
-    return fail('Telefone inválido. Use DDD + número.');
-  }
-  return ok(parsed.nationalNumber);
+  if (!isValidPhone(raw)) return fail('Telefone inválido. Use DDD + número.');
+  return ok(nationalPhone(raw));
 }
 
 export function validateCpf(raw: string): FieldResult {
-  const d = raw.replace(/\D/g, '');
+  const d = onlyDigits(raw);
   if (!d) return ok('');
-  if (!isValidCpfLib(d)) return fail('CPF inválido.');
+  if (!isValidCpf(d)) return fail('CPF inválido.');
   return ok(d);
 }

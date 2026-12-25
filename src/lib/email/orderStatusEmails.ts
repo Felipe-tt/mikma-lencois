@@ -1,8 +1,8 @@
-import type { EmailAttachment } from '@/lib/email';
+import type { EmailAttachment } from '@/lib/email/send';
 import { escapeHtml } from '@/lib/shared/html';
 import { carrierName, trackingUrl as getTrackingUrl } from '@/lib/shipping/carriers';
 import { addBusinessDays } from '@/lib/shipping/deliveryDate';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 import {
@@ -105,7 +105,7 @@ export function buildShipped(order: OrderDoc, name: string, now = new Date(), li
           weekday: 'long',
           day: '2-digit',
           month: '2-digit',
-          timeZone: 'America/Sao_Paulo',
+          timeZone: TIME_ZONE,
         })
       : null;
   const trackingBlock = code
@@ -202,7 +202,7 @@ export function buildConfirmed(
           weekday: 'long',
           day: '2-digit',
           month: '2-digit',
-          timeZone: 'America/Sao_Paulo',
+          timeZone: TIME_ZONE,
         })
       : null;
   const entrega = order.delivery?.label
@@ -265,7 +265,7 @@ export function buildPixPending(
   const expLabel =
     exp && !Number.isNaN(exp.getTime())
       ? exp.toLocaleString('pt-BR', {
-          timeZone: 'America/Sao_Paulo',
+          timeZone: TIME_ZONE,
           day: '2-digit',
           month: '2-digit',
           hour: '2-digit',
@@ -434,7 +434,7 @@ export function buildWithdrawalReceived(
   const url = link ?? orderUrl(order);
   const total = formatCurrency(order.totalCents);
   const quando = at.toLocaleString('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',

@@ -9,6 +9,7 @@ import {
   emailSignature,
 } from '@/lib/email/layout';
 import { escapeHtml } from '@/lib/shared/html';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 interface Mail {
   subject: string;
@@ -17,7 +18,7 @@ interface Mail {
 }
 
 const brasilia = (d: Date) =>
-  `${d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })} (horário de Brasília)`;
+  `${d.toLocaleString('pt-BR', { timeZone: TIME_ZONE, dateStyle: 'short', timeStyle: 'short' })} (horário de Brasília)`;
 
 /**
  * Senha trocada pelo link de "esqueci a senha". Antes a troca não avisava

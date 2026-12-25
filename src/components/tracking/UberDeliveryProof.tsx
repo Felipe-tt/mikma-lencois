@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 type Delivery = Order['delivery'];
@@ -10,7 +11,7 @@ type TokenUser = { getIdToken(): Promise<string> } | null | undefined;
 const UBER_GREEN = '#06C167';
 const hhmm = (iso?: string) =>
   iso && !Number.isNaN(Date.parse(iso))
-    ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
+    ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE })
     : null;
 
 /** Endereço de cada imagem do comprovante: a equipe lê do Storage; o cliente pela API do pedido. */
@@ -133,8 +134,6 @@ function ProofImage({ url, alt, label, white }: { url?: string | null; alt: stri
   );
 }
 
-const brl = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-
 const REASONS: Record<string, string> = {
   UBER_DAMAGED_ITEM: 'Item danificado',
   UBER_MISSING_ITEM: 'Item faltando',
@@ -170,12 +169,14 @@ export function UberRefunds({ delivery }: { delivery: Delivery }) {
           ))}
           <dl className="mt-1.5 grid grid-cols-[1fr_auto] gap-x-3 text-[12.5px]">
             <dt className="text-mid">Uber devolve à loja</dt>
-            <dd className="tabular-nums text-right font-semibold whitespace-nowrap text-ink">{brl(r.uberCents)}</dd>
+            <dd className="tabular-nums text-right font-semibold whitespace-nowrap text-ink">
+              {formatCurrency(r.uberCents)}
+            </dd>
             {r.partnerCents > 0 && (
               <>
                 <dt className="text-mid">Loja devolve ao cliente</dt>
                 <dd className="tabular-nums text-right font-semibold whitespace-nowrap text-ink">
-                  {brl(r.partnerCents)}
+                  {formatCurrency(r.partnerCents)}
                 </dd>
               </>
             )}

@@ -67,7 +67,7 @@ vi.mock('@/lib/firebase/admin', () => ({
   },
 }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DELETE } }));
-vi.mock('@/lib/email', () => ({
+vi.mock('@/lib/email/send', () => ({
   emailEnabled: () => true,
   sendEmail: async (m: { to: string; subject: string; text: string }) => {
     if (failNext) {

@@ -14,8 +14,8 @@ import {
   updateUserProfile,
 } from '@/lib/auth/repository.server';
 import { resetPasswordSchema, resetVerifySchema } from '@/lib/auth/schema';
-import { emailEnabled, sendEmail } from '@/lib/email';
 import { passwordChangedEmail } from '@/lib/email/accountNoticeEmails';
+import { emailEnabled, sendEmail } from '@/lib/email/send';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { readJson } from '@/lib/platform/body';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';

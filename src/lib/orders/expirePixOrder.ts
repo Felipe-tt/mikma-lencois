@@ -1,10 +1,10 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { guestOrderLink } from '@/lib/auth/guestAccess';
-import { sendEmail } from '@/lib/email';
 import { customerContact } from '@/lib/email/customerContact';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPixExpired } from '@/lib/email/orderStatusEmails';
+import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';

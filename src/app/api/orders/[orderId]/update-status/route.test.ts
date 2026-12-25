@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { sendEmail } from '@/lib/email';
+import { sendEmail } from '@/lib/email/send';
 import { adminAuth } from '@/lib/firebase/admin';
 
 import { POST } from './route';
@@ -98,7 +98,7 @@ vi.mock('@/lib/firebase/admin', () => ({
   },
 }));
 
-vi.mock('@/lib/email', () => ({
+vi.mock('@/lib/email/send', () => ({
   sendEmail: vi.fn(async () => ({ ok: true })),
 }));
 

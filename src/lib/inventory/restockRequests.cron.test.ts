@@ -75,7 +75,7 @@ const adminDb = {
 vi.mock('@/lib/firebase/admin', () => ({ adminDb }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DEL } }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
-vi.mock('@/lib/email', () => ({ emailEnabled: () => true, sendEmail: (...a: unknown[]) => sendEmail(...a) }));
+vi.mock('@/lib/email/send', () => ({ emailEnabled: () => true, sendEmail: (...a: unknown[]) => sendEmail(...a) }));
 
 // Link de descadastro é assinado com a chave de PII.
 process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 5).toString('base64');

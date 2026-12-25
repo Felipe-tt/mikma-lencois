@@ -13,9 +13,9 @@ import type { NextRequest } from 'next/server';
 
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { getUserSnap } from '@/lib/auth/repository.server';
-import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildDelivered } from '@/lib/email/orderStatusEmails';
+import { sendEmail } from '@/lib/email/send';
 import { comCustosInternos } from '@/lib/orders/custosInternos';
 import { getOrderSnap } from '@/lib/orders/repository.server';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
@@ -25,6 +25,7 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, requireStaff, tooManyRequests, validateBody } from '@/lib/platform/security';
 import { getStoreSettingsSnap } from '@/lib/settings/repository.server';
 import { STORE_DEFAULTS, type StoreSettings } from '@/lib/settings/storeSettings';
+import { toE164Phone } from '@/lib/shared/masks';
 import { productWeights } from '@/lib/shipping/productWeights';
 import {
   getOrderCustosSnap,
@@ -42,7 +43,6 @@ import {
   uberDirectConfigured,
   uberQuote,
   buildUberAddress,
-  formatPhone,
   type UberManifestItem,
   uberCreateRejectedStatus,
   uberErrorMessage,
@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
         (order.customerName as string | undefined) || (userData.name as string | undefined) || 'Cliente';
       // Sem celular no cadastro, o entregador liga para a loja (antes ia um
       // número inventado, de alguém qualquer).
-      const customerPhone = formatPhone((userData.phone as string | undefined) || settings.storePhone || '47000000000');
+      const customerPhone = toE164Phone((userData.phone as string | undefined) || settings.storePhone || '47000000000');
 
       // Monta endereços no formato JSON string exigido pela API Uber Direct
       const pickupAddress = buildUberAddress({
@@ -271,7 +271,7 @@ export async function POST(req: NextRequest) {
             attempt: locked,
             pickupName: settings.storeName || 'Mikma Lençóis',
             pickupAddress,
-            pickupPhoneNumber: formatPhone(settings.storePhone || '47000000000'),
+            pickupPhoneNumber: toE164Phone(settings.storePhone || '47000000000'),
             dropoffName: customerName,
             dropoffAddress,
             dropoffPhoneNumber: customerPhone,

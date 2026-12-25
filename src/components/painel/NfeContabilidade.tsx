@@ -2,6 +2,7 @@
 import { useEffect, useId, useState } from 'react';
 
 import { callApi } from '@/lib/platform/callApi';
+import { formatDate } from '@/lib/utils/format';
 
 interface Resumo {
   email: string;
@@ -11,7 +12,7 @@ interface Resumo {
   filledAt: number | null;
   history: Array<{ month: string; ibs: string; cbs: string; at: number }>;
 }
-const data = (ms: number) => new Date(ms).toLocaleDateString('pt-BR');
+const data = (ms: number) => formatDate(ms);
 const mes = (m: string) => {
   const [y, mm] = m.split('-');
   return `${mm}/${y}`;

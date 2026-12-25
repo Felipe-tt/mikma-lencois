@@ -12,6 +12,7 @@ import { piiPatch, readPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { esperarRespostaMinima } from '@/lib/platform/respostaMinima';
 import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/platform/security';
+import { onlyDigits } from '@/lib/shared/masks';
 import { validateCpf, validatePhone } from '@/lib/validation/signup';
 
 /** Trocas de CPF por dia: por conta e por IP (convidado é de graça). */
@@ -87,7 +88,7 @@ export async function PUT(req: NextRequest) {
   if (values.cpf !== undefined) {
     // Depois da primeira compra paga o CPF não muda (nem some): ver
     // lib/orders/cpfLock.ts. Primeiro CPF e o mesmo CPF de novo passam.
-    const current = readPii((await getUserSnap(uid)).data()).cpf.replace(/\D/g, '');
+    const current = onlyDigits(readPii((await getUserSnap(uid)).data()).cpf);
     if (current && current !== values.cpf && (await hasEverPaidOrder(uid))) {
       return NextResponse.json({ error: CPF_LOCKED_MESSAGE, field: 'cpf', code: 'CPF_LOCKED' }, { status: 409 });
     }

@@ -11,7 +11,7 @@ vi.mock('@/lib/auth/loginTicket', () => ({
   requireTrustedLogin: async () => (trusted ? null : NextResponse.json({ error: 'login_check' }, { status: 403 })),
 }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({ ok: true }));
-vi.mock('@/lib/email', () => ({ sendEmail }));
+vi.mock('@/lib/email/send', () => ({ sendEmail }));
 vi.mock('@/lib/email/orderStatusEmails', () => ({
   buildDelivered: () => ({ subject: 'Entregue', html: '<p/>', text: '' }),
 }));

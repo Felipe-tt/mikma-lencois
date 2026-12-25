@@ -5,6 +5,7 @@ import { useEffect, useState, useCallback } from 'react';
 import type { TrackingResult } from '@/app/api/tracking/[code]/route';
 import { auth } from '@/lib/firebase/client';
 import { userMessage } from '@/lib/platform/userMessage';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 interface Props {
   // Passa trackingCode para Correios (via Link&Track)
@@ -229,7 +230,7 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
             weekday: 'long',
             day: '2-digit',
             month: '2-digit',
-            timeZone: 'America/Sao_Paulo',
+            timeZone: TIME_ZONE,
           })}
         </p>
       )}
@@ -303,7 +304,12 @@ export function TrackingTimeline({ trackingCode, orderId, carrierName }: Props) 
 
       {result.source === 'cache' && (
         <p className="mt-4 text-right text-[10px] text-faint">
-          Cache · {new Date(result.updatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+          Cache ·{' '}
+          {new Date(result.updatedAt).toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+            timeZone: TIME_ZONE,
+          })}
         </p>
       )}
     </div>

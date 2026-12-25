@@ -3,9 +3,9 @@ import { NextResponse } from 'next/server';
 
 import { guestAccessToken } from '@/lib/auth/guestAccess';
 import { getUserSnap } from '@/lib/auth/repository.server';
-import { sendEmail } from '@/lib/email';
 import { BASE_URL, CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildGuestAccess } from '@/lib/email/orderStatusEmails';
+import { sendEmail } from '@/lib/email/send';
 import { adminAuth } from '@/lib/firebase/admin';
 import { getOrderSnap } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';

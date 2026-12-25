@@ -1,3 +1,4 @@
+import { onlyDigits } from '@/lib/shared/masks';
 /**
  * Código IBGE do município pelo CEP (a NF-e exige o código, não o nome).
  * ViaCEP é gratuito e não precisa de chave. Guarda em memória por instância.
@@ -13,7 +14,7 @@ const cache = new Map<string, { ibge: string; uf: string }>();
 const mesmaUf = (a: string, b: string) => !a || !b || a.toUpperCase() === b.toUpperCase();
 
 export async function municipioDoCep(cep: string, uf: string): Promise<MunicipioCep> {
-  const digits = cep.replace(/\D/g, '');
+  const digits = onlyDigits(cep);
   if (digits.length !== 8) return { falha: 'invalido' };
   const hit = cache.get(digits);
   // A UF confere também no cache: o mesmo CEP pode vir com outro estado.

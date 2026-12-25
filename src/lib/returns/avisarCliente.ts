@@ -1,9 +1,9 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
-import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildTrocaEmail, type AvisoTroca } from '@/lib/email/returnEmails';
+import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { getSettings } from '@/lib/settings/settings';
 import type { ReturnRequest } from '@/types';

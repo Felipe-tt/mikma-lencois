@@ -52,6 +52,7 @@ import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
 import { plural } from '@/lib/shared/plural';
 import { foldText } from '@/lib/shared/text';
 import { staffActor } from '@/lib/staff/staffActor';
+import { formatDate } from '@/lib/utils/format';
 
 interface MovementLog {
   type: 'in' | 'out' | 'adjust';
@@ -92,7 +93,7 @@ function timeAgo(iso: string) {
   const d = Math.floor(h / 24);
   if (d === 1) return 'ontem';
   if (d < 7) return `há ${d} dias`;
-  return new Date(iso).toLocaleDateString('pt-BR');
+  return formatDate(iso);
 }
 
 export default function EstoquePage() {

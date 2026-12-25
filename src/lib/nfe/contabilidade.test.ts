@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {}, adminAuth: {} }));
-vi.mock('@/lib/email', () => ({ sendEmail: async () => ({}) }));
+vi.mock('@/lib/email/send', () => ({ sendEmail: async () => ({}) }));
 vi.mock('@/lib/auth/adminEmails', () => ({ adminEmails: async () => [] }));
 
 const { brMonth, contabilAction, hashToken, monthLabel, newLink, normalizeRate, tokenValid } =

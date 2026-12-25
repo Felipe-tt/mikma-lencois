@@ -16,6 +16,7 @@ import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { ensureHoneyDoc } from '@/lib/platform/honeytoken';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 // Antes: uma notificação por SKU, repetida a cada 24h e a cada venda que
 // baixava o estoque, inclusive de madrugada. Agora:
@@ -30,7 +31,7 @@ const QUIET_END = 8;
 
 function isQuietHour(now = new Date()): boolean {
   const h = Number(
-    new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).format(now),
+    new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: TIME_ZONE }).format(now),
   );
   return h >= QUIET_START || h < QUIET_END;
 }

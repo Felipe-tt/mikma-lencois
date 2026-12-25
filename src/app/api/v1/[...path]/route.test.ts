@@ -7,7 +7,7 @@ vi.mock('@/lib/platform/honeytoken', async () => {
   return { ...real, triggerHoneytoken };
 });
 vi.mock('@/lib/firebase/admin', () => ({ adminAuth: {}, adminDb: {} }));
-vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }));
+vi.mock('@/lib/email/send', () => ({ sendEmail: vi.fn() }));
 
 process.env.STAFF_SESSION_SECRET = 'segredo-de-teste';
 const { GET, POST } = await import('./route');

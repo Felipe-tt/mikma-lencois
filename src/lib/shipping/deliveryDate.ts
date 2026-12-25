@@ -1,3 +1,4 @@
+import { TIME_ZONE } from '@/lib/utils/format';
 /**
  * Data de entrega prevista a partir do prazo em dias úteis. Não contam
  * sábado, domingo e os feriados nacionais em que os Correios não entregam
@@ -7,13 +8,12 @@
  * A conta é feita no calendário de Brasília: no servidor (UTC), um pedido
  * das 22h saía com um dia a mais.
  */
-const TZ = 'America/Sao_Paulo';
 const DAY = 86_400_000;
 
 /** Dia do calendário de Brasília, como data UTC ao meio-dia. */
 function brasiliaDay(d: Date): Date {
   const [y, m, day] = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TZ,
+    timeZone: TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -100,6 +100,6 @@ export function estimatedDate(days: number, from = new Date()): string {
     weekday: 'short',
     day: '2-digit',
     month: '2-digit',
-    timeZone: TZ,
+    timeZone: TIME_ZONE,
   });
 }

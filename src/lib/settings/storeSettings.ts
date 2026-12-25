@@ -3,6 +3,7 @@
 
 import { DEFAULT_BUSINESS_HOURS } from '@/lib/content/businessHours';
 import { GATEWAY_FEE_DEFAULTS } from '@/lib/payments/gatewayFees';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 export interface StoreSettings {
   storeName: string;
@@ -280,7 +281,7 @@ export const STORE_DEFAULTS: StoreSettings = {
   uberUndeliverableAction: 'return', // padrão da Uber: volta para a loja
   lowStockThreshold: 3,
   businessHours: JSON.stringify(DEFAULT_BUSINESS_HOURS),
-  businessHoursTimezone: 'America/Sao_Paulo',
+  businessHoursTimezone: TIME_ZONE,
   creditMinOrderCents: 0,
   pixDiscountThresholdCents: 180000, // R$ 1.800,00
   pixDiscountPct: 10,

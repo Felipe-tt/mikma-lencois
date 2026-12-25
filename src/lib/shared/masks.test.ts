@@ -11,6 +11,7 @@ import {
   isValidCep,
   isValidPhone,
   displayPhone,
+  toE164Phone,
 } from './masks';
 
 describe('maskCep', () => {
@@ -108,5 +109,28 @@ describe('displayPhone', () => {
   it('número estranho fica como veio', () => {
     expect(displayPhone('0800 123 456')).toBe('0800 123 456');
     expect(displayPhone(' 1234 ')).toBe('1234');
+  });
+});
+
+describe('toE164Phone', () => {
+  it('põe o +55 uma vez só', () => {
+    expect(toE164Phone('(47) 99999-0000')).toBe('+5547999990000');
+    expect(toE164Phone('+55 47 99999-0000')).toBe('+5547999990000');
+  });
+  it('volta para a tela com displayPhone', () => {
+    expect(displayPhone(toE164Phone('47999990000'))).toBe('(47) 99999-0000');
+  });
+});
+
+describe('isValidPhone com DDD e formato brasileiros', () => {
+  it('aceita com ou sem +55', () => {
+    expect(isValidPhone('(47) 99999-1234')).toBe(true);
+    expect(isValidPhone('+55 47 99999-1234')).toBe(true);
+    expect(isValidPhone('(47) 3322-1234')).toBe(true);
+  });
+  it('rejeita DDD que não existe, fixo começando com 1 e número de fora', () => {
+    for (const p of ['(00) 99999-1234', '(10) 99999-1234', '(47) 1234-5678', '+1 415 555 2671']) {
+      expect(isValidPhone(p), p).toBe(false);
+    }
   });
 });

@@ -1,3 +1,4 @@
+import { onlyDigits } from '@/lib/shared/masks';
 /**
  * Lê um valor digitado do jeito brasileiro ("1.299,90", "189,90", "R$ 49")
  * e devolve o número (1299.9). Antes o painel fazia
@@ -56,7 +57,7 @@ export function centsToInput(cents: number): string {
  * Quem não sabe onde pôr a vírgula não erra o valor.
  */
 export function maskBRL(typed: string): string {
-  const digits = typed.replace(/\D/g, '').replace(/^0+/, '').slice(0, 8);
+  const digits = onlyDigits(typed).replace(/^0+/, '').slice(0, 8);
   if (!digits) return '';
   return (Number(digits) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

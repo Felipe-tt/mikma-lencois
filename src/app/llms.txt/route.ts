@@ -1,11 +1,10 @@
 import { connection } from 'next/server';
 
-import { getAgentCatalog, brl, SITE_URL } from '@/lib/catalog/agentCatalog';
+import { getAgentCatalog, SITE_URL } from '@/lib/catalog/agentCatalog';
 import { publicCardFees } from '@/lib/payments/gatewayFees';
 import { computePixDiscountCents, listedPriceCents } from '@/lib/payments/orderPricing';
 import { getSettings, getPauseNoticeNow } from '@/lib/settings/settings';
-
-const money = (cents: number) => `R$ ${brl(cents).replace('.', ',')}`;
+import { formatCurrency } from '@/lib/utils/format';
 
 /**
  * /llms.txt (https://llmstxt.org): resumo da loja em Markdown para
@@ -17,7 +16,7 @@ export async function GET() {
   // Os mesmos preços da página do produto: cartão em destaque, PIX ao lado.
   const cardFees = publicCardFees(s);
   const prices = (cents: number) =>
-    `${money(listedPriceCents(cents, cardFees))} no cartão ou ${money(cents - computePixDiscountCents(cents, s))} no PIX`;
+    `${formatCurrency(listedPriceCents(cents, cardFees))} no cartão ou ${formatCurrency(cents - computePixDiscountCents(cents, s))} no PIX`;
   const byCategory = new Map<string, typeof products>();
   for (const p of products) byCategory.set(p.category, [...(byCategory.get(p.category) ?? []), p]);
 

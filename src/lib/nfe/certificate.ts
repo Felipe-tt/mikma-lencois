@@ -3,6 +3,7 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'crypto'
 import forge from 'node-forge';
 
 import { adminDb } from '@/lib/firebase/admin';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 /**
  * Certificado digital A1 (.pfx) da empresa, importado pelo painel (só admin).
@@ -79,7 +80,7 @@ export async function saveCertificate(pfx: Buffer, password: string, expectedCnp
   const info = readCertificate(pfx, password);
   if (Date.parse(info.validTo) < Date.now()) {
     throw new CertificateError(
-      `Este certificado venceu em ${new Date(info.validTo).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.`,
+      `Este certificado venceu em ${new Date(info.validTo).toLocaleDateString('pt-BR', { timeZone: TIME_ZONE })}.`,
     );
   }
   if (info.cnpj && expectedCnpj && info.cnpj !== expectedCnpj) {

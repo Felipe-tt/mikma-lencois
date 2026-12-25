@@ -3,9 +3,9 @@ import { NextResponse } from 'next/server';
 
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { getUserSnap } from '@/lib/auth/repository.server';
-import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout';
 import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
+import { sendEmail } from '@/lib/email/send';
 import { adminAuth } from '@/lib/firebase/admin';
 import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';

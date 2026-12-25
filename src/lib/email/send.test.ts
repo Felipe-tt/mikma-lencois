@@ -15,8 +15,8 @@ vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
 process.env.RESEND_API_KEY = 're_test';
 process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 4).toString('base64');
 
-const { sendEmail, cleanSubject } = await import('./email');
-const { unsubscribeHeaders } = await import('./email/unsubscribe');
+const { sendEmail, cleanSubject } = await import('./send');
+const { unsubscribeHeaders } = await import('./unsubscribe');
 
 beforeEach(() => {
   calls.length = 0;

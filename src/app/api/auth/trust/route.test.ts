@@ -10,7 +10,7 @@ vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore'
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
-vi.mock('@/lib/email', () => ({ sendEmail, emailEnabled: () => true }));
+vi.mock('@/lib/email/send', () => ({ sendEmail, emailEnabled: () => true }));
 
 const { issueLoginTicket } = await import('@/lib/auth/loginTicket');
 const { DEVICE_COOKIE } = await import('@/lib/staff/staffDevices');

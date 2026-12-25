@@ -7,6 +7,7 @@ import { cpfDonoRef, donaDoSnap } from '@/lib/orders/cpfDono';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { COLLECTIONS, SUBCOLLECTIONS } from '@/lib/platform/collections';
 import { piiPatch, readPii } from '@/lib/platform/piiCrypto';
+import { onlyDigits } from '@/lib/shared/masks';
 
 /** Perfil do cliente em users/{uid}. */
 const userDoc = (uid: string) => adminDb.collection(COLLECTIONS.users).doc(uid);
@@ -66,7 +67,7 @@ export async function moveGuestToAccount(params: {
 export async function setCpfIfEmpty(uid: string, cpf: string) {
   const ref = userDoc(uid);
   await adminDb.runTransaction(async tx => {
-    const current = readPii((await tx.get(ref)).data()).cpf.replace(/\D/g, '');
+    const current = onlyDigits(readPii((await tx.get(ref)).data()).cpf);
     if (current) return;
     tx.set(ref, piiPatch({ cpf }), { merge: true });
   });

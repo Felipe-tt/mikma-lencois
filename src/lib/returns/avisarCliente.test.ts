@@ -16,7 +16,7 @@ vi.mock('@/lib/firebase/admin', () => ({
   },
 }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => 'del' } }));
-vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }));
+vi.mock('@/lib/email/send', () => ({ sendEmail: vi.fn() }));
 vi.mock('@/lib/settings/settings', () => ({ getSettings: vi.fn() }));
 
 beforeAll(() => {
@@ -24,7 +24,7 @@ beforeAll(() => {
 });
 
 const { avisarCliente, avisoDoStatus, trocasSemConfirmacao } = await import('./avisarCliente');
-const { sendEmail } = await import('@/lib/email');
+const { sendEmail } = await import('@/lib/email/send');
 const { readGuestAccessToken } = await import('@/lib/auth/guestAccess');
 
 describe('avisoDoStatus', () => {

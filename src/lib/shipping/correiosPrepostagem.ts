@@ -10,6 +10,7 @@
  * base64) e cancelar (`resultadoCancelamento`).
  */
 import type { StoreSettings } from '@/lib/settings/storeSettings';
+import { onlyDigits } from '@/lib/shared/masks';
 import { correiosBearer, dropCorreiosToken } from '@/lib/shipping/correiosContrato';
 import { correiosFetch } from '@/lib/shipping/correiosFetch';
 import { packageFor } from '@/lib/shipping/shippingPricing';
@@ -43,7 +44,7 @@ export class CorreiosError extends Error {
   }
 }
 
-export const digits = (v: unknown) => String(v ?? '').replace(/\D/g, '');
+export const digits = (v: unknown) => onlyDigits(String(v ?? ''));
 export const cut = (v: unknown, n: number) =>
   String(v ?? '')
     .trim()

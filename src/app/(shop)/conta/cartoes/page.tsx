@@ -10,6 +10,7 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { deleteSavedCard, fetchSavedCards, updateSavedCard, type SavedCard } from '@/lib/payments/savedCards.client';
 import { userMessage } from '@/lib/platform/userMessage';
+import { formatDate } from '@/lib/utils/format';
 
 /**
  * Cartões salvos da conta: apelido, cartão padrão e remover. O número do
@@ -210,7 +211,7 @@ function CardRow({
           </p>
           <p className="truncate text-[12.5px] text-faint">
             {card.label || 'Sem apelido'}
-            {card.lastUsedAt && <> · usado em {new Date(card.lastUsedAt).toLocaleDateString('pt-BR')}</>}
+            {card.lastUsedAt && <> · usado em {formatDate(card.lastUsedAt)}</>}
           </p>
         </div>
       </div>

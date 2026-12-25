@@ -18,6 +18,7 @@
 import 'server-only';
 
 import { adminDb } from '@/lib/firebase/admin';
+import { onlyDigits } from '@/lib/shared/masks';
 import type { UberRefundReason } from '@/lib/shipping/uberRefundReasons';
 
 // Auth URL conforme securitySchemes.direct_auth.flows.clientCredentials.tokenUrl
@@ -158,17 +159,9 @@ export function buildUberAddress(a: UberAddressInput): string {
     street_address: line2 ? [streetLine, line2] : [streetLine],
     city: a.city,
     state: a.state,
-    zip_code: a.zipCode.replace(/\D/g, ''),
+    zip_code: onlyDigits(a.zipCode),
     country: a.country ?? 'BR',
   });
-}
-
-// ── Formatar telefone para E.164 (+55...) ────────────────────────────────────
-
-export function formatPhone(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.startsWith('55')) return `+${digits}`;
-  return `+55${digits}`;
 }
 
 // ── Quote ─────────────────────────────────────────────────────────────────────

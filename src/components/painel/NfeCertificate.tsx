@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { callApi } from '@/lib/platform/callApi';
+import { formatDate } from '@/lib/utils/format';
 
 interface CertInfo {
   titular: string;
@@ -11,7 +12,7 @@ interface CertInfo {
   validFrom: string;
   validTo: string;
 }
-const fmt = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
+const fmt = (iso: string) => formatDate(iso);
 
 /**
  * Importação do certificado digital A1 (.pfx) para a nota fiscal (só admin).

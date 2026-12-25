@@ -14,7 +14,7 @@ vi.mock('@/lib/platform/security', () => ({
   tooManyRequests: () => NextResponse.json({ error: 'x' }, { status: 429 }),
 }));
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 60 }));
-vi.mock('@/lib/email', () => ({ getResend: () => ({ emails: { receiving: { get: receivingGet } } }) }));
+vi.mock('@/lib/email/send', () => ({ getResend: () => ({ emails: { receiving: { get: receivingGet } } }) }));
 vi.mock('@/lib/email/inboundAttachments', () => ({ saveInboundAttachments: (...a: unknown[]) => saveInbound(...a) }));
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {

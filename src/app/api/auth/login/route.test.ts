@@ -33,7 +33,7 @@ vi.mock('@/lib/platform/honeytoken', async () => ({
   triggerHoneytoken,
 }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
-vi.mock('@/lib/email', () => ({ sendEmail }));
+vi.mock('@/lib/email/send', () => ({ sendEmail }));
 const { POST } = await import('./route');
 
 const BODY = { email: 'Maria@Example.com', password: 'senha-certa-123', recaptchaToken: 'tok' };

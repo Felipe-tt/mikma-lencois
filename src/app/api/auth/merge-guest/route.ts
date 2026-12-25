@@ -18,7 +18,7 @@ import { cpfDeOutraConta, moverDonaDoCpf } from '@/lib/orders/cpfDono';
 import { cpfBlindIndex, readPii } from '@/lib/platform/piiCrypto';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
-import { isValidCpf } from '@/lib/shared/masks';
+import { isValidCpf, onlyDigits } from '@/lib/shared/masks';
 
 // Convidado ("comprar sem cadastro") entrou numa conta: passa o carrinho e
 // os pedidos dele para a conta. A posse do convidado é provada pelo token
@@ -114,7 +114,7 @@ function guestCpfIndex(profile: Record<string, unknown> | undefined): string | n
   if (!profile || !process.env.PII_ENCRYPTION_KEY) return null;
   if (typeof profile.cpfHash === 'string' && profile.cpfHash) return profile.cpfHash;
   try {
-    const cpf = readPii(profile).cpf.replace(/\D/g, '');
+    const cpf = onlyDigits(readPii(profile).cpf);
     return cpf.length === 11 ? cpfBlindIndex(cpf) : null;
   } catch {
     return null;
@@ -129,7 +129,7 @@ function guestCpfIndex(profile: Record<string, unknown> | undefined): string | n
  */
 async function adoptGuestCpf(accountUid: string, guestProfile: Record<string, unknown> | undefined): Promise<void> {
   if (!guestProfile || !process.env.PII_ENCRYPTION_KEY) return;
-  const cpf = readPii(guestProfile).cpf.replace(/\D/g, '');
+  const cpf = onlyDigits(readPii(guestProfile).cpf);
   if (!isValidCpf(cpf)) return;
   // CPF que já é de outra conta com compra paga não entra nesta.
   if (await cpfDeOutraConta(cpf, accountUid)) return;

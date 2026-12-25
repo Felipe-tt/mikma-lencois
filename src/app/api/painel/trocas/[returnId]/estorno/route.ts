@@ -21,6 +21,7 @@ import {
 } from '@/lib/returns/repository.server';
 import { returnRefundSchema } from '@/lib/returns/schema';
 import { getStoreSettingsSnap, mergeStoreSettings } from '@/lib/settings/repository.server';
+import { onlyDigits } from '@/lib/shared/masks';
 import { staffName } from '@/lib/staff/staffName';
 import { formatCurrency } from '@/lib/utils/format';
 
@@ -91,7 +92,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ret
   }
 
   if (via === 'pix') {
-    const cpf = readPii(order.userId ? (await getUserSnap(order.userId)).data() : undefined).cpf.replace(/\D/g, '');
+    const cpf = onlyDigits(readPii(order.userId ? (await getUserSnap(order.userId)).data() : undefined).cpf);
     if (cpf.length !== 11) {
       await liberar();
       return NextResponse.json(

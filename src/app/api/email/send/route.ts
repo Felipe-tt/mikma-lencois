@@ -1,9 +1,9 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { sendEmail, emailEnabled } from '@/lib/email';
 import { conversationDoc, saveOutboundMessage } from '@/lib/email/repository.server';
 import { emailReplySchema } from '@/lib/email/schema';
+import { sendEmail, emailEnabled } from '@/lib/email/send';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { verifyAuth, safeJson, getClientIp, tooManyRequests } from '@/lib/platform/security';
 

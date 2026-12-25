@@ -26,6 +26,7 @@ import { geocodeCep } from '@/lib/shipping/shippingPricing';
 import { uberGetDelivery, uberPincode, uberReturnId } from '@/lib/shipping/uberDirect';
 import { saveUberProof } from '@/lib/shipping/uberProof';
 import { limparCorridaUber } from '@/lib/shipping/uberRideReset';
+import { formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 type DocRef = FirebaseFirestore.DocumentReference;
@@ -524,8 +525,6 @@ export function parseUberRefund(data: Record<string, unknown> | undefined): Uber
   };
 }
 
-const brl = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-
 /**
  * Guarda no pedido o reembolso que a Uber registrou (item danificado,
  * extraviado...) e avisa a equipe, uma vez por reembolso. Devolve true se
@@ -556,8 +555,8 @@ export async function recordUberRefund(orderRef: DocRef, data: Record<string, un
   const why = refund.reasons.map(r => r.reason).join(', ') || 'sem motivo informado';
   const title = 'Reembolso registrado pela Uber ⚠️';
   const body =
-    `Pedido ${orderRef.id.slice(0, 8)}: ${why}. Uber devolve ${brl(refund.uberCents)}` +
-    (refund.partnerCents ? `, loja devolve ${brl(refund.partnerCents)} ao cliente.` : '.');
+    `Pedido ${orderRef.id.slice(0, 8)}: ${why}. Uber devolve ${formatCurrency(refund.uberCents)}` +
+    (refund.partnerCents ? `, loja devolve ${formatCurrency(refund.partnerCents)} ao cliente.` : '.');
   await notifySeller({
     title,
     body,

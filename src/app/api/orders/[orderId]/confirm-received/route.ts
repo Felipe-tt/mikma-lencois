@@ -4,9 +4,9 @@ import { NextResponse } from 'next/server';
 
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { getUserSnap } from '@/lib/auth/repository.server';
-import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildDelivered } from '@/lib/email/orderStatusEmails';
+import { sendEmail } from '@/lib/email/send';
 import { ConfirmReceivedError, confirmOrderReceived } from '@/lib/orders/repository.server';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { requireTrustedUser, limitPerMinute } from '@/lib/platform/security';

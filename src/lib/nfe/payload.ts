@@ -1,4 +1,5 @@
-import { isValidCpf, isValidCep } from '@/lib/shared/masks';
+import { isValidCpf, isValidCep, onlyDigits } from '@/lib/shared/masks';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 import type { NfeConfig } from './config';
 
@@ -101,7 +102,7 @@ export const UF_CODE: Record<string, number> = {
 
 const reais = (cents: number) => (cents / 100).toFixed(2);
 const reaisBr = (cents: number) => reais(cents).replace('.', ',');
-const digits = (v: string | undefined) => (v ?? '').replace(/\D/g, '');
+const digits = (v: string | undefined) => onlyDigits(v ?? '');
 // A SEFAZ recusa quebras de linha, caracteres de controle e espaços nas pontas.
 const clean = (v: string | undefined, max: number) =>
   (v ?? '')
@@ -184,7 +185,7 @@ export function apportion(total: number, weights: number[]): number[] {
 /** Data/hora no fuso de Brasília no formato que a SEFAZ aceita (com -03:00). */
 export function brasiliaIso(date: Date): string {
   const p = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

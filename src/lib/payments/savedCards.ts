@@ -2,6 +2,8 @@ import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, ti
 
 import type { Firestore } from 'firebase-admin/firestore';
 
+import { onlyDigits } from '@/lib/shared/masks';
+
 /**
  * Cartões salvos do cliente (one click buy da AbacatePay): a primeira
  * cobrança no cartão do site devolve um `cardToken` permanente, que cobra o
@@ -85,7 +87,7 @@ export function openCardToken(value: unknown, ctx: TokenContext): string {
 /** Endereço de entrega para a liberação do cartão: CEP (só dígitos), número e complemento. */
 export function cardAddressKey(a: { cep: string; number: string; complement?: string }): string {
   const norm = (v: string) => v.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
-  return [a.cep.replace(/\D/g, ''), norm(a.number), norm(a.complement ?? '')].join('|');
+  return [onlyDigits(a.cep), norm(a.number), norm(a.complement ?? '')].join('|');
 }
 
 /** Marca do endereço de entrega (HMAC): o documento não guarda o endereço. */
@@ -151,9 +153,7 @@ export const brandLabel = (brand: string): string => BRAND_LABELS[brand] ?? 'Car
 
 /** Últimos 4 dígitos, ou '' se não vierem certos. */
 export function normalizeLastFour(raw: unknown): string {
-  const d = String(raw ?? '')
-    .replace(/\D/g, '')
-    .slice(-4);
+  const d = onlyDigits(String(raw ?? '')).slice(-4);
   return d.length === 4 ? d : '';
 }
 

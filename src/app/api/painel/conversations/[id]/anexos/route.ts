@@ -1,10 +1,10 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { getResend } from '@/lib/email';
 import { saveInboundAttachments } from '@/lib/email/inboundAttachments';
 import { conversationMessageDoc } from '@/lib/email/repository.server';
 import { refetchAttachmentsSchema } from '@/lib/email/schema';
+import { getResend } from '@/lib/email/send';
 import { readJson } from '@/lib/platform/body';
 import { invalidDocId, isDocId } from '@/lib/platform/docId';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';

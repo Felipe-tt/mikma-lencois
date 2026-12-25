@@ -1,15 +1,14 @@
+import { TIME_ZONE } from '@/lib/utils/format';
 /**
  * src/lib/content/christmas.ts
  * Contagem para o Natal do modo natalino (chave no painel, settings.christmasMode).
  * Conta em dias de calendário no horário de Brasília, que é onde a loja está.
  */
 
-const TZ = 'America/Sao_Paulo';
-
 /** Dia, mês e ano de um instante no horário de Brasília. */
 function brDate(ms: number): { y: number; m: number; d: number } {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TZ,
+    timeZone: TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

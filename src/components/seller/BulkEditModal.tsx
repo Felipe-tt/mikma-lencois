@@ -15,7 +15,8 @@ import { withStorePrice } from '@/lib/catalog/productInternal';
 import { loadInternalStorePrices } from '@/lib/catalog/productInternal.client';
 import { sitePriceCents, type SitePriceRule } from '@/lib/catalog/sitePrice';
 import { auth } from '@/lib/firebase/client';
-import { formatCurrency, parseBrlToCents } from '@/lib/utils/format';
+import { parseBRL } from '@/lib/shared/parseBRL';
+import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
 
 type Action = 'preco' | 'visibilidade' | 'peso';
@@ -35,8 +36,8 @@ const parseNumber = (raw: string) => {
 /** O que o formulário pede, ou null se ainda não está completo. */
 function priceChangeFrom(mode: PriceMode, raw: string): PriceChange | null {
   if (mode === 'set') {
-    const cents = parseBrlToCents(raw);
-    return cents && cents > 0 ? { mode, cents } : null;
+    const reais = parseBRL(raw);
+    return reais > 0 ? { mode, cents: Math.round(reais * 100) } : null;
   }
   const n = parseNumber(raw);
   if (n === null || n === 0) return null;

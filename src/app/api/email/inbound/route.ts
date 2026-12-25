@@ -5,12 +5,12 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { Webhook } from 'svix';
 
-import { getResend } from '@/lib/email';
 import { emailFromHeader, nameFromHeader } from '@/lib/email/address';
 import { conversationIdFor } from '@/lib/email/conversationId';
 import { saveInboundAttachments } from '@/lib/email/inboundAttachments';
 import { conversationMessageDoc, saveInboundMessage } from '@/lib/email/repository.server';
 import { sanitizeInboundHtml } from '@/lib/email/sanitize';
+import { getResend } from '@/lib/email/send';
 import { senderAuthFrom } from '@/lib/email/senderAuth';
 import { stripQuotedHtml } from '@/lib/email/stripQuoted';
 import { readBodyText } from '@/lib/platform/body';

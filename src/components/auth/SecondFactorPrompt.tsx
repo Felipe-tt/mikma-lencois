@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { registerSecondFactorPrompt } from '@/lib/auth/secondFactor';
+import { onlyDigits } from '@/lib/shared/masks';
 
 interface Pending {
   factor: string;
@@ -50,7 +51,7 @@ export function SecondFactorPromptHost() {
     pending.resolve(result);
     setPending(null);
   };
-  const digits = value.replace(/\D/g, '').slice(0, 6);
+  const digits = onlyDigits(value).slice(0, 6);
 
   return createPortal(
     <div

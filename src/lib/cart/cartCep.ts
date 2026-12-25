@@ -1,3 +1,4 @@
+import { onlyDigits } from '@/lib/shared/masks';
 /**
  * CEP que a pessoa digitou para ver o frete (na página do produto ou no
  * carrinho), guardado só neste aparelho: o carrinho cota com ele e o
@@ -15,7 +16,7 @@ export function readTypedCep(): string {
 }
 
 export function saveTypedCep(cep: string) {
-  const d = cep.replace(/\D/g, '');
+  const d = onlyDigits(cep);
   if (d.length !== 8) return;
   try {
     localStorage.setItem(KEY, d);
