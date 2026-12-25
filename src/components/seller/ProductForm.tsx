@@ -44,11 +44,11 @@ import { useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useRef } from 'react';
 
 import { BrandLogo } from '@/components/BrandLogo';
+import { useAuth } from '@/components/providers/AuthContext';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert } from '@/components/ui/Icon';
 import { Stepper } from '@/components/ui/Stepper';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
 import { colorKey, formatColorName, matchColorName, sortBySimilarity } from '@/lib/colorNameMatch';
 import { hexToColorName, sampleDominantColor, TEXTILE_COLORS } from '@/lib/colorNames';

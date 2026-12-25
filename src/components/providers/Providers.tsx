@@ -4,10 +4,10 @@ import dynamic from 'next/dynamic';
 import { useState } from 'react';
 
 import { ChunkErrorReload } from '@/components/ChunkErrorReload';
-import { AuthProvider } from '@/lib/auth/AuthContext';
-import { AuthModalProvider, useAuthModal } from '@/lib/auth/AuthModalContext';
+import { AuthProvider } from '@/components/providers/AuthContext';
+import { AuthModalProvider, useAuthModal } from '@/components/providers/AuthModalContext';
+import { NavigationProvider } from '@/components/providers/NavigationContext';
 import { WishlistProvider } from '@/lib/hooks/useWishlist';
-import { NavigationProvider } from '@/lib/NavigationContext';
 
 // ssr: false garante que esses hosts nunca rodem no servidor.
 // createPortal / listeners de DOM dependem de document, não existe no

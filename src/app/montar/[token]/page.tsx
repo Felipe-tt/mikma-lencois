@@ -8,8 +8,8 @@ import { Avatar, ChatBox, LikeButton, OnlineStack, useTabBadge } from '@/compone
 import { ProductSheet } from '@/components/cart/ProductSheet';
 import { SwapNote } from '@/components/cart/SwapNote';
 import { FronhaChooser, fronhaOptionsFrom } from '@/components/product/FronhaChooser';
+import { useAuth } from '@/components/providers/AuthContext';
 import { Toast } from '@/components/ui/Toast';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { lineAvailable } from '@/lib/cartLine';
 import { loadCatalog } from '@/lib/catalog.client';
 import { db } from '@/lib/firebase/db';

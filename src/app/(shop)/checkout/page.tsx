@@ -25,6 +25,8 @@ import { CardFields, cardFieldsErrorMessage, type CardFieldsHandle } from '@/com
 import { PIXModal } from '@/components/checkout/PIXModal';
 import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
 import { WhatsAppInline } from '@/components/contact/WhatsApp';
+import { useAuth } from '@/components/providers/AuthContext';
+import { useAuthModal } from '@/components/providers/AuthModalContext';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
@@ -33,8 +35,6 @@ import { Select } from '@/components/ui/Select';
 import { CheckoutSkeleton } from '@/components/ui/Skeleton';
 import { toAddress, streetLine, cityLine } from '@/lib/address';
 import { trackBeginCheckout } from '@/lib/analytics';
-import { useAuth } from '@/lib/auth/AuthContext';
-import { useAuthModal } from '@/lib/auth/AuthModalContext';
 import { callApi } from '@/lib/callApi';
 import { readTypedCep } from '@/lib/cartCep';
 import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';

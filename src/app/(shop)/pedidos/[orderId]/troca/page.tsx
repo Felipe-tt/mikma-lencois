@@ -6,12 +6,12 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { ReturnPhotos } from '@/components/order/ReturnPhotos';
+import { useAuth } from '@/components/providers/AuthContext';
 import { BusinessHoursCard } from '@/components/storefront/BusinessHoursCard';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Thumb } from '@/components/ui/Thumb';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccess.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { db } from '@/lib/firebase/db';

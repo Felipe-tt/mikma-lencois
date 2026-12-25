@@ -15,6 +15,7 @@ import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { PecasDoPacote } from '@/components/painel/PecasDoPacote';
 import { RegisterReturnModal } from '@/components/painel/RegisterReturnModal';
 import { RiskCard } from '@/components/painel/RiskCard';
+import { useAuth } from '@/components/providers/AuthContext';
 import { TrackingTimeline } from '@/components/tracking/TrackingTimeline';
 import { UberDeliveryProof, UberRefunds } from '@/components/tracking/UberDeliveryProof';
 import { UberReturnCard, UberCostCard, UberRefundRequest } from '@/components/tracking/UberPanelCards';
@@ -42,7 +43,6 @@ import {
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
 import { toAddress, streetLine } from '@/lib/address';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
 import { carrierNameVendor, trackingUrl, isCorreios, isManualDispatch, isValidTrackingCodeFor } from '@/lib/carriers';
 import { db } from '@/lib/firebase/db';

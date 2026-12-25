@@ -6,12 +6,12 @@ import { useEffect, useRef, useState } from 'react';
 
 import { PasskeyManager } from '@/components/auth/PasskeyManager';
 import { CpfLockedHint } from '@/components/contact/CpfLockedHint';
+import { useAuth } from '@/components/providers/AuthContext';
 import { BackLink } from '@/components/ui/BackLink';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Select } from '@/components/ui/Select';
 import { PerfilSkeleton } from '@/components/ui/Skeleton';
 import { EMPTY_ADDRESS, toAddress, streetLine } from '@/lib/address';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { callApi } from '@/lib/callApi';
 import { downloadBlob } from '@/lib/download';

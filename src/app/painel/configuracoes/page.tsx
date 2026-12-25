@@ -27,8 +27,8 @@ import {
 import { GatewayFeesCard } from '@/components/painel/settings/GatewayFeesCard';
 import { HolidayHoursEditor } from '@/components/painel/settings/HolidayHoursEditor';
 import { TeamPanel } from '@/components/painel/settings/TeamPanel';
+import { useAuth } from '@/components/providers/AuthContext';
 import { Select } from '@/components/ui/Select';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { parseBusinessHours, serializeBusinessHours } from '@/lib/businessHours';
 import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';

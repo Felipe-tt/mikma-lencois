@@ -2,9 +2,9 @@
 import { collection, limit, onSnapshot, orderBy, query, doc } from 'firebase/firestore';
 import { useEffect, useState, useCallback } from 'react';
 
+import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconCheck } from '@/components/ui/Icon';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
 import { formatDateTime } from '@/lib/utils/format';

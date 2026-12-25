@@ -3,10 +3,10 @@ import { useRouter } from 'next/navigation';
 import { startTransition, useEffect, useRef, useState, ViewTransition } from 'react';
 
 import { ProductCard } from '@/components/product/ProductCard';
+import { useAuth } from '@/components/providers/AuthContext';
 import { BackLink } from '@/components/ui/BackLink';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Rolling } from '@/components/ui/Rolling';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { useWishlist } from '@/lib/hooks/useWishlist';
 import type { Product } from '@/types';

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
-import { useAuth } from '@/lib/auth/AuthContext';
+import { useAuth } from '@/components/providers/AuthContext';
 import { callApi } from '@/lib/callApi';
 import { loadFirestore } from '@/lib/firebase/lazyDb';
 import type { PublicReview } from '@/lib/reviews';

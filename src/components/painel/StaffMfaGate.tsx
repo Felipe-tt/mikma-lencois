@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 
 import { BrandLogo } from '@/components/BrandLogo';
 import { TotpSetup } from '@/components/painel/TotpSetup';
+import { useAuth } from '@/components/providers/AuthContext';
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -15,7 +16,6 @@ import {
   IconMobile,
   IconShield,
 } from '@/components/ui/Icon';
-import { useAuth } from '@/lib/auth/AuthContext';
 import {
   createPasskey,
   passkeyCancelled,

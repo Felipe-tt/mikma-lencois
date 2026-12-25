@@ -1,4 +1,3 @@
-import { ChristmasProvider } from '@/components/christmas/ChristmasContext';
 import { WhatsAppProvider, WhatsAppFloat } from '@/components/contact/WhatsApp';
 import { CookieBanner } from '@/components/layout/CookieBanner';
 import { Footer } from '@/components/layout/Footer';
@@ -6,6 +5,7 @@ import { Header } from '@/components/layout/Header';
 import { LoginCheckBanner } from '@/components/layout/LoginCheckBanner';
 import { MaintenanceGate } from '@/components/layout/MaintenanceGate';
 import { OfflineNotice } from '@/components/layout/OfflineNotice';
+import { ChristmasProvider } from '@/components/providers/ChristmasContext';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { PageTransition } from '@/components/ui/PageTransition';
 import { googleUrl } from '@/lib/googleProfile';

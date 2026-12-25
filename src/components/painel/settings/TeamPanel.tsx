@@ -2,8 +2,8 @@
 import React, { useEffect, useState } from 'react';
 
 import { Card, Info } from '@/components/painel/settings/fields';
+import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { useAuth } from '@/lib/auth/AuthContext';
 import { callApi } from '@/lib/callApi';
 
 /* ── Equipe (admin only) ──────────────────────────────────────────────────
