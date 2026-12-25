@@ -262,7 +262,7 @@ export function SizeGuideCalculator({ products, widths }: Props) {
           className="border-mist flex animate-fade-up scroll-mt-20 flex-col gap-5 border-t pt-8"
         >
           <div className="text-center">
-            <p className="mb-2 text-[11px] font-semibold tracking-[0.25em] text-faint uppercase">Recomendação</p>
+            <p className="mb-2 text-[13px] font-medium text-faint">Recomendação</p>
             <p className="font-display mb-2 text-3xl text-ink">{widths[result].label}</p>
             {confidenceMsg && (
               <p className="mx-auto max-w-[48ch] text-[13px] leading-relaxed text-mid">{confidenceMsg}</p>

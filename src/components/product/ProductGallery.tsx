@@ -276,7 +276,7 @@ export function ProductGallery({ images, name, tag, productId }: Props) {
             )}
 
             {tag && (
-              <span className="pointer-events-none absolute top-4 left-4 rounded-full bg-ink px-2.5 py-[5px] text-[10px] font-semibold tracking-[0.14em] text-paper uppercase">
+              <span className="pointer-events-none absolute top-4 left-4 rounded-full bg-ink px-2.5 py-1 text-[12px] leading-4 font-semibold text-paper">
                 {tag}
               </span>
             )}

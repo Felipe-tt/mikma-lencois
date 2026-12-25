@@ -49,7 +49,7 @@ export function PillowcaseChooser({ options, value, onChange, fronhaCount, defau
       <div className={`flex items-center gap-3 ${compact ? '' : 'border border-mist bg-paper rounded-2xl p-3'}`}>
         <PillowcaseSwatch option={chosen} fallback={defaultImage} size={thumb} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[10.5px] font-semibold tracking-[0.14em] text-faint uppercase">
+          <p className="truncate text-[12.5px] font-medium text-faint">
             {one ? 'Fronha do jogo' : `${fronhaCount} fronhas do jogo`}
           </p>
           <p className={`${compact ? 'text-[12.5px]' : 'text-[14px]'} truncate text-ink`}>

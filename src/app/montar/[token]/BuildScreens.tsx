@@ -34,9 +34,7 @@ export function BuildHeader({
           <>
             <span className="h-6 w-px shrink-0 bg-mist" aria-hidden="true" />
             <div className="min-w-0 flex-1 leading-tight">
-              <p className="text-[10px] font-bold tracking-[0.18em] whitespace-nowrap text-faint uppercase">
-                Montando junto
-              </p>
+              <p className="text-[12px] font-medium whitespace-nowrap text-faint">Montando junto</p>
               <h1 className="font-display truncate text-[17px] text-ink">
                 {owner ? `Carrinho de ${owner}` : 'Carrinho compartilhado'}
               </h1>

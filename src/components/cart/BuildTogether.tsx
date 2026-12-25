@@ -229,7 +229,7 @@ export function BuildTogether({
         </button>
       ) : (
         <div className="border border-mist mt-2 animate-fade-in rounded-2xl bg-warm/30 p-5 text-left">
-          <h2 className="font-sans text-xs font-bold tracking-[0.2em] text-faint uppercase">Montar junto</h2>
+          <h2 className="font-sans text-[15px] font-semibold text-ink">Montar junto</h2>
           <p className="mt-2 text-[13px] leading-relaxed text-mid">
             Gere um link e mande pra quem vai escolher com você: a pessoa vê este carrinho e pode adicionar, tirar,
             trocar fronhas e mandar recados em tempo real. Só você finaliza a compra.

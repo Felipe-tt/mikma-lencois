@@ -50,7 +50,7 @@ function FooterColumn({
 }) {
   return (
     <div>
-      <p className="mb-5 text-[10.5px] font-bold tracking-[0.18em] text-paper/55 uppercase">{title}</p>
+      <p className="mb-4 text-[14px] leading-5 font-semibold text-paper/90">{title}</p>
       <ul className="-my-3 flex flex-col">
         {links.map(({ href, label }) => (
           <li key={href}>
@@ -311,11 +311,7 @@ export function Footer({
             {address && <p>{address}</p>}
           </div>
           <div className="flex items-center gap-4">
-            {storeCity && (
-              <span className="text-[10px] tracking-[0.16em] text-paper/55 uppercase">
-                {storeCity.toUpperCase().replace(', ', '\u00a0·\u00a0')}
-              </span>
-            )}
+            {storeCity && <span className="text-[12px] text-paper/60">{storeCity.replace(', ', '\u00a0·\u00a0')}</span>}
           </div>
         </div>
       </div>

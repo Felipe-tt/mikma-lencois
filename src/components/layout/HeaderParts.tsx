@@ -49,7 +49,7 @@ export function HeaderTopbar({
         // (e o axe) a deixavam solta na página.
         <aside
           aria-label="Aviso da loja"
-          className="theme-locked truncate bg-ink px-4 py-2 text-center text-[10px] font-medium tracking-[0.22em] text-paper/55 uppercase"
+          className="theme-locked truncate bg-ink px-4 py-2 text-center text-[12px] leading-4 text-paper/70"
         >
           <span className={`text-paper/80 ${topbarText ? 'max-sm:hidden' : ''}`}>
             {now === null ? 'Natal Mikma' : christmasCountdownText(now)}
@@ -65,7 +65,7 @@ export function HeaderTopbar({
         topbarText && (
           <aside
             aria-label="Aviso da loja"
-            className="theme-locked bg-ink py-2 text-center text-[10px] font-medium tracking-[0.22em] text-paper/55 uppercase"
+            className="theme-locked bg-ink py-2 text-center text-[12px] leading-4 text-paper/70"
           >
             {topbarText}
           </aside>
@@ -239,7 +239,7 @@ export function HeaderDrawer({
           {/* Atalho direto para cada categoria (antes eram dois toques:
               Produtos e depois o filtro). */}
           <div className="animate-drawer-item px-5 pt-5" style={{ animationDelay: `${70 + NAV_LINKS.length * 40}ms` }}>
-            <p className="mb-2.5 text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Categorias</p>
+            <p className="mb-2.5 text-[13px] font-semibold text-faint">Categorias</p>
             {/* A categoria aberta agora fica marcada (antes as três eram
                 iguais, e quem estava em Fronhas não via onde estava). O
                 menu só monta no navegador, depois do toque: ler a URL aqui
@@ -268,7 +268,7 @@ export function HeaderDrawer({
           >
             {authLoading ? null : user ? (
               <>
-                <p className="mb-2 text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Sua conta</p>
+                <p className="mb-2 text-[13px] font-semibold text-faint">Sua conta</p>
                 <NavLink href="/conta" className="py-2 text-[15px] text-ink transition-colors hover:text-clay">
                   Minha conta
                 </NavLink>
@@ -335,7 +335,7 @@ export function HeaderDrawer({
           </a>
         )}
         <div className="border-mist flex items-center justify-between border-t px-5 py-4">
-          <p className="text-[10px] tracking-[0.18em] text-faint uppercase">Blumenau · SC · Brasil</p>
+          <p className="text-[12px] text-faint">Blumenau · SC · Brasil</p>
           <ThemeToggle />
         </div>
       </div>

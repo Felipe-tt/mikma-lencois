@@ -110,7 +110,7 @@ export function useThreadState(conversation: Conversation) {
       <div style="max-width:560px;margin:0 auto;">
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;">
           <span style="font-family:Georgia,serif;font-size:18px;color:#1E1208;">Mikma Lençóis</span>
-          <span style="font-size:10px;color:#9C8B7C;letter-spacing:.1em;text-transform:uppercase;">Blumenau, SC</span>
+          <span style="font-size:12px;color:#78604E;">Blumenau, SC</span>
         </div>
         <div style="background:#fff;padding:28px 28px 20px;border-top:3px solid #C4714A;">
           <div style="font-size:14px;color:#2C1F14;">${bodyHtml}</div>

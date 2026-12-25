@@ -98,7 +98,7 @@ export default async function HomePage() {
             />
 
             <div className="container-shop flex min-h-[calc(86svh-56px)] flex-col justify-end pt-32 pb-10 sm:min-h-[min(calc(92vh-60px),880px)] sm:pb-16">
-              <p className="mb-5 text-[11px] font-medium tracking-[0.24em] text-paper/75 uppercase sm:mb-7">
+              <p className="mb-5 text-[14px] font-medium text-paper/85 sm:mb-7 sm:text-[15px]">
                 {city}, SC · Fábrica própria
               </p>
 
@@ -262,7 +262,7 @@ export default async function HomePage() {
         {xmas && <SnowDrift />}
         {/* Centralizado: alinhado à esquerda sobrava metade da faixa vazia. */}
         <div className="container-shop py-14 text-center sm:py-20">
-          <p className="mb-6 text-[11px] font-semibold tracking-[0.24em] text-faint uppercase">
+          <p className="mb-6 text-[14px] font-medium text-faint">
             {s.foundedYear ? `${city} · Desde ${s.foundedYear}` : `${city} · Fábrica própria`}
           </p>
           <h2 className="font-display mx-auto mb-8 max-w-2xl text-[clamp(2.4rem,5.5vw,4.5rem)] leading-[1.04] font-normal tracking-[-0.02em] text-ink sm:mb-10">

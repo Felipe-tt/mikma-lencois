@@ -74,7 +74,7 @@ function Spec({ piece }: { piece: PackagePiece }) {
   const name = piece.kind === 'lencol' ? '1 lençol' : `${piece.qty ? `${piece.qty} ` : ''}${piece.label}`;
   return (
     <div className="py-2.5 first:pt-0 last:pb-0">
-      <dt className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.09em] text-faint uppercase">
+      <dt className="flex items-center gap-1.5 text-[13px] font-medium text-mid">
         <Swatch kind={piece.kind} />
         {name}
       </dt>

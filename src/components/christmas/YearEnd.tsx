@@ -91,7 +91,7 @@ export function YearEnd({
               dateTime={notice.back.date}
               className="border bg-paper flex w-[72px] shrink-0 flex-col overflow-hidden rounded-lg border-ink/15 text-center shadow-[0_1px_0_rgba(0,0,0,0.04)]"
             >
-              <span className="bg-clay py-1 text-[10px] font-semibold tracking-[0.14em] text-paper uppercase">
+              <span className="bg-clay py-0.5 text-[12px] leading-5 font-semibold text-paper capitalize">
                 {notice.back.month.slice(0, 3)}
               </span>
               <span className="font-display tabular-nums pt-1.5 text-[2rem] leading-none text-ink">
