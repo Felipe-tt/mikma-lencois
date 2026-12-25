@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
 import { PanelErrorState } from '@/components/panel/PanelErrorState';
-import { IconBox, IconSearch } from '@/components/ui/Icon';
+import { IconArrowRight, IconBox, IconSearch } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
@@ -83,6 +83,7 @@ export default function StockHistoryPage() {
     return rows;
   }, [movements]);
 
+  const filtered = search !== '' || typeFilter !== 'todos';
   const totals = useMemo(() => {
     const out = movements.filter(m => m.type === 'out').reduce((s, m) => s + m.quantity, 0);
     const inn = movements.filter(m => m.type === 'in').reduce((s, m) => s + m.quantity, 0);
@@ -109,28 +110,32 @@ export default function StockHistoryPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <div className="mb-6 flex items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-normal text-ink">Histórico de estoque</h1>
-          <p className="mt-1 text-[15px] text-faint sm:text-[13px]">
-            Todas as movimentações registradas, dos itens mais recentes.
-          </p>
-        </div>
+      {/* Voltar em cima do título: ao lado, espremia o título e o texto em
+          quatro linhas no celular. */}
+      <div className="mb-6">
         <Link
           href="/painel/estoque"
-          className="border border-mist shrink-0 rounded-xl px-4 py-2.5 text-[15px] font-bold text-mid transition-colors hover:bg-warm sm:text-[13px]"
+          className="-ml-2 mb-1 inline-flex min-h-12 items-center gap-2 px-2 text-[15px] font-semibold text-mid transition-colors hover:text-ink sm:min-h-10 sm:text-[13px]"
         >
-          Voltar ao estoque
+          <IconArrowRight size={15} className="rotate-180" /> Voltar ao estoque
         </Link>
+        <h1 className="font-display text-2xl font-normal text-ink">Histórico de estoque</h1>
+        <p className="mt-1 text-[15px] text-mid sm:text-[13px]">
+          Tudo o que entrou e saiu do estoque, do mais novo para o mais antigo.
+        </p>
       </div>
 
       <div className="mb-5 grid grid-cols-2 gap-3">
         <div className="bg-paper border border-mist rounded-xl px-3 py-3 text-center">
-          <p className="mb-1 text-[13px] font-bold text-faint sm:text-[12px]">Saídas (no filtro atual)</p>
-          <p className="text-2xl font-bold text-red-600">{totals.out}</p>
+          <p className="mb-1 text-[15px] font-semibold text-mid sm:text-[13px]">
+            {filtered ? 'Saíram (nesta busca)' : 'Peças que saíram'}
+          </p>
+          <p className="text-2xl font-bold text-ink">{totals.out}</p>
         </div>
         <div className="bg-paper border border-mist rounded-xl px-3 py-3 text-center">
-          <p className="mb-1 text-[13px] font-bold text-faint sm:text-[12px]">Entradas (no filtro atual)</p>
+          <p className="mb-1 text-[15px] font-semibold text-mid sm:text-[13px]">
+            {filtered ? 'Entraram (nesta busca)' : 'Peças que entraram'}
+          </p>
           <p className="text-2xl font-bold text-emerald-700">{totals.inn}</p>
         </div>
       </div>
@@ -145,10 +150,10 @@ export default function StockHistoryPage() {
           <input
             type="search"
             aria-label="Buscar no histórico"
-            placeholder="Buscar por produto, motivo ou quem registrou..."
+            placeholder="Buscar peça, motivo ou pessoa"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="border border-mist bg-paper w-full rounded-xl py-2.5 pr-3 pl-9 text-[15px] focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-sm"
+            className="border border-mist bg-paper min-h-12 w-full rounded-xl py-2.5 pr-3 pl-9 text-[15px] sm:min-h-0 focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-sm"
           />
         </div>
         <Select
@@ -160,14 +165,35 @@ export default function StockHistoryPage() {
             { value: 'out', label: 'Só saídas' },
             { value: 'in', label: 'Só entradas' },
           ]}
-          triggerClassName="border border-mist bg-paper px-3 py-2.5 text-[15px] sm:text-sm focus:outline-none rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-ink/20 transition-colors min-w-[160px]"
+          triggerClassName="border border-mist bg-paper px-3 py-2.5 text-[15px] sm:text-sm focus:outline-none rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-ink/20 transition-colors min-h-12 sm:min-h-0 min-w-[132px] sm:min-w-[160px]"
         />
       </div>
 
       {displayRows.length === 0 ? (
         <div className="border border-mist bg-paper rounded-xl py-16 text-center">
           <IconBox size={40} className="mx-auto mb-3 text-mist" />
-          <p className="text-[15px] text-faint sm:text-sm">Nenhuma movimentação encontrada.</p>
+          {filtered ? (
+            <>
+              <p className="text-[15px] text-ink sm:text-sm">Nada encontrado com essa busca.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setTypeFilter('todos');
+                }}
+                className="mt-3 inline-flex min-h-12 items-center rounded-xl border border-mist px-5 text-[15px] font-semibold text-ink transition-colors hover:bg-warm sm:min-h-10 sm:text-sm"
+              >
+                Mostrar tudo
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-[15px] text-ink sm:text-sm">Nada registrado ainda.</p>
+              <p className="mx-auto mt-1 max-w-xs px-4 text-[15px] text-mid sm:text-[13px]">
+                Quando uma peça for vendida ou chegar mercadoria nova, aparece aqui.
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <div className="border border-mist bg-paper divide-y divide-mist rounded-xl">
@@ -178,7 +204,7 @@ export default function StockHistoryPage() {
                   <p className="truncate text-[15px] font-semibold text-ink sm:text-[13px]">
                     {row.m.productName} <span className="font-normal text-faint">· {row.m.variantLabel}</span>
                   </p>
-                  <p className="truncate text-[13px] text-faint sm:text-[12px]">
+                  <p className="truncate text-[14px] text-mid sm:text-[12px]">
                     {row.m.source && (
                       <span
                         className={`mr-1.5 inline-block rounded-full px-1.5 py-px text-[13px] font-semibold sm:text-[12px] ${row.m.source === 'online_sale' ? 'bg-clay-l/10 text-clay-d' : 'bg-warm text-mid'}`}
@@ -197,7 +223,7 @@ export default function StockHistoryPage() {
                     {row.m.type === 'out' ? '−' : row.m.type === 'adjust' ? '±' : '+'}
                     {row.m.quantity}
                   </p>
-                  <p className="text-[13px] text-faint sm:text-[12px]">
+                  <p className="text-[14px] text-faint sm:text-[12px]">
                     {new Date(row.m.date).toLocaleString('pt-BR', { timeZone: TIME_ZONE })}
                   </p>
                 </div>
@@ -206,7 +232,7 @@ export default function StockHistoryPage() {
               <div key={i} className="rounded-xl bg-emerald-50/40 px-4 py-2.5">
                 <div className="mb-1.5 flex items-center justify-between gap-3">
                   <p className="text-[15px] font-bold text-emerald-800 sm:text-[12px]">
-                    🧾 Venda com {row.lines.length} {row.lines.length === 1 ? 'item' : 'itens'}
+                    Venda com {row.lines.length} {row.lines.length === 1 ? 'item' : 'itens'}
                     {row.lines[0].by ? `, ${row.lines[0].by}` : ''}
                   </p>
                   <p className="shrink-0 text-[13px] text-faint sm:text-[12px]">
