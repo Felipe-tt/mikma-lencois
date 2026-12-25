@@ -1,11 +1,11 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 
 import { BrandLogo } from '@/components/BrandLogo';
 import { LinhaDeLuzes } from '@/components/christmas/NatalDecor';
 import { useWhatsApp, WhatsAppIcon } from '@/components/contact/WhatsApp';
-import { SearchSuggestions } from '@/components/layout/SearchSuggestions';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { NavLink } from '@/components/ui/NavLink';
@@ -20,6 +20,12 @@ import { useOverlay } from '@/lib/hooks/useOverlay';
 import { CATEGORIES } from '@/lib/productOptions';
 import { formatCurrency } from '@/lib/utils/format';
 import { whatsappWithText } from '@/lib/whatsapp';
+
+// Só baixa quando a busca abre (antes vinha em toda página da loja).
+const SearchSuggestions = dynamic(
+  () => import('@/components/layout/SearchSuggestions').then(m => m.SearchSuggestions),
+  { ssr: false },
+);
 
 interface Props {
   topbarText?: string;

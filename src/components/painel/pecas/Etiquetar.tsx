@@ -6,7 +6,6 @@ import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { useInventoryItems } from '@/components/painel/useInventoryItems';
 import { IconCheck, IconPrint, IconSearch } from '@/components/ui/Icon';
 import { callApi } from '@/lib/callApi';
-import { desenharEtiqueta } from '@/lib/etiquetaPeca';
 import { bluetoothDisponivel, impressoraConectada, imprimirEtiquetas } from '@/lib/niimbot';
 import { codigoLegivel, type Peca } from '@/lib/pecas';
 import { plural } from '@/lib/plural';
@@ -280,9 +279,17 @@ function Impressao({ pecas, titulo, onVoltar }: { pecas: Peca[]; titulo: string;
   const [verTom, setVerTom] = useState(false);
   const canvases = useRef<HTMLCanvasElement[]>([]);
 
+  // O desenho (e o gerador de QR) só baixa quando há etiquetas para mostrar.
   useEffect(() => {
-    canvases.current = pecas.map(p => desenharEtiqueta(document.createElement('canvas'), p));
-    setImagens(canvases.current.map(c => c.toDataURL('image/png')));
+    let vivo = true;
+    void import('@/lib/etiquetaPeca').then(({ desenharEtiqueta }) => {
+      if (!vivo) return;
+      canvases.current = pecas.map(p => desenharEtiqueta(document.createElement('canvas'), p));
+      setImagens(canvases.current.map(c => c.toDataURL('image/png')));
+    });
+    return () => {
+      vivo = false;
+    };
   }, [pecas]);
 
   function escolherTom(v: number) {
