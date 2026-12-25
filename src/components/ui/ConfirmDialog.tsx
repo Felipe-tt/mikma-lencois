@@ -216,8 +216,11 @@ export function ConfirmDialogHost() {
           )}
         </div>
 
-        {/* Actions */}
-        <div className={`flex items-center justify-end gap-2.5 px-6 py-5 ${painel ? 'flex-wrap' : ''}`}>
+        {/* Actions. No celular do painel, um botão embaixo do outro na largura
+            toda (o principal em cima); antes quebravam tortos à direita. */}
+        <div
+          className={`flex gap-2.5 px-6 py-5 ${painel ? 'flex-col-reverse sm:flex-row sm:items-center sm:justify-end' : 'items-center justify-end'}`}
+        >
           {!alertOnly && (
             <button
               type="button"
