@@ -42,7 +42,7 @@ const sizeChipLabel = (s: string) => (s === 'unico' ? 'Fronha' : SIZE_LABEL[s] ?
 const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 const chip = (on: boolean) =>
-  `border min-h-11 rounded-full px-3.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors ${on ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm'}`;
+  `border min-h-11 rounded-full px-3.5 text-[15px] sm:text-[12.5px] font-semibold whitespace-nowrap transition-colors ${on ? 'border-ink bg-ink text-paper' : 'border-mist text-mid hover:bg-warm'}`;
 
 export default function PainelProdutosPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -246,7 +246,7 @@ export default function PainelProdutosPage() {
     <div className="mx-auto max-w-6xl">
       <div className="mb-6">
         <h1 className="font-display sr-only text-2xl font-normal text-ink lg:not-sr-only">Produtos</h1>
-        <p className="mt-1 text-[14px] text-mid">Todos os seus produtos. Os que estão <strong className="font-semibold text-ink">na loja</strong> aparecem no site; toque em Editar para mudar foto, preço ou nome.</p>
+        <p className="mt-1 text-[15px] text-mid sm:text-[14px]">Todos os seus produtos. Os que estão <strong className="font-semibold text-ink">na loja</strong> aparecem no site; toque em Editar para mudar foto, preço ou nome.</p>
       </div>
 
       {draftName !== null && (
@@ -254,24 +254,24 @@ export default function PainelProdutosPage() {
           href="/painel/produtos/novo?continuar=1"
           className="border mb-4 flex items-center justify-between gap-3 rounded-xl border-clay/30 bg-clay/5 px-4 py-3 transition-colors hover:bg-clay/10"
         >
-          <span className="min-w-0 text-[13px] text-ink">
+          <span className="min-w-0 text-[15px] text-ink sm:text-[13px]">
             Você tem um cadastro pela metade{draftName ? <>: <strong className="font-semibold">{draftName}</strong></> : ''}
           </span>
-          <span className="shrink-0 text-[13px] font-semibold text-clay">Continuar</span>
+          <span className="shrink-0 text-[15px] font-semibold text-clay sm:text-[13px]">Continuar</span>
         </Link>
       )}
 
       {errorMsg && (
-        <div role="alert" className="border mb-4 flex items-center gap-2 rounded-lg border-red-200 bg-red-50 py-1 pr-1 pl-4 text-[12px] font-semibold text-red-700 motion-safe:animate-fade-down">
+        <div role="alert" className="border mb-4 flex items-center gap-2 rounded-lg border-red-200 bg-red-50 py-1 pr-1 pl-4 text-[15px] font-semibold text-red-700 motion-safe:animate-fade-down sm:text-[12px]">
           <IconAlert size={12} className="shrink-0" /> <span className="min-w-0 flex-1 py-2">{errorMsg}</span>
           <button type="button" onClick={() => setErrorMsg('')} className="min-h-11 shrink-0 rounded-lg px-3 font-medium text-red-700 opacity-80 hover:bg-black/5 hover:opacity-100">Fechar</button>
         </div>
       )}
 
       {notice && (
-        <div role="status" className="border mb-4 flex items-center justify-between gap-3 rounded-lg border-emerald-200 bg-emerald-50 py-1 pr-1 pl-4 text-[12.5px] font-semibold text-emerald-800 motion-safe:animate-fade-down">
+        <div role="status" className="border mb-4 flex items-center justify-between gap-3 rounded-lg border-emerald-200 bg-emerald-50 py-1 pr-1 pl-4 text-[15px] font-semibold text-emerald-800 motion-safe:animate-fade-down sm:text-[12.5px]">
           {notice}
-          <button type="button" onClick={() => setNotice('')} className="min-h-11 shrink-0 rounded-lg px-3 text-[12px] font-medium text-emerald-800/70 hover:bg-black/5 hover:text-emerald-900">Fechar</button>
+          <button type="button" onClick={() => setNotice('')} className="min-h-11 shrink-0 rounded-lg px-3 text-[15px] font-medium text-emerald-800/70 hover:bg-black/5 hover:text-emerald-900 sm:text-[12px]">Fechar</button>
         </div>
       )}
 
@@ -288,20 +288,20 @@ export default function PainelProdutosPage() {
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            className="border border-mist bg-paper peer w-full rounded-xl py-2.5 pr-3 pl-9 text-sm focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none"
+            className="border border-mist bg-paper peer w-full rounded-xl py-2.5 pr-3 pl-9 text-[15px] focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-sm"
           />
           <DicaAtalho />
         </div>
         <div className="grid grid-cols-[1fr_auto] gap-3 sm:flex">
           <Link
             href="/painel/produtos/novo"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-5 py-2.5 text-[14px] font-semibold tracking-normal whitespace-nowrap text-paper normal-case transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97]"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-5 py-2.5 text-[15px] font-semibold tracking-normal whitespace-nowrap text-paper normal-case transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] sm:text-[14px]"
           >
             + Novo produto
           </Link>
           <Link
             href="/painel/produtos/importar-csv"
-            className="border border-mist inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-[14px] font-semibold tracking-normal whitespace-nowrap text-ink normal-case transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97]"
+            className="border border-mist inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2.5 text-[15px] font-semibold tracking-normal whitespace-nowrap text-ink normal-case transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] sm:text-[14px]"
           >
             Importar planilha
           </Link>
@@ -325,7 +325,7 @@ export default function PainelProdutosPage() {
           </div>
         )}
         {filtered.length > 0 && (
-          <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[12.5px] font-semibold text-mid">
+          <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-[15px] font-semibold text-mid sm:text-[12.5px]">
             <Checkbox checked={allFilteredSelected} onChange={toggleAllFiltered} />
             {allFilteredSelected ? 'Desmarcar' : 'Selecionar'} {hasFilter ? 'os filtrados' : 'todos'} ({filtered.length})
           </label>
@@ -337,16 +337,16 @@ export default function PainelProdutosPage() {
         // "Você ainda não cadastrou nenhum produto" ao filtrar uma categoria vazia.
         <div className="border border-mist bg-paper rounded-xl px-4 py-14 text-center">
           {products.length > 0 ? <IconSearch size={36} className="mx-auto mb-3 text-mist" /> : <IconProducts size={36} className="mx-auto mb-3 text-mist" />}
-          <p className="text-sm text-faint">
+          <p className="text-[15px] text-faint sm:text-sm">
             {products.length === 0 ? 'Você ainda não cadastrou nenhum produto.'
               : term ? 'Nenhum produto com esse nome nestes filtros.' : 'Nenhum produto nestes filtros.'}
           </p>
           {products.length === 0 ? (
-            <Link href="/painel/produtos/novo" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-ink px-5 text-[14px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97]">
+            <Link href="/painel/produtos/novo" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-ink px-5 text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] sm:text-[14px]">
               Cadastrar o primeiro produto
             </Link>
           ) : (
-            <button type="button" onClick={clearFilters} className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-xl px-5 text-[13px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97]">
+            <button type="button" onClick={clearFilters} className="border border-mist mt-4 inline-flex min-h-11 items-center rounded-xl px-5 text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.97] sm:text-[13px]">
               Limpar busca e filtros
             </button>
           )}
@@ -356,12 +356,12 @@ export default function PainelProdutosPage() {
           {/* Header */}
           <div className="border-mist hidden grid-cols-[20px_44px_minmax(0,1fr)_96px_88px_88px_auto] gap-4 border-b bg-warm px-4 py-3 lg:grid">
             <span aria-hidden="true" />
-            <span className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase"></span>
-            <span className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Produto</span>
-            <span className="text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Categoria</span>
-            <span className="text-right text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Preço</span>
-            <span className="text-center text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Visível</span>
-            <span className="text-right text-[10px] font-bold tracking-[0.18em] text-faint uppercase">Ações</span>
+            <span className="text-[13px] font-bold text-faint sm:text-[12px]"></span>
+            <span className="text-[13px] font-bold text-faint sm:text-[12px]">Produto</span>
+            <span className="text-[13px] font-bold text-faint sm:text-[12px]">Categoria</span>
+            <span className="text-right text-[13px] font-bold text-faint sm:text-[12px]">Preço</span>
+            <span className="text-center text-[13px] font-bold text-faint sm:text-[12px]">Visível</span>
+            <span className="text-right text-[13px] font-bold text-faint sm:text-[12px]">Ações</span>
           </div>
           {filtered.map((p, idx) => {
             const isBusy = busy?.id === p.id;
@@ -380,7 +380,7 @@ export default function PainelProdutosPage() {
                     <Image src={p.images[0]} alt="" fill className="object-cover" sizes="40px" />
                   ) : (
                     <div className="flex h-full items-center justify-center">
-                      <span className="font-display text-sm text-faint">M</span>
+                      <span className="font-display text-[15px] text-faint sm:text-sm">M</span>
                     </div>
                   )}
                 </div>
@@ -388,23 +388,23 @@ export default function PainelProdutosPage() {
                 {/* Name */}
                 <div className="min-w-0">
                   <p className="line-clamp-2 text-[15px] leading-snug font-medium text-ink lg:line-clamp-1 lg:text-sm">{p.name}</p>
-                  <p className="text-[13px] text-faint lg:hidden">{p.category} · <span className="font-semibold text-ink">{formatCurrency(p.price)}</span></p>
+                  <p className="text-[15px] text-faint sm:text-[13px] lg:hidden">{p.category} · <span className="font-semibold text-ink">{formatCurrency(p.price)}</span></p>
                   {stock && (
                     !(p.id in stock)
                       // Produto sem nenhuma linha no estoque (o salvar caiu no
                       // meio): abrir e salvar de novo cria as linhas que faltam.
-                      ? <Link href={`/painel/produtos/${p.id}`} title="Abra e salve o produto de novo para criar o estoque" className="text-[12.5px] font-semibold text-amber-800 underline-offset-2 hover:underline dark:text-amber-200">Sem estoque cadastrado</Link>
+                      ? <Link href={`/painel/produtos/${p.id}`} title="Abra e salve o produto de novo para criar o estoque" className="text-[15px] font-semibold text-amber-800 underline-offset-2 hover:underline sm:text-[12.5px] dark:text-amber-200">Sem estoque cadastrado</Link>
                       : stock[p.id] > 0
-                        ? <p className="text-[12.5px] text-mid"><span className="tabular-nums font-semibold text-ink">{stock[p.id]}</span> em estoque</p>
-                        : <p className="text-[12.5px] font-semibold text-red-700 dark:text-red-400">Esgotado</p>
+                        ? <p className="text-[15px] text-mid sm:text-[12.5px]"><span className="tabular-nums font-semibold text-ink">{stock[p.id]}</span> em estoque</p>
+                        : <p className="text-[15px] font-semibold text-red-700 sm:text-[12.5px] dark:text-red-400">Esgotado</p>
                   )}
                 </div>
 
                 {/* Category, desktop */}
-                <span className="hidden truncate text-[12px] text-mid lg:block">{p.category}</span>
+                <span className="hidden truncate text-[13px] text-mid sm:text-[12px] lg:block">{p.category}</span>
 
                 {/* Price, desktop */}
-                <span className="font-display hidden text-right text-sm text-ink lg:block">{formatCurrency(p.price)}</span>
+                <span className="font-display hidden text-right text-[15px] text-ink sm:text-sm lg:block">{formatCurrency(p.price)}</span>
 
                 {/* Status */}
                 <div className="hidden justify-center lg:flex">
@@ -412,7 +412,7 @@ export default function PainelProdutosPage() {
                     onClick={() => toggleActive(p.id, p.active)}
                     disabled={isBusy}
                     aria-label={`${p.active ? 'Visível' : 'Oculto'}: ${p.name}, ${p.active ? 'toque para esconder da loja' : 'toque para mostrar na loja'}`}
-                    className={`border min-h-7 px-2.5 py-1 text-[10px] font-bold tracking-[0.1em] uppercase transition-colors disabled:cursor-wait disabled:opacity-50 ${ p.active ? 'border-clay-l text-clay hover:bg-clay hover:text-paper' : 'border-mist text-faint hover:bg-warm' } rounded-full`}
+                    className={`border min-h-7 px-2.5 py-1 text-[13px] font-bold transition-colors disabled:cursor-wait disabled:opacity-50 sm:text-[12px] ${ p.active ? 'border-clay-l text-clay hover:bg-clay hover:text-paper' : 'border-mist text-faint hover:bg-warm' } rounded-full`}
                   >
                     {isBusy && busy?.action === 'visivel' ? '…' : p.active ? 'Visível' : 'Oculto'}
                   </button>
@@ -420,7 +420,7 @@ export default function PainelProdutosPage() {
 
                 {/* Actions: no celular vão numa segunda linha, senão espremiam
                     o nome do produto até "Len…". */}
-                <div className="col-span-3 flex items-center justify-between gap-2 pl-8 lg:col-span-1 lg:justify-end lg:pl-0">
+                <div className="col-span-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 sm:pl-8 lg:col-span-1 lg:justify-end lg:pl-0">
                   {/* Chave, e não etiqueta: antes "Aparece no site" parecia só
                       um aviso e um toque sem querer escondia o produto. */}
                   <label className={`flex min-h-11 items-center gap-2.5 select-none lg:hidden ${isBusy ? 'opacity-50' : 'cursor-pointer'}`}>
@@ -435,7 +435,7 @@ export default function PainelProdutosPage() {
                     >
                       <span className={`bg-white absolute top-0.5 left-0.5 h-5 w-5 rounded-full shadow-sm transition-transform duration-150 dark:bg-warm ${p.active ? 'translate-x-4' : 'translate-x-0'}`} />
                     </button>
-                    <span className={`text-[14px] font-semibold ${p.active ? 'text-ink' : 'text-faint'}`}>{p.active ? 'Na loja' : 'Escondido'}</span>
+                    <span className={`text-[15px] font-semibold whitespace-nowrap sm:text-[14px] ${p.active ? 'text-ink' : 'text-faint'}`}>{p.active ? 'Na loja' : 'Escondido'}</span>
                   </label>
 
                   <div className="flex items-center gap-1">
@@ -443,7 +443,7 @@ export default function PainelProdutosPage() {
                       href={`/painel/produtos/${p.id}`}
                       onClick={rememberPlace}
                       // Com borda no celular: era só texto e não parecia botão.
-                      className="border inline-flex min-h-11 items-center rounded-xl border-clay-l/50 px-4 text-[14px] font-semibold text-clay-d transition-colors hover:bg-warm active:bg-warm lg:min-h-9 lg:border-transparent lg:px-3 lg:text-[12.5px] dark:text-clay"
+                      className="border inline-flex min-h-11 items-center rounded-xl border-clay-l/50 px-4 text-[15px] font-semibold text-clay-d transition-colors hover:bg-warm active:bg-warm lg:min-h-9 lg:border-transparent lg:px-3 lg:text-[13px] dark:text-clay"
                     >
                       Editar
                     </Link>
@@ -451,7 +451,7 @@ export default function PainelProdutosPage() {
                       onClick={() => deleteProduct(p.id, p.name)}
                       disabled={isBusy}
                       aria-label={`Apagar ${p.name}`}
-                      className="inline-flex min-h-11 items-center rounded-xl px-3 text-[14px] font-semibold text-faint transition-colors hover:bg-red-50 hover:text-red-700 active:bg-red-50 disabled:opacity-50 lg:min-h-9 lg:text-[12.5px]"
+                      className="inline-flex min-h-11 items-center rounded-xl px-3 text-[15px] font-semibold text-faint transition-colors hover:bg-red-50 hover:text-red-700 active:bg-red-50 disabled:opacity-50 lg:min-h-9 lg:text-[13px]"
                     >
                       {isBusy && busy?.action === 'apagar' ? 'Apagando…' : 'Apagar'}
                     </button>
@@ -463,7 +463,7 @@ export default function PainelProdutosPage() {
         </div>
       )}
 
-      <p className={`mt-3 text-[11px] text-faint ${selected.size ? 'mb-24' : ''}`}>{filtered.length} produto{filtered.length !== 1 ? 's' : ''}</p>
+      <p className={`mt-3 text-[13px] text-faint sm:text-[12px] ${selected.size ? 'mb-24' : ''}`}>{filtered.length} produto{filtered.length !== 1 ? 's' : ''}</p>
 
       {/* Barra das alterações em massa, enquanto houver produto marcado. */}
       {selected.size > 0 && (
@@ -471,12 +471,12 @@ export default function PainelProdutosPage() {
         // por cima da lista); sem movimento para quem pediu menos animação.
         <div className="above-panel-tabbar border-mist fixed right-0 left-0 z-40 border-t bg-paper/95 shadow-modal backdrop-blur-sm motion-safe:animate-slide-up motion-safe:[animation-duration:220ms] lg:left-64 lg:pb-[env(safe-area-inset-bottom)]">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
-            <p aria-live="polite" className="tabular-nums text-[13px] font-semibold whitespace-nowrap text-ink">{selected.size} selecionado{selected.size === 1 ? '' : 's'}</p>
+            <p aria-live="polite" className="tabular-nums text-[15px] font-semibold whitespace-nowrap text-ink sm:text-[13px]">{selected.size} selecionado{selected.size === 1 ? '' : 's'}</p>
             <div className="flex shrink-0 items-center gap-1.5">
-              <button type="button" onClick={() => setSelected(new Set())} className="min-h-11 rounded-xl px-3 text-[13px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink active:bg-warm">
+              <button type="button" onClick={() => setSelected(new Set())} className="min-h-11 rounded-xl px-3 text-[15px] font-medium text-mid transition-colors hover:bg-warm hover:text-ink active:bg-warm sm:text-[13px]">
                 Limpar
               </button>
-              <button type="button" onClick={() => { setNotice(''); setBulkOpen(true); }} disabled={!rule} className="min-h-11 rounded-xl bg-ink px-4 text-[13px] font-semibold whitespace-nowrap text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50">
+              <button type="button" onClick={() => { setNotice(''); setBulkOpen(true); }} disabled={!rule} className="min-h-11 rounded-xl bg-ink px-4 text-[15px] font-semibold whitespace-nowrap text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.97] disabled:opacity-50 sm:text-[13px]">
                 {/* No celular só "Alterar": o número já está ao lado. */}
                 Alterar<span className="sr-only sm:not-sr-only"> selecionados</span>
               </button>

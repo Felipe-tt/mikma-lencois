@@ -68,33 +68,33 @@ export function RiskCard({ order, user }: { order: Order; user: { getIdToken: ()
     <div role={risk.hold ? 'alert' : undefined} className={`${tone} rounded-xl px-5 py-4`}>
       <p className="mb-1 text-[15px] font-bold text-ink">{title}</p>
       {reasons.length === 1 ? (
-        <p className="text-[14px] text-ink/80">
+        <p className="text-[15px] text-ink/80 sm:text-[14px]">
           {risk.level === 'baixo' && !risk.hold && !risk.releasedBy ? 'Só um detalhe: ' : 'Motivo: '}
           {/^\p{Lu}\p{Ll}/u.test(reasons[0]) ? reasons[0].charAt(0).toLowerCase() + reasons[0].slice(1) : reasons[0]}.
         </p>
       ) : reasons.length > 1 && (
         <>
-          <p className="text-[14px] text-ink/80">Motivos:</p>
-          <ul className="list-disc space-y-0.5 pl-5 text-[14px] text-ink/80">
+          <p className="text-[15px] text-ink/80 sm:text-[14px]">Motivos:</p>
+          <ul className="list-disc space-y-0.5 pl-5 text-[15px] text-ink/80 sm:text-[14px]">
             {reasons.map((r, i) => <li key={i}>{r}</li>)}
           </ul>
         </>
       )}
       {risk.releasedBy && (
-        <p className="mt-1.5 text-[13px] text-mid">Liberado por {risk.releasedBy}{risk.releasedAt ? ` em ${new Date(risk.releasedAt).toLocaleString('pt-BR')}` : ''}.</p>
+        <p className="mt-1.5 text-[15px] text-mid sm:text-[13px]">Liberado por {risk.releasedBy}{risk.releasedAt ? ` em ${new Date(risk.releasedAt).toLocaleString('pt-BR')}` : ''}.</p>
       )}
       {risk.hold ? (
         <>
-          <p className="mt-2 text-[14px] text-ink/80">O despacho e a nota automática esperam a sua conferência. Na dúvida, fale com o cliente antes.</p>
+          <p className="mt-2 text-[15px] text-ink/80 sm:text-[14px]">O despacho e a nota automática esperam a sua conferência. Na dúvida, fale com o cliente antes.</p>
           <button disabled={busy} onClick={release}
             className="mt-2.5 min-h-12 rounded-full bg-ink px-5 text-[15px] font-semibold text-paper disabled:opacity-50">
             {busy ? 'Liberando…' : 'Conferi, liberar envio'}
           </button>
         </>
       ) : !risk.releasedBy && (
-        <p className="mt-1.5 text-[13px] text-mid">Não é confirmação de fraude, só um cruzamento de dados. Use seu julgamento.</p>
+        <p className="mt-1.5 text-[15px] text-mid sm:text-[13px]">Não é confirmação de fraude, só um cruzamento de dados. Use seu julgamento.</p>
       )}
-      {error && <p role="alert" className="mt-2 text-[14px] text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-[15px] text-red-700 sm:text-[14px]">{error}</p>}
     </div>
   );
 }

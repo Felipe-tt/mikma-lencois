@@ -79,20 +79,20 @@ export default function HistoricoEstoquePage() {
       <div className="mb-6 flex items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-normal text-ink">Histórico de estoque</h1>
-          <p className="mt-1 text-[13px] text-faint">Todas as movimentações registradas, dos itens mais recentes.</p>
+          <p className="mt-1 text-[15px] text-faint sm:text-[13px]">Todas as movimentações registradas, dos itens mais recentes.</p>
         </div>
-        <Link href="/painel/estoque" className="border border-mist shrink-0 rounded-xl px-4 py-2.5 text-[11px] font-bold tracking-[0.08em] text-mid uppercase transition-colors hover:bg-warm">
+        <Link href="/painel/estoque" className="border border-mist shrink-0 rounded-xl px-4 py-2.5 text-[15px] font-bold text-mid transition-colors hover:bg-warm sm:text-[13px]">
           Voltar ao estoque
         </Link>
       </div>
 
       <div className="mb-5 grid grid-cols-2 gap-3">
         <div className="bg-paper border border-mist rounded-xl px-3 py-3 text-center">
-          <p className="mb-1 text-[10px] font-bold tracking-wide text-faint uppercase">Saídas (no filtro atual)</p>
+          <p className="mb-1 text-[13px] font-bold text-faint sm:text-[12px]">Saídas (no filtro atual)</p>
           <p className="text-2xl font-bold text-red-600">{totals.out}</p>
         </div>
         <div className="bg-paper border border-mist rounded-xl px-3 py-3 text-center">
-          <p className="mb-1 text-[10px] font-bold tracking-wide text-faint uppercase">Entradas (no filtro atual)</p>
+          <p className="mb-1 text-[13px] font-bold text-faint sm:text-[12px]">Entradas (no filtro atual)</p>
           <p className="text-2xl font-bold text-emerald-700">{totals.inn}</p>
         </div>
       </div>
@@ -101,7 +101,7 @@ export default function HistoricoEstoquePage() {
         <div className="relative flex-1">
           <svg aria-hidden="true" className="absolute top-1/2 left-3 -translate-y-1/2 text-faint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
           <input type="search" aria-label="Buscar no histórico" placeholder="Buscar por produto, motivo ou quem registrou..." value={search} onChange={e => setSearch(e.target.value)}
-            className="border border-mist bg-paper w-full rounded-xl py-2.5 pr-3 pl-9 text-sm focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none" />
+            className="border border-mist bg-paper w-full rounded-xl py-2.5 pr-3 pl-9 text-[15px] focus:border-clay-l/40 focus:ring-2 focus:ring-clay-l/20 focus:outline-none sm:text-sm" />
         </div>
         <Select
           ariaLabel="Filtrar movimentações"
@@ -112,24 +112,24 @@ export default function HistoricoEstoquePage() {
             { value: 'out', label: 'Só saídas' },
             { value: 'in', label: 'Só entradas' },
           ]}
-          triggerClassName="border border-mist bg-paper px-3 py-2.5 text-sm focus:outline-none rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-ink/20 transition-colors min-w-[160px]"
+          triggerClassName="border border-mist bg-paper px-3 py-2.5 text-[15px] sm:text-sm focus:outline-none rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-ink/20 transition-colors min-w-[160px]"
         />
       </div>
 
       {displayRows.length === 0 ? (
         <div className="border border-mist bg-paper rounded-xl py-16 text-center">
           <IconBox size={40} className="mx-auto mb-3 text-mist" />
-          <p className="text-sm text-faint">Nenhuma movimentação encontrada.</p>
+          <p className="text-[15px] text-faint sm:text-sm">Nenhuma movimentação encontrada.</p>
         </div>
       ) : (
         <div className="border border-mist bg-paper divide-y divide-mist rounded-xl">
           {displayRows.map((row, i) => row.kind === 'single' ? (
             <div key={i} className="flex items-center justify-between gap-3 px-4 py-2.5">
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-ink">{row.m.productName} <span className="font-normal text-faint">· {row.m.variantLabel}</span></p>
-                <p className="truncate text-[11px] text-faint">
+                <p className="truncate text-[15px] font-semibold text-ink sm:text-[13px]">{row.m.productName} <span className="font-normal text-faint">· {row.m.variantLabel}</span></p>
+                <p className="truncate text-[13px] text-faint sm:text-[12px]">
                   {row.m.source && (
-                    <span className={`mr-1.5 inline-block rounded-full px-1.5 py-px text-[10px] font-semibold ${row.m.source === 'online_sale' ? 'bg-clay-l/10 text-clay-d' : 'bg-warm text-mid'}`}>
+                    <span className={`mr-1.5 inline-block rounded-full px-1.5 py-px text-[13px] font-semibold sm:text-[12px] ${row.m.source === 'online_sale' ? 'bg-clay-l/10 text-clay-d' : 'bg-warm text-mid'}`}>
                       {ORDER_STOCK_SOURCE_LABEL[row.m.source]}
                     </span>
                   )}
@@ -137,19 +137,19 @@ export default function HistoricoEstoquePage() {
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className={`text-[13px] font-bold ${row.m.type === 'out' ? 'text-red-600' : row.m.type === 'adjust' ? 'text-faint' : 'text-emerald-700'}`}>{row.m.type === 'out' ? '−' : row.m.type === 'adjust' ? '±' : '+'}{row.m.quantity}</p>
-                <p className="text-[10px] text-faint">{new Date(row.m.date).toLocaleString('pt-BR')}</p>
+                <p className={`text-[15px] font-bold sm:text-[13px] ${row.m.type === 'out' ? 'text-red-600' : row.m.type === 'adjust' ? 'text-faint' : 'text-emerald-700'}`}>{row.m.type === 'out' ? '−' : row.m.type === 'adjust' ? '±' : '+'}{row.m.quantity}</p>
+                <p className="text-[13px] text-faint sm:text-[12px]">{new Date(row.m.date).toLocaleString('pt-BR')}</p>
               </div>
             </div>
           ) : (
             <div key={i} className="rounded-xl bg-emerald-50/40 px-4 py-2.5">
               <div className="mb-1.5 flex items-center justify-between gap-3">
-                <p className="text-[12px] font-bold text-emerald-800">🧾 Venda com {row.lines.length} {row.lines.length === 1 ? 'item' : 'itens'}{row.lines[0].by ? `, ${row.lines[0].by}` : ''}</p>
-                <p className="shrink-0 text-[10px] text-faint">{new Date(row.date).toLocaleString('pt-BR')}</p>
+                <p className="text-[15px] font-bold text-emerald-800 sm:text-[12px]">🧾 Venda com {row.lines.length} {row.lines.length === 1 ? 'item' : 'itens'}{row.lines[0].by ? `, ${row.lines[0].by}` : ''}</p>
+                <p className="shrink-0 text-[13px] text-faint sm:text-[12px]">{new Date(row.date).toLocaleString('pt-BR')}</p>
               </div>
               <div className="flex flex-col gap-0.5 pl-1">
                 {row.lines.map((l, j) => (
-                  <p key={j} className="text-[12px] text-ink">
+                  <p key={j} className="text-[15px] text-ink sm:text-[12px]">
                     <span className="font-semibold text-red-600">−{l.quantity}</span> {l.productName} · {l.variantLabel}
                   </p>
                 ))}
@@ -159,7 +159,7 @@ export default function HistoricoEstoquePage() {
         </div>
       )}
       {movements.length === 300 && (
-        <p className="mt-3 text-center text-[11px] text-faint">Mostrando as 300 movimentações mais recentes.</p>
+        <p className="mt-3 text-center text-[13px] text-faint sm:text-[12px]">Mostrando as 300 movimentações mais recentes.</p>
       )}
     </div>
   );

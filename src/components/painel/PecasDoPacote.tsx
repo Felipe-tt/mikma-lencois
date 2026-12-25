@@ -99,7 +99,7 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
       <div className="flex items-center gap-2.5 px-5 pt-4 pb-1">
         <IconBox size={16} className="shrink-0 text-clay" />
         <h2 className="flex-1 font-sans text-[15px] font-semibold text-ink">Conferir o pacote</h2>
-        {pecas && <span className={`text-[12px] font-semibold ${completo ? 'text-emerald-700' : 'text-faint'}`}>{bipadas} de {total}</span>}
+        {pecas && <span className={`text-[15px] font-semibold sm:text-[12px] ${completo ? 'text-emerald-700' : 'text-faint'}`}>{bipadas} de {total}</span>}
       </div>
       <div className="flex flex-col gap-3 px-5 pt-2 pb-4">
         {total > 0 && (
@@ -111,17 +111,17 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
           </div>
         )}
         {erroCarga && !pecas && (
-          <div role="alert" className="flex flex-col gap-2 rounded-xl bg-red-50 px-3.5 py-3 text-[13.5px] text-red-900 dark:bg-red-950/40 dark:text-red-200">
+          <div role="alert" className="flex flex-col gap-2 rounded-xl bg-red-50 px-3.5 py-3 text-[15px] text-red-900 sm:text-[13.5px] dark:bg-red-950/40 dark:text-red-200">
             <p className="font-semibold">{erroCarga}</p>
             <p>Enquanto isso, não dá pra saber quais peças já foram bipadas.</p>
             <button type="button" onClick={() => { setErroCarga(null); setTentativa(n => n + 1); }}
-              className="self-start rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-paper hover:bg-ink/85">
+              className="self-start rounded-full bg-ink px-4 py-2 text-[15px] font-semibold text-paper hover:bg-ink/85 sm:text-[13px]">
               Tentar de novo
             </button>
           </div>
         )}
         {completo ? (
-          <p className="leitor-pop flex items-center gap-2.5 rounded-xl bg-emerald-50 px-3.5 py-3 text-[13.5px] font-semibold text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+          <p className="leitor-pop flex items-center gap-2.5 rounded-xl bg-emerald-50 px-3.5 py-3 text-[15px] font-semibold text-emerald-900 sm:text-[13.5px] dark:bg-emerald-950/40 dark:text-emerald-200">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"><IconCheck size={13} /></span>
             Pacote conferido: todas as peças certas.
           </p>
@@ -135,9 +135,9 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
               <FotoProduto productId={l.productId} src={l.image || undefined} nome={l.nome} detalhe={l.detalhe} />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 block text-[15px] leading-tight font-semibold text-ink">{l.nome}</span>
-                <span className="mt-0.5 block truncate text-[13.5px] text-mid">{l.detalhe}</span>
+                <span className="mt-0.5 block truncate text-[15px] text-mid sm:text-[13.5px]">{l.detalhe}</span>
               </span>
-              <span className={`tabular-nums flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-2 text-[14px] font-bold transition-colors ${l.bipadas >= l.quantity ? 'bg-emerald-600 text-white' : 'bg-warm text-ink'}`}
+              <span className={`tabular-nums flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-2 text-[15px] font-bold transition-colors sm:text-[14px] ${l.bipadas >= l.quantity ? 'bg-emerald-600 text-white' : 'bg-warm text-ink'}`}
                 aria-label={l.bipadas >= l.quantity ? 'Conferida' : `${l.bipadas} de ${l.quantity}`}>
                 {l.bipadas >= l.quantity ? <IconCheck size={18} /> : `${l.bipadas}/${l.quantity}`}
               </span>
@@ -148,7 +148,7 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
         {bipadas > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {pecas!.map(p => (
-              <span key={p.codigo} className="inline-flex items-center gap-1 rounded-full bg-warm py-1 pr-1 pl-2.5 font-mono text-[11.5px] tracking-wide text-ink">
+              <span key={p.codigo} className="inline-flex items-center gap-1 rounded-full bg-warm py-1 pr-1 pl-2.5 font-mono text-[13px] tracking-wide text-ink sm:text-[12px]">
                 {codigoLegivel(p.codigo)}
                 {embalando && (
                   <button type="button" onClick={() => soltar(p.codigo)} aria-label={`Tirar ${codigoLegivel(p.codigo)} do pacote`}
@@ -166,11 +166,11 @@ export function PecasDoPacote({ order }: { order: Pick<Order, 'id' | 'status' | 
           aberto ? (
             <>
               <LeitorEtiqueta onCodigo={aoLer} retorno={retorno} />
-              <button type="button" onClick={() => setAberto(false)} className="text-[12.5px] font-semibold text-faint underline underline-offset-2">Fechar leitor</button>
+              <button type="button" onClick={() => setAberto(false)} className="text-[15px] font-semibold text-faint underline underline-offset-2 sm:text-[12.5px]">Fechar leitor</button>
             </>
           ) : (
             <button type="button" onClick={() => setAberto(true)}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-paper transition-[background-color,scale] hover:bg-ink/85 active:scale-[.98]">
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[15px] font-semibold text-paper transition-[background-color,scale] hover:bg-ink/85 active:scale-[.98] sm:text-[14px]">
               <IconCamera size={18} />
               Bipar peças do pacote
             </button>

@@ -74,7 +74,7 @@ function MaisOpcoes({ desc, children }: { desc: string; children: React.ReactNod
       <summary className="border border-mist bg-white flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-5 py-3 transition-colors select-none hover:bg-warm dark:bg-warm [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-bold text-ink">Mais opções</span>
-          <span className="mt-0.5 block text-[13px] leading-snug text-mid">{desc}</span>
+          <span className="mt-0.5 block text-[15px] leading-snug text-mid sm:text-[13px]">{desc}</span>
         </span>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-mid transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none">
           <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
@@ -286,7 +286,7 @@ export default function ConfiguracoesPage() {
   // O vendedor vê os valores de dinheiro, mas quem muda é o admin
   // (firestore.rules): avisa antes, em vez de só recusar ao salvar.
   const soAdmin = !isAdmin && (
-    <p className="rounded-xl bg-warm px-3.5 py-2.5 text-[13px] leading-snug text-mid">Só o administrador pode mudar este valor. Se precisar, peça a ele.</p>
+    <p className="rounded-xl bg-warm px-3.5 py-2.5 text-[15px] leading-snug text-mid sm:text-[13px]">Só o administrador pode mudar este valor. Se precisar, peça a ele.</p>
   );
 
   return (
@@ -295,7 +295,7 @@ export default function ConfiguracoesPage() {
       {/* Título */}
       <div className="mb-6">
         <h1 className="font-display sr-only text-2xl font-normal text-ink lg:not-sr-only">Configurações</h1>
-        <p className="mt-1 text-[14px] leading-snug text-mid">Escolha um assunto abaixo. Depois de mudar o que precisa, toque em <strong className="font-semibold text-ink">Salvar alterações</strong>, no fim da tela.</p>
+        <p className="mt-1 text-[15px] leading-snug text-mid sm:text-[14px]">Escolha um assunto abaixo. Depois de mudar o que precisa, toque em <strong className="font-semibold text-ink">Salvar alterações</strong>, no fim da tela.</p>
       </div>
 
       {/* Tabs */}
@@ -318,7 +318,7 @@ export default function ConfiguracoesPage() {
                 <TabIcon size={20} className={`row-span-2 ${tab === t.id ? 'text-paper' : 'text-mid'}`} />
               )}
               <span className="text-[15px] leading-tight font-bold sm:text-[13px]">{t.label}</span>
-              <span className={`text-[12px] leading-tight sm:text-[11px] ${tab === t.id ? 'text-paper/80' : 'text-mid'}`}>{t.sub}</span>
+              <span className={`text-[13px] leading-tight sm:text-[12px] ${tab === t.id ? 'text-paper/80' : 'text-mid'}`}>{t.sub}</span>
             </button>
           );
         })}
@@ -354,7 +354,7 @@ export default function ConfiguracoesPage() {
               onChange={next => set('businessHours', serializeBusinessHours(next))}
             />
             <div>
-              <label htmlFor="config-fuso" className="mb-1.5 block text-[13px] font-semibold text-mid">Fuso horário</label>
+              <label htmlFor="config-fuso" className="mb-1.5 block text-[15px] font-semibold text-mid sm:text-[13px]">Fuso horário</label>
               <Select
                 value={settings.businessHoursTimezone || 'America/Sao_Paulo'}
                 onChange={v => set('businessHoursTimezone', v)}
@@ -365,7 +365,7 @@ export default function ConfiguracoesPage() {
                   { value: 'America/Rio_Branco', label: 'Acre (GMT-5)' },
                   { value: 'America/Noronha', label: 'Fernando de Noronha (GMT-2)' },
                 ]}
-                triggerClassName="w-full border border-mist bg-white dark:bg-warm px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-clay-l/20 rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-ink/20 transition-[border-color,box-shadow]"
+                triggerClassName="w-full border border-mist bg-white dark:bg-warm px-3 py-2.5 text-[15px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-clay-l/20 rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-ink/20 transition-[border-color,box-shadow]"
               />
             </div>
           </Card>
@@ -407,7 +407,7 @@ export default function ConfiguracoesPage() {
               placeholder="Brasil"
               hint="Aparece na ficha de cada produto (o Código de Defesa do Consumidor pede a origem)." />
             {(!(settings.storeCnpj || settings.nfeCnpj) || !settings.nfeRazaoSocial?.trim() || !settings.storeAddress?.trim() || !settings.storeCity?.trim()) && (
-              <p role="status" className="border rounded-xl border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] leading-snug text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+              <p role="status" className="border rounded-xl border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[15px] leading-snug text-amber-800 sm:text-[12px] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
                 A lei do comércio eletrônico (Decreto 7.962/2013) pede que o site mostre CNPJ, razão social e endereço completo. Preencha aqui e em <strong>Endereço da loja</strong>.
               </p>
             )}
@@ -522,7 +522,7 @@ export default function ConfiguracoesPage() {
               <TA label="Terceiro parágrafo (opcional)" rows={3} value={settings.aboutPara3} onChange={v => set('aboutPara3', v)}
                 hint="Parágrafo em branco não aparece no site." />
               <Divider label="Quadros ao lado do texto" />
-              <p className="-mt-2 text-[13px] leading-snug text-mid">Três quadrinhos com uma informação rápida cada, como cidade e prazo de entrega.</p>
+              <p className="-mt-2 text-[15px] leading-snug text-mid sm:text-[13px]">Três quadrinhos com uma informação rápida cada, como cidade e prazo de entrega.</p>
               {([
                 { lf:'aboutStat1Label', vf:'aboutStat1Value', pl:'Localização', pv:'Blumenau, SC' },
                 { lf:'aboutStat2Label', vf:'aboutStat2Value', pl:'Entrega local', pv:'Até 1 hora' },
@@ -555,7 +555,7 @@ export default function ConfiguracoesPage() {
               max={100}
               hint={(settings.sitePriceMarkupPct ?? 0) === 0 ? 'Sem acréscimo: o site cobra o mesmo preço da loja.' : 'Vale para todos os produtos. No cadastro você digita o preço da loja.'} />
             <div className="mt-4">
-              <p className="mb-2 text-[13px] font-semibold text-mid">Como fica o preço</p>
+              <p className="mb-2 text-[15px] font-semibold text-mid sm:text-[13px]">Como fica o preço</p>
               <div role="radiogroup" aria-label="Como fica o preço" className="grid grid-cols-2 gap-2">
                 {([['exato', 'Valor exato'], ['90', 'Terminar em ,90']] as const).map(([value, label]) => {
                   const on = (settings.sitePriceRounding ?? 'exato') === value;
@@ -564,14 +564,14 @@ export default function ConfiguracoesPage() {
                     <button key={value} type="button" role="radio" aria-checked={on}
                       onClick={() => set('sitePriceRounding', value)}
                       className={`border rounded-xl px-3.5 py-3 text-left transition-colors ${on ? 'border-ink bg-warm' : 'border-mist hover:border-mist-d'}`}>
-                      <span className="block text-[14px] font-semibold text-ink">{label}</span>
-                      <span className="tabular-nums mt-0.5 block text-[13px] text-mid">R$ 99,00 na loja vira {formatCurrency(example)}</span>
+                      <span className="block text-[15px] font-semibold text-ink sm:text-[14px]">{label}</span>
+                      <span className="tabular-nums mt-0.5 block text-[15px] text-mid sm:text-[13px]">R$ 99,00 na loja vira {formatCurrency(example)}</span>
                     </button>
                   );
                 })}
               </div>
-              <p className="mt-2 text-[13px] leading-snug text-mid">Ao salvar uma mudança aqui, o site refaz o preço de todos os produtos sozinho.</p>
-              {priceMsg && <p role="status" className={`mt-3 text-[13px] ${precosPendentes ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-400'}`}>{priceMsg}</p>}
+              <p className="mt-2 text-[15px] leading-snug text-mid sm:text-[13px]">Ao salvar uma mudança aqui, o site refaz o preço de todos os produtos sozinho.</p>
+              {priceMsg && <p role="status" className={`mt-3 text-[15px] sm:text-[13px] ${precosPendentes ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-400'}`}>{priceMsg}</p>}
             </div>
           </Card>
 
@@ -595,7 +595,7 @@ export default function ConfiguracoesPage() {
               placeholder="Medidas podem variar ±2 cm após lavagem. Recomendamos lavar antes do primeiro uso."
               hint="Opcional. Aparece para o cliente logo abaixo das medidas." />
             <details className="border border-mist rounded-xl">
-              <summary className="cursor-pointer px-3 py-3 text-[14px] text-mid select-none">
+              <summary className="cursor-pointer px-3 py-3 text-[15px] text-mid select-none sm:text-[14px]">
                 Nomes das colunas (só mexa se souber)
               </summary>
               <div className="px-3 pt-2 pb-3">
@@ -701,7 +701,7 @@ export default function ConfiguracoesPage() {
               hint="Dias úteis, somados ao prazo dos Correios e da Jadlog que o cliente vê. Use 0 se você posta no mesmo dia do pagamento."
               min={0} max={10} />
             <details className="border border-mist rounded-xl">
-              <summary className="cursor-pointer px-3 py-3 text-[14px] text-mid select-none">
+              <summary className="cursor-pointer px-3 py-3 text-[15px] text-mid select-none sm:text-[14px]">
                 Localização no mapa (só mexa se souber)
               </summary>
               <div className="flex flex-col gap-3 px-3 pt-2 pb-3">
@@ -715,7 +715,7 @@ export default function ConfiguracoesPage() {
 
           {/* Modo de teste fica dentro de "Mais opções": o aviso fica à vista. */}
           {(settings.uberDirectSandboxMode || settings.abacatePaySandboxMode) && (
-            <p role="status" className="border rounded-xl border-amber-200 bg-amber-50 px-4 py-3 text-[14px] leading-snug text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            <p role="status" className="border rounded-xl border-amber-200 bg-amber-50 px-4 py-3 text-[15px] leading-snug text-amber-900 sm:text-[14px] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
               {settings.abacatePaySandboxMode ? 'Pagamentos em modo de teste: nenhum valor é cobrado de verdade. ' : ''}
               {settings.uberDirectSandboxMode ? 'Entregas da Uber em modo de teste: nenhum motoboy é chamado. ' : ''}
               Para vender de verdade, abra <strong>Mais opções</strong> aqui embaixo e desligue o teste.
@@ -735,8 +735,8 @@ export default function ConfiguracoesPage() {
                 {shippingLedger && (
                   <div className="mt-3 flex items-center justify-between rounded-lg bg-warm px-4 py-3">
                     <div>
-                      <p className="text-[13px] font-semibold text-mid">Saldo do frete hoje</p>
-                      <p className="mt-0.5 text-[12px] text-mid">
+                      <p className="text-[15px] font-semibold text-mid sm:text-[13px]">Saldo do frete hoje</p>
+                      <p className="mt-0.5 text-[15px] text-mid sm:text-[12px]">
                         Cobrado dos clientes: {formatCurrency(shippingLedger.collectedCents)} · Gasto real: {formatCurrency(shippingLedger.spentCents)}
                       </p>
                     </div>
@@ -745,14 +745,14 @@ export default function ConfiguracoesPage() {
                         {formatCurrency(shippingLedger.balanceCents)}
                       </p>
                       <button type="button" onClick={recalcularCaixa} disabled={recalculando}
-                        className="text-[13px] font-semibold text-clay underline underline-offset-2 disabled:opacity-50">
+                        className="text-[15px] font-semibold text-clay underline underline-offset-2 disabled:opacity-50 sm:text-[13px]">
                         {recalculando ? 'Recalculando...' : 'Recalcular'}
                       </button>
                     </div>
                   </div>
                 )}
                 {shippingLedger && settings.freeShippingThresholdCents > 0 && settings.freeShippingMaxLossCents > 0 && shippingLedger.balanceCents <= -settings.freeShippingMaxLossCents && (
-                  <p role="status" className="border mt-2 rounded-xl border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] leading-snug text-red-700">
+                  <p role="status" className="border mt-2 rounded-xl border-red-200 bg-red-50 px-3.5 py-2.5 text-[15px] leading-snug text-red-700 sm:text-[13px]">
                     Frete grátis desligado agora: o prejuízo do caixa chegou no teto. O site já não anuncia frete grátis. Para voltar, aumente o teto ou espere o saldo se recuperar.
                   </p>
                 )}
@@ -785,14 +785,14 @@ export default function ConfiguracoesPage() {
                   hint="Nome e assinatura no app do entregador. Fica no pedido como prova."
                 />
                 <div>
-                  <label htmlFor="uber-undeliverable" className="mb-1.5 block text-[13px] font-semibold text-mid">Se não tiver ninguém em casa</label>
+                  <label htmlFor="uber-undeliverable" className="mb-1.5 block text-[15px] font-semibold text-mid sm:text-[13px]">Se não tiver ninguém em casa</label>
                   <select id="uber-undeliverable" className="panel-input"
                     value={settings.uberUndeliverableAction === 'leave_at_door' ? 'leave_at_door' : 'return'}
                     onChange={e => set('uberUndeliverableAction', e.target.value === 'leave_at_door' ? 'leave_at_door' : 'return')}>
                     <option value="return">Voltar para a loja (padrão da Uber)</option>
                     <option value="leave_at_door">Deixar na porta, com foto</option>
                   </select>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-faint">
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-faint sm:text-[13px]">
                     Deixar na porta não combina com código nem assinatura: quando um dos dois vale para o pedido, o pacote volta para a loja.
                   </p>
                 </div>
@@ -812,7 +812,7 @@ export default function ConfiguracoesPage() {
                     hint="Diferença em % do frete cobrado, tolerada sem confirmação"
                     min={0} max={100} step={1} />
                 </Row>
-                <p className="mt-2 text-[13px] leading-relaxed text-faint">
+                <p className="mt-2 text-[15px] leading-relaxed text-faint sm:text-[13px]">
                   Vale o maior dos dois. Exemplo: frete cobrado R$ 13, margem fixa R$ 5 e margem de 20% (R$ 2,60). Até R$ 18 o site chama sem perguntar, porque R$ 5 é mais que R$ 2,60.
                 </p>
               </Card>
@@ -831,7 +831,7 @@ export default function ConfiguracoesPage() {
               <Card icon="produto" title="Teste dos pagamentos" desc="Só para testar o site. Ligado, nenhum PIX ou cartão é cobrado de verdade">
                 {soAdmin}
                 {abacateTestKey === false && (
-                  <div className="border mb-2.5 rounded-md border-amber-200 bg-amber-50 px-3 py-2 text-[13px] leading-snug text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                  <div className="border mb-2.5 rounded-md border-amber-200 bg-amber-50 px-3 py-2 text-[15px] leading-snug text-amber-800 sm:text-[13px] dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                     <p>O teste de pagamento ainda não está pronto, por isso o botão fica desligado. Peça para quem cuida do site preparar.</p>
                     <details className="mt-1">
                       <summary className="cursor-pointer underline underline-offset-2">Detalhes para quem cuida do site</summary>
@@ -957,7 +957,7 @@ export default function ConfiguracoesPage() {
       {tab !== 'equipe' && (
       <div className={`${dirty || saved || saving || saveError || precosPendentes ? 'fixed' : 'hidden'} above-panel-tabbar right-0 left-0 z-30 animate-toast-in lg:relative lg:bottom-auto lg:mt-8 lg:block lg:animate-none`}>
         <div className="border-mist border-t bg-paper/95 px-4 py-3 backdrop-blur-md lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
-          {saveError && <p role="alert" className="mb-2 text-center text-[14px] leading-snug text-red-600">{saveError}</p>}
+          {saveError && <p role="alert" className="mb-2 text-center text-[15px] leading-snug text-red-600 sm:text-[14px]">{saveError}</p>}
           {/* O texto do botão muda para "Salvo", mas leitor de tela não lê troca de rótulo. */}
           <p role="status" className="sr-only">{saved ? 'Alterações salvas.' : ''}</p>
           <button onClick={handleSave} disabled={saving || (!dirty && !saved && !precosPendentes)}
@@ -975,7 +975,7 @@ export default function ConfiguracoesPage() {
               : 'Nenhuma alteração'}
           </button>
           {/* Linha sempre presente: a barra não muda de altura ao salvar. */}
-          <p aria-hidden="true" className={`mt-2 min-h-[1.25rem] text-center text-[13px] leading-5 font-semibold ${saved && !dirty ? 'text-emerald-700 dark:text-emerald-400' : 'text-clay'}`}>
+          <p aria-hidden="true" className={`mt-2 min-h-[1.25rem] text-center text-[15px] leading-5 font-semibold sm:text-[13px] ${saved && !dirty ? 'text-emerald-700 dark:text-emerald-400' : 'text-clay'}`}>
             {saving ? 'Salvando…' : dirty ? 'Você mudou algo e ainda não salvou.' : saved ? 'Salvo' : ''}
           </p>
         </div>

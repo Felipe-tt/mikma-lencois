@@ -395,22 +395,22 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
           <canvas ref={tela} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/40 to-transparent" />
 
-          <p className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-2 text-[14px] font-semibold whitespace-nowrap text-white backdrop-blur-sm">
+          <p className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-4 py-2 text-[15px] font-semibold whitespace-nowrap text-white backdrop-blur-sm sm:text-[14px]">
             {pausado ? 'Salvando…' : 'Mostre as etiquetas aqui'}
           </p>
 
-          {diag && <pre className="absolute top-14 left-3 rounded-lg bg-black/60 px-2 py-1 font-mono text-[11px] leading-snug text-white">{diag}</pre>}
+          {diag && <pre className="absolute top-14 left-3 rounded-lg bg-black/60 px-2 py-1 font-mono text-[13px] leading-snug text-white sm:text-[12px]">{diag}</pre>}
 
           {zoom && (
             <button type="button" onClick={proximoZoom} aria-label={`Zoom da câmera: ${vezes(zoom)}. Toque para mudar, ou abra dois dedos na imagem.`}
-              className={`tabular-nums absolute right-3 flex h-12 min-w-12 items-center justify-center rounded-full bg-black/50 px-3 text-[14px] font-semibold text-white backdrop-blur-sm ${temLanterna ? 'bottom-[4.25rem]' : 'bottom-3'}`}>
+              className={`tabular-nums absolute right-3 flex h-12 min-w-12 items-center justify-center rounded-full bg-black/50 px-3 text-[15px] font-semibold text-white backdrop-blur-sm sm:text-[14px] ${temLanterna ? 'bottom-[4.25rem]' : 'bottom-3'}`}>
               {vezes(zoom)}
             </button>
           )}
 
           {temLanterna && (
             <button type="button" onClick={alternarLanterna} aria-pressed={lanterna} aria-label={lanterna ? 'Apagar a luz' : 'Acender a luz'}
-              className={`absolute right-3 bottom-3 flex h-12 items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold backdrop-blur-sm transition-colors ${lanterna ? 'bg-white text-ink' : 'bg-black/50 text-white'}`}>
+              className={`absolute right-3 bottom-3 flex h-12 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-semibold backdrop-blur-sm transition-colors sm:text-[14px] ${lanterna ? 'bg-white text-ink' : 'bg-black/50 text-white'}`}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z" /><line x1="6" y1="6" x2="18" y2="6" /><line x1="12" y1="12" x2="12" y2="12" />
               </svg>
@@ -422,7 +422,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
 
       {!erro && !digitar ? (
         <button type="button" onClick={() => setDigitar(true)}
-          className="self-center px-3 py-2 text-[14.5px] font-semibold text-mid underline underline-offset-4 hover:text-ink">
+          className="self-center px-3 py-2 text-[15px] font-semibold text-mid underline underline-offset-4 hover:text-ink sm:text-[14.5px]">
           Não leu? Digite o código
         </button>
       ) : (
@@ -440,7 +440,7 @@ export function LeitorEtiqueta({ onCodigo, pausado = false, retorno }: {
         </button>
       </form>
       )}
-      {erroDigitado && <p role="alert" className="-mt-1 text-[14px] font-medium text-red-700">{erroDigitado}</p>}
+      {erroDigitado && <p role="alert" className="-mt-1 text-[15px] font-medium text-red-700 sm:text-[14px]">{erroDigitado}</p>}
     </div>
   );
 }

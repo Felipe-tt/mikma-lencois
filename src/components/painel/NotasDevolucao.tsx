@@ -58,7 +58,7 @@ export function NotasDevolucao({ orderId }: { orderId: string }) {
 
   return (
     <section aria-label="Nota fiscal de devolução" className="border border-mist bg-paper flex flex-col gap-3 rounded-2xl px-5 py-4">
-      <p className="text-[10.5px] font-bold tracking-[0.14em] text-faint uppercase">Nota fiscal de devolução{prod ? '' : ' · teste'}</p>
+      <p className="text-[15px] font-bold text-faint sm:text-[13px]">Nota fiscal de devolução{prod ? '' : ' · teste'}</p>
       <ul className="flex flex-col divide-y divide-mist">
         {linhas.map(l => {
           const n = notas[l.key];
@@ -66,14 +66,14 @@ export function NotasDevolucao({ orderId }: { orderId: string }) {
           return (
             <li key={l.key} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-ink">{l.titulo}</p>
-                <p className={`text-[12px] ${n?.status === 'erro' || n?.status === 'pendente_dados' ? 'text-red-600' : 'text-mid'}`}>
+                <p className="text-[15px] font-semibold text-ink sm:text-[13px]">{l.titulo}</p>
+                <p className={`text-[15px] sm:text-[12px] ${n?.status === 'erro' || n?.status === 'pendente_dados' ? 'text-red-600' : 'text-mid'}`}>
                   {n ? `${STATUS[n.status] ?? n.status}${n.numero ? ` · nº ${n.numero}` : ''}${n.mensagem ? ` · ${n.mensagem}` : ''}` : 'Ainda não emitida'}
                 </p>
               </div>
               {!pronta && (
                 <button type="button" onClick={() => emitir(l.key)} disabled={!!busy}
-                  className="border shrink-0 rounded-full border-ink px-3.5 py-2 text-[11px] font-bold tracking-wide text-ink uppercase transition-colors hover:bg-ink hover:text-paper disabled:opacity-50">
+                  className="border shrink-0 rounded-full border-ink px-3.5 py-2 text-[15px] font-bold text-ink transition-colors hover:bg-ink hover:text-paper disabled:opacity-50 sm:text-[13px]">
                   {busy === l.key ? 'Emitindo…' : n ? 'Tentar de novo' : 'Emitir nota'}
                 </button>
               )}
@@ -81,8 +81,8 @@ export function NotasDevolucao({ orderId }: { orderId: string }) {
           );
         })}
       </ul>
-      {error && <p role="alert" className="text-[12px] text-red-600">{error}</p>}
-      <p className="text-[11px] text-faint">Nota de entrada das peças devolvidas, com referência à nota da venda. CFOP e CSOSN em Configurações, Nota fiscal.</p>
+      {error && <p role="alert" className="text-[15px] text-red-600 sm:text-[12px]">{error}</p>}
+      <p className="text-[13px] text-faint sm:text-[12px]">Nota de entrada das peças devolvidas, com referência à nota da venda. CFOP e CSOSN em Configurações, Nota fiscal.</p>
     </section>
   );
 }

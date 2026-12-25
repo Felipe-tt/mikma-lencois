@@ -125,7 +125,7 @@ export function Bipar() {
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"><IconCheck size={22} /></span>
             <div>
               <p className="text-[18px] leading-tight font-semibold text-emerald-950 dark:text-emerald-100">Pronto! {feita.texto}</p>
-              <p className="mt-0.5 text-[14px] text-emerald-900/80 dark:text-emerald-200/80">{feita.motivo}</p>
+              <p className="mt-0.5 text-[15px] text-emerald-900/80 sm:text-[14px] dark:text-emerald-200/80">{feita.motivo}</p>
             </div>
           </div>
           <button type="button" onClick={desfazer} disabled={enviando}

@@ -49,25 +49,25 @@ export function DinheiroDevolvido({ order }: {
   return (
     <section aria-label="Dinheiro devolvido ao cliente" className="border border-mist bg-paper flex flex-col gap-3 rounded-2xl px-5 py-4">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[10.5px] font-bold tracking-[0.14em] text-faint uppercase">Dinheiro devolvido ao cliente</p>
-        <Link href="/painel/trocas" className="text-[12px] text-clay hover:text-clay-d">Trocas</Link>
+        <p className="text-[15px] font-bold text-faint sm:text-[13px]">Dinheiro devolvido ao cliente</p>
+        <Link href="/painel/trocas" className="text-[15px] text-clay hover:text-clay-d sm:text-[12px]">Trocas</Link>
       </div>
       <ul className="flex flex-col divide-y divide-mist">
         {linhas.map(l => (
           <li key={l.key} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold text-ink">{l.titulo}</p>
-              <p className={`text-[12px] ${l.tom === 'erro' ? 'text-red-600' : l.tom === 'andamento' ? 'text-amber-700' : 'text-mid'}`}>
+              <p className="text-[15px] font-semibold text-ink sm:text-[13px]">{l.titulo}</p>
+              <p className={`text-[15px] sm:text-[12px] ${l.tom === 'erro' ? 'text-red-600' : l.tom === 'andamento' ? 'text-amber-700' : 'text-mid'}`}>
                 {l.detalhe}
                 {l.comprovante && <> · <a href={l.comprovante} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">comprovante</a></>}
               </p>
             </div>
-            <span className={`tabular-nums shrink-0 text-[14px] font-bold ${l.tom === 'ok' ? 'text-ink' : 'text-faint'}`}>{formatCurrency(l.cents)}</span>
+            <span className={`tabular-nums shrink-0 text-[15px] font-bold sm:text-[14px] ${l.tom === 'ok' ? 'text-ink' : 'text-faint'}`}>{formatCurrency(l.cents)}</span>
           </li>
         ))}
       </ul>
       <div className="border-mist flex items-baseline justify-between border-t pt-2">
-        <span className="text-[12.5px] text-mid">Total devolvido</span>
+        <span className="text-[13px] text-mid sm:text-[12.5px]">Total devolvido</span>
         <span className="tabular-nums text-[16px] font-bold text-ink">{formatCurrency(total)}</span>
       </div>
     </section>

@@ -142,13 +142,13 @@ export default function PainelMensagens() {
     <div className="mx-auto max-w-6xl">
       <div className="mb-6">
         <h1 className="font-display text-2xl font-normal text-ink">Mensagens</h1>
-        <p className="mt-1 text-[14px] leading-snug text-mid">
+        <p className="mt-1 text-[15px] leading-snug text-mid sm:text-[14px]">
           E-mails que os clientes mandam para a loja. Toque numa conversa para ler e responder.
         </p>
       </div>
 
       {readError && (
-        <p role="alert" className="border mb-3 flex items-center gap-1.5 rounded-lg border-red-200 bg-red-50 px-4 py-2.5 text-[12px] font-semibold text-red-700">
+        <p role="alert" className="border mb-3 flex items-center gap-1.5 rounded-lg border-red-200 bg-red-50 px-4 py-2.5 text-[15px] font-semibold text-red-700 sm:text-[12px]">
           <IconAlert size={11} />{readError}
         </p>
       )}
@@ -158,7 +158,7 @@ export default function PainelMensagens() {
         {/* ── Lista de conversas ── */}
         <div className={`border-mist flex w-full shrink-0 flex-col overflow-hidden border-r sm:w-[300px] ${selected ? 'hidden sm:flex' : ''}`}>
           <div className="border-mist shrink-0 border-b bg-warm px-4 py-3">
-            <p className="text-[13px] font-semibold text-mid">
+            <p className="text-[15px] font-semibold text-mid sm:text-[13px]">
               {hasMore ? 'Conversas mais recentes' : `${conversations.length} conversa${conversations.length !== 1 ? 's' : ''}`}
             </p>
           </div>
@@ -168,7 +168,7 @@ export default function PainelMensagens() {
               <div className="px-6 py-16 text-center">
                 <IconMail size={40} className="mx-auto mb-3 text-mist" />
                 <p className="mb-1 text-[15px] font-semibold text-ink">Nenhuma mensagem ainda</p>
-                <p className="text-[14px] leading-snug text-mid">
+                <p className="text-[15px] leading-snug text-mid sm:text-[14px]">
                   Quando alguém escrever para contato@mikma.com.br, a conversa aparece aqui.
                 </p>
               </div>
@@ -185,7 +185,7 @@ export default function PainelMensagens() {
                 >
                   <div className="mb-1 flex items-center gap-2">
                     {/* Avatar inicial */}
-                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${
+                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold sm:text-[12px] ${
                       selectedId === conv.id ? 'bg-paper/20 text-paper' : 'bg-mist text-mid'
                     }`}>
                       {(conv.customerName || conv.customerEmail)[0].toUpperCase()}
@@ -196,15 +196,15 @@ export default function PainelMensagens() {
                       {conv.customerName || conv.customerEmail}
                     </span>
                     {conv.unread && (
-                      <span className="shrink-0 rounded-full bg-clay px-2 py-0.5 text-[12px] font-semibold text-paper">Nova</span>
+                      <span className="shrink-0 rounded-full bg-clay px-2 py-0.5 text-[13px] font-semibold text-paper sm:text-[12px]">Nova</span>
                     )}
                   </div>
-                  <p className={`truncate pl-9 text-[14px] ${
+                  <p className={`truncate pl-9 text-[15px] sm:text-[14px] ${
                     selectedId === conv.id ? 'text-paper/75' : 'text-mid'
                   }`}>
                     {conv.lastMessagePreview || '-'}
                   </p>
-                  <p className={`mt-1 pl-9 text-[12px] ${
+                  <p className={`mt-1 pl-9 text-[13px] sm:text-[12px] ${
                     selectedId === conv.id ? 'text-paper/60' : 'text-faint'
                   }`}>
                     {formatTsDateTime(conv.lastMessageAt)}
@@ -233,7 +233,7 @@ export default function PainelMensagens() {
             {hasMore && (
               <div className="p-3">
                 <button onClick={() => { setLoadingMore(true); setPageSize(n => n + PAGE); }} disabled={loadingMore}
-                  className="border border-mist inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-[12px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-60">
+                  className="border border-mist inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-mid transition-colors hover:bg-warm disabled:opacity-60 sm:text-[12px]">
                   {loadingMore ? <><span className="spinner-dark" />Carregando…</> : 'Carregar conversas mais antigas'}
                 </button>
               </div>
@@ -254,8 +254,8 @@ export default function PainelMensagens() {
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
               <IconMessages size={32} className="mx-auto mb-3 text-mist" />
-              <p className="text-[14px] font-semibold text-ink">Selecione uma conversa</p>
-              <p className="text-[12px] text-faint">As mensagens aparecem aqui.</p>
+              <p className="text-[15px] font-semibold text-ink sm:text-[14px]">Selecione uma conversa</p>
+              <p className="text-[13px] text-faint sm:text-[12px]">As mensagens aparecem aqui.</p>
             </div>
           )}
         </div>
@@ -411,7 +411,7 @@ function ConversationThread({
         </button>
 
         {/* Avatar */}
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-[13px] font-bold text-mid">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-[15px] font-bold text-mid sm:text-[13px]">
           {(conversation.customerName || conversation.customerEmail)[0].toUpperCase()}
         </div>
 
@@ -420,18 +420,18 @@ function ConversationThread({
             {conversation.customerName || conversation.customerEmail}
           </p>
           {conversation.customerName && (
-            <p className="truncate text-[13px] text-mid">{conversation.customerEmail}</p>
+            <p className="truncate text-[15px] text-mid sm:text-[13px]">{conversation.customerEmail}</p>
           )}
         </div>
 
         {/* No desktop, as duas ações com texto ao lado. */}
         <div className="hidden shrink-0 items-center gap-1 lg:flex">
-          <span className="mr-1 text-[12px] text-faint">
+          <span className="mr-1 text-[13px] text-faint sm:text-[12px]">
             {messages.length} mensage{messages.length !== 1 ? 'ns' : 'm'}
           </span>
           <a
             href={`mailto:${conversation.customerEmail}`}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-mid transition-colors hover:bg-warm hover:text-ink sm:text-[13px]"
           >
             <IconMail size={15} />Abrir no e-mail
           </a>
@@ -439,7 +439,7 @@ function ConversationThread({
             type="button"
             onClick={onDelete}
             disabled={deleting}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-mid transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-60 dark:hover:bg-red-500/10"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-mid transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-60 sm:text-[13px] dark:hover:bg-red-500/10"
           >
             {deleting ? (
               <span className="border h-3.5 w-3.5 animate-spin rounded-full border-current border-t-transparent" />
@@ -457,7 +457,7 @@ function ConversationThread({
           onClick={() => setShowOptions(v => !v)}
           aria-expanded={showOptions}
           aria-controls="conversa-opcoes"
-          className={`border -mr-1 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] font-semibold transition-colors lg:hidden ${
+          className={`border -mr-1 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-[15px] font-semibold transition-colors sm:text-[13px] lg:hidden ${
             showOptions ? 'border-ink bg-warm text-ink' : 'border-mist text-mid hover:bg-warm hover:text-ink'
           }`}
         >
@@ -472,7 +472,7 @@ function ConversationThread({
         <div id="conversa-opcoes" className="border-mist flex shrink-0 animate-fade-in flex-col gap-2 border-b bg-warm/60 px-4 py-2.5 lg:hidden">
           <a
             href={`mailto:${conversation.customerEmail}`}
-            className="border border-mist bg-paper flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-4 text-[14px] font-semibold text-ink transition-colors active:bg-warm"
+            className="border border-mist bg-paper flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-4 text-[15px] font-semibold text-ink transition-colors active:bg-warm sm:text-[14px]"
           >
             <IconMail size={16} />Abrir no e-mail
           </a>
@@ -480,7 +480,7 @@ function ConversationThread({
             type="button"
             onClick={onDelete}
             disabled={deleting}
-            className="border bg-paper flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-red-200 px-4 text-[14px] font-semibold text-red-700 transition-colors active:bg-red-50 disabled:opacity-60 dark:border-red-500/40 dark:text-red-300"
+            className="border bg-paper flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-red-200 px-4 text-[15px] font-semibold text-red-700 transition-colors active:bg-red-50 disabled:opacity-60 sm:text-[14px] dark:border-red-500/40 dark:text-red-300"
           >
             {deleting ? (
               <span className="border h-3.5 w-3.5 animate-spin rounded-full border-current border-t-transparent" />
@@ -511,7 +511,7 @@ function ConversationThread({
             <div className="border border-mist bg-white h-10 w-[45%] self-start rounded-2xl rounded-br-md dark:bg-warm" />
           </div>
         ) : messages.length === 0 ? (
-          <p className="mt-8 text-center text-[12px] text-faint">Nenhuma mensagem nesta conversa.</p>
+          <p className="mt-8 text-center text-[13px] text-faint sm:text-[12px]">Nenhuma mensagem nesta conversa.</p>
         ) : (
           messages.map(msg => <MessageBubble key={msg.id} convId={conversation.id} msg={msg} onLayout={keepAtBottom} />)
         )}
@@ -525,10 +525,10 @@ function ConversationThread({
         {showPreview && reply.trim() && (
           <div className="border-mist max-h-[280px] overflow-y-auto border-b">
             <div className="flex items-center justify-between bg-warm px-4 py-2">
-              <p className="text-[13px] font-semibold text-mid">
+              <p className="text-[15px] font-semibold text-mid sm:text-[13px]">
                 Assim o cliente vai receber
               </p>
-              <button onClick={() => setShowPreview(false)} className="-my-2 min-h-11 px-2 text-[14px] font-semibold text-mid hover:text-ink">
+              <button onClick={() => setShowPreview(false)} className="-my-2 min-h-11 px-2 text-[15px] font-semibold text-mid hover:text-ink sm:text-[14px]">
                 Fechar
               </button>
             </div>
@@ -541,13 +541,13 @@ function ConversationThread({
 
         <div className="flex flex-col gap-2 p-3">
           {error && (
-            <p role="alert" className="flex items-center gap-1.5 text-[14px] leading-snug font-medium text-red-700"><IconAlert size={14} className="shrink-0" />{error}</p>
+            <p role="alert" className="flex items-center gap-1.5 text-[15px] leading-snug font-medium text-red-700 sm:text-[14px]"><IconAlert size={14} className="shrink-0" />{error}</p>
           )}
 
           {/* Assunto (opcional, expansível) */}
           {showSubject ? (
             <div className="flex items-center gap-2">
-              <label htmlFor="msg-assunto" className="shrink-0 text-[14px] font-semibold text-mid">Assunto</label>
+              <label htmlFor="msg-assunto" className="shrink-0 text-[15px] font-semibold text-mid sm:text-[14px]">Assunto</label>
               <input
                 id="msg-assunto"
                 value={subject}
@@ -555,7 +555,7 @@ function ConversationThread({
                 placeholder="Re: contato Mikma Lençóis"
                 className="border border-mist bg-white min-w-0 flex-1 rounded-xl px-3 py-2 text-[16px] text-ink focus:border-clay-l/60 focus:ring-2 focus:ring-clay-l/20 focus:outline-none dark:bg-warm"
               />
-              <button onClick={() => { setShowSubject(false); setSubject(''); }} className="min-h-11 shrink-0 px-1 text-[14px] text-mid hover:text-ink">
+              <button onClick={() => { setShowSubject(false); setSubject(''); }} className="min-h-11 shrink-0 px-1 text-[15px] text-mid hover:text-ink sm:text-[14px]">
                 Remover
               </button>
             </div>
@@ -583,7 +583,7 @@ function ConversationThread({
               {!showSubject && (
                 <button
                   onClick={() => setShowSubject(true)}
-                  className="min-h-11 text-[14px] whitespace-nowrap text-mid transition-colors hover:text-ink"
+                  className="min-h-11 text-[15px] whitespace-nowrap text-mid transition-colors hover:text-ink sm:text-[14px]"
                 >
                   + Assunto
                 </button>
@@ -591,7 +591,7 @@ function ConversationThread({
               {reply.trim() && (
                 <button
                   onClick={() => setShowPreview(v => !v)}
-                  className="min-h-11 text-[14px] whitespace-nowrap text-mid transition-colors hover:text-ink"
+                  className="min-h-11 text-[15px] whitespace-nowrap text-mid transition-colors hover:text-ink sm:text-[14px]"
                 >
                   {showPreview ? 'Esconder' : 'Ver como fica'}
                 </button>
@@ -659,9 +659,9 @@ function FetchAttachments({ convId, msgId }: { convId: string; msgId: string }) 
       setState('error');
     }
   }
-  if (state === 'none') return <span className="text-[12px] text-faint">Este e-mail não tem anexos.</span>;
+  if (state === 'none') return <span className="text-[13px] text-faint sm:text-[12px]">Este e-mail não tem anexos.</span>;
   return (
-    <span className="flex flex-wrap items-center gap-x-2 text-[12px]">
+    <span className="flex flex-wrap items-center gap-x-2 text-[13px] sm:text-[12px]">
       <button type="button" onClick={run} disabled={state === 'busy'} className="-my-2 min-h-11 text-faint underline underline-offset-2 hover:text-mid disabled:opacity-60">
         {state === 'busy' ? 'Buscando…' : 'Ver anexos deste e-mail'}
       </button>
@@ -689,11 +689,11 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
     <div className={`flex max-w-[88%] flex-col gap-1.5 ${isOut ? 'items-end self-end' : 'items-start self-start'} ${showHtml ? 'w-full' : ''}`}>
 
       {/* Quem escreveu, em palavras: só a cor do balão não dizia isso. */}
-      <p className="px-1 text-[12px] font-semibold text-mid">{isOut ? 'Você respondeu' : 'Cliente escreveu'}</p>
+      <p className="px-1 text-[13px] font-semibold text-mid sm:text-[12px]">{isOut ? 'Você respondeu' : 'Cliente escreveu'}</p>
 
       {/* Assunto (só inbound) */}
       {!isOut && (msg as { subject?: string }).subject && (
-        <p className="px-1 text-[12px] text-faint">
+        <p className="px-1 text-[13px] text-faint sm:text-[12px]">
           Assunto: {(msg as { subject?: string }).subject}
         </p>
       )}
@@ -701,17 +701,17 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
       {/* Remetente sem SPF/DKIM/DMARC: o From pode ser falso. A frase diz o
           que fazer; a sigla fica só no detalhe, para quem cuida do site. */}
       {!isOut && msg.senderAuth === 'fail' && (
-        <div role="alert" className="border rounded-lg border-red-300 bg-red-50 px-3 py-2.5 text-[14px] leading-snug text-red-800 dark:bg-red-950 dark:text-red-200">
+        <div role="alert" className="border rounded-lg border-red-300 bg-red-50 px-3 py-2.5 text-[15px] leading-snug text-red-800 sm:text-[14px] dark:bg-red-950 dark:text-red-200">
           <p className="font-semibold">Cuidado: pode não ter sido o cliente que mandou este e-mail.</p>
           <p className="mt-1">Não mude pedido, endereço, dados nem pagamento por causa dele. Na dúvida, fale com o cliente pelo telefone do pedido.</p>
-          <details className="mt-1.5 text-[13px]">
+          <details className="mt-1.5 text-[15px] sm:text-[13px]">
             <summary className="cursor-pointer underline underline-offset-2">Detalhes para quem cuida do site</summary>
             <p className="mt-1">O e-mail não passou na checagem de remetente (SPF, DKIM ou DMARC). O endereço de quem enviou pode ser falso.</p>
           </details>
         </div>
       )}
       {!isOut && msg.senderAuth === 'none' && (
-        <p className="px-1 text-[13px] text-faint">Não deu para confirmar quem mandou este e-mail.</p>
+        <p className="px-1 text-[15px] text-faint sm:text-[13px]">Não deu para confirmar quem mandou este e-mail.</p>
       )}
 
       {/* Corpo. O HTML de quem escreveu fica num quadro sem scripts, com o
@@ -755,7 +755,7 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
               aria-disabled={!url}
               target="_blank"
               rel="noopener noreferrer"
-              className="border border-mist bg-white flex items-center gap-2 rounded-xl px-3 py-2 text-[12px] font-medium text-mid transition-colors hover:bg-warm dark:bg-warm"
+              className="border border-mist bg-white flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-mid transition-colors hover:bg-warm sm:text-[12px] dark:bg-warm"
             >
               <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
@@ -767,7 +767,7 @@ function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: EmailMe
       )}
 
       <span className="flex items-center gap-3">
-        <span className="text-[12px] text-faint">{formatTsDateTime(msg.createdAt)}</span>
+        <span className="text-[13px] text-faint sm:text-[12px]">{formatTsDateTime(msg.createdAt)}</span>
         {!isOut && attachments.length === 0 && <FetchAttachments convId={convId} msgId={msg.id} />}
       </span>
     </div>

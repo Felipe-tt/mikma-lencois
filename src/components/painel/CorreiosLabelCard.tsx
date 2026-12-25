@@ -90,10 +90,10 @@ export function CorreiosLabelCard({ orderId, user, prePostagem, onCode }: {
           {busy === 'gerar' ? 'Falando com os Correios…' : 'Gerar etiqueta e pedir coleta'}
         </button>
         <button type="button" onClick={() => generate(false)} disabled={!!busy}
-          className="min-h-11 self-center px-2 text-[14px] text-mid underline underline-offset-2 hover:text-ink disabled:opacity-50">
+          className="min-h-11 self-center px-2 text-[15px] text-mid underline underline-offset-2 hover:text-ink disabled:opacity-50 sm:text-[14px]">
           Só gerar a etiqueta (eu levo à agência)
         </button>
-        {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{error}</p>}
+        {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]">{error}</p>}
       </div>
     );
   }
@@ -101,9 +101,9 @@ export function CorreiosLabelCard({ orderId, user, prePostagem, onCode }: {
   return (
     <div className="border border-mist bg-white flex flex-col gap-2.5 rounded-xl px-4 py-3 dark:bg-warm">
       <div className="min-w-0">
-        <p className="text-[13px] text-mid">Etiqueta dos Correios</p>
+        <p className="text-[15px] text-mid sm:text-[13px]">Etiqueta dos Correios</p>
         <p className="font-mono text-[16px] font-bold tracking-wide text-ink">{prePostagem.codigoObjeto}</p>
-        <p className="mt-0.5 text-[14px] text-mid">
+        <p className="mt-0.5 text-[15px] text-mid sm:text-[14px]">
           {prePostagem.coleta ? 'Coleta pedida: os Correios passam na loja para buscar.' : 'Sem coleta: leve o pacote a uma agência.'}
         </p>
       </div>
@@ -114,10 +114,10 @@ export function CorreiosLabelCard({ orderId, user, prePostagem, onCode }: {
       {/* Antes um "Cancelar" miúdo ao lado do código: não dizia o que
           cancelava (a etiqueta ou o pedido?) e ficava fácil de tocar sem querer. */}
       <button type="button" onClick={cancel} disabled={!!busy}
-        className="min-h-11 self-center px-2 text-[14px] text-mid underline underline-offset-2 transition-colors hover:text-red-700 disabled:opacity-50">
+        className="min-h-11 self-center px-2 text-[15px] text-mid underline underline-offset-2 transition-colors hover:text-red-700 disabled:opacity-50 sm:text-[14px]">
         {busy === 'cancelar' ? 'Cancelando…' : 'Cancelar esta etiqueta'}
       </button>
-      {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-600">{error}</p>}
+      {error && <p role="alert" className="border rounded-xl border-red-200 bg-red-50 px-3 py-2 text-[15px] text-red-600 sm:text-[12px]">{error}</p>}
     </div>
   );
 }

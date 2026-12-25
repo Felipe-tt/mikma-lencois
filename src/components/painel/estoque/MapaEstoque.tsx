@@ -172,7 +172,7 @@ function Pilha({ item, ordem, onAbrir, titulo, sub }: {
       >
         <div className="relative flex h-[132px] w-full max-w-[104px] flex-col-reverse items-stretch">
           {camadas === 0 ? (
-            <div className="border mb-0.5 flex h-7 items-center justify-center rounded-lg border-dashed border-faint-l text-[10px] font-semibold tracking-wide text-faint uppercase">
+            <div className="border mb-0.5 flex h-7 items-center justify-center rounded-lg border-dashed border-faint-l text-[13px] font-semibold text-faint sm:text-[12px]">
               Acabou
             </div>
           ) : (
@@ -206,17 +206,17 @@ function Pilha({ item, ordem, onAbrir, titulo, sub }: {
         {' '}
         <span className="mt-2 flex items-baseline gap-1">
           <span className={`font-display text-[26px] leading-none ${n === 0 ? 'text-faint' : 'text-ink'}`}>{n}</span>{' '}
-          <span className="text-[11px] text-faint">{n === 1 ? 'peça' : 'peças'}</span>
+          <span className="text-[13px] text-faint sm:text-[12px]">{n === 1 ? 'peça' : 'peças'}</span>
         </span>
         {' '}
-        <span className="mt-1 line-clamp-2 max-w-full text-center text-[12.5px] leading-tight font-semibold text-ink">{titulo}</span>
+        <span className="mt-1 line-clamp-2 max-w-full text-center text-[15px] leading-tight font-semibold text-ink sm:text-[12.5px]">{titulo}</span>
         {' '}
         {sub && (
-          <span className="mt-0.5 line-clamp-2 max-w-full text-center text-[10.5px] leading-tight text-faint">{sub}</span>
+          <span className="mt-0.5 line-clamp-2 max-w-full text-center text-[13px] leading-tight text-faint sm:text-[12px]">{sub}</span>
         )}
         {' '}
         {baixo && (
-          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[15px] font-semibold text-amber-800 sm:text-[12px] dark:bg-amber-900/40 dark:text-amber-200">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Acabando
           </span>
         )}
@@ -250,25 +250,25 @@ function Detalhe({ item, onClose, onVender, onCorrigir }: {
           <div className="p-5">
             <div className="flex items-center gap-2">
               <span className="h-4 w-4 shrink-0 rounded-full" style={{ background: corValida(item.variant.color), boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / 0.15)' }} />
-              <span className="text-[13px] font-semibold text-mid">{nomeCor(item)}</span>
+              <span className="text-[15px] font-semibold text-mid sm:text-[13px]">{nomeCor(item)}</span>
             </div>
             <h2 id={titulo} className="mt-1 font-sans text-[18px] leading-snug font-semibold text-ink">{item.productName}</h2>
 
             <dl className="mt-4 grid grid-cols-3 gap-2">
               <div className="rounded-2xl bg-warm px-3 py-2.5">
-                <dt className="text-[11px] text-faint">Para vender</dt>
+                <dt className="text-[13px] text-faint sm:text-[12px]">Para vender</dt>
                 <dd className={`font-display text-[26px] leading-tight ${n === 0 ? 'text-faint' : 'text-ink'}`}>{n}</dd>
               </div>
               <div className="rounded-2xl bg-warm px-3 py-2.5">
-                <dt className="text-[11px] text-faint">Separadas</dt>
+                <dt className="text-[13px] text-faint sm:text-[12px]">Separadas</dt>
                 <dd className="font-display text-[26px] leading-tight text-ink">{item.reserved}</dd>
               </div>
               <div className="rounded-2xl bg-warm px-3 py-2.5">
-                <dt className="text-[11px] text-faint">Avisar com</dt>
+                <dt className="text-[13px] text-faint sm:text-[12px]">Avisar com</dt>
                 <dd className="font-display text-[26px] leading-tight text-ink">{item.lowStockThreshold}</dd>
               </div>
             </dl>
-            <p className="mt-2 text-[12px] leading-relaxed text-faint">
+            <p className="mt-2 text-[13px] leading-relaxed text-faint sm:text-[12px]">
               {item.reserved > 0
                 ? `${plural(item.reserved, 'peça está separada', 'peças estão separadas')} para pedidos e não entra na conta.`
                 : 'Nenhuma peça separada para pedidos.'}
@@ -277,21 +277,21 @@ function Detalhe({ item, onClose, onVender, onCorrigir }: {
 
             <div className="mt-5 grid grid-cols-2 gap-2">
               <button type="button" onClick={() => { close(); onVender(); }}
-                className="flex min-h-12 items-center justify-center gap-1.5 rounded-2xl bg-ink px-3 text-[14px] font-semibold text-paper hover:bg-ink/85">
+                className="flex min-h-12 items-center justify-center gap-1.5 rounded-2xl bg-ink px-3 text-[15px] font-semibold text-paper hover:bg-ink/85 sm:text-[14px]">
                 <IconPlusCircle size={16} /> Vender / Chegou
               </button>
               <button type="button" onClick={() => { close(); onCorrigir(); }}
-                className="border border-mist flex min-h-12 items-center justify-center gap-1.5 rounded-2xl px-3 text-[14px] font-semibold text-ink hover:bg-warm">
+                className="border border-mist flex min-h-12 items-center justify-center gap-1.5 rounded-2xl px-3 text-[15px] font-semibold text-ink hover:bg-warm sm:text-[14px]">
                 <IconEdit size={15} /> Corrigir número
               </button>
             </div>
             <div className="mt-3 flex items-center justify-center gap-5">
-              <Link href={`/painel/produtos/${item.productId}`} className="py-2 text-[13px] font-semibold text-clay underline-offset-2 hover:underline">
+              <Link href={`/painel/produtos/${item.productId}`} className="py-2 text-[15px] font-semibold text-clay underline-offset-2 hover:underline sm:text-[13px]">
                 Abrir o produto
               </Link>
               {/* Link comum: a página das etiquetas abre do zero, como no botão do topo. */}
               <a href={`/painel/estoque/pecas?etiquetar=${encodeURIComponent(item.id)}`}
-                className="inline-flex items-center gap-1 py-2 text-[13px] font-semibold text-faint underline-offset-2 hover:text-ink hover:underline">
+                className="inline-flex items-center gap-1 py-2 text-[15px] font-semibold text-faint underline-offset-2 hover:text-ink hover:underline sm:text-[13px]">
                 <IconPrint size={13} /> Gerar etiqueta
               </a>
             </div>
@@ -379,8 +379,8 @@ export function MapaEstoque({ items, onVender, onCorrigir }: {
             >
               <Desenho aba={a.id} lista={l} id={`mapa-aba-${a.id}`} pequeno />
               <span className="flex flex-col items-start leading-tight">
-                <span className="text-[13px] font-semibold">{a.label}</span>
-                <span className={`tabular-nums text-[11px] ${on ? 'text-paper/70' : 'text-faint'}`}>{t === 0 ? 'vazio' : plural(t, 'peça', 'peças')}</span>
+                <span className="text-[15px] font-semibold sm:text-[13px]">{a.label}</span>
+                <span className={`tabular-nums text-[13px] sm:text-[12px] ${on ? 'text-paper/70' : 'text-faint'}`}>{t === 0 ? 'vazio' : plural(t, 'peça', 'peças')}</span>
               </span>
             </button>
           );
@@ -391,14 +391,14 @@ export function MapaEstoque({ items, onVender, onCorrigir }: {
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 px-1.5">
           <div>
             <h2 className="font-display text-[26px] leading-none text-ink">{nomeAba}</h2>
-            <p className="mt-1.5 text-[13px] text-mid">
+            <p className="mt-1.5 text-[15px] text-mid sm:text-[13px]">
               {total === 0
                 ? (lista.length === 0 ? 'Nada cadastrado neste tamanho.' : 'Tudo deste tamanho acabou.')
                 : <><strong className="font-semibold text-ink">{plural(total, 'peça', 'peças')}</strong> para vender em {plural(cores, aba === 'fronhas' ? 'modelo' : 'cor', aba === 'fronhas' ? 'modelos' : 'cores')}</>}
             </p>
           </div>
           {(quaseAcabando > 0 || esgotados > 0) && (
-            <p className="flex items-center gap-1.5 text-[12px] font-semibold text-amber-800 dark:text-amber-200">
+            <p className="flex items-center gap-1.5 text-[15px] font-semibold text-amber-800 sm:text-[12px] dark:text-amber-200">
               <IconAlert size={14} />
               {[quaseAcabando > 0 && `${quaseAcabando} acabando`, esgotados > 0 && `${esgotados} ${esgotados === 1 ? 'acabou' : 'acabaram'}`].filter(Boolean).join(' · ')}
             </p>
@@ -408,15 +408,15 @@ export function MapaEstoque({ items, onVender, onCorrigir }: {
         {lista.length === 0 ? (
           <div className="flex flex-col items-center px-4 py-10 text-center">
             <div className="opacity-60"><Desenho aba={aba} lista={[]} id="mapa-vazio" /></div>
-            <p className="mt-3 text-[13px] text-faint">Nenhum produto {aba === 'fronhas' ? 'de fronha' : `${nomeAba.toLowerCase()}`} cadastrado.</p>
-            <Link href="/painel/produtos/novo" className="mt-2 text-[13px] font-semibold text-clay">Cadastrar produto</Link>
+            <p className="mt-3 text-[15px] text-faint sm:text-[13px]">Nenhum produto {aba === 'fronhas' ? 'de fronha' : `${nomeAba.toLowerCase()}`} cadastrado.</p>
+            <Link href="/painel/produtos/novo" className="mt-2 text-[15px] font-semibold text-clay sm:text-[13px]">Cadastrar produto</Link>
           </div>
         ) : (
           <div key={aba}>
             {grupos.map((g, gi) => (
               <div key={g.cat} className="mt-5">
                 {(grupos.length > 1 || aba !== 'fronhas') && (
-                  <h3 className="mb-2 flex items-center gap-2 px-1.5 font-sans text-[11px] font-bold tracking-[0.14em] text-faint uppercase">
+                  <h3 className="mb-2 flex items-center gap-2 px-1.5 font-sans text-[15px] font-bold text-faint sm:text-[13px]">
                     {g.cat}
                     <span className="h-px flex-1 bg-mist" />
                     <span className="tabular-nums tracking-normal normal-case">{plural(g.lista.reduce((s, i) => s + livre(i), 0), 'peça', 'peças')}</span>
@@ -435,7 +435,7 @@ export function MapaEstoque({ items, onVender, onCorrigir }: {
                 </ul>
               </div>
             ))}
-            <p className="mt-4 px-1.5 text-center text-[11.5px] text-faint">Cada pilha é uma cor. Toque para ver a foto e os números.</p>
+            <p className="mt-4 px-1.5 text-center text-[13px] text-faint sm:text-[12px]">Cada pilha é uma cor. Toque para ver a foto e os números.</p>
           </div>
         )}
       </div>

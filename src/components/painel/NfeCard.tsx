@@ -45,24 +45,24 @@ function NfeBlock({ env, rec, order, busy, busyAction, onAction }: {
     && (!rec || rec.status === 'erro' || rec.status === 'pendente_dados' || (rec.status === 'cancelada' && active));
   const danfe = nfeDocUrl(order.id, rec, 'danfe');
   const xml = !rec?.xmlPendente ? nfeDocUrl(order.id, rec, 'xml') : null;
-  const btn = 'min-h-10 px-3.5 text-[12px] font-semibold rounded-full border transition-[background-color,transform] duration-150 active:scale-[0.97] disabled:opacity-50 inline-flex items-center';
+  const btn = 'min-h-10 px-3.5 text-[15px] sm:text-[12px] font-semibold rounded-full border transition-[background-color,transform] duration-150 active:scale-[0.97] disabled:opacity-50 inline-flex items-center';
   const doing = (a: Action) => busy && busyAction === a;
   const ghost = `${btn} border-mist text-ink hover:bg-warm`;
   return (
     <div className="border-b border-warm py-3 last:border-0">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <p className="text-[12px] font-semibold text-ink">{test ? 'Nota de teste (homologação, sem valor fiscal)' : 'Nota fiscal'}</p>
-        {rec && <span className={`border rounded-sm px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${STATUS_TONE[rec.status]}`}>{STATUS_LABEL[rec.status]}</span>}
+        <p className="text-[13px] font-semibold text-ink sm:text-[12px]">{test ? 'Nota de teste (homologação, sem valor fiscal)' : 'Nota fiscal'}</p>
+        {rec && <span className={`border rounded-sm px-2 py-0.5 text-[15px] font-bold sm:text-[13px] ${STATUS_TONE[rec.status]}`}>{STATUS_LABEL[rec.status]}</span>}
       </div>
       {rec?.numero && (
-        <p className="mb-2 text-[12px] text-mid">
+        <p className="mb-2 text-[13px] text-mid sm:text-[12px]">
           Nº {rec.numero} · série {rec.serie}
-          {rec.chave && rec.status === 'autorizada' && <span className="mt-0.5 block font-mono text-[10px] break-all text-faint">{rec.chave}</span>}
+          {rec.chave && rec.status === 'autorizada' && <span className="mt-0.5 block font-mono text-[13px] break-all text-faint sm:text-[12px]">{rec.chave}</span>}
         </p>
       )}
-      {rec?.mensagem && <p className={`mb-2 text-[12px] break-words ${rec.status === 'processando' ? 'text-amber-700' : 'text-red-700'}`}>{rec.mensagem}</p>}
-      {rec?.xmlPendente && <p className="mb-2 text-[11px] text-faint">Autorizada pela consulta à SEFAZ: o XML pode ser baixado no portal nacional da NF-e com a chave.</p>}
-      {!rec && !test && !PAID.has(order.status) && <p className="mb-2 text-[12px] text-faint">Sai depois do pagamento.</p>}
+      {rec?.mensagem && <p className={`mb-2 text-[15px] break-words sm:text-[12px] ${rec.status === 'processando' ? 'text-amber-700' : 'text-red-700'}`}>{rec.mensagem}</p>}
+      {rec?.xmlPendente && <p className="mb-2 text-[13px] text-faint sm:text-[12px]">Autorizada pela consulta à SEFAZ: o XML pode ser baixado no portal nacional da NF-e com a chave.</p>}
+      {!rec && !test && !PAID.has(order.status) && <p className="mb-2 text-[13px] text-faint sm:text-[12px]">Sai depois do pagamento.</p>}
       <div className="flex flex-wrap gap-2">
         {canEmit && (
           <button disabled={busy} onClick={() => onAction('emit', env)} className={`${btn} ${test ? 'border-mist text-ink hover:bg-warm' : 'border-ink bg-ink text-paper hover:bg-ink/80'}`}>
@@ -101,7 +101,7 @@ export function NfeCard({ order, user, hasCertificate }: {
           <IconReceipt size={16} className="shrink-0 text-clay" />
           <h2 className="font-sans text-[15px] font-semibold text-ink">Nota fiscal</h2>
         </div>
-        <p className="text-[12px] text-faint">
+        <p className="text-[15px] text-faint sm:text-[12px]">
           Para emitir notas, importe o certificado digital em <Link href="/painel/configuracoes" className="font-semibold text-clay">Configurações</Link>.
         </p>
       </div>
@@ -163,7 +163,7 @@ export function NfeCard({ order, user, hasCertificate }: {
       <div className="px-5 py-1">
         <NfeBlock env="producao" rec={order.nfe} order={order} busy={busy === 'producao'} busyAction={busyAction} onAction={onAction} />
         <NfeBlock env="homologacao" rec={order.nfeTeste} order={order} busy={busy === 'homologacao'} busyAction={busyAction} onAction={onAction} />
-        {error && <p role="alert" className="py-2 text-[12px] text-red-700">{error}</p>}
+        {error && <p role="alert" className="py-2 text-[15px] text-red-700 sm:text-[12px]">{error}</p>}
       </div>
     </div>
   );

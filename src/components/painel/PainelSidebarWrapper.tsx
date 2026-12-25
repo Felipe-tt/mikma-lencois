@@ -217,7 +217,7 @@ function TabIcon({ badge, children }: { badge: string | null; children: React.Re
     <span className="panel-tabbar-icon">
       {children}
       {badge && (
-        <span aria-hidden="true" className="absolute -top-1 right-1 min-w-5 rounded-full bg-clay px-1 py-0.5 text-center text-[11px] leading-none font-bold text-paper ring-2 ring-paper">
+        <span aria-hidden="true" className="absolute -top-1 right-1 min-w-5 rounded-full bg-clay px-1 py-0.5 text-center text-[13px] leading-none font-bold text-paper ring-2 ring-paper sm:text-[12px]">
           {badge}
         </span>
       )}

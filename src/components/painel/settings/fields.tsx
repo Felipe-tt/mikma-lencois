@@ -29,7 +29,7 @@ export function Card({ icon, title, desc, children, onPreview }: {
           {IconComp ? <IconComp size={18} className="mt-0.5 shrink-0 text-mid" /> : null}
           <div>
             <p className="text-[15px] font-bold text-ink">{title}</p>
-            <p className="mt-0.5 text-[13px] leading-snug text-mid">{desc}</p>
+            <p className="mt-0.5 text-[15px] leading-snug text-mid sm:text-[13px]">{desc}</p>
           </div>
         </div>
         {onPreview && <div className="shrink-0 pt-0.5"><PreviewButton onClick={onPreview} /></div>}
@@ -46,7 +46,7 @@ export function Row({ children }: { children: React.ReactNode }) {
 export function Divider({ label }: { label: string }) {
   return (
     <div className="-mx-5 flex items-center gap-3 border-t border-warm px-5 pt-3 pb-0.5">
-      <span className="text-[14px] font-bold text-ink">{label}</span>
+      <span className="text-[15px] font-bold text-ink sm:text-[14px]">{label}</span>
     </div>
   );
 }
@@ -54,7 +54,7 @@ export function Info({ children }: { children: React.ReactNode }) {
   return (
     <div className="border -mt-1 flex gap-2 rounded-sm border-blue-100 bg-blue-50 px-3 py-2.5">
       <IconInfo size={13} className="mt-0.5 shrink-0 text-blue-400" />
-      <p className="text-[13px] leading-snug text-blue-700">{children}</p>
+      <p className="text-[15px] leading-snug text-blue-700 sm:text-[13px]">{children}</p>
     </div>
   );
 }
@@ -80,7 +80,7 @@ export function F({ label, value, onChange, hint, placeholder, maxLength, type='
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[14px] font-semibold text-ink">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-ink sm:text-[14px]">{label}</label>
       <input id={id} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value}
         onChange={e => onChange(mask
           ? formatKeepingCaret(e.currentTarget, mask, isDigit, { prev: value, inputType: (e.nativeEvent as InputEvent).inputType })
@@ -88,7 +88,7 @@ export function F({ label, value, onChange, hint, placeholder, maxLength, type='
         placeholder={examplePlaceholder(placeholder)} maxLength={maxLength}
         {...(type === 'url' || type === 'email' ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
         className="panel-input placeholder:text-faint/60 placeholder:italic" />
-      {hint && <p className="mt-1.5 text-[13px] leading-snug text-mid">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[15px] leading-snug text-mid sm:text-[13px]">{hint}</p>}
     </div>
   );
 }
@@ -98,10 +98,10 @@ export function TA({ label, value, onChange, rows=3, placeholder, hint }: {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[14px] font-semibold text-ink">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-ink sm:text-[14px]">{label}</label>
       <textarea id={id} value={value} onChange={e=>onChange(e.target.value)} rows={rows} placeholder={examplePlaceholder(placeholder)}
         className="panel-input resize-y placeholder:text-faint/60 placeholder:italic" />
-      {hint && <p className="mt-1.5 text-[13px] leading-snug text-mid">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[15px] leading-snug text-mid sm:text-[13px]">{hint}</p>}
     </div>
   );
 }
@@ -124,10 +124,10 @@ export function Toggle({ label, checked, onChange, hint, warn, disabled }: {
           <span className={`bg-white absolute top-0.5 left-0.5 h-6 w-6 rounded-full shadow-sm transition-transform duration-150 motion-reduce:transition-none ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
         </button>
         <span className="min-w-0 flex-1 text-[15px] leading-snug font-semibold text-ink">{label}</span>
-        <span aria-hidden="true" className={`shrink-0 text-[13px] font-semibold ${checked ? 'text-clay' : 'text-faint'}`}>{checked ? 'Ligado' : 'Desligado'}</span>
+        <span aria-hidden="true" className={`shrink-0 text-[15px] font-semibold sm:text-[13px] ${checked ? 'text-clay' : 'text-faint'}`}>{checked ? 'Ligado' : 'Desligado'}</span>
       </label>
-      {hint && <p className="mt-1 text-[13px] leading-snug text-mid">{hint}</p>}
-      {checked && warn && <p className="mt-1.5 text-[13px] leading-snug font-semibold text-clay">{warn}</p>}
+      {hint && <p className="mt-1 text-[15px] leading-snug text-mid sm:text-[13px]">{hint}</p>}
+      {checked && warn && <p className="mt-1.5 text-[15px] leading-snug font-semibold text-clay sm:text-[13px]">{warn}</p>}
     </div>
   );
 }
@@ -148,7 +148,7 @@ export function Num({ label, value, onChange, hint, min, max, money, reais = mon
   const clamp = (n: number) => Math.min(max ?? Infinity, Math.max(min ?? -Infinity, n));
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[14px] font-semibold text-ink">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-ink sm:text-[14px]">{label}</label>
       {/* Texto livre enquanto edita: antes apagar o campo pra digitar outro
           número fazia ele voltar pra 0 na hora. Campo vazio ao sair volta
           pro último valor válido. */}
@@ -161,7 +161,7 @@ export function Num({ label, value, onChange, hint, min, max, money, reais = mon
         }}
         onBlur={() => setDraft(null)}
         className="panel-input" />
-      {hint && <p className="mt-1.5 text-[13px] leading-snug text-mid">{hint}</p>}
+      {hint && <p className="mt-1.5 text-[15px] leading-snug text-mid sm:text-[13px]">{hint}</p>}
     </div>
   );
 }
@@ -201,13 +201,13 @@ function MeasureInput({ value, label, onChange }: { value: string; label: string
     setParts(next);
     onChange(formatMeasure(partsMeasure(next)));
   };
-  const box = 'w-full min-w-0 border border-mist bg-white dark:bg-warm px-1.5 py-2 text-sm text-center tabular-nums focus:outline-none focus:ring-1 focus:ring-clay-l/30 rounded-lg placeholder:text-[10px]';
+  const box = 'w-full min-w-0 border border-mist bg-white dark:bg-warm px-1.5 py-2 text-[15px] sm:text-sm text-center tabular-nums focus:outline-none focus:ring-1 focus:ring-clay-l/30 rounded-lg placeholder:text-[13px] sm:placeholder:text-[12px]';
   return (
     <div className="flex items-center gap-1" role="group" aria-label={`${label} (cm)`}>
       <input inputMode="decimal" value={parts.l} onChange={e => update('l', e.target.value)} placeholder="Larg." aria-label="Largura (cm)" className={box} />
-      <span className="text-[11px] text-faint">×</span>
+      <span className="text-[13px] text-faint sm:text-[12px]">×</span>
       <input inputMode="decimal" value={parts.c} onChange={e => update('c', e.target.value)} placeholder="Compr." aria-label="Comprimento (cm)" className={box} />
-      <span className="text-[11px] text-faint">×</span>
+      <span className="text-[13px] text-faint sm:text-[12px]">×</span>
       <input inputMode="decimal" value={parts.a} onChange={e => update('a', e.target.value)} placeholder="Alt." aria-label="Altura (cm), opcional" className={box} />
     </div>
   );
@@ -222,14 +222,14 @@ export function TableEditor({ colsJson, rowsJson, onRowsChange, measures = false
   try { cols = JSON.parse(colsJson || '[]'); } catch {}
   try { rows = JSON.parse(rowsJson || '[]'); } catch {}
 
-  if (!cols.length) return <p className="text-[12px] text-faint">Defina as colunas acima primeiro.</p>;
+  if (!cols.length) return <p className="text-[15px] text-faint sm:text-[12px]">Defina as colunas acima primeiro.</p>;
 
   return (
     <div className="flex flex-col gap-2">
       {/* Header */}
       <div className={`${measures ? 'hidden sm:grid' : 'grid'} [grid-template-columns:repeat(var(--cols),1fr)] gap-2 pr-8`} style={{ '--cols': cols.length } as React.CSSProperties}>
         {cols.map(c => (
-          <p key={c} className="text-[9px] font-bold tracking-[0.14em] text-faint uppercase">{c}</p>
+          <p key={c} className="text-[15px] font-bold text-faint sm:text-[13px]">{c}</p>
         ))}
       </div>
       {/* Rows */}
@@ -249,10 +249,10 @@ export function TableEditor({ colsJson, rowsJson, onRowsChange, measures = false
               return j === 0 || !measures ? (
                 <input key={col} type="text" value={row[col]??''} placeholder={col} aria-label={`${col}, linha ${i + 1}`}
                   onChange={e => setCell(e.target.value)}
-                  className="border border-mist bg-white w-full rounded-xl px-2.5 py-2 text-sm focus:ring-1 focus:ring-clay-l/30 focus:outline-none dark:bg-warm" />
+                  className="border border-mist bg-white w-full rounded-xl px-2.5 py-2 text-[15px] focus:ring-1 focus:ring-clay-l/30 focus:outline-none sm:text-sm dark:bg-warm" />
               ) : (
                 <div key={col} className="min-w-0">
-                  <p className="mb-1 text-[9px] font-bold tracking-[0.14em] text-faint uppercase sm:hidden">{col}</p>
+                  <p className="mb-1 text-[15px] font-bold text-faint sm:hidden sm:text-[13px]">{col}</p>
                   <MeasureInput value={row[col] ?? ''} label={`${col}, linha ${i + 1}`} onChange={setCell} />
                 </div>
               );
@@ -260,13 +260,13 @@ export function TableEditor({ colsJson, rowsJson, onRowsChange, measures = false
           </div>
           <button onClick={() => onRowsChange(JSON.stringify(rows.filter((_,idx)=>idx!==i)))}
             aria-label={`Remover linha ${i + 1}`}
-            className={`flex h-7 w-7 shrink-0 items-center justify-center text-sm text-faint transition-colors hover:text-red-400 ${measures ? 'absolute top-3.5 right-2 sm:static' : ''}`}>
+            className={`flex h-7 w-7 shrink-0 items-center justify-center text-[15px] text-faint transition-colors hover:text-red-400 sm:text-sm ${measures ? 'absolute top-3.5 right-2 sm:static' : ''}`}>
             <IconX size={14} />
           </button>
         </div>
       ))}
       <button onClick={() => onRowsChange(JSON.stringify([...rows, Object.fromEntries(cols.map(c=>[c,'']))]))}
-        className="mt-1 border-2 border-dashed border-clay-l/25 py-2.5 text-[12px] font-semibold text-clay transition-[background-color,border-color] hover:border-clay-l/50 hover:bg-clay-l/5">
+        className="mt-1 border-2 border-dashed border-clay-l/25 py-2.5 text-[15px] font-semibold text-clay transition-[background-color,border-color] hover:border-clay-l/50 hover:bg-clay-l/5 sm:text-[12px]">
         + Adicionar linha
       </button>
     </div>
@@ -283,16 +283,16 @@ export function TimelineEditor({ value, onChange }: { value:string; onChange:(v:
   return (
     <div className="flex flex-col gap-3">
       {items.length===0 && (
-        <p className="border border-mist rounded-xl border-dashed py-4 text-center text-[12px] text-faint">
+        <p className="border border-mist rounded-xl border-dashed py-4 text-center text-[15px] text-faint sm:text-[12px]">
           Nenhum marco ainda, clique abaixo para adicionar
         </p>
       )}
       {items.map((item,i) => (
         <div key={i} className="border border-mist flex flex-col gap-3 rounded-xl p-4">
           <div className="flex items-center justify-between">
-            <p className="text-[12px] font-bold text-ink">Marco {i+1}</p>
+            <p className="text-[15px] font-bold text-ink sm:text-[12px]">Marco {i+1}</p>
             <button onClick={()=>upd(items.filter((_,idx)=>idx!==i))}
-              className="text-[11px] text-faint transition-colors hover:text-red-500">Remover</button>
+              className="text-[15px] text-faint transition-colors hover:text-red-500 sm:text-[12px]">Remover</button>
           </div>
           <Row>
             <F label="Ano" value={item.year} onChange={v=>upd(items.map((it,idx)=>idx===i?{...it,year:v}:it))} placeholder="2018" />
@@ -304,7 +304,7 @@ export function TimelineEditor({ value, onChange }: { value:string; onChange:(v:
         </div>
       ))}
       <button onClick={()=>upd([...items,{year:'',label:'',desc:''}])}
-        className="border-2 border-dashed border-clay-l/30 py-3 text-[13px] font-semibold text-clay transition-colors hover:bg-clay-l/5">
+        className="border-2 border-dashed border-clay-l/30 py-3 text-[15px] font-semibold text-clay transition-colors hover:bg-clay-l/5 sm:text-[13px]">
         + Adicionar marco
       </button>
     </div>

@@ -144,10 +144,10 @@ export default function RelatoriosPage() {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-normal text-ink">Relatórios</h1>
-          <p className="mt-1 text-[13px] text-faint">Como a loja se saiu nos últimos {periodLabel}.</p>
+          <p className="mt-1 text-[15px] text-faint sm:text-[13px]">Como a loja se saiu nos últimos {periodLabel}.</p>
         </div>
         {stats && stats.orders > 0 && (
-          <button onClick={() => exportCsv(stats.rows, periodLabel)} disabled={loading} className="btn-outline h-11 !rounded-full px-4 text-[12px] disabled:opacity-50">
+          <button onClick={() => exportCsv(stats.rows, periodLabel)} disabled={loading} className="btn-outline h-11 !rounded-full px-4 text-[15px] disabled:opacity-50 sm:text-[12px]">
             Baixar planilha
           </button>
         )}
@@ -163,7 +163,7 @@ export default function RelatoriosPage() {
             key={p.id}
             onClick={() => setPeriod(p.id)}
             aria-pressed={period === p.id}
-            className={`min-h-11 rounded-lg px-4 py-2 text-[12.5px] font-semibold transition-colors duration-150 sm:min-h-9 ${
+            className={`min-h-11 rounded-lg px-4 py-2 text-[15px] font-semibold transition-colors duration-150 sm:min-h-9 sm:text-[12.5px] ${
               period === p.id ? 'bg-paper text-ink shadow-card' : 'text-mid hover:text-ink'
             }`}
           >
@@ -184,14 +184,14 @@ export default function RelatoriosPage() {
       ) : error ? (
         <div className="panel-card panel-empty">
           <span className="panel-empty-icon"><IconAlert size={20} /></span>
-          <p className="text-[13px] text-mid">{error}</p>
-          <button onClick={load} className="btn-outline mt-4 min-h-11 !rounded-full px-5 text-[13px]">Tentar de novo</button>
+          <p className="text-[15px] text-mid sm:text-[13px]">{error}</p>
+          <button onClick={load} className="btn-outline mt-4 min-h-11 !rounded-full px-5 text-[15px] sm:text-[13px]">Tentar de novo</button>
         </div>
       ) : !stats ? null : stats.orders === 0 ? (
         <div className={`panel-card panel-empty transition-opacity duration-150 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
           <span className="panel-empty-icon"><IconReports size={20} /></span>
-          <p className="text-[13px] font-medium text-ink">Nenhuma venda nos últimos {periodLabel}</p>
-          <p className="mt-1 text-[12px] text-faint">Escolha um período maior para ver mais histórico.</p>
+          <p className="text-[15px] font-medium text-ink sm:text-[13px]">Nenhuma venda nos últimos {periodLabel}</p>
+          <p className="mt-1 text-[13px] text-faint sm:text-[12px]">Escolha um período maior para ver mais histórico.</p>
         </div>
       ) : (
         <div className={`flex flex-col gap-4 transition-opacity duration-150 ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
@@ -209,9 +209,9 @@ export default function RelatoriosPage() {
             ].map((k, i) => (
               <div key={k.label} className={`panel-stat min-w-0 ${i === 0 ? 'col-span-2 sm:col-span-1' : ''}`}>
                 <span className="panel-stat-icon mb-3"><k.Icon size={17} /></span>
-                <p className="mb-1.5 text-[13px] font-semibold text-mid">{k.label}</p>
+                <p className="mb-1.5 text-[15px] font-semibold text-mid sm:text-[13px]">{k.label}</p>
                 <p className="font-display text-2xl leading-none text-ink">{k.value}</p>
-                <p className="mt-1.5 text-[12px] leading-snug text-faint">{k.desc}</p>
+                <p className="mt-1.5 text-[13px] leading-snug text-faint sm:text-[12px]">{k.desc}</p>
               </div>
             ))}
           </div>
@@ -225,9 +225,9 @@ export default function RelatoriosPage() {
               { label: 'Descontos', value: -stats.discountCents, hint: 'cupons usados' },
             ].map(r => (
               <div key={r.label} className="flex items-baseline justify-between gap-1 sm:flex-col sm:items-start">
-                <span className="text-[11px] font-semibold text-faint">{r.label}</span>
+                <span className="text-[15px] font-semibold text-faint sm:text-[12px]">{r.label}</span>
                 <span className="tabular-nums text-[15px] font-semibold text-ink">{r.value < 0 ? `− ${formatCurrency(-r.value)}` : formatCurrency(Math.abs(r.value))}</span>
-                <span className="hidden text-[10.5px] text-faint sm:block">{r.hint}</span>
+                <span className="hidden text-[13px] text-faint sm:block sm:text-[12px]">{r.hint}</span>
               </div>
             ))}
           </section>
@@ -236,8 +236,8 @@ export default function RelatoriosPage() {
             <header className="panel-card-header">
               <IconTrophy size={14} className="shrink-0 text-clay" />
               <div>
-                <p className="text-[13px] leading-tight font-bold text-ink">Produtos mais vendidos</p>
-                <p className="text-[11px] text-faint">Por receita gerada no período</p>
+                <p className="text-[15px] leading-tight font-bold text-ink sm:text-[13px]">Produtos mais vendidos</p>
+                <p className="text-[13px] text-faint sm:text-[12px]">Por receita gerada no período</p>
               </div>
             </header>
             <div className="divide-y divide-mist/70">
@@ -248,12 +248,12 @@ export default function RelatoriosPage() {
                   <div key={i} className="px-5 py-4">
                     <div className="mb-2 flex items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className="tabular-nums w-4 shrink-0 text-[12px] font-bold text-faint/70">{i + 1}</span>
-                        <span className="truncate text-[13px] font-medium text-ink">{p.name}</span>
+                        <span className="tabular-nums w-4 shrink-0 text-[13px] font-bold text-faint/70 sm:text-[12px]">{i + 1}</span>
+                        <span className="truncate text-[15px] font-medium text-ink sm:text-[13px]">{p.name}</span>
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
-                        <span className="tabular-nums text-[11px] text-faint">{plural(p.qty, 'unidade', 'unidades')}</span>
-                        <span className="tabular-nums text-[13px] font-semibold text-ink">{formatCurrency(p.revenue)}</span>
+                        <span className="tabular-nums text-[13px] text-faint sm:text-[12px]">{plural(p.qty, 'unidade', 'unidades')}</span>
+                        <span className="tabular-nums text-[15px] font-semibold text-ink sm:text-[13px]">{formatCurrency(p.revenue)}</span>
                       </div>
                     </div>
                     <div
@@ -277,15 +277,15 @@ export default function RelatoriosPage() {
               <header className="panel-card-header">
                 <IconTruck size={14} className="shrink-0 text-clay" />
                 <div>
-                  <p className="text-[13px] leading-tight font-bold text-ink">Formas de entrega</p>
-                  <p className="text-[11px] text-faint">Quantos pedidos por transportadora</p>
+                  <p className="text-[15px] leading-tight font-bold text-ink sm:text-[13px]">Formas de entrega</p>
+                  <p className="text-[13px] text-faint sm:text-[12px]">Quantos pedidos por transportadora</p>
                 </div>
               </header>
               <div className="divide-y divide-mist/70">
                 {stats.byCarrier.map((c, i) => (
                   <div key={i} className="flex items-center justify-between px-5 py-3.5">
-                    <span className="text-[13px] text-ink">{c.name}</span>
-                    <span className="tabular-nums text-[13px] font-semibold text-mid">
+                    <span className="text-[15px] text-ink sm:text-[13px]">{c.name}</span>
+                    <span className="tabular-nums text-[15px] font-semibold text-mid sm:text-[13px]">
                       {c.count} pedido{c.count !== 1 ? 's' : ''}
                     </span>
                   </div>
