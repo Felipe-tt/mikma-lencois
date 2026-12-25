@@ -115,7 +115,7 @@ export default async function HomePage() {
                 <div className="flex shrink-0 items-center gap-6">
                   <Link
                     href="/produtos"
-                    className="bg-paper inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[14px] font-semibold text-ink transition-[background-color,transform] duration-200 hover:bg-warm active:scale-[0.98]"
+                    className="bg-paper inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[14px] font-semibold text-ink transition-[background-color,scale] duration-200 hover:bg-warm active:scale-[0.98]"
                   >
                     Ver produtos
                     <IconArrowRightShort size={15} strokeWidth={2} />
@@ -283,7 +283,7 @@ export default async function HomePage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:justify-center">
             <Link
               href="/produtos"
-              className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-7 text-[14px] font-semibold text-paper transition-[background-color,transform] duration-200 hover:bg-clay active:scale-[0.98]"
+              className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-7 text-[14px] font-semibold text-paper transition-[background-color,scale] duration-200 hover:bg-clay active:scale-[0.98]"
             >
               {xmas ? 'Escolher presentes' : ctaBtn1}
             </Link>

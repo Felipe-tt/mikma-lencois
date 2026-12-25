@@ -104,10 +104,14 @@ function CookieBannerView({ pathname }: { pathname: string }) {
         onProduct
           ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))]'
           : 'bottom-[calc(0.75rem+env(safe-area-inset-bottom))]',
-        'transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+        // translate e scale são propriedades próprias no Tailwind 4: com
+        // "transform" na lista o aviso surgia sem deslizar. Entra como os
+        // outros avisos (desacelerando) e sai mais rápido, acelerando; com
+        // menos movimento, só o fade.
+        'transition-[opacity,translate,scale]',
         visible
-          ? 'duration-500 opacity-100 translate-y-0 sm:translate-x-0 scale-100'
-          : 'duration-200 opacity-0 translate-y-4 sm:translate-y-0 sm:translate-x-6 scale-[0.98] pointer-events-none',
+          ? 'duration-toast ease-enter opacity-100 translate-y-0 sm:translate-x-0 scale-100'
+          : 'duration-exit ease-exit opacity-0 translate-y-4 sm:translate-y-0 sm:translate-x-6 scale-[0.98] pointer-events-none motion-reduce:translate-x-0 motion-reduce:translate-y-0 motion-reduce:scale-100',
       ].join(' ')}
     >
       <div className="cookie-glass p-5">

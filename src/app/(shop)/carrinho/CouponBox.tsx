@@ -1,4 +1,4 @@
-import { IconCheck, IconClose } from '@/components/ui/Icon';
+import { IconCheckDraw, IconClose } from '@/components/ui/Icon';
 import { formatCurrency } from '@/lib/utils/format';
 
 import type { CartModel } from './cartModel';
@@ -44,7 +44,7 @@ export function CouponBox({ f }: { f: CartModel }) {
         ) : coupon ? (
           <div className="border flex animate-fade-in items-center justify-between rounded-2xl border-emerald-200 bg-emerald-50 px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <IconCheck
+              <IconCheckDraw
                 size={14}
                 strokeWidth={2.5}
                 strokeLinecap="butt"
@@ -85,13 +85,14 @@ export function CouponBox({ f }: { f: CartModel }) {
                 autoComplete="off"
                 enterKeyHint="go"
                 className={`input flex-1 text-sm uppercase placeholder:text-faint placeholder:normal-case ${couponError ? '!border-red-400' : ''}`}
-                onKeyDown={e => e.key === 'Enter' && applyCoupon()}
+                // Enter repetido enquanto confere mandava o mesmo cupom de novo.
+                onKeyDown={e => e.key === 'Enter' && !couponLoading && applyCoupon()}
                 autoFocus
               />
               <button
                 onClick={applyCoupon}
                 disabled={couponLoading || !couponCode.trim()}
-                className="inline-flex min-w-[84px] items-center justify-center rounded-full bg-ink px-4 py-2.5 text-[13px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
+                className="inline-flex min-w-[84px] items-center justify-center rounded-full bg-ink px-4 py-2.5 text-[13px] font-semibold text-paper transition-[background-color,scale] duration-150 hover:bg-clay active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
               >
                 {couponLoading ? <span className="spinner-sm" /> : 'Aplicar'}
               </button>

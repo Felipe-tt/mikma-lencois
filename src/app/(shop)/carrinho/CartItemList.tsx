@@ -68,7 +68,7 @@ export function CartItemList({ f }: { f: CartModel }) {
               <button
                 type="button"
                 onClick={() => stepQty(item, -1)}
-                className={`flex h-11 w-11 items-center justify-center text-mid transition-colors hover:bg-warm ${last ? 'hover:text-red-600' : 'hover:text-ink'}`}
+                className={`flex h-11 w-11 items-center justify-center text-mid transition-colors hover:bg-warm active:bg-warm-d active:duration-press ${last ? 'hover:text-red-600' : 'hover:text-ink'}`}
                 aria-label={last ? `Remover ${item.productName}` : `Diminuir quantidade de ${item.productName}`}
               >
                 {last ? (
@@ -98,7 +98,7 @@ export function CartItemList({ f }: { f: CartModel }) {
                 type="button"
                 onClick={() => stepQty(item, 1)}
                 disabled={(lineAvailable(item, stockMap, items) ?? 99) <= item.quantity}
-                className="flex h-11 w-11 items-center justify-center text-mid transition-colors hover:bg-warm hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+                className="flex h-11 w-11 items-center justify-center text-mid transition-colors hover:bg-warm hover:text-ink active:bg-warm-d active:duration-press disabled:cursor-not-allowed disabled:opacity-30"
                 aria-label={`Aumentar quantidade de ${item.productName}`}
               >
                 <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="currentColor">

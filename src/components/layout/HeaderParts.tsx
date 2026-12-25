@@ -218,7 +218,7 @@ export function HeaderDrawer({
                 <li
                   key={href}
                   className="border-mist animate-drawer-item border-b"
-                  style={{ animationDelay: `${70 + i * 40}ms` }}
+                  style={{ animationDelay: `${40 + i * 30}ms` }}
                 >
                   <NavLink
                     href={href}
@@ -228,7 +228,7 @@ export function HeaderDrawer({
                     {label}
                     <IconArrowRightShort
                       strokeWidth={1.6}
-                      className={`shrink-0 transition-[transform,color] duration-200 group-hover:translate-x-0.5 ${active ? 'text-clay' : 'text-faint'}`}
+                      className={`shrink-0 transition-[translate,color] duration-200 group-hover:translate-x-0.5 ${active ? 'text-clay' : 'text-faint'}`}
                     />
                   </NavLink>
                 </li>
@@ -238,7 +238,7 @@ export function HeaderDrawer({
 
           {/* Atalho direto para cada categoria (antes eram dois toques:
               Produtos e depois o filtro). */}
-          <div className="animate-drawer-item px-5 pt-5" style={{ animationDelay: `${70 + NAV_LINKS.length * 40}ms` }}>
+          <div className="animate-drawer-item px-5 pt-5" style={{ animationDelay: `${40 + NAV_LINKS.length * 30}ms` }}>
             <p className="mb-2.5 text-[13px] font-semibold text-faint">Categorias</p>
             {/* A categoria aberta agora fica marcada (antes as três eram
                 iguais, e quem estava em Fronhas não via onde estava). O
@@ -264,7 +264,7 @@ export function HeaderDrawer({
 
           <div
             className="animate-drawer-item flex flex-col gap-1 px-5 pt-7 pb-6"
-            style={{ animationDelay: `${70 + NAV_LINKS.length * 40}ms` }}
+            style={{ animationDelay: `${40 + NAV_LINKS.length * 30}ms` }}
           >
             {authLoading ? null : user ? (
               <>

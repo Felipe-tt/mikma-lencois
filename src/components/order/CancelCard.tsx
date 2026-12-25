@@ -98,7 +98,7 @@ export function CancelCard({ order }: { order: Order }) {
       <button
         onClick={cancelOrder}
         disabled={sending}
-        className="border border-mist inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-warm active:scale-[0.98] disabled:opacity-60"
+        className="border border-mist inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-ink transition-[background-color,scale] duration-150 hover:bg-warm active:scale-[0.98] disabled:opacity-60"
       >
         <BusyLabel busy={sending} idle="Desistir da compra" busyText="Enviando…" spinner="dark" />
       </button>

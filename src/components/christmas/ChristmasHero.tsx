@@ -46,7 +46,7 @@ export function ChristmasHero({ subtitle }: { subtitle: string }) {
         <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-6">
           <Link
             href="/produtos"
-            className="bg-white inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[14px] font-semibold text-[#7A1F2B] shadow-[0_10px_30px_-10px_rgb(0_0_0/0.5)] transition-[background-color,transform] duration-200 hover:bg-[#FFF3E6] active:scale-[0.98]"
+            className="bg-white inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[14px] font-semibold text-[#7A1F2B] shadow-[0_10px_30px_-10px_rgb(0_0_0/0.5)] transition-[background-color,scale] duration-200 hover:bg-[#FFF3E6] active:scale-[0.98]"
           >
             <svg
               aria-hidden="true"

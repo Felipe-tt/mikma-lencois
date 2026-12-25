@@ -98,7 +98,7 @@ export function ReturnStatus({
       )}
       <Link
         href={`/pedidos/${orderId}/troca`}
-        className="border mt-4 inline-flex h-11 items-center gap-1.5 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-[background-color,color,transform] duration-150 hover:bg-ink hover:text-paper active:scale-[0.98]"
+        className="border mt-4 inline-flex h-11 items-center gap-1.5 rounded-full border-ink px-4 text-[13px] font-semibold text-ink transition-[background-color,color,scale] duration-150 hover:bg-ink hover:text-paper active:scale-[0.98]"
       >
         {current.status === 'aprovada' && r && !r.entregueEm ? 'Ver código e como enviar' : 'Acompanhar troca'}
       </Link>

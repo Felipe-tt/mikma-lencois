@@ -109,7 +109,7 @@ export function CartSummary({ f }: { f: CartModel }) {
                 }
                 setGoingToCheckout(true);
               }}
-              className={`flex h-14 w-full items-center justify-center rounded-full bg-ink text-sm font-semibold text-paper transition-[background-color,transform] duration-200 hover:bg-clay active:scale-[0.99] ${goingToCheckout ? 'pointer-events-none cursor-wait' : ''}`}
+              className={`flex h-14 w-full items-center justify-center rounded-full bg-ink text-sm font-semibold text-paper transition-[background-color,scale] duration-200 hover:bg-clay active:scale-[0.99] ${goingToCheckout ? 'pointer-events-none cursor-wait' : ''}`}
             >
               Finalizar compra
               {goingToCheckout ? (

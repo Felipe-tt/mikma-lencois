@@ -188,9 +188,11 @@ export default function AccountPage() {
 
   return (
     <div>
+      {/* Sem entrada própria em cascata: a troca de página já faz um fade
+          curto, e os atalhos chegavam até meio segundo depois do toque. */}
       {/* ── Cabeçalho com avatar ── */}
       <div className="border-mist border-b bg-warm/60">
-        <div className="container-shop flex animate-fade-up items-center gap-4 py-6 sm:gap-8 sm:py-9">
+        <div className="container-shop flex items-center gap-4 py-6 sm:gap-8 sm:py-9">
           <span
             aria-hidden="true"
             className="font-display flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-clay text-[1.6rem] text-paper ring-4 ring-paper sm:h-20 sm:w-20 sm:text-[2.3rem]"
@@ -220,7 +222,7 @@ export default function AccountPage() {
 
       <div className="container-shop flex flex-col gap-8 py-6 pb-20 sm:gap-10 sm:py-8">
         {/* ── Pedido em andamento ── */}
-        <section aria-labelledby="pedido-atual" className="animate-fade-up [animation-delay:60ms]">
+        <section aria-labelledby="pedido-atual">
           <h2 id="pedido-atual" className="font-display mb-3 text-[1.15rem] leading-tight font-normal text-ink">
             Pedido em andamento
           </h2>
@@ -246,10 +248,7 @@ export default function AccountPage() {
         </section>
 
         {/* ── Atalhos ── */}
-        <section
-          aria-label="Atalhos"
-          className="grid animate-fade-up grid-cols-1 gap-3 [animation-delay:180ms] sm:grid-cols-2 sm:gap-4"
-        >
+        <section aria-label="Atalhos" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           {/* As contagens e o endereço vão na própria linha do atalho (antes
               eram cartões à parte que repetiam os mesmos links). */}
           {LINKS.map(({ href, label, desc: baseDesc, icon }) => {
@@ -297,7 +296,7 @@ export default function AccountPage() {
                     </span>
                   )}
                 </span>
-                <IconArrowRightShort className="shrink-0 text-faint transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-ink" />
+                <IconArrowRightShort className="shrink-0 text-faint transition-[translate,color] duration-200 group-hover:translate-x-0.5 group-hover:text-ink" />
               </Link>
             );
           })}

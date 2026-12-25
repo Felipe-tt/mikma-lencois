@@ -126,7 +126,7 @@ export function OrderSidebar({ f }: { f: CustomerOrderModel }) {
                 <button
                   onClick={confirmReceived}
                   disabled={confirmingReceived}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-60"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-bold text-paper transition-[background-color,scale] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-60"
                 >
                   <BusyLabel busy={confirmingReceived} idle="Já recebi meu pedido" busyText="Confirmando…" />
                 </button>
