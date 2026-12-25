@@ -5,8 +5,8 @@ const createToken = vi.fn(async (_appId: string, _opts: unknown) => ({ token: 't
 let human = true;
 
 vi.mock('@/lib/firebase/admin', () => ({ getAdminAppCheck: () => ({ createToken }) }));
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
-vi.mock('@/lib/recaptcha', () => ({
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
+vi.mock('@/lib/platform/recaptcha', () => ({
   verifyRecaptcha: async (t?: string, action?: string) => human && !!t && action === 'app_check',
 }));
 

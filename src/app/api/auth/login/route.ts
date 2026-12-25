@@ -5,22 +5,22 @@ import { z } from 'zod';
 
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
 import { checkAccountByEmail } from '@/lib/auth/authStamp';
+import { generateActionToken } from '@/lib/auth/authToken';
 import { hashTicket, issueLoginTicket } from '@/lib/auth/loginTicket';
+import { deviceLabel } from '@/lib/auth/passkeys';
 import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
-import { generateActionToken } from '@/lib/authToken';
-import { readJson } from '@/lib/body';
+import { unusualLoginPlace } from '@/lib/auth/userDevices';
 import { sendEmail } from '@/lib/email';
 import { loginChallengeEmail, type LoginChallengeInfo } from '@/lib/email/loginChallengeEmail';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { HONEY_LOGIN_EMAILS, triggerHoneytoken } from '@/lib/honeytoken';
-import { passwordLeaked } from '@/lib/leakedCredentials';
-import { deviceLabel } from '@/lib/passkeys';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { checkRecaptchaScore } from '@/lib/recaptcha';
-import { requestCountry, requestPlace } from '@/lib/requestPlace';
-import { getClientIp, tooManyRequests } from '@/lib/security';
-import { DEVICE_COOKIE } from '@/lib/staffDevices';
-import { unusualLoginPlace } from '@/lib/userDevices';
+import { readJson } from '@/lib/platform/body';
+import { HONEY_LOGIN_EMAILS, triggerHoneytoken } from '@/lib/platform/honeytoken';
+import { passwordLeaked } from '@/lib/platform/leakedCredentials';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { checkRecaptchaScore } from '@/lib/platform/recaptcha';
+import { requestCountry, requestPlace } from '@/lib/platform/requestPlace';
+import { getClientIp, tooManyRequests } from '@/lib/platform/security';
+import { DEVICE_COOKIE } from '@/lib/staff/staffDevices';
 
 const schema = z.object({
   email: z.string().email().max(256),
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     const { email, password, recaptchaToken } = parsed.data;
     const emailLower = email.toLowerCase();
     // Isca: e-mail de administrador que não existe. Responde como senha
-    // errada e avisa a equipe (ver lib/honeytoken.ts).
+    // errada e avisa a equipe (ver lib/platform/honeytoken.ts).
     if (HONEY_LOGIN_EMAILS.has(emailLower)) {
       await triggerHoneytoken({
         kind: 'login-isca',
@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
     let reason: LoginChallengeInfo['reason'] | null =
       account?.status === 'changed' ? 'changed' : outcome === 'challenge' ? (leaked ? 'leaked' : 'suspicious') : null;
     // Aparelho que a conta não usa, de um país de onde ela nunca entrou (ou
-    // pela rede Tor): confirma por e-mail antes de entrar (lib/userDevices.ts).
+    // pela rede Tor): confirma por e-mail antes de entrar (lib/auth/userDevices.ts).
     if (!reason && account) {
       const unusual = await unusualLoginPlace(
         adminDb,

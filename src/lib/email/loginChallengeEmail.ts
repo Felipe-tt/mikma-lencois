@@ -1,5 +1,5 @@
 import { emailCallout, emailCta, emailLayout, emailParagraph, emailSection, emailSignature } from '@/lib/email/layout';
-import { escapeHtml } from '@/lib/html';
+import { escapeHtml } from '@/lib/shared/html';
 
 export interface LoginChallengeInfo {
   /** Página de "Sim, fui eu": ela pede o clique (abrir o link não confirma nada). */
@@ -14,7 +14,7 @@ export interface LoginChallengeInfo {
    * Por que pedimos a confirmação: senha em vazamento público, acesso fora
    * do normal (reCAPTCHA), senha trocada fora do site (lib/auth/authStamp.ts)
    * ou aparelho novo vindo de um lugar de onde a conta nunca entrou
-   * (lib/userDevices.ts).
+   * (lib/auth/userDevices.ts).
    */
   reason: 'leaked' | 'suspicious' | 'changed' | 'newplace';
 }

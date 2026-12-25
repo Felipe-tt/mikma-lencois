@@ -2,9 +2,9 @@ import * as Sentry from '@sentry/nextjs';
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { assessRisk, type OrderRisk, type RiskAssessment } from '@/lib/fraudSignals';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { cpfBlindIndex, readPii } from '@/lib/piiCrypto';
+import { assessRisk, type OrderRisk, type RiskAssessment } from '@/lib/payments/fraudSignals';
+import { cpfBlindIndex, readPii } from '@/lib/platform/piiCrypto';
 import { notifySeller } from '@/lib/push/notifySeller';
 import type { Order } from '@/types';
 
@@ -66,7 +66,7 @@ export async function assessOrderRisk(orderId: string): Promise<RiskAssessment |
   }
 
   // CPF criptografado: compara pelo HMAC (cpfHash) e, enquanto houver perfis
-  // antigos em claro, também pelo campo cpf (ver lib/piiCrypto.ts).
+  // antigos em claro, também pelo campo cpf (ver lib/platform/piiCrypto.ts).
   const cpf = readPii(userSnap.data()).cpf.replace(/\D/g, '');
   let sameCpfAccounts = 0;
   if (cpf.length === 11) {

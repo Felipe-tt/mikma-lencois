@@ -1,4 +1,4 @@
-import { foldText } from '@/lib/text';
+import { foldText } from '@/lib/shared/text';
 /**
  * Politica de senha alinhada ao NIST SP 800-63B Rev. 4 e ao OWASP:
  * tamanho minimo, sem regras de composicao (maiuscula, numero, simbolo),

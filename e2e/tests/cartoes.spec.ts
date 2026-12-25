@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import { db, emptyCart, readOrder } from './db';
 import { addToCart, charges, goToPayment, login, prepare } from './helpers';
-import { cardAddressKey, cardAddressTag, sealCardToken } from '../../src/lib/savedCards';
+import { cardAddressKey, cardAddressTag, sealCardToken } from '../../src/lib/payments/savedCards';
 
 /**
  * Cartões salvos (one click buy): a conta paga com um cartão guardado sem

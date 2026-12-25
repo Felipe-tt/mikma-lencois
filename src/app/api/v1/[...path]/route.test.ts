@@ -2,8 +2,8 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const triggerHoneytoken = vi.fn();
-vi.mock('@/lib/honeytoken', async () => {
-  const real = await vi.importActual<typeof import('@/lib/honeytoken')>('@/lib/honeytoken');
+vi.mock('@/lib/platform/honeytoken', async () => {
+  const real = await vi.importActual<typeof import('@/lib/platform/honeytoken')>('@/lib/platform/honeytoken');
   return { ...real, triggerHoneytoken };
 });
 vi.mock('@/lib/firebase/admin', () => ({ adminAuth: {}, adminDb: {} }));
@@ -11,7 +11,7 @@ vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }));
 
 process.env.STAFF_SESSION_SECRET = 'segredo-de-teste';
 const { GET, POST } = await import('./route');
-const { honeyApiKey } = await import('@/lib/honeytoken');
+const { honeyApiKey } = await import('@/lib/platform/honeytoken');
 
 const ctx = { params: Promise.resolve({ path: ['pedidos'] }) };
 

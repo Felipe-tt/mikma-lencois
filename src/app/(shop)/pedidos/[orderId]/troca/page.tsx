@@ -14,15 +14,15 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Thumb } from '@/components/ui/Thumb';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccess.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
+import { variantLabel } from '@/lib/catalog/variantLabel';
+import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { db } from '@/lib/firebase/db';
 import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
-import { fetchPublicSettings } from '@/lib/publicSettings';
-import { returnWindow } from '@/lib/returnRequest';
+import { returnWindow } from '@/lib/returns/returnRequest';
 import type { ColetaUber, DevolverPor, EtapaId } from '@/lib/returns/returnSteps';
 import { diasParaPostar, etapasDaTroca } from '@/lib/returns/returnSteps';
+import { fetchPublicSettings } from '@/lib/settings/publicSettings';
 import { formatCurrency } from '@/lib/utils/format';
-import { variantLabel } from '@/lib/variantLabel';
-import { storeWhatsapp } from '@/lib/whatsapp';
 import type { Order, ReturnRequest } from '@/types';
 
 type Troca = ReturnRequest & {
@@ -78,7 +78,7 @@ export default function TrocaPage() {
   const [whats, setWhats] = useState<string | null>(null);
   const [loja, setLoja] = useState<Loja | null>(null);
 
-  // Link do e-mail de quem comprou sem cadastro (?acesso=, lib/guestAccess.ts):
+  // Link do e-mail de quem comprou sem cadastro (?acesso=, lib/auth/guestAccess.ts):
   // entra como o convidado aqui mesmo. Se não der (link vencido, outra conta
   // aberta neste aparelho), a página do pedido explica e oferece outro link.
   const [opening, setOpening] = useState(

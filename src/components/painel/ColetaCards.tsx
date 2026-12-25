@@ -4,9 +4,11 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
-import { CUSTOS_COLLECTION, CUSTOS_DOC, coletaComCustos, type CustosTroca } from '@/lib/returns/custosTroca';
+import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
+import { callApi } from '@/lib/platform/callApi';
+import { coletaComCustos } from '@/lib/returns/custosTroca';
+import type { CustosTroca } from '@/lib/returns/types';
 
 export interface ColetaUberView {
   deliveryId: string;

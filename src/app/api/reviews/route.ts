@@ -3,11 +3,11 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { publicReviewId, shortReviewerName } from '@/lib/catalog/reviews';
 import { adminDb } from '@/lib/firebase/admin';
-import { sanitizeDisplayName } from '@/lib/html';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { publicReviewId, shortReviewerName } from '@/lib/reviews';
-import { requireTrustedUser, getClientIp, safeJson, tooManyRequests, verifyAuth } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireTrustedUser, getClientIp, safeJson, tooManyRequests, verifyAuth } from '@/lib/platform/security';
+import { sanitizeDisplayName } from '@/lib/shared/html';
 
 const schema = z.object({
   orderId: z.string().min(1).max(128),

@@ -1,8 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { buscarPeca, pecasDaVariacao, pecasDoPedido } from '@/lib/pecas.server';
-import { requireStaff, limitPerMinute } from '@/lib/security';
+import { buscarPeca, pecasDaVariacao, pecasDoPedido } from '@/lib/inventory/pecas.server';
+import { requireStaff, limitPerMinute } from '@/lib/platform/security';
 
 import { codigoSchema, orderIdSchema, skuSchema } from './schema';
 

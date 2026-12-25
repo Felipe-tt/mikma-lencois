@@ -2,9 +2,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { restampAccount } from '@/lib/auth/authStamp';
+import { generateActionToken } from '@/lib/auth/authToken';
 import { readChallengeLinkRequest, DENY_WINDOW_MS } from '@/lib/auth/loginChallenge';
 import { forgetTrustedLogins } from '@/lib/auth/loginTicket';
-import { generateActionToken } from '@/lib/authToken';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 
 /**

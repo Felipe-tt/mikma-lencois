@@ -5,7 +5,7 @@ const verifyIdToken = vi.fn();
 const removePasskey = vi.fn();
 vi.mock('@/lib/firebase/admin', () => ({ adminAuth: { verifyIdToken }, adminDb: {} }));
 vi.mock('@/lib/auth/loginTicket', () => ({ requireTrustedLogin: async () => null }));
-vi.mock('@/lib/passkeys', () => ({ removePasskey, listPasskeys: vi.fn(), summarize: vi.fn() }));
+vi.mock('@/lib/auth/passkeys', () => ({ removePasskey, listPasskeys: vi.fn(), summarize: vi.fn() }));
 
 const { DELETE } = await import('./route');
 

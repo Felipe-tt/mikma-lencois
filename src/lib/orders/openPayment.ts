@@ -2,14 +2,14 @@ import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { abacatePayKey } from '@/lib/abacatepayApi';
+import { guardGuestPayment } from '@/lib/auth/guestGuard';
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { guardGuestPayment } from '@/lib/guestGuard';
-import { withPii } from '@/lib/piiCrypto';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { tooManyRequests } from '@/lib/security';
-import { getSettingsNow } from '@/lib/settings';
+import { abacatePayKey } from '@/lib/payments/abacatepayApi';
+import { withPii } from '@/lib/platform/piiCrypto';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { tooManyRequests } from '@/lib/platform/security';
+import { getSettingsNow } from '@/lib/settings/settings';
 
 type Settings = Awaited<ReturnType<typeof getSettingsNow>>['settings'];
 

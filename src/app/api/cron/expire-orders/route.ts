@@ -2,18 +2,18 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { archiveOrderProduct } from '@/lib/abacatepayApi';
-import { cronUnauthorized } from '@/lib/cronAuth';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL, shortOrderId, type EmailItem } from '@/lib/email/layout';
 import { buildCancelled, buildPaymentReminder } from '@/lib/email/orderStatusEmails';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { NO_RELEASE, prepareReservationRelease } from '@/lib/orders/releaseReservation';
 import { paidReplacement } from '@/lib/orders/replacedOrder';
 import { syncOrderPayment } from '@/lib/orders/syncPayment';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
+import { archiveOrderProduct } from '@/lib/payments/abacatepayApi';
+import { cronUnauthorized } from '@/lib/platform/cronAuth';
 
 // ── Timings ────────────────────────────────────────────────────────────────────
 // Pedido sem pagamento por WARN_AFTER_MS → envia aviso "vai cancelar em 24h"

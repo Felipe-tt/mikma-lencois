@@ -27,9 +27,9 @@ import {
   IconInventory,
   IconMail,
 } from '@/components/ui/Icon';
-import { formatKeepingCaret, isDigit } from '@/lib/maskInput';
-import { formatMeasure, parseMeasure } from '@/lib/measures';
-import { parseBRL } from '@/lib/parseBRL';
+import { formatMeasure, parseMeasure } from '@/lib/catalog/measures';
+import { formatKeepingCaret, isDigit } from '@/lib/shared/maskInput';
+import { parseBRL } from '@/lib/shared/parseBRL';
 
 /* ── Card container ────────────────────────────────────────────────────── */
 export const CARD_ICON_MAP: Record<string, React.FC<{ size?: number; className?: string }>> = {

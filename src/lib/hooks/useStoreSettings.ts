@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { loadFirestore } from '@/lib/firebase/lazyDb';
-import type { StoreSettings } from '@/lib/storeSettings';
+import type { StoreSettings } from '@/lib/settings/storeSettings';
 
 /**
  * Configurações da loja (settings/store) no navegador, lidas uma vez por

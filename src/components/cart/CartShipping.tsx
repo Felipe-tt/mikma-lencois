@@ -2,14 +2,14 @@
 import { doc, getDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 
-import { callApi } from '@/lib/callApi';
-import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
-import { estimatedDate } from '@/lib/deliveryDate';
+import { readTypedCep, saveTypedCep } from '@/lib/cart/cartCep';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
-import { maskInput } from '@/lib/maskInput';
-import { maskCep, onlyDigits } from '@/lib/masks';
-import type { ShippingOption } from '@/lib/shippingPricing';
+import { callApi } from '@/lib/platform/callApi';
+import { maskInput } from '@/lib/shared/maskInput';
+import { maskCep, onlyDigits } from '@/lib/shared/masks';
+import { estimatedDate } from '@/lib/shipping/deliveryDate';
+import type { ShippingOption } from '@/lib/shipping/types';
 import { formatCurrency } from '@/lib/utils/format';
 
 interface Quote {

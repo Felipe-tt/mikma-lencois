@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { listSavedCards } from '@/lib/savedCards';
+import { listSavedCards } from '@/lib/payments/savedCards';
 
 import { cardsCaller } from './guard';
 

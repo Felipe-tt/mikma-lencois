@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { IconArrowRight, IconCamera } from '@/components/ui/Icon';
-import { lerCodigo } from '@/lib/pecas';
+import { lerCodigo } from '@/lib/inventory/pecas';
 
 import { degrauAbaixo, nivelDoAparelho, perfilDo } from './leitor/aparelho';
 import { Cena, type TipoRetorno } from './leitor/cena';

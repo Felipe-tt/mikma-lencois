@@ -5,7 +5,7 @@ import { adminAuth, apiReq, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 let trusted = true;
 const forgetTrustedLogins = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/auth/loginTicket', () => ({
@@ -14,15 +14,15 @@ vi.mock('@/lib/auth/loginTicket', () => ({
 }));
 let blocker: string | null = null;
 const deleteUserReviews = vi.fn(async (..._a: unknown[]) => 0);
-vi.mock('@/lib/accountDeletion', () => ({ deletionBlocker: async () => blocker, deleteUserReviews }));
-vi.mock('@/lib/userDevices', () => ({ forgetUserDevices: vi.fn(async () => {}) }));
-vi.mock('@/lib/staffDevices', () => ({ forgetStaffDevices: vi.fn(async () => {}) }));
+vi.mock('@/lib/auth/accountDeletion', () => ({ deletionBlocker: async () => blocker, deleteUserReviews }));
+vi.mock('@/lib/auth/userDevices', () => ({ forgetUserDevices: vi.fn(async () => {}) }));
+vi.mock('@/lib/staff/staffDevices', () => ({ forgetStaffDevices: vi.fn(async () => {}) }));
 vi.mock('@/lib/auth/authStamp', () => ({ forgetAuthStamp: vi.fn(async () => {}) }));
 const deleteAllSavedCards = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/savedCards', () => ({ deleteAllSavedCards }));
+vi.mock('@/lib/payments/savedCards', () => ({ deleteAllSavedCards }));
 const forgetPasskeys = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/passkeys', () => ({ forgetPasskeys }));
-vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
+vi.mock('@/lib/auth/passkeys', () => ({ forgetPasskeys }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
 const releaseCouponUse = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => {});

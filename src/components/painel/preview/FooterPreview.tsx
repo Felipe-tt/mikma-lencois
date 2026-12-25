@@ -1,8 +1,8 @@
 'use client';
 
-import { parseBusinessHours, getOpenStatus } from '@/lib/businessHours';
-import type { StoreSettings } from '@/lib/storeSettings';
-import { storeWhatsapp } from '@/lib/whatsapp';
+import { parseBusinessHours, getOpenStatus } from '@/lib/content/businessHours';
+import { storeWhatsapp } from '@/lib/content/whatsapp';
+import type { StoreSettings } from '@/lib/settings/storeSettings';
 
 /** Espelha src/components/layout/Footer.tsx */
 export function FooterPreview({ s }: { s: StoreSettings }) {

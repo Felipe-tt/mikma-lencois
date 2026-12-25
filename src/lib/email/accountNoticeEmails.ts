@@ -8,7 +8,7 @@ import {
   emailSection,
   emailSignature,
 } from '@/lib/email/layout';
-import { escapeHtml } from '@/lib/html';
+import { escapeHtml } from '@/lib/shared/html';
 
 interface Mail {
   subject: string;

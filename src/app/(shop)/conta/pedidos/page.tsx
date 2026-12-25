@@ -16,13 +16,13 @@ import { OrdersListSkeleton } from '@/components/ui/Skeleton';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { callApi } from '@/lib/callApi';
-import { carrierName } from '@/lib/carriers';
 import { db } from '@/lib/firebase/db';
 import { forgetOrdersList, peekOrdersList, rememberOrdersList } from '@/lib/orders/listMemory';
 import { hasValidPix } from '@/lib/orders/pendingPayment';
 import { requestNewPix } from '@/lib/orders/requestNewPix';
-import { userMessage } from '@/lib/userMessage';
+import { callApi } from '@/lib/platform/callApi';
+import { userMessage } from '@/lib/platform/userMessage';
+import { carrierName } from '@/lib/shipping/carriers';
 import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import type { Order } from '@/types';
 

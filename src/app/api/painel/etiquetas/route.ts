@@ -2,9 +2,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { generateLabel, loadOrder } from '@/lib/correiosEtiqueta';
-import { CorreiosError, labelPdf } from '@/lib/correiosPrepostagem';
-import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
+import { generateLabel, loadOrder } from '@/lib/shipping/correiosEtiqueta';
+import { CorreiosError, labelPdf } from '@/lib/shipping/correiosPrepostagem';
 
 /**
  * Etiquetas dos Correios em lote, para a lista de pedidos (equipe).

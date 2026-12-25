@@ -2,8 +2,8 @@
 
 import { SizeMeasures } from '@/components/product/SizeMeasures';
 import { PackageIcon, PixIcon, TruckIcon } from '@/components/product/TrustIcons';
-import { packageContents, parseTable } from '@/lib/packageContents';
-import type { StoreSettings } from '@/lib/storeSettings';
+import type { StoreSettings } from '@/lib/settings/storeSettings';
+import { packageContents, parseTable } from '@/lib/shipping/packageContents';
 
 function EmptyTableHint({ label }: { label: string }) {
   return (

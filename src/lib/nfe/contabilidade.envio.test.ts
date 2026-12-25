@@ -4,7 +4,7 @@ vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirest
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 const sendEmail = vi.fn(async (..._args: unknown[]) => ({}));
 vi.mock('@/lib/email', () => ({ sendEmail: (...a: unknown[]) => sendEmail(...a) }));
-vi.mock('@/lib/adminEmails', () => ({ adminEmails: async () => ['dona@mikma.com.br'] }));
+vi.mock('@/lib/auth/adminEmails', () => ({ adminEmails: async () => ['dona@mikma.com.br'] }));
 
 const { read, resetDb, seed } = await import('@/test/fakeFirestore');
 const { runContabil } = await import('./contabilidade');

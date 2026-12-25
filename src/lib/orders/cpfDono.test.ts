@@ -7,16 +7,16 @@ vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore'
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 vi.mock('@/lib/email', () => ({ sendEmail: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
-vi.mock('@/lib/shippingLedger', () => ({ recordShippingCollected: vi.fn(async () => {}) }));
+vi.mock('@/lib/shipping/shippingLedger', () => ({ recordShippingCollected: vi.fn(async () => {}) }));
 vi.mock('@/lib/nfe/service', () => ({ autoIssueNfe: vi.fn(async () => {}) }));
 vi.mock('@/lib/orders/risk', () => ({ storeOrderRisk: vi.fn(async () => {}) }));
 vi.mock('@/lib/orders/replacedOrder', () => ({ cancelOrdersReplacedBy: vi.fn(async () => {}) }));
-vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
 const { cpfDeOutraConta, donaDoCpf, moverDonaDoCpf } = await import('./cpfDono');
 const { couponCustomerUsage } = await import('./couponUsage');
 const { confirmOrderPaid } = await import('./confirmPayment');
-const { cpfBlindIndex } = await import('@/lib/piiCrypto');
-const { validateCoupon } = await import('@/lib/orderPricing');
+const { cpfBlindIndex } = await import('@/lib/platform/piiCrypto');
+const { validateCoupon } = await import('@/lib/payments/orderPricing');
 
 process.env.PII_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
 const CPF = '52998224725';

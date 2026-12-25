@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { rateLimit } from '@/lib/rateLimit';
+import { rateLimit } from '@/lib/platform/rateLimit';
 import { paths, read, resetDb, seed } from '@/test/fakeFirestore';
 
 const receivingGet = vi.fn();
@@ -18,7 +18,7 @@ vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirest
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/email', () => ({ getResend: () => ({ emails: { receiving: { get: receivingGet } } }) }));
 vi.mock('@/lib/email/inboundAttachments', () => ({ saveInboundAttachments: async () => ({ attachments: [] }) }));
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60 }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller }));
 
 const { POST } = await import('./route');

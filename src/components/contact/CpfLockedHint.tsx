@@ -1,6 +1,6 @@
 'use client';
 import { useWhatsApp } from '@/components/contact/WhatsApp';
-import { whatsappWithText } from '@/lib/whatsapp';
+import { whatsappWithText } from '@/lib/content/whatsapp';
 
 /**
  * Aviso do CPF travado depois da primeira compra (lib/orders/cpfLock.ts),

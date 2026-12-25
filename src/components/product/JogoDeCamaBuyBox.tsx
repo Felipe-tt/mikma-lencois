@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 
-import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
-import type { PublicCardFees } from '@/lib/gatewayFees';
-import type { PackageLine } from '@/lib/packageContents';
+import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/catalog/fronhaSwap';
+import type { PublicCardFees } from '@/lib/payments/gatewayFees';
+import type { PackageLine } from '@/lib/shipping/packageContents';
 import type { Product, InventoryItem } from '@/types';
 
 import { BuyBox } from './BuyBox';
@@ -32,7 +32,7 @@ interface Props {
 // IMPORTANTE: a contagem de fronhas é POR PRODUTO (getFronhaCount), não
 // um número fixo — solteiro normalmente é 1 fronha, casal/queen/king
 // geralmente é 2. O que é enviado aqui é só o valor PROPOSTO — quem
-// decide se aceita é o backend (src/lib/fronhaSwap.ts, sanitizeSwaps),
+// decide se aceita é o backend (src/lib/catalog/fronhaSwap.ts, sanitizeSwaps),
 // que rejeita qualquer swapQtyPerUnit diferente do esperado pra ESSE
 // produto específico. O carrinho é escrito direto pelo client SDK,
 // então nada aqui é confiável sozinho.

@@ -1,5 +1,5 @@
 import { CONTACT_EMAIL, emailLayout, emailParagraph, emailSection, emailSignature } from '@/lib/email/layout';
-import { escapeHtml } from '@/lib/html';
+import { escapeHtml } from '@/lib/shared/html';
 
 /** "in***@gmail.com": a dona da conta reconhece sem o e-mail inteiro ir parar no aviso. */
 export function maskEmail(email: string): string {

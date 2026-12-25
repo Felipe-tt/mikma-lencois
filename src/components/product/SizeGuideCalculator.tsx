@@ -2,7 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { ProductCard } from '@/components/product/ProductCard';
-import { matchMattressSize, lookupAlias, type MattressSizeKey, type MattressWidthMap } from '@/lib/mattressSizeMatch';
+import {
+  matchMattressSize,
+  lookupAlias,
+  type MattressSizeKey,
+  type MattressWidthMap,
+} from '@/lib/catalog/mattressSizeMatch';
 import type { Product } from '@/types';
 
 interface Props {

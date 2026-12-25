@@ -3,12 +3,18 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { isDocId } from '@/lib/docId';
+import { productInternalPath } from '@/lib/catalog/productInternal';
+import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
-import { productInternalPath } from '@/lib/productInternal';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { revalidateProduct } from '@/lib/revalidateProduct';
-import { requireStaff, safeJson, tooManyRequests, productImageUrlSchema, productImagePath } from '@/lib/security';
+import { isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import {
+  requireStaff,
+  safeJson,
+  tooManyRequests,
+  productImageUrlSchema,
+  productImagePath,
+} from '@/lib/platform/security';
 import { publicProduct } from '@/lib/utils/serialize';
 
 // ID de documento simples: barra ou ".." viraria outro caminho no Firestore.

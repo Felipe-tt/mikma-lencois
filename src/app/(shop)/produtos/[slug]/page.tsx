@@ -12,16 +12,17 @@ import { ProductReviews } from '@/components/product/ProductReviews';
 import { TrackViewItem } from '@/components/product/TrackViewItem';
 import { PackageIcon, PixIcon, TruckIcon } from '@/components/product/TrustIcons';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { isDocId } from '@/lib/docId';
+import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/catalog/productOptions';
+import { toPublicReview } from '@/lib/catalog/reviews';
+import { summarizeReviews, type ReviewSummary } from '@/lib/catalog/reviewSummary';
+import type { PublicReview } from '@/lib/catalog/types';
+import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/content/seo';
 import { adminDb } from '@/lib/firebase/admin';
-import { publicCardFees } from '@/lib/gatewayFees';
-import { linesForProduct, packageContents, parseTable } from '@/lib/packageContents';
-import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/productOptions';
-import { toPublicReview, type PublicReview } from '@/lib/reviews';
-import { summarizeReviews, type ReviewSummary } from '@/lib/reviewSummary';
-import { pauseNotice } from '@/lib/salesPause';
-import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/seo';
-import { getStoreSettings } from '@/lib/settings';
+import { publicCardFees } from '@/lib/payments/gatewayFees';
+import { isDocId } from '@/lib/platform/docId';
+import { pauseNotice } from '@/lib/settings/salesPause';
+import { getStoreSettings } from '@/lib/settings/settings';
+import { linesForProduct, packageContents, parseTable } from '@/lib/shipping/packageContents';
 import { serialize, publicProduct } from '@/lib/utils/serialize';
 import type { Product, InventoryItem, Review } from '@/types';
 
@@ -144,7 +145,7 @@ async function getFronhaInventory(fronhaIds: string[]): Promise<InventoryItem[]>
  * produto ('use cache', 5 min). generateMetadata e a página usam a mesma
  * entrada. O painel limpa na hora (revalidateTag 'products' ao salvar um
  * produto, 'avaliacoes-<id>' ao moderar uma avaliação) e toda mudança de
- * estoque limpa 'produto-<id>' (lib/revalidarEstoque.ts).
+ * estoque limpa 'produto-<id>' (lib/inventory/revalidarEstoque.ts).
  */
 async function getProductPage(id: string) {
   'use cache';
@@ -159,7 +160,7 @@ async function getProductPage(id: string) {
     getFronhaOptions(product),
   ]);
   // A página do Jogo de Cama mostra o estoque das fronhas para troca: a
-  // venda de uma fronha também limpa esta entrada (lib/revalidarEstoque.ts).
+  // venda de uma fronha também limpa esta entrada (lib/inventory/revalidarEstoque.ts).
   if (fronhaOptions.length) cacheTag(...fronhaOptions.map(f => `produto-${f.id}`));
   const fronhaInventory = await getFronhaInventory(fronhaOptions.map(f => f.id));
   return { product, inventory, related, reviews, reviewSummary, fronhaOptions, fronhaInventory };

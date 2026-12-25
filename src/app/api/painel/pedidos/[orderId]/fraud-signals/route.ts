@@ -2,16 +2,16 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { assessOrderRisk, readStoredRisk, releaseOrderRisk, storeOrderRisk } from '@/lib/orders/risk';
-import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 
 /**
  * Detector de golpe do pedido (equipe). GET: avaliação gravada no pagamento
  * ou, para pedido sem avaliação, calculada na hora (sem gravar).
  * POST release: libera o envio de um pedido segurado; reassess: reavalia.
- * Critérios em src/lib/fraudSignals.ts (assessRisk).
+ * Critérios em src/lib/payments/fraudSignals.ts (assessRisk).
  */
 async function staff(req: NextRequest): Promise<{ uid: string; name: string } | NextResponse> {
   const decoded = await requireStaff(req);

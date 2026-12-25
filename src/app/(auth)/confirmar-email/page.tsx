@@ -5,7 +5,7 @@ import { useEffect, useState, Suspense } from 'react';
 
 import { AuthStatusIcon } from '@/components/auth/AuthStatusIcon';
 import { BrandLogo } from '@/components/BrandLogo';
-import { userMessage } from '@/lib/userMessage';
+import { userMessage } from '@/lib/platform/userMessage';
 
 function ConfirmContent() {
   const router = useRouter();

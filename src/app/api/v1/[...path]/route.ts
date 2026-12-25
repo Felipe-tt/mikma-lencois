@@ -1,12 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { isHoneyApiKey, triggerHoneytoken } from '@/lib/honeytoken';
-import { getClientIp } from '@/lib/security';
+import { isHoneyApiKey, triggerHoneytoken } from '@/lib/platform/honeytoken';
+import { getClientIp } from '@/lib/platform/security';
 
 /**
  * "API de parceiros" que não existe: é a armadilha da chave falsa guardada
- * no Firestore (ver lib/honeytoken.ts). Responde sempre como chave inválida;
+ * no Firestore (ver lib/platform/honeytoken.ts). Responde sempre como chave inválida;
  * se a chave usada for a falsa, avisa a equipe.
  */
 async function handle(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {

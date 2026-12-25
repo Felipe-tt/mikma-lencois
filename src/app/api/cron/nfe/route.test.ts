@@ -17,9 +17,9 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DELETE } }));
-vi.mock('@/lib/cronAuth', () => ({ cronUnauthorized: () => null }));
+vi.mock('@/lib/platform/cronAuth', () => ({ cronUnauthorized: () => null }));
 vi.mock('@/lib/nfe/certificate', () => ({ certificateInfo: async () => ({}) }));
-vi.mock('@/lib/settings', () => ({ getSettings: async () => ({ nfeAutoEmitSince: '2000-01-01T00:00:00Z' }) }));
+vi.mock('@/lib/settings/settings', () => ({ getSettings: async () => ({ nfeAutoEmitSince: '2000-01-01T00:00:00Z' }) }));
 vi.mock('@/lib/nfe/config', () => ({ nfeConfigFrom: () => ({ autoEmit: true, environment: 'producao' }) }));
 vi.mock('@/lib/nfe/service', () => ({
   nfeField: (env: string) => (env === 'producao' ? 'nfe' : 'nfeTeste'),

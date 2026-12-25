@@ -2,8 +2,8 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 
 const SKU = /^[A-Za-z0-9_-]{1,120}$/;
 

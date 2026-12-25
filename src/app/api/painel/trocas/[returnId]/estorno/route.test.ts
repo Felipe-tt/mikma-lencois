@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ZodType } from 'zod';
 
-import { refundCharge, sendPixTransfer } from '@/lib/abacatepayApi';
+import { refundCharge, sendPixTransfer } from '@/lib/payments/abacatepayApi';
 
 import { POST } from './route';
 
@@ -70,7 +70,7 @@ vi.mock('@/lib/firebase/admin', () => ({
       }),
   },
 }));
-vi.mock('@/lib/security', () => ({
+vi.mock('@/lib/platform/security', () => ({
   requireStaff: async () => ({ uid: 'staff1' }),
   limitPerMinute: async () => null,
   validateBody: async (req: NextRequest, schema: ZodType) => {
@@ -78,9 +78,13 @@ vi.mock('@/lib/security', () => ({
     return r.success ? { ok: true, data: r.data } : { ok: false, response: NextResponse.json({}, { status: 400 }) };
   },
 }));
-vi.mock('@/lib/staffName', () => ({ staffName: async () => 'Equipe' }));
-vi.mock('@/lib/piiCrypto', () => ({ readPii: () => ({ cpf: cliente.cpf }) }));
-vi.mock('@/lib/abacatepayApi', () => ({ refundCharge: vi.fn(), sendPixTransfer: vi.fn(), getPixTransfer: vi.fn() }));
+vi.mock('@/lib/staff/staffName', () => ({ staffName: async () => 'Equipe' }));
+vi.mock('@/lib/platform/piiCrypto', () => ({ readPii: () => ({ cpf: cliente.cpf }) }));
+vi.mock('@/lib/payments/abacatepayApi', () => ({
+  refundCharge: vi.fn(),
+  sendPixTransfer: vi.fn(),
+  getPixTransfer: vi.fn(),
+}));
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderRefunded: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));

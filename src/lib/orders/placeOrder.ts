@@ -2,11 +2,12 @@ import type { DecodedIdToken } from 'firebase-admin/auth';
 import { FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 
-import { StockError } from '@/lib/errors';
+import { guestUnitsBlock } from '@/lib/auth/guestGuard';
+import { sanitizeSwaps, type ProductLookup } from '@/lib/catalog/fronhaSwap';
 import { adminDb } from '@/lib/firebase/admin';
-import { sanitizeSwaps, type ProductLookup } from '@/lib/fronhaSwap';
-import { guestUnitsBlock } from '@/lib/guestGuard';
-import { computeProductsCents, validateCoupon } from '@/lib/orderPricing';
+import { StockError } from '@/lib/inventory/errors';
+import { expandStockLines } from '@/lib/inventory/orderStockLines';
+import { revalidarEstoque } from '@/lib/inventory/revalidarEstoque';
 import {
   CPF_KEY_PREFIX,
   ORDER_CPF_FIELD,
@@ -14,16 +15,16 @@ import {
   couponCustomerUsage,
   customerCouponKeys,
 } from '@/lib/orders/couponUsage';
-import { custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { custosRef } from '@/lib/orders/custosInternos';
 import { MAX_PENDING_ORDERS_PER_USER } from '@/lib/orders/pendingLimit';
 import { RESERVED_UNITS_CODE, reservedUnitsMessage, unitsOf } from '@/lib/orders/reservedUnits';
 import { pendingUnitsInTx } from '@/lib/orders/reservedUnitsTx';
-import { expandStockLines } from '@/lib/orderStockLines';
-import { revalidarEstoque } from '@/lib/revalidarEstoque';
-import { isValidCart } from '@/lib/security';
-import type { getSettings } from '@/lib/settings';
-import { getShippingLedgerBalanceCents } from '@/lib/shippingLedger';
-import { computeShippingOptions, unitWeightKg } from '@/lib/shippingPricing';
+import type { CustosInternos } from '@/lib/orders/types';
+import { computeProductsCents, validateCoupon } from '@/lib/payments/orderPricing';
+import { isValidCart } from '@/lib/platform/security';
+import type { getSettings } from '@/lib/settings/settings';
+import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';
 import type { Coupon, ProductVariant } from '@/types';
 
 /*

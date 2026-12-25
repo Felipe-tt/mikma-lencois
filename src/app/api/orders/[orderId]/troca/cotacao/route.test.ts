@@ -4,10 +4,10 @@ import { apiReq, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@/lib/auth/loginTicket', () => ({ requireTrustedLogin: async () => null }));
-vi.mock('@/lib/settings', () => ({ getSettings: async () => ({}) }));
-vi.mock('@/lib/shippingPricing', async importOriginal => ({
+vi.mock('@/lib/settings/settings', () => ({ getSettings: async () => ({}) }));
+vi.mock('@/lib/shipping/shippingPricing', async importOriginal => ({
   computeShippingOptions: vi.fn(async () => ({
     options: [
       {
@@ -21,7 +21,7 @@ vi.mock('@/lib/shippingPricing', async importOriginal => ({
     ],
     uberSandbox: false,
   })),
-  unitWeightKg: (await importOriginal<typeof import('@/lib/shippingPricing')>()).unitWeightKg,
+  unitWeightKg: (await importOriginal<typeof import('@/lib/shipping/shippingPricing')>()).unitWeightKg,
 }));
 const { POST } = await import('./route');
 

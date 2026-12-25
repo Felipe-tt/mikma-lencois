@@ -2,7 +2,7 @@
 
 import { useId, useMemo } from 'react';
 
-import { parseBusinessHours, parseHolidayHours, HOLIDAY_TITLE } from '@/lib/businessHours';
+import { parseBusinessHours, parseHolidayHours, HOLIDAY_TITLE } from '@/lib/content/businessHours';
 import { useNow } from '@/lib/hooks/useClientOnly';
 
 import { holidayNotice } from './fimDeAnoTexto';

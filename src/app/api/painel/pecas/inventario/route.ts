@@ -2,8 +2,8 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { conferirInventario } from '@/lib/pecas.server';
-import { requireStaff, limitPerMinute, validateBody } from '@/lib/security';
+import { conferirInventario } from '@/lib/inventory/pecas.server';
+import { requireStaff, limitPerMinute, validateBody } from '@/lib/platform/security';
 
 import { codigoSchema, skuSchema } from '../schema';
 

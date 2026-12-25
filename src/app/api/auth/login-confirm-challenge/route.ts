@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
 
   // Não apaga o desafio: a aba que espera ainda consulta o andamento
   // (login-challenge-status) para saber que pode entrar. O próximo login
-  // sobrescreve, e a limpeza diária apaga os antigos (lib/retention.ts).
+  // sobrescreve, e a limpeza diária apaga os antigos (lib/platform/retention.ts).
   await ref.update({ confirmed: true, confirmedAt: new Date().toISOString() });
   // Quem confirmou tem o e-mail da conta: o estado dela agora (por exemplo,
   // a senha trocada fora do site) passa a valer (lib/auth/authStamp.ts).

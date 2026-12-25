@@ -9,7 +9,7 @@ import {
   passkeySupported,
   type PasskeySummary,
 } from '@/lib/auth/passkey.client';
-import { callApi } from '@/lib/callApi';
+import { callApi } from '@/lib/platform/callApi';
 
 const noopSubscribe = () => () => {};
 const fmtDate = (iso: string) =>

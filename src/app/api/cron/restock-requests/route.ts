@@ -1,8 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { cronUnauthorized } from '@/lib/cronAuth';
-import { notifyRestockRequests } from '@/lib/restockRequests';
+import { notifyRestockRequests } from '@/lib/inventory/restockRequests';
+import { cronUnauthorized } from '@/lib/platform/cronAuth';
 import { confirmarTrocasPendentes } from '@/lib/returns/avisarCliente';
 
 // Avisa quem pediu "avise-me quando chegar" das variações que voltaram ao

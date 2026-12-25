@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { BusyLabel } from '@/components/ui/BusyLabel';
-import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
+import { callApi } from '@/lib/platform/callApi';
 import {
   MOTIVOS,
   devolucaoPadrao,
@@ -15,7 +15,7 @@ import {
   opcoesDevolucao,
   returnWindow,
   type DevolverPor,
-} from '@/lib/returnRequest';
+} from '@/lib/returns/returnRequest';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order, ReturnRequest } from '@/types';
 

@@ -20,7 +20,7 @@ import {
   vendasPorFatia,
   type Periodo,
 } from '@/lib/orders/vendasPeriodo';
-import { plural } from '@/lib/plural';
+import { plural } from '@/lib/shared/plural';
 import { diaBr, formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
 

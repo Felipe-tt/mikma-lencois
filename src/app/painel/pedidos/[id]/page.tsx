@@ -42,25 +42,27 @@ import {
 } from '@/components/ui/Icon';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
-import { toAddress, streetLine } from '@/lib/address';
-import { callApi } from '@/lib/callApi';
-import { carrierNameVendor, trackingUrl, isCorreios, isManualDispatch, isValidTrackingCodeFor } from '@/lib/carriers';
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUberSync } from '@/lib/hooks/useUberSync';
-import { formatKeepingCaret } from '@/lib/maskInput';
-import { maskCep, maskPhone } from '@/lib/masks';
-import {
-  CUSTOS_COLLECTION,
-  CUSTOS_DOC,
-  comCustosInternos,
-  pagoPorFora,
-  type CustosInternos,
-} from '@/lib/orders/custosInternos';
+import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
+import { comCustosInternos, pagoPorFora } from '@/lib/orders/custosInternos';
 import { juntarTimeline } from '@/lib/orders/timelineInterna';
-import { fetchCustomerPii } from '@/lib/pii.client';
-import { plural } from '@/lib/plural';
-import { SIZE_LABEL } from '@/lib/productOptions';
+import type { CustosInternos } from '@/lib/orders/types';
+import { callApi } from '@/lib/platform/callApi';
+import { fetchCustomerPii } from '@/lib/platform/pii.client';
+import { formatKeepingCaret } from '@/lib/shared/maskInput';
+import { maskCep, maskPhone } from '@/lib/shared/masks';
+import { plural } from '@/lib/shared/plural';
+import { toAddress, streetLine } from '@/lib/shipping/address';
+import {
+  carrierNameVendor,
+  trackingUrl,
+  isCorreios,
+  isManualDispatch,
+  isValidTrackingCodeFor,
+} from '@/lib/shipping/carriers';
 import { formatCurrency, formatQuando as quando } from '@/lib/utils/format';
 import type { Order, User } from '@/types';
 
@@ -457,7 +459,7 @@ export default function PainelPedidoDetalhe({ params }: { params: Promise<{ id: 
   useEffect(() => {
     if (!orderUserId) return;
     let alive = true;
-    // CPF e telefone vêm da API (criptografados no banco, ver lib/piiCrypto.ts).
+    // CPF e telefone vêm da API (criptografados no banco, ver lib/platform/piiCrypto.ts).
     // Falha (inclusive o teto de consultas por hora) não vira "Não informado".
     const pii = user ? fetchCustomerPii(user, orderUserId).catch(() => null) : Promise.resolve({ cpf: '', phone: '' });
     Promise.all([getDoc(doc(db, 'users', orderUserId)), pii])

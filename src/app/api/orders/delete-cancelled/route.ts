@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server';
 
 import { adminDb } from '@/lib/firebase/admin';
 import { custosRef } from '@/lib/orders/custosInternos';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireStaff, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireStaff, tooManyRequests } from '@/lib/platform/security';
 
 export async function DELETE(req: NextRequest) {
   // Verificar autenticação

@@ -15,7 +15,7 @@ service cloud.firestore {
     // autenticador APROVADO (o fator usado está no claim mfaOk, que só o
     // servidor grava; um TOTP cadastrado pelo SDK por quem tem só a senha não
     // vale) ou passkey (token próprio do servidor com passkey: true). Ver
-    // src/lib/staffMfa.ts, src/lib/staffTotp.ts e PainelGuard.
+    // src/lib/staff/staffMfa.ts, src/lib/staff/staffTotp.ts e PainelGuard.
     function approvedTotp() {
       return request.auth.token.firebase.get('sign_in_second_factor', null) != null
         && request.auth.token.firebase.get('second_factor_identifier', '') in request.auth.token.get('mfaOk', []);
@@ -77,7 +77,7 @@ service cloud.firestore {
       // As chaves 'staffPrefs.x' cobrem o setDoc(merge) com dot-notation.
       function editableKeys() {
         // Sem cpf e phone: ficam criptografados e só o servidor grava
-        // (/api/user/pii, ver src/lib/piiCrypto.ts).
+        // (/api/user/pii, ver src/lib/platform/piiCrypto.ts).
         return ['name', 'address', 'staffPrefs',
                 'staffPrefs.lastYarnCount', 'staffPrefs.lastCategory',
                 'staffPrefs.lastSize', 'staffPrefs.lastFabrics', 'staffPrefs.navOrder'];
@@ -91,7 +91,7 @@ service cloud.firestore {
                   || (d.address is string && d.address.size() <= 500))
             && validStaffPrefs(d, keys);
       }
-      // Preferências do painel (lib/staffPrefs.ts): só as chaves conhecidas,
+      // Preferências do painel (lib/staff/staffPrefs.ts): só as chaves conhecidas,
       // texto curto e listas curtas. Antes qualquer conta (cliente também)
       // gravava ali um mapa de qualquer formato, até o teto de 1 MB do doc.
       function prefOk(v, k) {
@@ -162,7 +162,7 @@ service cloud.firestore {
       allow delete: if isSellerOrAdmin();
 
       // Dados só da equipe (preço da loja física). O painel grava o preço ao
-      // salvar o produto (ProductForm); o servidor também (lib/productInternal.ts).
+      // salvar o produto (ProductForm); o servidor também (lib/catalog/productInternal.ts).
       match /interno/{docId} {
         allow read: if isSellerOrAdmin();
         allow create: if isSellerOrAdmin() && docId == 'loja'
@@ -207,7 +207,7 @@ service cloud.firestore {
       allow delete: if isSellerOrAdmin() && resource.data.get('reserved', 0) == 0;
     }
 
-    // Peças etiquetadas (lib/pecas.ts): cada peça física com o código do QR.
+    // Peças etiquetadas (lib/inventory/pecas.ts): cada peça física com o código do QR.
     // Só a equipe lê; só o servidor grava, junto com o inventory numa transação.
     match /pecas/{codigo} {
       allow read: if isSellerOrAdmin();
@@ -365,7 +365,7 @@ service cloud.firestore {
       // salvar recusado, em vez de o vendedor ganhar acesso a dinheiro sem
       // ninguém notar. Ficam com o admin: desconto PIX, frete grátis, mínimo
       // do cartão, margem da Uber, modos de teste, nota fiscal e taxas da
-      // AbacatePay. Conferida com StoreSettings em src/lib/storeSettings.test.ts.
+      // AbacatePay. Conferida com StoreSettings em src/lib/settings/storeSettings.test.ts.
       function sellerKeysOnly() {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           // Dados da loja e links
@@ -392,7 +392,7 @@ service cloud.firestore {
       // Links da loja (rodapé, manutenção, dados para o Google, e-mails): o
       // painel grava pelo navegador, então a conferência fica aqui também.
       // Só https e só o domínio esperado; vazio vale. Mesmas expressões de
-      // src/lib/storeLinks.ts (mudou uma, muda a outra). Na edição só confere
+      // src/lib/content/storeLinks.ts (mudou uma, muda a outra). Na edição só confere
       // o link que mudou: um antigo fora do padrão não trava o resto.
       function storeLinkOk(f, re) {
         let v = request.resource.data.get(f, '');
@@ -467,7 +467,7 @@ service cloud.firestore {
     match /maintenance_queue/{doc} {
       // O proxy roda sem autenticação (Edge Runtime) e só LÊ um documento
       // pelo ID, para saber se o IP está liberado.
-      // O ID é um HMAC do IP (64 hex, ver lib/maintenanceQueue.ts), então só
+      // O ID é um HMAC do IP (64 hex, ver lib/platform/maintenanceQueue.ts), então só
       // quem tem o segredo calcula o ID de um IP. LISTAR é só da equipe: antes
       // a coleção inteira (IP, user-agent, URL com token de reset...) era
       // legível por qualquer pessoa na internet.

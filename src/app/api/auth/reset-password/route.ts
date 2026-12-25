@@ -7,12 +7,12 @@ import { z } from 'zod';
 import { alertEmailChangedOutside } from '@/lib/auth/accountAlerts';
 import { checkAuthStamp, restampAccount } from '@/lib/auth/authStamp';
 import { forgetTrustedLogins, issueLoginTicket } from '@/lib/auth/loginTicket';
-import { readJson } from '@/lib/body';
 import { emailEnabled, sendEmail } from '@/lib/email';
 import { passwordChangedEmail } from '@/lib/email/accountNoticeEmails';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/security';
+import { readJson } from '@/lib/platform/body';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, tooManyRequests, tooManyWaitMinutes } from '@/lib/platform/security';
 import { checkPassword } from '@/lib/validation/password';
 
 const verifySchema = z.object({

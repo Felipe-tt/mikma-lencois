@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
-import { userMessage } from '@/lib/userMessage';
+import { userMessage } from '@/lib/platform/userMessage';
 
 interface RestockOption {
   id: string;

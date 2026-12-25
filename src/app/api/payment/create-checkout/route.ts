@@ -4,11 +4,8 @@ import * as Sentry from '@sentry/nextjs';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/abacatepayApi';
+import { isGuestToken } from '@/lib/auth/guestAccess';
 import { adminDb } from '@/lib/firebase/admin';
-import { normalizeAddressKey } from '@/lib/fraudSignals';
-import { isGuestToken } from '@/lib/guestAccess';
-import { computeCardTotalCents, cardInstallmentTotalCents, cardMinCents, maxInstallments } from '@/lib/orderPricing';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
@@ -25,11 +22,15 @@ import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { recordCardDecline } from '@/lib/orders/risk';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
-import { notifyInApp } from '@/lib/push/notifyInApp';
-import { notifySeller } from '@/lib/push/notifySeller';
-import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { requestPlace } from '@/lib/requestPlace';
-import { notifyCardSaved } from '@/lib/savedCardAlert';
+import { ABACATEPAY_BASE, createCardCharge, parseAbacateData } from '@/lib/payments/abacatepayApi';
+import { normalizeAddressKey } from '@/lib/payments/fraudSignals';
+import {
+  computeCardTotalCents,
+  cardInstallmentTotalCents,
+  cardMinCents,
+  maxInstallments,
+} from '@/lib/payments/orderPricing';
+import { notifyCardSaved } from '@/lib/payments/savedCardAlert';
 import {
   cardAddressKey,
   cardEnv,
@@ -40,9 +41,13 @@ import {
   touchSavedCard,
   unlockSavedCard,
   type CardEnv,
-} from '@/lib/savedCards';
-import { validateBody, getClientIp } from '@/lib/security';
-import { providerErrorBody } from '@/lib/sentryPrivacy';
+} from '@/lib/payments/savedCards';
+import { requestPlace } from '@/lib/platform/requestPlace';
+import { validateBody, getClientIp } from '@/lib/platform/security';
+import { providerErrorBody } from '@/lib/platform/sentryPrivacy';
+import { notifyInApp } from '@/lib/push/notifyInApp';
+import { notifySeller } from '@/lib/push/notifySeller';
+import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { pagadorDaConta } from './cpfDaConta';
@@ -114,7 +119,7 @@ export async function POST(req: NextRequest) {
     const { matchedShipping } = shippingChoice;
     const shippingCents = matchedShipping.priceCents;
 
-    // ── Mínimo do cartão e parcelas: mesma regra do checkout (lib/orderPricing),
+    // ── Mínimo do cartão e parcelas: mesma regra do checkout (lib/payments/orderPricing),
     // sobre o valor à vista. Antes o servidor usava R$ 100 fixo sobre os
     // produtos e ignorava o mínimo do painel; o checkout comparava com o total
     // com frete e oferecia cartão que o servidor recusava.

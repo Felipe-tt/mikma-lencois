@@ -1,15 +1,15 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { cronUnauthorized } from '@/lib/cronAuth';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { archiveInventoryHistory } from '@/lib/inventoryHistoryArchive';
-import { runRetention } from '@/lib/retention';
-import { recomputeShippingLedger } from '@/lib/shippingLedger';
-import { storageFiles } from '@/lib/storageFiles';
-import { retryPendingUberProofs } from '@/lib/uberProof';
+import { archiveInventoryHistory } from '@/lib/inventory/inventoryHistoryArchive';
+import { cronUnauthorized } from '@/lib/platform/cronAuth';
+import { runRetention } from '@/lib/platform/retention';
+import { storageFiles } from '@/lib/platform/storageFiles';
+import { recomputeShippingLedger } from '@/lib/shipping/shippingLedger';
+import { retryPendingUberProofs } from '@/lib/shipping/uberProof';
 
-// Prazos de retenção da LGPD (ver lib/retention.ts). Uma vez por dia, pelo
+// Prazos de retenção da LGPD (ver lib/platform/retention.ts). Uma vez por dia, pelo
 // Worker de rotinas (workers/cron/schedule.mjs).
 export async function GET(req: NextRequest) {
   const unauthorized = cronUnauthorized(req);

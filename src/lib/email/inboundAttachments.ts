@@ -2,8 +2,8 @@ import type { Resend } from 'resend';
 
 import { isInlineImage } from '@/lib/email/attachments';
 import { adminStorage } from '@/lib/firebase/admin';
-import { rateLimit } from '@/lib/rateLimit';
-import { privateFileMetadata } from '@/lib/storageFiles';
+import { rateLimit } from '@/lib/platform/rateLimit';
+import { privateFileMetadata } from '@/lib/platform/storageFiles';
 import type { EmailAttachment } from '@/types';
 
 /** Anexo maior que isso não é guardado (e-mail de atendimento não precisa). */

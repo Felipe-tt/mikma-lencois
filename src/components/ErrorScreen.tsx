@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useSyncExternalStore, useTransition } from 'react';
 
-import { isChunkError, reloadOnce, reloadIfStale } from '@/lib/chunkErrorReload';
-import { reportError } from '@/lib/errorQueue';
+import { isChunkError, reloadOnce, reloadIfStale } from '@/lib/platform/chunkErrorReload';
+import { reportError } from '@/lib/platform/errorQueue';
 
 function subscribeOnline(cb: () => void) {
   window.addEventListener('online', cb);
@@ -58,7 +58,7 @@ export function ErrorScreen({
     if (!navigator.onLine) return;
     // Erro de chunk desatualizado (pós-deploy): reset() re-renderiza com os
     // mesmos .js já quebrados, então precisa de um reload de verdade. Ver
-    // src/lib/chunkErrorReload.ts.
+    // src/lib/platform/chunkErrorReload.ts.
     if (isChunk) reloadOnce();
     else reloadIfStale();
   }, [error, isChunk]);

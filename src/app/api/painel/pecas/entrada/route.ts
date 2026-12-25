@@ -2,9 +2,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { entradaPecas } from '@/lib/pecas.server';
-import { requireStaff, limitPerMinute, validateBody } from '@/lib/security';
-import { staffName } from '@/lib/staffName';
+import { entradaPecas } from '@/lib/inventory/pecas.server';
+import { requireStaff, limitPerMinute, validateBody } from '@/lib/platform/security';
+import { staffName } from '@/lib/staff/staffName';
 
 import { respostaErro } from '../erro';
 import { skuSchema } from '../schema';

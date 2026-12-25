@@ -4,10 +4,10 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
+import { SHARE_DAYS } from '@/lib/cart/constants';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { verifyAuth, tooManyRequests } from '@/lib/security';
-import { SHARE_DAYS } from '@/lib/sharedCart';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { verifyAuth, tooManyRequests } from '@/lib/platform/security';
 
 type Tx = Parameters<Parameters<typeof adminDb.runTransaction>[0]>[0];
 

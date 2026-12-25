@@ -1,9 +1,9 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { advanceOrderStatus, StatusError } from '@/lib/orders/advanceStatus';
-import { requireStaff, validateBody, limitPerMinute } from '@/lib/security';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { requireStaff, validateBody, limitPerMinute } from '@/lib/platform/security';
 
 import { updateStatusSchema } from './schema';
 

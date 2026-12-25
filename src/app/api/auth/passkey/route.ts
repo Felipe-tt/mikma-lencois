@@ -2,10 +2,10 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { requireTrustedLogin } from '@/lib/auth/loginTicket';
+import { listPasskeys, removePasskey, summarize } from '@/lib/auth/passkeys';
 import { adminDb } from '@/lib/firebase/admin';
-import { listPasskeys, removePasskey, summarize } from '@/lib/passkeys';
-import { verifyAuth } from '@/lib/security';
-import { hasSecondFactor } from '@/lib/staffMfa';
+import { verifyAuth } from '@/lib/platform/security';
+import { hasSecondFactor } from '@/lib/staff/staffMfa';
 
 /** Passkeys da conta logada (perfil). */
 export async function GET(req: NextRequest) {

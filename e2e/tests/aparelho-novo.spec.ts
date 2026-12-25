@@ -4,7 +4,7 @@ import { db, forgetTrustedLogins } from './db';
 import { login, prepare } from './helpers';
 
 /**
- * Aviso por e-mail de acesso por aparelho novo (lib/userDevices.ts). O
+ * Aviso por e-mail de acesso por aparelho novo (lib/auth/userDevices.ts). O
  * aparelho fica num cookie HttpOnly; um aparelho novo numa conta que já tem
  * outro manda o aviso para a dona. Aqui o envio falha (sem chave do Resend):
  * o teste confere o registro do aviso no banco.

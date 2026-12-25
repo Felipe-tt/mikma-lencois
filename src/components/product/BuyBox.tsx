@@ -12,27 +12,27 @@ import { useAuth } from '@/components/providers/AuthContext';
 import { useAuthModal } from '@/components/providers/AuthModalContext';
 import { startNavigation } from '@/components/ui/NavigationProgress';
 import { Rolling } from '@/components/ui/Rolling';
-import { trackAddToCart } from '@/lib/analytics';
-import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
-import { formatColorName } from '@/lib/colorNameMatch';
-import { estimatedDate } from '@/lib/deliveryDate';
-import { loadFirestore } from '@/lib/firebase/lazyDb';
-import type { PublicCardFees } from '@/lib/gatewayFees';
-import { useCartCount } from '@/lib/hooks/useCartCount';
-import { useOverlay } from '@/lib/hooks/useOverlay';
-import { maskCep, onlyDigits } from '@/lib/masks';
-import { interestFreeHint } from '@/lib/orderPricing';
-import type { PackageLine } from '@/lib/packageContents';
+import { readTypedCep, saveTypedCep } from '@/lib/cart/cartCep';
 import {
   savePendingPurchase,
   readPendingPurchase,
   clearPendingPurchase,
   type PendingPurchase,
-} from '@/lib/pendingPurchase';
-import { SIZE_LABEL } from '@/lib/productOptions';
-import { getStockUrgency } from '@/lib/stockUrgency';
+} from '@/lib/cart/pendingPurchase';
+import { formatColorName } from '@/lib/catalog/colorNameMatch';
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
+import { trackAddToCart } from '@/lib/content/analytics';
+import { loadFirestore } from '@/lib/firebase/lazyDb';
+import { useCartCount } from '@/lib/hooks/useCartCount';
+import { useOverlay } from '@/lib/hooks/useOverlay';
+import { getStockUrgency } from '@/lib/inventory/stockUrgency';
+import { defaultVariantId, restockVariants, variantStock } from '@/lib/inventory/variantStock';
+import type { PublicCardFees } from '@/lib/payments/gatewayFees';
+import { interestFreeHint } from '@/lib/payments/orderPricing';
+import { maskCep, onlyDigits } from '@/lib/shared/masks';
+import { estimatedDate } from '@/lib/shipping/deliveryDate';
+import type { PackageLine } from '@/lib/shipping/packageContents';
 import { formatCurrency } from '@/lib/utils/format';
-import { defaultVariantId, restockVariants, variantStock } from '@/lib/variantStock';
 import type { Product, InventoryItem, ProductVariant, CartItem } from '@/types';
 
 import { StaffPriceInsight } from './StaffPriceInsight';
@@ -48,7 +48,7 @@ interface Props {
   maxQty?: number; // limite extra (ex: estoque da fronha trocada cobre só N jogos)
   swapImage?: string; // miniatura da fronha trocada, para o carrinho mostrar
   swapQtyPerUnit?: number; // quantas fronhas por unidade deste item (não multiplicado aqui — expandStockLines faz isso na hora de reservar/liberar)
-  packageLines?: PackageLine[]; // o que vem no pacote de cada tamanho (cartão da embalagem), ver src/lib/packageContents.ts
+  packageLines?: PackageLine[]; // o que vem no pacote de cada tamanho (cartão da embalagem), ver src/lib/shipping/packageContents.ts
   packageNote?: string; // observação das medidas (ex.: ±2 cm após lavagem)
 }
 
@@ -230,7 +230,7 @@ export function BuyBox({
   // ── Preço, parcelamento e PIX, mesma lógica do checkout, uma única fonte de verdade visual ──
   const lineTotal = product.price * qty;
   // Só anuncia "sem juros" até a última parcela que é de fato sem juros
-  // (lib/orderPricing: até 3x o mesmo total; de 4x, a taxa da parcela).
+  // (lib/payments/orderPricing: até 3x o mesmo total; de 4x, a taxa da parcela).
   // Com a taxa da operadora repassada, o total no cartão passa do preço:
   // aparece junto do "sem juros", para o anúncio não esconder a diferença
   // (CDC art. 31 e Lei 10.962/2004, art. 5º-A).
@@ -391,7 +391,7 @@ export function BuyBox({
           }),
         );
       }
-      // O carrinho e o checkout aproveitam o CEP (lib/cartCep.ts).
+      // O carrinho e o checkout aproveitam o CEP (lib/cart/cartCep.ts).
       saveTypedCep(clean);
     } catch {
       if (seq !== shipSeq.current) return;

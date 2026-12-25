@@ -49,18 +49,11 @@ import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconAlert } from '@/components/ui/Icon';
 import { Stepper } from '@/components/ui/Stepper';
-import { callApi } from '@/lib/callApi';
-import { colorKey, formatColorName, matchColorName, sortBySimilarity } from '@/lib/colorNameMatch';
-import { hexToColorName, sampleDominantColor, TEXTILE_COLORS } from '@/lib/colorNames';
-import { db } from '@/lib/firebase/db';
-import { storage } from '@/lib/firebase/storage';
-import { vibrate } from '@/lib/haptics';
-import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
-import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import { parseBRL, centsToInput, maskBRL } from '@/lib/parseBRL';
-import { PRODUCT_DRAFT_KEY } from '@/lib/productDraft';
-import { productInternalPath, savedStorePrice } from '@/lib/productInternal';
-import { loadInternalStorePrices } from '@/lib/productInternal.client';
+import { colorKey, formatColorName, matchColorName, sortBySimilarity } from '@/lib/catalog/colorNameMatch';
+import { hexToColorName, sampleDominantColor, TEXTILE_COLORS } from '@/lib/catalog/colorNames';
+import { PRODUCT_DRAFT_KEY } from '@/lib/catalog/productDraft';
+import { productInternalPath, savedStorePrice } from '@/lib/catalog/productInternal';
+import { loadInternalStorePrices } from '@/lib/catalog/productInternal.client';
 import {
   CATEGORIES,
   SIZES,
@@ -71,14 +64,21 @@ import {
   suggestProductName,
   suggestProductDescription,
   type Size,
-} from '@/lib/productOptions';
-import { siteRuleFrom, sitePriceCents, type SitePriceRule } from '@/lib/sitePrice';
-import { staffActor } from '@/lib/staffActor';
-import { getStaffPrefs, setStaffPref } from '@/lib/staffPrefs';
-import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
-import { formatProductName } from '@/lib/textFormat';
+} from '@/lib/catalog/productOptions';
+import { siteRuleFrom, sitePriceCents, type SitePriceRule } from '@/lib/catalog/sitePrice';
+import { variacoesRemovidas, type EstoqueVariacao } from '@/lib/catalog/variacoesRemovidas';
+import { db } from '@/lib/firebase/db';
+import { storage } from '@/lib/firebase/storage';
+import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
+import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
+import { callApi } from '@/lib/platform/callApi';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/settings/storeSettings';
+import { vibrate } from '@/lib/shared/haptics';
+import { parseBRL, centsToInput, maskBRL } from '@/lib/shared/parseBRL';
+import { formatProductName } from '@/lib/shared/textFormat';
+import { staffActor } from '@/lib/staff/staffActor';
+import { getStaffPrefs, setStaffPref } from '@/lib/staff/staffPrefs';
 import { formatCurrency } from '@/lib/utils/format';
-import { variacoesRemovidas, type EstoqueVariacao } from '@/lib/variacoesRemovidas';
 import type { Product } from '@/types';
 
 import { ColorNameField, type ColorCheck } from './ColorNameField';
@@ -241,7 +241,7 @@ export default function ProductForm({ initial }: Props) {
         // precisa de índice composto novo no Firestore.
         const snap = await getDocs(query(collection(db, 'products'), where('category', '==', category), fbLimit(40)));
         if (cancelled) return;
-        // Preço da loja física: no interno de cada produto (lib/productInternal).
+        // Preço da loja física: no interno de cada produto (lib/catalog/productInternal).
         const internal = await loadInternalStorePrices(snap.docs.map(d => d.id));
         if (cancelled) return;
         const sameSizePrices: number[] = [];
@@ -968,7 +968,7 @@ export default function ProductForm({ initial }: Props) {
       }));
 
       // O preço da loja física vai para o interno (só a equipe lê); o
-      // produto é público. Ver lib/productInternal.ts.
+      // produto é público. Ver lib/catalog/productInternal.ts.
       const internalData = { storePrice: priceCents, updatedAt: serverTimestamp() };
       const data = {
         name: formatProductName(name),

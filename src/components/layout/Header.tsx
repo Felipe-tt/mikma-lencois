@@ -12,14 +12,14 @@ import { startNavigation } from '@/components/ui/NavigationProgress';
 import { NavLink } from '@/components/ui/NavLink';
 import { WithPathname } from '@/components/ui/Pathname';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { christmasCountdownText } from '@/lib/christmas';
+import { CATEGORIES } from '@/lib/catalog/productOptions';
+import { christmasCountdownText } from '@/lib/content/christmas';
+import { whatsappWithText } from '@/lib/content/whatsapp';
 import { useCartCount } from '@/lib/hooks/useCartCount';
 import { useCartTotal } from '@/lib/hooks/useCartTotal';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { useOverlay } from '@/lib/hooks/useOverlay';
-import { CATEGORIES } from '@/lib/productOptions';
 import { formatCurrency } from '@/lib/utils/format';
-import { whatsappWithText } from '@/lib/whatsapp';
 
 // Só baixa quando a busca abre (antes vinha em toda página da loja).
 const SearchSuggestions = dynamic(

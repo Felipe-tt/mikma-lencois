@@ -4,17 +4,12 @@ import * as Sentry from '@sentry/nextjs';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { sanitizePixDescription } from '@/lib/abacatepay';
-import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
-import { carrierName } from '@/lib/carriers';
+import { guestOrderLink } from '@/lib/auth/guestAccess';
+import { isUnverifiedAccount } from '@/lib/auth/guestGuard';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPixPending } from '@/lib/email/orderStatusEmails';
 import { adminDb } from '@/lib/firebase/admin';
-import { normalizeAddressKey } from '@/lib/fraudSignals';
-import { guestOrderLink } from '@/lib/guestAccess';
-import { isUnverifiedAccount } from '@/lib/guestGuard';
-import { computePixDiscountCents, computePixTotalCents } from '@/lib/orderPricing';
 import { watchPixFee } from '@/lib/orders/gatewayFeeWatch';
 import { openPayment, orderCustomer } from '@/lib/orders/openPayment';
 import { pagadorCompleto, pagadorDoCadastro } from '@/lib/orders/pagador';
@@ -29,11 +24,16 @@ import {
 import { maxReservedUnits } from '@/lib/orders/reservedUnits';
 import { rollbackUnpaidOrder } from '@/lib/orders/rollbackOrder';
 import { isSameOrderRequest } from '@/lib/orders/sameOrder';
+import { sanitizePixDescription } from '@/lib/payments/abacatepay';
+import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/payments/abacatepayApi';
+import { normalizeAddressKey } from '@/lib/payments/fraudSignals';
+import { computePixDiscountCents, computePixTotalCents } from '@/lib/payments/orderPricing';
+import { validateBody, getClientIp } from '@/lib/platform/security';
+import { providerErrorBody } from '@/lib/platform/sentryPrivacy';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { validateBody, getClientIp } from '@/lib/security';
-import { providerErrorBody } from '@/lib/sentryPrivacy';
+import { carrierName } from '@/lib/shipping/carriers';
 
 import { createPixSchema } from './schema';
 

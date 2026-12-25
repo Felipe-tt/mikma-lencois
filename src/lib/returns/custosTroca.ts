@@ -11,16 +11,8 @@
  */
 import type { DocumentReference } from 'firebase-admin/firestore';
 
-import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/custosInternos';
-
-export { CUSTOS_COLLECTION, CUSTOS_DOC };
-
-export interface CustosTroca {
-  /** Corrida a que o custo se refere (a coleta atual da troca). */
-  coletaDeliveryId?: string;
-  coletaFeeCents?: number;
-  coletaSandbox?: boolean;
-}
+import { CUSTOS_COLLECTION, CUSTOS_DOC } from '@/lib/orders/constants';
+import type { CustosTroca } from '@/lib/returns/types';
 
 /** Documento de custos de uma troca (Admin SDK). */
 export function custosTrocaRef(returnRef: DocumentReference): DocumentReference {

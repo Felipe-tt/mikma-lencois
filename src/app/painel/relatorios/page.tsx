@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { IconMoney, IconBox, IconReceipt, IconTrophy, IconTruck, IconReports, IconAlert } from '@/components/ui/Icon';
-import { carrierNameVendor, type CarrierKey } from '@/lib/carriers';
-import { downloadBlob } from '@/lib/download';
 import { buscarPedidosPagos } from '@/lib/orders/pedidosPagos';
 import { refundedCents } from '@/lib/orders/refunded';
 import {
@@ -17,7 +15,9 @@ import {
   type PeriodoRelatorio,
   type ResumoVendas,
 } from '@/lib/orders/relatorio';
-import { plural } from '@/lib/plural';
+import { downloadBlob } from '@/lib/shared/download';
+import { plural } from '@/lib/shared/plural';
+import { carrierNameVendor, type CarrierKey } from '@/lib/shipping/carriers';
 import { diaBr, formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import type { Order } from '@/types';
 

@@ -1,6 +1,6 @@
+import { repriceSite } from '@/lib/catalog/repriceSite';
 import { adminDb } from '@/lib/firebase/admin';
-import { normalizeFees } from '@/lib/gatewayFees';
-import { repriceSite } from '@/lib/repriceSite';
+import { normalizeFees } from '@/lib/payments/gatewayFees';
 import { formatCurrency } from '@/lib/utils/format';
 
 const DAY = 86_400_000;

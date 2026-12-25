@@ -2,9 +2,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { getAdminAppCheck } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { verifyRecaptcha } from '@/lib/recaptcha';
-import { getClientIp, safeJson, tooManyRequests } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { verifyRecaptcha } from '@/lib/platform/recaptcha';
+import { getClientIp, safeJson, tooManyRequests } from '@/lib/platform/security';
 
 /**
  * Provedor próprio do App Check (src/lib/firebase/appCheck.ts): o navegador

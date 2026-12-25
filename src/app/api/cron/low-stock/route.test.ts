@@ -7,7 +7,7 @@ import { GET } from './route';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/honeytoken', () => ({ ensureHoneyDoc: async () => {} }));
+vi.mock('@/lib/platform/honeytoken', () => ({ ensureHoneyDoc: async () => {} }));
 const notifySeller = vi.fn(async (_p: { title: string; body: string }) => {});
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: (p: { title: string; body: string }) => notifySeller(p) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: async () => {} }));

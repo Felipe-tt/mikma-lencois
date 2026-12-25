@@ -6,9 +6,9 @@ import { z } from 'zod';
 import { adminDb } from '@/lib/firebase/admin';
 import { CertificateError, certificateInfo, removeCertificate, saveCertificate } from '@/lib/nfe/certificate';
 import { nfeConfigFrom } from '@/lib/nfe/config';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireAdmin, validateBody, tooManyRequests } from '@/lib/security';
-import { getSettings } from '@/lib/settings';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireAdmin, validateBody, tooManyRequests } from '@/lib/platform/security';
+import { getSettings } from '@/lib/settings/settings';
 
 /**
  * Certificado digital A1 da nota fiscal (só admin).

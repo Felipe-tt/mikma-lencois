@@ -1,8 +1,8 @@
 import { adminDb } from '@/lib/firebase/admin';
+import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { custosRef } from '@/lib/orders/custosInternos';
 import { prepareReservationRelease } from '@/lib/orders/releaseReservation';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 
 /**
  * Desfaz um pedido recém-criado cuja cobrança não chegou a existir (gateway

@@ -2,18 +2,18 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { rateLimit } from '@/lib/rateLimit';
+import { rateLimit } from '@/lib/platform/rateLimit';
 import { TOKENS, adminAuth, adminDb, paths, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock('@/lib/email', () => ({ sendEmail, emailEnabled: () => true }));
 
 const { issueLoginTicket } = await import('@/lib/auth/loginTicket');
-const { DEVICE_COOKIE } = await import('@/lib/staffDevices');
+const { DEVICE_COOKIE } = await import('@/lib/staff/staffDevices');
 const { POST } = await import('./route');
 
 const db = adminDb as unknown as Firestore;

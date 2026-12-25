@@ -1,7 +1,7 @@
 import { FieldValue, type Transaction } from 'firebase-admin/firestore';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { orderStockLines } from '@/lib/orderStockLines';
+import { orderStockLines } from '@/lib/inventory/orderStockLines';
 
 /**
  * Devolve ao estoque a reserva de um pedido ainda não pago, dentro da

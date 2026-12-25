@@ -19,11 +19,11 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { readBodyBytes } from '@/lib/body';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimitRetryAfter, rateLimit } from '@/lib/rateLimit';
+import { readBodyBytes } from '@/lib/platform/body';
+import { rateLimitRetryAfter, rateLimit } from '@/lib/platform/rateLimit';
+import { tooManyRequests, getClientIp } from '@/lib/platform/security';
 import { aplicarStatusColeta } from '@/lib/returns/coletaUber';
-import { tooManyRequests, getClientIp } from '@/lib/security';
 import {
   applyUberStatus,
   courierUpdate,
@@ -33,8 +33,8 @@ import {
   recordUberRefund,
   applyUberReturnStatus,
   type CourierInfo,
-} from '@/lib/uberDeliverySync';
-import { uberDirectWebhookSecret, uberPincode, uberReturnId } from '@/lib/uberDirect';
+} from '@/lib/shipping/uberDeliverySync';
+import { uberDirectWebhookSecret, uberPincode, uberReturnId } from '@/lib/shipping/uberDirect';
 
 import { uberWebhookSchema } from './schema';
 

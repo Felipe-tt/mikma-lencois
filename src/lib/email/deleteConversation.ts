@@ -1,6 +1,6 @@
 import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 
-import type { StoredFiles } from '@/lib/storageFiles';
+import type { StoredFiles } from '@/lib/platform/storageFiles';
 
 const PAGE = 400;
 

@@ -3,9 +3,9 @@
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useState } from 'react';
 
-import { getOpenStatus, parseBusinessHours } from '@/lib/businessHours';
+import { getOpenStatus, parseBusinessHours } from '@/lib/content/businessHours';
+import { whatsappWithText } from '@/lib/content/whatsapp';
 import { useNow } from '@/lib/hooks/useClientOnly';
-import { whatsappWithText } from '@/lib/whatsapp';
 
 /**
  * Contato pelo WhatsApp em pontos discretos da loja: link de texto na

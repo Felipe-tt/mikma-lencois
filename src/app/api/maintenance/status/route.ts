@@ -2,11 +2,11 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { adminDb } from '@/lib/firebase/admin';
-import { maintenanceDocId } from '@/lib/maintenanceQueue';
-import { rateLimit } from '@/lib/rateLimit';
-import { getClientIp } from '@/lib/security';
-import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staffSession';
-import { staffSessionRevoked } from '@/lib/staffSessionRevoked';
+import { maintenanceDocId } from '@/lib/platform/maintenanceQueue';
+import { rateLimit } from '@/lib/platform/rateLimit';
+import { getClientIp } from '@/lib/platform/security';
+import { STAFF_SESSION_COOKIE, verifyStaffSession } from '@/lib/staff/staffSession';
+import { staffSessionRevoked } from '@/lib/staff/staffSessionRevoked';
 
 // Endpoint público (sem auth) consultado via polling pela página /manutencao
 // (pra saber quando sair de lá sozinha) e pelo MaintenanceGate (fallback
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
 
   // Mesma checagem de bypass do proxy.ts: sem isso, o MaintenanceGate
   // chutava staff logado pra /manutencao mesmo com o proxy deixando passar.
-  // Quem saiu da equipe depois de receber o cookie não conta (lib/staffSessionRevoked.ts).
+  // Quem saiu da equipe depois de receber o cookie não conta (lib/staff/staffSessionRevoked.ts).
   if (session && !(await staffSessionRevoked(session))) return NextResponse.json({ active, released: true }, NO_STORE);
 
   const docId = await maintenanceDocId(ip, process.env.STAFF_SESSION_SECRET);

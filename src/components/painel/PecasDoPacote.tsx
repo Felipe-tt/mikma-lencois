@@ -4,11 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LeitorEtiqueta, type RetornoLeitura } from '@/components/painel/LeitorEtiqueta';
 import { Aviso, FotoProduto } from '@/components/painel/pecas/PecasUi';
 import { IconBox, IconCamera, IconCheck, IconX } from '@/components/ui/Icon';
-import { bipe } from '@/lib/bipe';
-import { callApi } from '@/lib/callApi';
-import { expandStockLines } from '@/lib/orderStockLines';
-import { codigoLegivel, type Peca } from '@/lib/pecas';
-import { variantLabel } from '@/lib/variantLabel';
+import { variantLabel } from '@/lib/catalog/variantLabel';
+import { bipe } from '@/lib/inventory/bipe';
+import { expandStockLines } from '@/lib/inventory/orderStockLines';
+import { codigoLegivel, type Peca } from '@/lib/inventory/pecas';
+import { callApi } from '@/lib/platform/callApi';
 import type { Order } from '@/types';
 
 const EMBALANDO = new Set(['paid', 'preparing']);

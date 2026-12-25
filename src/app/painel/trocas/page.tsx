@@ -29,14 +29,14 @@ import { BusyLabel } from '@/components/ui/BusyLabel';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconExchange, IconCheck, IconX, IconBox } from '@/components/ui/Icon';
 import { Toast } from '@/components/ui/Toast';
-import { avisarEstoque } from '@/lib/avisarEstoque';
-import { callApi } from '@/lib/callApi';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
-import { expandStockLines } from '@/lib/orderStockLines';
-import { plural } from '@/lib/plural';
+import { avisarEstoque } from '@/lib/inventory/avisarEstoque';
+import { expandStockLines } from '@/lib/inventory/orderStockLines';
+import { callApi } from '@/lib/platform/callApi';
 import { bloqueioStatusTroca } from '@/lib/returns/statusTroca';
-import { staffActor } from '@/lib/staffActor';
+import { plural } from '@/lib/shared/plural';
+import { staffActor } from '@/lib/staff/staffActor';
 import { formatCurrency, formatDateTime } from '@/lib/utils/format';
 import type { ReturnRequest, ReturnStatus } from '@/types';
 
@@ -270,7 +270,7 @@ export default function TrocasPage() {
    *  procurando o item de inventário pelo SKU (mesmo padrão do resto do
    *  painel de estoque). expandStockLines inclui a fronha trocada (Jogo
    *  de Cama) na reposição também, senão o estoque dela nunca voltaria
-   *  numa devolução (foi debitado junto na venda, ver src/lib/orderStockLines.ts).
+   *  numa devolução (foi debitado junto na venda, ver src/lib/inventory/orderStockLines.ts).
    *  Item que não existir mais no catálogo é ignorado silenciosamente
    *  ali, mas avisa no final. */
   async function concludeAndRestock(r: ReturnRequest, restock: boolean) {

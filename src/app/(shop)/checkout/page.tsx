@@ -33,19 +33,18 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { Rolling } from '@/components/ui/Rolling';
 import { Select } from '@/components/ui/Select';
 import { CheckoutSkeleton } from '@/components/ui/Skeleton';
-import { toAddress, streetLine, cityLine } from '@/lib/address';
-import { trackBeginCheckout } from '@/lib/analytics';
-import { callApi } from '@/lib/callApi';
-import { readTypedCep } from '@/lib/cartCep';
-import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cartPrices';
-import { estimatedDate } from '@/lib/deliveryDate';
+import { readTypedCep } from '@/lib/cart/cartCep';
+import { cartProductKey, withCurrentPrices, type PriceChange } from '@/lib/cart/cartPrices';
+import { CHECKOUT_LOCK_MS } from '@/lib/cart/constants';
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
+import { readShopProducts } from '@/lib/catalog/shopProducts.client';
+import { trackBeginCheckout } from '@/lib/content/analytics';
+import { LEGAL_VERSION } from '@/lib/content/legal';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
-import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
-import { LEGAL_VERSION } from '@/lib/legal';
-import { maskInput } from '@/lib/maskInput';
-import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCpf, isValidPhone, isValidCep, BR_STATES } from '@/lib/masks';
+import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
+import { publicCardFees, type PublicCardFees } from '@/lib/payments/gatewayFees';
 import {
   computePixTotalCents,
   computePixDiscountCents,
@@ -56,21 +55,31 @@ import {
   maxInstallments,
   effectiveMonthlyRate,
   annualRate,
-} from '@/lib/orderPricing';
-import { findPendingPayments, type PendingCard, type PendingPix } from '@/lib/orders/pendingPayment';
-import { fetchMyPii, saveMyPii } from '@/lib/pii.client';
-import { SIZE_LABEL } from '@/lib/productOptions';
-import { fetchPublicSettings } from '@/lib/publicSettings';
-import { getRecaptchaToken } from '@/lib/recaptcha.client';
-import { fetchSavedCards, type SavedCard } from '@/lib/savedCards.client';
-import { isCheckoutPath } from '@/lib/scriptOrigins';
-import { CHECKOUT_LOCK_MS } from '@/lib/sharedCart';
-import type { ShippingOption } from '@/lib/shippingPricing';
-import { readShopProducts } from '@/lib/shopProducts.client';
-import { userMessage } from '@/lib/userMessage';
+} from '@/lib/payments/orderPricing';
+import { fetchSavedCards, type SavedCard } from '@/lib/payments/savedCards.client';
+import { callApi } from '@/lib/platform/callApi';
+import { fetchMyPii, saveMyPii } from '@/lib/platform/pii.client';
+import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
+import { isCheckoutPath } from '@/lib/platform/scriptOrigins';
+import { userMessage } from '@/lib/platform/userMessage';
+import { fetchPublicSettings } from '@/lib/settings/publicSettings';
+import { maskInput } from '@/lib/shared/maskInput';
+import {
+  maskCep,
+  maskCpf,
+  maskPhone,
+  onlyDigits,
+  isValidCpf,
+  isValidPhone,
+  isValidCep,
+  BR_STATES,
+} from '@/lib/shared/masks';
+import { toAddress, streetLine, cityLine } from '@/lib/shipping/address';
+import { estimatedDate } from '@/lib/shipping/deliveryDate';
+import type { ShippingOption } from '@/lib/shipping/types';
+import { fetchViaCep } from '@/lib/shipping/viaCep';
 import { formatCurrency } from '@/lib/utils/format';
 import { suggestEmailFix } from '@/lib/validation/emailTypo';
-import { fetchViaCep } from '@/lib/viaCep';
 import type { Cart, CartItem, Address, Order } from '@/types';
 
 interface CustomerData {
@@ -623,7 +632,7 @@ export default function CheckoutPage() {
         setApiErr('Não conseguimos carregar seu carrinho. Verifique a conexão e recarregue a página.');
       },
     );
-    // CPF e telefone vêm da API (criptografados no banco, ver lib/piiCrypto.ts).
+    // CPF e telefone vêm da API (criptografados no banco, ver lib/platform/piiCrypto.ts).
     Promise.all([
       getDoc(doc(db, 'users', user.uid)),
       fetchMyPii(user).catch(() => ({ cpf: '', phone: '', cpfLocked: false })),
@@ -737,7 +746,7 @@ export default function CheckoutPage() {
     const productIds = productKey.split(',');
     let cancelled = false;
     // As regras só deixam o cliente ler produto à venda: inativo ou excluído
-    // é recusado e conta como indisponível (lib/shopProducts.client). Antes,
+    // é recusado e conta como indisponível (lib/catalog/shopProducts.client). Antes,
     // uma consulta por id com `in`, recusada inteira nesse caso.
     readShopProducts(productIds)
       .then(reads => {
@@ -1135,7 +1144,7 @@ export default function CheckoutPage() {
   const items = cart?.items ?? [];
   const subtotal = items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
   const shipCents = selectedShipping?.priceCents ?? 0;
-  // Mesmas funções que o servidor usa pra cobrar (lib/orderPricing): antes
+  // Mesmas funções que o servidor usa pra cobrar (lib/payments/orderPricing): antes
   // esta tela ignorava o cupom do carrinho e os juros do parcelamento, e o
   // valor cobrado saía diferente do mostrado.
   const couponDiscount =
@@ -1160,7 +1169,7 @@ export default function CheckoutPage() {
   const creditTotal = cardTotalFor(installments);
   const total = payMethod === 'pix' ? pixTotal : creditTotal;
   const totalItems = items.reduce((s, i) => s + i.quantity, 0);
-  // Cartão e parcelamento: mesma regra do servidor (lib/orderPricing).
+  // Cartão e parcelamento: mesma regra do servidor (lib/payments/orderPricing).
   const cardAllowed = creditBase >= cardMin;
   const maxInstall = maxInstallments(creditBase);
   // Carrinho, cupom ou frete mudou e a escolha deixou de valer: volta para o

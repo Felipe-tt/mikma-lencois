@@ -4,8 +4,8 @@ import { apiReq, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
-vi.mock('@/lib/settings', () => ({
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/settings/settings', () => ({
   getSettings: async () => ({
     uberDirectSandboxMode: false,
     storeAddress: 'Rua da Loja',
@@ -16,13 +16,13 @@ vi.mock('@/lib/settings', () => ({
     storePhone: '47999990000',
   }),
 }));
-vi.mock('@/lib/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
+vi.mock('@/lib/platform/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
 const recordShippingSpent = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/shippingLedger', () => ({ recordShippingSpent }));
+vi.mock('@/lib/shipping/shippingLedger', () => ({ recordShippingSpent }));
 vi.mock('@/lib/returns/avisarCliente', () => ({ avisarCliente: vi.fn(async () => {}) }));
-vi.mock('@/lib/productWeights', () => ({ productWeights: async () => new Map() }));
+vi.mock('@/lib/shipping/productWeights', () => ({ productWeights: async () => new Map() }));
 const uberCancelDelivery = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/uberDirect', () => ({
+vi.mock('@/lib/shipping/uberDirect', () => ({
   uberDirectConfigured: () => true,
   buildUberAddress: () => 'endereco',
   formatPhone: (p: string) => p,

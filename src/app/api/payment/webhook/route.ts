@@ -3,8 +3,6 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { verifyAbacateWebhook } from '@/lib/abacatepayWebhook';
-import { readBodyText } from '@/lib/body';
 import { notifyDuplicateRefunded, notifyOrderRefunded } from '@/lib/email/cancelledEmail';
 import { adminDb } from '@/lib/firebase/admin';
 import { confirmOrderPaid } from '@/lib/orders/confirmPayment';
@@ -12,9 +10,11 @@ import { expirePixOrder } from '@/lib/orders/expirePixOrder';
 import { isExtraCharge } from '@/lib/orders/extraCharge';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { verifyChargePaid } from '@/lib/orders/verifyCharge';
+import { verifyAbacateWebhook } from '@/lib/payments/abacatepayWebhook';
+import { readBodyText } from '@/lib/platform/body';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
 import { formatCurrency } from '@/lib/utils/format';
 
 import { webhookSchema } from './schema';

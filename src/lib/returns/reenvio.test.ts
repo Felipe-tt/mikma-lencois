@@ -8,7 +8,7 @@ vi.mock('@/lib/firebase/admin', () => ({
     }),
   },
 }));
-vi.mock('@/lib/shippingPricing', async importOriginal => ({
+vi.mock('@/lib/shipping/shippingPricing', async importOriginal => ({
   computeShippingOptions: vi.fn(async () => ({
     options: [
       {
@@ -22,11 +22,11 @@ vi.mock('@/lib/shippingPricing', async importOriginal => ({
     ],
     uberSandbox: false,
   })),
-  unitWeightKg: (await importOriginal<typeof import('@/lib/shippingPricing')>()).unitWeightKg,
+  unitWeightKg: (await importOriginal<typeof import('@/lib/shipping/shippingPricing')>()).unitWeightKg,
 }));
 
 const { saldoDaTroca, calcularTroca } = await import('./reenvio');
-const { computeShippingOptions } = await import('@/lib/shippingPricing');
+const { computeShippingOptions } = await import('@/lib/shipping/shippingPricing');
 
 describe('saldoDaTroca', () => {
   it('mesmo preço: o cliente paga só o frete do novo envio', () => {

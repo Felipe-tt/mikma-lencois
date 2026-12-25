@@ -2,14 +2,14 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
-import { checkCorreiosContrato } from '@/lib/correiosContrato';
-import { remetenteFrom, remetenteProblems } from '@/lib/correiosPrepostagem';
-import { cronUnauthorized } from '@/lib/cronAuth';
 import { adminDb, getAdminAppCheck } from '@/lib/firebase/admin';
 import { envPrivateKey, signRsaSha256Hex } from '@/lib/firebase/signer';
-import { packageFor } from '@/lib/shippingPricing';
-import { shippingQuoteCacheStats } from '@/lib/shippingQuoteCache';
-import { withStoreDefaults } from '@/lib/storeSettings';
+import { cronUnauthorized } from '@/lib/platform/cronAuth';
+import { withStoreDefaults } from '@/lib/settings/storeSettings';
+import { checkCorreiosContrato } from '@/lib/shipping/correiosContrato';
+import { remetenteFrom, remetenteProblems } from '@/lib/shipping/correiosPrepostagem';
+import { packageFor } from '@/lib/shipping/shippingPricing';
+import { shippingQuoteCacheStats } from '@/lib/shipping/shippingQuoteCache';
 
 /**
  * GET /api/cron/health (com x-cron-secret): saúde do servidor para o
@@ -34,7 +34,7 @@ import { withStoreDefaults } from '@/lib/storeSettings';
  * `cookie`: só com ?cookie=1 (monitor pós-deploy). O monitor manda o cookie
  * mikma_probe=1 e o servidor diz se ele chegou. A hospedagem clássica do
  * Firebase cortava todo cookie que não fosse __session; se o App Hosting (ou
- * a Cloudflare) passar a fazer isso, o cookie do aparelho (lib/userDevices.ts)
+ * a Cloudflare) passar a fazer isso, o cookie do aparelho (lib/auth/userDevices.ts)
  * some e o aviso de acesso novo dispara em todo login. Só informa, não conta
  * para o `ok`.
  *
@@ -44,7 +44,7 @@ import { withStoreDefaults } from '@/lib/storeSettings';
  * não é motivo para voltar o deploy (o Melhor Envio cobre o frete).
  *
  * `freteCache`: contadores do cache das cotações das transportadoras nesta
- * instância (lib/shippingQuoteCache.ts): acertos na memória e no Redis,
+ * instância (lib/shipping/shippingQuoteCache.ts): acertos na memória e no Redis,
  * cotações feitas na transportadora e falhas do Redis. Só números.
  */
 const REQUIRED_ENV = ['ABACATEPAY_API_KEY', 'ABACATEPAY_WEBHOOK_SECRET', 'CRON_SECRET', 'STAFF_SESSION_SECRET'];

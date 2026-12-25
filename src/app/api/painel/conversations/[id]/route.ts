@@ -1,12 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { deleteConversation } from '@/lib/email/deleteConversation';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireStaff, tooManyRequests } from '@/lib/security';
-import { storageFiles } from '@/lib/storageFiles';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireStaff, tooManyRequests } from '@/lib/platform/security';
+import { storageFiles } from '@/lib/platform/storageFiles';
 
 interface Params {
   params: Promise<{ id: string }>;

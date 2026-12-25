@@ -2,9 +2,9 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { readJson } from '@/lib/body';
 import { adminDb } from '@/lib/firebase/admin';
-import { deleteSavedCard, isCardId, updateSavedCard } from '@/lib/savedCards';
+import { deleteSavedCard, isCardId, updateSavedCard } from '@/lib/payments/savedCards';
+import { readJson } from '@/lib/platform/body';
 
 import { cardsCaller } from '../guard';
 

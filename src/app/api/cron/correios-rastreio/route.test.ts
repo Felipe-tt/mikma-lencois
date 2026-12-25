@@ -35,8 +35,8 @@ vi.mock('@/lib/firebase/admin', () => ({
   },
 }));
 vi.mock('firebase-admin/firestore', () => ({ FieldPath: { documentId: () => '__name__' } }));
-vi.mock('@/lib/cronAuth', () => ({ cronUnauthorized: () => null }));
-vi.mock('@/lib/correiosRastro', () => ({
+vi.mock('@/lib/platform/cronAuth', () => ({ cronUnauthorized: () => null }));
+vi.mock('@/lib/shipping/correiosRastro', () => ({
   trackObjects: async (codes: string[]) => {
     tracked.push(codes);
     return new Map();

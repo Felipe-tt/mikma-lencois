@@ -1,8 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { cronUnauthorized } from '@/lib/cronAuth';
-import { sendReviewReminders } from '@/lib/reviewReminders';
+import { sendReviewReminders } from '@/lib/catalog/reviewReminders';
+import { cronUnauthorized } from '@/lib/platform/cronAuth';
 
 // Lembrete de avaliação alguns dias depois da entrega (um por pedido).
 // Workflow próprio, uma vez por dia (review-reminders.yml).

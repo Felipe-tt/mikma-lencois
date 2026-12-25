@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { copyText } from '@/lib/clipboard';
+import { copyText } from '@/lib/shared/clipboard';
 
 /**
  * Estado dos botões "Copiar" com aviso ao leitor de tela. Trocar só o

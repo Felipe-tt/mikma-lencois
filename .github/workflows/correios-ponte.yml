@@ -3,7 +3,7 @@ name: Correios · ponte em São Paulo
 # Publica a ponte dos Correios (workers/correios-ponte/server.mjs) no Cloud
 # Run de São Paulo (southamerica-east1). Os Correios recusam conexões de fora
 # do Brasil e o site roda nos EUA: as chamadas do site para a API dos
-# Correios passam por ela (src/lib/correiosFetch.ts, CORREIOS_PONTE_URL no
+# Correios passam por ela (src/lib/shipping/correiosFetch.ts, CORREIOS_PONTE_URL no
 # apphosting.yaml).
 #
 # Custo: nenhum no uso da loja. Imagem oficial do Node do Docker Hub (sem

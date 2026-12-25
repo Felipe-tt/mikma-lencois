@@ -1,7 +1,7 @@
 import { LegalPage, A, B, clause, contactClause, type LegalSection } from '@/components/legal/LegalPage';
-import { storeIdentity } from '@/lib/legal';
-import { shareMeta } from '@/lib/seo';
-import { getStoreSettings } from '@/lib/settings';
+import { storeIdentity } from '@/lib/content/legal';
+import { shareMeta } from '@/lib/content/seo';
+import { getStoreSettings } from '@/lib/settings/settings';
 
 export const metadata = {
   title: 'Trocas e Devoluções',

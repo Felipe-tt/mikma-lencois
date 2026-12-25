@@ -10,7 +10,7 @@ vi.mock('@/lib/firebase/admin', () => ({
 
 let cota = 0;
 const rateLimit = vi.fn(async (..._a: unknown[]) => cota-- > 0);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: (...a: unknown[]) => rateLimit(...a) }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: (...a: unknown[]) => rateLimit(...a) }));
 
 function resendWith(list: ReturnType<typeof vi.fn>) {
   const sentList = vi.fn();

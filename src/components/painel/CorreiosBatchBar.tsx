@@ -3,8 +3,8 @@
 import { useState } from 'react';
 
 import { IconTruck } from '@/components/ui/Icon';
-import { callApi } from '@/lib/callApi';
 import { auth } from '@/lib/firebase/client';
+import { callApi } from '@/lib/platform/callApi';
 import type { Order } from '@/types';
 
 type WithLabel = Order & { delivery: Order['delivery'] & { prePostagem?: { codigoObjeto: string } } };

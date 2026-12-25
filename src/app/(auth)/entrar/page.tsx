@@ -20,8 +20,8 @@ import { withSecondFactor } from '@/lib/auth/secondFactor';
 import { auth } from '@/lib/firebase/client';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { useLoginChallengePoll } from '@/lib/hooks/useLoginChallengePoll';
-import { getRecaptchaToken } from '@/lib/recaptcha.client';
-import { userMessage } from '@/lib/userMessage';
+import { getRecaptchaToken } from '@/lib/platform/recaptcha.client';
+import { userMessage } from '@/lib/platform/userMessage';
 
 // ── Modal recuperação de senha ────────────────────────────────────────────────
 function ForgotPasswordModal({ defaultEmail, onClose }: { defaultEmail: string; onClose: () => void }) {
@@ -224,7 +224,7 @@ export default function LoginPage() {
   const forgotOpen = showForgot || (forgotFromEmail && !forgotFromEmailClosed && !authLoading);
   // Quando o reCAPTCHA vem com score "suspeito, mas não claramente bot",
   // a API pede confirmação extra por e-mail antes de liberar o login
-  // (ver checkRecaptchaScore em src/lib/recaptcha.ts). Essa tela some
+  // (ver checkRecaptchaScore em src/lib/platform/recaptcha.ts). Essa tela some
   // sozinha assim que a pessoa clica no link do e-mail, via polling.
   const [awaitingChallenge, setAwaitingChallenge] = useState(false);
   const [challengeExpired, setChallengeExpired] = useState(false);

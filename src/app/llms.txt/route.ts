@@ -1,9 +1,9 @@
 import { connection } from 'next/server';
 
-import { getAgentCatalog, brl, SITE_URL } from '@/lib/agentCatalog';
-import { publicCardFees } from '@/lib/gatewayFees';
-import { computePixDiscountCents, listedPriceCents } from '@/lib/orderPricing';
-import { getSettings, getPauseNoticeNow } from '@/lib/settings';
+import { getAgentCatalog, brl, SITE_URL } from '@/lib/catalog/agentCatalog';
+import { publicCardFees } from '@/lib/payments/gatewayFees';
+import { computePixDiscountCents, listedPriceCents } from '@/lib/payments/orderPricing';
+import { getSettings, getPauseNoticeNow } from '@/lib/settings/settings';
 
 const money = (cents: number) => `R$ ${brl(cents).replace('.', ',')}`;
 

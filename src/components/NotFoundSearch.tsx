@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
-import { wordsFromPath } from '@/lib/notFoundWords';
+import { wordsFromPath } from '@/lib/catalog/notFoundWords';
 
 /**
  * Busca da página 404, já com as palavras do endereço quebrado: quem chega

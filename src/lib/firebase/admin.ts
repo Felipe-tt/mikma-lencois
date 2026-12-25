@@ -1,3 +1,5 @@
+import 'server-only';
+
 import type { App } from 'firebase-admin/app';
 import { initializeApp, getApps, cert, applicationDefault } from 'firebase-admin/app';
 import type { AppCheck } from 'firebase-admin/app-check';

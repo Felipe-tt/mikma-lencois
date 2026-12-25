@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/nextjs';
 
 import { sendEmail } from '@/lib/email';
 import { accountEmailChangedEmail } from '@/lib/email/accountEmailChangedEmail';
-import { rateLimit } from '@/lib/rateLimit';
+import { rateLimit } from '@/lib/platform/rateLimit';
 
 /**
  * O e-mail da conta foi trocado fora do site e alguém tentou entrar ou

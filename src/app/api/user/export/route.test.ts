@@ -2,21 +2,21 @@ import { NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { adminAuth } from '@/lib/firebase/admin';
-import { rateLimit } from '@/lib/rateLimit';
+import { rateLimit } from '@/lib/platform/rateLimit';
 import { apiReq, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 let trusted = true;
 vi.mock('@/lib/auth/loginTicket', () => ({
   requireTrustedLogin: async () => (trusted ? null : NextResponse.json({ error: 'login_check' }, { status: 403 })),
 }));
-vi.mock('@/lib/piiCrypto', () => ({
+vi.mock('@/lib/platform/piiCrypto', () => ({
   withPii: (p: Record<string, unknown> | undefined) => ({ ...(p ?? {}), cpf: '52998224725', phone: '47999990000' }),
   emailOptOutMac: (label: string, value: string) => `mac-${label}-${value}`,
 }));
-vi.mock('@/lib/savedCards', () => ({ exportSavedCards: async () => [{ brand: 'visa', last4: '4242' }] }));
+vi.mock('@/lib/payments/savedCards', () => ({ exportSavedCards: async () => [{ brand: 'visa', last4: '4242' }] }));
 const { GET } = await import('./route');
 
 const exportData = (token: string | null = 'cliente') => GET(apiReq('/api/user/export', { method: 'GET', token }));

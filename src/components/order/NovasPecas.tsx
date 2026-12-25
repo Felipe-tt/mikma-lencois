@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import { loadCatalog } from '@/lib/catalog.client';
-import { escolhaInicial, variacaoAoTrocarProduto, variacaoEfetiva, type Escolha } from '@/lib/trocaEscolha';
+import { loadCatalog } from '@/lib/catalog/catalog.client';
+import { variantLabel } from '@/lib/catalog/variantLabel';
+import { escolhaInicial, variacaoAoTrocarProduto, variacaoEfetiva, type Escolha } from '@/lib/returns/trocaEscolha';
 import { formatCurrency } from '@/lib/utils/format';
-import { variantLabel } from '@/lib/variantLabel';
 import type { Order, Product } from '@/types';
 
 export interface NovaEscolhida {
@@ -40,7 +40,7 @@ export function NovasPecas({
   onChange: (v: { novos: NovaEscolhida[]; cotacao: Cotacao | null; pronto: boolean }) => void;
 }) {
   const [produtos, setProdutos] = useState<Product[] | null>(null);
-  // Começa sem tamanho e cor: o cliente escolhe (ver lib/trocaEscolha).
+  // Começa sem tamanho e cor: o cliente escolhe (ver lib/returns/trocaEscolha).
   const [escolha, setEscolha] = useState<Record<string, Escolha>>(() => escolhaInicial(order.items));
   const [cotacao, setCotacao] = useState<Cotacao | null>(null);
   const [cotando, setCotando] = useState(false);

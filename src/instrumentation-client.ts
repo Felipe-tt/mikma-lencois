@@ -5,8 +5,8 @@
 // O SDK (~100 KB) não entra mais no carregamento da página: baixa quando o
 // navegador fica ocioso. Erros que acontecerem antes disso ficam numa fila
 // e são enviados assim que ele inicia.
-import { flushErrors, reportError } from '@/lib/errorQueue';
-import { SENTRY_DATA_COLLECTION } from '@/lib/sentryPrivacy';
+import { flushErrors, reportError } from '@/lib/platform/errorQueue';
+import { SENTRY_DATA_COLLECTION } from '@/lib/platform/sentryPrivacy';
 
 // O zod testa uma vez se pode usar eval (Function("")) para validar mais
 // rápido. A CSP do site proíbe eval: o teste falhava em silêncio, mas cada
@@ -26,7 +26,7 @@ if (dsn && typeof window !== 'undefined') {
   window.addEventListener('unhandledrejection', onRejection);
 
   const start = () =>
-    import('@/lib/sentry.client')
+    import('@/lib/platform/sentry.client')
       .then(Sentry => {
         Sentry.init({
           dsn,

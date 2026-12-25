@@ -5,10 +5,10 @@ import { useState } from 'react';
 import { useAuth } from '@/components/providers/AuthContext';
 import { IconX } from '@/components/ui/Icon';
 import { Overlay } from '@/components/ui/Overlay';
-import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
-import { devolucaoPadrao, opcoesDevolucao, type DevolverPor } from '@/lib/returnRequest';
-import { staffActor } from '@/lib/staffActor';
+import { callApi } from '@/lib/platform/callApi';
+import { devolucaoPadrao, opcoesDevolucao, type DevolverPor } from '@/lib/returns/returnRequest';
+import { staffActor } from '@/lib/staff/staffActor';
 import type { Order, ReturnItem, ReturnType } from '@/types';
 
 export const CAMINHO_LABEL: Record<DevolverPor, string> = {

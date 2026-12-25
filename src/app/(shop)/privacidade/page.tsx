@@ -1,7 +1,7 @@
 import { LegalPage, A, B, clause, contactClause, type LegalSection } from '@/components/legal/LegalPage';
-import { storeIdentity } from '@/lib/legal';
-import { shareMeta } from '@/lib/seo';
-import { getStoreSettings } from '@/lib/settings';
+import { storeIdentity } from '@/lib/content/legal';
+import { shareMeta } from '@/lib/content/seo';
+import { getStoreSettings } from '@/lib/settings/settings';
 
 export const metadata = {
   title: 'Política de Privacidade',
@@ -24,7 +24,7 @@ export const metadata = {
  * trata os dados, para quê, por quanto tempo, com quem compartilha (por tipo
  * de empresa, não por marca: a lista de empresas é dada a quem pedir, como
  * garante o art. 18, VII), os direitos e o contato. Os prazos batem com a
- * rotina de retenção (lib/retention.ts).
+ * rotina de retenção (lib/platform/retention.ts).
  */
 export default async function PrivacidadePage() {
   const s = await getStoreSettings();

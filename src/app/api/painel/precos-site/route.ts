@@ -1,14 +1,14 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { repriceSite } from '@/lib/repriceSite';
-import { verifyAuth, limitPerMinute } from '@/lib/security';
+import { repriceSite } from '@/lib/catalog/repriceSite';
+import { verifyAuth, limitPerMinute } from '@/lib/platform/security';
 
 /**
  * POST /api/painel/precos-site
  *
  * Refaz o preço do site de todos os produtos (acréscimo, arredondamento e
- * taxa do PIX salvos nas configurações). Ver lib/repriceSite.
+ * taxa do PIX salvos nas configurações). Ver lib/catalog/repriceSite.
  */
 export async function POST(req: NextRequest) {
   const auth = await verifyAuth(req, { roles: ['seller', 'admin'] });

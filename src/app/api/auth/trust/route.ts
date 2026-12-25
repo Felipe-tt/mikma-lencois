@@ -11,14 +11,14 @@ import {
   needsTicket,
   trustLogin,
 } from '@/lib/auth/loginTicket';
-import { readJson } from '@/lib/body';
+import { customerLoginVia, isDeviceId, noteCustomerLogin } from '@/lib/auth/userDevices';
 import { emailEnabled, sendEmail } from '@/lib/email';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requestCountry, requestPlace } from '@/lib/requestPlace';
-import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/security';
-import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, newDeviceId } from '@/lib/staffDevices';
-import { customerLoginVia, isDeviceId, noteCustomerLogin } from '@/lib/userDevices';
+import { readJson } from '@/lib/platform/body';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requestCountry, requestPlace } from '@/lib/platform/requestPlace';
+import { getClientIp, tooManyRequests, verifyAuth } from '@/lib/platform/security';
+import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, newDeviceId } from '@/lib/staff/staffDevices';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://mikma.com.br';
 
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
 
 /**
  * Cliente entrou por um aparelho que a conta não usava: e-mail para a dona
- * (lib/userDevices.ts). Fica aqui, e não numa chamada à parte, porque quem
+ * (lib/auth/userDevices.ts). Fica aqui, e não numa chamada à parte, porque quem
  * entra com a senha de outra pessoa precisa desta troca para ver os dados
  * da conta. Falha no aviso nunca segura o login.
  */

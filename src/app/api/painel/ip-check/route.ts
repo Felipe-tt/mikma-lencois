@@ -1,8 +1,8 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { cameThroughEdge } from '@/lib/ip';
-import { requireAdmin, getClientIp } from '@/lib/security';
+import { cameThroughEdge } from '@/lib/platform/ip';
+import { requireAdmin, getClientIp } from '@/lib/platform/security';
 
 /**
  * GET /api/painel/ip-check (só admin)

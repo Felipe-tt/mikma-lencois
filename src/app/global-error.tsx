@@ -1,6 +1,6 @@
 'use client';
 import { ErrorScreen } from '@/components/ErrorScreen';
-import { fontSans, fontDisplay } from '@/lib/fonts';
+import { fontSans, fontDisplay } from '@/lib/content/fonts';
 
 import './globals.css';
 

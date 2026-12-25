@@ -5,7 +5,6 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { Webhook } from 'svix';
 
-import { readBodyText } from '@/lib/body';
 import { getResend } from '@/lib/email';
 import { emailFromHeader, nameFromHeader } from '@/lib/email/address';
 import { conversationIdFor } from '@/lib/email/conversationId';
@@ -14,9 +13,10 @@ import { sanitizeInboundHtml } from '@/lib/email/sanitize';
 import { senderAuthFrom } from '@/lib/email/senderAuth';
 import { stripQuotedHtml } from '@/lib/email/stripQuoted';
 import { adminDb } from '@/lib/firebase/admin';
+import { readBodyText } from '@/lib/platform/body';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, tooManyRequests } from '@/lib/platform/security';
 import { notifySeller } from '@/lib/push/notifySeller';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests } from '@/lib/security';
 
 import { resendEventSchema } from './schema';
 

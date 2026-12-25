@@ -21,9 +21,9 @@ import {
   IconShield,
 } from '@/components/ui/Icon';
 import { db } from '@/lib/firebase/db';
-import { vibrate } from '@/lib/haptics';
-import { applyNavOrder, moveItem } from '@/lib/navOrder';
-import { getStaffPrefs, setStaffPref } from '@/lib/staffPrefs';
+import { vibrate } from '@/lib/shared/haptics';
+import { applyNavOrder, moveItem } from '@/lib/staff/navOrder';
+import { getStaffPrefs, setStaffPref } from '@/lib/staff/staffPrefs';
 
 import { NotificationBell } from './NotificationBell';
 

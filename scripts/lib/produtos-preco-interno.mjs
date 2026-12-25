@@ -5,7 +5,7 @@
  * scripts/produtos-preco-interno.mjs e testado em
  * scripts/lib/produtos-preco-interno.test.ts.
  *
- * Mesma precedência de savedStorePrice (src/lib/productInternal.ts): preço
+ * Mesma precedência de savedStorePrice (src/lib/catalog/productInternal.ts): preço
  * que já está no interno vale mais que o do produto.
  */
 

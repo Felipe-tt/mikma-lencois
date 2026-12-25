@@ -20,8 +20,8 @@ const DELETE = Symbol('delete');
 
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { delete: () => DELETE, serverTimestamp: () => 'agora' } }));
 vi.mock('@sentry/nextjs', () => ({ captureMessage: () => {}, captureException: () => {} }));
-vi.mock('@/lib/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
-vi.mock('@/lib/settings', () => ({ getSettings: async () => h.settings }));
+vi.mock('@/lib/platform/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
+vi.mock('@/lib/settings/settings', () => ({ getSettings: async () => h.settings }));
 vi.mock('./certificate', () => ({
   loadCertificate: async () => ({
     pfx: Buffer.from('x'),

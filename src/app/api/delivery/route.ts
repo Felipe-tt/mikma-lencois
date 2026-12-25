@@ -12,21 +12,21 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildDelivered } from '@/lib/email/orderStatusEmails';
 import { adminDb } from '@/lib/firebase/admin';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
-import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { comCustosInternos, custosRef } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
-import { withPii } from '@/lib/piiCrypto';
-import { productWeights } from '@/lib/productWeights';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, requireStaff, tooManyRequests, validateBody } from '@/lib/security';
-import { recordShippingSpent } from '@/lib/shippingLedger';
-import { staffName } from '@/lib/staffName';
-import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
+import type { CustosInternos } from '@/lib/orders/types';
+import { withPii } from '@/lib/platform/piiCrypto';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, requireStaff, tooManyRequests, validateBody } from '@/lib/platform/security';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/settings/storeSettings';
+import { productWeights } from '@/lib/shipping/productWeights';
+import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import {
   uberCreateDelivery,
   uberCancelDelivery,
@@ -39,8 +39,9 @@ import {
   uberErrorMessage,
   uberDropoffRules,
   uberItemSize,
-} from '@/lib/uberDirect';
-import { limparCorridaUber } from '@/lib/uberRideReset';
+} from '@/lib/shipping/uberDirect';
+import { limparCorridaUber } from '@/lib/shipping/uberRideReset';
+import { staffName } from '@/lib/staff/staffName';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
 

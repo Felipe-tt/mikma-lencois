@@ -17,6 +17,6 @@
     "*.ts"
   ],
   "ignoreExportsUsedInFile": false,
-  "ignoreDependencies": ["node-gyp", "xsd-schema-validator", "server-only", "axe-core", "axios", "libxmljs2"],
+  "ignoreDependencies": ["node-gyp", "xsd-schema-validator", "axe-core", "axios", "libxmljs2"],
   "ignoreBinaries": ["gcloud", "funzip"]
 }

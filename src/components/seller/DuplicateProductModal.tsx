@@ -13,10 +13,10 @@ import { useEffect, useState } from 'react';
 
 import { Overlay } from '@/components/ui/Overlay';
 import { Thumb } from '@/components/ui/Thumb';
+import { withStorePrice } from '@/lib/catalog/productInternal';
+import { loadInternalStorePrices } from '@/lib/catalog/productInternal.client';
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
 import { db } from '@/lib/firebase/db';
-import { withStorePrice } from '@/lib/productInternal';
-import { loadInternalStorePrices } from '@/lib/productInternal.client';
-import { SIZE_LABEL } from '@/lib/productOptions';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
 
@@ -90,7 +90,7 @@ export function DuplicateProductModal({ onPick, onClose }: Props) {
                 <button
                   key={p.id}
                   type="button"
-                  // Com o preço da loja física, que fica no interno (lib/productInternal).
+                  // Com o preço da loja física, que fica no interno (lib/catalog/productInternal).
                   onClick={() => {
                     void loadInternalStorePrices([p.id]).then(m => onPick(withStorePrice(p, m.get(p.id))));
                   }}

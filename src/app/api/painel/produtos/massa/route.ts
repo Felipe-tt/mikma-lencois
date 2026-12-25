@@ -3,13 +3,13 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 
-import { bulkChangesSchema, bulkUpdateFor, MAX_BULK_PRODUCTS, type BulkUpdate } from '@/lib/bulkProducts';
+import { bulkChangesSchema, bulkUpdateFor, MAX_BULK_PRODUCTS, type BulkUpdate } from '@/lib/catalog/bulkProducts';
+import { productInternalPath, withStorePrice } from '@/lib/catalog/productInternal';
+import { repriceCarts } from '@/lib/catalog/repriceSite';
+import { revalidateProduct } from '@/lib/catalog/revalidateProduct';
+import { siteRuleFrom } from '@/lib/catalog/sitePrice';
 import { adminDb } from '@/lib/firebase/admin';
-import { productInternalPath, withStorePrice } from '@/lib/productInternal';
-import { repriceCarts } from '@/lib/repriceSite';
-import { revalidateProduct } from '@/lib/revalidateProduct';
-import { requireStaff, safeJson, limitPerMinute } from '@/lib/security';
-import { siteRuleFrom } from '@/lib/sitePrice';
+import { requireStaff, safeJson, limitPerMinute } from '@/lib/platform/security';
 
 const VALID_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
       continue;
     }
     const data = snap.data()!;
-    // Preço da loja física: interno primeiro, depois o campo antigo (lib/productInternal).
+    // Preço da loja física: interno primeiro, depois o campo antigo (lib/catalog/productInternal).
     const out = bulkUpdateFor(withStorePrice(data, internals[i].data()), changes, rule);
     if ('error' in out) {
       problems.push(`${String(data.name ?? snap.id)}: ${out.error}`);

@@ -7,12 +7,12 @@ const state = vi.hoisted(() => ({
   removedDoc: false,
 }));
 
-vi.mock('@/lib/security', () => ({
+vi.mock('@/lib/platform/security', () => ({
   verifyAuth: async () => ({ ok: true, decoded: { uid: 'u1', role: 'seller' } }),
   tooManyRequests: () => new Response(null, { status: 429 }),
   safeJson: async (req: Request) => ({ ok: true, data: await req.json() }),
 }));
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 1 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 1 }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'NOW' } }));
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: {

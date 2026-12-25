@@ -7,12 +7,12 @@ import { ChristmasHero } from '@/components/christmas/ChristmasHero';
 import { FimDeAno } from '@/components/christmas/FimDeAno';
 import { NeveAcumulada } from '@/components/christmas/NatalDecor';
 import { ProductCard } from '@/components/product/ProductCard';
-import { parseHolidayHours } from '@/lib/businessHours';
-import { getCatalog } from '@/lib/catalog';
-import { pickFeatured } from '@/lib/featuredPicks';
-import { pauseNotice } from '@/lib/salesPause';
-import { getStoreSettings } from '@/lib/settings';
-import { storeWhatsapp } from '@/lib/whatsapp';
+import { getCatalog } from '@/lib/catalog/catalog';
+import { pickFeatured } from '@/lib/catalog/featuredPicks';
+import { parseHolidayHours } from '@/lib/content/businessHours';
+import { storeWhatsapp } from '@/lib/content/whatsapp';
+import { pauseNotice } from '@/lib/settings/salesPause';
+import { getStoreSettings } from '@/lib/settings/settings';
 import type { Product } from '@/types';
 
 // Prerender parcial: a página sai pronta do cache; o catálogo e as
@@ -26,7 +26,7 @@ async function getHomeData(): Promise<{ products: Product[]; categories: string[
   try {
     const all = await getCatalog();
     const categories = Array.from(new Set(all.map(p => p.category).filter(Boolean))).sort();
-    // Variadas (categorias, tamanhos) e trocadas a cada semana, ver lib/featuredPicks.
+    // Variadas (categorias, tamanhos) e trocadas a cada semana, ver lib/catalog/featuredPicks.
     return { products: pickFeatured(all, 8), categories };
   } catch {
     return { products: [], categories: [] };

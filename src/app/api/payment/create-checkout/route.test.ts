@@ -1,41 +1,42 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { cardInstallmentTotalCents } from '@/lib/orderPricing';
-import { rateLimit } from '@/lib/rateLimit';
-import { STORE_DEFAULTS } from '@/lib/storeSettings';
+import { cardInstallmentTotalCents } from '@/lib/payments/orderPricing';
+import { rateLimit } from '@/lib/platform/rateLimit';
+import { STORE_DEFAULTS } from '@/lib/settings/storeSettings';
 import { apiReq, paths, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
-vi.mock('@/lib/settings', async () => {
-  const { STORE_DEFAULTS } = await vi.importActual<typeof import('@/lib/storeSettings')>('@/lib/storeSettings');
+vi.mock('@/lib/settings/settings', async () => {
+  const { STORE_DEFAULTS } =
+    await vi.importActual<typeof import('@/lib/settings/storeSettings')>('@/lib/settings/storeSettings');
   return { getSettingsNow: async () => ({ settings: STORE_DEFAULTS, pausedNotice: null }) };
 });
-vi.mock('@/lib/shippingPricing', async () => ({
-  ...(await vi.importActual<object>('@/lib/shippingPricing')),
+vi.mock('@/lib/shipping/shippingPricing', async () => ({
+  ...(await vi.importActual<object>('@/lib/shipping/shippingPricing')),
   computeShippingOptions: vi.fn(async () => ({
     options: [{ carrier: 'correios_pac', label: 'PAC', priceCents: 2000, estimatedDays: 6, available: true }],
     uberSandbox: false,
   })),
 }));
-vi.mock('@/lib/shippingLedger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
+vi.mock('@/lib/shipping/shippingLedger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
-vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
 const confirmOrderPaid = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/confirmPayment', () => ({ confirmOrderPaid }));
 const recordCardDecline = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/risk', () => ({ recordCardDecline }));
-vi.mock('@/lib/savedCardAlert', () => ({ notifyCardSaved: vi.fn(async () => {}) }));
+vi.mock('@/lib/payments/savedCardAlert', () => ({ notifyCardSaved: vi.fn(async () => {}) }));
 type Charge = { ok: true; data: Record<string, unknown> } | { ok: false; status: number; error: string };
 const createCardCharge = vi.fn(async (..._a: unknown[]): Promise<Charge> => ({
   ok: true,
   data: { id: 'char_card_1', status: 'APPROVED', lastFour: '4242' },
 }));
-vi.mock('@/lib/abacatepayApi', async () => ({
-  ...(await vi.importActual<object>('@/lib/abacatepayApi')),
+vi.mock('@/lib/payments/abacatepayApi', async () => ({
+  ...(await vi.importActual<object>('@/lib/payments/abacatepayApi')),
   createCardCharge,
 }));
 const { POST } = await import('./route');

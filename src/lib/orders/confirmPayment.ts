@@ -1,23 +1,23 @@
 import * as Sentry from '@sentry/nextjs';
 import { FieldValue } from 'firebase-admin/firestore';
 
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL, type EmailItem } from '@/lib/email/layout';
 import { buildConfirmed } from '@/lib/email/orderStatusEmails';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
+import { orderStockLines } from '@/lib/inventory/orderStockLines';
+import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { orderStockLog } from '@/lib/inventory/stockHistory';
 import { autoIssueNfe } from '@/lib/nfe/service';
 import { cpfDonoRef, gravarDonaNaTx } from '@/lib/orders/cpfDono';
 import { custosRef, pagoPorFora } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { cancelOrdersReplacedBy } from '@/lib/orders/replacedOrder';
 import { storeOrderRisk } from '@/lib/orders/risk';
-import { orderStockLines } from '@/lib/orderStockLines';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { recordShippingCollected } from '@/lib/shippingLedger';
-import { orderStockLog } from '@/lib/stockHistory';
+import { recordShippingCollected } from '@/lib/shipping/shippingLedger';
 import { formatCurrency } from '@/lib/utils/format';
 
 /**

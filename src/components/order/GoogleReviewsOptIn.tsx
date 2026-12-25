@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-import { addBusinessDays } from '@/lib/deliveryDate';
+import { addBusinessDays } from '@/lib/shipping/deliveryDate';
 
 /** ID da loja no Merchant Center (Google Avaliações do Consumidor). */
 export const MERCHANT_ID = 5900898574;

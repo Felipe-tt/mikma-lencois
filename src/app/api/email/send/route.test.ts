@@ -4,9 +4,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { POST } from './route';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: { collection: vi.fn() } }));
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: vi.fn(() => 60) }));
-vi.mock('@/lib/security', async orig => ({
-  ...(await orig<typeof import('@/lib/security')>()),
+vi.mock('@/lib/platform/rateLimit', () => ({
+  rateLimit: vi.fn(async () => true),
+  rateLimitRetryAfter: vi.fn(() => 60),
+}));
+vi.mock('@/lib/platform/security', async orig => ({
+  ...(await orig<typeof import('@/lib/platform/security')>()),
   verifyAuth: vi.fn(async () => ({ ok: true, decoded: { uid: 'seller-1', role: 'seller' } })),
 }));
 vi.mock('@/lib/email', () => ({ emailEnabled: vi.fn(() => false), sendEmail: vi.fn() }));

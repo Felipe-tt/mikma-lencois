@@ -2,15 +2,15 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { isDraftReadyToPublish, isSizeless, type CatalogDraftInput } from '@/lib/catalogDraft';
-import { invalidDocId, isDocId } from '@/lib/docId';
+import { isDraftReadyToPublish, isSizeless, type CatalogDraftInput } from '@/lib/catalog/catalogDraft';
+import { productInternalPath } from '@/lib/catalog/productInternal';
+import type { SIZES } from '@/lib/catalog/productOptions';
+import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
 import { adminDb } from '@/lib/firebase/admin';
-import { productInternalPath } from '@/lib/productInternal';
-import type { SIZES } from '@/lib/productOptions';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { verifyAuth, tooManyRequests } from '@/lib/security';
-import { getSettings } from '@/lib/settings';
-import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { verifyAuth, tooManyRequests } from '@/lib/platform/security';
+import { getSettings } from '@/lib/settings/settings';
 
 // Publica um rascunho como produto de verdade (mesma forma que a criação
 // manual em /painel/produtos/novo): 1 produto com 1 variante. Se o
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         importedFromDraftId: id,
       });
 
-      // Preço da loja física: só a equipe lê (lib/productInternal).
+      // Preço da loja física: só a equipe lê (lib/catalog/productInternal).
       tx.set(adminDb.doc(productInternalPath(productRef.id)), {
         storePrice: priceCents,
         updatedAt: FieldValue.serverTimestamp(),

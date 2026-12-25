@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { savedStorePrice } from '@/lib/productInternal';
+import { savedStorePrice } from '@/lib/catalog/productInternal';
 
 import { migrarProduto, semMudanca } from './produtos-preco-interno.mjs';
 

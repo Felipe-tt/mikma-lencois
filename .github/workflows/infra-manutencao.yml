@@ -405,7 +405,7 @@ jobs:
 
           # Cache do HTML da loja na borda. Quem decide o que guarda e por
           # quanto tempo é o site, pelo header Cloudflare-CDN-Cache-Control
-          # (ver src/lib/edgeCache.ts: 2 min, nada em manutenção). A regra só
+          # (ver src/lib/platform/edgeCache.ts: 2 min, nada em manutenção). A regra só
           # deixa o HTML elegível e tira daqui APIs, painel, arquivos do Next
           # e os pedidos internos do Next (RSC/prefetch), que têm outro
           # conteúdo na mesma URL e envenenariam o cache.
@@ -501,7 +501,7 @@ jobs:
         run: |
           set +e
           # CPF e telefone ficam criptografados no Firestore (AES-256-GCM, ver
-          # src/lib/piiCrypto.ts). Nunca troca uma chave existente: os dados
+          # src/lib/platform/piiCrypto.ts). Nunca troca uma chave existente: os dados
           # gravados com ela ficariam ilegíveis.
           if gcloud secrets describe PII_ENCRYPTION_KEY >/dev/null 2>&1; then
             echo "PII_ENCRYPTION_KEY já existe: mantida"

@@ -6,12 +6,12 @@ vi.mock('@/lib/firebase/admin', () => ({
   adminAuth: {},
   adminDb: { collection: () => ({ doc: () => ({ set: async () => {} }) }) },
 }));
-vi.mock('@/lib/security', async () => {
-  const real = await vi.importActual<typeof import('@/lib/security')>('@/lib/security');
+vi.mock('@/lib/platform/security', async () => {
+  const real = await vi.importActual<typeof import('@/lib/platform/security')>('@/lib/platform/security');
   return { ...real, requireAdmin: async () => ({ uid: 'admin' }) };
 });
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
-vi.mock('@/lib/settings', () => ({ getSettings: async () => ({}) }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
+vi.mock('@/lib/settings/settings', () => ({ getSettings: async () => ({}) }));
 vi.mock('@/lib/nfe/certificate', async () => {
   const real = await vi.importActual<typeof import('@/lib/nfe/certificate')>('@/lib/nfe/certificate');
   return {

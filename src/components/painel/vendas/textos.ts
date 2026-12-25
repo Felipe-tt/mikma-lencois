@@ -1,5 +1,5 @@
 import { acumulado, deslocarPeriodo, ehAno, type Fatia, type Periodo } from '@/lib/orders/vendasPeriodo';
-import { plural } from '@/lib/plural';
+import { plural } from '@/lib/shared/plural';
 import { formatCurrency } from '@/lib/utils/format';
 
 /** Frases do resumo de vendas do Início, em português do dia a dia. */

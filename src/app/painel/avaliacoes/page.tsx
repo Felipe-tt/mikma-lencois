@@ -8,8 +8,8 @@ import { PainelSkeleton } from '@/components/painel/PainelSkeleton';
 import { PanelErrorState } from '@/components/painel/PanelErrorState';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { IconStar } from '@/components/ui/Icon';
-import { callApi } from '@/lib/callApi';
 import { db } from '@/lib/firebase/db';
+import { callApi } from '@/lib/platform/callApi';
 import { formatDateTime } from '@/lib/utils/format';
 import type { Review } from '@/types';
 

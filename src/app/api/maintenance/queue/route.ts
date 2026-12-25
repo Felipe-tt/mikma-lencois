@@ -1,11 +1,11 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { readJson } from '@/lib/body';
 import { adminDb } from '@/lib/firebase/admin';
-import { maintenanceDocId, safeReferer, clip, isBotUserAgent } from '@/lib/maintenanceQueue';
-import { rateLimit } from '@/lib/rateLimit';
-import { getClientIp } from '@/lib/security';
+import { readJson } from '@/lib/platform/body';
+import { maintenanceDocId, safeReferer, clip, isBotUserAgent } from '@/lib/platform/maintenanceQueue';
+import { rateLimit } from '@/lib/platform/rateLimit';
+import { getClientIp } from '@/lib/platform/security';
 
 /**
  * POST /api/maintenance/queue

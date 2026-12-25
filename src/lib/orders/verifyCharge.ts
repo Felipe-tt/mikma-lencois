@@ -1,4 +1,4 @@
-import { checkPixStatus, getCheckoutStatus, getTransparent } from '@/lib/abacatepayApi';
+import { checkPixStatus, getCheckoutStatus, getTransparent } from '@/lib/payments/abacatepayApi';
 
 type ChargeVerdict =
   | { kind: 'paid' }

@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/components/providers/AuthContext';
-import { callApi } from '@/lib/callApi';
+import { addToSummary, type ReviewSummary } from '@/lib/catalog/reviewSummary';
+import type { PublicReview } from '@/lib/catalog/types';
 import { loadFirestore } from '@/lib/firebase/lazyDb';
-import type { PublicReview } from '@/lib/reviews';
-import { addToSummary, type ReviewSummary } from '@/lib/reviewSummary';
-import { userMessage } from '@/lib/userMessage';
+import { callApi } from '@/lib/platform/callApi';
+import { userMessage } from '@/lib/platform/userMessage';
 import { formatDate } from '@/lib/utils/format';
 import type { Order } from '@/types';
 

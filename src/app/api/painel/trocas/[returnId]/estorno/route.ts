@@ -3,13 +3,14 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { getPixTransfer, refundCharge, sendPixTransfer } from '@/lib/abacatepayApi';
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { notifyOrderRefunded } from '@/lib/email/cancelledEmail';
-import { logErroPagamento } from '@/lib/erroPagamento';
 import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { readPii } from '@/lib/piiCrypto';
+import { getPixTransfer, refundCharge, sendPixTransfer } from '@/lib/payments/abacatepayApi';
+import { logErroPagamento } from '@/lib/payments/erroPagamento';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { readPii } from '@/lib/platform/piiCrypto';
+import { validateBody, requireStaff, limitPerMinute } from '@/lib/platform/security';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import {
@@ -20,8 +21,7 @@ import {
   valorDaDevolucao,
   type PedidoParaEstorno,
 } from '@/lib/returns/estorno';
-import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
-import { staffName } from '@/lib/staffName';
+import { staffName } from '@/lib/staff/staffName';
 import { formatCurrency } from '@/lib/utils/format';
 import type { ReturnRequest } from '@/types';
 

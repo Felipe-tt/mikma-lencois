@@ -3,8 +3,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
-import { loadCatalog } from '@/lib/catalog.client';
-import { foldText } from '@/lib/text';
+import { loadCatalog } from '@/lib/catalog/catalog.client';
+import { foldText } from '@/lib/shared/text';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Product } from '@/types';
 

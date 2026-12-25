@@ -3,16 +3,16 @@ import { doc, runTransaction, updateDoc } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
 
 import { ChatBox, OnlineStack, useTabBadge } from '@/components/cart/MontarUi';
-import { callApi } from '@/lib/callApi';
-import { copyText } from '@/lib/clipboard';
+import { CHAT_MAX, VIEWER_TTL_MS } from '@/lib/cart/constants';
 import { db } from '@/lib/firebase/db';
 import { useFlash } from '@/lib/hooks/useFlash';
-import { CHAT_MAX, VIEWER_TTL_MS } from '@/lib/sharedCart';
+import { callApi } from '@/lib/platform/callApi';
+import { copyText } from '@/lib/shared/clipboard';
 import type { Cart } from '@/types';
 
 /**
  * "Montar junto": link secreto pra outras pessoas mexerem neste carrinho
- * ao vivo (ver src/lib/sharedCart.ts). Discreto: um link de texto que abre
+ * ao vivo (ver src/lib/cart/sharedCart.ts). Discreto: um link de texto que abre
  * o painel com o endereço, copiar/compartilhar e desligar.
  */
 export function MontarJunto({

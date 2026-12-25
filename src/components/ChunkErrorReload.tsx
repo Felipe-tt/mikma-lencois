@@ -1,10 +1,10 @@
 'use client';
 import { useEffect } from 'react';
 
-import { isChunkError, reloadOnce, reloadIfStale, clearReloadAttempt } from '@/lib/chunkErrorReload';
+import { isChunkError, reloadOnce, reloadIfStale, clearReloadAttempt } from '@/lib/platform/chunkErrorReload';
 
 // Pega o erro de chunk desatualizado quando ele aparece como evento global
-// (window.error / unhandledrejection). Ver src/lib/chunkErrorReload.ts pro
+// (window.error / unhandledrejection). Ver src/lib/platform/chunkErrorReload.ts pro
 // contexto completo — inclusive o outro lugar que também precisa disso
 // (src/app/global-error.tsx), pra erros que sobem pela árvore do React
 // em vez de aparecerem como evento global.

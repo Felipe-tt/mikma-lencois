@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { publicCardFees, type PublicCardFees } from '@/lib/gatewayFees';
+import { publicCardFees, type PublicCardFees } from '@/lib/payments/gatewayFees';
 
 // Uma busca só por página, dividida por todos os cartões de produto.
 let cached: PublicCardFees | null = null;

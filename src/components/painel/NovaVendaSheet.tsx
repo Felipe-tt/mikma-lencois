@@ -14,18 +14,18 @@ import {
   IconPlusCircle,
 } from '@/components/ui/Icon';
 import { Thumb } from '@/components/ui/Thumb';
-import { avisarEstoque } from '@/lib/avisarEstoque';
+import { variantLabel } from '@/lib/catalog/variantLabel';
 import { db } from '@/lib/firebase/db';
-import { vibrate } from '@/lib/haptics';
 import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
 import { useOverlayBehavior } from '@/lib/hooks/useOverlay';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/inventoryTap';
-import { plural } from '@/lib/plural';
-import { readLocal, writeLocal } from '@/lib/safeStorage';
-import { staffActor } from '@/lib/staffActor';
-import { foldText } from '@/lib/text';
-import { variantLabel } from '@/lib/variantLabel';
+import { avisarEstoque } from '@/lib/inventory/avisarEstoque';
+import { nextTapDelta, shouldConfirmRapidTap, applyTapDelta } from '@/lib/inventory/inventoryTap';
+import { readLocal, writeLocal } from '@/lib/platform/safeStorage';
+import { vibrate } from '@/lib/shared/haptics';
+import { plural } from '@/lib/shared/plural';
+import { foldText } from '@/lib/shared/text';
+import { staffActor } from '@/lib/staff/staffActor';
 import type { MovementLog } from '@/types';
 
 interface InventoryItem {

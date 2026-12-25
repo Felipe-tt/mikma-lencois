@@ -1,12 +1,12 @@
 import { emailCallout, emailCta, emailLayout, emailParagraph, emailSection, emailSignature } from '@/lib/email/layout';
-import { escapeHtml } from '@/lib/html';
+import { escapeHtml } from '@/lib/shared/html';
 
 interface NewDeviceInfo {
   /** E-mail da conta. */
   email: string;
   when: Date;
   device: string;
-  /** Cidade e país, só de header provado da Cloudflare (lib/requestPlace.ts). */
+  /** Cidade e país, só de header provado da Cloudflare (lib/platform/requestPlace.ts). */
   place: string | null;
   ip: string;
   via: 'password' | 'google';
@@ -15,7 +15,7 @@ interface NewDeviceInfo {
 }
 
 /**
- * Aviso de acesso à conta por um aparelho novo (lib/userDevices.ts). Diz
+ * Aviso de acesso à conta por um aparelho novo (lib/auth/userDevices.ts). Diz
  * quando, de onde, por qual aparelho e como foi, e o que fazer se não foi a
  * dona da conta. Quem entrou com a senha sabe a senha: o remédio é criar
  * uma nova, que tira todos os aparelhos da conta. Pelo Google, a senha é a

@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { rateLimit } from '@/lib/rateLimit';
+import { rateLimit } from '@/lib/platform/rateLimit';
 import { TOKENS, apiReq, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const getPauseNoticeNow = vi.fn(async (): Promise<string | null> => null);
 const settings = { maxReservedUnitsPerCustomer: 30 };
-vi.mock('@/lib/settings', () => ({ getPauseNoticeNow, getSettings: async () => settings }));
-vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
+vi.mock('@/lib/settings/settings', () => ({ getPauseNoticeNow, getSettings: async () => settings }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {} }));
 const { POST } = await import('./route');
 
 const regen = (token: string | null = 'cliente', orderId = 'pedido1') =>

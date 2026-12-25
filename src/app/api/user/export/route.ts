@@ -4,10 +4,10 @@ import { NextResponse } from 'next/server';
 import { conversationIdFor } from '@/lib/email/conversationId';
 import { optedOutAt } from '@/lib/email/unsubscribe';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { withPii } from '@/lib/piiCrypto';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { exportSavedCards } from '@/lib/savedCards';
-import { requireTrustedUser, tooManyRequests } from '@/lib/security';
+import { exportSavedCards } from '@/lib/payments/savedCards';
+import { withPii } from '@/lib/platform/piiCrypto';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireTrustedUser, tooManyRequests } from '@/lib/platform/security';
 
 /**
  * O que a loja pagou à transportadora (custo real, cotação no despacho,
@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
     // não só perfil e pedidos.
     // O que é guardado pelo e-mail (avise-me, atendimento, descadastro) só
     // sai com o e-mail confirmado: o Firebase aceita cadastro direto pela
-    // API, sem código, com o e-mail de outra pessoa (ver lib/guestGuard.ts),
+    // API, sem código, com o e-mail de outra pessoa (ver lib/auth/guestGuard.ts),
     // e essa conta baixava as mensagens dela com o atendimento.
     const authUser = await adminAuth.getUser(uid).catch(() => null);
     const email = authUser?.emailVerified === true ? authUser.email?.toLowerCase() : undefined;

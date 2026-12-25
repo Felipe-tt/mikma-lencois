@@ -22,7 +22,7 @@ import { webhookSchema } from '@/app/api/payment/webhook/schema';
 import { shippingEstimateSchema } from '@/app/api/products/[id]/shipping-estimate/schema';
 import { quoteSchema } from '@/app/api/shipping/quote/schema';
 import { uberWebhookSchema } from '@/app/api/shipping/uber-webhook/schema';
-import { addressSchema } from '@/lib/security';
+import { addressSchema } from '@/lib/platform/security';
 
 const validAddress = {
   cep: '89010-000',

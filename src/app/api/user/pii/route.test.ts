@@ -1,18 +1,18 @@
 import { NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { rateLimit } from '@/lib/rateLimit';
+import { rateLimit } from '@/lib/platform/rateLimit';
 import { apiReq, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 let trusted = true;
 vi.mock('@/lib/auth/loginTicket', () => ({
   requireTrustedLogin: async () => (trusted ? null : NextResponse.json({ error: 'login_check' }, { status: 403 })),
 }));
 // Criptografia de mentira: o que importa aqui é de quem é o documento.
-vi.mock('@/lib/piiCrypto', () => ({
+vi.mock('@/lib/platform/piiCrypto', () => ({
   readPii: (p: Record<string, unknown> | undefined) => ({
     cpf: String(p?.cpfEnc ?? '').replace('enc:', ''),
     phone: String(p?.phoneEnc ?? '').replace('enc:', ''),
@@ -25,7 +25,7 @@ vi.mock('@/lib/piiCrypto', () => ({
 }));
 // O piso de tempo da resposta é conferido pelas chamadas (sem esperar de verdade).
 const esperarRespostaMinima = vi.fn(async (_started: number, _ms: number) => {});
-vi.mock('@/lib/respostaMinima', () => ({ esperarRespostaMinima }));
+vi.mock('@/lib/platform/respostaMinima', () => ({ esperarRespostaMinima }));
 process.env.PII_ENCRYPTION_KEY = 'chave-de-teste';
 
 const { GET, PUT, CPF_CHANGE_MIN_MS } = await import('./route');

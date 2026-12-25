@@ -3,16 +3,16 @@ import { createHash } from 'node:crypto';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { rateLimit } from '@/lib/rateLimit';
+import { rateLimit } from '@/lib/platform/rateLimit';
 import { paths, read, resetDb } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 type Outcome = 'pass' | 'challenge' | 'block';
 const checkRecaptchaScore = vi.fn(async (..._a: unknown[]): Promise<Outcome> => 'pass');
-vi.mock('@/lib/recaptcha', () => ({ checkRecaptchaScore }));
+vi.mock('@/lib/platform/recaptcha', () => ({ checkRecaptchaScore }));
 type Check = 'ok' | 'wrong' | 'disabled' | 'unavailable';
 const checkPasswordServerSide = vi.fn(async (..._a: unknown[]): Promise<Check> => 'ok');
 vi.mock('@/lib/auth/passwordCheck', () => ({ checkPasswordServerSide }));
@@ -26,10 +26,10 @@ vi.mock('@/lib/auth/authStamp', () => ({ checkAccountByEmail }));
 const alertEmailChangedOutside = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/auth/accountAlerts', () => ({ alertEmailChangedOutside }));
 const unusualLoginPlace = vi.fn(async (..._a: unknown[]) => false);
-vi.mock('@/lib/userDevices', () => ({ unusualLoginPlace }));
+vi.mock('@/lib/auth/userDevices', () => ({ unusualLoginPlace }));
 const triggerHoneytoken = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/honeytoken', async () => ({
-  ...(await vi.importActual<object>('@/lib/honeytoken')),
+vi.mock('@/lib/platform/honeytoken', async () => ({
+  ...(await vi.importActual<object>('@/lib/platform/honeytoken')),
   triggerHoneytoken,
 }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));

@@ -2,9 +2,9 @@
 import { useState } from 'react';
 
 import { Card, Row, Divider, Info, Toggle, Num } from '@/components/painel/settings/SettingsFields';
-import { cardPctKey, CARD_FEE_INSTALLMENTS, normalizeFees } from '@/lib/gatewayFees';
-import { cardInstallmentTotalCents } from '@/lib/orderPricing';
-import type { StoreSettings } from '@/lib/storeSettings';
+import { cardPctKey, CARD_FEE_INSTALLMENTS, normalizeFees } from '@/lib/payments/gatewayFees';
+import { cardInstallmentTotalCents } from '@/lib/payments/orderPricing';
+import type { StoreSettings } from '@/lib/settings/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';
 
 /* ── Taxas da AbacatePay ───────────────────────────────────────────────── */

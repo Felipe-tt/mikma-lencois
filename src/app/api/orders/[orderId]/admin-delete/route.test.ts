@@ -4,16 +4,16 @@ import { apiReq, paths, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const releaseCouponUse = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse }));
 const uberCancelDelivery = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/uberDirect', () => ({ uberCancelDelivery }));
+vi.mock('@/lib/shipping/uberDirect', () => ({ uberCancelDelivery }));
 const recomputeShippingLedger = vi.fn(async () => {});
-vi.mock('@/lib/shippingLedger', () => ({ recomputeShippingLedger }));
+vi.mock('@/lib/shipping/shippingLedger', () => ({ recomputeShippingLedger }));
 const liberarPecasDoPedido = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/pecas.server', () => ({ liberarPecasDoPedido }));
-vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
+vi.mock('@/lib/inventory/pecas.server', () => ({ liberarPecasDoPedido }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoqueDoPedido: vi.fn() }));
 const { POST } = await import('./route');
 
 const ID = 'ord_00000000abcd1234';

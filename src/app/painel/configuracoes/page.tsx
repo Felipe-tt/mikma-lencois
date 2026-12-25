@@ -29,20 +29,20 @@ import {
 import { TeamPanel } from '@/components/painel/settings/TeamPanel';
 import { useAuth } from '@/components/providers/AuthContext';
 import { Select } from '@/components/ui/Select';
-import { parseBusinessHours, serializeBusinessHours } from '@/lib/businessHours';
-import { callApi } from '@/lib/callApi';
+import { sitePriceCents, siteRuleFrom } from '@/lib/catalog/sitePrice';
+import { parseBusinessHours, serializeBusinessHours } from '@/lib/content/businessHours';
+import { isGoogleUrl } from '@/lib/content/googleProfile';
+import { STORE_LINK_FIELDS, isValidStoreLink, normalizeStoreLink, storeLinksError } from '@/lib/content/storeLinks';
 import { db } from '@/lib/firebase/db';
-import { isGoogleUrl } from '@/lib/googleProfile';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { loadStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUnsavedGuard } from '@/lib/hooks/useUnsavedGuard';
-import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep } from '@/lib/masks';
 import { CATIV_SN, NFE_DEFAULTS, percent } from '@/lib/nfe/config';
-import { cardMinCents } from '@/lib/orderPricing';
 import { DEFAULT_MAX_RESERVED_UNITS, MAX_RESERVED_UNITS_CAP, maxReservedUnits } from '@/lib/orders/reservedUnits';
-import { sitePriceCents, siteRuleFrom } from '@/lib/sitePrice';
-import { STORE_LINK_FIELDS, isValidStoreLink, normalizeStoreLink, storeLinksError } from '@/lib/storeLinks';
-import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/storeSettings';
+import { cardMinCents } from '@/lib/payments/orderPricing';
+import { callApi } from '@/lib/platform/callApi';
+import { STORE_DEFAULTS, withStoreDefaults, type StoreSettings } from '@/lib/settings/storeSettings';
+import { maskCnpj, isValidCnpj, maskPhone, isValidPhone, maskCep, isValidCep } from '@/lib/shared/masks';
 import { formatCurrency } from '@/lib/utils/format';
 
 type Tab = 'loja' | 'vitrine' | 'produto' | 'entrega' | 'fiscal' | 'equipe';

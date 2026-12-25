@@ -1,4 +1,4 @@
-import { isValidCpf, isValidPhone, onlyDigits } from '@/lib/masks';
+import { isValidCpf, isValidPhone, onlyDigits } from '@/lib/shared/masks';
 
 export interface Pagador {
   name: string;

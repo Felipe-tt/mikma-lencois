@@ -2,15 +2,15 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
+import { orderStockLines } from '@/lib/inventory/orderStockLines';
+import { liberarPecasDoPedido } from '@/lib/inventory/pecas.server';
+import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { orderStockLog } from '@/lib/inventory/stockHistory';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
-import { orderStockLines } from '@/lib/orderStockLines';
-import { liberarPecasDoPedido } from '@/lib/pecas.server';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { requireStaff, limitPerMinute } from '@/lib/security';
-import { staffName } from '@/lib/staffName';
-import { orderStockLog } from '@/lib/stockHistory';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { requireStaff, limitPerMinute } from '@/lib/platform/security';
+import { staffName } from '@/lib/staff/staffName';
 
 /**
  * POST /api/painel/pedidos/[orderId]/repor-estoque (equipe): o pedido foi

@@ -1,9 +1,9 @@
 import { NextResponse, connection } from 'next/server';
 
-import { getAgentCatalog, SITE_URL } from '@/lib/agentCatalog';
-import { publicCardFees } from '@/lib/gatewayFees';
-import { computePixDiscountCents, listedPriceCents } from '@/lib/orderPricing';
-import { getSettings, getPauseNoticeNow } from '@/lib/settings';
+import { getAgentCatalog, SITE_URL } from '@/lib/catalog/agentCatalog';
+import { publicCardFees } from '@/lib/payments/gatewayFees';
+import { computePixDiscountCents, listedPriceCents } from '@/lib/payments/orderPricing';
+import { getSettings, getPauseNoticeNow } from '@/lib/settings/settings';
 
 /**
  * Catálogo em JSON para assistentes de compra e buscadores: produtos,

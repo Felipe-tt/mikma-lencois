@@ -22,28 +22,28 @@ import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { CopyStatus, useCopyStatus } from '@/components/ui/CopyStatus';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
-import { toAddress, streetLine } from '@/lib/address';
-import { trackPurchase } from '@/lib/analytics';
 import { guestAccessUid, openGuestAccess } from '@/lib/auth/guestAccess.client';
 import { setReturnTo } from '@/lib/auth/returnTo';
-import { groupConsecutiveDays, parseBusinessHours } from '@/lib/businessHours';
-import { callApi } from '@/lib/callApi';
-import { carrierName, trackingUrl, isCorreios } from '@/lib/carriers';
+import { variantLabel } from '@/lib/catalog/variantLabel';
+import { trackPurchase } from '@/lib/content/analytics';
+import { groupConsecutiveDays, parseBusinessHours } from '@/lib/content/businessHours';
+import { storeWhatsapp } from '@/lib/content/whatsapp';
 import { db } from '@/lib/firebase/db';
 import { aguardaServidor, ESPERA_SERVIDOR } from '@/lib/firebase/snapshot.server';
 import { useNow } from '@/lib/hooks/useClientOnly';
 import { useUberSync } from '@/lib/hooks/useUberSync';
-import { maskCep } from '@/lib/masks';
 import { nfeDocUrl } from '@/lib/nfe/links';
 import { customerTimeline, customerCancelReason } from '@/lib/orders/customerTimeline';
 import { markOrderDetail } from '@/lib/orders/listMemory';
 import { orderBreakdown, type OrderBreakdownInput } from '@/lib/orders/orderBreakdown';
 import { requestNewPix, type NewPix } from '@/lib/orders/requestNewPix';
-import { fetchPublicSettings } from '@/lib/publicSettings';
-import { userMessage } from '@/lib/userMessage';
+import { callApi } from '@/lib/platform/callApi';
+import { userMessage } from '@/lib/platform/userMessage';
+import { fetchPublicSettings } from '@/lib/settings/publicSettings';
+import { maskCep } from '@/lib/shared/masks';
+import { toAddress, streetLine } from '@/lib/shipping/address';
+import { carrierName, trackingUrl, isCorreios } from '@/lib/shipping/carriers';
 import { formatCurrency, formatTs, formatTsDateTime } from '@/lib/utils/format';
-import { variantLabel } from '@/lib/variantLabel';
-import { storeWhatsapp } from '@/lib/whatsapp';
 import type { Order, OrderStatus } from '@/types';
 
 // ─── Status steps ─────────────────────────────────────────────────────────────
@@ -314,7 +314,7 @@ export default function OrderDetailPage() {
   const [pixLoading, setPixLoading] = useState(false);
   const [pixError, setPixError] = useState('');
 
-  // Link de acesso de quem comprou sem cadastro (?acesso=, lib/guestAccess.ts):
+  // Link de acesso de quem comprou sem cadastro (?acesso=, lib/auth/guestAccess.ts):
   // entra como o convidado neste aparelho e tira o código da barra.
   const [opening, setOpening] = useState(
     () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('acesso'),

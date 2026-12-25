@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { rateLimit } from '@/lib/rateLimit';
+import { rateLimit } from '@/lib/platform/rateLimit';
 import { TOKENS, apiReq, paths, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 const pausedNotice = vi.fn((): string | null => null);
-vi.mock('@/lib/settings', async () => {
-  const { STORE_DEFAULTS } = await vi.importActual<typeof import('@/lib/storeSettings')>('@/lib/storeSettings');
+vi.mock('@/lib/settings/settings', async () => {
+  const { STORE_DEFAULTS } =
+    await vi.importActual<typeof import('@/lib/settings/storeSettings')>('@/lib/settings/storeSettings');
   // Sem desconto PIX: o total é produtos + frete.
   return {
     getSettingsNow: async () => ({
@@ -18,20 +19,20 @@ vi.mock('@/lib/settings', async () => {
     }),
   };
 });
-vi.mock('@/lib/shippingPricing', async () => ({
-  ...(await vi.importActual<object>('@/lib/shippingPricing')),
+vi.mock('@/lib/shipping/shippingPricing', async () => ({
+  ...(await vi.importActual<object>('@/lib/shipping/shippingPricing')),
   computeShippingOptions: vi.fn(async () => ({
     options: [{ carrier: 'correios_pac', label: 'PAC', priceCents: 2000, estimatedDays: 6, available: true }],
     uberSandbox: false,
   })),
 }));
-vi.mock('@/lib/shippingLedger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
+vi.mock('@/lib/shipping/shippingLedger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
 vi.mock('@/lib/orders/gatewayFeeWatch', () => ({ watchPixFee: vi.fn(async () => {}) }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => ({}));
 vi.mock('@/lib/email', () => ({ sendEmail, emailEnabled: () => true }));
-vi.mock('@/lib/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
+vi.mock('@/lib/inventory/revalidarEstoque', () => ({ revalidarEstoque: () => {}, revalidarEstoqueDoPedido: () => {} }));
 const { POST } = await import('./route');
 
 const ADDRESS = {

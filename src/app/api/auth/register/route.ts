@@ -4,17 +4,17 @@ import { z } from 'zod';
 
 import { saveAuthStamp } from '@/lib/auth/authStamp';
 import { issueLoginTicket } from '@/lib/auth/loginTicket';
-import { readJson } from '@/lib/body';
+import { LEGAL_VERSION } from '@/lib/content/legal';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { sanitizeDisplayName } from '@/lib/html';
-import { LEGAL_VERSION } from '@/lib/legal';
 import { CPF_EM_OUTRA_CONTA, CPF_EM_OUTRA_CONTA_CODE, cpfDeOutraConta } from '@/lib/orders/cpfDono';
-import { piiPatch } from '@/lib/piiCrypto';
-import { rateLimit } from '@/lib/rateLimit';
-import { verifyRecaptcha } from '@/lib/recaptcha';
-import { esperarRespostaMinima } from '@/lib/respostaMinima';
-import { sameSecret } from '@/lib/sameSecret';
-import { getClientIp, tooManyWaitMinutes } from '@/lib/security';
+import { readJson } from '@/lib/platform/body';
+import { piiPatch } from '@/lib/platform/piiCrypto';
+import { rateLimit } from '@/lib/platform/rateLimit';
+import { verifyRecaptcha } from '@/lib/platform/recaptcha';
+import { esperarRespostaMinima } from '@/lib/platform/respostaMinima';
+import { sameSecret } from '@/lib/platform/sameSecret';
+import { getClientIp, tooManyWaitMinutes } from '@/lib/platform/security';
+import { sanitizeDisplayName } from '@/lib/shared/html';
 import { checkPassword, PASSWORD_MAX } from '@/lib/validation/password';
 import { validateEmail, validatePhone, validateCpf } from '@/lib/validation/signup';
 
@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
         email,
         role: 'buyer',
         emailVerified: true,
-        // CPF e telefone criptografados (ver lib/piiCrypto.ts).
+        // CPF e telefone criptografados (ver lib/platform/piiCrypto.ts).
         ...piiPatch({ cpf, phone }, { newDoc: true }),
         lgpdConsent: { date: new Date().toISOString(), version: LEGAL_VERSION, ip },
         createdAt: new Date().toISOString(),

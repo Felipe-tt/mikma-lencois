@@ -1,17 +1,18 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
-import { isManualDispatch } from '@/lib/carriers';
+import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
+import { storeIdentity } from '@/lib/content/legal';
 import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPreparing, buildShipped, buildDelivered } from '@/lib/email/orderStatusEmails';
 import { adminDb } from '@/lib/firebase/admin';
-import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/guestAccess';
-import { storeIdentity } from '@/lib/legal';
-import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
+import { comCustosInternos, custosRef } from '@/lib/orders/custosInternos';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
-import { getSettings } from '@/lib/settings';
-import { recordShippingSpent } from '@/lib/shippingLedger';
+import type { CustosInternos } from '@/lib/orders/types';
+import { getSettings } from '@/lib/settings/settings';
+import { isManualDispatch } from '@/lib/shipping/carriers';
+import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import type { Order, OrderStatus, User } from '@/types';
 
 /**
@@ -128,7 +129,7 @@ export async function advanceOrderStatus(
           (order as { selectedShipping?: { carrier?: string } }).selectedShipping?.carrier) === 'pickup'
           ? { address: storeIdentity(await getSettings()).address }
           : undefined;
-      // Convidado: o botão já abre o pedido, sem senha (lib/guestAccess.ts).
+      // Convidado: o botão já abre o pedido, sem senha (lib/auth/guestAccess.ts).
       const link = guestOrderLink(order.id, order.userId, userData, GUEST_EMAIL_LINK_TTL_MS);
       const payload =
         next === 'preparing'

@@ -5,12 +5,12 @@ import { CatalogResults, CategoryTabs, LoadMoreLabel, SizeFilter } from '@/compo
 import { ProductCard } from '@/components/product/ProductCard';
 import { SortSelect } from '@/components/product/SortSelect';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { getCatalog } from '@/lib/catalog';
-import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/packageContents';
-import { SIZE_LABEL } from '@/lib/productOptions';
-import { searchCatalog } from '@/lib/productSearch';
-import { catalogIndexing, shareMeta } from '@/lib/seo';
-import { getStoreSettings } from '@/lib/settings';
+import { getCatalog } from '@/lib/catalog/catalog';
+import { SIZE_LABEL } from '@/lib/catalog/productOptions';
+import { searchCatalog } from '@/lib/catalog/productSearch';
+import { catalogIndexing, shareMeta } from '@/lib/content/seo';
+import { getStoreSettings } from '@/lib/settings/settings';
+import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/shipping/packageContents';
 import type { Product } from '@/types';
 
 interface Props {

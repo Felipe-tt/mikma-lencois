@@ -1,5 +1,5 @@
 'use client';
-import { getOpenStatus, parseBusinessHours } from '@/lib/businessHours';
+import { getOpenStatus, parseBusinessHours } from '@/lib/content/businessHours';
 import { useNow } from '@/lib/hooks/useClientOnly';
 
 /**

@@ -44,7 +44,7 @@ vi.mock('@/lib/firebase/admin', () => ({
     },
   },
 }));
-vi.mock('@/lib/security', () => {
+vi.mock('@/lib/platform/security', () => {
   return {
     requireTrustedUser: async () => ({ uid: 'u1' }),
     tooManyRequests: () => NextResponse.json({}, { status: 429 }),
@@ -54,11 +54,11 @@ vi.mock('@/lib/security', () => {
     },
   };
 });
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: async () => true, rateLimitRetryAfter: () => 0 }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 vi.mock('@/lib/returns/avisarCliente', () => ({ avisarCliente: vi.fn(async () => {}) }));
-vi.mock('@/lib/settings', () => ({ getSettings: async () => ({}) }));
+vi.mock('@/lib/settings/settings', () => ({ getSettings: async () => ({}) }));
 vi.mock('@/lib/returns/reenvio', () => ({ calcularTroca: vi.fn() }));
 
 const pedir = () =>

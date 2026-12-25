@@ -2,13 +2,13 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { readJson } from '@/lib/body';
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { getResend } from '@/lib/email';
 import { saveInboundAttachments } from '@/lib/email/inboundAttachments';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { requireStaff, tooManyRequests } from '@/lib/security';
+import { readJson } from '@/lib/platform/body';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireStaff, tooManyRequests } from '@/lib/platform/security';
 
 interface Params {
   params: Promise<{ id: string }>;

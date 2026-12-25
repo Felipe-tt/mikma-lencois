@@ -2,8 +2,8 @@
 import { useEffect, useId, useState } from 'react';
 
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
-import { callApi } from '@/lib/callApi';
 import { useNow } from '@/lib/hooks/useClientOnly';
+import { callApi } from '@/lib/platform/callApi';
 
 interface CertInfo {
   titular: string;

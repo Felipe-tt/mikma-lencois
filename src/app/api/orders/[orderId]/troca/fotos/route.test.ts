@@ -19,7 +19,7 @@ vi.mock('@/lib/firebase/admin', async () => ({
 }));
 let permitido = true;
 const rateLimit = vi.fn(async (..._a: unknown[]) => permitido);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit, rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit, rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@/lib/auth/loginTicket', () => ({ requireTrustedLogin: async () => null }));
 
 const { POST } = await import('./route');

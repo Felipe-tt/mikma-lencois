@@ -5,7 +5,7 @@ import { apiReq, read, resetDb, seed } from '@/test/fakeFirestore';
 
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
-vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
+vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 let trusted = true;
 vi.mock('@/lib/auth/loginTicket', () => ({
   requireTrustedLogin: async () => (trusted ? null : NextResponse.json({ error: 'login_check' }, { status: 403 })),
@@ -15,7 +15,7 @@ vi.mock('@/lib/orders/couponUsage', () => ({ releaseCouponUse }));
 const notifyOrderCancelled = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/email/cancelledEmail', () => ({ notifyOrderCancelled }));
 const archiveOrderProduct = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/abacatepayApi', () => ({ archiveOrderProduct }));
+vi.mock('@/lib/payments/abacatepayApi', () => ({ archiveOrderProduct }));
 
 const { POST } = await import('./route');
 

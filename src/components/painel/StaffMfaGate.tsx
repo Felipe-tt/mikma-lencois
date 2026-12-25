@@ -23,8 +23,8 @@ import {
   passkeySupported,
   signInWithPasskey,
 } from '@/lib/auth/passkey.client';
-import { callApi } from '@/lib/callApi';
 import { auth } from '@/lib/firebase/client';
+import { callApi } from '@/lib/platform/callApi';
 
 const noopSubscribe = () => () => {};
 

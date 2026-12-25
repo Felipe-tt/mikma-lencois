@@ -2,19 +2,19 @@ import { FieldValue } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
+import { orderStockLines } from '@/lib/inventory/orderStockLines';
+import { liberarPecasDoPedido } from '@/lib/inventory/pecas.server';
+import { revalidarEstoqueDoPedido } from '@/lib/inventory/revalidarEstoque';
+import { orderCode } from '@/lib/inventory/stockHistory';
 import { releaseCouponUse } from '@/lib/orders/couponUsage';
 import { custosRef } from '@/lib/orders/custosInternos';
-import { orderStockLines } from '@/lib/orderStockLines';
-import { liberarPecasDoPedido } from '@/lib/pecas.server';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
+import { invalidDocId, isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { requireAdmin, getClientIp, tooManyRequests } from '@/lib/platform/security';
 import { custosTrocaRef } from '@/lib/returns/custosTroca';
-import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { requireAdmin, getClientIp, tooManyRequests } from '@/lib/security';
-import { recomputeShippingLedger } from '@/lib/shippingLedger';
-import { orderCode } from '@/lib/stockHistory';
-import { uberCancelDelivery } from '@/lib/uberDirect';
+import { recomputeShippingLedger } from '@/lib/shipping/shippingLedger';
+import { uberCancelDelivery } from '@/lib/shipping/uberDirect';
 
 const PAID_ACTIVE = new Set(['paid', 'preparing', 'shipped']);
 

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { publicCardFees } from '@/lib/gatewayFees';
-import { interestFreeHint } from '@/lib/orderPricing';
-import { productOfferJsonLd } from '@/lib/seo';
-import { withStoreDefaults } from '@/lib/storeSettings';
+import { productOfferJsonLd } from '@/lib/content/seo';
+import { publicCardFees } from '@/lib/payments/gatewayFees';
+import { interestFreeHint } from '@/lib/payments/orderPricing';
+import { withStoreDefaults } from '@/lib/settings/storeSettings';
 
 import { GET } from './route';
 
@@ -22,12 +22,12 @@ const product = {
 };
 
 vi.mock('next/server', () => ({ connection: async () => {} }));
-vi.mock('@/lib/agentCatalog', () => ({
+vi.mock('@/lib/catalog/agentCatalog', () => ({
   getAgentCatalog: async () => [product],
   brl: (c: number) => (c / 100).toFixed(2),
   SITE_URL: 'https://mikma.com.br',
 }));
-vi.mock('@/lib/settings', () => ({ getSettings: async () => settings, getPauseNoticeNow: async () => null }));
+vi.mock('@/lib/settings/settings', () => ({ getSettings: async () => settings, getPauseNoticeNow: async () => null }));
 
 describe('preço enviado ao Google', () => {
   // O que a BuyBox mostra em destaque para 1 unidade (preço do cartão).

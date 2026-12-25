@@ -1,4 +1,4 @@
-import { SCRIPT_ORIGINS } from '@/lib/scriptOrigins';
+import { SCRIPT_ORIGINS } from '@/lib/platform/scriptOrigins';
 
 /**
  * Política "default" de Trusted Types (a CSP exige com

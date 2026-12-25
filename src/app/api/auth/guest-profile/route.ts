@@ -2,12 +2,12 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { isGuestToken } from '@/lib/auth/guestAccess';
+import { LEGAL_VERSION } from '@/lib/content/legal';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
-import { isGuestToken } from '@/lib/guestAccess';
-import { LEGAL_VERSION } from '@/lib/legal';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { verifyRecaptcha } from '@/lib/recaptcha';
-import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { verifyRecaptcha } from '@/lib/platform/recaptcha';
+import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
 
 const schema = z.object({
   email: z.string().trim().toLowerCase().email().max(200),

@@ -17,7 +17,7 @@ Rodando o workflow de infra com a opção **cloudflare** marcada, a zona
 | Regras próprias | Bloqueio de scanners (`/wp-`, `.php`, `/.env`, `/.git`, `xmlrpc`) |
 | Limite por IP | 80 requisições a cada 10 s em `/api/`, fora webhooks e rotinas |
 | Senha vazada | Detecção de credenciais vazadas, repassada ao login no header `Exposed-Credential-Check` |
-| Cache | HTML da loja em cache na borda; o tempo é decidido pelo site (`src/lib/edgeCache.ts`) |
+| Cache | HTML da loja em cache na borda; o tempo é decidido pelo site (`src/lib/platform/edgeCache.ts`) |
 | Always Online | Mostra a última cópia das páginas se a origem cair |
 
 **Bot Fight Mode fica desligado de propósito.** No plano grátis ele não

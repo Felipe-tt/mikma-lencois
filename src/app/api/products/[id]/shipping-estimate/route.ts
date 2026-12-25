@@ -1,13 +1,13 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
-import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
-import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
-import { getSettings } from '@/lib/settings';
-import { getShippingLedgerBalanceCents } from '@/lib/shippingLedger';
-import { computeShippingOptions, unitWeightKg } from '@/lib/shippingPricing';
+import { isDocId } from '@/lib/platform/docId';
+import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
+import { getClientIp, tooManyRequests, validateBody } from '@/lib/platform/security';
+import { getSettings } from '@/lib/settings/settings';
+import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';
 
 import { shippingEstimateSchema } from './schema';
 
