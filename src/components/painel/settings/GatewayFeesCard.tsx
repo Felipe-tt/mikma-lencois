@@ -5,7 +5,7 @@ import { Card, Row, Divider, Info, Toggle, Num } from '@/components/painel/setti
 import { cardPctKey, CARD_FEE_INSTALLMENTS, normalizeFees } from '@/lib/payments/gatewayFees';
 import { cardInstallmentTotalCents } from '@/lib/payments/orderPricing';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, formatDate } from '@/lib/utils/format';
 
 /* ── Taxas da AbacatePay ───────────────────────────────────────────────── */
 export function GatewayFeesCard({
@@ -65,7 +65,7 @@ export function GatewayFeesCard({
           max={10}
           hint={
             checked
-              ? `Conferida sozinha numa cobrança real em ${checked.toLocaleDateString('pt-BR')}.`
+              ? `Conferida sozinha numa cobrança real em ${formatDate(checked)}.`
               : 'Conferida sozinha no próximo PIX pago no site.'
           }
         />

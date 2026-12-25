@@ -31,7 +31,7 @@ const collection = vi.fn((col: string) => ({
     }),
   }),
 }));
-vi.mock('@/lib/email', () => ({ sendEmail }));
+vi.mock('@/lib/email/send', () => ({ sendEmail }));
 vi.mock('@/lib/firebase/admin', () => ({ adminAuth: { listUsers }, adminDb: { collection } }));
 
 const { forgetStaffDevices, notifyPasskeyAdded, notifyPiiScan } = await import('./staffDevices');

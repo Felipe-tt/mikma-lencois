@@ -1,4 +1,5 @@
 import { escapeHtml } from '@/lib/shared/html';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 import {
   BASE_URL,
@@ -39,7 +40,7 @@ const diaMes = (iso: string) =>
   new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', {
     day: '2-digit',
     month: '2-digit',
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
   });
 
 export function buildTrocaEmail({

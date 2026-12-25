@@ -1,6 +1,6 @@
 import { acumulado, deslocarPeriodo, ehAno, type Fatia, type Periodo } from '@/lib/orders/vendasPeriodo';
 import { plural } from '@/lib/shared/plural';
-import { formatCurrency } from '@/lib/utils/format';
+import { formatCurrency, TIME_ZONE } from '@/lib/utils/format';
 
 /** Frases do resumo de vendas do Início, em português do dia a dia. */
 
@@ -35,9 +35,7 @@ export function nomeDoPeriodo(p: Periodo, comAno = true): string {
 /** "sexta-feira, 12 de dezembro" (dia em AAAA-MM-DD). */
 export function diaPorExtenso(dia: string, comSemana = true): string {
   const d = new Date(`${dia}T12:00:00-03:00`);
-  const semana = comSemana
-    ? `${d.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' })}, `
-    : '';
+  const semana = comSemana ? `${d.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: TIME_ZONE })}, ` : '';
   return `${semana}${Number(dia.slice(8, 10))} de ${nomeDoMes(dia)}`;
 }
 

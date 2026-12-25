@@ -9,6 +9,7 @@
  */
 import 'server-only';
 
+import { onlyDigits } from '@/lib/shared/masks';
 import { correiosFetch } from '@/lib/shipping/correiosFetch';
 import type { PackageDimensions, ShippingOption } from '@/lib/shipping/types';
 
@@ -112,8 +113,8 @@ export async function quoteCorreiosContrato(
   const tk = await getToken();
   if (!tk) return [];
   const headers = { Authorization: `Bearer ${tk.token}` };
-  const cepOrigem = fromCep.replace(/\D/g, '');
-  const cepDestino = toCep.replace(/\D/g, '');
+  const cepOrigem = onlyDigits(fromCep);
+  const cepDestino = onlyDigits(toCep);
   const preco = new URLSearchParams({
     cepOrigem,
     cepDestino,

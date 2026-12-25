@@ -5,8 +5,8 @@ import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import * as Sentry from '@sentry/nextjs';
 
 import { adminEmails } from '@/lib/auth/adminEmails';
-import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
+import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/shared/html';
 

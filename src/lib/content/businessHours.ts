@@ -1,3 +1,4 @@
+import { TIME_ZONE } from '@/lib/utils/format';
 // Modelo de horário de funcionamento, estilo Google Business.
 // Cada dia pode ter múltiplos intervalos (ex: 07:00–12:00 e 13:00–17:00).
 // Serializado como JSON dentro de StoreSettings.businessHours (string).
@@ -131,7 +132,7 @@ function nowInTimeZone(timeZone: string, at: Date = new Date()): { dow: number; 
 }
 
 /** Data de hoje ("AAAA-MM-DD") no fuso da loja. */
-export function dateIn(timeZone = 'America/Sao_Paulo', at: Date = new Date()): string {
+export function dateIn(timeZone = TIME_ZONE, at: Date = new Date()): string {
   return nowInTimeZone(timeZone, at).date;
 }
 
@@ -168,7 +169,7 @@ function dayLabelAhead(i: number, date: string, full: boolean): string {
   return `dia ${date.slice(8, 10)}/${date.slice(5, 7)}`;
 }
 
-export function getOpenStatus(hours: BusinessHours, timeZone = 'America/Sao_Paulo', at: Date = new Date()): OpenStatus {
+export function getOpenStatus(hours: BusinessHours, timeZone = TIME_ZONE, at: Date = new Date()): OpenStatus {
   const { minutes, date } = nowInTimeZone(timeZone, at);
   const today = hoursOn(hours, date);
 
@@ -265,7 +266,7 @@ interface DispatchWindow {
 export function nextDispatchWindow(
   hours: BusinessHours,
   at: Date = new Date(),
-  timeZone = 'America/Sao_Paulo',
+  timeZone = TIME_ZONE,
   prepMinutes = 60,
 ): DispatchWindow | null {
   const { minutes, date } = nowInTimeZone(timeZone, at);

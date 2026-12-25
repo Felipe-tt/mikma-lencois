@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { useFlash } from '@/lib/hooks/useFlash';
 import { callApi } from '@/lib/platform/callApi';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 export interface ReversaView {
   codigoObjeto: string;
@@ -13,7 +14,11 @@ export interface ReversaView {
 }
 
 const dia = (iso: string) =>
-  new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  new Date(`${iso.slice(0, 10)}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: TIME_ZONE,
+  });
 
 /**
  * Código de devolução dos Correios numa troca aprovada: o cliente leva o

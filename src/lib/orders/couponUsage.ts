@@ -4,6 +4,7 @@ import { adminDb } from '@/lib/firebase/admin';
 import { donasDosCpfs } from '@/lib/orders/cpfDono';
 import type { CouponCustomerUsage } from '@/lib/payments/orderPricing';
 import { cpfBlindIndex, readPii } from '@/lib/platform/piiCrypto';
+import { onlyDigits } from '@/lib/shared/masks';
 
 /** Status de pedido que contam como compra paga (para "só na primeira compra"). */
 const PAID_STATUSES = ['paid', 'preparing', 'shipped', 'delivered'];
@@ -42,7 +43,7 @@ export async function customerHasPaidOrder(uid: string): Promise<boolean> {
   // Mesma busca do detector de golpe (lib/orders/risk.ts): pelo HMAC do CPF
   // e, enquanto houver perfis antigos em claro, pelo campo cpf.
   const users = adminDb.collection('users');
-  const cpf = readPii((await users.doc(uid).get()).data()).cpf.replace(/\D/g, '');
+  const cpf = onlyDigits(readPii((await users.doc(uid).get()).data()).cpf);
   if (cpf.length !== 11) return false;
   const hash = process.env.PII_ENCRYPTION_KEY ? cpfBlindIndex(cpf) : null;
   const [byHash, byPlain, ordersByHash] = await Promise.all([
@@ -87,7 +88,7 @@ export async function customerCouponKeys(uid: string): Promise<string[]> {
   if (!process.env.PII_ENCRYPTION_KEY) return [];
   try {
     const profile = await adminDb.collection('users').doc(uid).get();
-    const cpf = readPii(profile.data()).cpf.replace(/\D/g, '');
+    const cpf = onlyDigits(readPii(profile.data()).cpf);
     return cpf.length === 11 ? [`${CPF_KEY_PREFIX}${cpfBlindIndex(cpf)}`] : [];
   } catch (err) {
     console.error('[coupon] falha ao ler o CPF do cliente', err);

@@ -1,3 +1,4 @@
+import { onlyDigits } from '@/lib/shared/masks';
 /**
  * O pedido pendente recente é o mesmo que o cliente está pedindo agora?
  * Usado no reaproveitamento por clique duplo (create-pix e create-checkout).
@@ -33,7 +34,7 @@ function linesKey(items: unknown): string {
 
 function addressKey(a: Addr | undefined): string {
   if (!a) return '';
-  return [str(a.cep).replace(/\D/g, ''), a.street, a.number, a.complement, a.neighborhood, a.city, a.state]
+  return [onlyDigits(str(a.cep)), a.street, a.number, a.complement, a.neighborhood, a.city, a.state]
     .map((v, i) => (i === 0 ? v : str(v).toLowerCase().replace(/\s+/g, ' ')))
     .join('|');
 }

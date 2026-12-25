@@ -4,7 +4,6 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { googleUrl } from '@/lib/content/googleProfile';
-import { sendEmail, emailEnabled } from '@/lib/email';
 import {
   BASE_URL,
   CONTACT_EMAIL,
@@ -16,6 +15,7 @@ import {
   emailSignature,
   shortOrderId,
 } from '@/lib/email/layout';
+import { sendEmail, emailEnabled } from '@/lib/email/send';
 import { isOptedOut, unsubscribeHeaders, unsubscribeUrl } from '@/lib/email/unsubscribe';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/shared/html';

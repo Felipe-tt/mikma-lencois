@@ -3,8 +3,8 @@ import 'server-only';
 import type { UserRecord } from 'firebase-admin/auth';
 
 import { deviceLabel, listPasskeys } from '@/lib/auth/passkeys';
-import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
+import { sendEmail } from '@/lib/email/send';
 import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/shared/html';
 import { securityRecipients } from '@/lib/staff/staffDevices';
@@ -15,6 +15,7 @@ import {
   usedFirebaseSecondFactor,
   type MfaClaims,
 } from '@/lib/staff/staffMfa';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 /**
  * App autenticador (TOTP) aprovado da equipe.
@@ -172,7 +173,7 @@ async function notifyTotp(kind: 'approved' | 'blocked', decoded: Decoded, info: 
   const to = await securityRecipients(decoded.email, true);
   if (to.length === 0) return;
   const when = new Date().toLocaleString('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
     dateStyle: 'short',
     timeStyle: 'short',
   });

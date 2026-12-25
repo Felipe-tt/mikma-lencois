@@ -3,6 +3,7 @@ import type { DocumentSnapshot, Transaction } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase/admin';
 import { hasEverPaidOrder } from '@/lib/orders/cpfLock';
 import { cpfBlindIndex } from '@/lib/platform/piiCrypto';
+import { onlyDigits } from '@/lib/shared/masks';
 
 /**
  * Dono do CPF: cpfDono/{cpfHash} { uid }. A primeira conta que paga um
@@ -89,7 +90,7 @@ export async function donaDoCpf(cpfHash: string, uidAtual: string): Promise<stri
  * PII não há cpfHash para comparar: deixa passar, como antes.
  */
 export async function cpfDeOutraConta(cpf: string, uid: string): Promise<boolean> {
-  const digits = cpf.replace(/\D/g, '');
+  const digits = onlyDigits(cpf);
   if (digits.length !== 11 || !process.env.PII_ENCRYPTION_KEY) return false;
   const dona = await donaDoCpf(cpfBlindIndex(digits), uid);
   return !!dona && dona !== uid;

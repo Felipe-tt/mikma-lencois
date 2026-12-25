@@ -1,7 +1,8 @@
-import { sendEmail } from '@/lib/email';
 import { BASE_URL, emailCta, emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
+import { sendEmail } from '@/lib/email/send';
 import { brandLabel } from '@/lib/payments/savedCards';
 import { escapeHtml } from '@/lib/shared/html';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 /**
  * Aviso por e-mail quando um cartão novo é salvo na conta, como os bancos e
@@ -15,7 +16,7 @@ export async function notifyCardSaved(a: {
   place: string;
 }): Promise<void> {
   const when = new Date().toLocaleString('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
     dateStyle: 'short',
     timeStyle: 'short',
   });

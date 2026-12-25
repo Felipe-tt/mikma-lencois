@@ -9,7 +9,7 @@ let passkeys: unknown[] = [];
 vi.mock('@/lib/auth/passkeys', () => ({ listPasskeys: async () => passkeys, deviceLabel: () => 'Chrome no Windows' }));
 vi.mock('@/lib/auth/adminEmails', () => ({ adminEmails: async () => ['dona@example.com'] }));
 const sendEmail = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/email', () => ({ sendEmail }));
+vi.mock('@/lib/email/send', () => ({ sendEmail }));
 const { POST } = await import('./route');
 const { verifyAuth } = await import('@/lib/platform/security');
 const { clearTotpCache } = await import('@/lib/staff/staffTotp');

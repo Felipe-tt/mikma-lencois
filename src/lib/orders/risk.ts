@@ -6,6 +6,7 @@ import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { assessRisk, type OrderRisk, type RiskAssessment } from '@/lib/payments/fraudSignals';
 import { cpfBlindIndex, readPii } from '@/lib/platform/piiCrypto';
 import { notifySeller } from '@/lib/push/notifySeller';
+import { onlyDigits } from '@/lib/shared/masks';
 import type { Order } from '@/types';
 
 /**
@@ -67,7 +68,7 @@ export async function assessOrderRisk(orderId: string): Promise<RiskAssessment |
 
   // CPF criptografado: compara pelo HMAC (cpfHash) e, enquanto houver perfis
   // antigos em claro, também pelo campo cpf (ver lib/platform/piiCrypto.ts).
-  const cpf = readPii(userSnap.data()).cpf.replace(/\D/g, '');
+  const cpf = onlyDigits(readPii(userSnap.data()).cpf);
   let sameCpfAccounts = 0;
   if (cpf.length === 11) {
     const hash = process.env.PII_ENCRYPTION_KEY ? cpfBlindIndex(cpf) : null;

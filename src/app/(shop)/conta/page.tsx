@@ -13,7 +13,7 @@ import { db } from '@/lib/firebase/db';
 import { useWishlist } from '@/lib/hooks/useWishlist';
 import { callApi } from '@/lib/platform/callApi';
 import { toAddress, streetLine, cityLine } from '@/lib/shipping/address';
-import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
+import { formatCurrency, formatTsDateTime, TIME_ZONE } from '@/lib/utils/format';
 import type { Address, Order, OrderStatus } from '@/types';
 
 import { ContaSkeleton } from './ContaSkeleton';
@@ -113,7 +113,7 @@ function memberSince(creationTime?: string) {
   if (!creationTime) return null;
   const d = new Date(creationTime);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  return d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: TIME_ZONE });
 }
 
 /** Invalida o login em todos os aparelhos (celular perdido, computador emprestado). */

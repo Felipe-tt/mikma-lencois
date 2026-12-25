@@ -1,5 +1,5 @@
 import { refundedCents } from '@/lib/orders/refunded';
-import { inicioDoDiaBr, inicioDoMesBr } from '@/lib/utils/format';
+import { inicioDoDiaBr, inicioDoMesBr, TIME_ZONE } from '@/lib/utils/format';
 
 /**
  * Contas dos Relatórios e do Início, num lugar só e testadas.
@@ -199,7 +199,7 @@ export function intervaloDoPeriodoBr(
 
 /** Nome do mês do período em Brasília ("dezembro"), para os textos da tela. */
 export function nomeDoMesBr(iso: string): string {
-  return new Date(iso).toLocaleDateString('pt-BR', { month: 'long', timeZone: 'America/Sao_Paulo' });
+  return new Date(iso).toLocaleDateString('pt-BR', { month: 'long', timeZone: TIME_ZONE });
 }
 
 /**

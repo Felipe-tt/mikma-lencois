@@ -126,7 +126,6 @@ vi.mock('@/lib/shipping/uberDirect', () => ({
   uberDirectConfigured: vi.fn(() => false),
   uberQuote: vi.fn(),
   buildUberAddress: vi.fn(() => '{}'),
-  formatPhone: (p: string) => p,
   uberItemSize: () => ({ size: 'medium' }),
   uberDropoffRules: () => ({ verification: undefined, undeliverableAction: undefined, pin: false }),
   uberCreateRejectedStatus: () => null,

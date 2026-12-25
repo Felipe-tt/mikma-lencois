@@ -4,6 +4,8 @@ import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'crypt
 
 import { FieldValue } from 'firebase-admin/firestore';
 
+import { onlyDigits } from '@/lib/shared/masks';
+
 /**
  * CPF e telefone criptografados no Firestore (AES-256-GCM). Um vazamento do
  * banco, ou de um backup, não expõe esses dados: sem a chave
@@ -74,7 +76,7 @@ export function emailOptOutMac(label: 'id' | 'link', value: string): string {
 /** HMAC do CPF (só dígitos): igual para o mesmo CPF, sem revelar qual é. */
 export function cpfBlindIndex(cpf: string): string {
   return createHmac('sha256', key())
-    .update(`cpf:${cpf.replace(/\D/g, '')}`)
+    .update(`cpf:${onlyDigits(cpf)}`)
     .digest('base64url');
 }
 
@@ -103,7 +105,7 @@ export function piiPatch(values: { cpf?: string; phone?: string }, { newDoc = fa
   const patch: Record<string, unknown> = {};
   const del = () => FieldValue.delete();
   if (values.cpf !== undefined) {
-    const cpf = values.cpf.replace(/\D/g, '');
+    const cpf = onlyDigits(values.cpf);
     if (cpf) {
       patch.cpfEnc = encryptPii(cpf);
       patch.cpfHash = cpfBlindIndex(cpf);
@@ -114,7 +116,7 @@ export function piiPatch(values: { cpf?: string; phone?: string }, { newDoc = fa
     if (!newDoc) patch.cpf = del();
   }
   if (values.phone !== undefined) {
-    const phone = values.phone.replace(/\D/g, '');
+    const phone = onlyDigits(values.phone);
     if (phone) patch.phoneEnc = encryptPii(phone);
     else if (!newDoc) patch.phoneEnc = del();
     if (!newDoc) patch.phone = del();

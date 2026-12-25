@@ -11,7 +11,7 @@ vi.mock('@/lib/firebase/admin', () => ({
     },
   },
 }));
-vi.mock('@/lib/email', () => ({
+vi.mock('@/lib/email/send', () => ({
   emailEnabled: () => true,
   sendEmail: async (m: { to: string; text: string; html?: string }) => {
     sent.push(m);

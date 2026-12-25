@@ -11,12 +11,14 @@ import 'server-only';
 import { nextDispatchWindow, parseBusinessHours } from '@/lib/content/businessHours';
 import { adminDb } from '@/lib/firebase/admin';
 import type { StoreSettings } from '@/lib/settings/storeSettings';
+import { onlyDigits } from '@/lib/shared/masks';
 import { quoteCorreiosContrato, correiosContratoConfigured } from '@/lib/shipping/correiosContrato';
 import { businessDaysUntil } from '@/lib/shipping/deliveryDate';
 import { freeShippingSuspended } from '@/lib/shipping/shippingLedger';
 import { cachedCarrierQuote } from '@/lib/shipping/shippingQuoteCache';
 import type { PackageDimensions, ShippingOption } from '@/lib/shipping/types';
 import { getUberToken, uberQuote, buildUberAddress, uberDirectConfigured } from '@/lib/shipping/uberDirect';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -32,7 +34,7 @@ interface ShippingQuoteResult {
 // ── Geocode + cache ───────────────────────────────────────────────────────────
 
 export async function geocodeCep(cep: string): Promise<{ lat: number; lng: number } | null> {
-  const clean = cep.replace(/\D/g, '');
+  const clean = onlyDigits(cep);
   if (clean.length !== 8) return null;
 
   try {
@@ -93,7 +95,7 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
  * Na criação real da entrega (delivery/route.ts) usamos o endereço completo do pedido.
  */
 async function buildDropoffAddress(cep: string): Promise<string> {
-  const clean = cep.replace(/\D/g, '');
+  const clean = onlyDigits(cep);
   try {
     const res = await fetch(`https://viacep.com.br/ws/${clean}/json/`, {
       signal: AbortSignal.timeout(3000),
@@ -137,8 +139,8 @@ async function quoteMelhorEnvio(
   const base = sandbox ? 'https://sandbox.melhorenvio.com.br' : 'https://melhorenvio.com.br';
 
   const body = {
-    from: { postal_code: fromCep.replace(/\D/g, '') },
-    to: { postal_code: toCep.replace(/\D/g, '') },
+    from: { postal_code: onlyDigits(fromCep) },
+    to: { postal_code: onlyDigits(toCep) },
     package: {
       height: pkg.heightCm,
       width: pkg.widthCm,
@@ -231,7 +233,7 @@ const placeholder = (o: ShippingOption) => {
  * lento conta como "não sei" (false), para a venda não parar.
  */
 async function cepNotFound(cep: string): Promise<boolean> {
-  const clean = cep.replace(/\D/g, '');
+  const clean = onlyDigits(cep);
   if (clean.length !== 8) return true;
   try {
     const res = await fetch(`https://viacep.com.br/ws/${clean}/json/`, { signal: AbortSignal.timeout(3000) });
@@ -283,8 +285,8 @@ async function quoteJadlog(
           frete: {
             modalidade: svc.modalidade,
             tipoFrete: 'C',
-            cepOrigem: fromCep.replace(/\D/g, ''),
-            cepDestino: toCep.replace(/\D/g, ''),
+            cepOrigem: onlyDigits(fromCep),
+            cepDestino: onlyDigits(toCep),
             valor: (productValueCents / 100).toFixed(2),
             peso: Math.max(0.3, pkg.weightKg),
             conta: account,
@@ -478,14 +480,14 @@ export async function computeShippingOptions(
   // Retirada só para quem está perto: antes aparecia (e vinha marcada, por
   // ser grátis) até para CEP de São Paulo, a 600 km da loja. Mesmo prefixo
   // de CEP cobre o caso de a geolocalização falhar para um vizinho.
-  const sameRegion = !!fromCep && destCep.replace(/\D/g, '').slice(0, 3) === fromCep.replace(/\D/g, '').slice(0, 3);
+  const sameRegion = !!fromCep && onlyDigits(destCep).slice(0, 3) === onlyDigits(fromCep).slice(0, 3);
   // Retirada e entrega local saem no horário da loja: de noite, no domingo ou
   // perto de fechar, só no próximo dia aberto (antes prometia "hoje").
   const agora = new Date();
   const janela = nextDispatchWindow(
     parseBusinessHours(settings.businessHours, settings.holidayHours),
     agora,
-    settings.businessHoursTimezone || 'America/Sao_Paulo',
+    settings.businessHoursTimezone || TIME_ZONE,
   );
   // Dias úteis até sair (prazo do pedido e do e-mail). Antes era sempre 1:
   // pedido de sábado à tarde ou nas férias coletivas saía com prazo de um

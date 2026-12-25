@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { actionButtonEmailHtml, deliveryStatusEmailHtml } from './emailTemplates';
+import { actionButtonEmailHtml, deliveryStatusEmailHtml } from './templates';
 
 describe('e-mails de ação e de entrega', () => {
   it('link alternativo em texto vem escapado no HTML', () => {

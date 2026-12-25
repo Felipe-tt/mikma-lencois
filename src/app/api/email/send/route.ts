@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { sendEmail, emailEnabled } from '@/lib/email';
+import { sendEmail, emailEnabled } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/platform/rateLimit';
 import { verifyAuth, safeJson, getClientIp, tooManyRequests } from '@/lib/platform/security';

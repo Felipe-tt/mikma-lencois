@@ -25,7 +25,6 @@ const uberCancelDelivery = vi.fn(async (..._a: unknown[]) => {});
 vi.mock('@/lib/shipping/uberDirect', () => ({
   uberDirectConfigured: () => true,
   buildUberAddress: () => 'endereco',
-  formatPhone: (p: string) => p,
   uberQuote: async () => ({ quoteId: 'q1' }),
   uberCreateDelivery: async () => ({ deliveryId: 'c1', trackingUrl: 'https://t', feeCents: 1500, status: 'pending' }),
   uberCancelDelivery,

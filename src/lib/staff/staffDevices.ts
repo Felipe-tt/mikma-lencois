@@ -4,11 +4,12 @@ import { createHash, randomBytes } from 'crypto';
 
 import { adminEmails } from '@/lib/auth/adminEmails';
 import { deviceLabel } from '@/lib/auth/passkeys';
-import { sendEmail } from '@/lib/email';
 import { emailLayout, emailParagraph, emailSection } from '@/lib/email/layout';
+import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { escapeHtml } from '@/lib/shared/html';
 import { hasSecondFactor, type MfaClaims } from '@/lib/staff/staffMfa';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 /**
  * Alerta de acesso da equipe: na primeira vez que uma conta de vendedor ou
@@ -56,7 +57,7 @@ export async function noteStaffDevice(a: Access): Promise<boolean> {
   if (!isNew || firstEver) return false;
 
   const when = new Date().toLocaleString('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
     dateStyle: 'short',
     timeStyle: 'short',
   });
@@ -146,7 +147,7 @@ export async function notifyPasskeyAdded(a: PasskeyAdded): Promise<void> {
   const to = await securityRecipients(a.email, staff);
   if (to.length === 0) return;
   const when = new Date().toLocaleString('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
     dateStyle: 'short',
     timeStyle: 'short',
   });
@@ -193,7 +194,7 @@ export async function notifyPiiScan(a: { uid: string; email?: string; ip: string
   const to = await securityRecipients(a.email, true);
   if (to.length === 0) return;
   const when = new Date().toLocaleString('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
     dateStyle: 'short',
     timeStyle: 'short',
   });

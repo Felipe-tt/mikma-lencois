@@ -9,6 +9,7 @@
  */
 import { correiosBearer, dropCorreiosToken } from '@/lib/shipping/correiosContrato';
 import { correiosFetch } from '@/lib/shipping/correiosFetch';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 const API = 'https://api.correios.com.br/srorastro/v1/objetos';
 
@@ -106,10 +107,8 @@ export function timelineEvents(o: SroObjeto | undefined) {
         [u?.endereco?.cidade, u?.endereco?.uf].filter(Boolean).join(' - ') || u?.nome || '';
       const destino = lugar(e.unidadeDestino);
       return {
-        date: ok ? d!.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '',
-        time: ok
-          ? d!.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })
-          : '',
+        date: ok ? d!.toLocaleDateString('pt-BR', { timeZone: TIME_ZONE }) : '',
+        time: ok ? d!.toLocaleTimeString('pt-BR', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' }) : '',
         location: lugar(e.unidade),
         status: e.descricao ?? '',
         subStatus: [e.detalhe, destino ? `Para ${destino}` : ''].filter(Boolean) as string[],

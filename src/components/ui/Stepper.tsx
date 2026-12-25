@@ -1,4 +1,5 @@
 'use client';
+import { onlyDigits } from '@/lib/shared/masks';
 
 /**
  * Quantidade com botões grandes de − e +, e o número no meio para quem
@@ -46,7 +47,7 @@ export function Stepper({
         inputMode="numeric"
         onFocus={e => e.target.select()}
         onChange={e => {
-          const digits = e.target.value.replace(/\D/g, '');
+          const digits = onlyDigits(e.target.value);
           onChange(clamp(digits === '' ? min : parseInt(digits, 10)));
         }}
         className="border-mist w-16 border-x bg-transparent text-center text-[17px] font-semibold text-ink transition-colors duration-micro focus:bg-warm/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-inset"

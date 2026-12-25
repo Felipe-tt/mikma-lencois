@@ -7,6 +7,7 @@ import { adminAuth, adminDb } from '@/lib/firebase/admin';
 import { withPii } from '@/lib/platform/piiCrypto';
 import { getSettings } from '@/lib/settings/settings';
 import { foldText } from '@/lib/shared/text';
+import { TIME_ZONE } from '@/lib/utils/format';
 
 import { loadCertificate } from './certificate';
 import { nfeConfigFrom, type NfeConfig, type NfeEnvironment } from './config';
@@ -160,7 +161,7 @@ async function loadContext() {
  */
 function semCertificadoVencido(vencido: string | null) {
   if (!vencido) return;
-  const dia = new Date(vencido).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const dia = new Date(vencido).toLocaleDateString('pt-BR', { timeZone: TIME_ZONE });
   throw new NfeError(
     `O certificado digital venceu em ${dia}. Importe o novo em Configurações > Nota fiscal para emitir notas.`,
   );

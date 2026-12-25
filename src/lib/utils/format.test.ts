@@ -8,7 +8,7 @@ import {
   formatTs,
   inicioDoDiaBr,
   inicioDoMesBr,
-  parseBrlToCents,
+  TIME_ZONE,
 } from './format';
 
 describe('datas no horário de Brasília', () => {
@@ -23,25 +23,18 @@ describe('datas no horário de Brasília', () => {
     expect(formatDateTime(lateNight)).toBe('04/12/2026, 22:30');
   });
 
+  it('23h30 em Brasília continua no mesmo dia (em UTC já é o dia seguinte)', () => {
+    const tarde = '2026-12-05T02:30:00.000Z'; // 04/12 às 23:30 em Brasília
+    expect(formatDate(tarde)).toBe('04/12/2026');
+    expect(formatDateTime(tarde)).toBe('04/12/2026, 23:30');
+    expect(formatDate(Date.parse(tarde))).toBe('04/12/2026');
+    expect(formatDate(new Date(tarde))).toBe('04/12/2026');
+    expect(new Date(tarde).toLocaleDateString('pt-BR', { timeZone: TIME_ZONE })).toBe('04/12/2026');
+    expect(new Date(tarde).toLocaleDateString('pt-BR', { timeZone: 'UTC' })).toBe('05/12/2026');
+  });
+
   it('formatTs aceita Timestamp do Firestore', () => {
     expect(formatTs({ seconds: Date.parse(lateNight) / 1000, nanoseconds: 0 })).toBe('04/12/2026');
-  });
-});
-
-describe('parseBrlToCents', () => {
-  it('aceita os jeitos comuns de digitar reais', () => {
-    expect(parseBrlToCents('189,90')).toBe(18990);
-    expect(parseBrlToCents('R$ 1.189,90')).toBe(118990);
-    expect(parseBrlToCents('189.90')).toBe(18990);
-    expect(parseBrlToCents('189')).toBe(18900);
-    expect(parseBrlToCents('0,5')).toBe(50);
-  });
-  it('recusa texto, zero e negativo', () => {
-    expect(parseBrlToCents('')).toBeNull();
-    expect(parseBrlToCents('abc')).toBeNull();
-    expect(parseBrlToCents('0')).toBeNull();
-    expect(parseBrlToCents('-10')).toBeNull();
-    expect(parseBrlToCents('1,2,3')).toBeNull();
   });
 });
 

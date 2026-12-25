@@ -12,7 +12,7 @@ vi.mock('@/lib/platform/security', async orig => ({
   ...(await orig<typeof import('@/lib/platform/security')>()),
   verifyAuth: vi.fn(async () => ({ ok: true, decoded: { uid: 'seller-1', role: 'seller' } })),
 }));
-vi.mock('@/lib/email', () => ({ emailEnabled: vi.fn(() => false), sendEmail: vi.fn() }));
+vi.mock('@/lib/email/send', () => ({ emailEnabled: vi.fn(() => false), sendEmail: vi.fn() }));
 
 const req = () =>
   new NextRequest('http://localhost/api/email/send', {

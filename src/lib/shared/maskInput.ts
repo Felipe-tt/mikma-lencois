@@ -1,6 +1,8 @@
 import type { ChangeEvent } from 'react';
 
-const digitsIn = (s: string) => s.replace(/\D/g, '').length;
+import { onlyDigits } from '@/lib/shared/masks';
+
+const digitsIn = (s: string) => onlyDigits(s).length;
 
 /** Posição logo depois do n-ésimo dígito de `s` (0 = início). */
 function afterDigit(s: string, n: number): number {
@@ -34,11 +36,11 @@ export function remask(
   let before = digitsIn(raw.slice(0, caret));
   const onlySeparatorGone = digitsIn(raw) === digitsIn(prev) && raw.length < prev.length;
   if (onlySeparatorGone && inputType === 'deleteContentBackward' && before > 0) {
-    const d = raw.replace(/\D/g, '');
+    const d = onlyDigits(raw);
     source = d.slice(0, before - 1) + d.slice(before);
     before -= 1;
   } else if (onlySeparatorGone && inputType === 'deleteContentForward') {
-    const d = raw.replace(/\D/g, '');
+    const d = onlyDigits(raw);
     source = d.slice(0, before) + d.slice(before + 1);
   }
   const value = mask(source);

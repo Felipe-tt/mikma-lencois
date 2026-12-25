@@ -5,7 +5,7 @@ import { read, resetDb, seed } from '@/test/fakeFirestore';
 vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirestore')).firestoreModule);
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
-vi.mock('@/lib/email', () => ({ sendEmail: vi.fn(async () => {}) }));
+vi.mock('@/lib/email/send', () => ({ sendEmail: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 vi.mock('@/lib/shipping/shippingLedger', () => ({ recordShippingCollected: vi.fn(async () => {}) }));
 vi.mock('@/lib/nfe/service', () => ({ autoIssueNfe: vi.fn(async () => {}) }));

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminAuth: {}, adminDb: {} }));
-vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }));
+vi.mock('@/lib/email/send', () => ({ sendEmail: vi.fn() }));
 vi.mock('@sentry/nextjs', () => ({ captureMessage: vi.fn() }));
 
 const { HONEY_LOGIN_EMAILS, honeyApiKey, isHoneyApiKey } = await import('./honeytoken');

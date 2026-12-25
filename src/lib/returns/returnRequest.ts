@@ -6,6 +6,7 @@
  *  - defeito: até 90 dias (CDC art. 26).
  */
 import { isBusinessDay } from '@/lib/shipping/deliveryDate';
+import { TIME_ZONE } from '@/lib/utils/format';
 import type { Order } from '@/types';
 
 const DIAS_TROCA = 7;
@@ -36,7 +37,7 @@ function deliveredDate(order: Pick<Order, 'delivery' | 'createdAt'>): Date | nul
  */
 export function fimDoPrazo(entrega: Date, dias: number): Date {
   const [y, m, d] = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
+    timeZone: TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
