@@ -32,7 +32,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   const parsed = await validateBody(req, refundDuplicateSchema);
   if (!parsed.ok) return parsed.response;
   const { chargeId } = parsed.data;
-  const quem = await staffName(decoded);
+  const staff = await staffName(decoded);
 
   // Trava por cobrança: dois cliques (ou duas abas) não mandam dois estornos.
   const claim = await claimDuplicateRefund(orderId, chargeId);
@@ -71,7 +71,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     );
   }
 
-  const closedHere = await closeDuplicateRefund(orderId, chargeId, quem);
+  const closedHere = await closeDuplicateRefund(orderId, chargeId, staff);
   // Só quem registrou manda o e-mail (o aviso do estorno pode ter chegado antes).
   if (closedHere) await notifyDuplicateRefunded(orderId, closedHere, chargeId);
   return NextResponse.json({ ok: true });

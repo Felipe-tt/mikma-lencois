@@ -63,10 +63,10 @@ describe('POST /api/auth/register', () => {
   });
 
   it('quem só sabe o e-mail confirmado não cria a conta com a própria senha', async () => {
-    const semToken = await call({});
-    expect(semToken.status).toBe(400);
-    const errado = await call({ token: 'v'.repeat(42) + 'w' });
-    expect(errado.status).toBe(403);
+    const noToken = await call({});
+    expect(noToken.status).toBe(400);
+    const wrong = await call({ token: 'v'.repeat(42) + 'w' });
+    expect(wrong.status).toBe(403);
     expect(createUser).not.toHaveBeenCalled();
     // O link da dona continua valendo.
     expect(read(`email_verifications/${EMAIL}`)?.verified).toBe(true);

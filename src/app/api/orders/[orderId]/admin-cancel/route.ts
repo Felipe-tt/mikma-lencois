@@ -105,12 +105,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
 
   // Melhor esforço, como a Uber: se os Correios recusarem, fica na timeline.
   const pre = prePostagemToCancel;
-  let prePostagemCancelFailed = false;
+  let prePostingCancelFailed = false;
   if (pre) {
     try {
       await cancelPrePostagem(pre.id);
     } catch (err) {
-      prePostagemCancelFailed = true;
+      prePostingCancelFailed = true;
       console.error('[admin-cancel] cancelPrePostagem falhou:', err);
       await anotarTimeline(ref, {
         status: 'cancelled',
@@ -136,6 +136,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   return NextResponse.json({
     ok: true,
     ...(uberCancelFailed ? { uberCancelFailed: true } : {}),
-    ...(prePostagemCancelFailed ? { prePostagemCancelFailed: true } : {}),
+    ...(prePostingCancelFailed ? { prePostagemCancelFailed: true } : {}),
   });
 }

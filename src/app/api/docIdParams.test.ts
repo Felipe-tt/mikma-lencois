@@ -14,7 +14,7 @@ vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true),
  * delas (token, uid, código do cartão) ou respondem 404 (produtos).
  */
 const routes = import.meta.glob<Record<string, unknown>>('./**/route.ts');
-const PROPRIA = [
+const OWN_VALIDATION = [
   '/cart/shared/',
   '/user/cards/',
   '/clientes/[uid]/',
@@ -24,16 +24,16 @@ const PROPRIA = [
   '/products/[id]/route.ts',
   '/shipping-estimate/',
 ];
-const dinamicas = Object.keys(routes).filter(p => p.includes('[') && !PROPRIA.some(s => p.includes(s)));
+const dynamic = Object.keys(routes).filter(p => p.includes('[') && !OWN_VALIDATION.some(s => p.includes(s)));
 const METHODS = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'];
 const BAD = 'ord_x/interno/custos';
 
 describe('id de documento vindo da URL', () => {
   it('encontra as rotas', () => {
-    expect(dinamicas.length).toBeGreaterThan(30);
+    expect(dynamic.length).toBeGreaterThan(30);
   });
 
-  for (const path of dinamicas) {
+  for (const path of dynamic) {
     it(`${path}: id com "/" dá 400 sem tocar no banco`, async () => {
       resetDb();
       seed('orders/ord_x', { userId: 'admin1', status: 'paid' });

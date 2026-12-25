@@ -169,7 +169,7 @@ type Tx = FirebaseFirestore.Transaction;
  * quem pusesse ali o token do link de outra pessoa renovava esse link
  * apontando para o próprio carrinho, ou apagava o link dela.
  */
-async function linkDoDono(tx: Tx, token: unknown, uid: string) {
+async function ownerLink(tx: Tx, token: unknown, uid: string) {
   if (typeof token !== 'string' || !token || token.includes('/')) return null;
   const ref = sharedCartDoc(token);
   return (await tx.get(ref)).data()?.uid === uid ? ref : null;
@@ -185,7 +185,7 @@ export async function createSharedCartLink(params: {
   const { uid, token, expiresAt, ownerName } = params;
   const cartRef = cartDoc(uid);
   await adminDb.runTransaction(async tx => {
-    const old = await linkDoDono(tx, (await tx.get(cartRef)).data()?.share?.token, uid);
+    const old = await ownerLink(tx, (await tx.get(cartRef)).data()?.share?.token, uid);
     if (old) tx.delete(old);
     tx.set(sharedCartDoc(token), { uid, expiresAt });
     // set com merge mescla mapas: o share antigo sai antes.
@@ -200,7 +200,7 @@ export function renewSharedCartLink(uid: string, expiresAt: FirebaseFirestore.Ti
   return adminDb.runTransaction(async tx => {
     const share = (await tx.get(cartRef)).data()?.share;
     if (!share?.token || share.paidAt) return false;
-    const link = await linkDoDono(tx, share.token, uid);
+    const link = await ownerLink(tx, share.token, uid);
     if (!link) return false;
     tx.set(link, { uid, expiresAt });
     tx.update(cartRef, { 'share.expiresAt': expiresAt });
@@ -221,7 +221,7 @@ export async function markSharedCartOwnerOnline(uid: string): Promise<boolean> {
 export async function deleteSharedCartLink(uid: string) {
   const cartRef = cartDoc(uid);
   await adminDb.runTransaction(async tx => {
-    const old = await linkDoDono(tx, (await tx.get(cartRef)).data()?.share?.token, uid);
+    const old = await ownerLink(tx, (await tx.get(cartRef)).data()?.share?.token, uid);
     if (old) tx.delete(old);
     tx.set(cartRef, { share: FieldValue.delete() }, { merge: true });
   });

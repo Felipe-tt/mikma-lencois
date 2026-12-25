@@ -65,7 +65,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     );
   }
 
-  const falhou = NextResponse.json(
+  const failed = NextResponse.json(
     { error: 'Não deu para simular o pagamento agora. Tente de novo daqui a pouco.' },
     { status: 502 },
   );
@@ -79,12 +79,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     });
   } catch (err) {
     logErroPagamento('simulate-payment', 0, err instanceof Error ? err.message : String(err));
-    return falhou;
+    return failed;
   }
 
   if (!res.ok) {
     logErroPagamento('simulate-payment', res.status, await res.text().catch(() => ''));
-    return falhou;
+    return failed;
   }
 
   // Não atualiza o pedido aqui de propósito: o webhook real da AbacatePay

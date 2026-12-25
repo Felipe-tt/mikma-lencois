@@ -8,12 +8,12 @@ vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit: vi.fn(async () => true),
 vi.mock('@/lib/catalog/revalidateProduct', () => ({ revalidateProduct: () => {} }));
 vi.mock('@/lib/catalog/repriceSite', () => ({ repriceCarts: async () => 0 }));
 const { POST } = await import('./route');
-const { GET: precoGET } = await import('../../preco/[id]/route');
+const { GET: priceGET } = await import('../../preco/[id]/route');
 
-const massa = (ids: string[], changes: unknown) =>
+const bulk = (ids: string[], changes: unknown) =>
   POST(apiReq('/api/painel/produtos/massa', { token: 'vendedor', body: { ids, changes } }));
-const preco = (id: string) =>
-  precoGET(apiReq(`/api/painel/preco/${id}`, { method: 'GET', token: 'vendedor' }), {
+const price = (id: string) =>
+  priceGET(apiReq(`/api/painel/preco/${id}`, { method: 'GET', token: 'vendedor' }), {
     params: Promise.resolve({ id }),
   });
 
@@ -28,7 +28,7 @@ describe('preço da loja física no interno do produto', () => {
   });
 
   it('alteração em massa parte do interno (ou do antigo) e grava só no interno', async () => {
-    const res = await massa(['antigo', 'novo'], { price: { mode: 'add', cents: 100 } });
+    const res = await bulk(['antigo', 'novo'], { price: { mode: 'add', cents: 100 } });
     expect(res.status).toBe(200);
     expect(read('products/antigo')).not.toHaveProperty('storePrice');
     expect(read('products/novo')).not.toHaveProperty('storePrice');
@@ -37,13 +37,13 @@ describe('preço da loja física no interno do produto', () => {
   });
 
   it('mudar só a visibilidade não mexe no preço da loja', async () => {
-    expect((await massa(['antigo'], { active: false })).status).toBe(200);
+    expect((await bulk(['antigo'], { active: false })).status).toBe(200);
     expect(read('products/antigo')).toMatchObject({ storePrice: 1000, active: false });
     expect(read('products/antigo/interno/loja')).toBeUndefined();
   });
 
   it('detalhe do preço lê do interno e, antes da migração, do produto', async () => {
-    expect((await (await preco('novo')).json()).storePrice).toBe(2000);
-    expect((await (await preco('antigo')).json()).storePrice).toBe(1000);
+    expect((await (await price('novo')).json()).storePrice).toBe(2000);
+    expect((await (await price('antigo')).json()).storePrice).toBe(1000);
   });
 });

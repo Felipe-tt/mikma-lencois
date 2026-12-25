@@ -34,7 +34,7 @@ vi.mock('@/lib/shipping/correiosContrato', () => ({ checkCorreiosContrato: vi.fn
 const retention = await import('@/app/api/cron/retention/route');
 const restock = await import('@/app/api/cron/restock-requests/route');
 const reviews = await import('@/app/api/cron/review-reminders/route');
-const contabil = await import('@/app/api/cron/nfe-contabilidade/route');
+const accounting = await import('@/app/api/cron/nfe-contabilidade/route');
 const health = await import('@/app/api/cron/health/route');
 
 const SECRET = 'segredo-das-rotinas-123';
@@ -45,7 +45,7 @@ const routes = [
   { path: '/api/cron/retention', GET: retention.GET, work: runRetention },
   { path: '/api/cron/restock-requests', GET: restock.GET, work: notifyRestockRequests },
   { path: '/api/cron/review-reminders', GET: reviews.GET, work: sendReviewReminders },
-  { path: '/api/cron/nfe-contabilidade', GET: contabil.GET, work: runAccounting },
+  { path: '/api/cron/nfe-contabilidade', GET: accounting.GET, work: runAccounting },
 ];
 
 describe('rotinas: segredo do agendador', () => {

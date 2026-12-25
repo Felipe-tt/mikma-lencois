@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
   if (!parsedBody.ok) return parsedBody.response;
   const body = parsedBody.data;
   // Nome de quem mudou: o status da manutenção é público (e-mail não).
-  const quem = await staffName(user);
+  const staff = await staffName(user);
 
   // toggle manutenção
   if (body.action === 'toggle') {
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest) {
     await mergeMaintenanceStatus({
       active: next,
       updatedAt: new Date().toISOString(),
-      updatedBy: quem,
+      updatedBy: staff,
     });
 
     // CRÍTICO: purga o cache ISR de todas as páginas.
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
       ip: body.ip,
       released: true,
       releasedAt: new Date().toISOString(),
-      releasedBy: quem,
+      releasedBy: staff,
     });
     return NextResponse.json({ ok: true });
   }
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
   // liberar todos
   if (body.action === 'release_all') {
     // Lotes de até 400 (o limite do Firestore é 500 por batch).
-    await releaseMaintenanceQueue(quem);
+    await releaseMaintenanceQueue(staff);
     return NextResponse.json({ ok: true });
   }
 

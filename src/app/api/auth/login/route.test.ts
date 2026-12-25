@@ -179,11 +179,11 @@ describe('POST /api/auth/login', () => {
 
   it('conta desativada: mesma recusa genérica da senha errada, sem ticket', async () => {
     checkPasswordServerSide.mockResolvedValue('wrong');
-    const errada = await login();
+    const wrong = await login();
     checkPasswordServerSide.mockResolvedValue('disabled');
     const res = await login();
-    expect(res.status).toBe(errada.status);
-    expect(await res.json()).toEqual(await errada.json());
+    expect(res.status).toBe(wrong.status);
+    expect(await res.json()).toEqual(await wrong.json());
     expect(paths('login_tickets/')).toEqual([]);
   });
 

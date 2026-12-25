@@ -9,7 +9,7 @@ const {
   correctTrackingCode,
   deleteOrdersWithCosts,
   getOrderSnap,
-  getOrderWithCustos,
+  getOrderWithInternalCosts,
   listCancelledOrdersForCleanup,
 } = await import('./repository.server');
 
@@ -74,7 +74,7 @@ describe('orders/repository.server', () => {
     seed(`orders/${ID}`, { status: 'delivered' });
     await appendUberRefundRequest(ID, { deliveryId: 'del_1234', ok: true });
     await appendUberRefundRequest(ID, { deliveryId: 'del_1234', ok: false });
-    const [order, custos] = await getOrderWithCustos(ID);
+    const [order, custos] = await getOrderWithInternalCosts(ID);
     expect(order.data()).toEqual({ status: 'delivered' });
     expect(custos.data()?.uberRefundRequests).toHaveLength(2);
   });
