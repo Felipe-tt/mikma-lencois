@@ -11,7 +11,6 @@ import { BackLink } from '@/components/ui/BackLink';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Select } from '@/components/ui/Select';
 import { PerfilSkeleton } from '@/components/ui/Skeleton';
-import { EMPTY_ADDRESS, toAddress, streetLine } from '@/lib/address';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { callApi } from '@/lib/callApi';
 import { downloadBlob } from '@/lib/download';
@@ -22,8 +21,9 @@ import { maskInput } from '@/lib/maskInput';
 import { maskCep, maskCpf, maskPhone, onlyDigits, isValidCep, isValidPhone, BR_STATES } from '@/lib/masks';
 import { fetchMyPii, saveMyPii } from '@/lib/pii.client';
 import { getRecaptchaToken } from '@/lib/recaptcha.client';
+import { EMPTY_ADDRESS, toAddress, streetLine } from '@/lib/shipping/address';
+import { fetchViaCep } from '@/lib/shipping/viaCep';
 import { userMessage } from '@/lib/userMessage';
-import { fetchViaCep } from '@/lib/viaCep';
 import type { Address } from '@/types';
 
 export default function PerfilPage() {

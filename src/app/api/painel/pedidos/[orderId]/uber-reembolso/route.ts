@@ -8,8 +8,13 @@ import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { adminDb } from '@/lib/firebase/admin';
 import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/custosInternos';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
+import {
+  UBER_REFUND_REASONS,
+  type UberRefundReason,
+  uberErrorMessage,
+  uberSubmitRefund,
+} from '@/lib/shipping/uberDirect';
 import { staffName } from '@/lib/staffName';
-import { UBER_REFUND_REASONS, type UberRefundReason, uberErrorMessage, uberSubmitRefund } from '@/lib/uberDirect';
 import type { Order } from '@/types';
 
 const schema = z.object({

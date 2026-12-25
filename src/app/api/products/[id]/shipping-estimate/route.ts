@@ -6,8 +6,8 @@ import { adminDb } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, tooManyRequests, validateBody } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
-import { getShippingLedgerBalanceCents } from '@/lib/shippingLedger';
-import { computeShippingOptions, unitWeightKg } from '@/lib/shippingPricing';
+import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';
 
 import { shippingEstimateSchema } from './schema';
 

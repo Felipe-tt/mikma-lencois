@@ -15,13 +15,13 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { publicCardFees } from '@/lib/gatewayFees';
-import { linesForProduct, packageContents, parseTable } from '@/lib/packageContents';
 import { FABRIC_LABEL, DEFAULT_COMPOSITION, SIZE_LABEL } from '@/lib/productOptions';
 import { toPublicReview, type PublicReview } from '@/lib/reviews';
 import { summarizeReviews, type ReviewSummary } from '@/lib/reviewSummary';
 import { pauseNotice } from '@/lib/salesPause';
 import { productOfferJsonLd, reviewsJsonLd, sellableStock, shareMeta } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
+import { linesForProduct, packageContents, parseTable } from '@/lib/shipping/packageContents';
 import { serialize, publicProduct } from '@/lib/utils/serialize';
 import type { Product, InventoryItem, Review } from '@/types';
 

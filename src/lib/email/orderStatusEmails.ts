@@ -1,7 +1,7 @@
-import { carrierName, trackingUrl as getTrackingUrl } from '@/lib/carriers';
-import { addBusinessDays } from '@/lib/deliveryDate';
 import type { EmailAttachment } from '@/lib/email';
 import { escapeHtml } from '@/lib/html';
+import { carrierName, trackingUrl as getTrackingUrl } from '@/lib/shipping/carriers';
+import { addBusinessDays } from '@/lib/shipping/deliveryDate';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
 

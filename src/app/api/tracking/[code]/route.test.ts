@@ -6,7 +6,7 @@ vi.mock('firebase-admin/firestore', async () => (await import('@/test/fakeFirest
 vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore')).adminModule);
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const trackObjects = vi.fn(async (_codes: string[]) => new Map());
-vi.mock('@/lib/correiosRastro', () => ({
+vi.mock('@/lib/shipping/correiosRastro', () => ({
   trackObjects: (codes: string[]) => trackObjects(codes),
   timelineEvents: () => [{ date: '01/12/2026', time: '10:00', location: 'Blumenau', status: 'Postado' }],
   expectedDelivery: () => null,

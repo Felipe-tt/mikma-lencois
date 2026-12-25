@@ -6,8 +6,8 @@ import { cartCouponDiscountCents } from '@/lib/orders/cartCoupon';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { tooManyRequests, validateBody, getClientIp, isValidCart } from '@/lib/security';
 import { getSettingsNow } from '@/lib/settings';
-import { getShippingLedgerBalanceCents } from '@/lib/shippingLedger';
-import { computeShippingOptions, unitWeightKg } from '@/lib/shippingPricing';
+import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';
 import { hasSecondFactor } from '@/lib/staffMfa';
 
 import { quoteSchema } from './schema';

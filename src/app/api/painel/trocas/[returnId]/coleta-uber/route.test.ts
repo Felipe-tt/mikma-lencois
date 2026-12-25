@@ -18,11 +18,11 @@ vi.mock('@/lib/settings', () => ({
 }));
 vi.mock('@/lib/piiCrypto', () => ({ withPii: (d: unknown) => d ?? {} }));
 const recordShippingSpent = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/shippingLedger', () => ({ recordShippingSpent }));
+vi.mock('@/lib/shipping/shippingLedger', () => ({ recordShippingSpent }));
 vi.mock('@/lib/returns/avisarCliente', () => ({ avisarCliente: vi.fn(async () => {}) }));
-vi.mock('@/lib/productWeights', () => ({ productWeights: async () => new Map() }));
+vi.mock('@/lib/shipping/productWeights', () => ({ productWeights: async () => new Map() }));
 const uberCancelDelivery = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/uberDirect', () => ({
+vi.mock('@/lib/shipping/uberDirect', () => ({
   uberDirectConfigured: () => true,
   buildUberAddress: () => 'endereco',
   formatPhone: (p: string) => p,

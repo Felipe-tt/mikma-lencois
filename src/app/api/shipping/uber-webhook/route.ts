@@ -33,8 +33,8 @@ import {
   recordUberRefund,
   applyUberReturnStatus,
   type CourierInfo,
-} from '@/lib/uberDeliverySync';
-import { uberDirectWebhookSecret, uberPincode, uberReturnId } from '@/lib/uberDirect';
+} from '@/lib/shipping/uberDeliverySync';
+import { uberDirectWebhookSecret, uberPincode, uberReturnId } from '@/lib/shipping/uberDirect';
 
 import { uberWebhookSchema } from './schema';
 

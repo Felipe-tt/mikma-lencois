@@ -15,14 +15,12 @@ import { Rolling } from '@/components/ui/Rolling';
 import { trackAddToCart } from '@/lib/analytics';
 import { readTypedCep, saveTypedCep } from '@/lib/cartCep';
 import { formatColorName } from '@/lib/colorNameMatch';
-import { estimatedDate } from '@/lib/deliveryDate';
 import { loadFirestore } from '@/lib/firebase/lazyDb';
 import type { PublicCardFees } from '@/lib/gatewayFees';
 import { useCartCount } from '@/lib/hooks/useCartCount';
 import { useOverlay } from '@/lib/hooks/useOverlay';
 import { maskCep, onlyDigits } from '@/lib/masks';
 import { interestFreeHint } from '@/lib/orderPricing';
-import type { PackageLine } from '@/lib/packageContents';
 import {
   savePendingPurchase,
   readPendingPurchase,
@@ -30,6 +28,8 @@ import {
   type PendingPurchase,
 } from '@/lib/pendingPurchase';
 import { SIZE_LABEL } from '@/lib/productOptions';
+import { estimatedDate } from '@/lib/shipping/deliveryDate';
+import type { PackageLine } from '@/lib/shipping/packageContents';
 import { getStockUrgency } from '@/lib/stockUrgency';
 import { formatCurrency } from '@/lib/utils/format';
 import { defaultVariantId, restockVariants, variantStock } from '@/lib/variantStock';
@@ -48,7 +48,7 @@ interface Props {
   maxQty?: number; // limite extra (ex: estoque da fronha trocada cobre só N jogos)
   swapImage?: string; // miniatura da fronha trocada, para o carrinho mostrar
   swapQtyPerUnit?: number; // quantas fronhas por unidade deste item (não multiplicado aqui — expandStockLines faz isso na hora de reservar/liberar)
-  packageLines?: PackageLine[]; // o que vem no pacote de cada tamanho (cartão da embalagem), ver src/lib/packageContents.ts
+  packageLines?: PackageLine[]; // o que vem no pacote de cada tamanho (cartão da embalagem), ver src/lib/shipping/packageContents.ts
   packageNote?: string; // observação das medidas (ex.: ±2 cm após lavagem)
 }
 

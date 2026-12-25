@@ -1,18 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+import type { StoreSettings } from '@/lib/storeSettings';
+
 import { resetCorreiosToken } from './correiosContrato';
-import {
-  assignRelativeTags,
-  computeShippingOptions,
-  packageFor,
-  unitWeightKg,
-  type ShippingOption,
-} from './shippingPricing';
+import { assignRelativeTags, computeShippingOptions, packageFor, unitWeightKg } from './shippingPricing';
 import { resetShippingQuoteCache } from './shippingQuoteCache';
-import type { StoreSettings } from './storeSettings';
+import type { ShippingOption } from './types';
 
 vi.mock('@/lib/firebase/admin', () => ({ adminDb: {} }));
-vi.mock('@/lib/uberDirect', () => ({}));
+vi.mock('@/lib/shipping/uberDirect', () => ({}));
 
 const opt = (carrier: string, priceCents: number, estimatedDays: number, tag?: ShippingOption['tag']): ShippingOption =>
   ({

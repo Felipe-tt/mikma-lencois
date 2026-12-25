@@ -5,7 +5,7 @@ import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { pollingViewer } from '@/lib/orders/pollingViewer';
 import { rateLimit } from '@/lib/rateLimit';
-import { syncUberDelivery } from '@/lib/uberDeliverySync';
+import { syncUberDelivery } from '@/lib/shipping/uberDeliverySync';
 
 /**
  * POST /api/orders/[orderId]/uber-sync

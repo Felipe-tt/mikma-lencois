@@ -225,10 +225,10 @@ export interface Order {
     // [custos] Pedidos novos: interno/custos.courierCall (o cliente não usa).
     courierCallPhone?: string; // número anônimo da Uber para a loja ligar ao entregador
     courierCallPin?: string; // código que esse número pede para conectar ao entregador
-    // Foto e assinatura copiadas para o Storage (lib/uberProof.ts), só a equipe lê o arquivo
+    // Foto e assinatura copiadas para o Storage (lib/shipping/uberProof.ts), só a equipe lê o arquivo
     proof?: { deliveryId: string; picture?: string; signature?: string; signerName?: string; savedAt: string };
     courierSpot?: string; // onde o entregador diz que parou (unmarked_location_description)
-    // Corrida de volta quando ninguém recebe (lib/uberDeliverySync.ts, applyUberReturnStatus).
+    // Corrida de volta quando ninguém recebe (lib/shipping/uberDeliverySync.ts, applyUberReturnStatus).
     // Os valores (feeCents, from*) são [custos], em uberReturnFees[id].
     uberReturn?: {
       id: string;
@@ -256,7 +256,7 @@ export interface Order {
       ok: boolean;
       message: string;
     }>;
-    // [custos] Reembolsos registrados pela Uber (lib/uberDeliverySync.ts, recordUberRefund)
+    // [custos] Reembolsos registrados pela Uber (lib/shipping/uberDeliverySync.ts, recordUberRefund)
     uberRefunds?: Array<{
       id: string;
       at: string;

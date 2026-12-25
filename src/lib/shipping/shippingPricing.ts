@@ -1,53 +1,24 @@
 /**
- * src/lib/shippingPricing.ts
+ * src/lib/shipping/shippingPricing.ts
  *
  * Cálculo de frete, ÚNICA fonte de verdade de preço, usada tanto por
  * /api/shipping/quote (pra exibir as opções) quanto pelos endpoints de
  * pagamento (create-pix, create-checkout). NUNCA confie num priceCents
  * vindo do navegador: sempre recalcule aqui e use o valor retornado.
  */
+import 'server-only';
+
 import { nextDispatchWindow, parseBusinessHours } from '@/lib/businessHours';
-import { quoteCorreiosContrato, correiosContratoConfigured } from '@/lib/correiosContrato';
-import { businessDaysUntil } from '@/lib/deliveryDate';
 import { adminDb } from '@/lib/firebase/admin';
-import { freeShippingSuspended } from '@/lib/shippingLedger';
-import { cachedCarrierQuote } from '@/lib/shippingQuoteCache';
+import { quoteCorreiosContrato, correiosContratoConfigured } from '@/lib/shipping/correiosContrato';
+import { businessDaysUntil } from '@/lib/shipping/deliveryDate';
+import { freeShippingSuspended } from '@/lib/shipping/shippingLedger';
+import { cachedCarrierQuote } from '@/lib/shipping/shippingQuoteCache';
+import type { PackageDimensions, ShippingOption } from '@/lib/shipping/types';
+import { getUberToken, uberQuote, buildUberAddress, uberDirectConfigured } from '@/lib/shipping/uberDirect';
 import type { StoreSettings } from '@/lib/storeSettings';
-import { getUberToken, uberQuote, buildUberAddress, uberDirectConfigured } from '@/lib/uberDirect';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-
-export interface ShippingOption {
-  carrier: string;
-  label: string;
-  priceCents: number;
-  estimatedDays: number;
-  /** Só o transporte (Correios/Jadlog), sem os dias para postar. */
-  transitDays?: number;
-  /** Retirada e entrega local: quando fica pronto ou chega, no horário da loja. */
-  whenLabel?: string;
-  available: boolean;
-  tag?: 'local' | 'economico' | 'rapido';
-  error?: string;
-  /** Uber Direct: quoteId retornado pela API para garantir o preço cotado no despacho */
-  quoteId?: string;
-  /**
-   * Custo real do envio, SEMPRE preenchido no retorno de computeShippingOptions()
-   *, mesmo quando priceCents é zerado por frete grátis. É o valor que a loja
-   * de fato paga (ou vai pagar) pra transportadora. Opcional aqui porque é
-   * preenchido de forma centralizada, não em cada função de cotação individual.
-   * Nunca deve ser exposto ao cliente; usado internamente para registrar o
-   * "caixa de frete" e travar despachos sem saldo. Ver src/lib/shippingLedger.ts.
-   */
-  realPriceCents?: number;
-}
-
-export interface PackageDimensions {
-  weightKg: number;
-  heightCm: number;
-  widthCm: number;
-  lengthCm: number;
-}
 
 interface ShippingQuoteResult {
   options: ShippingOption[];
@@ -356,7 +327,7 @@ async function quoteJadlog(
   return results;
 }
 
-// ── Cotações das transportadoras pelo cache (src/lib/shippingQuoteCache.ts) ──
+// ── Cotações das transportadoras pelo cache (src/lib/shipping/shippingQuoteCache.ts) ──
 // Só o preço e o prazo crus da transportadora. Frete grátis, cupom, caixa de
 // frete, prazo de postagem e Uber são aplicados depois, a cada cotação.
 
@@ -466,7 +437,7 @@ export async function computeShippingOptions(
   totalWeightKg: number,
   // Saldo atual do "caixa de frete" (collectedCents - spentCents já gasto de
   // verdade nas transportadoras). Opcional, quando omitido, o frete grátis
-  // funciona sem teto (comportamento antigo). Ver src/lib/shippingLedger.ts.
+  // funciona sem teto (comportamento antigo). Ver src/lib/shipping/shippingLedger.ts.
   ledgerBalanceCents?: number,
   // Valor que conta para o frete grátis: produtos menos o cupom (regra da
   // loja). Separado de productValueCents, que é o valor declarado no seguro

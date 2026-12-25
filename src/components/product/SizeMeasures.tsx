@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 
-import type { PackageLine, PackagePiece } from '@/lib/packageContents';
+import type { PackageLine, PackagePiece } from '@/lib/shipping/packageContents';
 import { foldText } from '@/lib/text';
 
 const fmt = (n?: number) => (n === undefined ? '' : String(n).replace('.', ','));

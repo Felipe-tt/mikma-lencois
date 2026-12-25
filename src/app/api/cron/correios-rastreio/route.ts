@@ -2,14 +2,14 @@ import { FieldPath } from 'firebase-admin/firestore';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { deliveredAt, postedAt, trackObjects } from '@/lib/correiosRastro';
-import type { ReversaInfo } from '@/lib/correiosReversa';
 import { cronUnauthorized } from '@/lib/cronAuth';
 import { adminDb } from '@/lib/firebase/admin';
 import { advanceOrderStatus, StatusError } from '@/lib/orders/advanceStatus';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
+import { deliveredAt, postedAt, trackObjects } from '@/lib/shipping/correiosRastro';
+import type { ReversaInfo } from '@/lib/shipping/correiosReversa';
 import type { Order, ReturnRequest } from '@/types';
 
 /**

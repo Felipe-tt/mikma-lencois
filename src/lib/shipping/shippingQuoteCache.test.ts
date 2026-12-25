@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+import { chooseShipping, type VerifiedCart } from '@/lib/orders/placeOrder';
+import type { StoreSettings } from '@/lib/storeSettings';
+
 import { resetCorreiosToken } from './correiosContrato';
-import { chooseShipping, type VerifiedCart } from './orders/placeOrder';
 import { computeShippingOptions } from './shippingPricing';
 import {
   resetShippingQuoteCache,
@@ -9,7 +11,6 @@ import {
   cachedCarrierQuote,
   shippingQuoteKey,
 } from './shippingQuoteCache';
-import type { StoreSettings } from './storeSettings';
 
 /**
  * Cache das cotações das transportadoras, com Redis falso e fetch falso.
@@ -40,12 +41,12 @@ const fake = vi.hoisted(() => {
   return { store, state, client };
 });
 
-vi.mock('@/lib/redis', async orig => ({ ...(await orig<typeof import('./redis')>()), redis: fake.client }));
+vi.mock('@/lib/redis', async orig => ({ ...(await orig<typeof import('@/lib/redis')>()), redis: fake.client }));
 vi.mock('@/lib/firebase/admin', () => ({
   adminDb: { collection: () => ({ doc: () => ({ get: async () => ({ exists: false }), set: async () => {} }) }) },
 }));
 const uber = vi.hoisted(() => ({ quotes: 0 }));
-vi.mock('@/lib/uberDirect', () => ({
+vi.mock('@/lib/shipping/uberDirect', () => ({
   uberDirectConfigured: () => true,
   getUberToken: async () => 'uber-token',
   buildUberAddress: () => '{}',
@@ -54,7 +55,7 @@ vi.mock('@/lib/uberDirect', () => ({
     return { feeCents: 1500 + uber.quotes, quoteId: `q${uber.quotes}` };
   },
 }));
-vi.mock('@/lib/shippingLedger', async orig => ({
+vi.mock('@/lib/shipping/shippingLedger', async orig => ({
   ...(await orig<typeof import('./shippingLedger')>()),
   getShippingLedgerBalanceCents: async () => 100_000,
 }));

@@ -10,7 +10,7 @@ import { tooManyRequests } from '@/lib/security';
 /**
  * GET /api/orders/[orderId]/uber-proof
  *
- * Foto da entrega Uber guardada no Storage (lib/uberProof.ts), para quem
+ * Foto da entrega Uber guardada no Storage (lib/shipping/uberProof.ts), para quem
  * comprou. A pasta é privada (storage.rules: só a equipe lê direto); aqui o
  * servidor confere que o pedido é de quem pede. A assinatura fica só com a
  * equipe, que abre pelo painel.

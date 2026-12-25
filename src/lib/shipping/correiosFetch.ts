@@ -7,6 +7,7 @@
  * X-Serverless-Authorization; o Authorization continua sendo o dos Correios.
  * Sem a variável (testes, desenvolvimento), chama os Correios direto.
  */
+import 'server-only';
 
 let idToken: { value: string; expiresAt: number; audience: string } | null = null;
 

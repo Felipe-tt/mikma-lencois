@@ -9,8 +9,15 @@
  * remetente é o cliente (nome, CPF, e-mail e endereço) e o destinatário é
  * a loja. A resposta traz `codigoObjeto` e `emailLogisticaReversaEnviado`.
  */
-import { cut, declaracaoItens, digits, endereco, phoneFields, type Remetente } from '@/lib/correiosPrepostagem';
-import { packageFor } from '@/lib/shippingPricing';
+import {
+  cut,
+  declaracaoItens,
+  digits,
+  endereco,
+  phoneFields,
+  type Remetente,
+} from '@/lib/shipping/correiosPrepostagem';
+import { packageFor } from '@/lib/shipping/shippingPricing';
 import type { Address, Order, ReturnRequest } from '@/types';
 
 export const SERVICO_REVERSO = '03301'; // PAC reverso

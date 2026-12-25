@@ -1,6 +1,6 @@
 /**
- * src/lib/uberRefundReasons.ts
- * Lista separada de lib/uberDirect.ts para o formulário do painel usar sem
+ * src/lib/shipping/uberRefundReasons.ts
+ * Lista separada de lib/shipping/uberDirect.ts para o formulário do painel usar sem
  * levar o cliente da API (e as credenciais) para o navegador.
  */
 

@@ -8,7 +8,7 @@ vi.mock('@/lib/firebase/admin', async () => (await import('@/test/fakeFirestore'
 vi.mock('@/lib/rateLimit', () => ({ rateLimit: vi.fn(async () => true), rateLimitRetryAfter: () => 60_000 }));
 const recomputeShippingLedger = vi.fn(async () => ({ balanceCents: 0 }));
 const readShippingLedger = vi.fn(async () => ({ balanceCents: 0 }));
-vi.mock('@/lib/shippingLedger', () => ({ recomputeShippingLedger, readShippingLedger }));
+vi.mock('@/lib/shipping/shippingLedger', () => ({ recomputeShippingLedger, readShippingLedger }));
 const { GET, POST } = await import('./route');
 
 const call = (method: 'GET' | 'POST', token: string | null) =>

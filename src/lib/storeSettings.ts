@@ -148,7 +148,7 @@ export interface StoreSettings {
   uberOverspendMarginCents: number; // ex: 500 = R$5,00 fixo
   uberOverspendMarginPct: number; // ex: 20 = 20% do frete cobrado
   // Exigências na entrega Uber (doc: dropoff_verification e
-  // undeliverable_action). Ver uberDropoffRules em lib/uberDirect.ts.
+  // undeliverable_action). Ver uberDropoffRules em lib/shipping/uberDirect.ts.
   uberPinEnabled: boolean; // código de 4 números que o cliente fala ao entregador
   uberPinMinCents: number; // a partir de quanto em itens o código vale
   uberPictureRequired: boolean; // foto do pacote entregue

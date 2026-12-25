@@ -1,11 +1,13 @@
 /**
- * src/lib/uberDeliverySync.ts
+ * src/lib/shipping/uberDeliverySync.ts
  * Aplica no pedido o que a Uber Direct informa sobre a corrida: status,
  * entregador, posição, ETAs e a rota do mapa. Usado pelo webhook e pela
  * sincronização ativa (GET da corrida), que a página do pedido chama
  * enquanto a entrega está em andamento. Assim o mapa e o entregador
  * aparecem no site mesmo quando um webhook se perde ou atrasa.
  */
+
+import 'server-only';
 
 import { FieldValue } from 'firebase-admin/firestore';
 
@@ -16,13 +18,13 @@ import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { notifyInApp } from '@/lib/push/notifyInApp';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
-import { fetchRoute, type RoutePoint } from '@/lib/routing';
 import { getSettings } from '@/lib/settings';
-import { recordShippingSpent } from '@/lib/shippingLedger';
-import { geocodeCep } from '@/lib/shippingPricing';
-import { uberGetDelivery, uberPincode, uberReturnId } from '@/lib/uberDirect';
-import { saveUberProof } from '@/lib/uberProof';
-import { limparCorridaUber } from '@/lib/uberRideReset';
+import { fetchRoute, type RoutePoint } from '@/lib/shipping/routing';
+import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
+import { geocodeCep } from '@/lib/shipping/shippingPricing';
+import { uberGetDelivery, uberPincode, uberReturnId } from '@/lib/shipping/uberDirect';
+import { saveUberProof } from '@/lib/shipping/uberProof';
+import { limparCorridaUber } from '@/lib/shipping/uberRideReset';
 import type { Order } from '@/types';
 
 type DocRef = FirebaseFirestore.DocumentReference;
@@ -255,7 +257,7 @@ export async function applyUberStatus(
     if (extra.dropoffEta) update['delivery.dropoffEta'] = extra.dropoffEta;
     if (uberStatus === 'delivered') {
       update['delivery.deliveredAt'] = FieldValue.serverTimestamp();
-      // Foto e assinatura da entrega vão para o nosso Storage (lib/uberProof.ts).
+      // Foto e assinatura da entrega vão para o nosso Storage (lib/shipping/uberProof.ts).
       update['delivery.proofPending'] = true;
     }
     // Preenche o entregador se vier junto (nem sempre vem).

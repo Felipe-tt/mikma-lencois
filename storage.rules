@@ -56,7 +56,7 @@ service firebase.storage {
       allow read: if isStaff();
     }
 
-    // Foto e assinatura da entrega Uber, copiadas pelo servidor (lib/uberProof.ts).
+    // Foto e assinatura da entrega Uber, copiadas pelo servidor (lib/shipping/uberProof.ts).
     match /entregas-uber/{orderId}/{file} {
       allow read: if isStaff();
     }

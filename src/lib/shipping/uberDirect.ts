@@ -1,5 +1,5 @@
 /**
- * src/lib/uberDirect.ts
+ * src/lib/shipping/uberDirect.ts
  * Cliente Uber Direct baseado no OpenAPI oficial (openapi.json).
  *
  * CREDENCIAIS (configurar como GitHub Secrets, nunca no Firestore, que tem
@@ -15,8 +15,10 @@
  * fixa, pra poder trocar sem novo deploy.
  */
 
+import 'server-only';
+
 import { adminDb } from '@/lib/firebase/admin';
-import type { UberRefundReason } from '@/lib/uberRefundReasons';
+import type { UberRefundReason } from '@/lib/shipping/uberRefundReasons';
 
 // Auth URL conforme securitySchemes.direct_auth.flows.clientCredentials.tokenUrl
 // do OpenAPI, a Uber usa o MESMO endpoint de auth para teste e produção;
@@ -649,7 +651,7 @@ export function uberReturnId(
 
 // ── Pedido de reembolso ───────────────────────────────────────────────────────
 
-export { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/uberRefundReasons';
+export { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/shipping/uberRefundReasons';
 
 /**
  * POST /direct/{customer_id}/submit_refund

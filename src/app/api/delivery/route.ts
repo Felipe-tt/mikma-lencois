@@ -21,12 +21,10 @@ import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { withPii } from '@/lib/piiCrypto';
-import { productWeights } from '@/lib/productWeights';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, requireStaff, tooManyRequests, validateBody } from '@/lib/security';
-import { recordShippingSpent } from '@/lib/shippingLedger';
-import { staffName } from '@/lib/staffName';
-import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
+import { productWeights } from '@/lib/shipping/productWeights';
+import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import {
   uberCreateDelivery,
   uberCancelDelivery,
@@ -39,8 +37,10 @@ import {
   uberErrorMessage,
   uberDropoffRules,
   uberItemSize,
-} from '@/lib/uberDirect';
-import { limparCorridaUber } from '@/lib/uberRideReset';
+} from '@/lib/shipping/uberDirect';
+import { limparCorridaUber } from '@/lib/shipping/uberRideReset';
+import { staffName } from '@/lib/staffName';
+import { STORE_DEFAULTS, type StoreSettings } from '@/lib/storeSettings';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Order } from '@/types';
 

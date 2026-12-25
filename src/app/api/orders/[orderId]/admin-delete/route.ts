@@ -12,9 +12,9 @@ import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { custosTrocaRef } from '@/lib/returns/custosTroca';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { requireAdmin, getClientIp, tooManyRequests } from '@/lib/security';
-import { recomputeShippingLedger } from '@/lib/shippingLedger';
+import { recomputeShippingLedger } from '@/lib/shipping/shippingLedger';
+import { uberCancelDelivery } from '@/lib/shipping/uberDirect';
 import { orderCode } from '@/lib/stockHistory';
-import { uberCancelDelivery } from '@/lib/uberDirect';
 
 const PAID_ACTIVE = new Set(['paid', 'preparing', 'shipped']);
 

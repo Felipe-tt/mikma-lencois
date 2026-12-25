@@ -2,8 +2,8 @@
 
 import { useId, useState } from 'react';
 
-import { uberSpentCents } from '@/lib/uberCost';
-import { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/uberRefundReasons';
+import { uberSpentCents } from '@/lib/shipping/uberCost';
+import { UBER_REFUND_REASONS, type UberRefundReason } from '@/lib/shipping/uberRefundReasons';
 import { parseBrlToCents } from '@/lib/utils/format';
 import type { Order } from '@/types';
 

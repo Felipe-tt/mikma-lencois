@@ -42,9 +42,7 @@ import {
 } from '@/components/ui/Icon';
 import { SwapText } from '@/components/ui/SwapText';
 import { Thumb } from '@/components/ui/Thumb';
-import { toAddress, streetLine } from '@/lib/address';
 import { callApi } from '@/lib/callApi';
-import { carrierNameVendor, trackingUrl, isCorreios, isManualDispatch, isValidTrackingCodeFor } from '@/lib/carriers';
 import { db } from '@/lib/firebase/db';
 import { useStoreSettings } from '@/lib/hooks/useStoreSettings';
 import { useUberSync } from '@/lib/hooks/useUberSync';
@@ -61,6 +59,14 @@ import { juntarTimeline } from '@/lib/orders/timelineInterna';
 import { fetchCustomerPii } from '@/lib/pii.client';
 import { plural } from '@/lib/plural';
 import { SIZE_LABEL } from '@/lib/productOptions';
+import { toAddress, streetLine } from '@/lib/shipping/address';
+import {
+  carrierNameVendor,
+  trackingUrl,
+  isCorreios,
+  isManualDispatch,
+  isValidTrackingCodeFor,
+} from '@/lib/shipping/carriers';
 import { formatCurrency, formatQuando as quando } from '@/lib/utils/format';
 import type { Order, User } from '@/types';
 

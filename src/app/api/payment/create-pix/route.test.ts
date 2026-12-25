@@ -18,14 +18,14 @@ vi.mock('@/lib/settings', async () => {
     }),
   };
 });
-vi.mock('@/lib/shippingPricing', async () => ({
-  ...(await vi.importActual<object>('@/lib/shippingPricing')),
+vi.mock('@/lib/shipping/shippingPricing', async () => ({
+  ...(await vi.importActual<object>('@/lib/shipping/shippingPricing')),
   computeShippingOptions: vi.fn(async () => ({
     options: [{ carrier: 'correios_pac', label: 'PAC', priceCents: 2000, estimatedDays: 6, available: true }],
     uberSandbox: false,
   })),
 }));
-vi.mock('@/lib/shippingLedger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
+vi.mock('@/lib/shipping/shippingLedger', () => ({ getShippingLedgerBalanceCents: async () => 0 }));
 vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn(async () => {}) }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn(async () => {}) }));
 vi.mock('@/lib/orders/gatewayFeeWatch', () => ({ watchPixFee: vi.fn(async () => {}) }));

@@ -10,8 +10,8 @@ vi.mock('@/lib/settings', () => ({
 
 const createPrePostagem = vi.fn();
 const cancelPrePostagem = vi.fn(async (..._a: unknown[]) => {});
-vi.mock('@/lib/correiosPrepostagem', async orig => ({
-  ...(await orig<typeof import('@/lib/correiosPrepostagem')>()),
+vi.mock('@/lib/shipping/correiosPrepostagem', async orig => ({
+  ...(await orig<typeof import('@/lib/shipping/correiosPrepostagem')>()),
   createPrePostagem: (...a: unknown[]) => createPrePostagem(...a),
   cancelPrePostagem: (...a: unknown[]) => cancelPrePostagem(...a),
   buildPrePostagem: () => ({}),

@@ -3,8 +3,13 @@
  * grava no pedido. Usado pelo botão do pedido e pelo lote da lista de
  * pedidos. Só servidor (Admin SDK).
  */
+import 'server-only';
+
 import { FieldValue } from 'firebase-admin/firestore';
 
+import { adminDb } from '@/lib/firebase/admin';
+import { shippingBlockReason } from '@/lib/orders/shippingBlock';
+import { getSettings } from '@/lib/settings';
 import {
   buildPrePostagem,
   cancelPrePostagem,
@@ -13,11 +18,8 @@ import {
   prePostagemProblems,
   remetenteFrom,
   type PrePostagemInfo,
-} from '@/lib/correiosPrepostagem';
-import { adminDb } from '@/lib/firebase/admin';
-import { shippingBlockReason } from '@/lib/orders/shippingBlock';
-import { getSettings } from '@/lib/settings';
-import { unitWeightKg } from '@/lib/shippingPricing';
+} from '@/lib/shipping/correiosPrepostagem';
+import { unitWeightKg } from '@/lib/shipping/shippingPricing';
 import type { Order } from '@/types';
 
 type OrderWithLabel = Order & {

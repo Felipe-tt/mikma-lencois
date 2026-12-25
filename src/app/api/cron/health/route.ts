@@ -2,13 +2,13 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { checkPasswordServerSide } from '@/lib/auth/passwordCheck';
-import { checkCorreiosContrato } from '@/lib/correiosContrato';
-import { remetenteFrom, remetenteProblems } from '@/lib/correiosPrepostagem';
 import { cronUnauthorized } from '@/lib/cronAuth';
 import { adminDb, getAdminAppCheck } from '@/lib/firebase/admin';
 import { envPrivateKey, signRsaSha256Hex } from '@/lib/firebase/signer';
-import { packageFor } from '@/lib/shippingPricing';
-import { shippingQuoteCacheStats } from '@/lib/shippingQuoteCache';
+import { checkCorreiosContrato } from '@/lib/shipping/correiosContrato';
+import { remetenteFrom, remetenteProblems } from '@/lib/shipping/correiosPrepostagem';
+import { packageFor } from '@/lib/shipping/shippingPricing';
+import { shippingQuoteCacheStats } from '@/lib/shipping/shippingQuoteCache';
 import { withStoreDefaults } from '@/lib/storeSettings';
 
 /**
@@ -44,7 +44,7 @@ import { withStoreDefaults } from '@/lib/storeSettings';
  * não é motivo para voltar o deploy (o Melhor Envio cobre o frete).
  *
  * `freteCache`: contadores do cache das cotações das transportadoras nesta
- * instância (lib/shippingQuoteCache.ts): acertos na memória e no Redis,
+ * instância (lib/shipping/shippingQuoteCache.ts): acertos na memória e no Redis,
  * cotações feitas na transportadora e falhas do Redis. Só números.
  */
 const REQUIRED_ENV = ['ABACATEPAY_API_KEY', 'ABACATEPAY_WEBHOOK_SECRET', 'CRON_SECRET', 'STAFF_SESSION_SECRET'];

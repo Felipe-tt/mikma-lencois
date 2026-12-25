@@ -7,12 +7,12 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/providers/AuthContext';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
 import { Thumb } from '@/components/ui/Thumb';
-import { toAddress, streetLine, cityLine } from '@/lib/address';
 import { setReturnTo } from '@/lib/auth/returnTo';
 import { callApi } from '@/lib/callApi';
 import { auth } from '@/lib/firebase/client';
 import { db } from '@/lib/firebase/db';
 import { useWishlist } from '@/lib/hooks/useWishlist';
+import { toAddress, streetLine, cityLine } from '@/lib/shipping/address';
 import { formatCurrency, formatTsDateTime } from '@/lib/utils/format';
 import type { Address, Order, OrderStatus } from '@/types';
 

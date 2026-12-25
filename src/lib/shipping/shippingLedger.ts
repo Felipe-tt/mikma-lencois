@@ -12,13 +12,15 @@
  * grátis automaticamente (silenciosamente, sem o cliente perceber) quando o
  * prejuízo acumulado passa do teto configurado em settings.freeShippingMaxLossCents.
  */
+import 'server-only';
+
 import { FieldValue, type DocumentReference, type DocumentSnapshot } from 'firebase-admin/firestore';
 
-import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
 import { adminDb } from '@/lib/firebase/admin';
 import { CUSTOS_COLLECTION, CUSTOS_DOC, comCustosInternos, type CustosInternos } from '@/lib/orders/custosInternos';
 import { coletaComCustos, custosTrocaRef, type CustosTroca } from '@/lib/returns/custosTroca';
-import { uberSpentCents, type UberCostFields } from '@/lib/uberCost';
+import { isManualDispatch, type CarrierKey } from '@/lib/shipping/carriers';
+import { uberSpentCents, type UberCostFields } from '@/lib/shipping/uberCost';
 
 export { uberSpentCents };
 

@@ -5,13 +5,13 @@ import { NextResponse } from 'next/server';
 import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { withPii } from '@/lib/piiCrypto';
-import { productWeights } from '@/lib/productWeights';
 import { avisarCliente } from '@/lib/returns/avisarCliente';
 import { coletaComCustos, custosDaColeta, custosTrocaRef, type CustosTroca } from '@/lib/returns/custosTroca';
 import type { ColetaUber } from '@/lib/returns/returnSteps';
 import { requireStaff, limitPerMinute } from '@/lib/security';
 import { getSettings } from '@/lib/settings';
-import { recordShippingSpent } from '@/lib/shippingLedger';
+import { productWeights } from '@/lib/shipping/productWeights';
+import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import {
   buildUberAddress,
   formatPhone,
@@ -22,7 +22,7 @@ import {
   uberCreateRejectedStatus,
   uberErrorMessage,
   uberItemSize,
-} from '@/lib/uberDirect';
+} from '@/lib/shipping/uberDirect';
 import type { Order, ReturnRequest } from '@/types';
 
 /**

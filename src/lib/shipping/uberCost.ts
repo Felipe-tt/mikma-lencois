@@ -1,7 +1,7 @@
 /**
- * src/lib/uberCost.ts
+ * src/lib/shipping/uberCost.ts
  * Conta do custo da Uber num pedido, sem acesso ao banco: usada pelo caixa
- * de frete (lib/shippingLedger.ts) e pelo cartão de custo do painel.
+ * de frete (lib/shipping/shippingLedger.ts) e pelo cartão de custo do painel.
  */
 
 export interface UberCostFields {
@@ -16,7 +16,7 @@ const cents = (v: unknown): number | undefined =>
 
 /**
  * Quanto a Uber cobrou no pedido: o valor final de cada corrida quando já
- * conferido (lib/uberDeliverySync.ts, reconcileUberFees), senão o cotado.
+ * conferido (lib/shipping/uberDeliverySync.ts, reconcileUberFees), senão o cotado.
  * Outras transportadoras não têm esses campos e ficam com o cotado.
  * Pacote devolvido e entregue de novo: soma a ida que voltou, a volta e a
  * nova corrida. Sem novo despacho, o cotado gravado ainda é o da ida.

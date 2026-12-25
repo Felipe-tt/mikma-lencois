@@ -1,5 +1,5 @@
 /**
- * src/lib/uberProof.ts
+ * src/lib/shipping/uberProof.ts
  * Comprovante da entrega Uber (foto da entrega e assinatura de quem recebeu).
  * A Uber só guarda as imagens por 30 dias (7 no painel dela); aqui elas são
  * copiadas para o nosso Storage, privadas para a equipe, e o caminho fica no
@@ -7,11 +7,13 @@
  * que chega meses depois.
  */
 
+import 'server-only';
+
 import { FieldValue } from 'firebase-admin/firestore';
 
 import { adminDb, adminStorage } from '@/lib/firebase/admin';
+import { uberGetDelivery, type UberDropoffVerification } from '@/lib/shipping/uberDirect';
 import { privateFileMetadata } from '@/lib/storageFiles';
-import { uberGetDelivery, type UberDropoffVerification } from '@/lib/uberDirect';
 
 type DocRef = FirebaseFirestore.DocumentReference;
 

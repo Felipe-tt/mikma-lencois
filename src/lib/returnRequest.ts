@@ -5,7 +5,7 @@
  *    peças sem lavar e sem usar;
  *  - defeito: até 90 dias (CDC art. 26).
  */
-import { isBusinessDay } from '@/lib/deliveryDate';
+import { isBusinessDay } from '@/lib/shipping/deliveryDate';
 import type { Order } from '@/types';
 
 const DIAS_TROCA = 7;

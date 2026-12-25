@@ -3,11 +3,16 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { isManualDispatch, isValidTrackingCodeFor, normalizeTrackingCode, type CarrierKey } from '@/lib/carriers';
 import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb } from '@/lib/firebase/admin';
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { validateBody, requireStaff, limitPerMinute } from '@/lib/security';
+import {
+  isManualDispatch,
+  isValidTrackingCodeFor,
+  normalizeTrackingCode,
+  type CarrierKey,
+} from '@/lib/shipping/carriers';
 
 const bodySchema = z.object({
   trackingCode: z.string().trim().min(1).max(60),

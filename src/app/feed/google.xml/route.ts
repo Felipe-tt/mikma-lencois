@@ -7,8 +7,14 @@ import { feedDescription, feedTitle } from '@/lib/feedText';
 import { publicCardFees } from '@/lib/gatewayFees';
 import { escapeXml } from '@/lib/html';
 import { listedPriceCents } from '@/lib/orderPricing';
-import { linesForProduct, packageContents, packageLineText, parseTable, type PackageLine } from '@/lib/packageContents';
 import { getSettings, getPauseNoticeNow } from '@/lib/settings';
+import {
+  linesForProduct,
+  packageContents,
+  packageLineText,
+  parseTable,
+  type PackageLine,
+} from '@/lib/shipping/packageContents';
 import { foldText } from '@/lib/text';
 
 // Merchant Center aceita até 150 caracteres no título e 5000 na descrição.

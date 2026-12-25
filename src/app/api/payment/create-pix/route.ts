@@ -6,7 +6,6 @@ import { NextResponse } from 'next/server';
 
 import { sanitizePixDescription } from '@/lib/abacatepay';
 import { ABACATEPAY_BASE, createPixWithRetry, parseAbacateData } from '@/lib/abacatepayApi';
-import { carrierName } from '@/lib/carriers';
 import { sendEmail, emailEnabled } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPixPending } from '@/lib/email/orderStatusEmails';
@@ -34,6 +33,7 @@ import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { validateBody, getClientIp } from '@/lib/security';
 import { providerErrorBody } from '@/lib/sentryPrivacy';
+import { carrierName } from '@/lib/shipping/carriers';
 
 import { createPixSchema } from './schema';
 

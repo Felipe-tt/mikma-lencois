@@ -1,12 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { normalizeTrackingCode, isCorreiosTrackingCode, carrierName, trackingUrl } from '@/lib/carriers';
-import { expectedDelivery, timelineEvents, trackObjects } from '@/lib/correiosRastro';
 import { invalidDocId, isDocId } from '@/lib/docId';
 import { adminDb, adminAuth } from '@/lib/firebase/admin';
 import { rateLimit, rateLimitRetryAfter } from '@/lib/rateLimit';
 import { getClientIp, tooManyRequests, extractBearer } from '@/lib/security';
+import { normalizeTrackingCode, isCorreiosTrackingCode, carrierName, trackingUrl } from '@/lib/shipping/carriers';
+import { expectedDelivery, timelineEvents, trackObjects } from '@/lib/shipping/correiosRastro';
 import { effectiveRole } from '@/lib/staffMfa';
 
 export interface TrackingEvent {

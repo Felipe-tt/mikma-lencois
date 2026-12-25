@@ -3,8 +3,6 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { archiveOrderProduct } from '@/lib/abacatepayApi';
-import { isManualDispatch, type CarrierKey } from '@/lib/carriers';
-import { cancelPrePostagem } from '@/lib/correiosPrepostagem';
 import { invalidDocId, isDocId } from '@/lib/docId';
 import { notifyOrderCancelled } from '@/lib/email/cancelledEmail';
 import { adminDb } from '@/lib/firebase/admin';
@@ -15,9 +13,11 @@ import { orderStockLines } from '@/lib/orderStockLines';
 import { liberarPecasDoPedido } from '@/lib/pecas.server';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
 import { requireStaff, validateBody, limitPerMinute } from '@/lib/security';
-import { recordShippingCollected } from '@/lib/shippingLedger';
+import { isManualDispatch, type CarrierKey } from '@/lib/shipping/carriers';
+import { cancelPrePostagem } from '@/lib/shipping/correiosPrepostagem';
+import { recordShippingCollected } from '@/lib/shipping/shippingLedger';
+import { uberCancelDelivery } from '@/lib/shipping/uberDirect';
 import { orderStockLog } from '@/lib/stockHistory';
-import { uberCancelDelivery } from '@/lib/uberDirect';
 
 import { adminCancelSchema } from './schema';
 

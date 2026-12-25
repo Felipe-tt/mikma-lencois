@@ -22,8 +22,8 @@ import { expandStockLines } from '@/lib/orderStockLines';
 import { revalidarEstoque } from '@/lib/revalidarEstoque';
 import { isValidCart } from '@/lib/security';
 import type { getSettings } from '@/lib/settings';
-import { getShippingLedgerBalanceCents } from '@/lib/shippingLedger';
-import { computeShippingOptions, unitWeightKg } from '@/lib/shippingPricing';
+import { getShippingLedgerBalanceCents } from '@/lib/shipping/shippingLedger';
+import { computeShippingOptions, unitWeightKg } from '@/lib/shipping/shippingPricing';
 import type { Coupon, ProductVariant } from '@/types';
 
 /*

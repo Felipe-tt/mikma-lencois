@@ -1,6 +1,5 @@
 import { FieldValue } from 'firebase-admin/firestore';
 
-import { isManualDispatch } from '@/lib/carriers';
 import { sendEmail } from '@/lib/email';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
 import { buildPreparing, buildShipped, buildDelivered } from '@/lib/email/orderStatusEmails';
@@ -11,7 +10,8 @@ import { comCustosInternos, custosRef, type CustosInternos } from '@/lib/orders/
 import { timelineNoPedido } from '@/lib/orders/gravarTimeline';
 import { shippingBlockReason } from '@/lib/orders/shippingBlock';
 import { getSettings } from '@/lib/settings';
-import { recordShippingSpent } from '@/lib/shippingLedger';
+import { isManualDispatch } from '@/lib/shipping/carriers';
+import { recordShippingSpent } from '@/lib/shipping/shippingLedger';
 import type { Order, OrderStatus, User } from '@/types';
 
 /**

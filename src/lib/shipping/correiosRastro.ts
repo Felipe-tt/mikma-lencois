@@ -7,8 +7,8 @@
  * "FC 82 Etiqueta emitida", que NÃO é postagem. Por isso "postado" só conta
  * com evento de manuseio físico.
  */
-import { correiosBearer, dropCorreiosToken } from '@/lib/correiosContrato';
-import { correiosFetch } from '@/lib/correiosFetch';
+import { correiosBearer, dropCorreiosToken } from '@/lib/shipping/correiosContrato';
+import { correiosFetch } from '@/lib/shipping/correiosFetch';
 
 const API = 'https://api.correios.com.br/srorastro/v1/objetos';
 

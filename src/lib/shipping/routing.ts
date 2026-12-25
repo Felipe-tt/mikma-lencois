@@ -10,6 +10,7 @@
 // Sem ORS_API_KEY (ou com o ORS fora do ar), usa o OSRM público da FOSSGIS
 // (routing.openstreetmap.de), também gratuito e sem chave. Se os dois
 // falharem, retorna null e quem chamou cai pra linha reta.
+import 'server-only';
 
 export interface RoutePoint {
   lat: number;

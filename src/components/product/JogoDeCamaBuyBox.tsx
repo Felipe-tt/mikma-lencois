@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { fronhaDisplayName, getFronhaCount, swapPairsPerUnit } from '@/lib/fronhaSwap';
 import type { PublicCardFees } from '@/lib/gatewayFees';
-import type { PackageLine } from '@/lib/packageContents';
+import type { PackageLine } from '@/lib/shipping/packageContents';
 import type { Product, InventoryItem } from '@/types';
 
 import { BuyBox } from './BuyBox';

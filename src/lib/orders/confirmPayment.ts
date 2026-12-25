@@ -16,7 +16,7 @@ import { orderStockLines } from '@/lib/orderStockLines';
 import { notifySeller } from '@/lib/push/notifySeller';
 import { summarizeOrderItems } from '@/lib/push/summarizeOrderItems';
 import { revalidarEstoqueDoPedido } from '@/lib/revalidarEstoque';
-import { recordShippingCollected } from '@/lib/shippingLedger';
+import { recordShippingCollected } from '@/lib/shipping/shippingLedger';
 import { orderStockLog } from '@/lib/stockHistory';
 import { formatCurrency } from '@/lib/utils/format';
 

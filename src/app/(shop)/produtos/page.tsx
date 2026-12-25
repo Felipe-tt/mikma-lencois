@@ -6,11 +6,11 @@ import { ProductCard } from '@/components/product/ProductCard';
 import { SortSelect } from '@/components/product/SortSelect';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { getCatalog } from '@/lib/catalog';
-import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/packageContents';
 import { SIZE_LABEL } from '@/lib/productOptions';
 import { searchCatalog } from '@/lib/productSearch';
 import { catalogIndexing, shareMeta } from '@/lib/seo';
 import { getStoreSettings } from '@/lib/settings';
+import { linesForProduct, packageContents, parseTable, type PackageLine } from '@/lib/shipping/packageContents';
 import type { Product } from '@/types';
 
 interface Props {

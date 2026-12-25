@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { requireStaff, limitPerMinute } from '@/lib/security';
-import { readShippingLedger, recomputeShippingLedger } from '@/lib/shippingLedger';
+import { readShippingLedger, recomputeShippingLedger } from '@/lib/shipping/shippingLedger';
 
 // Abrir o painel lê o saldo gravado (uma leitura). Refazer a partir dos
 // pedidos fica para o POST (apagar pedido, botão Recalcular) e para a rotina

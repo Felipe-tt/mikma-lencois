@@ -98,7 +98,7 @@ function anonymizedOrderPatch(address: { city?: string; state?: string } | undef
     customerEmail: FieldValue.delete(),
     clientIp: FieldValue.delete(),
     addressKey: FieldValue.delete(),
-    // Foto e assinatura da entrega Uber (lib/uberProof.ts): os arquivos saem junto.
+    // Foto e assinatura da entrega Uber (lib/shipping/uberProof.ts): os arquivos saem junto.
     'delivery.proof': FieldValue.delete(),
     address: {
       cep: '',

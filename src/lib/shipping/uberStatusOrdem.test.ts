@@ -7,11 +7,11 @@ vi.mock('@/lib/push/notifySeller', () => ({ notifySeller: vi.fn() }));
 vi.mock('@/lib/push/notifyInApp', () => ({ notifyInApp: vi.fn() }));
 vi.mock('@/lib/email/deliveryStatusEmail', () => ({ notifyCustomerDeliveryStatus: vi.fn() }));
 vi.mock('@/lib/settings', () => ({ getSettings: vi.fn(async () => ({})) }));
-vi.mock('@/lib/shippingPricing', () => ({ geocodeCep: vi.fn() }));
-vi.mock('@/lib/routing', () => ({ fetchRoute: vi.fn() }));
-vi.mock('@/lib/uberDirect', () => ({ uberGetDelivery: vi.fn(), uberPincode: vi.fn(), uberReturnId: vi.fn() }));
-vi.mock('@/lib/uberProof', () => ({ saveUberProof: vi.fn() }));
-vi.mock('@/lib/shippingLedger', () => ({ recordShippingSpent: vi.fn(async () => {}) }));
+vi.mock('@/lib/shipping/shippingPricing', () => ({ geocodeCep: vi.fn() }));
+vi.mock('@/lib/shipping/routing', () => ({ fetchRoute: vi.fn() }));
+vi.mock('@/lib/shipping/uberDirect', () => ({ uberGetDelivery: vi.fn(), uberPincode: vi.fn(), uberReturnId: vi.fn() }));
+vi.mock('@/lib/shipping/uberProof', () => ({ saveUberProof: vi.fn() }));
+vi.mock('@/lib/shipping/shippingLedger', () => ({ recordShippingSpent: vi.fn(async () => {}) }));
 
 const { adminDb, read, resetDb, seed } = await import('@/test/fakeFirestore');
 const { applyUberStatus, regressao } = await import('./uberDeliverySync');
