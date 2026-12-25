@@ -98,7 +98,7 @@ export function PasswordStep({
               type="button"
               onClick={() => setShowPass(p => !p)}
               aria-label={showPass ? 'Ocultar senha' : 'Mostrar senha'}
-              className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-faint transition-[color,transform] duration-150 hover:text-ink active:scale-90"
+              className="absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-faint transition-[color,scale] duration-150 hover:text-ink active:scale-90"
             >
               {showPass ? (
                 <IconEye size={18} strokeWidth={1.5} strokeLinecap="butt" strokeLinejoin="miter" />

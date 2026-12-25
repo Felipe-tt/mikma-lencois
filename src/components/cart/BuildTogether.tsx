@@ -161,7 +161,7 @@ export function BuildTogether({
             <button
               type="button"
               onClick={shareLink}
-              className={`border inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] ${copied ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-mist bg-paper text-ink hover:border-ink'}`}
+              className={`border inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-[background-color,border-color,color,scale] duration-150 active:scale-[0.97] ${copied ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-mist bg-paper text-ink hover:border-ink'}`}
             >
               {copied && <IconCheck size={13} strokeWidth={3} strokeLinejoin="miter" />}
               {copied ? 'Link copiado' : 'Copiar link'}

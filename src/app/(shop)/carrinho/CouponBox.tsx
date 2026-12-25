@@ -91,7 +91,7 @@ export function CouponBox({ f }: { f: CartModel }) {
               <button
                 onClick={applyCoupon}
                 disabled={couponLoading || !couponCode.trim()}
-                className="inline-flex min-w-[84px] items-center justify-center rounded-full bg-ink px-4 py-2.5 text-[13px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
+                className="inline-flex min-w-[84px] items-center justify-center rounded-full bg-ink px-4 py-2.5 text-[13px] font-semibold text-paper transition-[background-color,scale] duration-150 hover:bg-clay active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50"
               >
                 {couponLoading ? <span className="spinner-sm" /> : 'Aplicar'}
               </button>

@@ -200,7 +200,7 @@ export function ProductCard({ product, priority = false, lowStock = false }: Pro
         onClick={handleFavoriteClick}
         aria-label={favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
         aria-pressed={favorite}
-        className={`theme-locked absolute top-2 right-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-paper/85 backdrop-blur-sm transition-[opacity,transform] duration-200 hover:scale-110 focus-visible:opacity-100 active:scale-90 ${
+        className={`theme-locked absolute top-2 right-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-paper/85 backdrop-blur-sm transition-[opacity,scale] duration-200 hover:scale-110 focus-visible:opacity-100 active:scale-90 ${
           favorite ? '' : 'group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0'
         }`}
       >

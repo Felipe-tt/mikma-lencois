@@ -141,7 +141,7 @@ export function PixPayBlock({
       <button
         type="button"
         onClick={copy}
-        className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] sm:hidden ${copied ? 'bg-emerald-600 text-white' : 'bg-ink text-paper'}`}
+        className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-[background-color,scale] duration-150 active:scale-[0.98] sm:hidden ${copied ? 'bg-emerald-600 text-white' : 'bg-ink text-paper'}`}
       >
         {copyIcon}
         {copied ? 'Código copiado' : 'Copiar código PIX'}
@@ -191,7 +191,7 @@ export function PixPayBlock({
           <button
             type="button"
             onClick={copy}
-            className={`hidden shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.97] sm:inline-flex ${
+            className={`hidden shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-[background-color,scale] duration-150 active:scale-[0.97] sm:inline-flex ${
               copied ? 'bg-emerald-600 text-white' : 'bg-ink text-paper hover:bg-clay'
             }`}
           >

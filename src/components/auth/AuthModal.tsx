@@ -268,7 +268,7 @@ export function AuthModal() {
           type="button"
           onClick={close}
           aria-label="Fechar"
-          className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full text-faint transition-[color,background-color,transform] duration-150 hover:bg-warm hover:text-ink active:scale-90"
+          className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full text-faint transition-[color,background-color,scale] duration-150 hover:bg-warm hover:text-ink active:scale-90"
         >
           <IconX size={20} strokeWidth={2} strokeLinecap="butt" strokeLinejoin="miter" />
         </button>
@@ -293,7 +293,7 @@ export function AuthModal() {
               type="button"
               onClick={handleGuest}
               disabled={guestLoading}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-mid active:scale-[0.99] disabled:opacity-60"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-semibold text-paper transition-[background-color,scale] duration-150 hover:bg-mid active:scale-[0.99] disabled:opacity-60"
             >
               {guestLoading ? (
                 <>

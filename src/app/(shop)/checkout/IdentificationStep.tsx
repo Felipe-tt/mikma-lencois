@@ -206,7 +206,7 @@ export function IdentificationStep({ f }: { f: CheckoutModel }) {
           <button
             type="button"
             onClick={() => advanceToStep2()}
-            className="mt-1 h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-mid active:scale-[0.99]"
+            className="mt-1 h-12 w-full rounded-full bg-ink text-[15px] font-semibold text-paper transition-[background-color,scale] duration-150 hover:bg-mid active:scale-[0.99]"
           >
             Continuar para endereço
           </button>

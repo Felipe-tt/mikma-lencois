@@ -378,7 +378,7 @@ export function ReturnRequestCard({
           type="button"
           onClick={send}
           disabled={sending}
-          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-semibold text-paper transition-[background-color,transform] duration-150 hover:bg-clay active:scale-[0.98] disabled:opacity-60"
+          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-semibold text-paper transition-[background-color,scale] duration-150 hover:bg-clay active:scale-[0.98] disabled:opacity-60"
         >
           <BusyLabel busy={sending} idle="Enviar pedido" busyText="Enviando…" />
         </button>
@@ -407,7 +407,7 @@ function OpenRequestButton({ until, onOpen }: { until: string; onOpen: () => voi
     <button
       type="button"
       onClick={onOpen}
-      className="border border-mist group flex w-full items-center gap-3 rounded-2xl p-4 text-left transition-[border-color,transform] duration-150 hover:border-ink active:scale-[0.99] motion-reduce:active:scale-100"
+      className="border border-mist group flex w-full items-center gap-3 rounded-2xl p-4 text-left transition-[border-color,scale] duration-150 hover:border-ink active:scale-[0.99] motion-reduce:active:scale-100"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-[14px] font-semibold text-ink">Pedir troca ou devolução</span>

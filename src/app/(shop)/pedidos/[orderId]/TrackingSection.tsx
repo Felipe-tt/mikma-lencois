@@ -45,7 +45,7 @@ export function TrackingSection({ f }: { f: CustomerOrderModel }) {
                           href={rastreioUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="border inline-flex h-11 items-center gap-1.5 rounded-full border-mist-d px-4 text-[12.5px] font-medium text-ink transition-[border-color,background-color,transform] duration-150 hover:border-ink hover:bg-warm/60 active:scale-[0.97] sm:h-9 sm:px-3.5"
+                          className="border inline-flex h-11 items-center gap-1.5 rounded-full border-mist-d px-4 text-[12.5px] font-medium text-ink transition-[border-color,background-color,scale] duration-150 hover:border-ink hover:bg-warm/60 active:scale-[0.97] sm:h-9 sm:px-3.5"
                         >
                           Rastrear
                           <span className="sr-only">(abre em outra aba)</span>
@@ -59,7 +59,7 @@ export function TrackingSection({ f }: { f: CustomerOrderModel }) {
                     <button
                       onClick={confirmReceived}
                       disabled={confirmingReceived}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-[13px] font-bold text-paper transition-[background-color,transform] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-60 sm:w-auto"
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 text-[13px] font-bold text-paper transition-[background-color,scale] duration-150 hover:bg-ink/80 active:scale-[0.98] disabled:opacity-60 sm:w-auto"
                     >
                       <BusyLabel busy={confirmingReceived} idle="Já recebi meu pedido" busyText="Confirmando…" />
                     </button>

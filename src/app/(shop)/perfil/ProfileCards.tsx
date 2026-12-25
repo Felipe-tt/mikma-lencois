@@ -148,7 +148,7 @@ export function PrivacyCard({
               <button
                 onClick={onDelete}
                 disabled={deleting}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-red-600 px-5 text-[13px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-red-700 active:scale-[0.98] disabled:opacity-60"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-red-600 px-5 text-[13px] font-semibold text-white transition-[background-color,scale] duration-150 hover:bg-red-700 active:scale-[0.98] disabled:opacity-60"
               >
                 {deleting ? (
                   <>

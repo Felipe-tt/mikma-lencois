@@ -210,7 +210,7 @@ export function SizeGuideCalculator({ products, widths }: Props) {
           )}
           <button
             type="submit"
-            className="h-12 rounded-full bg-ink text-[13px] font-semibold tracking-[0.03em] text-paper transition-[background-color,transform] duration-200 hover:bg-clay active:scale-[0.99]"
+            className="h-12 rounded-full bg-ink text-[13px] font-semibold tracking-[0.03em] text-paper transition-[background-color,scale] duration-200 hover:bg-clay active:scale-[0.99]"
           >
             Descobrir meu tamanho
           </button>
@@ -224,7 +224,7 @@ export function SizeGuideCalculator({ products, widths }: Props) {
                 type="button"
                 aria-pressed={result === b.key}
                 onClick={() => handlePickName(b.key)}
-                className={`border rounded-2xl p-4 text-center transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] ${result === b.key ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist-d text-ink hover:border-ink'}`}
+                className={`border rounded-2xl p-4 text-center transition-[background-color,border-color,color,scale] duration-150 active:scale-[0.98] ${result === b.key ? 'border-ink bg-ink text-paper' : 'bg-paper border-mist-d text-ink hover:border-ink'}`}
               >
                 <p className="text-[14px] font-semibold">{b.label}</p>
                 <p className={`mt-0.5 text-[11px] ${result === b.key ? 'text-paper/70' : 'text-faint'}`}>{b.desc}</p>
