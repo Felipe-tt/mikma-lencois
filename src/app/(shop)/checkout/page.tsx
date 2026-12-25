@@ -30,6 +30,7 @@ import { useAuthModal } from '@/components/providers/AuthModalContext';
 import { BusyLabel } from '@/components/ui/BusyLabel';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { confirmDialog } from '@/components/ui/ConfirmDialog';
+import { Field, FieldError } from '@/components/ui/Field';
 import { IconChevronDown } from '@/components/ui/Icon';
 import { PixIcon } from '@/components/ui/PixIcon';
 import { Rolling } from '@/components/ui/Rolling';
@@ -186,45 +187,11 @@ const TAG: Record<string, { label: string; cls: string }> = {
   economico: { label: 'Econômico', cls: 'bg-clay/10 text-clay' },
 };
 
-// ── Field components ─────────────────────────────────────────────────────────
-function Label({ children, optional, htmlFor }: { children: React.ReactNode; optional?: boolean; htmlFor?: string }) {
-  return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-semibold tracking-[0.03em] text-mid">
-      {children}
-      {optional && <span className="ml-1.5 font-normal text-faint">opcional</span>}
-    </label>
-  );
-}
-/**
- * Erro do campo: abre e fecha a linha em 160 ms. Antes ele sumia de estalo
- * no instante em que o campo ficava certo (ainda digitando) e tudo abaixo
- * subia de uma vez, debaixo do dedo. A mensagem fica até a linha fechar.
- */
-function Err({ msg, id }: { msg?: string; id?: string }) {
-  const [last, setLast] = useState(msg);
-  if (msg && msg !== last) setLast(msg);
-  return (
-    <div
-      aria-hidden={!msg || undefined}
-      className={`grid transition-[grid-template-rows,opacity] duration-160 ease-(--ease-standard) motion-reduce:transition-none ${msg ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
-    >
-      <div className="min-h-0 overflow-hidden">
-        <p id={msg ? id : undefined} className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-red-600">
-          <svg aria-hidden="true" width="10" height="10" viewBox="0 0 20 20" fill="currentColor">
-            <path
-              fillRule="evenodd"
-              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
-              clipRule="evenodd"
-            />
-          </svg>
-          {last}
-        </p>
-      </div>
-    </div>
-  );
-}
+// ── Campo do checkout ─────────────────────────────────────────────────────────
 function Input({
   id,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
   value,
   onChange,
   onBlur,
@@ -244,6 +211,8 @@ function Input({
   mask,
 }: {
   id?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean;
   value: string;
   onChange: (v: string) => void;
   onBlur?: () => void;
@@ -275,8 +244,8 @@ function Input({
         name={id}
         type={type}
         value={value}
-        aria-invalid={hasError || undefined}
-        aria-describedby={hasError && id ? `${id}-err` : undefined}
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
         required={required}
         disabled={disabled}
         readOnly={readOnly}
@@ -1550,20 +1519,20 @@ export default function CheckoutPage() {
                 .join(' · ')}
             >
               <div className="flex flex-col gap-4">
-                <div>
-                  <Label htmlFor="co-name">Nome completo</Label>
-                  <Input
-                    id="co-name"
-                    value={customer.name}
-                    onChange={v => setCustomer(c => ({ ...c, name: v }))}
-                    placeholder="Como consta no documento"
-                    required
-                    hasError={!!shownErrors.name}
-                    autoComplete="name"
-                    autoCapitalize="words"
-                  />
-                  <Err id="co-name-err" msg={shownErrors.name} />
-                </div>
+                <Field variant="loja" id="co-name" label="Nome completo" error={shownErrors.name}>
+                  {f => (
+                    <Input
+                      {...f}
+                      value={customer.name}
+                      onChange={v => setCustomer(c => ({ ...c, name: v }))}
+                      placeholder="Como consta no documento"
+                      required
+                      hasError={!!shownErrors.name}
+                      autoComplete="name"
+                      autoCapitalize="words"
+                    />
+                  )}
+                </Field>
                 {isGuest && (
                   <p className="-mb-1 text-[12px] text-faint">
                     Comprando sem cadastro.{' '}
@@ -1593,83 +1562,97 @@ export default function CheckoutPage() {
                   </p>
                 )}
                 {isGuest && (
-                  <div>
-                    <Label htmlFor="co-email">E-mail</Label>
-                    <Input
-                      id="co-email"
-                      value={customer.email}
-                      onChange={v => setCustomer(c => ({ ...c, email: v }))}
-                      type="email"
-                      placeholder="seu@email.com"
-                      required
-                      hasError={!!shownErrors.email}
-                      isValid={EMAIL_RE.test(customer.email.trim())}
-                      autoComplete="email"
-                      spellCheck={false}
-                    />
-                    <Err id="co-email-err" msg={shownErrors.email} />
-                    {/* Convidado com e-mail errado fica sem comprovante, sem
+                  <Field
+                    variant="loja"
+                    id="co-email"
+                    label="E-mail"
+                    error={shownErrors.email}
+                    extra={
+                      <>
+                        {/* Convidado com e-mail errado fica sem comprovante, sem
                         andamento e sem o link de acesso ao pedido. */}
-                    {!shownErrors.email && emailSuggestion && (
-                      <p className="mt-1.5 text-[12px] text-mid">
-                        Você quis dizer{' '}
-                        <button
-                          type="button"
-                          onClick={() => setCustomer(c => ({ ...c, email: emailSuggestion }))}
-                          className="font-medium text-clay underline underline-offset-2"
-                        >
-                          {emailSuggestion}
-                        </button>
-                        ?
-                      </p>
+                        {!shownErrors.email && emailSuggestion && (
+                          <p className="mt-1.5 text-[12px] text-mid">
+                            Você quis dizer{' '}
+                            <button
+                              type="button"
+                              onClick={() => setCustomer(c => ({ ...c, email: emailSuggestion }))}
+                              className="font-medium text-clay underline underline-offset-2"
+                            >
+                              {emailSuggestion}
+                            </button>
+                            ?
+                          </p>
+                        )}
+                        {!shownErrors.email && (
+                          <p className="mt-1.5 text-[11.5px] text-faint">
+                            Para o comprovante e o acompanhamento do pedido.
+                          </p>
+                        )}
+                      </>
+                    }
+                  >
+                    {f => (
+                      <Input
+                        {...f}
+                        value={customer.email}
+                        onChange={v => setCustomer(c => ({ ...c, email: v }))}
+                        type="email"
+                        placeholder="seu@email.com"
+                        required
+                        hasError={!!shownErrors.email}
+                        isValid={EMAIL_RE.test(customer.email.trim())}
+                        autoComplete="email"
+                        spellCheck={false}
+                      />
                     )}
-                    {!shownErrors.email && (
-                      <p className="mt-1.5 text-[11.5px] text-faint">
-                        Para o comprovante e o acompanhamento do pedido.
-                      </p>
-                    )}
-                  </div>
+                  </Field>
                 )}
                 <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
-                  <div>
-                    <Label htmlFor="co-cpf">CPF</Label>
-                    <Input
-                      id="co-cpf"
-                      value={customer.cpf}
-                      onChange={v => {
-                        if (!cpfLocked) setCustomer(c => ({ ...c, cpf: maskCpf(v) }));
-                      }}
-                      inputMode="numeric"
-                      placeholder="000.000.000-00"
-                      readOnly={cpfLocked}
-                      mask={maskCpf}
-                      required
-                      hasError={!!shownErrors.cpf}
-                      isValid={isValidCpf(customer.cpf)}
-                      autoComplete="off"
-                    />
-                    <Err id="co-cpf-err" msg={shownErrors.cpf} />
-                    {cpfLocked && !shownErrors.cpf && <CpfLockedHint />}
-                  </div>
-                  <div>
-                    <Label htmlFor="co-phone">Celular / WhatsApp</Label>
-                    {/* Sem maxLength nos campos com máscara: cortava o valor colado
-                        com espaços ou +55 antes da máscara (que já limita). */}
-                    <Input
-                      id="co-phone"
-                      value={customer.phone}
-                      onChange={v => setCustomer(c => ({ ...c, phone: maskPhone(phoneDigits(v)) }))}
-                      type="tel"
-                      placeholder="(47) 99999-0000"
-                      mask={phoneMask}
-                      enterKeyHint={isGuest ? 'next' : 'go'}
-                      required
-                      hasError={!!shownErrors.phone}
-                      isValid={isValidPhone(customer.phone)}
-                      autoComplete="tel-national"
-                    />
-                    <Err id="co-phone-err" msg={shownErrors.phone} />
-                  </div>
+                  <Field
+                    variant="loja"
+                    id="co-cpf"
+                    label="CPF"
+                    error={shownErrors.cpf}
+                    extra={cpfLocked && !shownErrors.cpf && <CpfLockedHint />}
+                  >
+                    {f => (
+                      <Input
+                        {...f}
+                        value={customer.cpf}
+                        onChange={v => {
+                          if (!cpfLocked) setCustomer(c => ({ ...c, cpf: maskCpf(v) }));
+                        }}
+                        inputMode="numeric"
+                        placeholder="000.000.000-00"
+                        readOnly={cpfLocked}
+                        mask={maskCpf}
+                        required
+                        hasError={!!shownErrors.cpf}
+                        isValid={isValidCpf(customer.cpf)}
+                        autoComplete="off"
+                      />
+                    )}
+                  </Field>
+                  {/* Sem maxLength nos campos com máscara: cortava o valor colado
+                      com espaços ou +55 antes da máscara (que já limita). */}
+                  <Field variant="loja" id="co-phone" label="Celular / WhatsApp" error={shownErrors.phone}>
+                    {f => (
+                      <Input
+                        {...f}
+                        value={customer.phone}
+                        onChange={v => setCustomer(c => ({ ...c, phone: maskPhone(phoneDigits(v)) }))}
+                        type="tel"
+                        placeholder="(47) 99999-0000"
+                        mask={phoneMask}
+                        enterKeyHint={isGuest ? 'next' : 'go'}
+                        required
+                        hasError={!!shownErrors.phone}
+                        isValid={isValidPhone(customer.phone)}
+                        autoComplete="tel-national"
+                      />
+                    )}
+                  </Field>
                 </div>
                 {isGuest && (
                   <div>
@@ -1695,7 +1678,7 @@ export default function CheckoutPage() {
                         .
                       </span>
                     </label>
-                    <Err id="co-terms-err" msg={shownErrors.terms} />
+                    <FieldError id="co-terms-err" msg={shownErrors.terms} />
                   </div>
                 )}
                 <button
@@ -1719,128 +1702,136 @@ export default function CheckoutPage() {
             >
               <div className="flex flex-col gap-4">
                 {/* CEP */}
-                <div>
-                  <Label htmlFor="co-cep">CEP</Label>
-                  <div className="relative">
-                    <Input
-                      id="co-cep"
-                      value={addr.cep}
-                      onChange={v => {
-                        const masked = maskCep(v);
-                        setAddr(a => ({ ...a, cep: masked }));
-                        setCepMiss('');
-                        if (onlyDigits(masked).length === 8) lookupCep(masked);
-                      }}
-                      inputMode="numeric"
-                      placeholder="00000-000"
-                      mask={maskCep}
-                      required
-                      hasError={!!shownErrors.cep}
-                      isValid={isValidCep(addr.cep)}
-                      autoComplete="postal-code"
-                    />
-                    {(cepLoading || shippingLoading) && (
-                      // spinner-dark: o claro (do botão escuro) sumia no campo branco. Fica
-                      // à esquerda do ✓ do CEP válido, sem os dois um sobre o outro.
-                      <span
-                        className="pointer-events-none absolute top-1/2 right-9 flex -translate-y-1/2"
-                        aria-hidden="true"
-                      >
-                        <span className="spinner-dark" />
-                      </span>
-                    )}
-                  </div>
-                  <Err id="co-cep-err" msg={shownErrors.cep} />
-                  {!shownErrors.cep && cepMiss && cepMiss === onlyDigits(addr.cep) && (
-                    <p role="status" className="mt-1.5 animate-fade-in text-[12px] text-mid">
-                      Não achamos esse CEP. Confira os números ou preencha o endereço abaixo.
-                    </p>
+                <Field
+                  variant="loja"
+                  id="co-cep"
+                  label="CEP"
+                  error={shownErrors.cep}
+                  extra={
+                    !shownErrors.cep &&
+                    cepMiss &&
+                    cepMiss === onlyDigits(addr.cep) && (
+                      <p role="status" className="mt-1.5 animate-fade-in text-[12px] text-mid">
+                        Não achamos esse CEP. Confira os números ou preencha o endereço abaixo.
+                      </p>
+                    )
+                  }
+                >
+                  {f => (
+                    <div className="relative">
+                      <Input
+                        {...f}
+                        value={addr.cep}
+                        onChange={v => {
+                          const masked = maskCep(v);
+                          setAddr(a => ({ ...a, cep: masked }));
+                          setCepMiss('');
+                          if (onlyDigits(masked).length === 8) lookupCep(masked);
+                        }}
+                        inputMode="numeric"
+                        placeholder="00000-000"
+                        mask={maskCep}
+                        required
+                        hasError={!!shownErrors.cep}
+                        isValid={isValidCep(addr.cep)}
+                        autoComplete="postal-code"
+                      />
+                      {(cepLoading || shippingLoading) && (
+                        // spinner-dark: o claro (do botão escuro) sumia no campo branco. Fica
+                        // à esquerda do ✓ do CEP válido, sem os dois um sobre o outro.
+                        <span
+                          className="pointer-events-none absolute top-1/2 right-9 flex -translate-y-1/2"
+                          aria-hidden="true"
+                        >
+                          <span className="spinner-dark" />
+                        </span>
+                      )}
+                    </div>
                   )}
-                </div>
+                </Field>
                 {/* Rua */}
-                <div>
-                  <Label htmlFor="co-street">Logradouro</Label>
-                  <Input
-                    id="co-street"
-                    value={addr.street}
-                    onChange={v => setAddr(a => ({ ...a, street: v }))}
-                    placeholder="Rua, Avenida, Travessa…"
-                    required
-                    hasError={!!shownErrors.street}
-                    autoComplete="address-line1"
-                    autoCapitalize="words"
-                  />
-                  <Err id="co-street-err" msg={shownErrors.street} />
-                </div>
-                {/* Número + Complemento */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label htmlFor="co-number">Número</Label>
+                <Field variant="loja" id="co-street" label="Logradouro" error={shownErrors.street}>
+                  {f => (
                     <Input
-                      id="co-number"
-                      value={addr.number}
-                      onChange={v => setAddr(a => ({ ...a, number: v }))}
-                      placeholder="123 ou S/N"
+                      {...f}
+                      value={addr.street}
+                      onChange={v => setAddr(a => ({ ...a, street: v }))}
+                      placeholder="Rua, Avenida, Travessa…"
                       required
-                      hasError={!!shownErrors.number}
-                      autoComplete="off"
-                    />
-                    <Err id="co-number-err" msg={shownErrors.number} />
-                  </div>
-                  <div>
-                    <Label optional htmlFor="co-complement">
-                      Complemento
-                    </Label>
-                    <Input
-                      id="co-complement"
-                      value={addr.complement ?? ''}
-                      onChange={v => setAddr(a => ({ ...a, complement: v }))}
-                      placeholder="Apto, bloco…"
-                      autoComplete="address-line3"
-                    />
-                  </div>
-                </div>
-                {/* Bairro */}
-                <div>
-                  <Label htmlFor="co-neighborhood">Bairro</Label>
-                  <Input
-                    id="co-neighborhood"
-                    value={addr.neighborhood}
-                    onChange={v => setAddr(a => ({ ...a, neighborhood: v }))}
-                    required
-                    hasError={!!shownErrors.neighborhood}
-                    autoComplete="address-level3"
-                    autoCapitalize="words"
-                  />
-                  <Err id="co-neighborhood-err" msg={shownErrors.neighborhood} />
-                </div>
-                {/* Cidade + UF */}
-                <div className="grid grid-cols-[1fr_96px] gap-3">
-                  <div>
-                    <Label htmlFor="co-city">Cidade</Label>
-                    <Input
-                      id="co-city"
-                      value={addr.city}
-                      onChange={v => setAddr(a => ({ ...a, city: v }))}
-                      required
-                      hasError={!!shownErrors.city}
-                      autoComplete="address-level2"
+                      hasError={!!shownErrors.street}
+                      autoComplete="address-line1"
                       autoCapitalize="words"
                     />
-                    <Err id="co-city-err" msg={shownErrors.city} />
-                  </div>
-                  <div>
-                    <Label htmlFor="co-state">UF</Label>
-                    <Select
-                      triggerId="co-state"
-                      name="state"
-                      value={addr.state}
-                      onChange={v => setAddr(a => ({ ...a, state: v }))}
-                      options={[{ value: '', label: '--' }, ...BR_STATES.map(uf => ({ value: uf, label: uf }))]}
-                      triggerClassName={`w-full border px-3 py-3 text-sm bg-white dark:bg-warm focus:outline-none focus:ring-2 transition-[border-color,box-shadow] flex items-center justify-between gap-2 rounded-xl cursor-pointer ${shownErrors.state ? 'border-red-400 focus:ring-red-100' : 'border-mist hover:border-ink/20 focus:border-ink/40 focus:ring-ink/5'}`}
+                  )}
+                </Field>
+                {/* Número + Complemento */}
+                <div className="grid grid-cols-2 gap-3">
+                  <Field variant="loja" id="co-number" label="Número" error={shownErrors.number}>
+                    {f => (
+                      <Input
+                        {...f}
+                        value={addr.number}
+                        onChange={v => setAddr(a => ({ ...a, number: v }))}
+                        placeholder="123 ou S/N"
+                        required
+                        hasError={!!shownErrors.number}
+                        autoComplete="off"
+                      />
+                    )}
+                  </Field>
+                  <Field variant="loja" id="co-complement" label="Complemento" optional>
+                    {f => (
+                      <Input
+                        {...f}
+                        value={addr.complement ?? ''}
+                        onChange={v => setAddr(a => ({ ...a, complement: v }))}
+                        placeholder="Apto, bloco…"
+                        autoComplete="address-line3"
+                      />
+                    )}
+                  </Field>
+                </div>
+                {/* Bairro */}
+                <Field variant="loja" id="co-neighborhood" label="Bairro" error={shownErrors.neighborhood}>
+                  {f => (
+                    <Input
+                      {...f}
+                      value={addr.neighborhood}
+                      onChange={v => setAddr(a => ({ ...a, neighborhood: v }))}
+                      required
+                      hasError={!!shownErrors.neighborhood}
+                      autoComplete="address-level3"
+                      autoCapitalize="words"
                     />
-                    <Err id="co-state-err" msg={shownErrors.state} />
-                  </div>
+                  )}
+                </Field>
+                {/* Cidade + UF */}
+                <div className="grid grid-cols-[1fr_96px] gap-3">
+                  <Field variant="loja" id="co-city" label="Cidade" error={shownErrors.city}>
+                    {f => (
+                      <Input
+                        {...f}
+                        value={addr.city}
+                        onChange={v => setAddr(a => ({ ...a, city: v }))}
+                        required
+                        hasError={!!shownErrors.city}
+                        autoComplete="address-level2"
+                        autoCapitalize="words"
+                      />
+                    )}
+                  </Field>
+                  <Field variant="loja" id="co-state" label="UF" error={shownErrors.state}>
+                    {f => (
+                      <Select
+                        triggerId={f.id}
+                        name="state"
+                        value={addr.state}
+                        onChange={v => setAddr(a => ({ ...a, state: v }))}
+                        options={[{ value: '', label: '--' }, ...BR_STATES.map(uf => ({ value: uf, label: uf }))]}
+                        triggerClassName={`w-full border px-3 py-3 text-sm bg-white dark:bg-warm focus:outline-none focus:ring-2 transition-[border-color,box-shadow] flex items-center justify-between gap-2 rounded-xl cursor-pointer ${shownErrors.state ? 'border-red-400 focus:ring-red-100' : 'border-mist hover:border-ink/20 focus:border-ink/40 focus:ring-ink/5'}`}
+                      />
+                    )}
+                  </Field>
                 </div>
                 <button
                   type="button"
