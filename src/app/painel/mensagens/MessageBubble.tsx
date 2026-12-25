@@ -120,8 +120,10 @@ export function MessageBubble({ convId, msg, onLayout }: { convId: string; msg: 
         </div>
       )}
 
-      <span className="flex items-center gap-3">
-        <span className="text-[14px] text-faint sm:text-[12px]">{formatTsDateTime(msg.createdAt)}</span>
+      <span className="flex flex-wrap items-center gap-x-3">
+        <span className="text-[14px] whitespace-nowrap text-faint sm:text-[12px]">
+          {formatTsDateTime(msg.createdAt)}
+        </span>
         {!isOut && attachments.length === 0 && <FetchAttachments convId={convId} msgId={msg.id} />}
       </span>
     </div>

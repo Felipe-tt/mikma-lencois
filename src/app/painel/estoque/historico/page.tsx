@@ -8,7 +8,7 @@ import { Select } from '@/components/ui/Select';
 import { variantLabel } from '@/lib/catalog/variantLabel';
 import { useInventoryItems } from '@/lib/hooks/useInventoryItems';
 import { ORDER_STOCK_SOURCE_LABEL, type OrderStockSource } from '@/lib/inventory/stockHistory';
-import { TIME_ZONE } from '@/lib/utils/format';
+import { formatDateTime } from '@/lib/utils/format';
 
 import { groupHistoryRows, groupTitle, historyTotals, movementSign } from './historyRows';
 
@@ -211,9 +211,7 @@ export default function StockHistoryPage() {
                     {movementSign(row.m.type)}
                     {row.m.quantity}
                   </p>
-                  <p className="text-[14px] text-faint sm:text-[12px]">
-                    {new Date(row.m.date).toLocaleString('pt-BR', { timeZone: TIME_ZONE })}
-                  </p>
+                  <p className="text-[14px] text-faint sm:text-[12px]">{formatDateTime(row.m.date)}</p>
                 </div>
               </div>
             ) : (
@@ -223,9 +221,7 @@ export default function StockHistoryPage() {
                     {groupTitle(row.lines)}
                     {row.lines[0].by ? `, ${row.lines[0].by}` : ''}
                   </p>
-                  <p className="shrink-0 text-[13px] text-faint sm:text-[12px]">
-                    {new Date(row.date).toLocaleString('pt-BR', { timeZone: TIME_ZONE })}
-                  </p>
+                  <p className="shrink-0 text-[13px] text-faint sm:text-[12px]">{formatDateTime(row.date)}</p>
                 </div>
                 <div className="flex flex-col gap-0.5 pl-1">
                   {row.lines.map((l, j) => (

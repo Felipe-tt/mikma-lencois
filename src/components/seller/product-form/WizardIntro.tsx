@@ -21,12 +21,13 @@ export function WizardIntro({ f }: { f: ProductFormModel }) {
       {/* ── Progresso do passo a passo ── */}
       {!isEdit && (
         <div className="mb-5">
-          <div className="mb-2 flex items-center justify-between">
+          {/* Só "Passo 2 de 4": o nome do passo, ao lado, repetia o título logo
+              abaixo ("O que é" e "Que produto é esse?") e saía cortado. */}
+          <div className="mb-2">
             <p aria-live="polite" className="text-[15px] font-semibold text-ink sm:text-[13px]">
               Passo {wizardStep} de {WIZARD_STEPS.length}
               <span className="sr-only">: {WIZARD_STEPS[wizardStep - 1]}</span>
             </p>
-            <p className="text-[15px] font-semibold text-mid sm:text-[13px]">{WIZARD_STEPS[wizardStep - 1]}</p>
           </div>
           <div className="flex gap-1.5" aria-hidden="true">
             {WIZARD_STEPS.map((_, i) => (
