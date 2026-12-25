@@ -23,7 +23,7 @@ export const trocaRequestSchema = z.object({
 });
 
 /** POST /api/orders/[orderId]/troca/cotacao */
-export const trocaCotacaoSchema = z.object({
+export const returnQuoteSchema = z.object({
   defeito: z.boolean().optional(),
   items: devolvidosSchema,
   novos: novosSchema,

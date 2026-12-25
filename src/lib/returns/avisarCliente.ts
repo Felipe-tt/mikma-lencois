@@ -2,7 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 import { GUEST_EMAIL_LINK_TTL_MS, guestOrderLink } from '@/lib/auth/guestAccess';
 import { CONTACT_EMAIL } from '@/lib/email/layout';
-import { buildTrocaEmail, type AvisoTroca } from '@/lib/email/returnEmails';
+import { buildTrocaEmail, type ReturnNotice } from '@/lib/email/returnEmails';
 import { sendEmail } from '@/lib/email/send';
 import { adminDb } from '@/lib/firebase/admin';
 import { getSettings } from '@/lib/settings/settings';
@@ -13,11 +13,11 @@ type Devolucao = ReturnRequest & {
   devolverPor?: 'correios' | 'uber' | 'loja';
   coletaUber?: { trackingUrl?: string };
   motivoRecusa?: string;
-  avisos?: Partial<Record<AvisoTroca, string>>;
+  avisos?: Partial<Record<ReturnNotice, string>>;
 };
 
 /** Qual aviso o status atual da troca pede (null = nenhum). */
-export function avisoDoStatus(d: Pick<Devolucao, 'status'> & { recebidaEm?: string }): AvisoTroca | null {
+export function avisoDoStatus(d: Pick<Devolucao, 'status'> & { recebidaEm?: string }): ReturnNotice | null {
   // Entregue no balcão: a equipe marca no painel e o cliente recebe o "chegou".
   if (d.status === 'aprovada' && d.recebidaEm) return 'chegou';
   // Recém-registrada: confirma ao cliente que o pedido chegou.
@@ -33,7 +33,7 @@ export function avisoDoStatus(d: Pick<Devolucao, 'status'> & { recebidaEm?: stri
  */
 export async function avisarCliente(
   returnId: string,
-  kind: AvisoTroca,
+  kind: ReturnNotice,
 ): Promise<'enviado' | 'ja-avisado' | 'sem-email' | 'erro'> {
   const ref = adminDb.collection('returns').doc(returnId);
   let marcado = false;
@@ -96,7 +96,7 @@ const JANELA_MS = 3 * 24 * 60 * 60_000;
  * olha além de 3 dias, para não mandar a confirmação de algo antigo.
  */
 export function trocasSemConfirmacao(
-  trocas: Array<{ id: string; createdAt?: string; avisos?: Partial<Record<AvisoTroca, string>> }>,
+  trocas: Array<{ id: string; createdAt?: string; avisos?: Partial<Record<ReturnNotice, string>> }>,
   agora = Date.now(),
 ): string[] {
   return trocas

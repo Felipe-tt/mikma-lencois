@@ -10,10 +10,10 @@ const confirmOrderPaid = vi.fn(async (..._a: unknown[]) => true);
 vi.mock('@/lib/orders/confirmPayment', () => ({ confirmOrderPaid }));
 const { POST } = await import('./route');
 
-const criar = () =>
+const create = () =>
   POST(apiReq('/api/painel/trocas/r1/reenvio', { token: 'vendedor' }), { params: Promise.resolve({ returnId: 'r1' }) });
 const variant = { id: 'casal', size: 'Casal' };
-const frete = {
+const shipping = {
   carrier: 'correios_pac',
   label: 'PAC',
   priceCents: 2000,
@@ -21,7 +21,7 @@ const frete = {
   estimatedDays: 5,
   uberSandbox: false,
 };
-const novaOrdem = () => read(paths('orders/').find(p => p !== 'orders/origem')!)!;
+const newOrder = () => read(paths('orders/').find(p => p !== 'orders/origem')!)!;
 
 describe('POST /api/painel/trocas/[returnId]/reenvio: crédito pago da troca', () => {
   beforeEach(() => {
@@ -47,11 +47,11 @@ describe('POST /api/painel/trocas/[returnId]/reenvio: crédito pago da troca', (
         unitPrice: 30000,
       },
     ],
-    freteNovo: frete,
+    freteNovo: shipping,
     freteCents: 2000,
     saldoCents,
   });
-  const origem = (extra: Record<string, unknown> = {}) => ({
+  const original = (extra: Record<string, unknown> = {}) => ({
     userId: 'cliente1',
     status: 'delivered',
     address: { cep: '89010000' },
@@ -67,18 +67,18 @@ describe('POST /api/painel/trocas/[returnId]/reenvio: crédito pago da troca', (
   });
 
   it('peça devolvida paga cheia: o pedido novo guarda o crédito pago inteiro', async () => {
-    seed('orders/origem', origem());
+    seed('orders/origem', original());
     seed('returns/r1', troca(2000));
-    expect((await criar()).status).toBe(200);
-    const o = novaOrdem();
+    expect((await create()).status).toBe(200);
+    const o = newOrder();
     expect(o.discountCents).toBe(30000);
     expect((o.troca as { creditoPagoCents: number }).creditoPagoCents).toBe(30000);
   });
 
   it('peça devolvida comprada com 50%: o crédito pago é só a metade', async () => {
-    seed('orders/origem', origem({ discountCents: 15000, couponDiscountCents: 15000, totalCents: 17000 }));
+    seed('orders/origem', original({ discountCents: 15000, couponDiscountCents: 15000, totalCents: 17000 }));
     seed('returns/r1', troca(2000));
-    expect((await criar()).status).toBe(200);
-    expect((novaOrdem().troca as { creditoPagoCents: number }).creditoPagoCents).toBe(15000);
+    expect((await create()).status).toBe(200);
+    expect((newOrder().troca as { creditoPagoCents: number }).creditoPagoCents).toBe(15000);
   });
 });

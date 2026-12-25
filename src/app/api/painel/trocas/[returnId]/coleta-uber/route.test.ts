@@ -35,8 +35,8 @@ vi.mock('@/lib/shipping/uberDirect', () => ({
 const { POST, DELETE } = await import('./route');
 
 const params = { params: Promise.resolve({ returnId: 'r1' }) };
-const chamar = () => POST(apiReq('/api/painel/trocas/r1/coleta-uber', { token: 'vendedor' }), params);
-const cancelar = () =>
+const callPickup = () => POST(apiReq('/api/painel/trocas/r1/coleta-uber', { token: 'vendedor' }), params);
+const cancelPickup = () =>
   DELETE(apiReq('/api/painel/trocas/r1/coleta-uber', { token: 'vendedor', method: 'DELETE' }), params);
 
 describe('/api/painel/trocas/[returnId]/coleta-uber', () => {
@@ -59,7 +59,7 @@ describe('/api/painel/trocas/[returnId]/coleta-uber', () => {
       devolverPor: 'uber',
       items: [{ productId: 'p1', productName: 'Lençol', quantity: 1 }],
     });
-    const res = await chamar();
+    const res = await callPickup();
     expect(res.status).toBe(200);
     expect((await res.json()).coletaUber).toMatchObject({ deliveryId: 'c1', feeCents: 1500, sandbox: false });
     const coleta = (read('returns/r1') as { coletaUber: Record<string, unknown> }).coletaUber;
@@ -77,7 +77,7 @@ describe('/api/painel/trocas/[returnId]/coleta-uber', () => {
   it('cancelar: usa o modo de teste dos custos e apaga o custo junto com a coleta', async () => {
     seed('returns/r1', { orderId: 'o1', status: 'aprovada', devolverPor: 'uber', coletaUber: { deliveryId: 'c1' } });
     seed('returns/r1/interno/custos', { coletaDeliveryId: 'c1', coletaFeeCents: 1500, coletaSandbox: true });
-    expect((await cancelar()).status).toBe(200);
+    expect((await cancelPickup()).status).toBe(200);
     expect(uberCancelDelivery).toHaveBeenCalledWith('c1', expect.any(String), expect.any(String), true);
     expect(read('returns/r1')).not.toHaveProperty('coletaUber');
     expect(read('returns/r1/interno/custos')).toBeUndefined();
@@ -90,7 +90,7 @@ describe('/api/painel/trocas/[returnId]/coleta-uber', () => {
       devolverPor: 'uber',
       coletaUber: { deliveryId: 'c9', feeCents: 900, sandbox: true },
     });
-    expect((await cancelar()).status).toBe(200);
+    expect((await cancelPickup()).status).toBe(200);
     expect(uberCancelDelivery).toHaveBeenCalledWith('c9', expect.any(String), expect.any(String), true);
   });
 });

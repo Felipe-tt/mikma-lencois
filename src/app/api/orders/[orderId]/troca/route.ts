@@ -47,13 +47,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   if (order.userId !== uid) return NextResponse.json({ error: 'Pedido não encontrado' }, { status: 404 });
   const window = returnWindow(order);
   if (!window.ok) return NextResponse.json({ error: window.reason }, { status: 409 });
-  const defeito = body.defeito === true;
-  if (!defeito && !window.troca) return NextResponse.json({ error: TROCA_FORA_DO_PRAZO }, { status: 409 });
-  if (!defeito && body.semUso !== true) {
+  const defective = body.defeito === true;
+  if (!defective && !window.troca) return NextResponse.json({ error: TROCA_FORA_DO_PRAZO }, { status: 409 });
+  if (!defective && body.semUso !== true) {
     return NextResponse.json({ error: 'Confirme que as peças não foram lavadas nem usadas.' }, { status: 400 });
   }
-  const motivo = motivoFinal(defeito ? 'defeito' : body.type, body.motivo, body.reason);
-  if (!motivo.ok) return NextResponse.json({ error: motivo.error }, { status: 400 });
+  const reason = motivoFinal(defective ? 'defeito' : body.type, body.motivo, body.reason);
+  if (!reason.ok) return NextResponse.json({ error: reason.error }, { status: 400 });
 
   const devolverPor = body.devolverPor ?? devolucaoPadrao(order);
   if (!opcoesDevolucao(order).includes(devolverPor)) {
@@ -61,8 +61,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   }
 
   const fotos = body.fotos ?? [];
-  const pastaOk = new RegExp(`^returns/${uid.replace(/[^A-Za-z0-9_-]/g, '')}/[A-Za-z0-9_-]+\\.jpg$`);
-  if (fotos.some(f => !pastaOk.test(f))) {
+  const photoPathPattern = new RegExp(`^returns/${uid.replace(/[^A-Za-z0-9_-]/g, '')}/[A-Za-z0-9_-]+\\.jpg$`);
+  if (fotos.some(f => !photoPathPattern.test(f))) {
     return NextResponse.json({ error: 'Foto inválida. Envie de novo.' }, { status: 400 });
   }
 
@@ -74,11 +74,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   }
   // Peça já trocada ou devolvida não volta de novo: sem isso, a mesma peça
   // podia gerar um segundo estorno depois de a primeira devolução concluir.
-  const jaVoltou = new Map<string, number>();
+  const alreadyReturned = new Map<string, number>();
   for (const d of previous.docs) {
     if (d.get('status') === 'recusada') continue;
     for (const i of (d.get('items') ?? []) as Array<{ sku: string; quantity: number }>) {
-      jaVoltou.set(i.sku, (jaVoltou.get(i.sku) ?? 0) + i.quantity);
+      alreadyReturned.set(i.sku, (alreadyReturned.get(i.sku) ?? 0) + i.quantity);
     }
   }
 
@@ -87,8 +87,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   for (const it of body.items) {
     const bought = order.items.find(i => i.sku === it.sku);
     if (!bought) return NextResponse.json({ error: 'Esse item não é deste pedido.' }, { status: 400 });
-    const resta = bought.quantity - (jaVoltou.get(bought.sku) ?? 0);
-    if (resta <= 0) {
+    const remaining = bought.quantity - (alreadyReturned.get(bought.sku) ?? 0);
+    if (remaining <= 0) {
       return NextResponse.json(
         { error: `"${bought.productName}" já foi trocado ou devolvido neste pedido.` },
         { status: 409 },
@@ -99,7 +99,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
       productId: bought.productId,
       productName: bought.productName,
       variant: bought.variant,
-      quantity: Math.min(it.quantity, resta),
+      quantity: Math.min(it.quantity, remaining),
       ...(bought.swapSku ? { swapSku: bought.swapSku, swapQtyPerUnit: bought.swapQtyPerUnit } : {}),
     });
   }
@@ -107,28 +107,28 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   // Troca: a peça nova, a diferença de preço e o frete do novo envio.
   let troca: Record<string, unknown> = {};
   if (body.type === 'troca') {
-    const novos = body.novos ?? [];
-    if (!novos.length || items.some(i => !novos.some(n => n.no === i.sku))) {
+    const newItems = body.novos ?? [];
+    if (!newItems.length || items.some(i => !newItems.some(n => n.no === i.sku))) {
       return NextResponse.json({ error: 'Escolha a peça nova de cada peça que vai trocar.' }, { status: 400 });
     }
-    if (novos.some(n => !items.some(i => i.sku === n.no))) {
+    if (newItems.some(n => !items.some(i => i.sku === n.no))) {
       return NextResponse.json({ error: 'Peça nova sem a peça devolvida correspondente.' }, { status: 400 });
     }
     // Defeito: a mesma peça, sem defeito.
-    if (defeito && novos.some(n => `${n.productId}_${n.variantId}` !== n.no)) {
+    if (defective && newItems.some(n => `${n.productId}_${n.variantId}` !== n.no)) {
       return NextResponse.json({ error: 'No defeito, a troca é pela mesma peça.' }, { status: 400 });
     }
     const r = await calcularTroca(
       order,
       items.map(i => ({ unitPrice: order.items.find(b => b.sku === i.sku)!.unitPrice, quantity: i.quantity })),
-      novos,
-      defeito,
+      newItems,
+      defective,
       await getSettings(),
     );
     if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
     const c = r.calculo;
     troca = {
-      novos: c.novos.map((it, k) => ({ ...it, no: novos[k].no })),
+      novos: c.novos.map((it, k) => ({ ...it, no: newItems[k].no })),
       freteNovo: c.frete,
       freteCents: c.freteCents,
       diferencaCents: c.diferencaCents,
@@ -145,9 +145,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     userId: uid,
     customerName: order.customerName ?? '',
     type: body.type,
-    reason: motivo.reason,
+    reason: reason.reason,
     ...(body.motivo ? { motivo: body.motivo } : {}),
-    ...(defeito ? { defeito: true } : { semUsoConfirmado: true }),
+    ...(defective ? { defeito: true } : { semUsoConfirmado: true }),
     ...(fotos.length ? { fotos } : {}),
     devolverPor,
     items,
@@ -162,16 +162,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
     return NextResponse.json({ error: 'Já existe um pedido de troca em andamento para esta compra.' }, { status: 409 });
   }
   const short = orderId.slice(-8).toUpperCase();
-  const label = defeito ? 'troca por defeito' : body.type === 'troca' ? 'troca' : 'devolução';
+  const label = defective ? 'troca por defeito' : body.type === 'troca' ? 'troca' : 'devolução';
   await notifyInApp({
     type: 'new_order',
-    message: `${order.customerName || 'Cliente'} pediu ${label} do pedido ${short}: "${motivo.reason.slice(0, 80)}"`,
+    message: `${order.customerName || 'Cliente'} pediu ${label} do pedido ${short}: "${reason.reason.slice(0, 80)}"`,
     orderId,
     url: '/painel/trocas',
   }).catch(() => {});
   await notifySeller({
     title: `Pedido de ${label}`,
-    body: `#${short} · ${motivo.reason.slice(0, 80)}`,
+    body: `#${short} · ${reason.reason.slice(0, 80)}`,
     url: '/painel/trocas',
     data: { orderId, event: 'return_requested' },
   });

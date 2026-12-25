@@ -17,15 +17,15 @@ vi.mock('@/lib/firebase/admin', async () => ({
     }),
   },
 }));
-let permitido = true;
-const rateLimit = vi.fn(async (..._a: unknown[]) => permitido);
+let allowed = true;
+const rateLimit = vi.fn(async (..._a: unknown[]) => allowed);
 vi.mock('@/lib/platform/rateLimit', () => ({ rateLimit, rateLimitRetryAfter: () => 60_000 }));
 vi.mock('@/lib/auth/loginTicket', () => ({ requireTrustedLogin: async () => null }));
 
 const { POST } = await import('./route');
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
-function enviar(body: Uint8Array | string, { orderId = 'o1', n = '0', token = 'cliente' as string | null } = {}) {
+function upload(body: Uint8Array | string, { orderId = 'o1', n = '0', token = 'cliente' as string | null } = {}) {
   const headers: Record<string, string> = { 'Content-Type': 'image/jpeg', 'x-forwarded-for': '203.0.113.7' };
   if (token) headers.Authorization = `Bearer ${token}`;
   const req = new NextRequest(`https://mikma.com.br/api/orders/${orderId}/troca/fotos?n=${n}`, {
@@ -40,7 +40,7 @@ describe('POST /api/orders/[orderId]/troca/fotos', () => {
   beforeEach(() => {
     resetDb();
     saved.length = 0;
-    permitido = true;
+    allowed = true;
     rateLimit.mockClear();
     seed('orders/o1', {
       userId: 'cliente1',
@@ -57,7 +57,7 @@ describe('POST /api/orders/[orderId]/troca/fotos', () => {
   });
 
   it('dono do pedido no prazo: grava em returns/{uid}/ e devolve o caminho que a troca aceita', async () => {
-    const res = await enviar(JPEG, { n: '2' });
+    const res = await upload(JPEG, { n: '2' });
     expect(res.status).toBe(200);
     const { path } = await res.json();
     expect(path).toMatch(/^returns\/cliente1\/\d+_2\.jpg$/);
@@ -67,26 +67,26 @@ describe('POST /api/orders/[orderId]/troca/fotos', () => {
   });
 
   it('passou do limite de fotos do dia: 429 e nada gravado', async () => {
-    permitido = false;
-    expect((await enviar(JPEG)).status).toBe(429);
+    allowed = false;
+    expect((await upload(JPEG)).status).toBe(429);
     expect(saved).toEqual([]);
   });
 
   it('sem login, pedido de outra pessoa, inexistente ou fora do prazo: nada gravado', async () => {
-    expect((await enviar(JPEG, { token: null })).status).toBe(401);
-    expect((await enviar(JPEG, { token: 'outro' })).status).toBe(404);
-    expect((await enviar(JPEG, { orderId: 'naoexiste' })).status).toBe(404);
-    expect((await enviar(JPEG, { orderId: 'velho' })).status).toBe(409);
+    expect((await upload(JPEG, { token: null })).status).toBe(401);
+    expect((await upload(JPEG, { token: 'outro' })).status).toBe(404);
+    expect((await upload(JPEG, { orderId: 'naoexiste' })).status).toBe(404);
+    expect((await upload(JPEG, { orderId: 'velho' })).status).toBe(409);
     expect(saved).toEqual([]);
     // Recusa antes do contador: não gasta a cota de quem é dono.
     expect(rateLimit).not.toHaveBeenCalled();
   });
 
   it('não é JPEG, grande demais ou índice fora de 0..3: recusa', async () => {
-    expect((await enviar('<svg onload=alert(1)>')).status).toBe(400);
-    expect((await enviar(new Uint8Array(3 * 1024 * 1024 + 1).fill(0xff))).status).toBe(413);
-    expect((await enviar(JPEG, { n: '4' })).status).toBe(400);
-    expect((await enviar(JPEG, { n: 'x' })).status).toBe(400);
+    expect((await upload('<svg onload=alert(1)>')).status).toBe(400);
+    expect((await upload(new Uint8Array(3 * 1024 * 1024 + 1).fill(0xff))).status).toBe(413);
+    expect((await upload(JPEG, { n: '4' })).status).toBe(400);
+    expect((await upload(JPEG, { n: 'x' })).status).toBe(400);
     expect(saved).toEqual([]);
   });
 });
