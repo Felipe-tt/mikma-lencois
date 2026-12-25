@@ -31,6 +31,20 @@ interface InventoryItem {
 
 type FlatMovement = MovementLog & { itemId: string; productName: string; variantLabel: string };
 
+// Cartão agrupado: entrada com um verde de leve, saída com o fundo neutro
+// da loja. Antes os dois eram verdes e a venda parecia mercadoria chegando.
+type GroupKind = 'in' | 'out' | 'mixed';
+function groupKind(lines: Array<{ type: MovementLog['type'] }>): GroupKind {
+  if (lines.every(l => l.type === 'in')) return 'in';
+  if (lines.every(l => l.type === 'out')) return 'out';
+  return 'mixed';
+}
+const GROUP_TONE: Record<GroupKind, { box: string; title: string }> = {
+  in: { box: 'bg-emerald-50/50 dark:bg-emerald-500/10', title: 'text-emerald-800 dark:text-emerald-300' },
+  out: { box: 'bg-warm/50', title: 'text-ink' },
+  mixed: { box: '', title: 'text-ink' },
+};
+
 export default function StockHistoryPage() {
   const { items, loading, loadError } = useInventoryItems<InventoryItem>('estoque/historico');
   const [search, setSearch] = useState('');
@@ -203,9 +217,9 @@ export default function StockHistoryPage() {
                 </div>
               </div>
             ) : (
-              <div key={i} className="rounded-xl bg-emerald-50/40 px-4 py-2.5">
+              <div key={i} className={`px-4 py-2.5 ${GROUP_TONE[groupKind(row.lines)].box}`}>
                 <div className="mb-1.5 flex items-center justify-between gap-3">
-                  <p className="text-[15px] font-bold text-emerald-800 sm:text-[12px]">
+                  <p className={`text-[15px] font-bold sm:text-[12px] ${GROUP_TONE[groupKind(row.lines)].title}`}>
                     {groupTitle(row.lines)}
                     {row.lines[0].by ? `, ${row.lines[0].by}` : ''}
                   </p>
